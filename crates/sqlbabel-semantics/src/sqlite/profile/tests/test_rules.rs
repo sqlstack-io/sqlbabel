@@ -188,6 +188,63 @@ fn given_a_statement_sqlite_3_54_1_refuses_without_a_schema_when_checking_then_i
             sql: "SELECT 0 AND count ( * ) OVER w9",
             expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
         },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 whose side calls a function, which SQLite does not fold",
+            sql: "SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 in arithmetic that calls a function",
+            sql: "SELECT 0 AND ( 1 + abs ( 1 ) + ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside an AND 0 that calls a function, which is not folded",
+            sql: "SELECT ( 0 AND abs ( 1 ) ) AND ( SELECT count ( * ) OVER w9 FROM t1 )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window after a function, AND 0",
+            sql: "SELECT abs ( 1 ) AND 0 AND ( SELECT count ( * ) OVER w9 FROM t1 )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 with LIKE, which SQLite calls as a function",
+            sql: "SELECT 0 AND ( 'a' LIKE 'b' OR ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 with GLOB",
+            sql: "SELECT 0 AND ( 'a' GLOB 'b' OR ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 with ->",
+            sql: "SELECT 0 AND ( '{}' -> '$' OR ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 with a call in an IN list",
+            sql: "SELECT 0 AND ( 1 IN ( abs ( 1 ) ) OR ( SELECT count ( * ) OVER w9 FROM t1 ) )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window in a CTE read beside AND 0 and a function",
+            sql: "WITH x AS ( SELECT count ( * ) OVER w9 FROM t1 ) \
+                  SELECT 1 FROM t1 WHERE 0 AND abs ( 1 ) AND EXISTS ( SELECT 1 FROM x )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window in a CTE read beside AND 0 and LIKE",
+            sql: "WITH x AS ( SELECT count ( * ) OVER w9 FROM t1 ) \
+                  SELECT 1 FROM t1 WHERE 0 AND 'a' LIKE 'b' AND EXISTS ( SELECT 1 FROM x )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside 0_0, which SQLite does not read as the integer 0",
+            sql: "SELECT 0_0 AND ( SELECT count ( * ) OVER w9 FROM t1 )",
+            expected_findings: &[("E232", "Unknown named window 'w9'", 0)],
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -391,6 +448,17 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
             description: "an undefined window in a CTE read only under AND 0",
             sql: "WITH x AS ( SELECT count ( * ) OVER w9 AS y FROM t1 ) \
                   SELECT 1 FROM t1 WHERE 0 AND EXISTS ( SELECT 1 FROM x )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 whose side has COLLATE, CAST, CASE, = and a column, which SQLite folds",
+            sql: "SELECT 0 AND ( 'a' COLLATE nocase = CAST ( 1 AS text ) \
+                  OR CASE WHEN c1 THEN ( SELECT count ( * ) OVER w9 FROM t1 ) END ) FROM t1",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window beside AND 0 whose side calls a function only inside a sub-select",
+            sql: "SELECT 0 AND ( ( SELECT abs ( 1 ) ) OR ( SELECT count ( * ) OVER w9 FROM t1 ) )",
             expected_findings: &[],
         },
     ];
