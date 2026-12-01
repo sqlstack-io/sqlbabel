@@ -324,3 +324,6 @@ pub(crate) const LAST_HOUR: u32 = 23;
 pub(crate) const LAST_MINUTE_OR_SECOND: u32 = 59;
 /// The warning for a value converted at run time or of a family no rule models.
 pub(crate) const RUNTIME_WARNING: &str = "W216";
+
+/// PostgreSQL's `ROW ( ... )` row constructor, as the parser names its call.
+pub(crate) const ROW_CONSTRUCTOR: &str = "ROW";
