@@ -3592,3 +3592,31 @@ ids = [
   "pg.functions.xml.xmltable-passing-columns.o058",
   "pg.functions.xml.xmltable-passing-columns.o059",
 ]
+
+[[retired]]
+retired_in = "0086e3c69c2c2c98e308234662848d5d8acf101a"
+reason = "the function catalogue's VARIADIC parameters are now read as the plain argument list their pages document, so the VARIADIC keyword obligations, and the array-argument obligations their keyword implied, are withdrawn; the plain list's own obligations replace them"
+ids = [
+  "pg.functions.admin.pg-logical-slot-get-binary-changes.o010",
+  "pg.functions.admin.pg-logical-slot-get-binary-changes.o028",
+  "pg.functions.admin.pg-logical-slot-get-changes.o010",
+  "pg.functions.admin.pg-logical-slot-get-changes.o028",
+  "pg.functions.admin.pg-logical-slot-peek-binary-changes.o010",
+  "pg.functions.admin.pg-logical-slot-peek-binary-changes.o028",
+  "pg.functions.admin.pg-logical-slot-peek-changes.o010",
+  "pg.functions.admin.pg-logical-slot-peek-changes.o028",
+  "pg.functions.admin.pg-restore-attribute-stats.o004",
+  "pg.functions.admin.pg-restore-relation-stats.o004",
+  "pg.functions.comparison.num-nonnulls.o004",
+  "pg.functions.comparison.num-nulls.o004",
+  "pg.functions.json.json-build-array.o004",
+  "pg.functions.json.json-extract-path-text.o006",
+  "pg.functions.json.json-extract-path-text.o012",
+  "pg.functions.json.json-extract-path.o006",
+  "pg.functions.json.json-extract-path.o012",
+  "pg.functions.json.jsonb-build-array.o004",
+  "pg.functions.json.jsonb-extract-path-text.o006",
+  "pg.functions.json.jsonb-extract-path-text.o012",
+  "pg.functions.json.jsonb-extract-path.o006",
+  "pg.functions.json.jsonb-extract-path.o012",
+]
