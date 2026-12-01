@@ -315,8 +315,7 @@ formula reproduces, so the converted SQL returns a value only where the fraction
 (or between equal values) and raises otherwise. `date_text_spelling` covers TRY_TO_DATE and
 TRY_CAST to DATE of text in a spelling no recording shows.
 
-`hash` is a `value` divergence, as are RANDOM, UUID_STRING, the sequences and the clock, which
-differ by nature, and every assumption. Unlike them it is refused by default, since a wrong hash
+`hash` is a `value` divergence, as are the clock, which differs by nature, and every assumption. Unlike them it is refused by default, since a wrong hash
 looks like a right one; a project that needs only internal consistency opts in with
 `default = "warn"` under `[divergences.hash]` in its policy. HASH
 converts to DuckDB's 64-bit hash shifted into the signed range, NUMBER(19,0), which is
@@ -327,8 +326,9 @@ NUMBERs with a scale, FLOAT and timestamps are refused until recordings show whi
 Snowflake hashes alike. Its evidence records only these properties (determinism, equality,
 argument order, NULL handling and the result type), never the values. The warning names what
 breaks: literal hash values in expected output, hashes compared with Snowflake-computed ones,
-`HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING and sequences are to follow
-the same pattern.
+`HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING, and SEQ1 to SEQ8 outside a
+generator have no rule yet; a rule for one declares its divergence and records its properties the
+same way.
 
 `sqlbabel census --strict` and
 `sqlbabel index --strict` refuse what strict mode refuses.

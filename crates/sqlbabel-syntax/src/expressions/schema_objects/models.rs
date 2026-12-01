@@ -1185,6 +1185,21 @@ pub struct CreateTrigger {
     pub deferrable: Option<bool>,
     pub initially_deferred: Option<bool>,
     pub referencing: Option<TriggerReferencing>,
+    /// SQLite: `TEMP` or `TEMPORARY` was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub temporary: bool,
+    /// SQLite: how a temporary trigger spells it, when written `TEMP`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary_spelling: Option<String>,
+    /// SQLite: `IF NOT EXISTS`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    /// SQLite: the schema written before the trigger's name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<Identifier>,
+    /// SQLite: no `BEFORE`, `AFTER` or `INSTEAD OF` was written, so `timing` is SQLite's default
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub timing_omitted: bool,
 }
 
 /// Trigger timing (BEFORE, AFTER, INSTEAD OF)
@@ -1254,6 +1269,11 @@ impl CreateTrigger {
             deferrable: None,
             initially_deferred: None,
             referencing: None,
+            temporary: false,
+            temporary_spelling: None,
+            if_not_exists: false,
+            schema: None,
+            timing_omitted: false,
         }
     }
 }
@@ -1265,6 +1285,9 @@ pub struct DropTrigger {
     pub table: Option<TableRef>,
     pub if_exists: bool,
     pub cascade: bool,
+    /// SQLite: the schema written before the trigger's name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<Identifier>,
 }
 
 impl DropTrigger {
@@ -1274,6 +1297,7 @@ impl DropTrigger {
             table: None,
             if_exists: false,
             cascade: false,
+            schema: None,
         }
     }
 }

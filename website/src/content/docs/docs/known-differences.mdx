@@ -27,9 +27,6 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
-| [RANDOM gives different values in DuckDB](#random) | `random` | allowed |
-| [UUID_STRING gives different identifiers in DuckDB](#uuid) | `uuid` | allowed |
-| [SEQ1, SEQ2, SEQ4 and SEQ8 give different values in DuckDB](#sequences) | `sequences` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
 
@@ -88,30 +85,6 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** DuckDB computes its own hash, never Snowflake's. Equal inputs still get equal hashes within one run.
 - **Fine when:** Joins, grouping, removing duplicates and spotting changed rows by hash.
 - **Wrong when:** Storing, comparing or sorting by the hash value itself: it differs, with no error.
-
-### `random`
-
-**RANDOM gives different values in DuckDB.** Allowed by default.
-
-- **What differs:** Random values differ from Snowflake's by nature.
-- **Fine when:** Anything that needs only random values.
-- **Wrong when:** Anything expecting Snowflake's random values: they differ, with no error.
-
-### `uuid`
-
-**UUID_STRING gives different identifiers in DuckDB.** Allowed by default.
-
-- **What differs:** Generated identifiers differ from Snowflake's, but each stays unique within one run.
-- **Fine when:** Anything that needs only unique identifiers.
-- **Wrong when:** Anything expecting the identifiers Snowflake generated: they differ, with no error.
-
-### `sequences`
-
-**SEQ1, SEQ2, SEQ4 and SEQ8 give different values in DuckDB.** Refused by default.
-
-- **What differs:** Sequence values and gaps differ from Snowflake's, but values stay unique within one run.
-- **Fine when:** Anything that needs only unique values.
-- **Wrong when:** Anything expecting Snowflake's sequence values or gaps: they differ, with no error.
 
 ### `current_time`
 
