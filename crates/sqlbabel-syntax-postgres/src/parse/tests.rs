@@ -2,5 +2,7 @@
 mod test_depth;
 #[path = "tests/test_parse.rs"]
 mod test_parse;
+#[path = "tests/test_raw_tree.rs"]
+mod test_raw_tree;
 #[path = "tests/test_types.rs"]
 mod test_types;

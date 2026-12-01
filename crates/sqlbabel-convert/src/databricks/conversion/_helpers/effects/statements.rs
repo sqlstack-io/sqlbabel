@@ -1,6 +1,6 @@
 //! One statement of an effect case as DuckDB SQL, by its kind.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
@@ -80,7 +80,7 @@ pub(crate) fn effect_statement(
 /// The conversion of one statement kind.
 type Convert = fn(&Value, (&mut Catalog, &ProvenanceLog)) -> Result<String, Refusal>;
 
-/// Whether the statement `payload` reads or writes times, which Databricks reads in the session's zone: a TIMESTAMP type or literal, a column, table or variable the case typed TIMESTAMP, a table whose columns have defaults, which Databricks evaluates when a row is written, or a date or time function its conversion applies, found by converting it against a copy of the catalog.
+/// Whether the statement `payload` reads or writes times, which Databricks reads in the session's zone: a TIMESTAMP type or literal, a column, table or variable the case typed TIMESTAMP, a table whose columns have defaults, which Databricks evaluates when a row is written, a `DEFAULT` that sets a value from its declared default, which Databricks evaluates again, or a date or time function its conversion applies, found by converting it against a copy of the catalog.
 fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
     let zoned = |data_type: DatabricksType| {
         data_type
@@ -126,7 +126,7 @@ fn names_timed(name: &str, timed: &[&str]) -> bool {
     timed.iter().any(|known| known.eq_ignore_ascii_case(name))
 }
 
-/// Whether `node` holds a TIMESTAMP type, literal or function-style cast, or a name among `timed`.
+/// Whether `node` holds a TIMESTAMP type, literal or function-style cast, a `DEFAULT` value, or a name among `timed`.
 fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
     match node {
         Value::Object(fields) => fields
@@ -134,6 +134,7 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
             .any(|(key, value)| match (key.as_str(), value) {
                 ("data_type", Value::String(name)) => name == TIMESTAMP_TYPE_NODE,
                 ("literal_type", Value::String(kind)) => kind.starts_with("timestamp"),
+                ("var", Value::Object(var)) if var.get("this") == Some(&json!("DEFAULT")) => true,
                 ("name", Value::String(name)) => {
                     names_timed(name, timed) || name.eq_ignore_ascii_case(TIMESTAMP_TYPE_NODE)
                 }

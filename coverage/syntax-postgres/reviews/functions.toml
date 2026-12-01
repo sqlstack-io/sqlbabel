@@ -9758,6 +9758,33 @@ note = "re-bound: stage from its receipt, diff-checked. Not re-read: scripts/che
 "pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
 
 [[review]]
+id = "pg-functions-271"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T13:21:40Z"
+verdict = "approved"
+forms = [
+  "pg.functions.json.json-to-record",
+  "pg.functions.json.json-to-recordset",
+  "pg.functions.json.jsonb-to-record",
+  "pg.functions.json.jsonb-to-recordset",
+]
+resolves = ["pg-functions-247", "pg-functions-248", "pg-functions-254", "pg-functions-255"]
+note = "Re-read on the one point the earlier review held against it: the AS before the column list is a keyword node of its own beside the alias, not the alias. Dropping AS gives a different tree, quoting it is refused, and no case writes a name there; the one-token screen finds no variant with the same tree, and no two of the form's cases share one. Fingerprints and definitions are those of the earlier full review, which found the call in FROM with AS x ( a INT ) and every case agreeing with its receipt, so the form is approved."
+
+[review.fingerprints]
+"pg.functions.json.json-to-record" = "b0ed4de48c44fc1ad1f6bc922daa0c13cf5edfa7ad1e16e6ea994a638bb134bc"
+"pg.functions.json.json-to-recordset" = "86ff34d120c09abd04e359d7b982207cf670f60fb20f3b834a0ed7003765a3c4"
+"pg.functions.json.jsonb-to-record" = "9b20355221bd27720a8b3094715307c2bd993f5ee5c43401657e47b51fb74d4b"
+"pg.functions.json.jsonb-to-recordset" = "32c5771d300d45a2e4e3a4bfddbaea7be18bb15952362edca8bc4030cc12a940"
+
+[review.definitions]
+"pg.functions.json.json-to-record" = "93f8cb248254117478667c81b20db18479b2f124037eb775c0db3c1a08c10af6"
+"pg.functions.json.json-to-recordset" = "c9b8ba9b76217a7d6da3f0f92edf888139ea23a462a02b03e567642ec6039f25"
+"pg.functions.json.jsonb-to-record" = "a3eeeb46198891528104470e95f5b0506f6fadd384b6ed9214111f37e646cde7"
+"pg.functions.json.jsonb-to-recordset" = "783b6b57a5d8af34730970b47d2c0761222683b7e4d7e96d0f8fbf462bae3010"
+
+[[review]]
 id = "pg-functions-272"
 family = "functions"
 parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
@@ -9934,3 +9961,123 @@ note = "Re-read against the PostgreSQL 18.6 release SGML (func.sgml:2941 for tex
 [review.definitions]
 "pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
 "pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
+
+[[review]]
+id = "pg-functions-277"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_ARRAYAGG ( 1 )` and `SELECT JSON_ARRAYAGG ( 1 ABSENT ON NULL )` give one tree (context-dependent default: json_array (func.sgml:16474) and json_arrayagg (func.sgml:22328) say only what ABSENT ON NULL does, not that it is the default, while json_object's default is NULL ON NULL)."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "c396d03f7dd6eab9f9e3ae338454041b859f140ed8dd21c0de3bca206c464bd1"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "3037a1db0ab1a5580bc7b6e67793b6d4c896059ac3ad6a5a0d0f7995fb80702c"
+
+[[review]]
+id = "pg-functions-278"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-objectagg",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_OBJECTAGG ( 1 :1 )` and `SELECT JSON_OBJECTAGG ( 1 :1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE)). `SELECT JSON_OBJECTAGG ( 1 :1 WITHOUT UNIQUE )` and `SELECT JSON_OBJECTAGG ( 1 VALUE 1 )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-objectagg" = "7b1f07946ed8e6ebeb69f2e569d52ec5479b3616166b5d7eab5392617ecaf557"
+
+[review.definitions]
+"pg.functions.aggregate.json-objectagg" = "c83d415f6af6344dff8476b56cd20d2a97f522cb7b16c032009d9a2c4dfc8363"
+
+[[review]]
+id = "pg-functions-279"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON ( 1 )` and `SELECT JSON ( 1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.json.json" = "9c08036cf84b3914a35cff7566a9d4ee22cb7b92f74839a16963dbe2eff17c46"
+
+[review.definitions]
+"pg.functions.json.json" = "4b8e0b546f598b387d4412a984a4d006954f7c3d58ffd61246388fb65094ad97"
+
+[[review]]
+id = "pg-functions-280"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-array",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_ARRAY ( 1 )` and `SELECT JSON_ARRAY ( 1 ABSENT ON NULL )` give one tree (context-dependent default: json_array (func.sgml:16474) and json_arrayagg (func.sgml:22328) say only what ABSENT ON NULL does, not that it is the default, while json_object's default is NULL ON NULL)."
+
+[review.fingerprints]
+"pg.functions.json.json-array" = "6554645374939c6db1e3f03d71518e7ca6dff3634006f7a2fc71481708739b8a"
+
+[review.definitions]
+"pg.functions.json.json-array" = "71b8534cc22fc4fbf00c034ce3d9e17cb3cf3f72025d5b3c869f999b4cca807e"
+
+[[review]]
+id = "pg-functions-281"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-object-value-format-json-encoding",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_OBJECT ( 1 :1 )` and `SELECT JSON_OBJECT ( 1 :1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE)). `SELECT JSON_OBJECT ( 1 :1 WITHOUT UNIQUE )` and `SELECT JSON_OBJECT ( 1 VALUE 1 )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.json.json-object-value-format-json-encoding" = "3934b114c1c76ad37c4e89dab235d82a5074fdcc8055ab3f05caed78ebd0aae8"
+
+[review.definitions]
+"pg.functions.json.json-object-value-format-json-encoding" = "98972c74f64ef7a156e519304f6ccbf2dd7fb4bd91e9973f4e89750a2e18f4ef"
+
+[[review]]
+id = "pg-functions-282"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.xmltable-passing-columns",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` and `SELECT * FROM XMLTABLE ( 1 PASSING BY REF 1 COLUMNS t1 INT )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL)). `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT )` and `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL)). `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` and `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL))."
+
+[review.fingerprints]
+"pg.functions.xml.xmltable-passing-columns" = "824efa0554e6e789ae39beefcf2a3f1d26360189dc1d7e5523e8792deb419231"
+
+[review.definitions]
+"pg.functions.xml.xmltable-passing-columns" = "83f41a893d3c868dc27c6fa77f879058dc71418dc9bc64c48e5c11abac2d53cb"
+
+[[review]]
+id = "pg-functions-283"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "approved"
+forms = [
+  "pg.functions.datatype-xml.xmlserialize-as",
+]
+resolves = ["pg-functions-240"]
+note = "Re-read on the one point the earlier review held against it: SELECT XMLSERIALIZE ( DOCUMENT XML '<a/>' AS TEXT NO INDENT ) has the tree of the call without the option. The pinned PostgreSQL 18.6 docs say NO INDENT is the default (datatype.sgml:4535, \"NO INDENT (which is the default)\"), so the two spellings mean the same and one tree is right; INDENT keeps its own tree. DOCUMENT, CONTENT and INDENT stay fixed labels no name can replace. Fingerprint and definition are those of the earlier full review, whose other findings held, so the form is approved."
+
+[review.fingerprints]
+"pg.functions.datatype-xml.xmlserialize-as" = "101e67b3c54ec078b909c36735de3de1c6afc4fa54710fa23e4a9acc1a1b4b7b"
+
+[review.definitions]
+"pg.functions.datatype-xml.xmlserialize-as" = "bda58c1a89accdafef5d441d073ab845969268d6ddc9ab376345d0e579f2dfec"
