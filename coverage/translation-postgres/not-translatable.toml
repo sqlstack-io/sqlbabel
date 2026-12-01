@@ -224,6 +224,51 @@ forms = [
 ]
 
 [[group]]
+id = "cursors"
+reason = "DECLARE, FETCH, MOVE and CLOSE. DuckDB has no cursors and its parser rejects each of these statements, so a query cannot be opened, read a few rows at a time, repositioned or closed in DuckDB."
+forms = [
+  "pg.utility.close",
+  "pg.utility.declare",
+  "pg.utility.fetch",
+  "pg.utility.move",
+]
+
+[[group]]
+id = "domains"
+reason = "CREATE and DROP DOMAIN and ALTER DOMAIN's ADD, DROP and VALIDATE CONSTRAINT, SET and DROP DEFAULT, SET and DROP NOT NULL, RENAME CONSTRAINT, RENAME TO and SET SCHEMA. DuckDB has no domains: its parser rejects CREATE DOMAIN and ALTER DOMAIN, and the type alias CREATE TYPE makes carries no NOT NULL, CHECK constraint or default, so the constraints a domain checks on every value, and the statements that change them, cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-domain.add",
+  "pg.ddl.alter-domain.drop-constraint",
+  "pg.ddl.alter-domain.name",
+  "pg.ddl.alter-domain.not-null",
+  "pg.ddl.alter-domain.rename-constraint-to",
+  "pg.ddl.alter-domain.rename-to",
+  "pg.ddl.alter-domain.set-schema",
+  "pg.ddl.alter-domain.validate-constraint",
+  "pg.ddl.create-domain",
+  "pg.ddl.drop-domain",
+]
+
+[[group]]
+id = "inheritance-partitions-and-collations"
+reason = "Table inheritance (ALTER TABLE INHERIT and NO INHERIT), declarative partitions (CREATE TABLE PARTITION OF, ALTER TABLE ATTACH and DETACH PARTITION), typed tables (CREATE TABLE OF, ALTER TABLE OF and NOT OF), tablespaces (ALTER TABLE ALL IN TABLESPACE SET TABLESPACE) and collations a script defines (CREATE COLLATION FROM, ALTER COLLATION RENAME TO and SET SCHEMA, DROP COLLATION). DuckDB has no table inheritance, declarative partitions, typed tables, tablespaces or user-defined collations: its parser rejects each of these statements but DROP COLLATION, which it does not implement, so they, and the queries over parent tables they set up, cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-collation.rename-to",
+  "pg.ddl.alter-collation.set-schema",
+  "pg.ddl.alter-table.all-in-tablespace-set",
+  "pg.ddl.alter-table.attach-partition",
+  "pg.ddl.alter-table.detach-partition",
+  "pg.ddl.alter-table.inherit",
+  "pg.ddl.alter-table.no-inherit",
+  "pg.ddl.alter-table.not-of",
+  "pg.ddl.alter-table.of",
+  "pg.ddl.create-collation.from",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.drop-collation",
+]
+
+[[group]]
 id = "maintenance-cursors-and-files"
 reason = "VACUUM, ANALYZE, CLUSTER, REINDEX, CHECKPOINT, LOAD, EXPLAIN, LOCK, LISTEN, NOTIFY and UNLISTEN, two-phase commit, SET CONSTRAINTS, SET TRANSACTION SNAPSHOT, and COPY. They manage a PostgreSQL server's storage, plans, locks, notifications, constraint timing, exported snapshots or client protocol, or read and write the server's files and programs, none of which DuckDB has, so a matching result is not meaningful."
 forms = [
@@ -255,6 +300,53 @@ forms = [
   "pg.utility.unlisten",
   "pg.utility.vacuum",
   "pg.utility.vacuum.pre-9-0",
+]
+
+[[group]]
+id = "materialized-views"
+reason = "CREATE, DROP and REFRESH MATERIALIZED VIEW and ALTER MATERIALIZED VIEW's RENAME TO, RENAME COLUMN and SET SCHEMA. DuckDB has no materialized views: its parser rejects them and it does not implement DROP MATERIALIZED VIEW. A table standing in for one would need the view's defining query again at every REFRESH, which a statement converted without a schema does not have, so these statements cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-materialized-view.rename-to",
+  "pg.ddl.alter-materialized-view.rename-to-column",
+  "pg.ddl.alter-materialized-view.set-schema",
+  "pg.ddl.create-materialized-view",
+  "pg.ddl.drop-materialized-view",
+  "pg.utility.refresh-materialized-view",
+]
+
+[[group]]
+id = "object-identifiers"
+reason = "The object identifier types regclass, regcollation, regnamespace, regoper, regoperator, regproc, regprocedure and regtype; to_regclass, to_regcollation, to_regnamespace, to_regoper, to_regoperator, to_regproc, to_regprocedure, to_regtype and to_regtypemod, which look names up in them; and the functions that read a catalogue row by its OID or name: col_description, obj_description, format_type, pg_basetype, COLLATION FOR, pg_get_serial_sequence and the visibility checks of collations, functions, operators, tables and types. An OID names a row of PostgreSQL's own catalogue, and the server assigns one to each object a script creates. DuckDB has none of these types or lookups; its pg_catalog macros of the same names answer from DuckDB's catalogue, so format_type(23, NULL) returns float8 where PostgreSQL returns integer. Their values cannot match. pg_input_error_info returns the message, detail, hint and SQLSTATE of the error PostgreSQL's input function for a type raises, which only PostgreSQL's input functions write."
+forms = [
+  "pg.expressions.datatype-oid.regclass",
+  "pg.expressions.datatype-oid.regcollation",
+  "pg.expressions.datatype-oid.regnamespace",
+  "pg.expressions.datatype-oid.regoper",
+  "pg.expressions.datatype-oid.regoperator",
+  "pg.expressions.datatype-oid.regproc",
+  "pg.expressions.datatype-oid.regprocedure",
+  "pg.expressions.datatype-oid.regtype",
+  "pg.functions.info.col-description",
+  "pg.functions.info.collation-for",
+  "pg.functions.info.format-type",
+  "pg.functions.info.obj-description",
+  "pg.functions.info.pg-basetype",
+  "pg.functions.info.pg-collation-is-visible",
+  "pg.functions.info.pg-function-is-visible",
+  "pg.functions.info.pg-get-serial-sequence",
+  "pg.functions.info.pg-input-error-info",
+  "pg.functions.info.pg-operator-is-visible",
+  "pg.functions.info.pg-table-is-visible",
+  "pg.functions.info.pg-type-is-visible",
+  "pg.functions.info.to-regclass",
+  "pg.functions.info.to-regcollation",
+  "pg.functions.info.to-regnamespace",
+  "pg.functions.info.to-regoper",
+  "pg.functions.info.to-regoperator",
+  "pg.functions.info.to-regproc",
+  "pg.functions.info.to-regprocedure",
+  "pg.functions.info.to-regtype",
+  "pg.functions.info.to-regtypemod",
 ]
 
 [[group]]
@@ -482,6 +574,44 @@ forms = [
 ]
 
 [[group]]
+id = "renames-and-moves"
+reason = "ALTER INDEX, ALTER SCHEMA and ALTER SEQUENCE RENAME TO; ALTER SEQUENCE's options (AS, OWNED BY, SET LOGGED and UNLOGGED) and SET SCHEMA; ALTER TABLE and ALTER VIEW SET SCHEMA; and ALTER VIEW's RENAME COLUMN and ALTER COLUMN SET and DROP DEFAULT. DuckDB cannot do any of them: it does not implement renaming sequences or altering schemas, and its parser rejects the others. Standing in for one means dropping and recreating the object, which needs its definition and, for a sequence, its current value; a statement converted without a schema has neither, and the objects that depend on it would be dropped, so these statements cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-index.rename-to",
+  "pg.ddl.alter-schema.rename-to",
+  "pg.ddl.alter-sequence.name",
+  "pg.ddl.alter-sequence.rename-to",
+  "pg.ddl.alter-sequence.set",
+  "pg.ddl.alter-sequence.set-schema",
+  "pg.ddl.alter-table.set-schema",
+  "pg.ddl.alter-view.alter-drop-default",
+  "pg.ddl.alter-view.alter-set-default",
+  "pg.ddl.alter-view.rename-to-column",
+  "pg.ddl.alter-view.set-schema",
+]
+
+[[group]]
+id = "rules-and-row-security"
+reason = "CREATE, ALTER and DROP RULE; ALTER TABLE's ENABLE, ENABLE ALWAYS, ENABLE REPLICA and DISABLE RULE; CREATE, ALTER and DROP POLICY; and ALTER TABLE's ENABLE, DISABLE, FORCE and NO FORCE ROW LEVEL SECURITY. DuckDB has no query rewrite rules, policies or row-level security, and its parser rejects each of these statements, so they, and the rewriting and row filtering they set up, cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-rule",
+  "pg.ddl.alter-table.disable-row-level-security",
+  "pg.ddl.alter-table.disable-rule",
+  "pg.ddl.alter-table.enable-always-rule",
+  "pg.ddl.alter-table.enable-replica-rule",
+  "pg.ddl.alter-table.enable-row-level-security",
+  "pg.ddl.alter-table.enable-rule",
+  "pg.ddl.alter-table.force-row-level-security",
+  "pg.ddl.alter-table.no-force-row-level",
+  "pg.ddl.create-rule",
+  "pg.ddl.drop-rule",
+  "pg.security_admin.alter-policy.on-table-name",
+  "pg.security_admin.alter-policy.rename-to",
+  "pg.security_admin.create-policy",
+  "pg.security_admin.drop-policy",
+]
+
+[[group]]
 id = "savepoints"
 reason = "ROLLBACK TO SAVEPOINT. DuckDB has no savepoints: it can only roll back a whole transaction, so a partial rollback has nothing to run."
 forms = [
@@ -614,6 +744,14 @@ forms = [
 ]
 
 [[group]]
+id = "storage-and-wal"
+reason = "pg_column_size, the bytes PostgreSQL's storage takes for a value after its header and any compression, and pg_split_walfile_name, which splits a write-ahead log file name by the server's wal_segment_size setting. Both depend on PostgreSQL's storage format or server settings, which DuckDB does not have, so their values cannot match."
+forms = [
+  "pg.functions.admin.pg-column-size",
+  "pg.functions.admin.pg-split-walfile-name",
+]
+
+[[group]]
 id = "text-search"
 reason = "Text search configurations, dictionaries, parsers and templates, and the functions that run them: to_tsvector, json_to_tsvector, jsonb_to_tsvector, to_tsquery, plainto_tsquery, phraseto_tsquery, websearch_to_tsquery, ts_debug, ts_parse, ts_lexize, ts_token_type, ts_headline, ts_stat and get_current_ts_config. They run PostgreSQL's text search parser, dictionaries and stemmers; DuckDB's full-text search extension is a different model and is not bundled, so their values cannot match."
 forms = [
@@ -655,6 +793,30 @@ forms = [
   "pg.functions.textsearch.ts-stat",
   "pg.functions.textsearch.ts-token-type",
   "pg.functions.textsearch.websearch-to-tsquery",
+]
+
+[[group]]
+id = "transaction-modes-and-session-reset"
+reason = "SET TRANSACTION and SET SESSION CHARACTERISTICS AS TRANSACTION, which choose a transaction's isolation level, read-only or read-write access and deferrable mode, and RESET ALL, which returns every setting the session changed to its default. DuckDB runs every transaction at snapshot isolation and its parser rejects SET TRANSACTION and RESET ALL, and resetting setting by setting would need the settings the session changed, which a statement converted on its own does not know, so these statements cannot run in DuckDB."
+forms = [
+  "pg.transaction_session.reset.all",
+  "pg.transaction_session.set-transaction.session-characteristics-as-transaction",
+  "pg.transaction_session.set-transaction.transaction",
+]
+
+[[group]]
+id = "type-alterations"
+reason = "ALTER TYPE (adding, dropping, renaming and retyping a composite type's attributes, adding and renaming an enum's values, renaming the type and moving it to another schema) and the shell type CREATE TYPE with only a name makes. DuckDB has no ALTER TYPE or shell types, and its parser rejects both, so these statements cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-type.add-attribute",
+  "pg.ddl.alter-type.add-value",
+  "pg.ddl.alter-type.alter-attribute-type",
+  "pg.ddl.alter-type.drop-attribute",
+  "pg.ddl.alter-type.rename-attribute-to",
+  "pg.ddl.alter-type.rename-to",
+  "pg.ddl.alter-type.rename-value-to",
+  "pg.ddl.alter-type.set-schema",
+  "pg.ddl.create-type.name",
 ]
 
 [[group]]
@@ -712,4 +874,17 @@ forms = [
   "pg.functions.xml.xpath",
   "pg.functions.xml.xpath-exists",
   "pg.transaction_session.datatype-xml.set-xml-option",
+]
+
+[[group]]
+id = "xml-from-queries-and-catalogue"
+reason = "cursor_to_xml and cursor_to_xmlschema, which read an open cursor; query_to_xml, query_to_xmlschema and query_to_xml_and_xmlschema, which run a query given as text in PostgreSQL's SQL when they are called; and schema_to_xml and table_to_xml, which read a schema's tables, or a table named by its OID, from PostgreSQL's catalogue. DuckDB has no cursors, no XML, no PostgreSQL catalogue and no way to run PostgreSQL SQL given as text, so their values cannot match."
+forms = [
+  "pg.functions.xml.cursor-to-xml",
+  "pg.functions.xml.cursor-to-xmlschema",
+  "pg.functions.xml.query-to-xml",
+  "pg.functions.xml.query-to-xml-and-xmlschema",
+  "pg.functions.xml.query-to-xmlschema",
+  "pg.functions.xml.schema-to-xml",
+  "pg.functions.xml.table-to-xml",
 ]
