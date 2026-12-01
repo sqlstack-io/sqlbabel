@@ -3241,6 +3241,17 @@ required = true
 id = "pg.expressions.datatype.timestamp.t001"
 form = "pg.expressions.datatype.timestamp"
 kind = "type_combination"
+target = "timestamp"
+note = "timestamp cast to timestamp(0), (1) and (3): exactly on the half rounds up, a microsecond below it rounds down, before 1970 too, and a half second before midnight rolls into the next day. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp.t002"
+form = "pg.expressions.datatype.timestamp"
+kind = "type_combination"
 target = "text"
 note = "Text cast to timestamp without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -3249,7 +3260,7 @@ cases = ["cases/translation/expressions/datatype.timestamp.toml#t001_cast_text"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp.t002"
+id = "pg.expressions.datatype.timestamp.t003"
 form = "pg.expressions.datatype.timestamp"
 kind = "null_argument"
 target = "text"
@@ -3260,7 +3271,7 @@ cases = ["cases/translation/expressions/datatype.timestamp.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp.t003"
+id = "pg.expressions.datatype.timestamp.t004"
 form = "pg.expressions.datatype.timestamp"
 kind = "error_parity"
 target = "text"
@@ -3296,6 +3307,17 @@ required = true
 id = "pg.expressions.datatype.timestamp-with-time-zone.t003"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "type_combination"
+target = "timestamp with time zone"
+note = "timestamp with time zone cast to timestamptz(0) and (2): exactly on the half rounds up, a microsecond below it rounds down, before 1970 too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "type_combination"
 target = "text"
 note = "Text cast to timestamp without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -3304,7 +3326,7 @@ cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "null_argument"
 target = "text"
@@ -3315,7 +3337,7 @@ cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t006"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "error_parity"
 target = "text"
@@ -6505,6 +6527,105 @@ cases = ["cases/translation/expressions/sql-expressions.collate.hand.toml#h004"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.sql-expressions.column-reference.t001"
+form = "pg.expressions.sql-expressions.column-reference"
+kind = "type_combination"
+target = "integer, text"
+note = "Columns qualified by the relation's own name, in the select list and ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.column-reference.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.column-reference.t002"
+form = "pg.expressions.sql-expressions.column-reference"
+kind = "type_combination"
+target = "double precision"
+note = "Columns qualified by a table alias, in WHERE and the select list. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.column-reference.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.column-reference.t003"
+form = "pg.expressions.sql-expressions.column-reference"
+kind = "type_combination"
+target = "integer"
+note = "The same column name qualified by each side of a join. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.column-reference.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.column-reference.t004"
+form = "pg.expressions.sql-expressions.column-reference"
+kind = "error_parity"
+target = "integer"
+note = "A column qualified by a relation the query does not read, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.column-reference.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.field-selection.t001"
+form = "pg.expressions.sql-expressions.field-selection"
+kind = "type_combination"
+target = "integer, text"
+note = "A field selected from the input relation's row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.field-selection.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.field-selection.t002"
+form = "pg.expressions.sql-expressions.field-selection"
+kind = "type_combination"
+target = "numeric"
+note = "A field selected from an aliased relation's row, in WHERE and ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.field-selection.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.function-call.t001"
+form = "pg.expressions.sql-expressions.function-call"
+kind = "type_combination"
+target = "integer, text"
+note = "Function calls of one argument each. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.function-call.t002"
+form = "pg.expressions.sql-expressions.function-call"
+kind = "type_combination"
+target = "double precision"
+note = "Function calls of no argument and of several, nested. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.function-call.t003"
+form = "pg.expressions.sql-expressions.function-call"
+kind = "error_parity"
+target = "text"
+note = "A call of a built-in function with an argument type none of its overloads takes, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.sql-expressions.function-style-cast.t001"
 form = "pg.expressions.sql-expressions.function-style-cast"
 kind = "type_combination"
@@ -6546,6 +6667,39 @@ note = "a function-style cast of text that is no integer Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.function-style-cast.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.operator-call.t001"
+form = "pg.expressions.sql-expressions.operator-call"
+kind = "type_combination"
+target = "integer"
+note = "Arithmetic operators named through OPERATOR(pg_catalog.op). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.operator-call.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.operator-call.t002"
+form = "pg.expressions.sql-expressions.operator-call"
+kind = "type_combination"
+target = "text"
+note = "Concatenation and a comparison named through OPERATOR(pg_catalog.op), the comparison in WHERE. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.operator-call.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.operator-call.t003"
+form = "pg.expressions.sql-expressions.operator-call"
+kind = "error_parity"
+target = "integer"
+note = "OPERATOR(pg_catalog.+) of an integer and a boolean, for which pg_catalog has no + and PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.operator-call.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -6909,6 +7063,160 @@ note = "count(*) over a named window Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.window-star-name.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t001"
+form = "pg.expressions.sql-syntax-calling-funcs.mixed-notation"
+kind = "type_combination"
+target = "integer"
+note = "make_interval with its years positional and its days named, the parameters between them their default 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t002"
+form = "pg.expressions.sql-syntax-calling-funcs.mixed-notation"
+kind = "type_combination"
+target = "integer"
+note = "make_date with its year positional and its day and month named in reverse order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t003"
+form = "pg.expressions.sql-syntax-calling-funcs.mixed-notation"
+kind = "type_combination"
+target = "text"
+note = "regexp_count with its string positional and its pattern named. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t004"
+form = "pg.expressions.sql-syntax-calling-funcs.mixed-notation"
+kind = "error_parity"
+target = "integer"
+note = "A positional argument after a named one, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t005"
+form = "pg.expressions.sql-syntax-calling-funcs.mixed-notation"
+kind = "error_parity"
+target = "integer"
+note = "A name on a parameter a positional argument already fills, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation.t001"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation"
+kind = "type_combination"
+target = "integer"
+note = "make_interval with two of its seven parameters named, the others their default 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation.t002"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation"
+kind = "type_combination"
+target = "integer"
+note = "make_date with its arguments named in another order than its parameters. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation.t003"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation"
+kind = "type_combination"
+target = "text"
+note = "regexp_count with both its arguments named. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation.t004"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation"
+kind = "error_parity"
+target = "integer"
+note = "One parameter named twice, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation.t005"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation"
+kind = "error_parity"
+target = "integer"
+note = "A parameter without a default left out, which PostgreSQL rejects: make_date has no overload without its day. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals.t001"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"
+kind = "type_combination"
+target = "integer"
+note = "make_interval with weeks and minutes named by :=, the others their default 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation-colon-equals.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals.t002"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"
+kind = "type_combination"
+target = "integer"
+note = "make_date with every argument named by :=, on a leap day and a day February lacks. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation-colon-equals.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals.t003"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"
+kind = "type_combination"
+target = "text"
+note = "regexp_count with its arguments named by := in reverse order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation-colon-equals.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals.t004"
+form = "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"
+kind = "error_parity"
+target = "integer"
+note = "A name := gives that no parameter has, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-calling-funcs.named-notation-colon-equals.hand.toml#h004"]
 required = true
 
 [[obligation]]

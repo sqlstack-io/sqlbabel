@@ -1050,6 +1050,81 @@ forms = ["pg.ddl.create-view"]
 constructs = ["clause:into"]
 forms = ["pg.query.select-into"]
 
+# The TABLE and VALUES commands where a query starts, which the tree reads as a SELECT and a VALUES list.
+[[link]]
+constructs = ["spelling:table_command"]
+forms = ["pg.query.select.table"]
+
+[[link]]
+constructs = ["spelling:values_command"]
+forms = ["pg.query.values"]
+
+[[no_form]]
+constructs = ["node:values", "clause:limit", "clause:offset", "clause:fetch"]
+reason = "A VALUES list, LIMIT, OFFSET and FETCH are part of the VALUES and SELECT forms; the VALUES command links by spelling:values_command, and INSERT ... VALUES by its statement form."
+
+# Joins: ON, USING and NATURAL each key their form; the kind of join is part of each grammar.
+[[link]]
+constructs = ["spelling:join_on"]
+forms = ["pg.query.queries-table-expressions.join-on"]
+
+[[link]]
+constructs = ["clause:join_using"]
+forms = ["pg.query.queries-table-expressions.join-using"]
+
+[[link]]
+constructs = ["join:natural"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_left"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_right"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_full"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[no_form]]
+constructs = ["join:inner", "join:left", "join:right", "join:full", "join:cross"]
+reason = "The kind of a join is part of the ON, USING and NATURAL join forms, which link by their own keys; a CROSS join is part of the SELECT form's FROM list."
+
+# Expressions the tree reads as others: a qualified column, a field of a row, OPERATOR(schema.op), and named arguments.
+[[link]]
+constructs = ["spelling:qualified_column"]
+forms = ["pg.expressions.sql-expressions.column-reference"]
+
+[[link]]
+constructs = ["node:dot"]
+forms = ["pg.expressions.sql-expressions.field-selection"]
+
+[[link]]
+constructs = ["spelling:operator_call"]
+forms = ["pg.expressions.sql-expressions.operator-call"]
+
+[[no_form]]
+constructs = ["fn:PG_CATALOG.-", "fn:PG_CATALOG.+", "fn:PG_CATALOG.~"]
+reason = "A prefix operator written OPERATOR(pg_catalog.op), which the tree reads as a call of that name; it is part of the operator-call form, which links by spelling:operator_call."
+
+[[link]]
+constructs = ["spelling:named_arrow"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.named-notation"]
+
+[[link]]
+constructs = ["spelling:named_colon_equals"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"]
+
+[[link]]
+constructs = ["spelling:mixed_notation"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.mixed-notation"]
+
+[[no_form]]
+constructs = ["node:named_argument"]
+reason = "A named argument is part of the named, := and mixed notation forms, which link by the scanner's keys for how a call names its arguments."
+
 [[link]]
 constructs = ["spelling:schema_qualified_name"]
 forms = ["pg.expressions.ddl-schemas.schema-qualified-name"]
@@ -1135,6 +1210,10 @@ constructs = ["spelling:stmt_show_all"]
 forms = ["pg.transaction_session.show.all"]
 
 [[link]]
+constructs = ["spelling:stmt_discard"]
+forms = ["pg.transaction_session.discard"]
+
+[[link]]
 constructs = ["spelling:stmt_show_name"]
 forms = ["pg.transaction_session.show.name"]
 
@@ -1191,6 +1270,10 @@ constructs = ["spelling:stmt_drop_view"]
 forms = ["pg.ddl.drop-view"]
 
 [[link]]
+constructs = ["node:comment"]
+forms = ["pg.ddl.comment"]
+
+[[link]]
 constructs = ["spelling:stmt_drop_index"]
 forms = ["pg.ddl.drop-index"]
 
@@ -1205,6 +1288,115 @@ forms = ["pg.ddl.drop-sequence"]
 [[link]]
 constructs = ["spelling:stmt_drop_type"]
 forms = ["pg.ddl.drop-type"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function"]
+forms = ["pg.ddl.create-function"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_return"]
+forms = ["pg.ddl.create-function.sql-body-return"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_atomic"]
+forms = ["pg.ddl.create-function.sql-body-atomic"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_function"]
+forms = ["pg.ddl.drop-function"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_routine"]
+forms = ["pg.ddl.drop-routine"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_rename_to"]
+forms = ["pg.ddl.alter-function.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_routine_rename_to"]
+forms = ["pg.ddl.alter-routine.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_set_schema"]
+forms = ["pg.ddl.alter-function.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_routine_set_schema"]
+forms = ["pg.ddl.alter-routine.set-schema"]
+
+# A statement of an effect case the converter refuses as a whole names its statement's key as a
+# syntax key, so the refusal counts against that statement's form alone rather than every form the
+# case uses. The tree reads SET NAMES as SET client_encoding, SET SCHEMA as SET search_path and
+# SET TIME ZONE as SET timezone, so a refused SET or RESET of one setting names syntax:set_statement,
+# and the statement's own key, read from its words, picks the form.
+[[link]]
+constructs = ["syntax:stmt_savepoint"]
+forms = ["pg.transaction_session.savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_release_savepoint"]
+forms = ["pg.transaction_session.release-savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_rollback_to_savepoint"]
+forms = ["pg.transaction_session.rollback-to-savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_reset_all"]
+forms = ["pg.transaction_session.reset.all"]
+
+[[link]]
+constructs = ["syntax:stmt_discard"]
+forms = ["pg.transaction_session.discard"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_time_zone"]
+forms = ["pg.transaction_session.set.time-zone"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_names"]
+forms = ["pg.transaction_session.set.names"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_schema"]
+forms = ["pg.transaction_session.set.schema"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_parameter"]
+forms = ["pg.transaction_session.set.configuration-parameter"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_reset_parameter"]
+forms = ["pg.transaction_session.reset.configuration-parameter"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_function"]
+forms = ["pg.ddl.drop-function"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_routine"]
+forms = ["pg.ddl.drop-routine"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_function_rename_to"]
+forms = ["pg.ddl.alter-function.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_routine_rename_to"]
+forms = ["pg.ddl.alter-routine.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_function_set_schema"]
+forms = ["pg.ddl.alter-function.set-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_routine_set_schema"]
+forms = ["pg.ddl.alter-routine.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_null_input"]
+forms = ["pg.ddl.alter-function.called-on-null-input"]
 
 [[link]]
 constructs = ["spelling:stmt_alter_table_rename_to"]
@@ -1315,8 +1507,12 @@ constructs = ["spelling:stmt_alter_table_add_generated"]
 forms = ["pg.ddl.alter-table.alter-add-generated-as"]
 
 [[no_form]]
-constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement"]
-reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
+constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
+reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, CREATE FUNCTION with a string, RETURN or BEGIN ATOMIC body, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
+
+[[no_form]]
+constructs = ["fn:ADD2", "fn:C1", "fn:C2", "fn:CAT", "fn:F", "fn:G", "fn:R1", "fn:S1", "fn:SAME", "fn:SC.F", "fn:SC2.F", "fn:SEVEN"]
+reason = "Calls of the SQL functions the function cases create, by the names those cases give them; no built-in has these names. A call checks the CREATE FUNCTION, ALTER or DROP its case links by statement key (spelling:stmt_*). A case calling a function by another name fails the measure until it is listed here."
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]

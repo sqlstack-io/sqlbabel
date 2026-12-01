@@ -193,6 +193,30 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
+/// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
+pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
+    "degrees",
+    "radians",
+    "sqrt",
+    "|/",
+    "ceil",
+    "ceiling",
+    "floor",
+    "round",
+    "sign",
+    "factorial",
+    "scale",
+    "min_scale",
+    "trim_scale",
+    "trunc",
+];
+/// The JSON functions returning `record`, whose row type PostgreSQL determines only from a column definition list in FROM, so it rejects them anywhere else.
+pub const RECORD_FUNCTIONS: &[&str] = &[
+    "json_to_record",
+    "json_to_recordset",
+    "jsonb_to_record",
+    "jsonb_to_recordset",
+];
 /// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.
@@ -238,6 +262,14 @@ pub const UNREAD_JSON_ERROR: &str = "no rule reads this text as PostgreSQL reads
 /// The error of text holding a control whose JSON escape DuckDB writes otherwise than PostgreSQL.
 pub const UNREAD_JSON_TEXT_ERROR: &str =
     "no rule writes this text's controls as PostgreSQL's JSON escapes them";
+/// Several relations in FROM: joined by a comma, CROSS, ON, USING or NATURAL, inner or outer, their merged columns taking the value PostgreSQL takes.
+pub const JOIN_RULE: &str = "rule.postgres.join";
+/// How a joined block's `GROUP BY` keys a merged `USING` column, which no qualified name reads.
+pub const MERGED_KEY: &str = "merged:";
+/// The name PostgreSQL gives a `VALUES` list in FROM without an alias.
+pub const VALUES_RELATION: &str = "*VALUES*";
+/// The schema of PostgreSQL's built-in functions and operators, which the search path reads first.
+pub const CATALOG_SCHEMA: &str = "pg_catalog";
 /// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
 pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
 /// The relation and column names a subquery's rows take where converted SQL reads them.
@@ -287,6 +319,8 @@ pub const ARRAY_FUNCTIONS: &[&str] = &[
     "array_remove",
     "array_replace",
     "array_reverse",
+    "array_sample",
+    "array_shuffle",
     "array_sort",
     "array_to_string",
     "array_upper",
@@ -295,6 +329,14 @@ pub const ARRAY_FUNCTIONS: &[&str] = &[
 ];
 /// PostgreSQL's error when `trim_array` is asked to trim more elements than the array has, or fewer than none; the count follows.
 pub const TRIM_ARRAY_ERROR: &str = "number of elements to trim must be between 0 and ";
+/// The error `setseed` raises after the rejected-argument fragment for a seed outside [-1, 1], as PostgreSQL's message reads without the seed.
+pub const SEED_RANGE_ERROR: &str = "setseed parameter is out of allowed range [-1,1]";
+/// PostgreSQL's error when `random(min, max)` has bounds the wrong way round.
+pub const RANDOM_BOUNDS_ERROR: &str = "lower bound must be less than or equal to upper bound";
+/// The client encoding DuckDB reads and writes text in, which it documents as UTF-8, named as PostgreSQL names it.
+pub const CLIENT_ENCODING: &str = "UTF8";
+/// PostgreSQL's error when `array_sample` is asked for more elements than the array has, or fewer than none; the count follows.
+pub const SAMPLE_SIZE_ERROR: &str = "sample size must be between 0 and ";
 /// `bytea` as DuckDB BLOB: literals, casts, `||` and the binary string functions, bytes addressed through their hex digits.
 pub const BYTEA_RULE: &str = "rule.postgres.bytea";
 /// `LIKE`, `ILIKE`, `SIMILAR TO` and the regular expression matches, a constant pattern read as RE2 reads it.
@@ -803,6 +845,9 @@ pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads
 /// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
 pub const INFINITE_FIELD_ERROR: &str =
     "no rule holds the numeric infinity extract gives an infinite timestamp";
+/// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
+pub const INFINITE_AGE_ERROR: &str =
+    "no rule holds the infinite interval age gives an infinite timestamp";
 /// The error a `date_bin` stride of no length raises after the rejected-argument fragment, as PostgreSQL's message reads.
 pub const STRIDE_ERROR: &str = "stride must be greater than zero";
 /// The error a `date_bin` stride with months raises, which PostgreSQL does not bin into.
@@ -856,6 +901,12 @@ pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.
 pub const UTC_ZONE: &str = "UTC";
+/// PostgreSQL's timestamp epoch, 2000-01-01 00:00:00 UTC: rounding to a precision takes a value exactly on the half away from it, up after it and down before it.
+pub const POSTGRES_EPOCH_TEXT: &str = "2000-01-01 00:00:00";
+/// The first and last years whose every timestamp, in any zone, lies on one side of PostgreSQL's epoch: before it up to the first, after it from the last.
+pub const EPOCH_SIDE_YEARS: (u32, u32) = (1998, 2001);
+/// The clock function that reads the statement's start: DuckDB's `now()` only while each statement commits alone.
+pub const STATEMENT_CLOCK_FUNCTION: &str = "statement_timestamp";
 /// The fields `make_interval` takes, and the position of its seconds, the one double.
 pub const MAKE_INTERVAL_FIELDS: usize = 7;
 pub const SECONDS_FIELD: usize = 6;
@@ -1187,6 +1238,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
+    (MERGE_RULE, &[ARGUMENT]),
     (
         DATETIME_RULE,
         &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
@@ -1208,6 +1260,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const DDL_RULE: &str = "rule.postgres.ddl";
 /// Inserting, updating, deleting and truncating rows, and `SELECT INTO`.
 pub const DML_RULE: &str = "rule.postgres.dml";
+/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
+pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";
 /// `nextval` and `currval` of a sequence the statement names by a literal.
@@ -1235,6 +1289,26 @@ pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresTy
         crate::postgres::conversion::models::PostgresType::BigInt,
     ),
 ];
+/// The rule that converts a SQL function the script creates to a DuckDB macro, and a call of it to a call of the macro.
+pub const ROUTINE_RULE: &str = "rule.postgres.routine";
+/// The object kinds that name a SQL function: `FUNCTION`, and `ROUTINE`, which names a function or a procedure.
+pub const ROUTINE_KINDS: &[&str] = &["FUNCTION", "ROUTINE"];
+/// The only language whose functions convert: SQL, whose body converts as any expression does.
+pub const SQL_LANGUAGE: &str = "sql";
+/// The options a converted function may set: its language and body, each at most once, and one each of the NULL-input behaviour and the volatility.
+pub const ROUTINE_OPTIONS: &[&str] = &["LANGUAGE", "AS"];
+/// The options that set the NULL-input behaviour: `STRICT`, as `RETURNS NULL ON NULL INPUT` is also kept, and `CALLED ON NULL INPUT`.
+pub const NULL_INPUT_OPTIONS: &[&str] = &["STRICT", "CALLED ON NULL INPUT"];
+/// The option that makes a NULL argument return NULL without evaluating the body.
+pub const STRICT_OPTION: &str = "STRICT";
+/// The volatility options; each only promises what a body reading nothing but its arguments already keeps.
+pub const VOLATILITY_OPTIONS: &[&str] = &["IMMUTABLE", "STABLE", "VOLATILE"];
+/// The parser's node of a `RETURN` statement in a `BEGIN ATOMIC` body.
+pub const RETURN_NODE: &str = "return_stmt";
+/// The argument modes a routine's signature may name: only `IN`, PostgreSQL's default.
+pub const IN_MODE: &str = "IN";
+/// The `pg_catalog` functions with a stable or volatile form, one name per line, as PostgreSQL 18.6's `pg_proc` marks them.
+pub const NON_IMMUTABLE_FUNCTIONS: &str = include_str!("non_immutable_functions.txt");
 /// The column types DuckDB stores, orders and returns as PostgreSQL does, beside declared numerics.
 pub const STORED_TYPES: &[crate::postgres::conversion::models::PostgresType] = &[
     crate::postgres::conversion::models::PostgresType::Boolean,
@@ -1265,11 +1339,15 @@ pub const WIDENED_TYPES: &[(
     ),
 ];
 /// The objects a `DROP` converts.
-pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX"];
+pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX", "TYPE"];
+/// The kind a `CREATE TYPE` or `DROP TYPE` names.
+pub const TYPE_KIND: &str = "TYPE";
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The column `SHOW TimeZone` returns, named as PostgreSQL names the setting, which DuckDB's `current_setting` reads under the same name.
+pub const TIME_ZONE_COLUMN: &str = "TimeZone";
 /// A probe of catalogue facts, named when its kind has no DuckDB reading.
 pub const CATALOGUE_PROBE: &str = "catalogue";
 /// The probe of the case's schemas, tables and views.
@@ -1280,6 +1358,12 @@ pub const SEQUENCES_PROBE: &str = "sequences";
 pub const INDEXES_PROBE: &str = "indexes";
 /// The probe of named settings.
 pub const SESSION_PROBE: &str = "session";
+/// The probe of a table's or view's comments.
+pub const COMMENTS_PROBE: &str = "comments";
+/// The catalogue probe of named types: each enum's labels in order, as PostgreSQL's probe also lists a composite's attributes.
+pub const TYPES_PROBE: &str = "types";
+/// The schema an unqualified name reaches: PostgreSQL's `public`, DuckDB's `main`.
+pub const DEFAULT_SCHEMAS: (&str, &str) = ("public", "main");
 /// The index method DuckDB's indexes share with PostgreSQL's default.
 pub const BTREE_METHOD: &str = "btree";
 /// The case's schemas, tables and views on DuckDB, PostgreSQL's `public` for DuckDB's `main`.
@@ -1294,3 +1378,230 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
 /// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
 pub const ARGUMENT_CONSTRUCT: &str = "argument";
+/// The `+` and `-` of date and time operands PostgreSQL 18 resolves, as `(kind, left, right)` by the recording's type names, implicit casts included; any other pair of them it rejects.
+pub const DATETIME_OPERATORS: &[(&str, &str, &str)] = &[
+    ("sub", "DATE", "DATE"),
+    ("sub", "DATE", "TIMESTAMP"),
+    ("sub", "DATE", "TIMESTAMPTZ"),
+    ("add", "DATE", "TIME"),
+    ("sub", "DATE", "TIME"),
+    ("add", "DATE", "INTERVAL"),
+    ("sub", "DATE", "INTERVAL"),
+    ("add", "DATE", "INT4"),
+    ("sub", "DATE", "INT4"),
+    ("add", "DATE", "INT2"),
+    ("sub", "DATE", "INT2"),
+    ("sub", "TIMESTAMP", "DATE"),
+    ("sub", "TIMESTAMP", "TIMESTAMP"),
+    ("sub", "TIMESTAMP", "TIMESTAMPTZ"),
+    ("add", "TIMESTAMP", "TIME"),
+    ("sub", "TIMESTAMP", "TIME"),
+    ("add", "TIMESTAMP", "INTERVAL"),
+    ("sub", "TIMESTAMP", "INTERVAL"),
+    ("sub", "TIMESTAMPTZ", "DATE"),
+    ("sub", "TIMESTAMPTZ", "TIMESTAMP"),
+    ("sub", "TIMESTAMPTZ", "TIMESTAMPTZ"),
+    ("add", "TIMESTAMPTZ", "TIME"),
+    ("sub", "TIMESTAMPTZ", "TIME"),
+    ("add", "TIMESTAMPTZ", "INTERVAL"),
+    ("sub", "TIMESTAMPTZ", "INTERVAL"),
+    ("add", "TIME", "DATE"),
+    ("add", "TIME", "TIMESTAMP"),
+    ("add", "TIME", "TIMESTAMPTZ"),
+    ("sub", "TIME", "TIME"),
+    ("add", "TIME", "INTERVAL"),
+    ("sub", "TIME", "INTERVAL"),
+    ("add", "INTERVAL", "DATE"),
+    ("add", "INTERVAL", "TIMESTAMP"),
+    ("add", "INTERVAL", "TIMESTAMPTZ"),
+    ("add", "INTERVAL", "TIME"),
+    ("sub", "INTERVAL", "TIME"),
+    ("add", "INTERVAL", "INTERVAL"),
+    ("sub", "INTERVAL", "INTERVAL"),
+    ("add", "INT4", "DATE"),
+    ("add", "INT2", "DATE"),
+];
+/// The `kind` of a `CREATE`, `DROP` or `COMMENT ON` naming a view.
+pub const VIEW_KIND: &str = "VIEW";
+/// The parser's node of a function call, whose argument types a `DROP` or `ALTER` signature lists.
+pub const FUNCTION_NODE: &str = "function";
+/// The head of a `MERGE` clause that inserts the source rows no target row matches.
+pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
+/// The `RESET` that returns every setting to its default.
+pub const RESET_ALL: &str = "RESET ALL";
+/// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
+pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
+/// DuckDB's words for a join without a condition.
+pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
+/// The set-returning function a rule converts beyond the select list where its arguments allow.
+pub const GENERATE_SERIES: &str = "generate_series";
+/// The `make_` constructor that reads a time zone as its seventh argument.
+pub const MAKE_TIMESTAMPTZ: &str = "make_timestamptz";
+/// The check `make_interval` folds to when its literal fields already lie outside their range.
+pub const NEVER_IN_RANGE: &str = "FALSE";
+/// The most fractional-second digits a PostgreSQL timestamp or clock value keeps.
+pub const MAX_TIMESTAMP_PRECISION: u32 = 6;
+/// The fewest digits of the year a timestamp text gives before its first `-`.
+pub const YEAR_DIGITS: usize = 4;
+/// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.
+pub const I64_MIN_FLOAT: f64 = i64::MIN as f64;
+/// Each overload of a built-in function that declares its parameter names, as PostgreSQL 18's `pg_proc` lists them for the functions a rule converts: its name, its parameters without a default, then its parameters with one.
+pub const NAMED_PARAMETERS: &[(&str, &[&str], &[&str])] = &[
+    ("array_sort", &["array", "descending"], &[]),
+    ("array_sort", &["array", "descending", "nulls_first"], &[]),
+    ("json_strip_nulls", &["target"], &["strip_in_arrays"]),
+    ("jsonb_strip_nulls", &["target"], &["strip_in_arrays"]),
+    ("make_date", &["year", "month", "day"], &[]),
+    (
+        "make_interval",
+        &[],
+        &["years", "months", "weeks", "days", "hours", "mins", "secs"],
+    ),
+    ("make_time", &["hour", "min", "sec"], &[]),
+    (
+        "make_timestamp",
+        &["year", "month", "mday", "hour", "min", "sec"],
+        &[],
+    ),
+    (
+        "make_timestamptz",
+        &["year", "month", "mday", "hour", "min", "sec"],
+        &[],
+    ),
+    (
+        "make_timestamptz",
+        &["year", "month", "mday", "hour", "min", "sec", "timezone"],
+        &[],
+    ),
+    ("parse_ident", &["str"], &["strict"]),
+    ("regexp_count", &["string", "pattern"], &[]),
+    ("regexp_count", &["string", "pattern", "start"], &[]),
+    (
+        "regexp_count",
+        &["string", "pattern", "start", "flags"],
+        &[],
+    ),
+    ("regexp_instr", &["string", "pattern"], &[]),
+    ("regexp_instr", &["string", "pattern", "start"], &[]),
+    ("regexp_instr", &["string", "pattern", "start", "N"], &[]),
+    (
+        "regexp_instr",
+        &["string", "pattern", "start", "N", "endoption"],
+        &[],
+    ),
+    (
+        "regexp_instr",
+        &["string", "pattern", "start", "N", "endoption", "flags"],
+        &[],
+    ),
+    (
+        "regexp_instr",
+        &[
+            "string",
+            "pattern",
+            "start",
+            "N",
+            "endoption",
+            "flags",
+            "subexpr",
+        ],
+        &[],
+    ),
+    ("regexp_like", &["string", "pattern"], &[]),
+    ("regexp_like", &["string", "pattern", "flags"], &[]),
+    ("regexp_match", &["string", "pattern"], &[]),
+    ("regexp_match", &["string", "pattern", "flags"], &[]),
+    ("regexp_matches", &["string", "pattern"], &[]),
+    ("regexp_matches", &["string", "pattern", "flags"], &[]),
+    ("regexp_replace", &["string", "pattern", "replacement"], &[]),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "flags"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start", "N"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start", "N", "flags"],
+        &[],
+    ),
+    ("regexp_split_to_array", &["string", "pattern"], &[]),
+    (
+        "regexp_split_to_array",
+        &["string", "pattern", "flags"],
+        &[],
+    ),
+    ("regexp_split_to_table", &["string", "pattern"], &[]),
+    (
+        "regexp_split_to_table",
+        &["string", "pattern", "flags"],
+        &[],
+    ),
+    ("regexp_substr", &["string", "pattern"], &[]),
+    ("regexp_substr", &["string", "pattern", "start"], &[]),
+    ("regexp_substr", &["string", "pattern", "start", "N"], &[]),
+    (
+        "regexp_substr",
+        &["string", "pattern", "start", "N", "flags"],
+        &[],
+    ),
+    (
+        "regexp_substr",
+        &["string", "pattern", "start", "N", "flags", "subexpr"],
+        &[],
+    ),
+];
+/// The DuckDB variable a statement with nothing to run sets, so the statement still runs as one: the value names what it stands for.
+pub const SKIPPED_VARIABLE: &str = "sqlbabel_skipped";
+/// The setting `SET NAMES` changes.
+pub const CLIENT_ENCODING_SETTING: &str = "client_encoding";
+/// PostgreSQL's names of UTF-8, as it reads an encoding name: lower case, every character but letters and digits dropped.
+pub const UTF8_ENCODING_NAMES: &[&str] = &["utf8", "unicode"];
+/// The statement that rolls back to a savepoint, which DuckDB cannot run.
+pub const ROLLBACK_TO: &str = "ROLLBACK TO";
+/// The expression kinds DuckDB evaluates every operand of: a parameter read through only these is read whenever a macro's body is.
+pub const EAGER_KINDS: &[&str] = &[
+    "paren",
+    "cast",
+    "neg",
+    "pos",
+    "add",
+    "sub",
+    "mul",
+    "concat",
+    "eq",
+    "neq",
+    "lt",
+    "lte",
+    "gt",
+    "gte",
+    "null_safe_eq",
+    "null_safe_neq",
+    "not",
+    "is_null",
+    "is_true",
+    "is_false",
+];
+/// The node of a NULL constant.
+pub const NULL_NODE: &str = "null";
+/// The utility statements that open an explicit transaction.
+pub const TRANSACTION_STARTS: &[&str] = &["BEGIN", "START TRANSACTION"];
+/// The statements whose expressions PostgreSQL evaluates when the statement itself runs; any other keeps them for a later statement, as a prepared statement, a view or a column default does.
+pub const RUN_NOW_STATEMENTS: &[&str] = &[
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "select",
+    "truncate",
+    "utility_statement",
+];

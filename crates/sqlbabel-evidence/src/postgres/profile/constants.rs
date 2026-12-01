@@ -1,5 +1,6 @@
 //! How PostgreSQL writes values in its text output and names its errors.
 
+use crate::cases::models::CatalogueKind;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// How a recorded `NUMERIC` type starts before its precision and scale.
@@ -8,10 +9,10 @@ pub const NUMERIC_START: &str = "NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, and `void`, what `pg_sleep` returns, as the empty text.
 pub const TEXT_TYPES: &[&str] = &[
     "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL", "JSON", "JSONB", "_TEXT",
-    "_INT4",
+    "_INT4", "VOID",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
@@ -136,18 +137,25 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
     "prepare",
     "execute",
 ];
-/// The object kinds an effect case may create, alter or drop: `create_object`, `alter_object` and `drop_object` nodes.
+/// The object kinds an effect case may create, alter, drop or comment on: `create_object`, `alter_object`, `drop_object` and `comment` nodes.
 pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
     ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
     (
         "alter_object",
-        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE"],
+        &[
+            "TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE", "FUNCTION", "ROUTINE",
+        ],
     ),
     (
         "drop_object",
-        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE"],
+        &[
+            "TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE", "FUNCTION", "ROUTINE",
+        ],
     ),
+    ("comment", &["TABLE", "VIEW", "COLUMN"]),
 ];
+/// The object kind of a column comment, whose name ends with the column after its relation.
+pub const COLUMN_KIND: &str = "COLUMN";
 /// The utility statements an effect case may run: transactions, prepared statements, and SET, RESET and SHOW of a named setting.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
@@ -158,26 +166,67 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "RELEASE",
     "ROLLBACK TO",
     "DEALLOCATE",
+    "DISCARD",
     "SET",
     "SHOW",
 ];
-/// The settings an effect case may SET, RESET or SHOW; never a role, an authorization or a path.
+/// The settings an effect case may SET, RESET or SHOW, each changing only how its own session reads or writes values; never a role or an authorization, and the path only as [`SEARCH_PATH_SETTING`] allows.
 pub const EFFECT_SETTINGS: &[&str] = &[
+    "client_encoding",
     "timezone",
     "datestyle",
     "intervalstyle",
     "extra_float_digits",
     "bytea_output",
 ];
+/// The setting `SET NAMES` changes, the encoding the server reads the client's text in and writes its own.
+pub const CLIENT_ENCODING_SETTING: &str = "client_encoding";
+/// PostgreSQL's names of UTF-8, as it reads an encoding name: lower case, every character but letters and digits dropped.
+pub const UTF8_ENCODING_NAMES: &[&str] = &["utf8", "unicode"];
+/// The probes whose queries name no relation or type through the search path: they read the catalogue by name or the session.
+pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
+    CatalogueKind::Tables,
+    CatalogueKind::Sequences,
+    CatalogueKind::Indexes,
+    CatalogueKind::Session,
+];
 /// The words a SET statement opens with that name one setting: `SET` and `RESET`, never `RESET ALL`.
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions and built-ins that read only their arguments; any other may run SQL text or reach objects by a name in a string.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, and `setseed` and `random`, which touch only the session's own generator; any other may run SQL text or reach objects by a name in a string.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
-    "mod",
+    "mod", "setseed", "random",
 ];
+/// The language of the functions an effect case may create: SQL, whose body this check reads; any other runs code it cannot.
+pub const ROUTINE_LANGUAGE: &str = "sql";
+/// The options a function an effect case creates may set: its language, body, NULL-input behaviour and volatility; never a setting, a security context or another language's parts.
+pub const ROUTINE_OPTIONS: &[&str] = &[
+    "LANGUAGE",
+    "AS",
+    "STRICT",
+    "CALLED ON NULL INPUT",
+    "IMMUTABLE",
+    "STABLE",
+    "VOLATILE",
+];
+/// The object kinds that name a function an effect case created: `FUNCTION`, and `ROUTINE`, which names a function or a procedure.
+pub const ROUTINE_KINDS: &[&str] = &["FUNCTION", "ROUTINE"];
+/// The clauses `ALTER FUNCTION` may set without an action word: the NULL-input behaviour, `RETURNS NULL ON NULL INPUT` written as `STRICT`.
+pub const ROUTINE_ALTERATIONS: &[&str] = &["STRICT", "CALLED ON NULL INPUT"];
+/// The parser's node of a `DROP` of a named object.
+pub const DROP_NODE: &str = "drop_object";
+/// The parser's node of an `ALTER` of a named object other than a table.
+pub const ALTER_NODE: &str = "alter_object";
+/// The parser's node of a `RETURN` statement in a `BEGIN ATOMIC` body.
+pub const RETURN_NODE: &str = "return_stmt";
+/// The action that renames a function.
+pub const ROUTINE_RENAME_ACTION: &str = "RENAME";
+/// The action that moves a function to another schema, which must be one the case creates.
+pub const ROUTINE_SCHEMA_ACTION: &str = "SET SCHEMA";
+/// The actions `ALTER FUNCTION` may take on a function the case created: a new name, or a schema the case creates.
+pub const ROUTINE_ACTIONS: &[&str] = &[ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION];
 /// The sequence functions, whose first argument names a sequence in a string.
 pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
 /// Schemas every database has, which an effect case never counts as its own: `public` and the information schema; `pg_` schemas start [`CATALOGUE_TABLE_START`].
@@ -205,3 +254,11 @@ pub const SESSION_PROBE_SQL: &str =
     "SELECT 'timezone'::text AS name, current_setting('TimeZone') AS value";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The setting naming the schemas unqualified names resolve in: an effect case may SET it only to schemas it creates and `public`, so no name resolves to `pg_catalog` first, to `pg_temp`, or to the login user's own schema.
+pub const SEARCH_PATH_SETTING: &str = "search_path";
+/// The schema every database holds, which an effect case may name in its path.
+pub const PUBLIC_SCHEMA: &str = "public";
+/// The utility statement that resets parts of the session.
+pub const DISCARD_UTILITY: &str = "DISCARD";
+/// What `DISCARD ALL` resets: every setting and the session authorization too, so the recorder's own session settings with them; an effect case may run it only as its last statement.
+pub const DISCARD_ALL: &str = "ALL";

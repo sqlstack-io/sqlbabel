@@ -2,6 +2,8 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
+use crate::postgres::conversion::_helpers::support::tree::quoted;
+use crate::postgres::conversion::constants::MERGED_KEY;
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// A relation's columns: the name as defined, and the PostgreSQL type.
@@ -22,6 +24,45 @@ pub(crate) struct Scope {
     pub(crate) windows: Vec<(String, serde_json::Value)>,
     /// The relations the statement defines, by name, which a subquery of the block may read.
     pub(crate) tables: Vec<(String, Columns)>,
+    /// The `FROM` clause as DuckDB SQL, without the keyword; `None` without one.
+    pub(crate) from: Option<String>,
+    /// For a block reading joined relations, each relation by the name that qualifies its columns; empty otherwise, `relation` then naming the one relation.
+    pub(crate) joined: Vec<(String, Columns)>,
+    /// For a block reading joined relations, the joined row's columns in `*` order with their DuckDB SQL: each merged `USING` column once, then the others.
+    pub(crate) row: Vec<(String, Emitted)>,
+    /// For a block reading joined relations, the names of its merged `USING` columns, which only a bare name reads.
+    pub(crate) merged: Vec<String>,
+    /// Whether the block is the statement's own, with no enclosing query whose columns a name could read.
+    pub(crate) top: bool,
+    /// The SQL functions the script created, which a call may name; empty where none may be called.
+    pub(crate) routines: Vec<Routine>,
+}
+
+/// A SQL function the script created, as a DuckDB macro of the same name holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Routine {
+    /// The name as PostgreSQL folds it, in `public`.
+    pub(crate) name: String,
+    /// Each parameter's name and type, in order.
+    pub(crate) parameters: Vec<(String, PostgresType)>,
+    /// The declared result type.
+    pub(crate) returns: PostgresType,
+    /// The body's result as DuckDB SQL, cast to `returns`.
+    pub(crate) result: String,
+    /// Whether a NULL argument returns NULL without evaluating the body, as `STRICT` declares.
+    pub(crate) strict: bool,
+    /// For each parameter, whether the body reads it on every evaluation, outside any branch, short circuit or subquery that DuckDB may leave unevaluated.
+    pub(crate) evaluated: Vec<bool>,
+}
+
+impl Routine {
+    /// Whether every call evaluates the argument for parameter `index`: under `STRICT` only the first, whose `IS NULL` test always runs, else each the body reads outside any branch.
+    pub(crate) fn evaluates(&self, index: usize) -> bool {
+        match self.strict {
+            true => index == 0,
+            false => self.evaluated.get(index) == Some(&true),
+        }
+    }
 }
 
 impl Scope {
@@ -32,6 +73,51 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         }
+    }
+
+    /// The column `name` of the joined relation `qualifier`, compared exactly.
+    pub(crate) fn qualified(
+        &self,
+        qualifier: &str,
+        name: &str,
+    ) -> Option<Option<&(String, PostgresType)>> {
+        let (_, columns) = self
+            .joined
+            .iter()
+            .find(|(relation, _)| relation == qualifier)?;
+        let mut found = columns.iter().filter(|(column, _)| *column == name);
+        Some(match (found.next(), found.next()) {
+            (Some(column), None) => Some(column),
+            _ => None,
+        })
+    }
+
+    /// Which column of a joined block `qualifier.name` or a bare `name` reads, as `GROUP BY` compares them: a merged column by its name, any other by its DuckDB SQL; `None` when it reads none or several.
+    pub(crate) fn identity(&self, qualifier: Option<&str>, name: &str) -> Option<String> {
+        match qualifier {
+            Some(qualifier) => self
+                .qualified(qualifier, name)
+                .flatten()
+                .map(|(written, _)| format!("{}.{}", quoted(qualifier), quoted(written))),
+            None if self.ambiguous(name) => None,
+            None if self.merged.iter().any(|merged| merged == name) => {
+                Some(format!("{MERGED_KEY}{name}"))
+            }
+            None => self
+                .row
+                .iter()
+                .find(|(column, _)| column == name)
+                .map(|(_, emitted)| emitted.sql.clone()),
+        }
+    }
+
+    /// Whether more than one of the columns the block reads is called `name`, which PostgreSQL rejects as ambiguous.
+    pub(crate) fn ambiguous(&self, name: &str) -> bool {
+        self.columns
+            .iter()
+            .filter(|(column, _)| *column == name)
+            .nth(1)
+            .is_some()
     }
 
     /// The block's one output called `name`, compared exactly.

@@ -4,8 +4,12 @@ use crate::cases::_helpers::loading::is_identifier;
 use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
 use crate::constants::{EFFECT_TAG, MAX_TABLE_PARTS};
 
-/// Problems with an effect case: the fields it may not have, its statements, its tag and its probes.
-pub(crate) fn effect_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
+/// Problems with an effect case: the fields it may not have, its statements, its tag and its probes; a statement holding `;` passes only where `one_statement` reads it as one.
+pub(crate) fn effect_problems(
+    label: &str,
+    case: &CaseDefinition,
+    one_statement: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
     let Some(effect) = &case.effect else {
         return Vec::new();
     };
@@ -26,7 +30,7 @@ pub(crate) fn effect_problems(label: &str, case: &CaseDefinition) -> Vec<String>
         ));
     }
     for statement in &effect.statements {
-        if statement.trim().is_empty() || statement.contains(';') {
+        if statement.trim().is_empty() || (statement.contains(';') && !one_statement(statement)) {
             problems.push(format!(
                 "{label}: effect statement `{statement}` must be one statement, without `;`"
             ));
@@ -47,10 +51,10 @@ pub(crate) fn effect_problems(label: &str, case: &CaseDefinition) -> Vec<String>
     problems
 }
 
-/// Why a probe does not name what its kind reads, a table as `name` or `schema.name`: a table for rows, columns, constraints and indexes, and names for constraints, indexes, sequences, types and settings.
+/// Why a probe does not name what its kind reads, a table as `name` or `schema.name`: a table for rows, columns, comments, constraints and indexes, and names for constraints, indexes, sequences, types and settings.
 fn probe_problem(label: &str, probe: &StateProbe) -> Option<String> {
     let (table, names) = match probe.catalogue {
-        None | Some(CatalogueKind::Columns) => (true, false),
+        None | Some(CatalogueKind::Columns | CatalogueKind::Comments) => (true, false),
         Some(CatalogueKind::Tables) => (false, false),
         Some(CatalogueKind::Constraints | CatalogueKind::Indexes) => (true, true),
         Some(CatalogueKind::Sequences | CatalogueKind::Types | CatalogueKind::Session) => {

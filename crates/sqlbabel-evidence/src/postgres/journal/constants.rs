@@ -16,3 +16,5 @@ pub const SQLSTATE_CLASS_LENGTH: usize = 2;
 pub const CLOCK_TYPE_STARTS: &[&str] = &["timestamp", "time"];
 /// The fractional-second digits PostgreSQL keeps when a time or timestamp declares none.
 pub const MICROSECOND_DIGITS: u8 = 6;
+/// The SQLSTATE classes a PostgreSQL case records beyond the shared ones: `2B`, dependent objects still exist, which a `DROP` of an object another one uses raises from the case's own objects alone.
+pub const POSTGRES_RECORDABLE_SQLSTATE_CLASSES: &[&str] = &["2B"];

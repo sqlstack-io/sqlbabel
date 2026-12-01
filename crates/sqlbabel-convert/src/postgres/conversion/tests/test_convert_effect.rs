@@ -1,7 +1,7 @@
 //! PostgreSQL effect statements converted to DuckDB, and the ones refused.
 
 use crate::postgres::analysis::main::analyze_effect::analyze_effect;
-use crate::postgres::conversion::tests::test_types::EffectTestCase;
+use crate::postgres::conversion::tests::test_types::{EffectRefusalTestCase, EffectTestCase};
 
 #[test]
 fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
@@ -12,6 +12,176 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["INSERT INTO t (b) VALUES ('p'), ('q')"],
             expected_statements: &["INSERT INTO \"t\" (\"b\") VALUES ('p'), ('q')"],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an enum type is created with its labels in order and dropped",
+            setup: &[],
+            statements: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'it''s ok', '')",
+                "DROP TYPE mood",
+                "DROP TYPE IF EXISTS mood",
+            ],
+            expected_statements: &[
+                "CREATE TYPE \"mood\" AS ENUM ('sad', 'it''s ok', '')",
+                "DROP TYPE \"mood\"",
+                "DROP TYPE IF EXISTS \"mood\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a repeated enum label, which PostgreSQL rejects with an error DuckDB does not give",
+            setup: &[],
+            statements: &["CREATE TYPE mood AS ENUM ('a', 'a')"],
+            expected_statements: &[],
+            expected_refusal: "repeated or overlong enum label",
+        },
+        EffectTestCase {
+            description: "a type named like a table, whose row type PostgreSQL already holds",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["CREATE TYPE t AS ENUM ('a')"],
+            expected_statements: &[],
+            expected_refusal: "a second type named `t`",
+        },
+        EffectTestCase {
+            description: "a table named like a type, which PostgreSQL refuses",
+            setup: &["CREATE TYPE mood AS ENUM ('a')"],
+            statements: &["CREATE TABLE mood (a integer)"],
+            expected_statements: &[],
+            expected_refusal: "named like the type `mood`",
+        },
+        EffectTestCase {
+            description: "a type the script did not create, dropped without IF EXISTS",
+            setup: &[],
+            statements: &["DROP TYPE mood"],
+            expected_statements: &[],
+            expected_refusal: "only an enum type the script created",
+        },
+        EffectTestCase {
+            description: "SET NAMES and SET client_encoding to a name PostgreSQL reads as UTF-8 run nothing",
+            setup: &[],
+            statements: &[
+                "SET NAMES 'utf8'",
+                "SET client_encoding = 'Unicode'",
+                "SET client_encoding TO 'UTF-8'",
+            ],
+            expected_statements: &[
+                "SET VARIABLE sqlbabel_skipped = 'SET client_encoding'",
+                "SET VARIABLE sqlbabel_skipped = 'SET client_encoding'",
+                "SET VARIABLE sqlbabel_skipped = 'SET client_encoding'",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "another client encoding is refused",
+            setup: &[],
+            statements: &["SET NAMES 'LATIN1'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this client encoding",
+        },
+        EffectTestCase {
+            description: "the default client encoding, which the profile does not pin, is refused",
+            setup: &[],
+            statements: &["SET client_encoding TO DEFAULT"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this client encoding",
+        },
+        EffectTestCase {
+            description: "RELEASE releases the savepoints set after the one it names too",
+            setup: &[],
+            statements: &[
+                "BEGIN",
+                "SAVEPOINT a",
+                "SAVEPOINT b",
+                "RELEASE a",
+                "RELEASE b",
+            ],
+            expected_statements: &[],
+            expected_refusal: "releasing `b`",
+        },
+        EffectTestCase {
+            description: "a savepoint set again after its release may be released again",
+            setup: &[],
+            statements: &[
+                "BEGIN",
+                "SAVEPOINT a",
+                "RELEASE SAVEPOINT a",
+                "SAVEPOINT a",
+                "RELEASE a",
+                "COMMIT",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "SET VARIABLE sqlbabel_skipped = 'SAVEPOINT'",
+                "SET VARIABLE sqlbabel_skipped = 'RELEASE SAVEPOINT'",
+                "SET VARIABLE sqlbabel_skipped = 'SAVEPOINT'",
+                "SET VARIABLE sqlbabel_skipped = 'RELEASE SAVEPOINT'",
+                "COMMIT",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a savepoint ends with its transaction",
+            setup: &[],
+            statements: &["BEGIN", "SAVEPOINT a", "COMMIT", "BEGIN", "RELEASE a"],
+            expected_statements: &[],
+            expected_refusal: "releasing `a`",
+        },
+        EffectTestCase {
+            description: "SAVEPOINT outside a transaction is a PostgreSQL error",
+            setup: &[],
+            statements: &["SAVEPOINT a"],
+            expected_statements: &[],
+            expected_refusal: "outside a transaction block",
+        },
+        EffectTestCase {
+            description: "a ROLLBACK TO later in the script refuses the SAVEPOINT before it",
+            setup: &[],
+            statements: &[
+                "BEGIN",
+                "SAVEPOINT a",
+                "COMMIT",
+                "BEGIN",
+                "SAVEPOINT b",
+                "ROLLBACK TO b",
+            ],
+            expected_statements: &[],
+            expected_refusal: "rolls back to a savepoint",
+        },
+        EffectTestCase {
+            description: "DISCARD PLANS and DISCARD TEMP run nothing",
+            setup: &[],
+            statements: &["DISCARD PLANS", "DISCARD TEMP"],
+            expected_statements: &[
+                "SET VARIABLE sqlbabel_skipped = 'DISCARD PLANS'",
+                "SET VARIABLE sqlbabel_skipped = 'DISCARD TEMP'",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DISCARD ALL is refused",
+            setup: &[],
+            statements: &["DISCARD ALL"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts DISCARD ALL",
+        },
+        EffectTestCase {
+            description: "a type created in a rolled-back transaction is gone after it",
+            setup: &[],
+            statements: &[
+                "BEGIN",
+                "CREATE TYPE mood AS ENUM ('a')",
+                "ROLLBACK",
+                "DROP TYPE mood",
+            ],
+            expected_statements: &[],
+            expected_refusal: "only an enum type the script created",
+        },
+        EffectTestCase {
+            description: "a composite type, which no probe reads on DuckDB",
+            setup: &[],
+            statements: &["CREATE TYPE pt AS (x integer)"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts CREATE TYPE",
         },
         EffectTestCase {
             description: "an update reads the row before it",
@@ -47,8 +217,87 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             description: "a zone name both read alike is set",
             setup: &[],
             statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
-            expected_statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
+            expected_statements: &["SET TimeZone = 'Europe/Paris'", "SET TimeZone = 'UTC'"],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW TimeZone returns the zone in a text column named as PostgreSQL names it",
+            setup: &[],
+            statements: &["SET TimeZone = 'Europe/Paris'", "SHOW timezone"],
+            expected_statements: &[
+                "SET TimeZone = 'Europe/Paris'",
+                "SELECT current_setting('TimeZone') AS \"TimeZone\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW of a setting PostgreSQL writes in its own words is refused",
+            setup: &[],
+            statements: &["SHOW search_path"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW of the setting `search_path`",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in autocommit is the statement's own transaction start",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &["INSERT INTO t SELECT statement_timestamp() IS NOT NULL"],
+            expected_statements: &["INSERT INTO \"t\" SELECT (now() IS NOT NULL) AS \"c1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() inside an explicit transaction advances in PostgreSQL alone",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts statement_timestamp inside an explicit transaction",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in a prepared statement of a script that opens a transaction, which EXECUTE may run inside it",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "PREPARE p AS INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "BEGIN",
+                "EXECUTE p",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "kept by a prepared statement, view or definition of a script that opens one",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in a view of a script that opens a transaction, which a read may reach inside it",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "CREATE VIEW v AS SELECT statement_timestamp() IS NOT NULL AS s",
+                "BEGIN",
+                "INSERT INTO t SELECT s FROM v",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "kept by a prepared statement, view or definition of a script that opens one",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in a prepared statement of a script that opens no transaction converts",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "PREPARE p AS INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "EXECUTE p",
+            ],
+            expected_statements: &[
+                "PREPARE \"p\" AS INSERT INTO \"t\" SELECT (now() IS NOT NULL) AS \"c1\"",
+                "EXECUTE \"p\"()",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "RESET ALL returns settings DuckDB has no counterpart of",
+            setup: &[],
+            statements: &["RESET ALL"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts RESET ALL",
         },
         EffectTestCase {
             description: "a fraction stored in an integer column rounds in PostgreSQL",
@@ -273,6 +522,331 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_statements: &[],
             expected_refusal: "refuses to drop and DuckDB drops",
         },
+        EffectTestCase {
+            description: "a SQL function becomes a typed macro, and a call passes each argument as its parameter's type",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "INSERT INTO t VALUES (f(1, '2'))",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"f\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"f\"(1, 2))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "STRICT returns NULL for a NULL argument without evaluating the body; CALLED ON NULL INPUT evaluates it",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer) RETURNS integer STRICT RETURN coalesce(a, 7)",
+                "ALTER FUNCTION g(integer) CALLED ON NULL INPUT",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"g\"(\"a\" INTEGER) AS CASE WHEN \"a\" IS NULL THEN NULL ELSE coalesce(\"a\", 7) END",
+                "CREATE OR REPLACE MACRO \"g\"(\"a\" INTEGER) AS coalesce(\"a\", 7)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a body's result is cast to the declared type, as PostgreSQL's assignment does",
+            setup: &[],
+            statements: &["CREATE FUNCTION w(a integer) RETURNS bigint RETURN a * 2"],
+            expected_statements: &[
+                "CREATE MACRO \"w\"(\"a\" INTEGER) AS CAST((\"a\" * 2) AS BIGINT)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a constant argument the body never reads, which PostgreSQL folds and raises on when it plans the call, is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN 1",
+                "INSERT INTO t VALUES (f(1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `a`",
+        },
+        EffectTestCase {
+            description: "a constant argument the body reads only in a CASE branch is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer, b integer) RETURNS integer RETURN CASE WHEN a > 0 THEN b END",
+                "INSERT INTO t VALUES (g(0, 1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `b`",
+        },
+        EffectTestCase {
+            description: "a STRICT function's second argument, which its NULL test may skip, is refused when it can raise",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer, b integer) RETURNS integer STRICT RETURN a + b",
+                "INSERT INTO t VALUES (g(NULL, 1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `b`",
+        },
+        EffectTestCase {
+            description: "a NULL argument, which lets DuckDB fold the body's operator without evaluating the other, refuses a raising one",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION h(a integer, b integer) RETURNS integer RETURN a + b",
+                "INSERT INTO t VALUES (h(2147483647 + 1, CAST(NULL AS integer)))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `a`",
+        },
+        EffectTestCase {
+            description: "replacing a function a view may call by a body that stops reading a parameter is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN a",
+                "CREATE VIEW v AS SELECT f(2147483647 + 1) AS x",
+                "CREATE OR REPLACE FUNCTION f(a integer) RETURNS integer RETURN 1",
+            ],
+            expected_statements: &[],
+            expected_refusal: "would leave an argument unevaluated that its body evaluated",
+        },
+        EffectTestCase {
+            description: "a literal for a parameter the body never reads, and a raising argument the body always reads, convert",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN 1",
+                "CREATE FUNCTION same(a integer) RETURNS integer RETURN a",
+                "INSERT INTO t VALUES (f(5)), (same(2147483647 + 1))",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"f\"(\"a\" INTEGER) AS 1",
+                "CREATE MACRO \"same\"(\"a\" INTEGER) AS \"a\"",
+                "INSERT INTO \"t\" VALUES (\"f\"(5)), (\"same\"((2147483647 + 1)))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE OR REPLACE VIEW of a view a column comment is on, which DuckDB's new view drops, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &[
+                "COMMENT ON COLUMN v.a IS 'q'",
+                "CREATE OR REPLACE VIEW v AS SELECT a FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "CREATE OR REPLACE VIEW of a view holding a comment",
+        },
+        EffectTestCase {
+            description: "a comment set after the view is replaced converts",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &[
+                "CREATE OR REPLACE VIEW v AS SELECT a FROM t",
+                "COMMENT ON VIEW v IS 'q'",
+            ],
+            expected_statements: &[
+                "CREATE OR REPLACE VIEW \"v\" AS SELECT \"a\" AS \"a\" FROM \"t\"",
+                "COMMENT ON VIEW \"v\" IS 'q'",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a second function of the same name, which PostgreSQL keeps as an overload, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["CREATE FUNCTION f(a bigint) RETURNS integer RETURN 1"],
+            expected_statements: &[],
+            expected_refusal: "already has a function named like `f`",
+        },
+        EffectTestCase {
+            description: "a name differing only in case, which DuckDB's macros fold, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["CREATE FUNCTION \"F\"(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "already has a function named like `F`",
+        },
+        EffectTestCase {
+            description: "OR REPLACE with another result, which PostgreSQL refuses and a macro would take, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "CREATE OR REPLACE FUNCTION f(a integer, b integer) RETURNS bigint RETURN a",
+            ],
+            expected_statements: &[],
+            expected_refusal: "other parameters or another result",
+        },
+        EffectTestCase {
+            description: "a name pg_catalog holds, which every call reaches first, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION abs(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a name only pg_catalog holds, which PostgreSQL resolves before the script's function, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION int4pl(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a name only DuckDB holds, whose built-in the macro would hide, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION list_reverse(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a body calling a volatile function is refused",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION v(a double precision) RETURNS double precision RETURN a + random()",
+            ],
+            expected_statements: &[],
+            expected_refusal: "calls `random`",
+        },
+        EffectTestCase {
+            description: "a body reading the clock without parentheses is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION v(a date) RETURNS boolean RETURN a = current_date"],
+            expected_statements: &[],
+            expected_refusal: "calls `current_date`",
+        },
+        EffectTestCase {
+            description: "an argument PostgreSQL passes only by an explicit cast is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["INSERT INTO t VALUES (f(1::bigint, 2))"],
+            expected_statements: &[],
+            expected_refusal: "only by a cast",
+        },
+        EffectTestCase {
+            description: "a volatile argument, which a macro may evaluate once per use of its parameter, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["INSERT INTO t VALUES (f(nextval('s')::integer, 2))"],
+            expected_statements: &[],
+            expected_refusal: "calls `nextval`",
+        },
+        EffectTestCase {
+            description: "an OUT parameter is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION o(OUT a integer) RETURNS integer RETURN 1"],
+            expected_statements: &[],
+            expected_refusal: "OUT, INOUT or VARIADIC",
+        },
+        EffectTestCase {
+            description: "another language is refused",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION p(a integer) RETURNS integer LANGUAGE plpgsql AS 'begin return a; end'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "language `plpgsql`",
+        },
+        EffectTestCase {
+            description: "a body with a FROM clause is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["CREATE FUNCTION c() RETURNS integer LANGUAGE sql AS 'SELECT a FROM t'"],
+            expected_statements: &[],
+            expected_refusal: "one result expression",
+        },
+        EffectTestCase {
+            description: "dropping a function a view could call, which PostgreSQL's view keeps calling, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "CREATE VIEW v AS SELECT f(a, a) AS r FROM t",
+            ],
+            statements: &["DROP FUNCTION f(integer, integer)"],
+            expected_statements: &[],
+            expected_refusal: "while a view exists",
+        },
+        EffectTestCase {
+            description: "a rename creates the macro again under the new name, which later calls use",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "ALTER FUNCTION f(integer, integer) RENAME TO g",
+                "INSERT INTO t VALUES (g(1, 2))",
+                "DROP ROUTINE g",
+            ],
+            expected_statements: &[
+                "DROP MACRO \"f\"; CREATE MACRO \"g\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"g\"(1, 2))",
+                "DROP MACRO \"g\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a function moved to a schema the script creates is called by that schema",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE SCHEMA s",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "ALTER FUNCTION f SET SCHEMA s",
+                "INSERT INTO t VALUES (s.f(1, 2))",
+            ],
+            expected_statements: &[
+                "DROP MACRO \"f\"; CREATE MACRO \"s\".\"f\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"s\".\"f\"(1, 2))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "after a move, the unqualified name no longer reaches the function",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE SCHEMA s",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "ALTER FUNCTION f SET SCHEMA s",
+            ],
+            statements: &["INSERT INTO t VALUES (f(1, 2))"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts f",
+        },
+        EffectTestCase {
+            description: "a move to a schema the script does not create is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["ALTER FUNCTION f SET SCHEMA other"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create schema `other`",
+        },
+        EffectTestCase {
+            description: "a function created in a rolled-back transaction is gone",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "BEGIN",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "ROLLBACK",
+                "INSERT INTO t VALUES (f(1, 2))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts f",
+        },
+        EffectTestCase {
+            description: "a function the script does not define is not dropped",
+            setup: &[],
+            statements: &["DROP FUNCTION g(integer)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define function `g`",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
@@ -309,6 +883,109 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 test_case.expected_refusal.is_empty()
             ),
             "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_that_statements_own_key()
+ {
+    const VIEWED: &[&str] = &[
+        "CREATE SCHEMA sc",
+        "CREATE TABLE t (n integer)",
+        "CREATE FUNCTION f(a integer) RETURNS integer RETURN a + 1",
+        "CREATE VIEW v AS SELECT f(n) AS m FROM t",
+    ];
+    let test_cases = [
+        EffectRefusalTestCase {
+            description: "SET NAMES, which the tree reads as SET client_encoding, names the SET key coverage pairs with the statement's words",
+            setup: &[],
+            statements: &["SET NAMES 'LATIN1'"],
+            expected_construct: "syntax:set_statement",
+        },
+        EffectRefusalTestCase {
+            description: "RESET ALL names its own key, not the SET key",
+            setup: &[],
+            statements: &["RESET ALL"],
+            expected_construct: "syntax:stmt_reset_all",
+        },
+        EffectRefusalTestCase {
+            description: "DISCARD ALL names DISCARD",
+            setup: &[],
+            statements: &["DISCARD ALL"],
+            expected_construct: "syntax:stmt_discard",
+        },
+        EffectRefusalTestCase {
+            description: "a SAVEPOINT refused for a later ROLLBACK TO names the rollback, its cause",
+            setup: &[],
+            statements: &["BEGIN", "SAVEPOINT a", "ROLLBACK TO SAVEPOINT a", "COMMIT"],
+            expected_construct: "syntax:stmt_rollback_to_savepoint",
+        },
+        EffectRefusalTestCase {
+            description: "RELEASE of a savepoint never set names RELEASE, not SAVEPOINT",
+            setup: &[],
+            statements: &["BEGIN", "RELEASE a"],
+            expected_construct: "syntax:stmt_release_savepoint",
+        },
+        EffectRefusalTestCase {
+            description: "DROP FUNCTION while a view exists names DROP FUNCTION",
+            setup: VIEWED,
+            statements: &["DROP FUNCTION f(integer)"],
+            expected_construct: "syntax:stmt_drop_function",
+        },
+        EffectRefusalTestCase {
+            description: "ALTER ROUTINE ... RENAME TO while a view exists names the ROUTINE spelling and its action",
+            setup: VIEWED,
+            statements: &["ALTER ROUTINE f RENAME TO g"],
+            expected_construct: "syntax:stmt_alter_routine_rename_to",
+        },
+        EffectRefusalTestCase {
+            description: "ALTER FUNCTION ... SET SCHEMA while a view exists names SET SCHEMA",
+            setup: VIEWED,
+            statements: &["ALTER FUNCTION f(integer) SET SCHEMA sc"],
+            expected_construct: "syntax:stmt_alter_function_set_schema",
+        },
+        EffectRefusalTestCase {
+            description: "a NOT MATCHED INSERT reading the target, which PostgreSQL rejects too, names the MERGE, not the column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &[
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT VALUES (d.a, s.b)",
+            ],
+            expected_construct: "node:merge",
+        },
+        EffectRefusalTestCase {
+            description: "a MATCHED UPDATE of a column the target lacks keeps naming the column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &["MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET c = s.b"],
+            expected_construct: "node:column",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let construct = analyze_effect((&setup, &statements), &[])
+            .err()
+            .and_then(|refusal| refusal.construct)
+            .map(|construct| construct.key());
+        assert_eq!(
+            construct.as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
             test_case.description
         );
     }

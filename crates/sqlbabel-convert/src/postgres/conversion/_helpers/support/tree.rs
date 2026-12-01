@@ -110,6 +110,11 @@ pub(crate) fn outside(kind: &str, reason: String) -> Refusal {
     outside_conditions(node(kind), reason)
 }
 
+/// A missing-rule refusal of the syntax `name`, a spelling the source documents as its own form, such as a statement's `stmt_` key, so the refusal names that form alone.
+pub(crate) fn refused_syntax(name: &str, reason: String) -> Refusal {
+    missing(Construct::new(ConstructFamily::Syntax, name), reason)
+}
+
 /// A refusal of the syntax `name`, a spelling the source documents as its own form, for operands outside its rule's types.
 pub(crate) fn outside_syntax(name: &str, reason: String) -> Refusal {
     outside_conditions(Construct::new(ConstructFamily::Syntax, name), reason)

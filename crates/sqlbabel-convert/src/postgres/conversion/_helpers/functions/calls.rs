@@ -6,8 +6,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
+use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
-use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
+use crate::postgres::conversion::_helpers::expressions::datetimes::{
+    clock_value, datetime_function, rounded_clock_value,
+};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
@@ -19,20 +22,24 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
-use crate::postgres::conversion::_helpers::expressions::strings::string_function;
+use crate::postgres::conversion::_helpers::expressions::strings::{
+    literal_integer, string_function,
+};
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, div, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
+use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, list, node_kind, outside_function, refused_function, understood,
+    field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, GREGORIAN_TO_UNIX_MICROS,
-    NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT,
-    UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, CLIENT_ENCODING,
+    GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
+    RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -47,6 +54,9 @@ fn field_name(payload: &Value) -> String {
 
 /// A call the parser kept as a function: its name, already folded to lower case unless quoted.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(converted) = routine_call(payload, site) {
+        return converted;
+    }
     let called = field_name(payload);
     if AGGREGATE_NAMES.contains(&called.as_str()) {
         return aggregate(payload, site);
@@ -57,7 +67,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             format!("PostgreSQL computes {called} only over a window, with OVER"),
         ));
     }
-    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let call = understood(
+        payload,
+        "function",
+        &["name", "args", "set_quantifier", "no_parens"],
+    )?;
     let name = field(call, "name").as_str().unwrap_or_default().to_owned();
     match field(call, "set_quantifier").as_str() {
         None | Some("none") => {}
@@ -90,7 +104,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         site.log
             .leave(Some(shape_argument(argument)), (index, Some(index)));
     }
-    let converted = known_function(&name, &args, site);
+    let converted = match flag(call, "no_parens") {
+        true => clock_value(&name, site),
+        false => known_function(&name, &args, site),
+    };
     let argument = match &converted {
         Ok(emitted) => Some(shape_argument(emitted)),
         Err(_) => None,
@@ -158,6 +175,24 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
+        "random" => random(args, site),
+        "current_timestamp" | "localtimestamp" if args.len() == 1 => {
+            rounded_clock_value(&name, args, site)
+        }
+        "now" | "transaction_timestamp" | "statement_timestamp" if args.is_empty() => {
+            clock_value(&name, site)
+        }
+        "pg_sleep" | "pg_sleep_for" | "pg_sleep_until" | "setseed" => void_call(&name, args, site),
+        "pg_client_encoding" if args.is_empty() => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            Ok(typed(format!("'{CLIENT_ENCODING}'"), PostgresType::Name))
+        }
+        name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL determines the row type of {name} only from a column definition list in FROM"
+            ),
+        )),
         "mod" => match args {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
             _ => Err(refused_function(
@@ -166,6 +201,162 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             )),
         },
         _ => number_function(&name, args, site),
+    }
+}
+
+/// `pg_sleep`, `pg_sleep_for`, `pg_sleep_until` and `setseed`, which return `void`: DuckDB's `pg_sleep` or `setseed` runs, and the value is PostgreSQL's empty text, NULL for a NULL argument. A sleep of no finite positive length returns at once, as in PostgreSQL; a seed outside [-1, 1] raises PostgreSQL's error, checked at run time unless it is a literal.
+fn void_call(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    use PostgresType as T;
+    let wrong = || {
+        Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ))
+    };
+    let number = |value: &Emitted| {
+        value.data_type.is_float() || value.data_type.is_exact() || value.data_type == T::Null
+    };
+    let [value] = args else {
+        return wrong();
+    };
+    let digits = match &value.literal {
+        Some(Literal::Number(digits)) => Some(digits.as_str()),
+        _ => None,
+    };
+    let mut check: Option<String> = None;
+    let call = match name {
+        "setseed" if number(value) => {
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            let seed = match digits {
+                Some(digits) => match digits.parse::<f64>() {
+                    Ok(seed) if (-1.0..=1.0).contains(&seed) => digits.to_owned(),
+                    _ => {
+                        return Ok(typed(
+                            format!("CAST(error({}) AS VARCHAR)", rejected(SEED_RANGE_ERROR)),
+                            T::Void,
+                        ));
+                    }
+                },
+                None => {
+                    let seed = coerced(value, T::Double, name)?;
+                    check = Some(format!("NOT ({seed} >= -1 AND {seed} <= 1)"));
+                    seed
+                }
+            };
+            format!("setseed({seed})")
+        }
+        "pg_sleep" if number(value) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            match (digits, value.data_type.is_float()) {
+                (Some(digits), _) => format!("pg_sleep({digits})"),
+                (None, false) => format!("pg_sleep({})", coerced(value, T::Double, name)?),
+                (None, true) => {
+                    let s = &value.sql;
+                    format!("pg_sleep(CASE WHEN {s} > 0 AND isfinite({s}) THEN {s} END)")
+                }
+            }
+        }
+        "pg_sleep_for" if matches!(value.data_type, T::Interval | T::Null) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            format!("pg_sleep(epoch({}))", value.sql)
+        }
+        "pg_sleep_until" if matches!(value.data_type, T::Timestamptz | T::Null) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            format!("pg_sleep(epoch({}) - epoch(now()))", value.sql)
+        }
+        _ if value.data_type == T::Text && matches!(value.literal, Some(Literal::Text(_))) => {
+            return Err(refused_function(
+                name,
+                format!("no rule reads a string as the argument of {name}"),
+            ));
+        }
+        _ => return wrong(),
+    };
+    if value.data_type == T::Null {
+        return Ok(typed("CAST(NULL AS VARCHAR)".to_owned(), T::Void));
+    }
+    let present = match digits.is_some() || typed_constant(&value.sql) {
+        true => String::new(),
+        false => format!("{} IS NOT NULL AND ", value.sql),
+    };
+    let raise = check
+        .map(|check| {
+            format!(
+                "WHEN {check} THEN CAST(error({}) AS VARCHAR) ",
+                rejected(SEED_RANGE_ERROR)
+            )
+        })
+        .unwrap_or_default();
+    Ok(typed(
+        format!("(CASE {raise}WHEN {present}{call} IS NULL THEN '' END)"),
+        T::Void,
+    ))
+}
+
+/// Whether `sql` is a typed constant as the literal rules write one, such as `INTERVAL '00:00:01'`, which is never NULL.
+fn typed_constant(sql: &str) -> bool {
+    sql.split_once(" '").is_some_and(|(name, rest)| {
+        !name.is_empty()
+            && name.bytes().all(|byte| byte.is_ascii_uppercase())
+            && rest
+                .strip_suffix('\'')
+                .is_some_and(|text| !text.contains('\''))
+    })
+}
+
+/// `random()`, uniform over [0, 1) as DuckDB's is, and `random(min, max)` of integers, uniform over [min, max] and raising PostgreSQL's error for reversed bounds, checked at run time unless both are literals. The values are DuckDB's own, never PostgreSQL's sequence.
+fn random(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    use PostgresType as T;
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    let integer = |value: &Emitted| matches!(value.data_type, T::Integer | T::SmallInt | T::Null);
+    match args {
+        [] => Ok(typed("random()".to_owned(), T::Double)),
+        [low, high] if integer(low) && integer(high) => {
+            let bound = |value: &Emitted| match value.data_type {
+                T::Null => "CAST(NULL AS BIGINT)".to_owned(),
+                _ => format!("CAST({} AS BIGINT)", value.sql),
+            };
+            let (lo, hi) = (bound(low), bound(high));
+            let reversed = match (literal_integer(low), literal_integer(high)) {
+                (Some(low), Some(high)) if low > high => {
+                    return Ok(typed(
+                        format!("CAST(error({}) AS INTEGER)", rejected(RANDOM_BOUNDS_ERROR)),
+                        T::Integer,
+                    ));
+                }
+                (Some(_), Some(_)) => None,
+                _ => Some(format!("{lo} > {hi}")),
+            };
+            let checks: Vec<(String, String)> = reversed
+                .into_iter()
+                .map(|check| (check, rejected(RANDOM_BOUNDS_ERROR)))
+                .collect();
+            Ok(typed(
+                guarded(
+                    args,
+                    &checks,
+                    &format!("CAST({lo} + floor(random() * ({hi} - {lo} + 1)) AS INTEGER)"),
+                    "INTEGER",
+                ),
+                T::Integer,
+            ))
+        }
+        _ => Err(refused_function(
+            "random",
+            format!(
+                "no rule converts random of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
     }
 }
 
@@ -245,7 +436,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
                 ),
             ));
         }
-        (_, [value]) if !number(value) => {
+        (_, [value]) if !number(value) && NUMBER_ONLY_FUNCTIONS.contains(&name) => {
             return Err(outside_function(
                 name,
                 format!("no rule converts {name} of {}", value.data_type.name()),

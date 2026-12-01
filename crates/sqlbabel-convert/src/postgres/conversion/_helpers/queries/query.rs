@@ -1,6 +1,6 @@
 //! A query to DuckDB: the input fixture, one query block over it, and its clauses.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -11,14 +11,16 @@ use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };
+use crate::postgres::conversion::_helpers::queries::joins::from_scope;
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
-use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
-    Payload, digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
+    Payload, digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused,
+    understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
-    SET_ROW, SUBQUERY_COLUMN,
+    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, MERGED_KEY, ORDER_RULE,
+    SELECT_RULE, SET_ROW, SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -35,7 +37,7 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => block(payload, log, &[], true),
+        Some(("select", payload)) => block(payload, log, (&[], &[]), true),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -51,7 +53,7 @@ pub(crate) fn statement(
 pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
-    visible: &[(String, Columns)],
+    (visible, routines): (&[(String, Columns)], &[Routine]),
     top: bool,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     let select = understood(
@@ -63,11 +65,14 @@ pub(crate) fn block(
             "where_clause",
             "order_by",
             "limit",
+            "offset",
+            "fetch",
             "distinct",
             "with",
             "group_by",
             "having",
             "windows",
+            "joins",
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
@@ -87,8 +92,14 @@ pub(crate) fn block(
             .iter()
             .map(|table| (table.name.clone(), table.columns.clone())),
     );
-    let mut scope = from(field(select, "from"), &readable)?;
+    let mut scope = from_scope(
+        (field(select, "from"), field(select, "joins")),
+        &readable,
+        log,
+    )?;
     scope.tables = readable;
+    scope.top = top;
+    scope.routines = routines.to_vec();
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
         || !field(select, "having").is_null()
@@ -164,15 +175,14 @@ pub(crate) fn block(
         })
         .collect();
     sql.push_str(&items.join(", "));
-    if let Some(relation) = &scope.relation {
-        let relation = quoted(relation);
-        match &set {
-            Some(_) => sql.push_str(&format!(
-                " FROM (SELECT *, row_number() OVER () AS {} FROM {relation}) AS {relation}",
-                quoted(SET_ROW)
-            )),
-            None => sql.push_str(&format!(" FROM {relation}")),
-        }
+    match (&scope.from, &set, &scope.relation) {
+        (Some(from), Some(_), Some(relation)) => sql.push_str(&format!(
+            " FROM (SELECT *, row_number() OVER () AS {} FROM {from}) AS {}",
+            quoted(SET_ROW),
+            quoted(relation)
+        )),
+        (Some(from), _, _) => sql.push_str(&format!(" FROM {from}")),
+        (None, _, _) => {}
     }
     if let Some(item) = &set {
         sql.push_str(&format!(", {}", lateral(&item.source)));
@@ -188,7 +198,7 @@ pub(crate) fn block(
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
-        let keys: Vec<String> = groups.iter().map(|name| quoted(name)).collect();
+        let keys: Vec<String> = groups.iter().map(|key| group_key(key, &scope)).collect();
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let having_site = having;
@@ -223,9 +233,7 @@ pub(crate) fn block(
             ));
         }
     }
-    if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
-        sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
-    }
+    sql.push_str(&row_clauses(select)?);
     Ok((sql, columns))
 }
 
@@ -401,6 +409,27 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         .collect::<Result<_, _>>()?;
     distinct_names(names.iter())?;
     let _rule = log.rule(FIXTURE_RULE);
+    let (rows_sql, columns) = values_rows(values, &names, (log, false))?;
+    let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
+    Ok(Table {
+        name: name.to_owned(),
+        sql: format!(
+            "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
+            quoted(name),
+            rows_sql,
+            quoted(name),
+            quoted_names.join(", ")
+        ),
+        columns,
+    })
+}
+
+/// The rows of a `VALUES` list as DuckDB SQL and its columns, typed as PostgreSQL types them: each column the common type of its values, a NULL cast to it. Where `untyped_text`, a column of only untyped string literals and NULLs is `text`, as PostgreSQL resolves it; any other untyped string literal is refused.
+pub(crate) fn values_rows(
+    values: &Payload,
+    names: &[String],
+    (log, untyped_text): (&ProvenanceLog, bool),
+) -> Result<(String, Columns), Refusal> {
     let empty = Scope::default();
     let site = Site {
         log,
@@ -411,9 +440,16 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         filter: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
+    let mut width = None;
     for tuple in list(values, "expressions") {
         let tuple = understood(tuple, "tuple", &["expressions"])?;
         let cells = list(tuple, "expressions");
+        if *width.get_or_insert(cells.len()) != cells.len() {
+            return Err(outside(
+                "values",
+                "VALUES lists must all be the same length".to_owned(),
+            ));
+        }
         if cells.len() != names.len() {
             return Err(refused(
                 "values",
@@ -432,7 +468,10 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         );
     }
     if rows.is_empty() || names.is_empty() {
-        return Err(not_fixture());
+        return Err(refused(
+            "values",
+            "no rule converts a VALUES list without rows or columns".to_owned(),
+        ));
     }
     let mut columns: Columns = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -440,8 +479,15 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         let untyped = cells
             .iter()
             .any(|cell| matches!(cell.literal, Some(Literal::Text(_))));
+        let text = untyped_text
+            && cells.iter().all(|cell| {
+                matches!(cell.literal, Some(Literal::Text(_)))
+                    || cell.data_type == PostgresType::Null
+            });
         match common_type("values", &cells) {
+            _ if text => columns.push((column.clone(), PostgresType::Text)),
             Ok(data_type) if !untyped => columns.push((column.clone(), data_type)),
+            Err(rejection) if !untyped => return Err(rejection),
             _ => {
                 return Err(refused(
                     "values",
@@ -463,52 +509,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         }
         rows_sql.push(format!("({})", cells.join(", ")));
     }
-    let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
-    Ok(Table {
-        name: name.to_owned(),
-        sql: format!(
-            "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
-            quoted(name),
-            rows_sql.join(", "),
-            quoted(name),
-            quoted_names.join(", ")
-        ),
-        columns,
-    })
-}
-
-/// The relation the block reads: none, or one common table by name.
-fn from(node: &Value, tables: &[(String, Columns)]) -> Result<Scope, Refusal> {
-    if node.is_null() {
-        return Ok(Scope::default());
-    }
-    let from = understood(node, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Err(refused(
-            "from",
-            "no rule converts a FROM of several relations".to_owned(),
-        ));
-    };
-    let Some(("table", table)) = node_kind(source) else {
-        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
-        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
-    };
-    let table = understood(table, "table", &["name"])?;
-    let name = identifier(field(table, "name"))?;
-    let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
-        return Err(refused(
-            "table",
-            format!("`{name}` is no relation the statement defines"),
-        ));
-    };
-    Ok(Scope {
-        relation: Some(defined.clone()),
-        columns: columns.clone(),
-        outputs: Vec::new(),
-        groups: None,
-        windows: Vec::new(),
-        tables: Vec::new(),
-    })
+    Ok((rows_sql.join(", "), columns))
 }
 
 /// The block's named windows by name: `WINDOW w AS (...)`.
@@ -533,6 +534,9 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
     let mut names: Vec<String> = Vec::new();
     for key in list(group_by, "expressions") {
         let column = match node_kind(key) {
+            Some(("column", column)) if !scope.joined.is_empty() => {
+                understood(column, "column", &["name", "table"])?
+            }
             Some(("column", column)) => understood(column, "column", &["name"])?,
             _ => {
                 return Err(refused(
@@ -542,7 +546,19 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             }
         };
         let name = identifier(field(column, "name"))?;
-        let Some((written, data_type)) = scope.column(&name) else {
+        let qualifier = match field(column, "table") {
+            Value::Null => None,
+            table => Some(identifier(table)?),
+        };
+        let found = match &qualifier {
+            Some(qualifier) => scope.qualified(qualifier, &name).flatten(),
+            None => scope.column(&name),
+        };
+        let identity = match scope.joined.is_empty() {
+            true => found.map(|(written, _)| written.clone()),
+            false => scope.identity(qualifier.as_deref(), &name),
+        };
+        let (Some((_, data_type)), Some(written)) = (found, identity) else {
             return Err(refused(
                 "group_by",
                 format!("`{name}` names no input column, and no rule reads it as an output name"),
@@ -566,8 +582,8 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
                 ),
             ));
         }
-        if !names.contains(written) {
-            names.push(written.clone());
+        if !names.contains(&written) {
+            names.push(written);
         }
     }
     Ok(Some(names))
@@ -612,6 +628,10 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
             vec![(name, expression(field(alias, "this"), site)?)]
+        }
+        Some(("star", payload)) if !site.scope.row.is_empty() => {
+            understood(payload, "star", &[])?;
+            site.scope.row.clone()
         }
         Some(("star", payload)) => {
             understood(payload, "star", &[])?;
@@ -661,9 +681,11 @@ fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Ref
     let mut items: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let output = output_name(field(ordered, "this"), site);
+        let by_position = output_at(field(ordered, "this"), site)?;
+        let key_node = by_position.as_ref().unwrap_or(field(ordered, "this"));
+        let output = output_name(key_node, site);
         if output.is_none()
-            && let Some(name) = case_shadowed_column(field(ordered, "this"), site)
+            && let Some(name) = case_shadowed_column(key_node, site)
         {
             return Err(refused(
                 "order_by",
@@ -679,16 +701,16 @@ fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Ref
             ));
         }
         let key_site = Site {
-            outputs: site.outputs
-                && matches!(node_kind(field(ordered, "this")), Some(("column", _))),
+            outputs: site.outputs && matches!(node_kind(key_node), Some(("column", _))),
             ..site
         };
-        let key = expression(field(ordered, "this"), key_site)?;
+        let key = expression(key_node, key_site)?;
         json_compared("order_by", &[&key])?;
         if key.literal.is_some() {
             return Err(refused(
                 "order_by",
-                "no rule converts a literal in ORDER BY, which may name a position".to_owned(),
+                "no rule converts an ORDER BY key that is a constant other than a position"
+                    .to_owned(),
             ));
         }
         let desc = flag(ordered, "desc");
@@ -721,11 +743,50 @@ fn output_name(key: &Value, site: Site<'_>) -> Option<String> {
     }
 }
 
+/// The output an `ORDER BY` position names, as a reference to its name, `None` for a key that is no integer literal: PostgreSQL rejects a position outside the select list, and no rule tells apart outputs sharing the name.
+fn output_at(key: &Value, site: Site<'_>) -> Result<Option<Value>, Refusal> {
+    let Some(("literal", literal)) = node_kind(key) else {
+        return Ok(None);
+    };
+    let literal = understood(literal, "literal", &["literal_type", "value"])?;
+    let Some(position) = field(literal, "value")
+        .as_str()
+        .filter(|_| field(literal, "literal_type").as_str() == Some("number"))
+        .and_then(digits_value)
+    else {
+        return Ok(None);
+    };
+    let outputs = &site.scope.outputs;
+    let Some((name, _)) = outputs
+        .iter()
+        .zip(1_u64..)
+        .find(|(_, number)| *number == position)
+        .map(|(output, _)| output)
+    else {
+        return Err(outside(
+            "order_by",
+            format!("ORDER BY position {position} is not in the select list"),
+        ));
+    };
+    if outputs.iter().filter(|(output, _)| output == name).count() > 1 {
+        return Err(refused(
+            "order_by",
+            format!("no rule orders by the position of `{name}`, which another output shares"),
+        ));
+    }
+    Ok(Some(
+        json!({ "column": { "name": { "name": name, "quoted": true } } }),
+    ))
+}
+
 /// A column key's name when an output's differs from it only in case: DuckDB reads that output, PostgreSQL the input column.
 fn case_shadowed_column(key: &Value, site: Site<'_>) -> Option<String> {
     let Some(("column", column)) = node_kind(key) else {
         return None;
     };
+    if !site.scope.joined.is_empty() {
+        return None;
+    }
     let name = column.as_object().and_then(column_name)?;
     site.scope
         .outputs
@@ -742,10 +803,52 @@ fn column_name(column: &Payload) -> Option<String> {
     Some(name)
 }
 
+/// `LIMIT`, `FETCH FIRST ... ROWS ONLY` and `OFFSET`, each a non-negative integer literal, as DuckDB's `LIMIT` and `OFFSET`: `LIMIT ALL`, which PostgreSQL reads as `LIMIT NULL`, limits nothing, and a `FETCH` without a count takes one row.
+fn row_clauses(select: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
+    let present = |key: &str| select.get(key).filter(|clause| !clause.is_null());
+    let mut sql = String::new();
+    match (present("limit"), present("fetch")) {
+        (Some(_), Some(_)) => {
+            return Err(refused(
+                "fetch",
+                "no rule converts both LIMIT and FETCH".to_owned(),
+            ));
+        }
+        (Some(limit), None)
+            if matches!(
+                node_kind(field(understood(limit, "limit", &["this"])?, "this")),
+                Some(("null", _))
+            ) => {}
+        (Some(limit), None) => sql.push_str(&format!(" LIMIT {}", row_limit(limit)?)),
+        (None, Some(fetch)) => {
+            let fetch = understood(fetch, "fetch", &["count", "direction", "rows"])?;
+            let count = match field(fetch, "count") {
+                Value::Null => "1".to_owned(),
+                count => row_count(count, "fetch")?,
+            };
+            sql.push_str(&format!(" LIMIT {count}"));
+        }
+        (None, None) => {}
+    }
+    if let Some(offset) = present("offset") {
+        let offset = understood(offset, "offset", &["this", "rows"])?;
+        sql.push_str(&format!(
+            " OFFSET {}",
+            row_count(field(offset, "this"), "offset")?
+        ));
+    }
+    Ok(sql)
+}
+
 /// A `LIMIT` of a non-negative integer literal.
 pub(crate) fn row_limit(limit: &Value) -> Result<String, Refusal> {
     let limit = understood(limit, "limit", &["this"])?;
-    let count = match node_kind(field(limit, "this")) {
+    row_count(field(limit, "this"), "limit")
+}
+
+/// The row count `node` of the clause `kind`, a non-negative integer literal.
+fn row_count(node: &Value, kind: &str) -> Result<String, Refusal> {
+    let count = match node_kind(node) {
         Some(("literal", literal)) => {
             let literal = understood(literal, "literal", &["literal_type", "value"])?;
             match field(literal, "literal_type").as_str() {
@@ -758,8 +861,24 @@ pub(crate) fn row_limit(limit: &Value) -> Result<String, Refusal> {
     match count {
         Some(count) => Ok(count.to_string()),
         None => Err(refused(
-            "limit",
-            "no rule converts a LIMIT other than a non-negative integer".to_owned(),
+            kind,
+            format!(
+                "no rule converts a {} other than a non-negative integer",
+                kind.to_ascii_uppercase()
+            ),
         )),
+    }
+}
+
+/// The DuckDB SQL of the `GROUP BY` key `key`: a column a join merged reads the merged value, as PostgreSQL groups it.
+fn group_key(key: &str, scope: &Scope) -> String {
+    match key.strip_prefix(MERGED_KEY) {
+        _ if scope.joined.is_empty() => quoted(key),
+        Some(name) => scope
+            .row
+            .iter()
+            .find(|(column, _)| column == name)
+            .map_or_else(|| quoted(name), |(_, emitted)| emitted.sql.clone()),
+        None => key.to_owned(),
     }
 }

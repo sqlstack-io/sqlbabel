@@ -1,6 +1,7 @@
 //! The rows an effect case inserts, updates, deletes and truncates, `SELECT INTO`, and prepared statements.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -10,13 +11,16 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 };
 use crate::postgres::conversion::_helpers::effects::objects::query;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::support::scope::Columns;
 use crate::postgres::conversion::_helpers::support::scope::{Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, quoted, refused, understood,
+    field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
-use crate::postgres::conversion::constants::{DML_RULE, PREPARED_RULE};
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::constants::{
+    DML_RULE, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
+};
+use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `INSERT INTO table [(columns)] VALUES ... | query`, each value stored as written.
 pub(crate) fn insert(
@@ -187,6 +191,317 @@ fn condition(node: &Value, scope: &Scope, log: &ProvenanceLog) -> Result<String,
     }
 }
 
+/// `MERGE INTO target [AS alias] USING source ON condition WHEN ...`, DuckDB's own MERGE, which takes the first WHEN clause that holds and rejects a target row matched twice, as PostgreSQL does. The target is a table the case defines; the source a relation it defines or an aliased query. A `MATCHED` clause reads both sides, `NOT MATCHED` the source alone and `NOT MATCHED BY SOURCE` the target alone, as PostgreSQL lets them.
+pub(crate) fn merge(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let merge = understood(payload, "merge", &["this", "using", "on", "whens"])?;
+    let _rule = log.rule(MERGE_RULE);
+    let (target, target_alias) = aliased_table(field(merge, "this"))?;
+    let relation = catalog.relation(&target)?.clone();
+    if relation.view {
+        return Err(refused(
+            "merge",
+            "no rule converts a MERGE into a view".to_owned(),
+        ));
+    }
+    let target_name = target_alias
+        .clone()
+        .unwrap_or_else(|| target.rsplit('.').next().unwrap_or_default().to_owned());
+    let (source_sql, source_name, source_columns) = match node_kind(field(merge, "using")) {
+        Some(("subquery", subquery)) => {
+            let subquery = understood(
+                subquery,
+                "subquery",
+                &["this", "alias", "alias_explicit_as"],
+            )?;
+            let Value::Object(_) = field(subquery, "alias") else {
+                return Err(refused(
+                    "merge",
+                    "no rule converts a MERGE source query without an alias".to_owned(),
+                ));
+            };
+            let alias = identifier(field(subquery, "alias"))?;
+            let (sql, columns) = query(field(subquery, "this"), (catalog, log))?;
+            (format!("({sql}) AS {}", quoted(&alias)), alias, columns)
+        }
+        _ => {
+            let (source, alias) = aliased_table(field(merge, "using"))?;
+            let columns = catalog.relation(&source)?.columns.clone();
+            let name = alias
+                .clone()
+                .unwrap_or_else(|| source.rsplit('.').next().unwrap_or_default().to_owned());
+            let sql = match &alias {
+                Some(alias) => format!("{} AS {}", written_name(&source), quoted(alias)),
+                None => written_name(&source),
+            };
+            (sql, name, columns)
+        }
+    };
+    if source_name == target_name {
+        return Err(outside(
+            "merge",
+            format!("PostgreSQL rejects the name `{target_name}` given to both relations"),
+        ));
+    }
+    let target_side = (target_name.clone(), relation.columns.clone());
+    let source_side = (source_name, source_columns);
+    let both = sides_scope(&[&target_side, &source_side]);
+    let on = merge_condition(field(merge, "on"), (&both, false), log)?;
+    let mut whens: Vec<String> = Vec::new();
+    let whens_node = understood(field(merge, "whens"), "whens", &["whens"])?;
+    let whens_list = understood(field(whens_node, "whens"), "whens", &["expressions"])?;
+    for when in list(whens_list, "expressions") {
+        let Some(("when", when)) = node_kind(when) else {
+            return Err(refused(
+                "merge",
+                "no rule reads this WHEN clause".to_owned(),
+            ));
+        };
+        let when = understood(when, "when", &["matched", "source", "condition", "then"])?;
+        let truth = |key: &str| {
+            node_kind(field(when, key))
+                .and_then(|(_, boolean)| boolean.get("value"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        };
+        let (head, scope) = match (truth("matched"), truth("source")) {
+            (true, _) => ("WHEN MATCHED", both.clone()),
+            (false, false) => ("WHEN NOT MATCHED", sides_scope(&[&source_side])),
+            (false, true) => ("WHEN NOT MATCHED BY SOURCE", sides_scope(&[&target_side])),
+        };
+        let one_sided = |refusal: Refusal| match head {
+            "WHEN MATCHED" => refusal,
+            _ => one_sided(refusal),
+        };
+        let condition = match field(when, "condition") {
+            Value::Null => String::new(),
+            node => format!(
+                " AND {}",
+                merge_condition(node, (&scope, true), log).map_err(one_sided)?
+            ),
+        };
+        let action = merge_action(
+            field(when, "then"),
+            head,
+            (&relation, &scope),
+            (catalog, log),
+        )
+        .map_err(one_sided)?;
+        whens.push(format!("{head}{condition} THEN {action}"));
+    }
+    if whens.is_empty() {
+        return Err(refused("merge", "the MERGE has no WHEN clause".to_owned()));
+    }
+    let target_sql = match &target_alias {
+        Some(alias) => format!("{} AS {}", written_name(&target), quoted(alias)),
+        None => written_name(&target),
+    };
+    Ok(format!(
+        "MERGE INTO {target_sql} USING {source_sql} ON {on} {}",
+        whens.join(" ")
+    ))
+}
+
+/// `refusal` from a `WHEN NOT MATCHED [BY SOURCE]` clause, which reads one side of the MERGE alone: a column it cannot resolve, such as the other side's, which PostgreSQL rejects there too, is the MERGE's own scope, so the refusal names the MERGE.
+fn one_sided(refusal: Refusal) -> Refusal {
+    let column = Construct::new(ConstructFamily::Node, "column");
+    match refusal.construct.as_ref() == Some(&column) {
+        true => Refusal {
+            construct: Some(Construct::new(ConstructFamily::Node, "merge")),
+            ..refusal
+        },
+        false => refusal,
+    }
+}
+
+/// A `MERGE` target or source table: its name and its alias.
+fn aliased_table(node: &Value) -> Result<(String, Option<String>), Refusal> {
+    let Some(("table", table)) = node_kind(node) else {
+        return Err(refused(
+            "merge",
+            "no rule converts a MERGE of this relation".to_owned(),
+        ));
+    };
+    let table = understood(
+        table,
+        "table",
+        &["name", "schema", "alias", "alias_explicit_as"],
+    )?;
+    let plain: serde_json::Map<String, Value> = table
+        .iter()
+        .filter(|(key, _)| matches!(key.as_str(), "name" | "schema"))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    let alias = match field(table, "alias") {
+        Value::Null => None,
+        alias => Some(identifier(alias)?),
+    };
+    Ok((object_name(&Value::Object(plain))?, alias))
+}
+
+/// A scope reading each of `sides`, a relation's name and columns, as a join reads them; no enclosing query gives it other columns.
+fn sides_scope(sides: &[&(String, Columns)]) -> Scope {
+    let mut scope = Scope {
+        top: true,
+        ..Scope::default()
+    };
+    for (name, columns) in sides {
+        scope.joined.push((name.clone(), columns.clone()));
+        scope.columns.extend(columns.iter().cloned());
+        scope.row.extend(columns.iter().map(|(column, data_type)| {
+            (
+                column.clone(),
+                Emitted {
+                    sql: format!("{}.{}", quoted(name), quoted(column)),
+                    data_type: *data_type,
+                    literal: None,
+                },
+            )
+        }));
+    }
+    scope
+}
+
+/// A `MERGE` join or `WHEN` condition over `scope`, boolean or NULL. PostgreSQL rejects a `WHEN` condition of another type, but reads an `ON` condition of another type as true when it is not zero, which no rule does.
+fn merge_condition(
+    node: &Value,
+    (scope, when): (&Scope, bool),
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let condition = expression(node, row_site(scope, log))?;
+    match (condition.data_type, when) {
+        (PostgresType::Boolean | PostgresType::Null, _) => Ok(condition.sql),
+        (other, true) => Err(outside(
+            "merge",
+            format!(
+                "a {} WHEN condition, which PostgreSQL rejects",
+                other.name()
+            ),
+        )),
+        (other, false) => Err(refused(
+            "merge",
+            format!(
+                "no rule reads a {} MERGE condition as PostgreSQL does",
+                other.name()
+            ),
+        )),
+    }
+}
+
+/// One `WHEN` clause's action: `DELETE`, `DO NOTHING`, `UPDATE SET column = value, ...` of a matched clause, or `INSERT [(columns)] VALUES (...)` and `INSERT DEFAULT VALUES` of a `NOT MATCHED` one, each value stored as written.
+fn merge_action(
+    then: &Value,
+    head: &str,
+    (relation, scope): (&Relation, &Scope),
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let keyword = |node: &Value| match node_kind(node) {
+        Some(("var", var)) => var.get("this").and_then(Value::as_str).map(str::to_owned),
+        _ => None,
+    };
+    let inserts = head == MERGE_INSERT_HEAD;
+    let items: Vec<Value> = match node_kind(then) {
+        Some(("tuple", tuple)) => {
+            list(understood(tuple, "tuple", &["expressions"])?, "expressions").to_vec()
+        }
+        _ => vec![then.clone()],
+    };
+    let wrong = || refused("merge", format!("no rule converts this action {head}"));
+    let column_name = |node: &Value| match node_kind(node) {
+        Some(("identifier", name)) => identifier(name),
+        _ => Err(wrong()),
+    };
+    let parts = |node: &Value| -> Result<Vec<Value>, Refusal> {
+        match node_kind(node) {
+            Some(("tuple", tuple)) => {
+                Ok(list(understood(tuple, "tuple", &["expressions"])?, "expressions").to_vec())
+            }
+            _ => Err(wrong()),
+        }
+    };
+    let column_type = |column: &str| {
+        relation
+            .columns
+            .iter()
+            .find(|(existing, _)| existing == column)
+            .map(|(_, data_type)| *data_type)
+            .ok_or_else(|| {
+                refused(
+                    "column",
+                    format!("`{column}` is no column of `{}`", relation.name),
+                )
+            })
+    };
+    match (keyword(&items[0]).as_deref(), &items[1..], inserts) {
+        (Some("DELETE"), [], false) => Ok("DELETE".to_owned()),
+        (Some("DO NOTHING"), [], _) => Ok("DO NOTHING".to_owned()),
+        (Some("UPDATE"), [assignments], false) => {
+            let mut set: Vec<String> = Vec::new();
+            for pair in parts(assignments)? {
+                let Some(("eq", eq)) = node_kind(&pair) else {
+                    return Err(wrong());
+                };
+                let eq = understood(eq, "eq", &["left", "right"])?;
+                let column = column_name(field(eq, "left"))?;
+                let value = stored_value(
+                    field(eq, "right"),
+                    (column_type(&column)?, scope),
+                    (catalog, log),
+                )?;
+                set.push(format!("{} = {value}", quoted(&column)));
+            }
+            Ok(format!("UPDATE SET {}", set.join(", ")))
+        }
+        (Some("INSERT"), [rest], true) if keyword(rest).as_deref() == Some("DEFAULT VALUES") => {
+            Ok("INSERT DEFAULT VALUES".to_owned())
+        }
+        (Some("INSERT"), rest @ ([_] | [_, _]), true) => {
+            let (named, values) = match rest {
+                [columns, values] => (
+                    parts(columns)?
+                        .iter()
+                        .map(column_name)
+                        .collect::<Result<Vec<_>, _>>()?,
+                    parts(values)?,
+                ),
+                _ => (Vec::new(), parts(&rest[0])?),
+            };
+            let targets: Vec<(String, PostgresType)> = match named.is_empty() {
+                true => relation.columns.clone(),
+                false => named
+                    .iter()
+                    .map(|column| Ok((column.clone(), column_type(column)?)))
+                    .collect::<Result<_, Refusal>>()?,
+            };
+            if values.len() != targets.len() {
+                return Err(refused(
+                    "values",
+                    "a row of another number of values than the INSERT names".to_owned(),
+                ));
+            }
+            let mut written: Vec<String> = Vec::new();
+            for (value, (_, target)) in values.iter().zip(&targets) {
+                written.push(stored_value(value, (*target, scope), (catalog, log))?);
+            }
+            let columns = match named.is_empty() {
+                true => String::new(),
+                false => format!(
+                    " ({})",
+                    named
+                        .iter()
+                        .map(|column| quoted(column))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            };
+            Ok(format!("INSERT{columns} VALUES ({})", written.join(", ")))
+        }
+        _ => Err(wrong()),
+    }
+}
+
 /// `TRUNCATE table, ...`, one DuckDB `TRUNCATE` per table, each a table the case defined so none fails after another truncated; restarting identities is refused, as DuckDB has no identity columns.
 pub(crate) fn truncate(
     payload: &Value,
@@ -247,7 +562,8 @@ pub(crate) fn select_into(
         columns,
         view: false,
         serials: Vec::new(),
-    });
+        commented: false,
+    })?;
     Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)))
 }
 

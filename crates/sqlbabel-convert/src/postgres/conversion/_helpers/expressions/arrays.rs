@@ -1,19 +1,19 @@
 //! Arrays: `integer[]` and `text[]` of one dimension from 1, as DuckDB lists, their functions, operators, subscripts and slices, and PostgreSQL's text of them.
 
 use serde_json::Value;
-use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
-use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::operators::{coerced, common_type};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
     ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, ONE_DIGITS,
-    TRIM_ARRAY_ERROR,
+    SAMPLE_SIZE_ERROR, TRIM_ARRAY_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -54,6 +54,14 @@ fn element_sql(value: &Emitted, array: PostgresType, kind: &str) -> Result<Strin
     }
 }
 
+/// The list `x` in a random order, each element drawn with its own random key, as PostgreSQL shuffles an array's first dimension.
+fn shuffled(x: &str) -> String {
+    format!(
+        "list_transform(list_sort(list_transform({x}, lambda shuffled_value: \
+         {{'key': random(), 'value': shuffled_value}})), lambda shuffled_pair: struct_extract(shuffled_pair, 'value'))"
+    )
+}
+
 /// The array type of the first array argument.
 fn array_type(args: &[&Emitted]) -> Option<PostgresType> {
     args.iter()
@@ -84,7 +92,12 @@ pub(crate) fn array_function(
         return None;
     };
     let _rule = site.log.rule(ARRAY_RULE);
-    Some(array_call(name, args, array).map_err(|refusal| outside_function(name, refusal.reason)))
+    Some(
+        array_call(name, args, array).map_err(|refusal| match refusal.category {
+            RefusalCategory::MissingRule => refused_function(name, refusal.reason),
+            _ => outside_function(name, refusal.reason),
+        }),
+    )
 }
 
 /// One array function, its arguments resolved as PostgreSQL resolves them.
@@ -102,13 +115,27 @@ fn array_call(name: &str, args: &[Emitted], array: PostgresType) -> Result<Emitt
             ),
         )
     };
+    let typed_apart = |value: &Emitted| {
+        value.data_type != T::Null && !matches!(value.literal, Some(Literal::Text(_)))
+    };
     let a = |value: &Emitted| match fits_array(value, array) {
         true => array_sql(value, array, name),
+        false if typed_apart(value) && value.data_type.element().is_none() => Err(outside(
+            name,
+            format!(
+                "PostgreSQL has no {name} taking {} for an array",
+                value.data_type.name()
+            ),
+        )),
         false => Err(mismatch()),
     };
-    let e = |value: &Emitted| match fits_element(value, array) {
-        true => element_sql(value, array, name),
-        false => Err(mismatch()),
+    let e = |value: &Emitted| match (fits_element(value, array), array.element()) {
+        (true, _) => element_sql(value, array, name),
+        (false, Some(element)) if typed_apart(value) => {
+            common_type(name, &[value.clone(), typed(String::new(), element)])?;
+            Err(mismatch())
+        }
+        (false, _) => Err(mismatch()),
     };
     let index = |value: &Emitted| match value.data_type {
         T::Integer | T::SmallInt | T::Null => Ok(value.sql.clone()),
@@ -166,6 +193,22 @@ fn array_call(name: &str, args: &[Emitted], array: PostgresType) -> Result<Emitt
             e(to)?
         )),
         ("array_reverse", [list]) => same(format!("list_reverse({})", a(list)?)),
+        ("array_shuffle", [list]) => same(shuffled(&a(list)?)),
+        ("array_sample", [list, count]) => {
+            let (x, n) = (a(list)?, index(count)?);
+            Ok(typed(
+                guarded(
+                    args,
+                    &[(
+                        format!("NOT ({n} BETWEEN 0 AND len({x}))"),
+                        format!("{} || len({x})", rejected(SAMPLE_SIZE_ERROR)),
+                    )],
+                    &format!("{}[1:{n}]", shuffled(&x)),
+                    &array.duckdb_name(),
+                ),
+                array,
+            ))
+        }
         ("array_sort", [list]) => same(format!("list_sort({}, 'ASC', 'NULLS LAST')", a(list)?)),
         ("array_sort", [list, descending]) => {
             let order = match descending.sql.as_str() {
@@ -440,6 +483,7 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             PostgresType::Text
         }
         _ => {
+            common_type("array_func", &items)?;
             return Err(refused(
                 "array_func",
                 "no rule types this array's elements as PostgreSQL does".to_owned(),

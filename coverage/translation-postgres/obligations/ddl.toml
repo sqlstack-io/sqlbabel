@@ -4,6 +4,72 @@
 # published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "pg.ddl.alter-function.called-on-null-input.t001"
+form = "pg.ddl.alter-function.called-on-null-input"
+kind = "effect"
+target = "no input"
+note = "STRICT, then CALLED ON NULL INPUT: a NULL argument skips the body only while the function is strict. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.called-on-null-input.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-function.called-on-null-input.t002"
+form = "pg.ddl.alter-function.called-on-null-input"
+kind = "effect"
+target = "no input"
+note = "RETURNS NULL ON NULL INPUT with RESTRICT makes a function strict. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.called-on-null-input.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-function.rename-to.t001"
+form = "pg.ddl.alter-function.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER FUNCTION RENAME TO: the new name calls the same body, and the old name is free again. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-function.rename-to.t002"
+form = "pg.ddl.alter-function.rename-to"
+kind = "effect"
+target = "no input"
+note = "Renaming a function a view calls leaves the view calling it, since PostgreSQL binds the call by OID. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-function.set-schema.t001"
+form = "pg.ddl.alter-function.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER FUNCTION SET SCHEMA moves a function into a schema the case created. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.set-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-function.set-schema.t002"
+form = "pg.ddl.alter-function.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER FUNCTION SET SCHEMA moves a qualified function from one schema the case created to another. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.set-schema.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-index.rename-to.t001"
 form = "pg.ddl.alter-index.rename-to"
 kind = "effect"
@@ -12,6 +78,28 @@ note = "ALTER INDEX renames an index."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-index.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-routine.rename-to.t001"
+form = "pg.ddl.alter-routine.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER ROUTINE RENAME TO renames a function. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-routine.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-routine.set-schema.t001"
+form = "pg.ddl.alter-routine.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER ROUTINE SET SCHEMA moves a function into a schema the case created. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-routine.set-schema.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -180,6 +268,138 @@ cases = ["cases/translation/ddl/alter-view.rename-to-column.toml#e001"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.comment.t001"
+form = "pg.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "COMMENT ON TABLE and COMMENT ON COLUMN, a quote inside the text. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.comment.t002"
+form = "pg.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "COMMENT ON VIEW and on a view's column. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.comment.t003"
+form = "pg.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "An empty comment and NULL each remove a comment, and a later comment replaces an earlier one. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.comment.t004"
+form = "pg.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "Comments on a table and its column in a schema the case creates, leaving the same-named table outside it uncommented. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.t001"
+form = "pg.ddl.create-function"
+kind = "effect"
+target = "no input"
+note = "A string-bodied SQL function of two arguments: NULL passes through, and a text literal argument is read as an integer. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.t002"
+form = "pg.ddl.create-function"
+kind = "effect"
+target = "no input"
+note = "STRICT returns NULL for a NULL argument without running the body, which would return 7 for it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.t003"
+form = "pg.ddl.create-function"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE of the same signature replaces the body; calls before it keep the old result. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.sql-body-atomic.t001"
+form = "pg.ddl.create-function.sql-body-atomic"
+kind = "effect"
+target = "no input"
+note = "A BEGIN ATOMIC body of one SELECT, called with a value and with NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.sql-body-atomic.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.sql-body-atomic.t002"
+form = "pg.ddl.create-function.sql-body-atomic"
+kind = "effect"
+target = "no input"
+note = "A STRICT BEGIN ATOMIC body of one RETURN. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.sql-body-atomic.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.sql-body-return.t001"
+form = "pg.ddl.create-function.sql-body-return"
+kind = "effect"
+target = "no input"
+note = "A RETURN body widens its smallint argument to the declared integer result, at both ends of smallint and for NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.sql-body-return.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.sql-body-return.t002"
+form = "pg.ddl.create-function.sql-body-return"
+kind = "effect"
+target = "no input"
+note = "A RETURN body of text concatenation, with a NULL argument and characters beyond ASCII. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.sql-body-return.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-function.sql-body-return.t003"
+form = "pg.ddl.create-function.sql-body-return"
+kind = "effect"
+target = "no input"
+note = "A function of no arguments, and a call whose argument overflows integer raises before the body runs. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.sql-body-return.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.create-index.t001"
 form = "pg.ddl.create-index"
 kind = "effect"
@@ -290,6 +510,28 @@ cases = ["cases/translation/ddl/create-table.table-name.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.create-type.as-enum.t001"
+form = "pg.ddl.create-type.as-enum"
+kind = "effect"
+target = "no input"
+note = "CREATE TYPE AS ENUM keeps its labels in order: a quote, an empty label and capitals. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-enum.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-type.as-enum.t002"
+form = "pg.ddl.create-type.as-enum"
+kind = "effect"
+target = "no input"
+note = "A type created in a transaction rolled back is gone, and one committed stays. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-enum.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.create-view.t001"
 form = "pg.ddl.create-view"
 kind = "effect"
@@ -312,6 +554,28 @@ cases = ["cases/translation/ddl/create-view.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.drop-function.t001"
+form = "pg.ddl.drop-function"
+kind = "effect"
+target = "no input"
+note = "DROP FUNCTION by its signature frees the name for a function of another body. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-function.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-function.t002"
+form = "pg.ddl.drop-function"
+kind = "effect"
+target = "no input"
+note = "DROP FUNCTION of a function a view calls raises, and the function stays. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-function.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.drop-index.t001"
 form = "pg.ddl.drop-index"
 kind = "effect"
@@ -331,6 +595,28 @@ note = "DROP INDEX IF EXISTS of no index changes nothing."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop-index.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-routine.t001"
+form = "pg.ddl.drop-routine"
+kind = "effect"
+target = "no input"
+note = "DROP ROUTINE by name drops a function, freeing the name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-routine.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-routine.t002"
+form = "pg.ddl.drop-routine"
+kind = "effect"
+target = "no input"
+note = "DROP ROUTINE of a function in a schema the case created, by its qualified signature. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-routine.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -386,6 +672,17 @@ note = "DROP TABLE IF EXISTS drops what exists."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-type.t001"
+form = "pg.ddl.drop-type"
+kind = "effect"
+target = "no input"
+note = "DROP TYPE drops an enum type, and DROP TYPE IF EXISTS of it again does nothing. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-type.hand.toml#h001"]
 required = true
 
 [[obligation]]

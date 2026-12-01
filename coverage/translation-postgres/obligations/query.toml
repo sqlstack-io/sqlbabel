@@ -4,6 +4,116 @@
 # published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "pg.query.queries-table-expressions.join-on.t001"
+form = "pg.query.queries-table-expressions.join-on"
+kind = "type_combination"
+target = "integer, text"
+note = "An inner join ON an equality: each pair of rows whose x1 are equal, NULL never equal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-on.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-on.t002"
+form = "pg.query.queries-table-expressions.join-on"
+kind = "type_combination"
+target = "integer, text"
+note = "LEFT, RIGHT and FULL joins ON a condition keep the unmatched rows of their outer side with NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-on.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-on.t003"
+form = "pg.query.queries-table-expressions.join-on"
+kind = "type_combination"
+target = "integer, text"
+note = "A LEFT OUTER join, then a RIGHT join on the text column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-on.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-on.t004"
+form = "pg.query.queries-table-expressions.join-on"
+kind = "type_combination"
+target = "integer, text"
+note = "An INNER join whose ON reads a subquery and both sides, then grouped. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-on.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-using.t001"
+form = "pg.query.queries-table-expressions.join-using"
+kind = "type_combination"
+target = "integer, text"
+note = "An inner join USING x1: the merged x1 once, then each side's other columns. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-using.t002"
+form = "pg.query.queries-table-expressions.join-using"
+kind = "type_combination"
+target = "integer, text"
+note = "A FULL join USING x1: the merged x1 is whichever side is not NULL; a.x1 and b.x1 keep their own NULLs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-using.t003"
+form = "pg.query.queries-table-expressions.join-using"
+kind = "type_combination"
+target = "integer, text"
+note = "A RIGHT join USING two columns, grouped by the merged key. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.natural-join.t001"
+form = "pg.query.queries-table-expressions.natural-join"
+kind = "type_combination"
+target = "integer, text"
+note = "A NATURAL join of the input with itself merges every column, so a row with a NULL matches nothing. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.natural-join.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.natural-join.t002"
+form = "pg.query.queries-table-expressions.natural-join"
+kind = "type_combination"
+target = "integer, text"
+note = "A NATURAL LEFT join keeps every left row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.natural-join.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.natural-join.t003"
+form = "pg.query.queries-table-expressions.natural-join"
+kind = "type_combination"
+target = "integer, text"
+note = "A NATURAL FULL join; the merged columns take the side that is not NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.natural-join.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.query.select-into.t001"
 form = "pg.query.select-into"
 kind = "effect"
@@ -12,4 +122,92 @@ note = "SELECT INTO creates a table from the selected rows."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/query/select-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.table.t001"
+form = "pg.query.select.table"
+kind = "type_combination"
+target = "integer, text"
+note = "TABLE of the input relation as a subquery: every column and row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.table.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.table.t002"
+form = "pg.query.select.table"
+kind = "type_combination"
+target = "numeric, boolean"
+note = "TABLE ONLY of a relation the statement defines, which has no inheritance children. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.table.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.table.t003"
+form = "pg.query.select.table"
+kind = "type_combination"
+target = "date"
+note = "TABLE with the trailing * that names a table and its descendants. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.table.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.values.t001"
+form = "pg.query.values"
+kind = "type_combination"
+target = "integer"
+note = "A VALUES command of three rows, as a subquery, each column the common type of its values, ordered by position. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.values.t002"
+form = "pg.query.values"
+kind = "type_combination"
+target = "integer"
+note = "VALUES ordered by its second column's name, descending, with LIMIT and OFFSET. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.values.t003"
+form = "pg.query.values"
+kind = "type_combination"
+target = "integer"
+note = "VALUES with FETCH FIRST ROWS ONLY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.values.t004"
+form = "pg.query.values"
+kind = "error_parity"
+target = "integer"
+note = "VALUES rows of different lengths, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.query.values.t005"
+form = "pg.query.values"
+kind = "error_parity"
+target = "integer"
+note = "VALUES whose column has no common type, which PostgreSQL rejects. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.hand.toml#h005"]
 required = true

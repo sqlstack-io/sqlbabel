@@ -546,6 +546,10 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 "percentile_cont" if float_input(key.data_type) => {
                     Ok(typed(continuous(&sorted(&double(&key)), &f), T::Double))
                 }
+                "percentile_cont" if key.data_type == T::Interval => Err(refused_function(
+                    &name,
+                    "no rule converts percentile_cont of INTERVAL".to_owned(),
+                )),
                 _ => Err(outside_function(
                     &name,
                     format!("PostgreSQL has no {name} of {}", key.data_type.name()),

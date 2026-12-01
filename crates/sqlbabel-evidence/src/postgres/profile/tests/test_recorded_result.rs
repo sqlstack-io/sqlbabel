@@ -120,6 +120,12 @@ fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written()
             cells: &["{1,2,3}", "[0:1]={7,8}"],
             expected_texts: &["{1,2,3}", "[0:1]={7,8}"],
         },
+        RecordedTextTestCase {
+            description: "void, what pg_sleep returns, is the empty text",
+            type_name: "VOID",
+            cells: &[""],
+            expected_texts: &[""],
+        },
     ];
     for test_case in test_cases {
         let texts: Vec<String> = read(test_case.type_name, test_case.cells)

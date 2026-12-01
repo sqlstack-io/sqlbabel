@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
-use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, quoted, refused, understood,
 };
@@ -15,24 +15,38 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
-/// A table or view the case defined: its name as `schema.name` or `name`, its columns, and its serial columns, each owning the sequence it draws from.
+/// A table or view the case defined: its name as `schema.name` or `name`, its columns, its serial columns, each owning the sequence it draws from, and whether it holds a comment.
 #[derive(Clone, Debug)]
 pub(crate) struct Relation {
     pub(crate) name: String,
     pub(crate) columns: Columns,
     pub(crate) view: bool,
     pub(crate) serials: Vec<String>,
+    /// Whether a comment is set on it or a column of it, which DuckDB's CREATE OR REPLACE VIEW drops and PostgreSQL keeps.
+    pub(crate) commented: bool,
 }
 
 /// The relations, sequences, schemas and prepared statements an effect case's setup and statements defined, and whether a transaction is open.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
+    /// The enum types the case created in `public`, by name.
+    pub(crate) types: Vec<String>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
-    /// The relations as they were when the open transaction began, `None` outside one.
-    pub(crate) before_transaction: Option<Vec<Relation>>,
+    /// The SQL functions the case created, as DuckDB macros.
+    pub(crate) routines: Vec<Routine>,
+    /// The schemas the case created, by name.
+    pub(crate) schemas: Vec<String>,
+    /// The savepoints set in the open transaction, oldest first.
+    pub(crate) savepoints: Vec<String>,
+    /// Whether the script rolls back to a savepoint anywhere, read before any statement converts.
+    pub(crate) partial_rollback: bool,
+    /// Whether the script opens an explicit transaction anywhere, read before any statement converts.
+    pub(crate) explicit_transaction: bool,
+    /// What the case had defined when the open transaction began, `None` outside one.
+    pub(crate) before_transaction: Option<Box<Catalog>>,
     /// The parameter types of the statement a PREPARE is converting, by position; `None` outside one.
     pub(crate) parameters: Option<Vec<PostgresType>>,
 }
@@ -51,6 +65,11 @@ impl Catalog {
             })
     }
 
+    /// Whether a table or view called `name` exists.
+    pub(crate) fn holds_relation(&self, name: &str) -> bool {
+        self.relations.iter().any(|relation| relation.name == name)
+    }
+
     /// The relation called `name`, to change.
     pub(crate) fn relation_mut(&mut self, name: &str) -> Result<&mut Relation, Refusal> {
         self.relations
@@ -64,10 +83,25 @@ impl Catalog {
             })
     }
 
-    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse.
-    pub(crate) fn add(&mut self, relation: Relation) {
+    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse; refused where a type has the name, whose row type PostgreSQL then cannot create and DuckDB needs none of.
+    pub(crate) fn add(&mut self, relation: Relation) -> Result<(), Refusal> {
+        self.untyped(&relation.name)?;
         if self.relation(&relation.name).is_err() {
             self.relations.push(relation);
+        }
+        Ok(())
+    }
+
+    /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
+    pub(crate) fn untyped(&self, name: &str) -> Result<(), Refusal> {
+        match self.types.iter().any(|existing| existing == name) {
+            true => Err(refused(
+                "table",
+                format!(
+                    "PostgreSQL refuses a relation named like the type `{name}`, which DuckDB creates"
+                ),
+            )),
+            false => Ok(()),
         }
     }
 
@@ -79,7 +113,7 @@ impl Catalog {
                 "PostgreSQL warns and carries on where DuckDB raises an error".to_owned(),
             ));
         }
-        self.before_transaction = Some(self.relations.clone());
+        self.before_transaction = Some(Box::new(self.clone()));
         Ok(())
     }
 
@@ -91,8 +125,12 @@ impl Catalog {
                 "PostgreSQL warns and carries on where DuckDB raises an error".to_owned(),
             ));
         };
+        self.savepoints.clear();
         if !commit {
-            self.relations = before;
+            self.relations = before.relations;
+            self.types = before.types;
+            self.routines = before.routines;
+            self.schemas = before.schemas;
         }
         Ok(())
     }
@@ -157,6 +195,28 @@ impl Catalog {
         }
         self.relations
             .retain(|relation| !relation.name.starts_with(&prefix));
+        self.routines
+            .retain(|routine| !routine.name.starts_with(&prefix));
+        self.schemas.retain(|schema| *schema != name);
+        Ok(())
+    }
+
+    /// Forgets schema `name` for a `DROP SCHEMA` without `CASCADE`; refused where a function of the script is in it, whose drop PostgreSQL and DuckDB refuse with different errors.
+    pub(crate) fn drop_routine_schema(&mut self, name: &str) -> Result<(), Refusal> {
+        let prefix = format!("{name}.");
+        if self
+            .routines
+            .iter()
+            .any(|routine| routine.name.starts_with(&prefix))
+        {
+            return Err(refused(
+                "drop_object",
+                format!(
+                    "schema `{name}` holds a function, which PostgreSQL and DuckDB refuse to drop with different errors"
+                ),
+            ));
+        }
+        self.schemas.retain(|schema| schema != name);
         Ok(())
     }
 
@@ -319,7 +379,11 @@ pub(crate) fn stored_value(
             Ok(format!("${index}"))
         }
         _ => {
-            let value = expression(node, row_site(scope, log))?;
+            let scope = Scope {
+                routines: catalog.routines.clone(),
+                ..scope.clone()
+            };
+            let value = expression(node, row_site(&scope, log))?;
             assignable(&value, target)?;
             Ok(value.sql)
         }
