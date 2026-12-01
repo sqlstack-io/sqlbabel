@@ -99,11 +99,7 @@ def excluded_paths(config: dict[str, Any]) -> tuple[str, ...]:
 
 
 def only_excluded(*, files: list[str], excluded: tuple[str, ...]) -> bool:
-    """Whether Release Please drops a commit from the root package.
-
-    With excluded paths, it drops a commit whose every changed file sits under one, which an
-    empty commit meets.
-    """
+    """Whether Release Please drops the commit: every changed file, if any, is excluded."""
     return bool(excluded) and all(path.startswith(excluded) for path in files)
 
 
