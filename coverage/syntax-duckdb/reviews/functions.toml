@@ -33,7 +33,6 @@ forms = [
   "dd.functions.aggregates.entropy",
   "dd.functions.aggregates.favg",
   "dd.functions.aggregates.first",
-  "dd.functions.aggregates.fsum",
   "dd.functions.aggregates.geometric-mean",
   "dd.functions.aggregates.histogram",
   "dd.functions.aggregates.histogram-exact",
@@ -41,7 +40,6 @@ forms = [
   "dd.functions.aggregates.kurtosis",
   "dd.functions.aggregates.kurtosis-pop",
   "dd.functions.aggregates.last",
-  "dd.functions.aggregates.list",
   "dd.functions.aggregates.lttb",
   "dd.functions.aggregates.mad",
   "dd.functions.aggregates.max",
@@ -51,7 +49,6 @@ forms = [
   "dd.functions.aggregates.product",
   "dd.functions.aggregates.quantile",
   "dd.functions.aggregates.quantile-cont",
-  "dd.functions.aggregates.quantile-disc",
   "dd.functions.aggregates.regr-avgx",
   "dd.functions.aggregates.regr-avgy",
   "dd.functions.aggregates.regr-count",
@@ -104,7 +101,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.entropy" = "417f97f3662d53a8c158f1d04b9a2ff056963cd466f051c20ee189725ade12a1"
 "dd.functions.aggregates.favg" = "40d36c38e8d95279c6affbc38281e1534fa39d2c1a4d3a6ed8556b2d4661aca3"
 "dd.functions.aggregates.first" = "c60c3c91da8873a8d744f068d9d9822c49749d90d9a503770c61b071502f4f6f"
-"dd.functions.aggregates.fsum" = "6a6f1d31d60034ca76bbca81868cf120215cb94e60c4f33ee97d24ea7dae4102"
 "dd.functions.aggregates.geometric-mean" = "3338ab48cd48425572b4e20b9a03bb393cb960c92f83a68492eafe1e58446cf7"
 "dd.functions.aggregates.histogram" = "2996d8c0c7654b6bec96e38a17b65a06fabd555562644810522529461c44df7e"
 "dd.functions.aggregates.histogram-exact" = "30a895875164dbb4fd969e85b93c8912f1bd171cec2f5e01ad4516d671bb97bf"
@@ -112,7 +108,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.kurtosis" = "97c81171e2d6fb131ba0476bdf404a12da696880efbc42ecec96a4527cc3d5de"
 "dd.functions.aggregates.kurtosis-pop" = "f09e8a49c05805fae398045f2bc59bbc2fb216c60e87e2a9f4ab4ae75fe3ac5a"
 "dd.functions.aggregates.last" = "c3365cdf544e6a641bc04029809f87353bdf66ffd21cb6cd9121e38d96e363db"
-"dd.functions.aggregates.list" = "b96a3a28155842a84a2c8bb7e2c81cec0cffcaa962c5f0c56116dc4930b1cb60"
 "dd.functions.aggregates.lttb" = "231686675e6029e2ec32ff6188eb06c9c6f82b03c187f057a22ff30ae6cb753b"
 "dd.functions.aggregates.mad" = "5bbb2e4b6df7bb193f372290c9bbd41effcc5692258fd82f9558c2c7fdf02fc6"
 "dd.functions.aggregates.max" = "49a90da993d38645ea7ddd3b67ec5a03d93b1744f487d8cf9cbc869be90c4e3e"
@@ -122,7 +117,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.product" = "5cc00beafcb2cceffcc3e7471767e70b66543e7a76bcb80d1ff52e3327981e2e"
 "dd.functions.aggregates.quantile" = "949d3da48a3ad1fc9043c0b4555142bef3934de86007accdab4183dc36b4f416"
 "dd.functions.aggregates.quantile-cont" = "e13a544930a70662bd19b09a00c36dbdf90acf1fa86b75bd1d76adb667df4503"
-"dd.functions.aggregates.quantile-disc" = "6f04c3e555b00aa152e968e736d15d5294e95cff752fbebd0dec622c3edeb4f0"
 "dd.functions.aggregates.regr-avgx" = "f8412e082a240736f52002959a749063440e8f6ea8c23a3e35b5e700ee67a96d"
 "dd.functions.aggregates.regr-avgy" = "ff4628c77991901ed0a3b2edf55c40509d32c5bbbdafc2f64cf02f5819ee66d8"
 "dd.functions.aggregates.regr-count" = "021196a80834fae5cea481a015b3012d002d6ba9ab8925b926995246dbc42fd1"
@@ -173,7 +167,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.entropy" = "cb23e066f3235d8d7b5ce43f880aee05c5ff1fae76978c23819537ff877e5fd2"
 "dd.functions.aggregates.favg" = "59ea1c64fca3439bfbad225c9787e901f79ce2aecd8f29ffb1ebbf7959939d8d"
 "dd.functions.aggregates.first" = "111961eb64d2f3659f6b485007afea4aeed1f60a5c89cb04e787d1c51e4c8449"
-"dd.functions.aggregates.fsum" = "cb42ccef7e162b7ef80fe07d631b362812ff392d03604e70f53471dee00d2941"
 "dd.functions.aggregates.geometric-mean" = "86f3acf96cde7fcc3ead513d8e212ea65043bfed76e878698b6d1d0afcc73d4e"
 "dd.functions.aggregates.histogram" = "9d33067cd8f232fdedff18e6247125f7f50d101948ec5f2fa8cb651109d32f4a"
 "dd.functions.aggregates.histogram-exact" = "4c4b7914cddc3f6d08285e5af2fb010377e06783d86410b8dbf0563867851867"
@@ -181,7 +174,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.kurtosis" = "a06d92f912ebda2975de9781602c1400045c12c02005ea663e4b1764826a5812"
 "dd.functions.aggregates.kurtosis-pop" = "fef0107616a7d1ebfb05549d79504722a82b3f748ff316c2688058ce47fdc5c0"
 "dd.functions.aggregates.last" = "6adaea45723b12a78d090396a91a39cd0e78dc6b56cbabbd45907794398f5964"
-"dd.functions.aggregates.list" = "e1c40574a450ee73b5bafecf2698eaada0166adfe3ff9368da07a0a8ef02605e"
 "dd.functions.aggregates.lttb" = "ea16fd729dc2722592c82373cde5c9e5ae3f683d7ca179d76c615d1476a46681"
 "dd.functions.aggregates.mad" = "e23d4823332feda74b2ef5e5a51fcac0e15c1f8503779e1dbf9782aa18a13dd9"
 "dd.functions.aggregates.max" = "0cefc2c4feffffa6c38d9b34f812ce2b15b1570df387c613ddc37d2fdded0bb0"
@@ -191,7 +183,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.aggregates.product" = "d7ffb1d18b593b0077759962489b10ab00c208eab0071828f1d739db06977ec0"
 "dd.functions.aggregates.quantile" = "15b3742348fdb1d721df6859ca8a8f42f51790bd203102f0344edf784b7077a8"
 "dd.functions.aggregates.quantile-cont" = "11b792429e5c3e8169e5e79a5bd5c9e7306fa9e122a7499dcf5f74664fed1a38"
-"dd.functions.aggregates.quantile-disc" = "2f4fb6e330bc64953ef74c4aed1a4eb2f0e5245c073b292136f104ebdf8b2739"
 "dd.functions.aggregates.regr-avgx" = "d141d3e8733122e395ecccbc841d0583d51c3c7db357534135eda9edd7c1b0fb"
 "dd.functions.aggregates.regr-avgy" = "b834da405662bb269a83cede027cdf7fa16da6eec558f17114b113ceb8e619e0"
 "dd.functions.aggregates.regr-count" = "f20efcbb21c3d04dbeb0d4daa6fb2a7402b7a33f2b9b0d3d51a1f435d8988f66"
@@ -240,6 +231,23 @@ parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
 verdict = "changes_requested"
 forms = [
+  "dd.functions.aggregates.fsum",
+]
+note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `sumkahan`, `kahan_sum` bare, without an argument list; the catalogue grammar writes sumkahan(arg) and kahan_sum(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
+
+[review.fingerprints]
+"dd.functions.aggregates.fsum" = "6a6f1d31d60034ca76bbca81868cf120215cb94e60c4f33ee97d24ea7dae4102"
+
+[review.definitions]
+"dd.functions.aggregates.fsum" = "cb42ccef7e162b7ef80fe07d631b362812ff392d03604e70f53471dee00d2941"
+
+[[review]]
+id = "dd-functions-004"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
   "dd.functions.aggregates.grouping",
 ]
 note = "(a) strict reading: aggregates.md Misc table documents grouping() with Alias grouping_id(); grammar [\"grouping()\"] omits it, unlike every aliased form in this batch (fsum, list, quantile_disc...). Also note o001 kf8f58035ff25 SELECT GROUPING ( ) -> \"name\":\"grouping\" (case lowered)."
@@ -249,3 +257,37 @@ note = "(a) strict reading: aggregates.md Misc table documents grouping() with A
 
 [review.definitions]
 "dd.functions.aggregates.grouping" = "9eb1f91d2b0c9b0544a1ae8bd7227036f7c5eb96a9fad09fe5169d7ac5b99b1e"
+
+[[review]]
+id = "dd-functions-005"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.aggregates.list",
+]
+note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `array_agg` bare, without an argument list; the catalogue grammar writes array_agg(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
+
+[review.fingerprints]
+"dd.functions.aggregates.list" = "b96a3a28155842a84a2c8bb7e2c81cec0cffcaa962c5f0c56116dc4930b1cb60"
+
+[review.definitions]
+"dd.functions.aggregates.list" = "e1c40574a450ee73b5bafecf2698eaada0166adfe3ff9368da07a0a8ef02605e"
+
+[[review]]
+id = "dd-functions-006"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.aggregates.quantile-disc",
+]
+note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `quantile` bare, without an argument list; the catalogue grammar writes quantile(x, pos), adding argument tokens the page does not print. Cases and trees are otherwise sound."
+
+[review.fingerprints]
+"dd.functions.aggregates.quantile-disc" = "6f04c3e555b00aa152e968e736d15d5294e95cff752fbebd0dec622c3edeb4f0"
+
+[review.definitions]
+"dd.functions.aggregates.quantile-disc" = "2f4fb6e330bc64953ef74c4aed1a4eb2f0e5245c073b292136f104ebdf8b2739"
