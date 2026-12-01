@@ -224,7 +224,25 @@ FILLS: dict[str, str] = {
     "row_constructor": "ROW ( 1 , 2 )",
     **VALUE_FILLS,
 }
+TYPED_FAMILY: str = "functions"
+TYPED_PLACEHOLDER: re.Pattern[str] = re.compile(r"<(\S+ [^<>]+)>")
+TYPE_FILLS: dict[str, str] = {
+    **{name: fill for name, fill in VALUE_FILLS.items() if not re.fullmatch(r"-?[0-9.]+", fill)},
+    "name": "'postgres'",
+    "pg_lsn": "'0/0'",
+    "refcursor": "'c'",
+    "xid": "'1'",
+    '"char"': "'a'",
+    '"char"[]': "'{a}'",
+}
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "pg.functions.aggregate.grouping": {"group_by_expression(s)": "c"},
+    "pg.functions.json.json-to-record": {"json": "JSON '{\"a\":1}'"},
+    "pg.functions.json.json-to-recordset": {"json": "JSON '[{\"a\":1}]'"},
+    "pg.functions.json.jsonb-to-record": {"jsonb": "JSONB '{\"a\":1}'"},
+    "pg.functions.json.jsonb-to-recordset": {"jsonb": "JSONB '[{\"a\":1}]'"},
+    "pg.functions.datatype-xml.xmlserialize-as": {"value": "XML '<a/>'", "type": "TEXT"},
+    "pg.functions.json.json-serialize": {"expression": "JSON '{}'", "data_type": "TEXT"},
     "pg.expressions.subquery.all-row": {"subquery": "SELECT 1 , 2"},
     "pg.expressions.subquery.any-row": {"subquery": "SELECT 1 , 2"},
     "pg.expressions.subquery.in-row": {"subquery": "SELECT 1 , 2"},
@@ -305,6 +323,21 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "pg.query.queries-table-expressions.natural-join": ("SELECT * FROM ", ""),
     "pg.expressions.sql-expressions.operator-call": ("SELECT ( 1 ", " 1 )"),
     "pg.functions.xml.xmltable-passing-columns": ("SELECT * FROM ", ""),
+    "pg.functions.window.": ("SELECT ", " OVER ( )"),
+    "pg.functions.aggregate.grouping": (
+        "SELECT ",
+        " FROM ( VALUES ( 1 ) ) AS t ( c ) GROUP BY ROLLUP ( c )",
+    ),
+    "pg.functions.array.unnest": ("SELECT * FROM ", ""),
+    **dict.fromkeys(
+        (
+            "pg.functions.json.json-to-record",
+            "pg.functions.json.json-to-recordset",
+            "pg.functions.json.jsonb-to-record",
+            "pg.functions.json.jsonb-to-recordset",
+        ),
+        ("SELECT * FROM ", " AS x ( a INT )"),
+    ),
     "pg.functions.json.json-table-columns": ("SELECT * FROM ", ""),
     **dict.fromkeys(
         (
@@ -398,6 +431,16 @@ PG_TOKEN: re.Pattern[str] = re.compile(
 PROTECTED_TEXT: re.Pattern[str] = re.compile(r"(<[^<>]*>|'[^']*'|\"[^\"]*\")")
 LEADING_WORD: re.Pattern[str] = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\S")
 GRAMMAR_REWRITES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"(JSONB?_BUILD_OBJECT) \( VARIADIC <\"any\"> \)"),
+        r'\1 ( <"any"> , <"any"> [ , <"any"> , <"any"> ] )',
+    ),
+    (
+        re.compile(r"(PG_RESTORE_\w+_STATS) \( VARIADIC <(\w+) \"any\"> \)"),
+        r'\1 ( <argname text> , <\2 "any"> [ , <argname text> , <\2 "any"> ] )',
+    ),
+    (re.compile(r"VARIADIC <(\w+ )?\"any\">"), r'<\1"any"> [ , <\1"any"> ]'),
+    (re.compile(r"VARIADIC <(\w+) ([\w ]+)\[\]>"), r"<\1 \2> [ , <\1 \2> ]"),
     (
         re.compile(r"\( PARSER = <parser_name> \| COPY = <source_config> \)"),
         "( { PARSER = <parser_name> | COPY = <source_config> } )",

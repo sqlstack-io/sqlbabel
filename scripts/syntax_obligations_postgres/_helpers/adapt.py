@@ -15,6 +15,7 @@ from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_postgres.constants import (
+    DEFAULT_ROOT,
     FAMILIES,
     FAMILY_CONTEXTS,
     FILLS,
@@ -28,6 +29,9 @@ from scripts.syntax_obligations_postgres.constants import (
     PROTECTED_TEXT,
     RETIRED_FILE,
     RETIRED_KIND,
+    TYPE_FILLS,
+    TYPED_FAMILY,
+    TYPED_PLACEHOLDER,
 )
 
 _shared_grammar_read: Callable[..., list[str]] = obligations._grammar_read  # noqa: SLF001
@@ -35,7 +39,23 @@ _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
 _shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
 
 
-def style(*, form: str, family: str) -> FormStyle:
+def typed_fills(*, root: Path) -> dict[str, str]:
+    """Each `<argument type>` placeholder of the function catalogue, filled by its type."""
+    catalogue: Row = tomllib.loads((root / "catalogue" / f"{TYPED_FAMILY}.toml").read_text())
+    fills: dict[str, str] = {}
+    for form in catalogue.get("form", []):
+        for line in form.get("grammar", []):
+            read: str = f"{line} {_rewritten(_upper_bare_words(line))}"
+            for placeholder in TYPED_PLACEHOLDER.findall(read):
+                words: list[str] = placeholder.split()
+                types: list[str] = [" ".join(words[start:]) for start in range(1, len(words))]
+                fill: str | None = next((TYPE_FILLS[t] for t in types if t in TYPE_FILLS), None)
+                if fill is not None:
+                    fills[placeholder] = fill
+    return fills
+
+
+def style(*, form: str, family: str, typed: dict[str, str] | None = None) -> FormStyle:
     """The submission style of a family prefix or of one form, by its longest context prefix."""
     owners: list[str] = [key for key in FORM_CONTEXTS if form.startswith(key)]
     context: tuple[str, str] = (
@@ -45,7 +65,7 @@ def style(*, form: str, family: str) -> FormStyle:
     return FormStyle(
         prefix=prefix,
         suffix=suffix,
-        fills={**FILLS, **FORM_FILLS.get(form, {})},
+        fills={**(typed or {}), **FILLS, **FORM_FILLS.get(form, {})},
         elisions=FORM_ELISIONS.get(form, {}),
         terminate=False,
     )
@@ -126,17 +146,19 @@ def pg_existing_ids(path: Path) -> dict[Key, str]:
     return kept
 
 
-def install() -> None:
+def install(*, root: Path = DEFAULT_ROOT) -> None:
     """Register the Postgres styles, class rules, tokens, grammar read and limit reader."""
+    typed: dict[str, str] = typed_fills(root=root)
     grammar.CLASS_RULES = (*PG_CLASS_RULES, *_shared_class_rules)
     setattr(obligations, "_grammar_read", pg_grammar_read)  # noqa: B010
     setattr(grammar, "TOKEN", PG_TOKEN)  # noqa: B010
     for family in FAMILIES:
         styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family)
+        own: dict[str, str] = typed if family == TYPED_FAMILY else {}
+        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, typed=own)
         styles.update(
             {
-                form: style(form=form, family=family)
+                form: style(form=form, family=family, typed=own)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             }
