@@ -211,8 +211,8 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "cast:MAP",
         },
         RefusedConstructTestCase {
-            description: "a STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
-            query: "SELECT CAST(NULL AS STRUCT<a: INT>) AS r FROM input",
+            description: "a refused STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
+            query: "SELECT CAST(NULL AS STRUCT<a: INT, A: INT>) AS r FROM input",
             expected_key: "cast:OBJECT",
         },
         RefusedConstructTestCase {
