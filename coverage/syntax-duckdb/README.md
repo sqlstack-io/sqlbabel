@@ -216,12 +216,12 @@ target/debug/syntax-coverage validate --root coverage/syntax-duckdb
 target/debug/syntax-coverage summary --root coverage/syntax-duckdb
 ```
 
-`validate` prints `valid, 994 forms, 5702 receipts (0 superseded or withdrawn)` and `summary`
-prints `checked 994 forms, 0 problems` and `688 of 994 forms verified (69.22%), 0 excluded,
-0 retired (absent from the pinned pages); obligations 8555/8818`. The parser meets 8,555 of the
-8,818 obligations. A form verifies only when every required obligation is met and a current review
-in `reviews/<family>.toml` approves its fingerprint. Independent family reviews approve 688 forms
-and request changes on 276 (`ChangesRequested`). The other 30 are not reviewed yet
+`validate` prints `valid, 994 forms, 5712 receipts (0 superseded or withdrawn)` and `summary`
+prints `checked 994 forms, 0 problems` and `692 of 994 forms verified (69.62%), 0 excluded,
+0 retired (absent from the pinned pages); obligations 8565/8828`. The parser meets 8,565 of the
+8,828 obligations. A form verifies only when every required obligation is met and a current review
+in `reviews/<family>.toml` approves its fingerprint. Independent family reviews approve 692 forms
+and request changes on 272 (`ChangesRequested`). The other 30 are not reviewed yet
 (`Unreviewed`): 13 forms are observed limits (`AwaitingObservation`) and 18 parse only through the
 parser's opaque fallback (`OpaqueFallback`), one form being both. The engine side is complete: every case has one current
 receipt that agrees with its expectation.
