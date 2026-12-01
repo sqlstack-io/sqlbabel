@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.43.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.42.0...v0.43.0) (2026-12-01)
+
+
+### Features
+
+* **coverage:** charge a within-ULP match only to the forms its tolerance reaches ([#361](https://github.com/sqlstack-io/sqlbabel/issues/361)) ([b615ee9](https://github.com/sqlstack-io/sqlbabel/commit/b615ee933eee746a0533975795c4c30857abffe7))
+* **databricks:** meet the type combinations declared divergences set aside ([#359](https://github.com/sqlstack-io/sqlbabel/issues/359)) ([f9a9d36](https://github.com/sqlstack-io/sqlbabel/commit/f9a9d3698ff069e185297be358428042abdf9e8d))
+* **evidence:** check clock cases between the engines' own clock readings ([#358](https://github.com/sqlstack-io/sqlbabel/issues/358)) ([44871c9](https://github.com/sqlstack-io/sqlbabel/commit/44871c9b9ad4fd24df65a687bfb4d9f08196eab3))
+* **snowflake:** convert ANY_VALUE to any of its group's values, verified by group membership ([#362](https://github.com/sqlstack-io/sqlbabel/issues/362)) ([2c146f0](https://github.com/sqlstack-io/sqlbabel/commit/2c146f0bcaf1883249d09b2262ce478837f32178))
+
 ## [0.42.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.41.0...v0.42.0) (2026-11-30)
 
 
