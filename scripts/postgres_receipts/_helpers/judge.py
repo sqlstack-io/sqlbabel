@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from scripts.postgres_receipts._helpers.checks import check_text, parser_check
 from scripts.postgres_receipts._helpers.phases import decide, refused
 from scripts.postgres_receipts.classes.client import Client
@@ -37,12 +39,14 @@ def execute(*, server: Server, case: Row) -> Failure | None:
     if autocommit:
         server.current().require(CREATE_DATABASE.format(name=THROWAWAY_DATABASE))
         database = THROWAWAY_DATABASE
-    session: dict[str, str] = {str(k): str(v) for k, v in dict(case["session"]).items()}
+    session: dict[str, str] = {
+        str(k): str(v) for k, v in cast("dict[str, object]", case["session"]).items()
+    }
     client: Client = server.connect(database=database, session=session)
     try:
         if not autocommit:
             client.require(BEGIN)
-        for text in list(case["setup"]):
+        for text in cast("list[str]", case["setup"]):
             failed: Failure | None = client.run(str(text))
             if failed is not None:
                 raise RefereeError(UNDECIDED_SETUP.format(message=failed.message[:300]))

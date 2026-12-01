@@ -432,7 +432,7 @@ RECORD_SYNTAX_sqlite = uv run python -m scripts.run_sqlite_receipts run
 RECORD_SYNTAX_bigquery = uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts run
 RECORD_SYNTAX_databricks = uv run python -m scripts.run_databricks_receipts run
 RECORD_SYNTAX_clickhouse = uv run python -m scripts.run_clickhouse_receipts run --skip-cloud coverage/syntax-clickhouse/cloud.toml
-RECORD_SYNTAX_postgres = uv run -q --no-project --with 'psycopg[binary]==3.3.9' python -m scripts.run_postgres_receipts run --image postgres@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+RECORD_SYNTAX_postgres = uv run python -m scripts.run_postgres_receipts run --image postgres@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
 
 define suite_dialect
 @case " $(SUITE_DIALECTS) " in *" $(DIALECT) "*) ;; *) \

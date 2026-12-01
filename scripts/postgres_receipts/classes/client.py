@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from psycopg import pq
 from psycopg.conninfo import make_conninfo
+from psycopg.pq.abc import PGconn, PGresult
 
 from scripts.postgres_receipts.constants import (
     BACKSLASH,
@@ -32,12 +33,12 @@ def _text(value: bytes | None) -> str | None:
     return None if value is None else value.decode(errors="replace")
 
 
-def _row(*, result: pq.PGresult, row: int) -> tuple[str | None, ...]:
+def _row(*, result: PGresult, row: int) -> tuple[str | None, ...]:
     """One result row's values as text."""
     return tuple(_text(result.get_value(row, column)) for column in range(result.nfields))
 
 
-def _succeeded(result: pq.PGresult) -> bool:
+def _succeeded(result: PGresult) -> bool:
     """Whether a result is rows, a completed command or an empty query."""
     return pq.ExecStatus(result.status).name in ROW_STATUSES
 
@@ -55,7 +56,7 @@ class Client:
             client_encoding=CLIENT_ENCODING,
             options=session_options(session),
         )
-        self.pgconn: pq.PGconn = pq.PGconn.connect(conninfo.encode())
+        self.pgconn: PGconn = pq.PGconn.connect(conninfo.encode())
         if self.pgconn.status != pq.ConnStatus.OK:
             message: str = _text(self.pgconn.error_message) or ""
             self.pgconn.finish()
