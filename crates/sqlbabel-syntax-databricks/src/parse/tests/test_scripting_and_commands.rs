@@ -131,6 +131,21 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
+            description: "an IDENTIFIER clause with a quantifier before its name stays a gap",
+            sql: "SELECT IDENTIFIER ( ALL 'v1' ) ( 1 )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+        },
+        VerdictTestCase {
+            description: "an IDENTIFIER clause whose name is a named argument stays a gap",
+            sql: "SELECT IDENTIFIER ( x => 'v1' ) ( 1 )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+        },
+        VerdictTestCase {
+            description: "an IDENTIFIER clause holding a table argument stays a gap",
+            sql: "SELECT IDENTIFIER ( TABLE t1 ) ( 1 )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+        },
+        VerdictTestCase {
             description: "an IDENTIFIER clause names a procedure to call",
             sql: "CALL IDENTIFIER ( 'v1' ) ( )",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

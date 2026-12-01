@@ -159,7 +159,7 @@ next top-level `;` is not checked further; every other gap's text is checked.
 | `multi_select_from` | `FROM … INSERT …` / `FROM … SELECT …` with more than one body |
 | `changes`, `watermark`, `identified_by`, `nearest_by`, `subquery_sample`, `parenthesized_relation_sample` | `CHANGES`, `WATERMARK … DELAY OF INTERVAL …` (checked), `IDENTIFIED BY`, `NEAREST BY`, a sample or later relation clause after a parenthesized subquery or relation |
 | `table_argument_partitioning` | `TABLE t PARTITION BY … ORDER BY …` as a function argument |
-| `pivot_after_lateral_view`, `identifier_clause_function` | `PIVOT` after `LATERAL VIEW`, `IDENTIFIER(…)(…)` table functions in `FROM` and such calls wrapped by `WITHIN GROUP`, `FILTER` or a window |
+| `pivot_after_lateral_view`, `identifier_clause_function` | `PIVOT` after `LATERAL VIEW`, `IDENTIFIER(…)(…)` table functions in `FROM`, such calls with `DISTINCT`, `IGNORE NULLS` or `RESPECT NULLS` or wrapped by `WITHIN GROUP`, `FILTER` or a window, and clauses holding several arguments, a quantifier, or a named or `TABLE` argument |
 | `change_column_position`, `replace_columns`, `partition_change_column`, `view_partition`, `alter_column_without_action` | column moves with `CHANGE`, `REPLACE COLUMNS`, Hive column changes in a partition, partitions of a view, a column named with no action after an action kept as a tree |
 | `show_create_table_serde` | `SHOW CREATE TABLE … AS SERDE` |
 | `declare_cursor`, `function_credentials`, `function_secrets`, `function_parameter_not_null` | `DECLARE … CURSOR`, a function's `CREDENTIALS` and `SECRETS`, a second `NOT NULL` on a SQL function's parameter |
