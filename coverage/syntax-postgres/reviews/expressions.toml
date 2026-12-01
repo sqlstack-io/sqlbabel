@@ -1220,3 +1220,190 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "pg.expressions.subquery.row-comparison" = "f5e0088811bc09d6b6cacec891e0d8bf3de12faa0b541a2986ad2d734ca4a11a"
 "pg.expressions.subquery.some-row" = "2b5d967f68728a257ce43f9eab62b1491b7198fb21bdfa88e30ef8e1c78d1a28"
 "pg.expressions.textsearch.op-bang-bang" = "35568f94170bd099a3bccfbed5d8742af614a0c8e7434d7022d4569f72c8b383"
+
+[[review]]
+id = "pg-expressions-008"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.bigint",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS BIGINT )` and `SELECT CAST ( NULL AS INT8 )` give one tree (type alias (datatype.sgml:47) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.bigint" = "25dd18c0c6335e2f770df1abfa289b9869d2732e86bc224e4af5a8933d54fca5"
+
+[review.definitions]
+"pg.expressions.datatype.bigint" = "413a3105f0d78fb57d9631979b58c9ad5a9ec1c73d4f4d120db7314b77b7653d"
+
+[[review]]
+id = "pg-expressions-009"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.bit-varying",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS BIT VARYING ( 10 ) )` and `SELECT CAST ( NULL AS VARBIT ( 10 ) )` give one tree (type alias (datatype.sgml:65) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.bit-varying" = "6e6d98b2f48efcf552bd381611275ae90bf46f47418d6c98a4df02b11b7b1bb4"
+
+[review.definitions]
+"pg.expressions.datatype.bit-varying" = "6fcecbc6168fedb0ca1ebcefefbe1041686e15acdf5193fd3159523f2d6811ca"
+
+[[review]]
+id = "pg-expressions-010"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.boolean",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS BOOL )` and `SELECT CAST ( NULL AS BOOLEAN )` give one tree (type alias (datatype.sgml:71) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.boolean" = "4fb0c50ff06b01d6a3f63cabdb52afa7268fcf81aa8401388c77cb514caf4a8b"
+
+[review.definitions]
+"pg.expressions.datatype.boolean" = "183a307243ee23153d9f44cf2621cfac8279ec457ab158ce61c9184730e6aadf"
+
+[[review]]
+id = "pg-expressions-011"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.double-precision",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS FLOAT )` and `SELECT CAST ( NULL AS FLOAT8 )` give one tree (type alias (datatype.sgml:119) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.double-precision" = "aee92f681ea319dbc9667df1e39b8053b81da54a49cf52389e630ba1b69a536b"
+
+[review.definitions]
+"pg.expressions.datatype.double-precision" = "d9f218c097b245b5a4c6262b52fbeef2d403f22101d38925901dbb5f5d113a2a"
+
+[[review]]
+id = "pg-expressions-012"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.integer",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS INT )` and `SELECT CAST ( NULL AS INT4 )` give one tree (type alias (datatype.sgml:131) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.integer" = "eb018dd8fb610a2c482c1299409226a99acc484700d52b075ff065ed959ab523"
+
+[review.definitions]
+"pg.expressions.datatype.integer" = "7eab99fe08cd4841c9446405747782cead4ca41bd2931ff1702997d212fe3997"
+
+[[review]]
+id = "pg-expressions-013"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.numeric",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS DECIMAL )` and `SELECT CAST ( NULL AS DEC )` give one tree (no page names DEC as a numeric alias). `SELECT CAST ( NULL AS NUMERIC )` and `SELECT CAST ( NULL AS DEC )` give one tree (no page names DEC as a numeric alias)."
+
+[review.fingerprints]
+"pg.expressions.datatype.numeric" = "111fa386a14e6d37b4a259a587edfa4f29c54e7bf64298d543ab354dcb1c2362"
+
+[review.definitions]
+"pg.expressions.datatype.numeric" = "792ba21f0342f821ee2eddb6b0f137267148f262cbc3718eaf0b285ea19c5d16"
+
+[[review]]
+id = "pg-expressions-014"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.real",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS FLOAT4 )` and `SELECT CAST ( NULL AS REAL )` give one tree (type alias (datatype.sgml:223) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.real" = "4e5ecf0423860fc0e404c9cd5f97834c1ecc31e3cf82fd65fc056af90dae7c06"
+
+[review.definitions]
+"pg.expressions.datatype.real" = "424a7d95bbf37a5a9d2f9c1cbcab45db34213a2036fc52d4e777720791a49e81"
+
+[[review]]
+id = "pg-expressions-015"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.smallint",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS INT2 )` and `SELECT CAST ( NULL AS SMALLINT )` give one tree (type alias (datatype.sgml:229) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.smallint" = "905be2113280e4364028ffdd87d454b505ef9aaf4e8ab26d7f68c55615a01685"
+
+[review.definitions]
+"pg.expressions.datatype.smallint" = "17947585bb77c7d36b423ab20f079e89fb716303e8fa247d8c67ffff83e5c5fc"
+
+[[review]]
+id = "pg-expressions-016"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.time-with-time-zone",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS TIME WITH TIME ZONE )` and `SELECT CAST ( NULL AS TIMETZ )` give one tree (type alias (datatype.sgml:259) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.time-with-time-zone" = "69ab9c57e57124944413d5135cda4a6e40ac19f3d98f42703503469bf07ad254"
+
+[review.definitions]
+"pg.expressions.datatype.time-with-time-zone" = "88ec687b8db4acb84e2138c8e2fa6fa20479a505ddcbce5f31c5eb784860400d"
+
+[[review]]
+id = "pg-expressions-017"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.datatype.timestamp-with-time-zone",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT CAST ( NULL AS TIMESTAMP WITH TIME ZONE )` and `SELECT CAST ( NULL AS TIMESTAMPTZ )` give one tree (type alias (datatype.sgml:271) folded into the keyword type: the keyword is grammar-qualified to pg_catalog, the bare name resolves through search_path (same cause as TRIM))."
+
+[review.fingerprints]
+"pg.expressions.datatype.timestamp-with-time-zone" = "016e0eead5b1d93427741083fd17af327b80515b1ce6da1cafcff5a1619375c8"
+
+[review.definitions]
+"pg.expressions.datatype.timestamp-with-time-zone" = "277bd3744e16863a6162fbe0764c0c0beca6b63477aab17cb0fb17d31018d8cc"
+
+[[review]]
+id = "pg-expressions-018"
+family = "expressions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.json.is-not-json-value-scalar-array",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT ( 1 IS JSON )` and `SELECT ( 1 IS JSON VALUE )` give one tree (VALUE selects the kind of JSON tested (func.sgml:16744 describes SCALAR, ARRAY and OBJECT); no line says VALUE is the default). `SELECT ( 1 IS JSON VALUE )` and `SELECT ( 1 IS JSON )` give one tree (VALUE selects the kind of JSON tested (func.sgml:16744 describes SCALAR, ARRAY and OBJECT); no line says VALUE is the default). `SELECT ( 1 IS JSON VALUE )` and `SELECT ( 1 IS JSON WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.expressions.json.is-not-json-value-scalar-array" = "c20c7b9a1472ac570f4356a9608604599d3711a4454fef3a58358f0ba2820fcf"
+
+[review.definitions]
+"pg.expressions.json.is-not-json-value-scalar-array" = "6e6ca60f55c0d8f46679aedba8d87925ae7b864c2ee7e6897b391e352b624fa6"

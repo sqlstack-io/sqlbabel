@@ -160,16 +160,19 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 on `wip/pg-mega` 406d2736 (tree 456f03b3), where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims 22,793 of the 22,794 obligations and 1,518 of the 1,555 forms. The unmet obligation is
+It claims 22,793 of the 22,794 obligations and 1,486 of the 1,555 forms. The unmet obligation is
 `pg.functions.binarystring.trim-from.o018`: its case omits the bytes to remove and expects a parser
-refusal, but PostgreSQL parses the call and refuses it only when resolving the function. The 37
+refusal, but PostgreSQL parses the call and refuses it only when resolving the function. The 69
 forms left unverified have changes requested or a review that predates their current cases.
-`pg.dml.insert`'s tree stores ON CONFLICT's DO NOTHING as a name. The other 36 have: special
+`pg.dml.insert`'s tree stores ON CONFLICT's DO NOTHING as a name. 35 have: special
 syntax such as SUBSTRING, POSITION, OVERLAY and TRIM lowered to a plain call that loses its
-keywords, an option XMLSERIALIZE drops from its tree, a JSON_SERIALIZE encoding tested only where
+keywords, a JSON_SERIALIZE encoding tested only where
 PostgreSQL refuses the call, typed arguments filled only with a
 literal PostgreSQL refuses on type, and functions the page calls in FROM tested only in the SELECT
-list. A statement the parser keeps as an opaque command is never verified. No case Postgres
+list. The other 33 give two spellings one tree where the pinned docs do not say they mean the
+same: a bare type alias and its keyword type (INT and INT4), an SQL/JSON clause whose default no
+page states, a quoted keyword read as the keyword, and others such as GROUP BY ALL beside GROUP BY.
+A statement the parser keeps as an opaque command is never verified. No case Postgres
 rejects is accepted by the parser, so `syntax-coverage diff
 coverage/syntax-postgres/baseline.json --root coverage/syntax-postgres` fails on any regression
 from here.
