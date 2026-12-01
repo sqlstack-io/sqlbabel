@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 
+use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::findings::statement::{analysed_findings, ordered_findings};
 use crate::lineage::_helpers::tracing::reuse::{Analysis, analysing};
 use crate::lineage::_helpers::tracing::statement::analysed_lineage;
@@ -13,7 +14,8 @@ pub fn statement_lineage_and_findings(
     context: LineageContext<'_>,
 ) -> (QueryLineage, Vec<NameFinding>) {
     let _analysis: Analysis = analysing();
-    let found: Vec<NameFinding> = analysed_findings(statement, context);
+    let mut found: Vec<NameFinding> = analysed_findings(statement, context);
+    found.extend(dialect_rules(context.profile).statement_refusals(statement, context));
     let lineage: QueryLineage = analysed_lineage(statement, context);
     (lineage, ordered_findings(statement, found))
 }

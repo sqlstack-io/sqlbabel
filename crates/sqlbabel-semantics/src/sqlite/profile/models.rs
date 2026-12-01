@@ -6,10 +6,12 @@ use sqlbabel_syntax::{DataType, Dialect, Expression};
 
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::{DATE_PART_FUNCTIONS, WINDOW_ONLY_FUNCTIONS};
+use crate::lineage::models::NameFinding;
 use crate::lineage::models::{Engine, JoinConditionReach};
 use crate::lineage::models::{Lineage, LineageContext, Nullability};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
+use crate::sqlite::profile::_helpers::rules::statement_rules;
 use crate::sqlite::profile::_helpers::typing::{
     sqlite_cast_spelling, sqlite_literal_type, sqlite_merge_converts,
 };
@@ -239,5 +241,13 @@ impl DialectRules for SqliteRules {
     /// No name: SQLite leaves an unaliased output that is not a column unnamed here.
     fn unaliased_name(&self, _projection: &Expression) -> Option<String> {
         Some(String::new())
+    }
+
+    fn statement_refusals(
+        &self,
+        statement: &Expression,
+        context: LineageContext<'_>,
+    ) -> Vec<NameFinding> {
+        statement_rules(statement, context)
     }
 }

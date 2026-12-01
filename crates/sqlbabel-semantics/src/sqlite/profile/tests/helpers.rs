@@ -6,7 +6,7 @@ use sqlbabel_syntax::{CallMode, Dialect, ParseOptions};
 use crate::dialects::constants::SQLITE;
 use crate::lineage::main::query_lineage::query_lineage;
 use crate::lineage::models::LineageContext;
-use crate::lineage::models::Nullability;
+use crate::lineage::models::{Nullability, SchemaColumn};
 use crate::lineage::tests::helpers::typed_column;
 use crate::lineage::tests::test_types::TypedShopSchema;
 
@@ -141,4 +141,47 @@ pub(crate) fn tree_depth(root: &sqlbabel_syntax::Expression) -> usize {
         (!next.is_empty()).then_some(next)
     })
     .count()
+}
+
+/// The tables every SQLite syntax receipt's setup creates: `t1 ( c1 , c2 )` and `t2 ( c1 , c2 )`, untyped.
+pub(crate) fn sqlite_receipt_schema() -> TypedShopSchema {
+    let untyped = |name: &str| SchemaColumn {
+        name: name.to_owned(),
+        quoted: false,
+        data_type: None,
+        nullability: Nullability::Unknown,
+    };
+    TypedShopSchema {
+        closed: HashMap::from([
+            ("t1".to_owned(), vec![untyped("c1"), untyped("c2")]),
+            ("t2".to_owned(), vec![untyped("c1"), untyped("c2")]),
+        ]),
+        ..TypedShopSchema::default()
+    }
+}
+
+/// `sql`'s findings on the native SQLite tree, against the receipts' tables, as `(code, message, start)`.
+pub(crate) fn sqlite_findings(sql: &str) -> Vec<(&'static str, String, usize)> {
+    let parsed = sqlbabel_syntax_sqlite::parse(sql).unwrap_or_else(|error| {
+        panic!("{sql}: {}", error.message);
+    });
+    let schema: TypedShopSchema = sqlite_receipt_schema();
+    let context = LineageContext {
+        profile: &SQLITE,
+        schema: &schema,
+        sql: Some(sql),
+    };
+    crate::lineage::_helpers::findings::statement::statement_findings(
+        &parsed.statements[0],
+        context,
+    )
+    .into_iter()
+    .map(|finding| {
+        (
+            finding.code,
+            finding.message,
+            finding.span.map_or(0, |span| span.start),
+        )
+    })
+    .collect()
 }

@@ -82,3 +82,20 @@ note = "The tree loses meaning: o001/o011 `ON CONFLICT DO NOTHING` -> action:{id
 
 [review.definitions]
 "sl.dml.upsert-clause" = "f0e0ffcd085bf9922d24048954e4bb795d836cb0813246b7a2fd52ae6441e98c"
+
+[[review]]
+id = "sl-dml-005"
+family = "dml"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T12:15:56Z"
+verdict = "approved"
+forms = [
+  "sl.dml.update-stmt",
+]
+note = "Re-read after one obligation was added: o051, a list of one column assigned a sub-select of two (UPDATE t1 SET ( c1 ) = ( SELECT 1 , 2 )), which SQLite 3.54.1 parses and refuses at prepare as a semantic_error, with a repeat that agrees. The parser accepts it, and its tree keeps the column list and both columns of the sub-select, in the same assignment shape as the form's other row assignments. Every other case's verdict and tree hash is unchanged from main, and the grammar, the other obligations and their cases still hold."
+
+[review.fingerprints]
+"sl.dml.update-stmt" = "347703909d7381ddddad6881af364992c53be8f24fe62a61dd5c5d3dd9cd0787"
+
+[review.definitions]
+"sl.dml.update-stmt" = "f4085c8035a02491b6972327ec53d910973a855b289bc2492a5b5c176eb9e2ce"
