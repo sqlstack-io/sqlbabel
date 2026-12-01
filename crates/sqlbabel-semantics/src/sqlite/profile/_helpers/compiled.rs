@@ -8,7 +8,7 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::queries::models::With;
 
 use crate::lineage::models::NameFinding;
-use crate::sqlite::profile::constants::{UNKNOWN_WINDOW, UNKNOWN_WINDOW_CODE};
+use crate::sqlite::profile::constants::{FALSE_DIGITS, UNKNOWN_WINDOW, UNKNOWN_WINDOW_CODE};
 
 /// `found` without the unknown-window findings about a query SQLite never compiles.
 pub(crate) fn compiled_findings(
@@ -38,7 +38,7 @@ fn uncompiled(statement: &Expression) -> FxHashSet<usize> {
     let dropped: FxHashSet<usize> = statement
         .dfs()
         .filter_map(|node| match node {
-            Expression::And(pair) if always_false(&pair.left) || always_false(&pair.right) => {
+            Expression::And(pair) if folds(&pair.left, &pair.right) => {
                 Some([&pair.left, &pair.right])
             }
             _ => None,
@@ -55,18 +55,42 @@ fn uncompiled(statement: &Expression) -> FxHashSet<usize> {
     dropped.into_iter().chain(unread).collect()
 }
 
-/// What `sqlite3ExprAnd` folds to 0: an unsigned integer literal 0, or an AND with such a side.
+/// Whether `sqlite3ExprAnd` folds `left AND right` to 0: one side is always false and neither calls a function outside a nested query, which would set `EP_HasFunc`.
+fn folds(left: &Expression, right: &Expression) -> bool {
+    (always_false(left) || always_false(right)) && !calls_function(left) && !calls_function(right)
+}
+
+/// What `sqlite3ExprAnd` folds to 0: the integer literal 0 or 0x0, or an AND it folds. The tree drops digit separators, so a longer run of zeros may be `0_0`, which SQLite does not fold; it counts as compiled.
 fn always_false(node: &Expression) -> bool {
     match node {
         Expression::Paren(paren) => always_false(&paren.this),
-        Expression::And(pair) => always_false(&pair.left) || always_false(&pair.right),
+        Expression::And(pair) => folds(&pair.left, &pair.right),
         Expression::Literal(literal) => match literal.as_ref() {
-            Literal::Number(text) | Literal::HexNumber(text) => {
-                !text.is_empty() && text.bytes().all(|byte| byte == b'0')
-            }
+            Literal::Number(digits) | Literal::HexNumber(digits) => digits == FALSE_DIGITS,
             _ => false,
         },
         _ => false,
+    }
+}
+
+/// Whether `node` calls a function outside a nested query: a call, or LIKE, GLOB, REGEXP, MATCH, `->` or `->>`, which SQLite also parses as calls.
+fn calls_function(node: &Expression) -> bool {
+    match node {
+        Expression::Function(_)
+        | Expression::Like(_)
+        | Expression::ILike(_)
+        | Expression::Glob(_)
+        | Expression::RegexpLike(_)
+        | Expression::Match(_)
+        | Expression::JSONExtract(_)
+        | Expression::JSONExtractScalar(_) => true,
+        Expression::Subquery(_)
+        | Expression::Exists(_)
+        | Expression::Select(_)
+        | Expression::Union(_)
+        | Expression::Intersect(_)
+        | Expression::Except(_) => false,
+        _ => node.children().into_iter().any(calls_function),
     }
 }
 
