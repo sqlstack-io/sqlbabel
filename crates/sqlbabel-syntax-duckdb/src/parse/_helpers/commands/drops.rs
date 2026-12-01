@@ -44,6 +44,7 @@ impl Parser<'_> {
                 table: Some(target),
                 if_exists,
                 cascade: behavior.cascade,
+                schema: None,
             })));
         }
         let Some(kind) = self.word_at(0) else {

@@ -1189,6 +1189,7 @@ pub(super) fn table_constraint(constraint: Constraint) -> Result<TableConstraint
             include_columns: Vec::new(),
             modifiers,
             has_constraint_keyword,
+            autoincrement: false,
         },
         _ => TableConstraint::Check {
             name,

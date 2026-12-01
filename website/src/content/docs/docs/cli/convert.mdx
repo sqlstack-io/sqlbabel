@@ -137,7 +137,7 @@ refused.
 ```console
 $ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite --bind '?1=41'
 SELECT CAST(41 AS BIGINT) + 1 AS "r"
-sqlbabel convert: done, converted (1 known difference allowed: integer_overflow_real — sqlbabel explain integer_overflow_real)
+sqlbabel convert: done, converted
 $ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite
 error[SBL0002]: SQLBabel can't convert PARAMETER yet
  --> <stdin>

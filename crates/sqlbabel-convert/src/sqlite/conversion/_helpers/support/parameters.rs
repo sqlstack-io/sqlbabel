@@ -14,10 +14,10 @@ use crate::sqlite::conversion::_helpers::support::scope::{Scope, Site};
 use crate::sqlite::conversion::_helpers::support::tree::{list, node_kind, refused};
 use crate::sqlite::conversion::_helpers::support::values::{literal_sql, single};
 use crate::sqlite::conversion::constants::BOUND_PARAMETER_KIND;
-use crate::sqlite::conversion::models::StorageClass;
+use crate::sqlite::conversion::models::{Literal, StorageClass};
 
 /// A parameter bound: its DuckDB number, the storage class of its value, and its literal where that is written in place of `$n`.
-type Bound = (u32, StorageClass, Option<String>);
+type Bound = (u32, StorageClass, Option<(String, Option<i64>)>);
 
 /// The parameters SQLite numbers in a statement: each number with the markers that name it.
 struct Numbering {
@@ -96,14 +96,14 @@ pub(crate) fn bind_parameters(
                 ));
             }
         };
-        let (class, sql) = bound_value(value, log)?;
+        let (class, sql, integer) = bound_value(value, log)?;
         values.push(sql.clone());
         numbers.insert(
             *number,
             (
                 u32::try_from(values.len()).unwrap_or(u32::MAX),
                 class,
-                inline.then_some(sql),
+                inline.then_some((sql, integer)),
             ),
         );
     }
@@ -191,8 +191,11 @@ fn numbering(source: &str) -> Result<Numbering, Refusal> {
     Ok(numbering)
 }
 
-/// The storage class and the typed DuckDB literal of a bound value, which must be one literal or NULL; a real and a blob literal are typed already, an integer and a text cast to BIGINT and VARCHAR.
-fn bound_value(value: &str, log: &ProvenanceLog) -> Result<(StorageClass, String), Refusal> {
+/// The storage class and the typed DuckDB literal of a bound value, which must be one literal or NULL, and an integer's value; a real and a blob literal are typed already, an integer and a text cast to BIGINT and VARCHAR.
+fn bound_value(
+    value: &str,
+    log: &ProvenanceLog,
+) -> Result<(StorageClass, String, Option<i64>), Refusal> {
     let not_literal = || {
         refused(
             "parameter",
@@ -228,16 +231,22 @@ fn bound_value(value: &str, log: &ProvenanceLog) -> Result<(StorageClass, String
     let scope = Scope::default();
     let emitted = expression(item, Site { log, scope: &scope })?;
     if emitted.constant && emitted.values.as_deref() == Some(&[None]) {
-        return Ok((StorageClass::Null, "NULL".to_owned()));
+        return Ok((StorageClass::Null, "NULL".to_owned(), None));
     }
     let literal = single(&emitted).ok_or_else(not_literal)?;
     let class = literal.class();
     let sql = literal_sql(literal);
+    let integer = match literal {
+        Literal::Integer(integer) => Some(*integer),
+        _ => None,
+    };
     Ok(match class {
-        StorageClass::Integer | StorageClass::Text => {
-            (class, format!("CAST({sql} AS {})", class.duckdb_name()))
-        }
-        _ => (class, sql),
+        StorageClass::Integer | StorageClass::Text => (
+            class,
+            format!("CAST({sql} AS {})", class.duckdb_name()),
+            integer,
+        ),
+        _ => (class, sql, integer),
     })
 }
 
@@ -291,15 +300,19 @@ fn rewrite(
         _ => None,
     };
     if let Some(number) = marker {
-        let Some((duckdb, class, value)) = number.and_then(|number| numbers.get(&number)) else {
+        let Some((duckdb, class, inline)) = number.and_then(|number| numbers.get(&number)) else {
             return Err(refused(
                 "parameter",
                 "a marker in the tree is not one the statement's text numbers".to_owned(),
             ));
         };
-        return Ok(
-            json!({ BOUND_PARAMETER_KIND: { "number": duckdb, "class": class, "value": value } }),
-        );
+        let (value, known) = match inline {
+            Some((sql, integer)) => (Some(sql), *integer),
+            None => (None, None),
+        };
+        return Ok(json!({
+            BOUND_PARAMETER_KIND: { "number": duckdb, "class": class, "value": value, "known": known }
+        }));
     }
     Ok(match node {
         Value::Array(items) => Value::Array(

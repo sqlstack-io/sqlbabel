@@ -152,6 +152,7 @@ impl Parser {
             include_columns,
             modifiers,
             has_constraint_keyword,
+            autoincrement: false,
         })
     }
 
@@ -1304,6 +1305,7 @@ impl Parser {
             with_options,
             on_filegroup,
             or_replace: false,
+            schema: None,
         })))
     }
 

@@ -9,7 +9,7 @@ fn given_a_callers_allowances_when_checking_them_then_errors_name_where_they_are
     let test_cases = [
         CheckAllowTestCase {
             description: "known differences, allowed and refused",
-            allow: &[("hash", true), ("random", false)],
+            allow: &[("hash", true), ("initcap_text", false)],
             expected_error: None,
         },
         CheckAllowTestCase {
@@ -18,6 +18,14 @@ fn given_a_callers_allowances_when_checking_them_then_errors_name_where_they_are
             expected_error: Some(
                 "[testing.local] allow in project.toml names no known difference `hsah`; did you \
                  mean `hash`?",
+            ),
+        },
+        CheckAllowTestCase {
+            description: "a removed known difference says to delete the key, not a near name",
+            allow: &[("random", false)],
+            expected_error: Some(
+                "[testing.local] allow in project.toml names `random`, a known difference that \
+                 was removed: delete the key",
             ),
         },
         CheckAllowTestCase {

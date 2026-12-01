@@ -101,6 +101,8 @@ pub const ARRAY_AGG_ORDER: &str = "array_agg_order";
 pub const LISTAGG_ORDER: &str = "listagg_order";
 /// The assumption a Python project function call relies on: its handler runs locally as in Snowflake.
 pub const PROJECT_UDF: &str = "project_udf";
+/// Known differences the policy no longer lists; naming one in `[allow]` is an error that says to delete it.
+pub const REMOVED_DIFFERENCES: [&str; 3] = ["random", "sequences", "uuid"];
 /// The divergence of a Python value whose crossing no recording shows, which SQLBabel's runtime raises.
 pub const PYTHON_VALUE_CROSSING: &str = "python_value_crossing";
 /// The assumption a user override relies on: its DuckDB SQL gives what the function it replaces gives.

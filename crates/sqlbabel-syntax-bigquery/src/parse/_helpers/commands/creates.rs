@@ -245,6 +245,7 @@ impl Parser<'_> {
                 include_columns: Vec::new(),
                 modifiers,
                 has_constraint_keyword: false,
+                autoincrement: false,
             });
         }
         let name: Option<Identifier> = match self.eat_kw("CONSTRAINT") {
