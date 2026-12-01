@@ -1404,7 +1404,6 @@ forms = [
   "dd.functions.geometry.st-aswkt",
   "dd.functions.geometry.st-crs",
   "dd.functions.geometry.st-geomfromwkb",
-  "dd.functions.geometry.st-intersects-extent",
   "dd.functions.geometry.st-setcrs",
   "dd.functions.interval.date-part",
   "dd.functions.interval.datepart",
@@ -1469,17 +1468,13 @@ forms = [
   "dd.functions.list.list-bit-xor",
   "dd.functions.list.list-concat",
   "dd.functions.list.list-contains",
-  "dd.functions.list.list-cosine-distance",
   "dd.functions.list.list-cosine-similarity",
   "dd.functions.list.list-count",
-  "dd.functions.list.list-distance",
   "dd.functions.list.list-distinct",
   "dd.functions.list.list-entropy",
   "dd.functions.list.list-extract",
   "dd.functions.list.list-filter",
   "dd.functions.list.list-first",
-  "dd.functions.list.list-has-all",
-  "dd.functions.list.list-has-any",
   "dd.functions.list.list-histogram",
   "dd.functions.list.list-inner-product",
   "dd.functions.list.list-intersect",
@@ -1513,7 +1508,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.geometry.st-aswkt" = "a4ca94db57d77eac8ec11bf79e2628f1485439a7e406a9b3b678190904e5daec"
 "dd.functions.geometry.st-crs" = "5584ff47eb84c0315630d227c88846c0c5f1157040651edc99a4418ebd89dcf7"
 "dd.functions.geometry.st-geomfromwkb" = "8200b04629f7f2f3bb67b82e2a79a37d5bf709f2e187b84bb0b66547a06e6846"
-"dd.functions.geometry.st-intersects-extent" = "a21953db000a4a7dc5d34c6d6ac38a14aa12261ce9b97768f14f20cac772fabb"
 "dd.functions.geometry.st-setcrs" = "a6bdb7b85d8b541f565d1a498179b04daa8b2b99084a0d472717fd5e005fb9b2"
 "dd.functions.interval.date-part" = "a31191773cbd8cfec8c4c2e8ae5df00d2bc37cc03685c261986554cb7e14281f"
 "dd.functions.interval.datepart" = "a53765419d967437c3ec0ed2ef0f9ca2e86552162c0db6c5525b38c50fd7ca2a"
@@ -1578,17 +1572,13 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.list.list-bit-xor" = "edd31448f92fbc0dcecc37a0b6a0c33cc79fffebdf99b26fdac21a957de5874f"
 "dd.functions.list.list-concat" = "d076a53b94298f5af77aa98801e3f4631ce0d3f0401dd8ec0df37ee27ec3751f"
 "dd.functions.list.list-contains" = "3e1d7700146d5e6e7418d00e17256c74a02017a933670470c24b4478882e0294"
-"dd.functions.list.list-cosine-distance" = "201ec3a018946a4189693312a7b250117399d38aa47f5d684c053d2841eba43e"
 "dd.functions.list.list-cosine-similarity" = "e52e758431d91c41a0400b12fe61f3717b45e1bc269fbbf057484dbbe63476a8"
 "dd.functions.list.list-count" = "c04d6a22c71f11f72ee69ef8d7fab7c009eb7a58c4946eccb854d854ecf40e4a"
-"dd.functions.list.list-distance" = "357df933b76559ceb771c841de7058dfb237aab468a608e240f4a407be0aa8f7"
 "dd.functions.list.list-distinct" = "701730217016f5087677bad55c70c49a1f90c27a8e4442a6dab85971e74d01b1"
 "dd.functions.list.list-entropy" = "75f6a93ac919cf163a960c43e98376cf9575d4244e66660e7fb7845a5d1d3f89"
 "dd.functions.list.list-extract" = "9a60b0dbcbbcac657cbdb1686f22f2c6821b7d04797e6dcdf47118f9a860428a"
 "dd.functions.list.list-filter" = "c2f3b10a07473ce6e8c50cce529c91cf52e98d6549a95f595e2060b4e6c799fb"
 "dd.functions.list.list-first" = "8ad5c868be2746ca11c53bcde6179d53a42a6794dcd4b9835ef369de554e0cbd"
-"dd.functions.list.list-has-all" = "df0201e5d8e901734ee3dab08b9404725d3187f29b5d12d0543c3534886af079"
-"dd.functions.list.list-has-any" = "c6bb0e95d06a489626cf45e91a54311f03786e28181d95c98430f0fd31130f63"
 "dd.functions.list.list-histogram" = "339e745bc04b6fb64ac3a6aca932312f73ddf4f3a7e8ad16fc0638b06269c5b4"
 "dd.functions.list.list-inner-product" = "f3ef99a2058a0d18aa3911b2c738f5b74e1c4e37cca3d9ecfbedfaaf445d54c0"
 "dd.functions.list.list-intersect" = "f437549d21df10d2ee5fb765d9ae83a405c19650b536ef079217e85c2c7f1371"
@@ -1620,7 +1610,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.geometry.st-aswkt" = "1ea7b1758d435b3ea5fd0f76cf80f6676222f98fe2dbd2689ae68bd3e23ceafc"
 "dd.functions.geometry.st-crs" = "38e96f92684fef9f05203eaba3e337ed3932cdd624d1eb96f731e05797034a1f"
 "dd.functions.geometry.st-geomfromwkb" = "ba4b506c37f1be664c7667c9b95dd196953a2e44416358576ec6146a10fc8c14"
-"dd.functions.geometry.st-intersects-extent" = "8bc12780fb394211f1e2c814b3ba1f37d4b887522d08f35b952489feaf614fcf"
 "dd.functions.geometry.st-setcrs" = "934b2b8441263117a5ec57c94eef4cde03124fe85e2f609d79f3fb0d6f164c15"
 "dd.functions.interval.date-part" = "d01d68b6af8aa1a005dacfc913c23110fc8da25a989e1d3c62e627621466240a"
 "dd.functions.interval.datepart" = "fa7e69b4a6e67d64f2aa70d23f3ae7344513c7906d79663ba67fc22c26b8e535"
@@ -1685,17 +1674,13 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.list.list-bit-xor" = "0d148c5c2c1de01f8c5f6647b47d58aa4a287c3a4049bd529e5a8dd36be63d00"
 "dd.functions.list.list-concat" = "38f73e8edc9d961a9aae502e70b5616f90b4a1bcff42183f9f70def6ceb9c9fe"
 "dd.functions.list.list-contains" = "f381aa49b489b06999fd172e3a685518c2924e2cb2c33f5c96b7ada6e339b9c0"
-"dd.functions.list.list-cosine-distance" = "00964e74fb16ed9114e5c0b15f4e4c51cba61486dc69b05bec25178c3afa4058"
 "dd.functions.list.list-cosine-similarity" = "cfca881d6e73c7dae74fb37530897c7705080cf9d6e9964b00a034cca5ef0016"
 "dd.functions.list.list-count" = "4902c01a176428895c13dace79afa11a57f644a43572f9b55bbae65c3c349bc2"
-"dd.functions.list.list-distance" = "ec43c96e838c3ced0d43de41509154deddf8debb9c68c24a4689758a77f586a9"
 "dd.functions.list.list-distinct" = "aeea09e0e4d8d60471cbe3a3f41739783825f29ff5fbf527f82409feb99a9275"
 "dd.functions.list.list-entropy" = "dabb2980a0dfe14b4fd9a50da53672585428cbbd7b8ed8a64e8db2488f317c66"
 "dd.functions.list.list-extract" = "9d8ea307c8d7307ef5ec939829422364e66c8d7da9203d819e89edd1d32da77b"
 "dd.functions.list.list-filter" = "9349cc487c853067ac1df2001a009612b792445fd9132d793e437345b08fdb2e"
 "dd.functions.list.list-first" = "c6c10f411e1d1a7f720b4b75d558e57d09a3e4007bd93837a0a2fa175cef4198"
-"dd.functions.list.list-has-all" = "36a604a5dd2d601d9355fd724991e9bcc6b01875567eae7c5a800647780ce263"
-"dd.functions.list.list-has-any" = "b127bc6bea96b2e44c730b726bbd6cee8c1b875e137aabbc6801249371dc5e9c"
 "dd.functions.list.list-histogram" = "29e226c61d4173471968f8203e7ebc8d956d2f6f755ced1b14f62d05d28a86fb"
 "dd.functions.list.list-inner-product" = "73e0f1799bf35b4179642b5628a0267704dbabf7f6da4a4ace7cfcf383fad1a1"
 "dd.functions.list.list-intersect" = "672a8d99d85ea6421cbe4b5bcabecdd63dea062a04262dc65aaca6ef1fdcb4ce"
@@ -2855,3 +2840,88 @@ note = "(c) ruling 10: options, which the page lists only as quoted literals ('c
 
 [review.definitions]
 "dd.functions.regular-expressions.regexp-split-to-array" = "720f71eaaecce19291ef6276aaff13d5fff95b1c73d3858b3038f331be12e973"
+
+[[review]]
+id = "dd-functions-113"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:10:29Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.geometry.st-intersects-extent",
+]
+note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): geometry.md says ST_Intersects_Extent is equivalent to the && operator; the grammar omits it, and the operator's own form (expressions.geometry.op-and-and) has changes requested, so the alias is tested nowhere."
+
+[review.fingerprints]
+"dd.functions.geometry.st-intersects-extent" = "a21953db000a4a7dc5d34c6d6ac38a14aa12261ce9b97768f14f20cac772fabb"
+
+[review.definitions]
+"dd.functions.geometry.st-intersects-extent" = "8bc12780fb394211f1e2c814b3ba1f37d4b887522d08f35b952489feaf614fcf"
+
+[[review]]
+id = "dd-functions-114"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:10:29Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-cosine-distance",
+]
+note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <=> for list_cosine_distance; the grammar omits it, and the operator's own form (expressions.list.op-spaceship) has changes requested, so the alias is tested nowhere."
+
+[review.fingerprints]
+"dd.functions.list.list-cosine-distance" = "201ec3a018946a4189693312a7b250117399d38aa47f5d684c053d2841eba43e"
+
+[review.definitions]
+"dd.functions.list.list-cosine-distance" = "00964e74fb16ed9114e5c0b15f4e4c51cba61486dc69b05bec25178c3afa4058"
+
+[[review]]
+id = "dd-functions-115"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:10:29Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-distance",
+]
+note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <-> for list_distance; the grammar omits it, and the operator's own form (expressions.list.op-arrow-distance) has changes requested, so the alias is tested nowhere."
+
+[review.fingerprints]
+"dd.functions.list.list-distance" = "357df933b76559ceb771c841de7058dfb237aab468a608e240f4a407be0aa8f7"
+
+[review.definitions]
+"dd.functions.list.list-distance" = "ec43c96e838c3ced0d43de41509154deddf8debb9c68c24a4689758a77f586a9"
+
+[[review]]
+id = "dd-functions-116"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:10:29Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-has-all",
+]
+note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the aliases <@ and @> for list_has_all; the grammar omits both, and their own forms (expressions.list.op-contained-by, op-contains) have changes requested, so the aliases are tested nowhere."
+
+[review.fingerprints]
+"dd.functions.list.list-has-all" = "df0201e5d8e901734ee3dab08b9404725d3187f29b5d12d0543c3534886af079"
+
+[review.definitions]
+"dd.functions.list.list-has-all" = "36a604a5dd2d601d9355fd724991e9bcc6b01875567eae7c5a800647780ce263"
+
+[[review]]
+id = "dd-functions-117"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:10:29Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-has-any",
+]
+note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias && for list_has_any; the grammar omits it, and the operator's own form (expressions.list.op-and-and) has changes requested, so the alias is tested nowhere."
+
+[review.fingerprints]
+"dd.functions.list.list-has-any" = "c6bb0e95d06a489626cf45e91a54311f03786e28181d95c98430f0fd31130f63"
+
+[review.definitions]
+"dd.functions.list.list-has-any" = "b127bc6bea96b2e44c730b726bbd6cee8c1b875e137aabbc6801249371dc5e9c"
