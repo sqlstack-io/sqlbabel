@@ -67,8 +67,6 @@ pub(crate) struct Parser<'sql> {
     pub(crate) pending: Option<(ParseError, usize)>,
     /// The token at which SQLite fails with an error the parser does not report, so later checks are silent.
     pub(crate) halted: Option<usize>,
-    /// A check SQLite makes only once the whole statement has parsed, as when it codes it.
-    pub(crate) late: Option<ParseError>,
     /// Whether the cursor is in a trigger program, whose statements parse.y restricts.
     pub(crate) in_trigger: bool,
 }
@@ -84,7 +82,6 @@ impl<'sql> Parser<'sql> {
             opaque: false,
             pending: None,
             halted: None,
-            late: None,
             in_trigger: false,
         }
     }

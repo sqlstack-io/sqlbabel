@@ -63,6 +63,8 @@ pub(crate) struct Catalog {
     pub(crate) variables: Vec<Variable>,
     /// Whether `BEGIN TRANSACTION` opened a transaction not yet committed or rolled back.
     pub(crate) in_transaction: bool,
+    /// The session time zone the script last set, `None` while it keeps the zone the session starts in.
+    pub(crate) zone: Option<String>,
 }
 
 impl Catalog {

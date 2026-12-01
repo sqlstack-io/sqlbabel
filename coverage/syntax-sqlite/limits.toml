@@ -2792,3 +2792,33 @@ anchor = "doc.lang-expr / Literal Values (Constants)"
 sql = "SELECT .5__5"
 context = "raw"
 expect = "reject"
+
+[[limit]]
+form = "sl.expressions.expr.in"
+kind = "negative_neighbour"
+target = "( <select-stmt> )"
+note = "a sub-select of two columns tested against one value: SQLite refuses the width when it codes the expression, not in the parser (sub-select returns 2 columns - expected 1)"
+anchor = "doc.syntax.expr / Syntax"
+sql = "SELECT 1 IN ( SELECT 1 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "sl.expressions.expr.exists"
+kind = "negative_neighbour"
+target = "( <select-stmt> )"
+note = "a scalar sub-select of two columns: SQLite refuses the width when it codes the expression, not in the parser (sub-select returns 2 columns - expected 1)"
+anchor = "doc.syntax.expr / Syntax"
+sql = "SELECT ( SELECT 1 , 2 )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "sl.dml.update-stmt"
+kind = "negative_neighbour"
+target = "<column-name-list> = ( <select-stmt> )"
+note = "a list of one column assigned a sub-select of two columns: parse.y's setlist action leaves a sub-select's width to the code generator (sqlite3ExprListAppendVector checks only other values), which refuses it (1 columns assigned 2 values)"
+anchor = "doc.syntax.update-stmt / Syntax"
+sql = "UPDATE t1 SET ( c1 ) = ( SELECT 1 , 2 )"
+context = "raw"
+expect = "accept"

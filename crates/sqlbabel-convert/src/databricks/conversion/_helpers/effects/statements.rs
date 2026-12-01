@@ -15,7 +15,11 @@ use crate::databricks::conversion::_helpers::effects::rows::{
 };
 use crate::databricks::conversion::_helpers::effects::session::{declare, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
-use crate::databricks::conversion::constants::MAX_TREE_DEPTH;
+use crate::databricks::conversion::constants::{
+    DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
+};
+use crate::databricks::conversion::models::DatabricksType;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_statement(
@@ -36,8 +40,7 @@ pub(crate) fn effect_statement(
             "the statement is no single node".to_owned(),
         ));
     };
-    let convert: fn(&Value, (&mut Catalog, &ProvenanceLog)) -> Result<String, Refusal> = match kind
-    {
+    let convert: Convert = match kind {
         "create_table" => create_table,
         "create_view" => create_view,
         "alter_table" => alter_table,
@@ -60,5 +63,83 @@ pub(crate) fn effect_statement(
             ));
         }
     };
+    if let Some(zone) = catalog
+        .zone
+        .as_deref()
+        .filter(|zone| !UTC_ZONE_NAMES.contains(zone))
+        && reads_times(payload, convert, catalog)
+    {
+        return Err(refused(
+            kind,
+            format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}"),
+        ));
+    }
     convert(payload, (catalog, log))
+}
+
+/// The conversion of one statement kind.
+type Convert = fn(&Value, (&mut Catalog, &ProvenanceLog)) -> Result<String, Refusal>;
+
+/// Whether the statement `payload` reads or writes times, which Databricks reads in the session's zone: a TIMESTAMP type or literal, a column, table or variable the case typed TIMESTAMP, a table whose columns have defaults, which Databricks evaluates when a row is written, or a date or time function its conversion applies, found by converting it against a copy of the catalog.
+fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
+    let zoned = |data_type: DatabricksType| {
+        data_type
+            .name()
+            .replace("TIMESTAMP_NTZ", "")
+            .contains("TIMESTAMP")
+    };
+    let mut timed: Vec<&str> = Vec::new();
+    for relation in &catalog.relations {
+        let columns: Vec<&str> = relation
+            .columns
+            .iter()
+            .filter(|column| zoned(column.data_type))
+            .map(|column| column.name.as_str())
+            .collect();
+        if !columns.is_empty()
+            || relation
+                .columns
+                .iter()
+                .any(|column| column.default.is_some())
+        {
+            timed.push(&relation.name);
+            timed.extend(columns);
+        }
+    }
+    timed.extend(
+        catalog
+            .variables
+            .iter()
+            .filter(|variable| zoned(variable.data_type))
+            .map(|variable| variable.name.as_str()),
+    );
+    let log = ProvenanceLog::default();
+    let functions = match convert(payload, (&mut catalog.clone(), &log)) {
+        Ok(_) => log.finish().rules.contains(DATE_FUNCTION_RULE),
+        Err(_) => false,
+    };
+    functions || holds_timestamp(payload, &timed)
+}
+
+/// Whether `name` is among `timed`, compared without case.
+fn names_timed(name: &str, timed: &[&str]) -> bool {
+    timed.iter().any(|known| known.eq_ignore_ascii_case(name))
+}
+
+/// Whether `node` holds a TIMESTAMP type, literal or function-style cast, or a name among `timed`.
+fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
+    match node {
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, value)| match (key.as_str(), value) {
+                ("data_type", Value::String(name)) => name == TIMESTAMP_TYPE_NODE,
+                ("literal_type", Value::String(kind)) => kind.starts_with("timestamp"),
+                ("name", Value::String(name)) => {
+                    names_timed(name, timed) || name.eq_ignore_ascii_case(TIMESTAMP_TYPE_NODE)
+                }
+                _ => holds_timestamp(value, timed),
+            }),
+        Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
+        _ => false,
+    }
 }
