@@ -21,6 +21,14 @@ fn given_a_callers_allowances_when_checking_them_then_errors_name_where_they_are
             ),
         },
         CheckAllowTestCase {
+            description: "a removed known difference says to delete the key, not a near name",
+            allow: &[("random", false)],
+            expected_error: Some(
+                "[testing.local] allow in project.toml names `random`, a known difference that \
+                 was removed: delete the key",
+            ),
+        },
+        CheckAllowTestCase {
             description: "Python functions take the caller's runtime fix",
             allow: &[("project_udf", true)],
             expected_error: Some(

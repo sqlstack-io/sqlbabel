@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use crate::policy::constants::PROJECT_UDF;
+use crate::policy::constants::{PROJECT_UDF, REMOVED_DIFFERENCES};
 use crate::policy::main::nearest_name::nearest_name;
 use crate::policy::models::Policy;
 
-/// Refuse names in `allow`, written in `table`, that `evidence` doesn't know, and `project_udf`, which `runtime_fix` allows.
+/// Refuse names in `allow`, written in `table`, that `evidence` doesn't know, saying to delete a removed one, and `project_udf`, which `runtime_fix` allows.
 pub fn check_allow(
     allow: &BTreeMap<String, bool>,
     evidence: &Policy,
@@ -20,6 +20,11 @@ pub fn check_allow(
         .filter(|name| !evidence.divergences.contains_key(*name))
         .map(|name| {
             let known = evidence.divergences.keys().map(String::as_str);
+            if REMOVED_DIFFERENCES.contains(&name.as_str()) {
+                return format!(
+                    "{table} names `{name}`, a known difference that was removed: delete the key"
+                );
+            }
             match nearest_name(name, known) {
                 Some(near) => {
                     format!("{table} names no known difference `{name}`; did you mean `{near}`?")

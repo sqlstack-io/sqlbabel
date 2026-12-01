@@ -240,7 +240,7 @@ impl Parser<'_> {
                 } else {
                     let mut relation: TableRef = table(name);
                     let alias: Option<TableAlias> = self.table_alias()?;
-                    relation.hints.extend(self.indexed_option()?);
+                    relation.hints.extend(self.indexed_option(false)?);
                     aliased(Expression::Table(Box::new(relation)), alias)
                 }
             }

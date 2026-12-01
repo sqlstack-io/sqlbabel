@@ -6,7 +6,7 @@ use crate::results::models::{
     FormResult, FormTally, RecordedStatement, ResultState, StatementOutcome, StatementTally,
 };
 
-/// A form's state: listed, differs, refused, then matching only with every obligation met; `declared` says some statement of a signed-off declared-refusal group was set aside from `outcomes`, which turns a match into `MatchingWithDeclaredRefusals`.
+/// A form's state: listed, differs, refused, then matching only with every obligation met; `declared` says some statement of a signed-off declared-refusal group was set aside from `outcomes`, which turns an exact match into `MatchingWithDeclaredRefusals`; a match within ULPs stays `MatchingWithinUlps`, so it never passes for exact.
 pub(crate) fn form_state(
     listed: bool,
     (outcomes, declared): (&[StatementOutcome], bool),
@@ -14,9 +14,7 @@ pub(crate) fn form_state(
 ) -> ResultState {
     let state = undeclared_state(listed, outcomes, obligations_met);
     match state {
-        ResultState::Matching | ResultState::MatchingWithinUlps if declared => {
-            ResultState::MatchingWithDeclaredRefusals
-        }
+        ResultState::Matching if declared => ResultState::MatchingWithDeclaredRefusals,
         state => state,
     }
 }

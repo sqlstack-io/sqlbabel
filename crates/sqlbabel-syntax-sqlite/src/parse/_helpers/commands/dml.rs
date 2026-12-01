@@ -250,8 +250,8 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` as the table's hint; `tridxby` refuses both.
-    pub(crate) fn indexed_option(&mut self) -> Parsing<Option<Expression>> {
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` as the table's hint; `tridxby` refuses both on a trigger's DML target.
+    pub(crate) fn indexed_option(&mut self, dml_target: bool) -> Parsing<Option<Expression>> {
         let (hint, refusal): (Expression, &str) = if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;
             let index: Identifier = self.name(is_nm)?;
@@ -263,7 +263,7 @@ impl Parser<'_> {
         } else {
             return Ok(None);
         };
-        if self.in_trigger {
+        if dml_target && self.in_trigger {
             self.defer(self.error_with(refusal, self.offset(), true));
         }
         Ok(Some(hint))
@@ -290,7 +290,7 @@ impl Parser<'_> {
         self.expect_kw("UPDATE")?;
         let conflict_action: Option<String> = self.or_conflict()?;
         let mut target: TableRef = self.aliased_full_name()?;
-        target.hints.extend(self.indexed_option()?);
+        target.hints.extend(self.indexed_option(true)?);
         let mut node: Update = update(target);
         node.keyword_span = keyword_span;
         node.conflict_action = conflict_action;
@@ -317,7 +317,7 @@ impl Parser<'_> {
         self.expect_kw("DELETE")?;
         self.expect_kw("FROM")?;
         let mut target: TableRef = self.aliased_full_name()?;
-        target.hints.extend(self.indexed_option()?);
+        target.hints.extend(self.indexed_option(true)?);
         let alias: Option<Identifier> = target.alias.take();
         target.alias_explicit_as = false;
         let mut node: Delete = delete(target);

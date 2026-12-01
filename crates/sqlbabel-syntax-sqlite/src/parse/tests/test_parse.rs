@@ -552,6 +552,11 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             ),
         },
         VerdictTestCase {
+            description: "INDEXED BY on a trigger program's FROM table",
+            sql: "CREATE TRIGGER r AFTER INSERT ON t1 BEGIN SELECT c1 FROM t2 INDEXED BY i1 ; UPDATE t2 SET c1 = 1 FROM t3 NOT INDEXED ; END",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
             description: "RETURNING after a trigger program's DELETE",
             sql: "CREATE TRIGGER r DELETE ON t1 BEGIN DELETE FROM t2 RETURNING * ; END",
             expected_verdict: Err("near \"RETURNING\": syntax error"),

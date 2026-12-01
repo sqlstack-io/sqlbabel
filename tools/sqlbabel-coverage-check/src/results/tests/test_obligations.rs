@@ -870,6 +870,17 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
             expected_problem: "",
         },
         DeclaredRefusalTestCase {
+            description: "a listed statement beside one matching within ULPs: within ULPs, never exact",
+            statements: vec![
+                (DIVERGED, StatementOutcome::DeclaredDivergence, code()),
+                (other, StatementOutcome::MatchingWithinUlps, Vec::new()),
+            ],
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: declared_signoff(DIVERGENCE, &[DIVERGED]),
+            expected_state: Some((ResultState::MatchingWithinUlps, 0, 0)),
+            expected_problem: "",
+        },
+        DeclaredRefusalTestCase {
             description: "the listed statement raised another divergence",
             statements: vec![(
                 DIVERGED,

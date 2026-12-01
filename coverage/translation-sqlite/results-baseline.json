@@ -178,6 +178,7 @@
     "translation/expressions/expr.binary-operators.toml#t072": "matching",
     "translation/expressions/expr.binary-operators.toml#t073": "matching",
     "translation/expressions/expr.binary-operators.toml#t074": "matching",
+    "translation/expressions/expr.binary-operators.toml#t075": "declared_divergence",
     "translation/expressions/expr.binary.toml#t001": "matching",
     "translation/expressions/expr.binary.toml#t002": "matching",
     "translation/expressions/expr.bind-parameter.toml#t001": "matching",
@@ -1142,8 +1143,8 @@
     "sl.expressions.datatype3.real-affinity": "matching",
     "sl.expressions.datatype3.text-affinity": "matching",
     "sl.expressions.expr.between": "matching",
-    "sl.expressions.expr.binary": "matching",
-    "sl.expressions.expr.binary-operators": "matching",
+    "sl.expressions.expr.binary": "matching_with_declared_refusals",
+    "sl.expressions.expr.binary-operators": "matching_with_declared_refusals",
     "sl.expressions.expr.bind-parameter": "matching",
     "sl.expressions.expr.case": "matching",
     "sl.expressions.expr.cast": "matching",
@@ -2180,5 +2181,8 @@
     "sl.utility.sql-stmt-list.t001": "met",
     "sl.utility.sql-stmt.t001": "met"
   },
-  "retired": []
+  "retired": [],
+  "declared_refusals": [
+    "translation/expressions/expr.binary-operators.toml#t075"
+  ]
 }
