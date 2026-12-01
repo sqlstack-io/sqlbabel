@@ -6,13 +6,26 @@ from pathlib import Path
 
 import pytest
 
+from scripts.rebound_reviews.constants import OMITTED_REBOUND_NOTE
 from scripts.rebound_reviews.main.check import run_rebound_check
-from tests.unit.scripts.rebound_reviews._test_types import ReboundTestCase, StageReboundTestCase
-from tests.unit.scripts.rebound_reviews.helpers import call, write_inputs, write_stage_inputs
+from tests.unit.scripts.rebound_reviews._test_types import (
+    OmittedReboundTestCase,
+    ReboundTestCase,
+    StageReboundTestCase,
+)
+from tests.unit.scripts.rebound_reviews.helpers import (
+    alter_tree,
+    call,
+    columns_tree,
+    drop_tree,
+    write_inputs,
+    write_stage_inputs,
+)
 
 _SQL: str = "SELECT COUNT(c1) FROM t1"
 _FALSE: str = call('"distinct":false')
 _ACCEPT: dict[str, object] = {"expect": "accept"}
+_EMPTY_NAME: str = '{"name":"","quoted":false,"trailing_comments":[]}'
 
 
 @pytest.mark.parametrize(
@@ -219,6 +232,113 @@ def test_given_a_stage_rebound_review_when_checked_then_only_its_receipt_stage_p
         reviewed_stage=test_case.reviewed_stage,
         old_case=test_case.old_case,
         new_case=test_case.new_case,
+    )
+
+    code: int = run_rebound_check(arguments)
+
+    assert code == test_case.expected_code
+    assert test_case.expected_fragment in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        OmittedReboundTestCase(
+            description="an empty action left out passes",
+            old_tree=alter_tree('"action":""'),
+            new_tree=alter_tree(),
+            expected_code=0,
+            expected_fragment="1 of 1 forms in 1 reviews diff-checked; passed",
+        ),
+        OmittedReboundTestCase(
+            description="an action with a value left out is refused",
+            old_tree=alter_tree('"action":"STRICT"'),
+            new_tree=alter_tree(),
+            expected_code=1,
+            expected_fragment="fields ['kind', 'name', 'action', 'operands']",
+        ),
+        OmittedReboundTestCase(
+            description="an empty object name left out passes",
+            old_tree=drop_tree(f'"name":{_EMPTY_NAME},'),
+            new_tree=drop_tree(""),
+            expected_code=0,
+            expected_fragment="passed",
+        ),
+        OmittedReboundTestCase(
+            description="an empty name carrying a comment left out is refused",
+            old_tree=drop_tree('"name":{"name":"","quoted":false,"trailing_comments":["-- c"]},'),
+            new_tree=drop_tree(""),
+            expected_code=1,
+            expected_fragment="fields ['name', 'schema']",
+        ),
+        OmittedReboundTestCase(
+            description="an unknown column type left out passes",
+            old_tree=columns_tree(',"data_type":{"data_type":"unknown"}'),
+            new_tree=columns_tree(""),
+            expected_code=0,
+            expected_fragment="passed",
+        ),
+        OmittedReboundTestCase(
+            description="an empty source left out where no listed place has one is refused",
+            old_tree=alter_tree('"source":""'),
+            new_tree=alter_tree(),
+            expected_code=1,
+            expected_fragment="fields ['kind', 'name', 'source', 'operands']",
+        ),
+        OmittedReboundTestCase(
+            description="a left-out default beside a call flag read as its quantifier passes",
+            old_tree=alter_tree('"action":""').replace(
+                '"operands":[]', '"operands":' + call('"distinct":false')
+            ),
+            new_tree=alter_tree().replace(
+                '"operands":[]', '"operands":' + call('"set_quantifier":"none"')
+            ),
+            expected_code=0,
+            expected_fragment="passed",
+        ),
+        OmittedReboundTestCase(
+            description="a third change beside a left-out default and a renamed flag is refused",
+            old_tree=alter_tree('"action":""').replace(
+                '"operands":[]', '"operands":' + call('"distinct":false')
+            ),
+            new_tree=alter_tree()
+            .replace('"operands":[]', '"operands":' + call('"set_quantifier":"none"'))
+            .replace('"c1"', '"c2"'),
+            expected_code=1,
+            expected_fragment="'c1' became 'c2'",
+        ),
+        OmittedReboundTestCase(
+            description="a renamed flag that does not map to its quantifier is refused",
+            old_tree=alter_tree('"action":""').replace(
+                '"operands":[]', '"operands":' + call('"distinct":true')
+            ),
+            new_tree=alter_tree().replace(
+                '"operands":[]', '"operands":' + call('"set_quantifier":"none"')
+            ),
+            expected_code=1,
+            expected_fragment="distinct True became set_quantifier 'none'",
+        ),
+        OmittedReboundTestCase(
+            description="any other change beside a left-out default is refused",
+            old_tree=alter_tree('"action":""'),
+            new_tree=alter_tree().replace('"FUNCTION"', '"PROCEDURE"'),
+            expected_code=1,
+            expected_fragment="'FUNCTION' became 'PROCEDURE'",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_omitted_default_rebound_review_when_checked_then_only_listed_empty_defaults_may_be_left_out(
+    test_case: OmittedReboundTestCase, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments: list[str] = write_inputs(
+        tmp_path,
+        sql=test_case.sql,
+        old_tree=test_case.old_tree,
+        new_tree=test_case.new_tree,
+        reviewed_tree=test_case.old_tree,
+        note_field="note",
+        note=OMITTED_REBOUND_NOTE,
     )
 
     code: int = run_rebound_check(arguments)
