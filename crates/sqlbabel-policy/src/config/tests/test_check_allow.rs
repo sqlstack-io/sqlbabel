@@ -9,7 +9,7 @@ fn given_a_callers_allowances_when_checking_them_then_errors_name_where_they_are
     let test_cases = [
         CheckAllowTestCase {
             description: "known differences, allowed and refused",
-            allow: &[("hash", true), ("random", false)],
+            allow: &[("hash", true), ("initcap_text", false)],
             expected_error: None,
         },
         CheckAllowTestCase {

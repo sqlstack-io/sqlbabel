@@ -8,7 +8,7 @@ fn given_config_text_when_parsing_then_only_the_user_schema_and_known_names_pass
         ConfigTestCase {
             description: "every section, each with its own keys",
             text: "[project]\nsources = \"src\"\npython_runtime = true\n\n[project.session]\n\
-                   TIMEZONE = \"UTC\"\n\n[allow]\nhash = true\nrandom = false\n\n[replace]\n\
+                   TIMEZONE = \"UTC\"\n\n[allow]\nhash = true\ninitcap_text = false\n\n[replace]\n\
                    folder = \"mine\"\nverified = { ARRAY_SORT = \"00\" }\n",
             expected_error: None,
         },
