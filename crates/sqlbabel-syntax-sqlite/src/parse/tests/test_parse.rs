@@ -426,9 +426,14 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
-            description: "a table PRIMARY KEY's AUTOINCREMENT, which its node cannot hold, as a gap",
+            description: "a table PRIMARY KEY's AUTOINCREMENT, as a tree",
             sql: "CREATE TABLE t9 (a INTEGER, PRIMARY KEY (a AUTOINCREMENT))",
-            expected_verdict: Ok(&["autoincrement"]),
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "AUTOINCREMENT before the key's column",
+            sql: "CREATE TABLE t3 ( c1 INTEGER , PRIMARY KEY ( AUTOINCREMENT ) ON CONFLICT ABORT )",
+            expected_verdict: Err("near \"AUTOINCREMENT\": syntax error"),
         },
         VerdictTestCase {
             description: "a CHECK that takes the name of an earlier CONSTRAINT as a gap",
@@ -441,9 +446,14 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&["foreign_key_action"]),
         },
         VerdictTestCase {
-            description: "an index name with a schema as a gap",
+            description: "an index name with a schema, as a tree",
             sql: "CREATE INDEX main.i9 ON t1 (c1)",
-            expected_verdict: Ok(&["index_schema"]),
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "an index name with no schema before its dot",
+            sql: "CREATE INDEX . i2 ON t1 ( c1 )",
+            expected_verdict: Err("near \".\": syntax error"),
         },
         VerdictTestCase {
             description: "a view whose query names an index",
@@ -456,19 +466,29 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&["drop"]),
         },
         VerdictTestCase {
-            description: "SET NOT NULL's conflict clause as a gap",
+            description: "SET NOT NULL's conflict clause, as a tree",
             sql: "ALTER TABLE t1 ALTER c1 SET NOT NULL ON CONFLICT FAIL",
-            expected_verdict: Ok(&["conflict_clause"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
-            description: "a second upsert as a gap",
+            description: "a second upsert, as a tree",
             sql: "INSERT INTO t1 VALUES (1, 2) ON CONFLICT (c1) DO NOTHING ON CONFLICT DO NOTHING",
-            expected_verdict: Ok(&["upsert_chain"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
-            description: "UPDATE OR IGNORE as a gap",
+            description: "an upsert after one with no conflict target",
+            sql: "INSERT INTO t9 VALUES ( 1 , 2 ) ON CONFLICT DO NOTHING ON CONFLICT ( c1 ) DO NOTHING",
+            expected_verdict: Err("near \"ON\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "UPDATE OR IGNORE, as a tree",
             sql: "UPDATE OR IGNORE t1 SET c1 = 1",
-            expected_verdict: Ok(&["update_conflict"]),
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "UPDATE OR without its resolution",
+            sql: "UPDATE OR t1 SET c1 = 1",
+            expected_verdict: Err("near \"t1\": syntax error"),
         },
         VerdictTestCase {
             description: "DELETE with NOT INDEXED as the table's hint",
@@ -933,6 +953,42 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1",
             pointer: "/0/utility_statement/options/0/var/this",
             expected_json: "\"IF NOT EXISTS\"",
+        },
+        FieldTestCase {
+            description: "UPDATE OR's resolution",
+            sql: "UPDATE OR ROLLBACK t1 SET c1 = 1",
+            pointer: "/0/update/conflict_action",
+            expected_json: "\"ROLLBACK\"",
+        },
+        FieldTestCase {
+            description: "the upsert clauses after the first, in order",
+            sql: "INSERT INTO t1 VALUES (1, 2) ON CONFLICT (c1) DO NOTHING ON CONFLICT (c2) DO NOTHING ON CONFLICT DO NOTHING",
+            pointer: "/0/insert/on_conflict_chain/1/on_conflict/conflict_keys",
+            expected_json: "null",
+        },
+        FieldTestCase {
+            description: "the second upsert's conflict target",
+            sql: "INSERT INTO t1 VALUES (1, 2) ON CONFLICT (c1) DO NOTHING ON CONFLICT (c2) DO NOTHING ON CONFLICT DO NOTHING",
+            pointer: "/0/insert/on_conflict_chain/0/on_conflict/conflict_keys/tuple/expressions/0/ordered/this/column/name/name",
+            expected_json: "\"c2\"",
+        },
+        FieldTestCase {
+            description: "an index name's schema",
+            sql: "CREATE INDEX main.i9 ON t1 (c1)",
+            pointer: "/0/create_index/schema/name",
+            expected_json: "\"main\"",
+        },
+        FieldTestCase {
+            description: "a table PRIMARY KEY's AUTOINCREMENT",
+            sql: "CREATE TABLE t9 (a INTEGER, PRIMARY KEY (a AUTOINCREMENT))",
+            pointer: "/0/create_table/constraints/0/PrimaryKey/autoincrement",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "SET NOT NULL's conflict resolution",
+            sql: "ALTER TABLE t1 ALTER c1 SET NOT NULL ON CONFLICT FAIL",
+            pointer: "/0/alter_table/actions/0/AlterColumn/action/SetNotNullOnConflict",
+            expected_json: "\"FAIL\"",
         },
         FieldTestCase {
             description: "a PRAGMA's signed value",
