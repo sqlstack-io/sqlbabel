@@ -7,8 +7,10 @@ use sqlbabel_syntax::expressions::operators::models::{BinaryOp, CollationExpr, L
 use sqlbabel_syntax::expressions::typed_functions::models::RegexpFunc;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
-use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_ids, is_nm};
-use crate::parse::_helpers::tree::nodes::{between, binary, call, in_list, null_test, subquery};
+use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_ids};
+use crate::parse::_helpers::tree::nodes::{
+    between, binary, call, function, in_list, null_test, subquery, table,
+};
 use crate::scan::models::TokenKind;
 
 /// `OR`.
@@ -295,7 +297,7 @@ impl Parser<'_> {
         })
     }
 
-    /// After `IN`: `( select )`, `( exprlist )`, or a table or table function, kept as a gap.
+    /// After `IN`: `( select )`, `( exprlist )`, or a table or table function, unparenthesized.
     fn in_tail(&mut self, left: Expression, not: bool) -> Parsing<Expression> {
         if self.op("LP") && self.starts_select_at(1) {
             self.at += 1;
@@ -308,18 +310,20 @@ impl Parser<'_> {
             self.expect_op("RP")?;
             return Ok(in_list(left, items, None, not));
         }
-        let start: usize = self.offset();
-        let mut name: Vec<Identifier> = vec![self.name(is_nm)?];
-        if self.eat_op("DOT") {
-            name.push(self.name(is_nm)?);
+        let name: Vec<Identifier> = self.full_name()?;
+        let source: Expression = match self.eat_op("LP") {
+            true => {
+                let args: Vec<Expression> = self.expression_list("RP")?;
+                self.expect_op("RP")?;
+                Expression::Function(Box::new(function(name, args)))
+            }
+            false => Expression::Table(Box::new(table(name))),
+        };
+        let mut node: Expression = in_list(left, Vec::new(), Some(source), not);
+        if let Expression::In(ref mut test) = node {
+            test.is_field = true;
         }
-        if self.eat_op("LP") {
-            self.expression_list("RP")?;
-            self.expect_op("RP")?;
-        }
-        self.gap("in_table", start);
-        let table: Expression = crate::parse::_helpers::tree::nodes::column_from(name);
-        Ok(in_list(left, vec![table], None, not))
+        Ok(node)
     }
 
     /// `exprlist`: expressions separated by commas, none when `close` comes first.

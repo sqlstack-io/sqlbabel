@@ -161,14 +161,14 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Err("unknown join type: LEFT t2"),
         },
         VerdictTestCase {
-            description: "INDEXED BY as a gap",
+            description: "INDEXED BY as the table's hint",
             sql: "SELECT 1 FROM t1 INDEXED BY i1",
-            expected_verdict: Ok(&["indexed_by"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
-            description: "IN of a table as a gap",
+            description: "IN of a table, unparenthesized",
             sql: "SELECT 1 IN t1",
-            expected_verdict: Ok(&["in_table"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
             description: "VACUUM of a schema into a file, as a tree",
@@ -446,9 +446,9 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&["index_schema"]),
         },
         VerdictTestCase {
-            description: "a view whose query holds a gap",
+            description: "a view whose query names an index",
             sql: "CREATE VIEW v9 AS SELECT 1 FROM t1 INDEXED BY i1",
-            expected_verdict: Ok(&["indexed_by"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
             description: "DROP TRIGGER as a gap",
@@ -471,9 +471,9 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&["update_conflict"]),
         },
         VerdictTestCase {
-            description: "DELETE with NOT INDEXED as a gap",
+            description: "DELETE with NOT INDEXED as the table's hint",
             sql: "DELETE FROM t1 NOT INDEXED",
-            expected_verdict: Ok(&["indexed_by"]),
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
             description: "a transaction name as a gap, SAVEPOINT and RELEASE as trees",
@@ -853,6 +853,54 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             sql: "ROLLBACK TO SAVEPOINT s1",
             pointer: "/0/rollback/savepoint/identifier/name",
             expected_json: "\"s1\"",
+        },
+        FieldTestCase {
+            description: "INDEXED BY's index, as the aliased table's hint",
+            sql: "SELECT 1 FROM t1 AS a INDEXED BY i1",
+            pointer: "/0/select/from/expressions/0/table/hints/0/tuple/expressions/1/identifier/name",
+            expected_json: "\"i1\"",
+        },
+        FieldTestCase {
+            description: "NOT INDEXED as a DELETE target's hint",
+            sql: "DELETE FROM t1 NOT INDEXED",
+            pointer: "/0/delete/table/hints/0/var/this",
+            expected_json: "\"NOT INDEXED\"",
+        },
+        FieldTestCase {
+            description: "the schema of a table IN tests, written without parentheses",
+            sql: "SELECT 1 NOT IN main.t1",
+            pointer: "/0/select/expressions/0/in/query/table/schema/name",
+            expected_json: "\"main\"",
+        },
+        FieldTestCase {
+            description: "a table function IN tests, as unparenthesized",
+            sql: "SELECT 1 IN json_each(1)",
+            pointer: "/0/select/expressions/0/in/is_field",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "a Tcl parameter's whole name",
+            sql: "SELECT $a::b(c)",
+            pointer: "/0/select/expressions/0/parameter/name",
+            expected_json: "\"a::b(c)\"",
+        },
+        FieldTestCase {
+            description: "RELEASE's SAVEPOINT, kept in its kind",
+            sql: "RELEASE SAVEPOINT s1",
+            pointer: "/0/utility_statement/kind",
+            expected_json: "\"RELEASE SAVEPOINT\"",
+        },
+        FieldTestCase {
+            description: "VACUUM's target file, as its INTO option",
+            sql: "VACUUM main INTO 'f'",
+            pointer: "/0/utility_statement/options/0/tuple/expressions/1/literal/value",
+            expected_json: "\"f\"",
+        },
+        FieldTestCase {
+            description: "EXPLAIN QUERY PLAN's statement",
+            sql: "EXPLAIN QUERY PLAN SELECT 1",
+            pointer: "/0/utility_statement/kind",
+            expected_json: "\"EXPLAIN QUERY PLAN\"",
         },
         FieldTestCase {
             description: "a PRAGMA's signed value",

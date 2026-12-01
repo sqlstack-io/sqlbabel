@@ -211,7 +211,6 @@ impl Parser<'_> {
     /// One `seltablist` item with its alias, and its `ON` or `USING`.
     fn table_item(&mut self) -> Parsing<(Expression, JoinConstraint)> {
         let first: usize = self.at;
-        let start: usize = self.offset();
         let item: Expression = match self.op("LP") {
             true if self.starts_select_at(1) => {
                 self.at += 1;
@@ -239,19 +238,10 @@ impl Parser<'_> {
                     let alias: Option<TableAlias> = self.table_alias()?;
                     aliased(self.spanned(first, call), alias)
                 } else {
-                    let relation: TableRef = table(name);
+                    let mut relation: TableRef = table(name);
                     let alias: Option<TableAlias> = self.table_alias()?;
-                    let item: Expression = aliased(Expression::Table(Box::new(relation)), alias);
-                    if self.kw("INDEXED") {
-                        self.at += 1;
-                        self.expect_kw("BY")?;
-                        self.expect_token(is_nm)?;
-                        self.gap("indexed_by", start);
-                    } else if self.eat_kw("NOT") {
-                        self.expect_kw("INDEXED")?;
-                        self.gap("indexed_by", start);
-                    }
-                    item
+                    relation.hints.extend(self.indexed_option()?);
+                    aliased(Expression::Table(Box::new(relation)), alias)
                 }
             }
         };

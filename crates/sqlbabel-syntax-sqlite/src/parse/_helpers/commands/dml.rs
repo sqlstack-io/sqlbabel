@@ -7,7 +7,7 @@ use sqlbabel_syntax::expressions::queries::models::{Ordered, Select, Where, With
 use sqlbabel_syntax::expressions::statements::models::{Delete, Insert, Update};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
-use crate::parse::_helpers::tree::nodes::{binary, delete, insert, tuple, update};
+use crate::parse::_helpers::tree::nodes::{binary, clause, delete, insert, tuple, update, var};
 use crate::parse::constants::{DO_NOTHING, MAX_COLUMN};
 
 /// One `setlist` entry: the columns it names and the value they are set to.
@@ -250,19 +250,21 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, which no node holds, as a gap.
-    fn indexed_option(&mut self, start: usize) -> Parsing<()> {
-        if self.kw("INDEXED") {
-            self.at += 1;
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, as the table's hint.
+    pub(crate) fn indexed_option(&mut self) -> Parsing<Option<Expression>> {
+        if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;
-            self.expect_token(is_nm)?;
-            self.gap("indexed_by", start);
-        } else if self.kw("NOT") {
-            self.at += 1;
-            self.expect_kw("INDEXED")?;
-            self.gap("indexed_by", start);
+            let index: Identifier = self.name(is_nm)?;
+            return Ok(Some(clause(
+                "INDEXED BY",
+                vec![Expression::Identifier(index)],
+            )));
         }
-        Ok(())
+        if self.eat_kw("NOT") {
+            self.expect_kw("INDEXED")?;
+            return Ok(Some(var("NOT INDEXED")));
+        }
+        Ok(None)
     }
 
     /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`.
@@ -284,8 +286,8 @@ impl Parser<'_> {
         if self.or_conflict()?.is_some() {
             self.gap("update_conflict", start);
         }
-        let target: TableRef = self.aliased_full_name()?;
-        self.indexed_option(start)?;
+        let mut target: TableRef = self.aliased_full_name()?;
+        target.hints.extend(self.indexed_option()?);
         let mut node: Update = update(target);
         node.keyword_span = keyword_span;
         self.expect_kw("SET")?;
@@ -307,12 +309,11 @@ impl Parser<'_> {
 
     /// `with DELETE FROM xfullname indexed_opt where_opt_ret`.
     pub(crate) fn delete_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         self.expect_kw("DELETE")?;
         self.expect_kw("FROM")?;
         let mut target: TableRef = self.aliased_full_name()?;
-        self.indexed_option(start)?;
+        target.hints.extend(self.indexed_option()?);
         let alias: Option<Identifier> = target.alias.take();
         target.alias_explicit_as = false;
         let mut node: Delete = delete(target);
