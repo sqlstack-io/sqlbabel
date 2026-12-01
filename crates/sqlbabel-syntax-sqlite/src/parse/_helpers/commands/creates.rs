@@ -53,7 +53,7 @@ impl Parser<'_> {
             Some(TokenKind::Keyword("VIEW")) => self.create_view(temporary),
             Some(TokenKind::Keyword("TRIGGER")) => self.statement_gap("CREATE", start),
             Some(TokenKind::Keyword("VIRTUAL")) if temporary.is_none() => {
-                self.statement_gap("CREATE", start)
+                self.create_virtual_table()
             }
             _ if temporary.is_none() => self.create_index(),
             _ => {
