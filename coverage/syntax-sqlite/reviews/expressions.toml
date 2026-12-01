@@ -353,3 +353,23 @@ note = "Fold: `OVER \"SELECT\"`, `OVER 'SELECT'` and ``OVER `SELECT` `` give one
 
 [review.definitions]
 "sl.expressions.window-function-invocation" = "d44c4af709d52f40941e3daca3edd582ba9b3071bca58db851105250850b436d"
+
+[[review]]
+id = "sl-expressions-013"
+family = "expressions"
+parser_tree = "baff8f81e8add0e9f445a69baff8039cef1f57ad"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+  "sl.expressions.window-function-invocation",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned SQLite 3.54.1 pages, the receipts at evidence b450be1b, every tree that changed, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is settled. A window name is now kept as SQLite matches it, the token as written with its quotes, in WINDOW, OVER ( name ), OVER name and the base window, so w1, \"w1\", 'w1' and `w1` give different trees; the screen no longer flags any window-name quoting. Receipts on 3.54.1 show the quoted and bare names reach different windows: with WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ), OVER ( \"w1\" ) (over-clause k988565b98a88) and OVER \"w1\" (window-function-invocation k840c85ea87cd) read the frameless window, count 2, while OVER ( w1 ) (k778e852e2985) and OVER w1 (kd9e4177f2e05) read the ordered one, count 1; a base window ( \"w2\" ) (window-defn k7b59c0dca1c6) and ( w2 ) (k616df73848c0) do the same. select-core.select changes only in that kept quoting. = beside == in an UPDATE SET and a DO UPDATE SET is settled by receipt under D2205: UPDATE t9 SET c1 == 2 (sql-stmt k23eb0f9f3f4a) and ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 (upsert-clause kd0552daa3342) assign, and the value read back is 2. The other flags pass: == as the equals operator (lang_expr: Equals can be either = or ==), \"SELECT\" written in backquotes or single quotes where only a name can stand (lang_keywords), and \"COUNT\" or `COUNT` as the function COUNT (a quoted function name is looked up without its quotes: expr.function kddc41a0c1090 SELECT ( \"SELECT\" ( 1 ) ) fails with no such function: SELECT)."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "0fd2c6e7c312e911345ec7d63c1941d22bfa15edde73051a4c22f3fd04a16c35"
+"sl.expressions.window-function-invocation" = "b3fffaa3387c4fe18f6c8e84b68a4f046d9f44d47c867bca66ce0ba006322863"
+
+[review.definitions]
+"sl.expressions.over-clause" = "8c5a81d1a4d15115456bcf57bcb246d458d2e7ff592767ca482e970639886b94"
+"sl.expressions.window-function-invocation" = "1f4c86bb55978ff934accef21d2cba53aa0dfb7971c9e6e829aa573f880e060b"

@@ -1406,3 +1406,29 @@ note = "Fold: distinct meaning needs distinct trees. SELECT CAST ( NULL AS \"CHA
 
 [review.definitions]
 "dd.expressions.data-types.varchar" = "c9f2e77ec9ff22b11ebffc0b75898fb84501d40edf057d318c198724c0ef00fe"
+
+[[review]]
+id = "dd-expressions-059"
+family = "expressions"
+parser_tree = "3ff630a97b42395ce91bd10886c205809f461cfb"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.decimal-prec-scale",
+  "dd.expressions.data-types.float",
+  "dd.expressions.data-types.integer",
+  "dd.expressions.data-types.varchar",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned duckdb-web b68c2955 data-types page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence b450be1b, the one-token screen and pairs of the form's own cases that share a tree. What the earlier changes requests held against these forms is fixed: a quoted renamed type keyword such as \"INT\", \"REAL\", \"CHAR\" or \"NUMERIC\" is now a type name of its own, apart from the keyword, as DuckDB's parse tree keeps it. Under D2187 the remaining flags were checked on DuckDB 2.0.0's own parse tree (json_serialize_sql): all 51 pairs over the four forms parse, and each gives the same engine tree for both spellings. They are an unrenamed type name in double quotes or backquotes (INTEGER, FLOAT, VARCHAR, TEXT and others), the page's synonyms DECIMAL, NUMERIC and DEC and CHAR and CHARACTER, two quotings of one quoted name, and a comma before a closing parenthesis or after the select item. Two pairs of the forms' own cases share a tree, DECIMAL ( 18 , 3 ) with NUMERIC ( 18 , 3 ), and \"INT\" with `INT`; both give one engine tree."
+
+[review.fingerprints]
+"dd.expressions.data-types.decimal-prec-scale" = "4a097a0e631c46e23cfb391065c0c687a370788eecd80d6c9c6f286dc43dd190"
+"dd.expressions.data-types.float" = "e48400f63f7e2ec3301b6e1ff8d69113acb8d6a864944688cd0cc560014a320b"
+"dd.expressions.data-types.integer" = "06318952f897145264f2aac01b021c1f2a8cd47ddc071c2905635ccf871006fb"
+"dd.expressions.data-types.varchar" = "5b4741f9e40414a3ecf3c3d6970fbbff11f959971cd055950400cd4e797a13d9"
+
+[review.definitions]
+"dd.expressions.data-types.decimal-prec-scale" = "b14b1fae43709045449d373deaf33a5d90ada165042bb47f8c115398315c320e"
+"dd.expressions.data-types.float" = "68cbcb80e89288f47b1c32884dc34e5805edd77399ea9eb0a31c0aab7f165d6c"
+"dd.expressions.data-types.integer" = "d74d26b9be5cc0d64a7c0650faba367573fc4e1660e06cdf0b6fc11650c7bd29"
+"dd.expressions.data-types.varchar" = "353ba82dd3287171a93fadb145364653e5bd133dba0a57fe68e432151737eb4a"

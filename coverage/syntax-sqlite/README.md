@@ -306,17 +306,16 @@ side is complete: every case has one current receipt that agrees with its expect
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
-`checked 351 forms, 0 problems` and `336 of 341 forms verified (98.53%)`, with obligations
-4109/4109. The 10 forms without obligations are not counted.
+`checked 351 forms, 0 problems` and `341 of 341 forms verified (100%)`, with obligations
+4117/4117. The 10 forms without obligations are not counted.
 
-- All 341 forms meet every obligation. 336 are approved by independent reviews in
+- - All 341 forms meet every obligation, and all 341 are approved by independent reviews in
   `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
   unchanged. A keyword kept as a fixed label at the head of a clause pair, such as STRICT or
-  INDEXED BY, is accepted when no name can stand there and no two texts give one tree. The other 5
-  have changes requested: three give a window name one tree however it is quoted, though SQLite
-  matches a window name as written, and two give `=` and `==` in an UPDATE SET one tree, which no
-  receipt settles yet.
-- No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
+  INDEXED BY, is accepted when no name can stand there and no two texts give one tree. A window
+  name is kept as written, quotes included, because SQLite matches it that way, and `=` beside `==`
+  in an UPDATE SET is settled by recorded cases that read the assigned value back.
+No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
   `receipt-disagreements.toml` lists nothing.
 
 `baseline.json` is the `snapshot` of these claims, bound to the commit that added the catalogue.
