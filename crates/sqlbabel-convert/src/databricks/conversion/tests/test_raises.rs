@@ -157,6 +157,41 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             query: "SELECT (a + 1) + NULL AS r FROM VALUES (2147483647) AS v(a)",
             expected_reason: NULL_OPERAND,
         },
+        RefuseTestCase {
+            description: "a column of a subquery that casts the input rows",
+            query: "SELECT v + CAST(NULL AS INT) AS r FROM (SELECT CAST(s AS INT) AS v FROM input) AS q",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a column of a common table that casts the input rows",
+            query: ", c AS (SELECT CAST(s AS INT) AS v FROM input) SELECT v + CAST(NULL AS INT) AS r FROM c",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a column of a joined subquery that divides the input rows",
+            query: "SELECT v = NULL AS r FROM input AS a JOIN (SELECT ordinal, 1 / x1 AS v FROM input) AS b ON a.ordinal = b.ordinal",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a simple CASE of an overflowing sum with a NULL WHEN value",
+            query: "SELECT CASE x1 + 1 WHEN NULL THEN 1 ELSE 0 END AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "an overflowing sum BETWEEN NULL bounds",
+            query: "SELECT (x1 + 1) BETWEEN NULL AND NULL AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "PMOD of an overflowing sum by a NULL",
+            query: "SELECT pmod(x1 + 1, CAST(NULL AS INT)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "CONCAT of a cast of the input rows and a NULL",
+            query: "SELECT concat(CAST(x1 + 1 AS STRING), CAST(NULL AS STRING)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
     ];
     for test_case in test_cases {
         let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -195,6 +230,12 @@ fn given_a_null_literal_beside_an_operand_databricks_folds_when_converted_then_i
             description: "a column of the input rows beside NULL, which cannot raise",
             query: "SELECT x1 + CAST(NULL AS INT) AS r FROM input",
             expected_sql: &["+ CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a simple CASE of a column of the input rows with a NULL WHEN value",
+            query: "SELECT CASE x1 WHEN NULL THEN 1 ELSE 0 END AS r FROM input",
+            expected_sql: &["= NULL)"],
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {

@@ -44,6 +44,8 @@ struct Table {
     columns: Columns,
     /// Whether its rows come from inline VALUES or a table, which Databricks evaluates expressions on.
     reads_values: bool,
+    /// Whether a query defines it, so a column of it may read an expression: a common table no fixture defines, or a view.
+    derived: bool,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -54,19 +56,20 @@ pub(crate) fn statement(
     query(node, log, &[], true)
 }
 
-/// The DuckDB SQL of a query reading the tables and views an effect case defined, by name and columns, and its columns; its values stay DuckDB values, for a statement to store.
+/// The DuckDB SQL of a query reading the tables and views an effect case defined, by name, columns and whether each is a view, and its columns; its values stay DuckDB values, for a statement to store.
 pub(crate) fn defined_query(
     node: &Value,
     log: &ProvenanceLog,
-    defined: &[(String, Columns)],
+    defined: &[(String, Columns, bool)],
 ) -> Result<(String, Columns), Refusal> {
     let outer: Vec<Table> = defined
         .iter()
-        .map(|(name, columns)| Table {
+        .map(|(name, columns, view)| Table {
             name: name.clone(),
             sql: String::new(),
             columns: columns.clone(),
             reads_values: true,
+            derived: *view,
         })
         .collect();
     query(node, log, &outer, false)
@@ -435,6 +438,7 @@ fn set_operation(
     let scope = Scope {
         reads_values: reads_rows(field(operation, "left"), &tables)
             || reads_rows(field(operation, "right"), &tables),
+        derived: true,
         ..Scope::reading(None, columns.clone())
     };
     if let Some(order_by) = operation.get("order_by").filter(|order| !order.is_null()) {
@@ -590,6 +594,7 @@ fn common_tables(
                     name,
                     columns,
                     reads_values: reads_rows(body, &visible),
+                    derived: true,
                 }
             }
         };
@@ -700,6 +705,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
         columns,
         reads_values: true,
+        derived: false,
     })
 }
 
@@ -842,13 +848,38 @@ fn from(
             .iter()
             .chain(&views)
             .any(|item| reads_rows(item, tables));
+    let derived = std::iter::once(first)
+        .chain(commas)
+        .chain(
+            joins
+                .iter()
+                .filter_map(Value::as_object)
+                .map(|join| field(join, "this")),
+        )
+        .any(|source| derived_source(source, tables));
     let (scope, sql) = joined(
         source(first, tables, log)?,
         rest,
         &views,
         (log, reads_values),
     )?;
-    Ok((scope, Some(sql)))
+    Ok((Scope { derived, ..scope }, Some(sql)))
+}
+
+/// Whether a column of the relation `node` may read an expression a query defines: a subquery, a PIVOT or UNPIVOT, or a common table or view a query defines.
+fn derived_source(node: &Value, tables: &[Table]) -> bool {
+    match node_kind(node) {
+        Some(("subquery" | "pivot" | "unpivot", _)) => true,
+        Some(("table", table)) => match identifier(table.get("name").unwrap_or(&Value::Null)) {
+            Ok(name) => tables
+                .iter()
+                .rev()
+                .find(|table| table.name.eq_ignore_ascii_case(&name))
+                .is_some_and(|table| table.derived),
+            Err(_) => false,
+        },
+        _ => false,
+    }
 }
 
 /// One relation of `FROM`: a common table by name, or an aliased subquery. A PIVOT converts only when every aggregate is a number or BOOLEAN, the only case where Databricks pivots in two phases and gives NULL for a value a group has no rows of; otherwise each aggregate returns its own result for no rows, such as 0 or [].

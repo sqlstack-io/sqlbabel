@@ -151,11 +151,11 @@ impl Catalog {
         }
     }
 
-    /// The tables and views by name and columns, as a query reads them.
-    pub(crate) fn readable(&self) -> Vec<(String, Columns)> {
+    /// The tables and views by name, columns and whether each is a view, as a query reads them.
+    pub(crate) fn readable(&self) -> Vec<(String, Columns, bool)> {
         self.relations
             .iter()
-            .map(|relation| (relation.name.clone(), relation.columns()))
+            .map(|relation| (relation.name.clone(), relation.columns(), relation.view))
             .collect()
     }
 

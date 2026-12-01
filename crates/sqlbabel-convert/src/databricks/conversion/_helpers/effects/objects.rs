@@ -390,7 +390,7 @@ fn view_query(
     let readable: Vec<_> = catalog
         .readable()
         .into_iter()
-        .filter(|(relation, _)| !relation.eq_ignore_ascii_case(name))
+        .filter(|(relation, _, _)| !relation.eq_ignore_ascii_case(name))
         .collect();
     let (sql, read) = defined_query(query, log, &readable)?;
     let columns = read
