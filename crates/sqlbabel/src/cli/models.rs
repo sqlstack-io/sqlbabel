@@ -309,6 +309,9 @@ pub struct VerifyArguments {
     /// Fail unless every equivalence and rule is relied on by at least one passed case.
     #[arg(long)]
     pub require_verified: bool,
+    /// Fail unless every divergence the policy declares is relied on or expected by at least one recorded case; only a run over the whole cases root can show it.
+    #[arg(long)]
+    pub require_divergences: bool,
     /// Fail when DuckDB's error differs in kind from Snowflake's, or no rule used declares it.
     #[arg(long)]
     pub strict_errors: bool,

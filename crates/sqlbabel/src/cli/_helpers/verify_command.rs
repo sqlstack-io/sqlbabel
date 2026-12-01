@@ -1,6 +1,6 @@
 //! `sqlbabel verify` and `sqlbabel compare`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
@@ -140,8 +140,10 @@ pub(crate) fn verify_command(
             }
             None => false,
         };
+    let unreached = unreached_divergences(&evidence, &report);
     let blocked = unwritten
         || failed > 0
+        || (arguments.require_divergences && !unreached.is_empty())
         || !report.unexercised_families.is_empty()
         || (arguments.require_verified && (unverified > 0 || report.unproven_sessions > 0))
         || (arguments.strict_errors && error_findings > 0)
@@ -217,11 +219,58 @@ pub(crate) fn verify_command(
             },
         );
     }
+    if !unreached.is_empty() {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel verify: no recorded case relies on or expects the {} divergences {}{}",
+            evidence.policy.source_dialect.name(),
+            unreached.join(", "),
+            if arguments.require_divergences {
+                ""
+            } else {
+                " (reported only; --require-divergences fails on them)"
+            },
+        );
+    }
     if !blocked {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
     }
+}
+
+/// The divergences the policy declares that no recorded case's provenance names and no recorded case expects; one relied on per name, as `project_udf:<NAME>`, counts under its name before the colon.
+fn unreached_divergences<'a>(evidence: &'a Evidence, report: &VerifyReport) -> Vec<&'a str> {
+    let expected: BTreeMap<&str, &str> = evidence
+        .cases
+        .iter()
+        .filter_map(|case| {
+            Some((
+                case.reference.as_str(),
+                case.expected_divergence.as_deref()?,
+            ))
+        })
+        .collect();
+    let reached: BTreeSet<&str> = report
+        .cases
+        .iter()
+        .filter(|case| case.verdict != Verdict::Pending)
+        .flat_map(|case| {
+            let relied = case
+                .provenance
+                .iter()
+                .flat_map(|provenance| provenance.divergences.keys())
+                .map(|key| key.split_once(':').map_or(key.as_str(), |(name, _)| name));
+            relied.chain(expected.get(case.reference.as_str()).copied())
+        })
+        .collect();
+    evidence
+        .policy
+        .divergences
+        .keys()
+        .map(String::as_str)
+        .filter(|divergence| !reached.contains(divergence))
+        .collect()
 }
 
 /// The evidence and report, and when a replay cache was used, how many judgements it reused.
