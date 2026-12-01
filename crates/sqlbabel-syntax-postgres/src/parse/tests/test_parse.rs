@@ -1977,6 +1977,60 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             expected_json: "\"UNLOGGED\"",
         },
         ValueTestCase {
+            description: "POSITION keeps its IN clause, the needle first as written",
+            sql: "SELECT POSITION ( 'b' IN 'abc' )",
+            pointer: "/0/select/expressions/0/keyword_call/options/0/keyword_call/kind",
+            expected_json: "\"IN\"",
+        },
+        ValueTestCase {
+            description: "OVERLAY keeps PLACING, FROM and FOR as its clauses",
+            sql: "SELECT OVERLAY ( 'abc' PLACING 'x' FROM 1 FOR 2 )",
+            pointer: "/0/select/expressions/0/keyword_call/options/2/keyword_call/kind",
+            expected_json: "\"FOR\"",
+        },
+        ValueTestCase {
+            description: "SUBSTRING keeps FOR before FROM as written",
+            sql: "SELECT SUBSTRING ( 'abc' FOR 2 FROM 1 )",
+            pointer: "/0/select/expressions/0/keyword_call/options/0/keyword_call/kind",
+            expected_json: "\"FOR\"",
+        },
+        ValueTestCase {
+            description: "SUBSTRING SIMILAR ... ESCAPE is told from FROM ... FOR",
+            sql: "SELECT SUBSTRING ( 'abc' SIMILAR 'a' ESCAPE '#' )",
+            pointer: "/0/select/expressions/0/keyword_call/options/1/keyword_call/kind",
+            expected_json: "\"ESCAPE\"",
+        },
+        ValueTestCase {
+            description: "TRIM BOTH keeps the keyword that TRIM without one lacks",
+            sql: "SELECT TRIM ( BOTH 'abc' )",
+            pointer: "/0/select/expressions/0/keyword_call/options/0/keyword_call/kind",
+            expected_json: "\"BOTH\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( LEADING b FROM a ) keeps the characters before FROM",
+            sql: "SELECT TRIM ( LEADING 'a' FROM 'abc' )",
+            pointer: "/0/select/expressions/0/keyword_call/operands/0/literal/value",
+            expected_json: "\"a\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( LEADING FROM a , b ) keeps both after FROM",
+            sql: "SELECT TRIM ( LEADING FROM 'abc' , 'a' )",
+            pointer: "/0/select/expressions/0/keyword_call/options/1/keyword_call/operands/1/literal/value",
+            expected_json: "\"a\"",
+        },
+        ValueTestCase {
+            description: "SUBSTRING with commas stays the plain call",
+            sql: "SELECT SUBSTRING ( 'abc' , 1 , 2 )",
+            pointer: "/0/select/expressions/0/function/name",
+            expected_json: "\"substring\"",
+        },
+        ValueTestCase {
+            description: "TRIM without a keyword stays the call btrim",
+            sql: "SELECT TRIM ( 'abc' , 'a' )",
+            pointer: "/0/select/expressions/0/function/name",
+            expected_json: "\"btrim\"",
+        },
+        ValueTestCase {
             description: "a partitioning strategy is matched without regard to case",
             sql: "CREATE TABLE t (a int) PARTITION BY \"Range\" (a)",
             pointer: "/0/create_table/properties/0/tuple/expressions/1/var/this",
@@ -1986,6 +2040,66 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
     for test_case in test_cases {
         let parsed = parse_strict(test_case.sql).expect(test_case.description);
         assert!(parsed.gaps.is_empty(), "{}", test_case.description);
+        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        assert_eq!(
+            tree.pointer(test_case.pointer)
+                .map(Value::to_string)
+                .as_deref(),
+            Some(test_case.expected_json),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_special_call_when_parsing_then_it_is_the_call_gram_y_makes_of_it() {
+    let test_cases = [
+        ValueTestCase {
+            description: "POSITION ( a IN b ) is position(b, a)",
+            sql: "SELECT POSITION ( 'b' IN 'abc' )",
+            pointer: "/0/select/expressions/0/function/args/0/literal/value",
+            expected_json: "\"abc\"",
+        },
+        ValueTestCase {
+            description: "OVERLAY ( a PLACING b FROM s FOR c ) is overlay(a, b, s, c)",
+            sql: "SELECT OVERLAY ( 'abc' PLACING 'x' FROM 1 FOR 2 )",
+            pointer: "/0/select/expressions/0/function/args/3/literal/value",
+            expected_json: "\"2\"",
+        },
+        ValueTestCase {
+            description: "SUBSTRING ( a FOR c ) starts at 1",
+            sql: "SELECT SUBSTRING ( 'abc' FOR 2 )",
+            pointer: "/0/select/expressions/0/function/args/1/literal/value",
+            expected_json: "\"1\"",
+        },
+        ValueTestCase {
+            description: "SUBSTRING ( a FOR c FROM s ) is substring(a, s, c)",
+            sql: "SELECT SUBSTRING ( 'abc' FOR 2 FROM 3 )",
+            pointer: "/0/select/expressions/0/function/args/1/literal/value",
+            expected_json: "\"3\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( LEADING b FROM a ) is ltrim(a, b)",
+            sql: "SELECT TRIM ( LEADING 'a' FROM 'abc' )",
+            pointer: "/0/select/expressions/0/function/name",
+            expected_json: "\"ltrim\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( TRAILING c FROM a , b ) puts c after the list",
+            sql: "SELECT TRIM ( TRAILING 'a' FROM 'abc' , 'b' )",
+            pointer: "/0/select/expressions/0/function/args/2/literal/value",
+            expected_json: "\"a\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( LEADING FROM a , b ) is ltrim(a, b)",
+            sql: "SELECT TRIM ( LEADING FROM 'abc' , 'a' )",
+            pointer: "/0/select/expressions/0/function/args/1/literal/value",
+            expected_json: "\"a\"",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse(test_case.sql).expect(test_case.description);
         let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
         assert_eq!(
             tree.pointer(test_case.pointer)
