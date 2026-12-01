@@ -31,6 +31,16 @@ fn given_repository_policy_and_cases_when_running_evidence_commands_then_they_lo
             },
         },
         CommandTestCase {
+            description: "with every case pending, no case reaches a declared divergence, so requiring them fails",
+            arguments: &["verify", "--require-divergences"],
+            mention: "no recorded case relies on or expects the snowflake divergences",
+            expected_outcome: CommandOutcome {
+                exit_code: Some(1),
+                wrote_pending_files: false,
+                stderr_mentions: true,
+            },
+        },
+        CommandTestCase {
             description: "an audit sample with nothing recorded writes nothing",
             arguments: &["audit", "--sample", "50%", "--seed", "7"],
             mention: "sampled 0 recorded cases",
