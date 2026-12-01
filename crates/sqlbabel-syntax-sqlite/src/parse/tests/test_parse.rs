@@ -476,6 +476,26 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
+            description: "a virtual table whose module arguments nest parentheses and leave one empty",
+            sql: "CREATE VIRTUAL TABLE t3 USING m1(a (b, c) d, , 'x')",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a virtual table whose module arguments are never closed",
+            sql: "CREATE VIRTUAL TABLE t3 USING m1 ( a1",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "a virtual table with no name before USING",
+            sql: "CREATE VIRTUAL TABLE USING m1",
+            expected_verdict: Err("near \"USING\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a virtual table with IF EXISTS",
+            sql: "CREATE VIRTUAL TABLE IF EXISTS t3 USING m1",
+            expected_verdict: Err("near \"EXISTS\": syntax error"),
+        },
+        VerdictTestCase {
             description: "a transaction name as a gap, SAVEPOINT and RELEASE as trees",
             sql: "BEGIN TRANSACTION tx; SAVEPOINT s1; RELEASE s1",
             expected_verdict: Ok(&["transaction_name"]),
@@ -901,6 +921,18 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             sql: "EXPLAIN QUERY PLAN SELECT 1",
             pointer: "/0/utility_statement/kind",
             expected_json: "\"EXPLAIN QUERY PLAN\"",
+        },
+        FieldTestCase {
+            description: "a virtual table's module arguments, each as its text",
+            sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1(a (b, c) d, , 'x')",
+            pointer: "/0/utility_statement/operands/1/tuple/expressions/2/tuple/expressions",
+            expected_json: r#"[{"literal": {"literal_type": "string", "value": "a (b, c) d"}}, {"literal": {"literal_type": "string", "value": ""}}, {"literal": {"literal_type": "string", "value": "'x'"}}]"#,
+        },
+        FieldTestCase {
+            description: "a virtual table's IF NOT EXISTS",
+            sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1",
+            pointer: "/0/utility_statement/options/0/var/this",
+            expected_json: "\"IF NOT EXISTS\"",
         },
         FieldTestCase {
             description: "a PRAGMA's signed value",
