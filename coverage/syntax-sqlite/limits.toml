@@ -2922,6 +2922,79 @@ anchor = "doc.syntax.alter-table-stmt / Syntax"
 sql = "ALTER TABLE t1 ADD COLUMN c3 CHARACTER ( 20 )"
 context = "raw"
 
+# A window name is matched as written, quotes included, and == assigns in a SET: each case reads the
+# result back, and json ( 'x' ) fails at run time when the other reading holds.
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "a quoted window name names the window defined with those quotes: OVER ( \"w1\" ) takes the frameless one, whose count is 2"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER ( \"w1\" ) FROM t9 WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "the bare name names the other window: OVER ( w1 ) takes the ordered one, whose first count is 1, so json ( 'x' ) fails at run time"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER ( w1 ) FROM t9 WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.window-function-invocation"
+kind = "positive"
+note = "OVER followed by a quoted window name takes the window defined with those quotes, whose count is 2"
+anchor = "doc.syntax.window-function-invocation / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER \"w1\" FROM t9 WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.window-function-invocation"
+kind = "positive"
+note = "OVER followed by the bare name takes the ordered window, whose first count is 1, so json ( 'x' ) fails at run time"
+anchor = "doc.syntax.window-function-invocation / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER w1 FROM t9 WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+[[limit]]
+form = "sl.query.window-defn"
+kind = "positive"
+note = "a quoted base window name copies the window defined with those quotes, the frameless one, whose count is 2"
+anchor = "doc.syntax.window-defn / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER w3 FROM t9 WINDOW w2 AS ( ORDER BY c1 ) , \"w2\" AS ( ) , w3 AS ( \"w2\" ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.query.window-defn"
+kind = "positive"
+note = "the bare base name copies the ordered window, whose first count is 1, so json ( 'x' ) fails at run time"
+anchor = "doc.syntax.window-defn / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) , ( 2 ) ; SELECT json ( iif ( ( SELECT count ( * ) OVER w3 FROM t9 WINDOW w2 AS ( ORDER BY c1 ) , \"w2\" AS ( ) , w3 AS ( w2 ) ORDER BY c1 LIMIT 1 ) == 2 , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+[[limit]]
+form = "sl.utility.sql-stmt"
+kind = "positive"
+note = "== in UPDATE SET assigns as = does: the row holds 2 afterwards"
+anchor = "doc.syntax.sql-stmt / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; INSERT INTO t9 VALUES ( 1 ) ; UPDATE t9 SET c1 == 2 ; SELECT json ( iif ( ( SELECT c1 FROM t9 ) == 2 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.dml.upsert-clause"
+kind = "positive"
+note = "== in DO UPDATE SET assigns as = does: the row holds 2 afterwards"
+anchor = "doc.syntax.upsert-clause / Syntax"
+sql = "CREATE TABLE t9 ( c1 UNIQUE , c2 ) ; INSERT INTO t9 VALUES ( 1 , 1 ) ; INSERT INTO t9 VALUES ( 1 , 1 ) ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 ; SELECT json ( iif ( ( SELECT c2 FROM t9 ) == 2 , '1' , 'x' ) )"
+context = "raw"
+
 # The type text SQLite stores for a declared column, read back through PRAGMA table_info: each case passes
 # when the stored text is the one compared, and json ( 'x' ) fails at run time when it is not.
 

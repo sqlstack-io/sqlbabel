@@ -40,8 +40,7 @@ const SPECIAL_SETTINGS: [&str; 8] = [
     "transaction",
 ];
 
-/// A written tree's `generic_set` of a word with its own `set_rest_more` form, such as `SET ROLE = x`,
-/// which no page equates with the special form.
+/// A written tree's `generic_set` of a word that has its own `set_rest_more` form, such as `SET ROLE = x`.
 const GENERIC_SET_OPTION: &str = "SET PARAMETER";
 
 /// `GENERIC_SET_OPTION` with `DEFAULT`.

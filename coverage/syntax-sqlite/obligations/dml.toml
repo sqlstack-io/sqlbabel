@@ -2107,3 +2107,10 @@ required = true
 target = "<column-name-list>"
 anchor = "doc.lang-upsert / Syntax"
 note = "a list of two columns assigned one value: the parser refuses it, from the statement text alone, in expr.c's sqlite3ExprListAppendVector, which parse.y's setlist action calls (2 columns assigned 1 values)"
+
+[[obligation]]
+id = "sl.dml.upsert-clause.o042"
+kind = "positive"
+required = true
+anchor = "doc.syntax.upsert-clause / Syntax"
+note = "== in DO UPDATE SET assigns as = does: the row holds 2 afterwards"

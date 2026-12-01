@@ -82,8 +82,7 @@ pub(crate) const INTEGER_TYPE: &str = "INTEGER";
 /// The type name the tree marks as spelt `REAL`.
 pub(crate) const REAL_TYPE: &str = "REAL";
 
-/// The type keywords DuckDB 2.0.0's grammar reads as another type's name (`INT` as `INTEGER`);
-/// quoted, each is a type name of its own, as its parse tree keeps it.
+/// Type keywords DuckDB 2.0.0 reads as another type's name (`INT` as `INTEGER`), but not when quoted.
 pub(crate) const RENAMED_TYPE_KEYWORDS: [&str; 7] = [
     "INT",
     "REAL",

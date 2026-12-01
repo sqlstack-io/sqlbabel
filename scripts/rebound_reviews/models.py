@@ -20,10 +20,11 @@ class CaseLine:
 
 @dataclass(frozen=True)
 class Rebound:
-    """A form a re-bound review names: its new fingerprint and the one it was approved at before."""
+    """A re-bound form: its fingerprint, its last approved one, and a later non-approval."""
 
     review_id: str
     form_id: str
     fingerprint: str
     previous: str | None
     diff_class: str
+    withheld_by: str | None = None

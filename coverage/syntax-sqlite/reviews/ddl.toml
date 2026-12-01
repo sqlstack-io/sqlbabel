@@ -230,3 +230,69 @@ note = "Re-read on the one point the earlier review held against it: the keyword
 [review.definitions]
 "sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
 "sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"
+
+[[review]]
+id = "sl-ddl-008"
+family = "ddl"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.alter-table-stmt.add-column",
+]
+note = "Fold: distinct meaning needs distinct trees. `ALTER TABLE t1 ADD c3 DOUBLE` and `ADD c3 DOUBLE PRECISION`, `DECIMAL` and `NUMERIC`, and `CHAR` and `CHARACTER` each give one tree, as in sl.ddl.column-def, whose column-def this form uses. datatype3.html (Affinity Name Examples) gives each pair the same affinity, but no pinned line says the type names are the same: SQLite keeps the declared type text, which PRAGMA table_info returns. The form's cases carry only INTEGER; recorded DDL cases for each pair are needed."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.add-column" = "221d7c29502418098ded25c19953575a624aaf5f8208b6adcee1ca8010101f6f"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.add-column" = "727bc31d78d1bfe18c5e27d0ba7f4b2fc27d4447b80099fdd2e1987b10af46cb"
+
+[[review]]
+id = "sl-ddl-009"
+family = "ddl"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.column-def",
+]
+note = "Fold: distinct meaning needs distinct trees. `CREATE TABLE t3 ( c1 DOUBLE )` and `( c1 DOUBLE PRECISION )`, `DECIMAL` and `NUMERIC`, and `CHAR` and `CHARACTER` each give one tree (data_type double, decimal and char). datatype3.html (Affinity Name Examples) gives each pair the same affinity, but no pinned line says the type names are the same: SQLite keeps the declared type text, which PRAGMA table_info and sqlite3_column_decltype() return. The form's cases also carry none of these type names; recorded DDL cases for each pair are needed."
+
+[review.fingerprints]
+"sl.ddl.column-def" = "2f8c4c6a232c850266baa5685da181591f81bf486c0c5c89525efdf05625b1e4"
+
+[review.definitions]
+"sl.ddl.column-def" = "f16fd5500f7aab6d4a8793a959a47d26bb20d4dc3bd44b453267fb0698393d92"
+
+[[review]]
+id = "sl-ddl-010"
+family = "ddl"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.ddl.alter-table-stmt.add-column",
+  "sl.ddl.column-def",
+  "sl.ddl.create-table-stmt.columns",
+  "sl.ddl.create-virtual-table-stmt",
+  "sl.ddl.stricttables.strict-column-types",
+  "sl.ddl.table-options",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: a declared type is kept as written, as SQLite stores it (PRAGMA table_info shows the text as written), so DOUBLE and DOUBLE PRECISION or CHAR and CHARACTER give different trees; STRICT and WITHOUT ROWID are flags of their own in any order; CREATE VIRTUAL TABLE has its own node with IF NOT EXISTS, the module and its arguments as fields. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.add-column" = "ab32112b3fe4b356ffbdf071a568c32b6868272be67d0fd5e294a227dd017751"
+"sl.ddl.column-def" = "893ac384d80683faade50f7e0cea9ebd2b0a6d56b9ab11fe89fa340de179b0d9"
+"sl.ddl.create-table-stmt.columns" = "7d70c6524e41086459575dda29656e928db3294c18f45c76d97df2b64ef8a2ee"
+"sl.ddl.create-virtual-table-stmt" = "8d0df55ce1d4e34d24df305c64e1823dabbf0e4d999ce3071cb6ec44698ece18"
+"sl.ddl.stricttables.strict-column-types" = "c5b4cc12e8ae4c01ed15b0b72aff81267d597298db4084691e503a1097f29758"
+"sl.ddl.table-options" = "041c8cea4f121107e63f5caef40e3426cdb4ebd3b598cc24a742419bb3dd1c9e"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.add-column" = "fd030382c2786feddc2a54693ce78778cc7111e3452b155d2c8b508b26220468"
+"sl.ddl.column-def" = "f62085668d99ba83c9ef9f5f8152808db1f3e31e41667b8160b7e8b7543fd1d8"
+"sl.ddl.create-table-stmt.columns" = "1cdefa7e5692bb67789d0bffd4595513183239b92d6eda33cf50e446f4a9bfa3"
+"sl.ddl.create-virtual-table-stmt" = "fce86c1777734e64a08d4f806b09f35acdabc7d6a4ae2b3b6a7eb6e22ee4e36f"
+"sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
+"sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"

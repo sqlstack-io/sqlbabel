@@ -235,8 +235,7 @@ impl Parser<'_> {
         Ok(object)
     }
 
-    /// `preprocess_pubobj_list`: each object takes the kind before it, then is checked against it; a
-    /// written tree leaves the keywords off an object that did not write them.
+    /// `preprocess_pubobj_list`: each object takes the kind before it; a written tree keeps only written keywords.
     fn publication_objects(&self, objects: Vec<PublicationObject>) -> Parsing<Vec<Expression>> {
         let mut previous: Option<bool> = None;
         let mut items: Vec<Expression> = Vec::new();

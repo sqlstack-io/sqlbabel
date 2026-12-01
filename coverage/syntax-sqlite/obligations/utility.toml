@@ -5705,6 +5705,13 @@ depths = [
 note = "query operands nested; no documented bound"
 
 [[obligation]]
+id = "sl.utility.sql-stmt.o087"
+kind = "positive"
+required = true
+anchor = "doc.syntax.sql-stmt / Syntax"
+note = "== in UPDATE SET assigns as = does: the row holds 2 afterwards"
+
+[[obligation]]
 id = "sl.utility.sql-stmt-list.o001"
 kind = "positive"
 required = true

@@ -236,8 +236,7 @@ pub(crate) const BIT_TYPE: &str = "bit";
 
 /// The catalogue name of `BIT VARYING`.
 pub(crate) const VARBIT_TYPE: &str = "varbit";
-/// Catalogue type names a keyword also spells: written bare, gram.y looks them up on the search path,
-/// while the keyword is qualified to `pg_catalog`, so a written tree keeps them apart.
+/// Type names a keyword also spells: bare, gram.y looks them up on the search path, not in `pg_catalog`.
 pub(crate) const KEYWORD_SPELLED_TYPES: [&str; 16] = [
     "bit",
     "bool",

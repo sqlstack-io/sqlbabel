@@ -342,8 +342,7 @@ fn window_names_replaced(value: &Value, named: &[(String, Value)]) -> Result<Val
     }
 }
 
-/// An `over` naming a window as the window `named` defines by that name, `OVER ( name )` only when that
-/// window has no frame, which SQLite refuses to extend; another `over` with its window names replaced.
+/// `over` with each window name replaced by its definition in `named`; `OVER ( name )` only for a frameless one.
 fn over_replaced(over: &Value, named: &[(String, Value)]) -> Result<Value, Refusal> {
     let Some(window_name) = over.get(WINDOW_NAME_FIELD).filter(|name| !name.is_null()) else {
         return window_names_replaced(over, named);

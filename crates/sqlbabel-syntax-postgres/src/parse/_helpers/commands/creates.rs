@@ -566,8 +566,7 @@ impl Parser<'_> {
         ]))
     }
 
-    /// `OptConstrFromTable ConstraintAttributeSpec FOR EACH ROW`, the attributes as `processCASbits` keeps
-    /// them, or as written in a written tree.
+    /// `OptConstrFromTable ConstraintAttributeSpec FOR EACH ROW`, its attributes as `processCASbits` keeps them.
     fn constraint_trigger_options(&mut self) -> Parsing<Vec<Expression>> {
         let mut options: Vec<Expression> = Vec::new();
         if self.eat_kw("from") {
