@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Relation, object_name, row_site, storable, stored, value,
+    Catalog, Relation, object_name, row_site, storable, stored,
 };
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::boolean;
@@ -162,6 +162,10 @@ fn value_rows(
     targets: &[(String, DatabricksType)],
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    let scope = Scope {
+        reads_values: true,
+        ..catalog.variable_scope()
+    };
     let mut written: Vec<String> = Vec::new();
     for row in rows {
         let cells = row.as_array().map(Vec::as_slice).unwrap_or_default();
@@ -176,7 +180,7 @@ fn value_rows(
         for (cell, (_, target)) in cells.iter().zip(targets) {
             values.push(match is_default(cell) {
                 true => DEFAULT_KEYWORD.to_owned(),
-                false => stored(&value(cell, (catalog, log))?, *target)?,
+                false => stored(&expression(cell, row_site(&scope, log))?, *target)?,
             });
         }
         written.push(format!("({})", values.join(", ")));
