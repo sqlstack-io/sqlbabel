@@ -42,8 +42,9 @@ def write_inputs(  # noqa: PLR0913
     reviewed_tree: str,
     note_field: str,
     note: str = REBOUND_NOTE,
+    between: str = "approved",
 ) -> list[str]:
-    """The check's arguments over a form reviewed at `reviewed_tree` and re-bound to `new_tree`."""
+    """The check's arguments over a form reviewed at `reviewed_tree`, then `between`, re-bound."""
     (root / "reviews").mkdir()
     (root / "cases").mkdir()
     (root / "cases" / "functions.jsonl").write_text(
@@ -52,6 +53,7 @@ def write_inputs(  # noqa: PLR0913
     (root / "reviews" / "functions.toml").write_text(
         f'[[review]]\nid = "r-001"\nverdict = "approved"\nforms = ["{_FORM}"]\n'
         f'[review.fingerprints]\n"{_FORM}" = "{fingerprint(reviewed_tree)}"\n\n'
+        f'[[review]]\nid = "r-mid"\nverdict = "{between}"\nforms = ["{_FORM}"]\n\n'
         f'[[review]]\nid = "r-002"\nverdict = "approved"\nforms = ["{_FORM}"]\n'
         f'{note_field} = "{note}"\n'
         f'[review.fingerprints]\n"{_FORM}" = "{fingerprint(new_tree)}"\n'

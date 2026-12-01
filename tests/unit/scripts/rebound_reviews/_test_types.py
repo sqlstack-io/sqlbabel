@@ -36,3 +36,11 @@ class OmittedReboundTestCase:
     expected_code: int
     expected_fragment: str
     sql: str = "ALTER FUNCTION f1() STRICT"
+
+
+@dataclass(frozen=True)
+class WithheldReboundTestCase:
+    description: str
+    between: str
+    expected_code: int
+    expected_fragment: str

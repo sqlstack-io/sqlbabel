@@ -69,12 +69,14 @@ def form_cases(
 
 
 def rebound(*, reviews: Path) -> list[Rebound]:
-    """Each form a re-bound review names, its diff class, and the fingerprint approved before it."""
+    """Each form a re-bound review names, its class, last approval and any later non-approval."""
     found: list[Rebound] = []
     for path in sorted(reviews.glob("*.toml")):
         approved: dict[str, str] = {}
+        withheld: dict[str, str] = {}
         for review in tomllib.loads(path.read_text()).get("review", []):
             if review.get("verdict") != APPROVED:
+                withheld.update(dict.fromkeys(review.get("forms", []), review["id"]))
                 continue
             fingerprints: dict[str, str] = review.get("fingerprints", {})
             note: str = str(review.get("note", ""))
@@ -95,8 +97,11 @@ def rebound(*, reviews: Path) -> list[Rebound]:
                         fingerprint=fingerprints.get(form_id, ""),
                         previous=approved.get(form_id),
                         diff_class=diff_class,
+                        withheld_by=withheld.get(form_id),
                     )
                     for form_id in review.get("forms", [])
                 ]
             approved.update(fingerprints)
+            for form_id in review.get("forms", []):
+                withheld.pop(form_id, None)
     return found
