@@ -3040,6 +3040,50 @@ cases = ["cases/translation/functions/array.array-reverse.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.functions.array.array-sample.t001"
+form = "pg.functions.array.array-sample"
+kind = "type_combination"
+target = "text[], integer"
+note = "array_sample returns n elements drawn from the array, in the array's type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-sample.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-sample.t002"
+form = "pg.functions.array.array-sample"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_sample of size 0 is empty, and of a NULL array or a NULL size is NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-sample.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-shuffle.t001"
+form = "pg.functions.array.array-shuffle"
+kind = "type_combination"
+target = "integer[], text[]"
+note = "array_shuffle returns a permutation: the same elements, NULL included, the same length, in the array's type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-shuffle.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-shuffle.t002"
+form = "pg.functions.array.array-shuffle"
+kind = "null_argument"
+target = "integer[]"
+note = "array_shuffle of a NULL array is NULL, and of an empty array is empty. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-shuffle.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.functions.array.array-sort.t001"
 form = "pg.functions.array.array-sort"
 kind = "type_combination"
@@ -5141,6 +5185,83 @@ cases = ["cases/translation/functions/conditional.nullif.hand.toml#h006"]
 required = true
 
 [[obligation]]
+id = "pg.functions.datetime.age.t001"
+form = "pg.functions.datetime.age"
+kind = "type_combination"
+target = "timestamp without time zone, timestamp without time zone"
+note = "age of two timestamps: across a leap day and month ends, backwards, to the microsecond, and with a NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.age.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.age.t002"
+form = "pg.functions.datetime.age"
+kind = "type_combination"
+target = "timestamp with time zone, timestamp with time zone"
+note = "age of two timestamps with time zone, in the session's zone, written with other offsets. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.age.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.age.t003"
+form = "pg.functions.datetime.age"
+kind = "type_combination"
+target = "integer"
+note = "age of literals: typed timestamps, an untyped string taking the other argument's type, a NULL, and the type of the result. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.age.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.age.t004"
+form = "pg.functions.datetime.age"
+kind = "type_combination"
+target = "integer"
+note = "age of one timestamp counts from midnight of the current date: whole days and hours back from today's midnight give the same interval on every day, and the current time is never behind that midnight. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.age.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-date-noparens.t001"
+form = "pg.functions.datetime.current-date-noparens"
+kind = "type_combination"
+target = "integer"
+note = "current_date is the day of the readings in the session's UTC zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.current-date-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-timestamp.t001"
+form = "pg.functions.datetime.current-timestamp"
+kind = "type_combination"
+target = "integer"
+note = "current_timestamp(0) and current_timestamp(3) round the transaction's start to whole seconds and milliseconds, between the readings rounded outwards. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.current-timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-timestamp-noparens.t001"
+form = "pg.functions.datetime.current-timestamp-noparens"
+kind = "type_combination"
+target = "integer"
+note = "current_timestamp without parentheses is the transaction's start, equal to now(). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.current-timestamp-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.functions.datetime.date-add.t001"
 form = "pg.functions.datetime.date-add"
 kind = "type_combination"
@@ -5768,6 +5889,39 @@ cases = ["cases/translation/functions/datetime.justify-interval.toml#t005_wrong_
 required = true
 
 [[obligation]]
+id = "pg.functions.datetime.localtime-noparens.t001"
+form = "pg.functions.datetime.localtime-noparens"
+kind = "type_combination"
+target = "integer"
+note = "localtime without parentheses is the time of day of the transaction's start in the session's UTC zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtime-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.localtimestamp.t001"
+form = "pg.functions.datetime.localtimestamp"
+kind = "type_combination"
+target = "integer"
+note = "localtimestamp(0) and localtimestamp(2) round the transaction's start in the session's UTC zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtimestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.localtimestamp-noparens.t001"
+form = "pg.functions.datetime.localtimestamp-noparens"
+kind = "type_combination"
+target = "integer"
+note = "localtimestamp without parentheses is the transaction's start in the session's UTC zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtimestamp-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.functions.datetime.make-date.t001"
 form = "pg.functions.datetime.make-date"
 kind = "type_combination"
@@ -6274,6 +6428,72 @@ cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t012_wrong_
 required = true
 
 [[obligation]]
+id = "pg.functions.datetime.now.t001"
+form = "pg.functions.datetime.now"
+kind = "type_combination"
+target = "integer"
+note = "now() lies between the server's clock readings around the statement, and is the same on every row and equal to transaction_timestamp(). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.now.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.pg-sleep.t001"
+form = "pg.functions.datetime.pg-sleep"
+kind = "type_combination"
+target = "double precision"
+note = "pg_sleep returns void, written as empty text, after sleeping no time, a moment, or a negative or NaN length, which return at once; NULL for NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.pg-sleep.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.pg-sleep.t002"
+form = "pg.functions.datetime.pg-sleep"
+kind = "type_combination"
+target = "integer"
+note = "pg_sleep of literals: an integer, a fraction and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.pg-sleep.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.pg-sleep-for.t001"
+form = "pg.functions.datetime.pg-sleep-for"
+kind = "type_combination"
+target = "interval"
+note = "pg_sleep_for returns void, written as empty text, after a moment or a negative interval, which returns at once; NULL for NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.pg-sleep-for.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.pg-sleep-until.t001"
+form = "pg.functions.datetime.pg-sleep-until"
+kind = "type_combination"
+target = "timestamp with time zone"
+note = "pg_sleep_until a time already past returns void, written as empty text, at once; NULL for NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.pg-sleep-until.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.statement-timestamp.t001"
+form = "pg.functions.datetime.statement-timestamp"
+kind = "type_combination"
+target = "integer"
+note = "statement_timestamp() in autocommit lies between the server's clock readings around the statement and equals the transaction's start. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.statement-timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.functions.datetime.to-timestamp.t001"
 form = "pg.functions.datetime.to-timestamp"
 kind = "type_combination"
@@ -6326,6 +6546,17 @@ note = "to_timestamp with a text value where the page documents double precision
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/datetime.to-timestamp.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.transaction-timestamp.t001"
+form = "pg.functions.datetime.transaction-timestamp"
+kind = "type_combination"
+target = "integer"
+note = "transaction_timestamp() lies between the server's clock readings around the statement and is the same on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.transaction-timestamp.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10630,6 +10861,39 @@ cases = ["cases/translation/functions/math.radians.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.functions.math.random.t001"
+form = "pg.functions.math.random"
+kind = "type_combination"
+target = "integer"
+note = "random() over 1000 rows: a value in [0, 1) on every row, and values on both sides of one half. Its sequence is the engine's own, so the case reads only the documented range and type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.random.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.random.t002"
+form = "pg.functions.math.random"
+kind = "type_combination"
+target = "integer"
+note = "random(1, 6) over 1000 rows: an integer in the closed range, both bounds and every value between reached. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.random.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.random.t003"
+form = "pg.functions.math.random"
+kind = "type_combination"
+target = "integer"
+note = "random() is double precision. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.random.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "pg.functions.math.round.t001"
 form = "pg.functions.math.round"
 kind = "type_combination"
@@ -10704,6 +10968,28 @@ note = "scale with a text value where the page documents numeric."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.scale.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.setseed.t001"
+form = "pg.functions.math.setseed"
+kind = "effect"
+target = "no input"
+note = "setseed returns void, not NULL, and the same seed gives the same sequence of random values; the sequence is the engine's own, so the case keeps only whether it repeated. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/math.setseed.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.setseed.t002"
+form = "pg.functions.math.setseed"
+kind = "effect"
+target = "no input"
+note = "setseed of a seed outside [-1, 1] raises, and of -1 and 1 does not. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/math.setseed.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -12035,6 +12321,17 @@ note = "parse_ident with a integer[] value where the page documents text."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.parse-ident.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.pg-client-encoding.t001"
+form = "pg.functions.string.pg-client-encoding"
+kind = "type_combination"
+target = "integer"
+note = "pg_client_encoding names the client encoding, UTF8, as a name. DuckDB reads and writes text only as UTF-8. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.pg-client-encoding.hand.toml#h001"]
 required = true
 
 [[obligation]]
