@@ -250,8 +250,7 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, as the table's hint; in a trigger program,
-    /// `tridxby` refuses either.
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` as the table's hint; `tridxby` refuses both.
     pub(crate) fn indexed_option(&mut self) -> Parsing<Option<Expression>> {
         let (hint, refusal): (Expression, &str) = if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;

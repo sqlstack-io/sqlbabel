@@ -360,8 +360,7 @@ impl Parser<'_> {
         ))
     }
 
-    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`, which only a trigger program
-    /// may run: a `RAISE` call of the kind, as a keyword, and the message.
+    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: a call of its kind and message.
     fn raise_expression(&mut self) -> Parsing<Expression> {
         self.expect_kw("RAISE")?;
         self.expect_op("LP")?;

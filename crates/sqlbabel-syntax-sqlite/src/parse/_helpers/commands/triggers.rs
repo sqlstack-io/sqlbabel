@@ -12,8 +12,7 @@ use crate::parse::constants::{MAIN_SCHEMA, RESERVED_PREFIX, TEMP_SCHEMA, TEMP_TR
 use crate::scan::models::{Token, TokenKind};
 
 impl Parser<'_> {
-    /// `createkw temp TRIGGER ifnotexists nm dbnm trigger_time trigger_event ON fullname
-    /// foreach_clause when_clause BEGIN trigger_cmd_list END`.
+    /// `trigger_decl BEGIN trigger_cmd_list END`: CREATE TRIGGER with its program.
     pub(crate) fn create_trigger(&mut self, temporary: Option<Token>) -> Parsing<Expression> {
         self.at += 2 + usize::from(temporary.is_some());
         let if_not_exists: bool = self.if_not_exists()?;
@@ -104,8 +103,7 @@ impl Parser<'_> {
         }
     }
 
-    /// `sqlite3BeginTrigger`'s checks of the name, as `trigger_decl` reduces at `BEGIN`: a temporary
-    /// trigger's schema, an unknown schema, a reserved name.
+    /// `sqlite3BeginTrigger`'s name checks at `BEGIN`: temporary schema, unknown schema, reserved name.
     fn begin_trigger(&mut self, temporary: bool, name: &[Identifier]) {
         if let [schema, _] = name {
             if temporary {

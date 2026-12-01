@@ -259,21 +259,21 @@ fn given_an_integer_bound_in_place_when_converting_arithmetic_then_only_values_t
             description: "a value written in place whose sum stays within 64 bits relies on nothing",
             sql: "SELECT ?1 + 1 AS r",
             bindings: &[("?1", "41")],
-            inline: true,
+            analyze: analyze_inline,
             expected_divergences: &[],
         },
         InlineDivergenceTestCase {
             description: "the largest integer written in place computes in doubles as SQLite does, relying on nothing",
             sql: "SELECT ?1 + 1 AS r",
             bindings: &[("?1", "9223372036854775807")],
-            inline: true,
+            analyze: analyze_inline,
             expected_divergences: &[],
         },
         InlineDivergenceTestCase {
             description: "a prepared parameter may be bound to any value, so its sum relies on the divergence",
             sql: "SELECT ?1 + 1 AS r",
             bindings: &[("?1", "41")],
-            inline: false,
+            analyze: analyze_bound,
             expected_divergences: &[("integer_overflow_real", &["node:add"])],
         },
     ];
@@ -283,11 +283,9 @@ fn given_an_integer_bound_in_place_when_converting_arithmetic_then_only_values_t
             .iter()
             .map(|(marker, value)| ((*marker).to_owned(), (*value).to_owned()))
             .collect();
-        let converted = match test_case.inline {
-            true => analyze_inline(test_case.sql, &bindings),
-            false => analyze_bound(test_case.sql, &bindings),
-        }
-        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        let converted = (test_case.analyze)(test_case.sql, &bindings).unwrap_or_else(|refusal| {
+            panic!("{}: refused: {}", test_case.description, refusal.reason)
+        });
         let divergences: Vec<(&str, Vec<&str>)> = converted
             .provenance
             .divergences

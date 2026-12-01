@@ -37,8 +37,7 @@ impl Parser<'_> {
         Ok(name)
     }
 
-    /// `xfullname`: `fullname [AS nm]`, the alias on the table; in a trigger program, `trnm`, which
-    /// takes no alias and refuses a schema.
+    /// `xfullname`: `fullname [AS nm]`; in a trigger program `trnm`, with no alias and no schema.
     pub(crate) fn aliased_full_name(&mut self) -> Parsing<TableRef> {
         if self.in_trigger {
             let name: Vec<Identifier> = self.full_name()?;

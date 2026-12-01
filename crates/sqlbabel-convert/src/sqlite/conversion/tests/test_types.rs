@@ -1,3 +1,6 @@
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::sqlite::conversion::models::Converted;
 use crate::sqlite::conversion::models::StorageClass;
 
 /// A query after its `WITH` fixture, the DuckDB SQL it must convert to, and the result columns' classes.
@@ -75,11 +78,15 @@ pub(crate) struct ScriptBindingTestCase {
     pub(crate) expected_refusal: &'static str,
 }
 
+/// A SQLite analysis entry point: SQL and its bindings to a conversion or a refusal.
+pub(crate) type Analysis = fn(&str, &[(String, String)]) -> Result<Converted, Refusal>;
+
 /// A statement converted with its markers bound, in place or as prepared parameters, and the divergences its conversion relies on.
 pub(crate) struct InlineDivergenceTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) bindings: &'static [(&'static str, &'static str)],
-    pub(crate) inline: bool,
+    /// The analysis under test: `analyze_inline` writes each value in place, `analyze_bound` binds it.
+    pub(crate) analyze: Analysis,
     pub(crate) expected_divergences: &'static [(&'static str, &'static [&'static str])],
 }

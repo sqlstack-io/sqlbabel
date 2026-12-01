@@ -119,8 +119,7 @@ impl Parser<'_> {
         Ok(utility(kind, Vec::new(), vec![statement]))
     }
 
-    /// `createkw VIRTUAL TABLE ifnotexists nm dbnm USING nm [LP vtabarglist RP]`: the module's
-    /// arguments as their text, which SQLite hands the module unparsed, inside a tuple when written.
+    /// `CREATE VIRTUAL TABLE ... USING nm [LP vtabarglist RP]`, its module arguments kept as text.
     pub(crate) fn create_virtual_table(&mut self) -> Parsing<Expression> {
         self.expect_kw("CREATE")?;
         self.expect_kw("VIRTUAL")?;

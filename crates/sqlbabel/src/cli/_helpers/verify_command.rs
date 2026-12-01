@@ -256,12 +256,9 @@ fn unreached_divergences<'a>(evidence: &'a Evidence, report: &VerifyReport) -> V
         .iter()
         .filter(|case| case.verdict != Verdict::Pending)
         .flat_map(|case| {
-            let relied = case
-                .provenance
-                .iter()
-                .flat_map(|provenance| provenance.divergences.keys())
-                .map(|key| key.split_once(':').map_or(key.as_str(), |(name, _)| name));
-            relied.chain(expected.get(case.reference.as_str()).copied())
+            let mut names: Vec<&str> = relied_divergences(case);
+            names.extend(expected.get(case.reference.as_str()).copied());
+            names
         })
         .collect();
     evidence
@@ -271,6 +268,17 @@ fn unreached_divergences<'a>(evidence: &'a Evidence, report: &VerifyReport) -> V
         .map(String::as_str)
         .filter(|divergence| !reached.contains(divergence))
         .collect()
+}
+
+/// The divergence names a case's provenance relies on, a `<name>:<detail>` key under its name.
+fn relied_divergences(case: &CaseVerdict) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
+    if let Some(provenance) = &case.provenance {
+        for key in provenance.divergences.keys() {
+            names.push(key.split_once(':').map_or(key.as_str(), |(name, _)| name));
+        }
+    }
+    names
 }
 
 /// The evidence and report, and when a replay cache was used, how many judgements it reused.
