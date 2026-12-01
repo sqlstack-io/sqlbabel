@@ -2,11 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::check::models::{CaseResult, LocalVerdict, Reason, SnowflakeSyntax};
+use crate::check::models::{CaseResult, LocalVerdict, Reason, ReleaseNote, SnowflakeSyntax};
 use crate::formats::constants::SYNTAX_ERRNO;
 use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::engine_release::engine_release;
 use crate::formats::models::{AccountSetting, Case, Expect, NoEffect, Phase, Receipt};
+
+/// One admitted release: its version as recorded, its receipts' phases, and its receipts.
+pub(crate) type ReleaseReceipts<'a> = (String, BTreeSet<String>, Vec<&'a Receipt>);
 
 /// A receipt bound to this case's SQL, setup, session and capture; a probe-role receipt binds any setup.
 fn admissible(case: &Case, receipt: &Receipt) -> bool {
@@ -25,59 +28,86 @@ fn admissible(case: &Case, receipt: &Receipt) -> bool {
             || receipt.query_id_sha256.is_some())
 }
 
-/// The single phase of the admissible receipts, or why there is none.
-fn receipt_phase(case: &Case, receipts: &[&Receipt]) -> Result<Phase, Reason> {
+/// The single phase of the admissible receipts, or why there is none, and what the engine pin and floor set aside or settled.
+fn receipt_phase(case: &Case, receipts: &[&Receipt]) -> (Result<Phase, Reason>, ReleaseNote) {
     if receipts.is_empty() {
-        return Err(Reason::MissingReceipt);
+        return (Err(Reason::MissingReceipt), ReleaseNote::default());
     }
     let admitted: Vec<&Receipt> = receipts
         .iter()
         .copied()
         .filter(|receipt| admissible(case, receipt))
         .collect();
-    let admitted: Vec<&Receipt> = match current_dialect().engine_pin.as_deref() {
-        Some(pin) => newest_release(pin, admitted)?,
-        None => admitted,
+    let dialect = current_dialect();
+    let pinned = dialect
+        .engine_pin
+        .as_deref()
+        .and_then(engine_release)
+        .map(|pin| {
+            (
+                pin,
+                dialect.engine_floor.as_deref().and_then(engine_release),
+            )
+        });
+    let (admitted, note): (Vec<&Receipt>, ReleaseNote) = match pinned {
+        Some((pin, floor)) => newest_release((floor, pin), admitted),
+        None => (admitted, ReleaseNote::default()),
     };
     let phases: BTreeSet<String> = admitted
         .iter()
         .map(|receipt| format!("{:?}", receipt.phase))
         .collect();
-    match admitted.first() {
+    let phase = match admitted.first() {
         None => Err(Reason::StaleReceipt),
         Some(_) if phases.len() > 1 => Err(Reason::AmbiguousReceipts),
         Some(receipt) => Ok(receipt.phase),
-    }
+    };
+    (phase, note)
 }
 
-/// The receipts of the newest release in the pin's year; a phase another release of that year disagrees with fails.
-fn newest_release<'a>(pin: &str, admitted: Vec<&'a Receipt>) -> Result<Vec<&'a Receipt>, Reason> {
-    let year: Option<u32> = engine_release(pin).map(|(year, _)| year);
-    let dated: Vec<(u32, &'a Receipt)> = admitted
-        .into_iter()
-        .filter_map(|receipt| {
-            let (receipt_year, release) = engine_release(receipt.engine_version.as_deref()?)?;
-            (Some(receipt_year) == year).then_some((release, receipt))
-        })
-        .collect();
-    let mut phases: BTreeMap<u32, BTreeSet<String>> = BTreeMap::new();
-    for (release, receipt) in &dated {
-        phases
-            .entry(*release)
-            .or_default()
-            .insert(format!("{:?}", receipt.phase));
+/// The receipts of the newest release between the floor and the pin, which decides; what lies outside is named in the note, and so is the release an older admitted one's other phase changed in.
+fn newest_release<'a>(
+    (floor, pin): (Option<(u32, u32)>, (u32, u32)),
+    admitted: Vec<&'a Receipt>,
+) -> (Vec<&'a Receipt>, ReleaseNote) {
+    let mut note: ReleaseNote = ReleaseNote::default();
+    let mut releases: BTreeMap<(u32, u32), ReleaseReceipts<'a>> = BTreeMap::new();
+    for receipt in admitted {
+        let Some(version) = receipt.engine_version.as_deref() else {
+            continue;
+        };
+        let Some(release) = engine_release(version) else {
+            continue;
+        };
+        if release > pin {
+            note.above_pin.insert(version.to_owned());
+        } else if floor.is_some_and(|floor| release < floor) {
+            note.below_floor.insert(version.to_owned());
+        } else {
+            let entry = releases
+                .entry(release)
+                .or_insert_with(|| (version.to_owned(), BTreeSet::new(), Vec::new()));
+            entry.1.insert(format!("{:?}", receipt.phase));
+            entry.2.push(receipt);
+        }
     }
-    let Some((newest, newest_phases)) = phases.last_key_value() else {
-        return Ok(Vec::new());
+    let Some((_, (_, newest, _))) = releases.last_key_value() else {
+        return (Vec::new(), note);
     };
-    match phases.values().all(|other| other == newest_phases) {
-        true => Ok(dated
-            .into_iter()
-            .filter(|(release, _)| release == newest)
-            .map(|(_, receipt)| receipt)
-            .collect()),
-        false => Err(Reason::ReleaseDisagreement),
+    let agreeing: Vec<&String> = releases
+        .values()
+        .rev()
+        .take_while(|(_, phases, _)| phases == newest)
+        .map(|(version, _, _)| version)
+        .collect();
+    if agreeing.len() < releases.len() {
+        note.changed_in = agreeing.last().map(|version| (*version).clone());
     }
+    let decided = releases
+        .pop_last()
+        .map(|(_, (_, _, receipts))| receipts)
+        .unwrap_or_default();
+    (decided, note)
 }
 
 /// Whether the recorded phase is the syntax verdict the case expects; stages are never compared.
@@ -143,20 +173,20 @@ pub(crate) fn case_result(
     statement_receipts: &[&Receipt],
     local: LocalVerdict,
 ) -> CaseResult {
-    let (phase, reason, semantic_only): (Option<Phase>, Option<Reason>, bool) =
-        match receipt_phase(case, receipts) {
-            _ if case.expect == Some(Expect::Observe) => {
-                (None, Some(Reason::AwaitingObservation), false)
-            }
-            Err(reason) => (None, Some(reason), false),
-            Ok(phase) if !expected(case, phase) => {
-                (Some(phase), Some(Reason::UnexpectedOutcome), false)
-            }
-            Ok(phase) => match agreement(phase, &local, case.expect == Some(Expect::Terminates)) {
-                Ok(semantic_only) => (Some(phase), None, semantic_only),
-                Err(reason) => (Some(phase), Some(reason), false),
-            },
-        };
+    let (recorded, releases): (Result<Phase, Reason>, ReleaseNote) = receipt_phase(case, receipts);
+    let (phase, reason, semantic_only): (Option<Phase>, Option<Reason>, bool) = match recorded {
+        _ if case.expect == Some(Expect::Observe) => {
+            (None, Some(Reason::AwaitingObservation), false)
+        }
+        Err(reason) => (None, Some(reason), false),
+        Ok(phase) if !expected(case, phase) => {
+            (Some(phase), Some(Reason::UnexpectedOutcome), false)
+        }
+        Ok(phase) => match agreement(phase, &local, case.expect == Some(Expect::Terminates)) {
+            Ok(semantic_only) => (Some(phase), None, semantic_only),
+            Err(reason) => (Some(phase), Some(reason), false),
+        },
+    };
     CaseResult {
         case_id: case.case_id.clone(),
         sql_sha256: case.sql_sha256.clone(),
@@ -173,5 +203,6 @@ pub(crate) fn case_result(
             .flat_map(|receipt| receipt.account_state.iter().flatten())
             .map(|(name, setting)| (name.clone(), setting.clone()))
             .collect::<BTreeMap<String, AccountSetting>>(),
+        releases,
     }
 }

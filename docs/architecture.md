@@ -469,7 +469,7 @@ refuse when `RECORDER=0`. Every target needs `DIALECT`; no dialect is the defaul
 | Target | What it does |
 |---|---|
 | `make pending DIALECT=<d>` | Lists what is not recorded yet: the syntax suite's unmet obligations (`syntax-coverage missing`) and, for Snowflake, writes the translation suite's pending cases. |
-| `make check-syntax DIALECT=<d>` | Reparses every recorded syntax case of `coverage/syntax-<d>` (`coverage/syntax` for Snowflake) and compares with its receipts: `syntax-coverage diff` against the baseline where there is one, `summary` otherwise. `make check-ci` runs it for Snowflake, SQLite and DuckDB. |
+| `make check-syntax DIALECT=<d>` | Reparses every recorded syntax case of `coverage/syntax-<d>` (`coverage/syntax` for Snowflake) and compares with its receipts: `syntax-coverage diff` against the baseline where there is one, `summary` otherwise. `make check-ci` runs it for each dialect in `CHECK_SYNTAX_DIALECTS`: Snowflake, SQLite, DuckDB, PostgreSQL, ClickHouse and Databricks. |
 | `make record-syntax DIALECT=<d>` | Runs the dialect's syntax referee, `scripts/run_<d>_receipts.py run`, with its arguments in `RECORD_ARGS`. Snowflake's capture tool is not in the repository yet, so it refuses Snowflake. |
 | `make check-convert DIALECT=snowflake [CASES=<folder>]` | Replays recorded translations on DuckDB (`make verify-recorded`, or only `CASES`). |
 | `make record-convert DIALECT=snowflake` | Writes the pending cases and records them on Snowflake (Flow, below). |
@@ -709,7 +709,12 @@ setting reaches the repository. A pinned parameter whose account default differs
    in the same `WITH` and do count. `make check-convert DIALECT=snowflake` runs `make
    verify-recorded`, which runs `verify --require-verified --strict-errors` and fails while any
    claim is unverified; CI and `make gate` both run it, so both use those flags. `CASES=<folder>`
-   replays only that folder, with `--strict-errors` alone. `make check-merge` does not replay
+   replays only that folder, with `--strict-errors` alone. `make verify-recorded` then replays
+   each other recorded source dialect in `VERIFY_DIALECTS` (Databricks, PostgreSQL and SQLite)
+   under its own policy with `--strict-errors`, and fails unless its measure equals
+   `coverage/translation-<d>/results-baseline.json` and nothing regressed against the target
+   branch's; rules and equivalences are Snowflake's, so only its replay requires them verified.
+   `make check-merge` does not replay
    recorded cases. A new case's results are committed with the case once `make check-convert
    DIALECT=snowflake` passes.
    Where Snowflake and DuckDB both raised, verify also checks the errors (see Error checks).

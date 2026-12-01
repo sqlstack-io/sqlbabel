@@ -669,9 +669,12 @@ pub struct Dialect {
     /// Engine codes that are syntax errors, for `/2` receipts.
     #[serde(default)]
     pub syntax_codes: Vec<String>,
-    /// The engine release the referee pins, `YEAR.N`; a `/2` receipt counts only from a release of that year.
+    /// The newest engine release whose `/2` receipts count, `YEAR.N`; a newer release's count once the pin moves to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine_pin: Option<String>,
+    /// The oldest engine release whose `/2` receipts count, `YEAR.N`, set with `engine_pin` and not after it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_floor: Option<String>,
 }
 
 /// The parser the checker compares receipts with; `local_verdict` maps each to its verdict.
