@@ -22,7 +22,7 @@ impl Parser<'_> {
             Some(crate::scan::models::TokenKind::Keyword("RENAME")) => self.alter_rename()?,
             Some(crate::scan::models::TokenKind::Keyword("ADD")) => self.alter_add(start)?,
             Some(crate::scan::models::TokenKind::Keyword("DROP")) => self.alter_drop()?,
-            Some(crate::scan::models::TokenKind::Keyword("ALTER")) => self.alter_column(start)?,
+            Some(crate::scan::models::TokenKind::Keyword("ALTER")) => self.alter_column()?,
             _ => return Err(self.error()),
         };
         node.actions.push(action);
@@ -101,7 +101,7 @@ impl Parser<'_> {
     }
 
     /// `ALTER kwcolumn_opt nm DROP NOT NULL` or `ALTER kwcolumn_opt nm SET NOT NULL onconf`.
-    fn alter_column(&mut self, start: usize) -> Parsing<AlterTableAction> {
+    fn alter_column(&mut self) -> Parsing<AlterTableAction> {
         self.expect_kw("ALTER")?;
         let column_keyword: bool = self.eat_kw("COLUMNKW");
         let name: Identifier = self.name(is_nm)?;
@@ -112,12 +112,10 @@ impl Parser<'_> {
         self.expect_kw("NOT")?;
         self.expect_kw("NULL")?;
         let action: AlterColumnAction = match set {
-            true => {
-                if self.on_conflict_clause()?.is_some() {
-                    self.gap("conflict_clause", start);
-                }
-                AlterColumnAction::SetNotNull
-            }
+            true => match self.on_conflict_clause()? {
+                Some(resolution) => AlterColumnAction::SetNotNullOnConflict(resolution),
+                None => AlterColumnAction::SetNotNull,
+            },
             false => AlterColumnAction::DropNotNull,
         };
         Ok(AlterTableAction::AlterColumn {
