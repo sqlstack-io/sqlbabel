@@ -1,5 +1,6 @@
 //! How PostgreSQL writes values in its text output and names its errors.
 
+use crate::cases::models::CatalogueKind;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// How a recorded `NUMERIC` type starts before its precision and scale.
@@ -177,6 +178,17 @@ pub const EFFECT_SETTINGS: &[&str] = &[
     "intervalstyle",
     "extra_float_digits",
     "bytea_output",
+];
+/// The setting `SET NAMES` changes, the encoding the server reads the client's text in and writes its own.
+pub const CLIENT_ENCODING_SETTING: &str = "client_encoding";
+/// PostgreSQL's names of UTF-8, as it reads an encoding name: lower case, every character but letters and digits dropped.
+pub const UTF8_ENCODING_NAMES: &[&str] = &["utf8", "unicode"];
+/// The probes whose queries name no relation or type through the search path: they read the catalogue by name or the session.
+pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
+    CatalogueKind::Tables,
+    CatalogueKind::Sequences,
+    CatalogueKind::Indexes,
+    CatalogueKind::Session,
 ];
 /// The words a SET statement opens with that name one setting: `SET` and `RESET`, never `RESET ALL`.
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
