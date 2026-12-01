@@ -1875,6 +1875,14 @@ depths = [
 note = "query operands nested; no documented bound"
 
 [[obligation]]
+id = "sl.expressions.expr.exists.o011"
+kind = "negative_neighbour"
+required = true
+target = "( <select-stmt> )"
+anchor = "doc.syntax.expr / Syntax"
+note = "a scalar sub-select of two columns: SQLite refuses the width when it codes the expression, not in the parser (sub-select returns 2 columns - expected 1)"
+
+[[obligation]]
 id = "sl.expressions.expr.function.o001"
 kind = "positive"
 required = true
@@ -2195,6 +2203,14 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sl.expressions.expr.in.o040"
+kind = "negative_neighbour"
+required = true
+target = "( <select-stmt> )"
+anchor = "doc.syntax.expr / Syntax"
+note = "a sub-select of two columns tested against one value: SQLite refuses the width when it codes the expression, not in the parser (sub-select returns 2 columns - expected 1)"
 
 [[obligation]]
 id = "sl.expressions.expr.is.o001"

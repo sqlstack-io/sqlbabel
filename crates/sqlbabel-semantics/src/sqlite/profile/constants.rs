@@ -2,3 +2,8 @@
 
 /// SQLite's name for the n-th column of a VALUES list, numbered from 1.
 pub(crate) const SQLITE_VALUES_COLUMN: &str = "column";
+
+/// LIKELIHOOD, whose second argument must be a floating-point literal no greater than `LIKELIHOOD_MOST`.
+pub(crate) const LIKELIHOOD: &str = "likelihood";
+/// The largest probability LIKELIHOOD takes.
+pub(crate) const LIKELIHOOD_MOST: f64 = 1.0;

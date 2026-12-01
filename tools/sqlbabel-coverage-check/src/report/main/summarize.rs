@@ -54,5 +54,6 @@ pub fn summarize(check: &CheckResult) -> Summary {
         problems: check.problems.len(),
         suppressed_obligations: check.suppressed.values().sum(),
         families,
+        releases: check.releases.clone(),
     }
 }

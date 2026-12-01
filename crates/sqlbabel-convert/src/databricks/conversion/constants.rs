@@ -250,6 +250,8 @@ pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
     "ARRAY",
     "translation/functions/vector-norm.toml#t003_boundary_1",
 )];
+/// The parse tree's name for the TIMESTAMP type, which reads the session's time zone.
+pub const TIMESTAMP_TYPE_NODE: &str = "timestamp";
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
 pub const NULL_OPERAND_REASON: &str = "no rule converts a NULL literal beside an operand that can raise, on rows of inline VALUES or of a table: Databricks evaluates the operand and raises, where DuckDB folds the NULL away and returns NULL";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
@@ -1520,6 +1522,11 @@ pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
 pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
 /// The zone both engines name alike besides `Area/Place` names.
 pub const UTC_ZONE: &str = "UTC";
+/// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
+pub const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
+/// Why, after the zone: the conversions of times hold for a UTC session only.
+pub const SCRIPT_ZONE_DETAIL: &str =
+    "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
 /// The node of the keyword `DEFAULT` written in a value's place.
 pub const DEFAULT_KEYWORD_KIND: &str = "default_keyword";
 /// The node of a bare keyword, such as `DEFAULT` or `DELETE`.
