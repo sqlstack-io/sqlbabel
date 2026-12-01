@@ -74,3 +74,12 @@ pub(crate) struct ScriptBindingTestCase {
     /// Empty when the script converts.
     pub(crate) expected_refusal: &'static str,
 }
+
+/// A statement converted with its markers bound, in place or as prepared parameters, and the divergences its conversion relies on.
+pub(crate) struct InlineDivergenceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) bindings: &'static [(&'static str, &'static str)],
+    pub(crate) inline: bool,
+    pub(crate) expected_divergences: &'static [(&'static str, &'static [&'static str])],
+}
