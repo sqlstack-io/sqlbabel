@@ -134,6 +134,7 @@ impl Parser {
                     let args = self.parse_grouping_sets_args()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -158,6 +159,7 @@ impl Parser {
                     let args = self.parse_expression_list()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -182,6 +184,7 @@ impl Parser {
                     let args = self.parse_expression_list()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -286,6 +289,7 @@ impl Parser {
                     let inner_args = self.parse_grouping_sets_args()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -310,6 +314,7 @@ impl Parser {
                     let inner_args = self.parse_expression_list()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -334,6 +339,7 @@ impl Parser {
                     let inner_args = self.parse_expression_list()?;
                     self.expect_token(TokenType::RParen)?;
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,

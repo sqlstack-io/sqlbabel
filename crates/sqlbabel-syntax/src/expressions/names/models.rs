@@ -316,6 +316,9 @@ pub struct TableRef {
     /// Databricks: `WATERMARK ... DELAY OF ...` after the table
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watermark: Option<Box<Watermark>>,
+    /// Databricks: the `WITH ( key = value, ... )` options written after the table name, each a property
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Expression>,
     /// TSQL table hints: WITH (TABLOCK, INDEX(myindex), ...)
     #[serde(default)]
     pub hints: Vec<Expression>,
@@ -376,6 +379,7 @@ impl TableRef {
             final_: false,
             table_sample: None,
             hints: Vec::new(),
+            options: Vec::new(),
             system_time: None,
             partitions: Vec::new(),
             identifier_func: None,
@@ -429,6 +433,7 @@ impl TableRef {
             final_: false,
             table_sample: None,
             hints: Vec::new(),
+            options: Vec::new(),
             system_time: None,
             partitions: Vec::new(),
             identifier_func: None,

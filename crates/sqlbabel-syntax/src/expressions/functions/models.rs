@@ -59,6 +59,9 @@ pub struct Function {
     /// Qualified name components preserve quoting without changing the node kind.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub qualified_name: Vec<Identifier>,
+    /// Databricks: the `IDENTIFIER ( ... )` clause that names the function, its argument, as in `IDENTIFIER('f')(1)`; `name` is then `IDENTIFIER`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_clause: Option<Box<Expression>>,
     /// Optional DEFAULT/NULL/ERROR behavior after the arguments.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_error: Option<Box<SqlBehavior>>,
@@ -133,6 +136,7 @@ impl Function {
             name_span: Default::default(),
             source_dialect: None,
             qualified_name: Vec::new(),
+            name_clause: None,
             on_error: None,
             name: name.into(),
             args,

@@ -42,6 +42,20 @@ CAPTURE: str = "execute_autocommit_in_throwaway_database"
 DIGEST_WIDTH: int = 12
 STAGE_KEY: str = "stage"
 REJECTING_KINDS: frozenset[str] = frozenset({"negative_neighbour", "required_operand_missing"})
+RUNTIME_SETTLING_CLASSES: frozenset[str] = frozenset(
+    {
+        "CATALOG_NOT_FOUND",
+        "INSUFFICIENT_PERMISSIONS",
+        "PATH_NOT_FOUND",
+        "PERMISSION_DENIED",
+        "ROUTINE_NOT_FOUND",
+        "SCHEMA_NOT_FOUND",
+        "TABLE_OR_VIEW_NOT_FOUND",
+    }
+)
+RUNTIME_SETTLING_PHASES: frozenset[str] = frozenset({"semantic_error", "runtime_error"})
+WAREHOUSE_ACCEPTED_PHASE: str = "accepted"
+ERROR_CLASS_PATTERN: str = r"^\s*\[(?:RequestId=\S+ ErrorClass=)?([A-Z][A-Z0-9_]*)"
 
 FILLS: dict[str, str] = {
     "query": "SELECT 1",

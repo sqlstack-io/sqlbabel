@@ -77,6 +77,7 @@ const CURSOR_WORDS: [&str; 14] = [
 
 fn block(body: Vec<ScriptingStatement>) -> ScriptingBlock {
     ScriptingBlock {
+        begin_label_clause: None,
         span: SourceSpan(None),
         declarations: Vec::new(),
         body,
@@ -329,6 +330,7 @@ impl<'sql> Parser<'sql> {
         let body: Vec<ScriptingStatement> = body?;
         Ok(Expression::ScriptingBlock(Box::new(block(vec![
             ScriptingStatement::While(ScriptingWhile {
+                begin_label_clause: None,
                 span: SourceSpan(None),
                 condition,
                 keyword: ScriptingLoopKeyword::Do,

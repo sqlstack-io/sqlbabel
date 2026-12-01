@@ -55,10 +55,9 @@ const SET_KEYWORDS: [&str; 9] = [
 const CHECKED_STATEMENTS: [&str; 5] = ["OPEN", "FETCH", "CLOSE", "SIGNAL", "RESIGNAL"];
 
 impl Parser<'_> {
-    /// `BEGIN [NOT ATOMIC] [compoundBody] END`, the form `compound`, or its gap for an IDENTIFIER-clause label or a tree too deep to keep.
+    /// `BEGIN [NOT ATOMIC] [compoundBody] END`, the form `compound`, or its gap for a tree too deep to keep.
     pub(crate) fn begin_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
-        let first: usize = self.at;
         let block: ScriptingBlock = self.compound_block(None, false)?;
         let end: usize = self.at;
         let block: Expression = Expression::ScriptingBlock(Box::new(block));
@@ -66,15 +65,8 @@ impl Parser<'_> {
             self.gap("compound", start);
             return Ok(null());
         }
-        let clause: bool = (first..end).any(|token| {
-            self.at = token;
-            self.label_clause()
-        });
         self.at = end;
-        match clause {
-            true => self.gap("compound", start),
-            false => self.treed("compound", start),
-        }
+        self.treed("compound", start);
         Ok(block)
     }
 
@@ -114,6 +106,7 @@ impl Parser<'_> {
             false => None,
         };
         Ok(ScriptingBlock {
+            begin_label_clause: None,
             span: SourceSpan::default(),
             declarations: Vec::new(),
             body,
@@ -144,13 +137,22 @@ impl Parser<'_> {
         }
     }
 
-    /// One `compoundStatement`; a label written as an `IDENTIFIER` clause is left out of the tree.
+    /// One `compoundStatement`; a label written as an `IDENTIFIER` clause is kept as its argument.
     fn compound_statement(&mut self) -> Parsing<ScriptingStatement> {
         let clause: bool = self.label_clause();
         let named: bool =
             self.is(is_identifier) && self.char_at(1, ':') && self.kw_in(2, &LABELLED);
+        let label_clause: Option<Expression> = match clause {
+            true => {
+                self.at += 2;
+                let text: Expression = self.expression()?;
+                self.expect_char(')')?;
+                self.expect_char(':')?;
+                Some(text)
+            }
+            false => None,
+        };
         let label: Option<Identifier> = if clause {
-            self.at += 5;
             None
         } else if named {
             let label: Identifier = self.name(is_identifier)?;
@@ -160,8 +162,14 @@ impl Parser<'_> {
             None
         };
         match self.word_at(0).as_deref() {
-            Some("BEGIN") => Ok(ScriptingStatement::Block(self.compound_block(label, true)?)),
-            Some(word @ ("LOOP" | "WHILE" | "REPEAT" | "FOR")) => self.loop_statement(word, label),
+            Some("BEGIN") => Ok(labelled_by_clause(
+                ScriptingStatement::Block(self.compound_block(label, true)?),
+                label_clause,
+            )),
+            Some(word @ ("LOOP" | "WHILE" | "REPEAT" | "FOR")) => Ok(labelled_by_clause(
+                self.loop_statement(word, label)?,
+                label_clause,
+            )),
             _ if clause || named => Err(self.error()),
             Some("IF") => self.if_statement(),
             Some("CASE") => self.case_statement(),
@@ -462,6 +470,7 @@ impl Parser<'_> {
                 self.expect_kw("END")?;
                 self.expect_kw("LOOP")?;
                 ScriptingStatement::Loop(ScriptingLoop {
+                    begin_label_clause: None,
                     span: SourceSpan::default(),
                     body,
                     label: self.end_label()?,
@@ -475,6 +484,7 @@ impl Parser<'_> {
                 self.expect_kw("END")?;
                 self.expect_kw("WHILE")?;
                 ScriptingStatement::While(ScriptingWhile {
+                    begin_label_clause: None,
                     span: SourceSpan::default(),
                     condition,
                     keyword: ScriptingLoopKeyword::Do,
@@ -490,6 +500,7 @@ impl Parser<'_> {
                 self.expect_kw("END")?;
                 self.expect_kw("REPEAT")?;
                 ScriptingStatement::Repeat(ScriptingRepeat {
+                    begin_label_clause: None,
                     span: SourceSpan::default(),
                     body,
                     condition,
@@ -520,6 +531,7 @@ impl Parser<'_> {
         self.expect_kw("END")?;
         self.expect_kw("FOR")?;
         Ok(ScriptingStatement::For(ScriptingFor {
+            begin_label_clause: None,
             span: SourceSpan::default(),
             variable,
             iteration: ScriptingForIteration::Query(query),
@@ -656,4 +668,21 @@ impl Parser<'_> {
             _ => ScriptingConditionValue::Named(joined(name)),
         })
     }
+}
+
+/// `statement` with the begin label its `IDENTIFIER` clause wrote, when it had one.
+fn labelled_by_clause(
+    mut statement: ScriptingStatement,
+    clause: Option<Expression>,
+) -> ScriptingStatement {
+    let clause: Option<Box<Expression>> = clause.map(Box::new);
+    match &mut statement {
+        ScriptingStatement::Block(block) => block.begin_label_clause = clause,
+        ScriptingStatement::Loop(node) => node.begin_label_clause = clause,
+        ScriptingStatement::While(node) => node.begin_label_clause = clause,
+        ScriptingStatement::Repeat(node) => node.begin_label_clause = clause,
+        ScriptingStatement::For(node) => node.begin_label_clause = clause,
+        _ => {}
+    }
+    statement
 }
