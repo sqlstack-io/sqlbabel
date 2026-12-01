@@ -148,7 +148,7 @@ jobs:
         if: env.REPLAY == 'changed'
         uses: actions/cache/restore@v4
         with:
-          path: target/replay-cache.json
+          path: target/replay-cache*.json
           key: replay-${{ steps.replay.outputs.scope }}-${{ github.run_id }}
           restore-keys: replay-${{ steps.replay.outputs.scope }}-
       - name: Replay recorded translations on DuckDB and check their baselines
@@ -162,7 +162,7 @@ jobs:
         if: env.REPLAY != 'none' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
         uses: actions/cache/save@v4
         with:
-          path: target/replay-cache.json
+          path: target/replay-cache*.json
           key: replay-${{ steps.replay.outputs.scope }}-${{ github.run_id }}
 
   verify:

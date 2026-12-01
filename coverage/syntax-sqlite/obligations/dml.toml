@@ -1838,6 +1838,14 @@ anchor = "doc.syntax.update-stmt / Syntax"
 note = "a list of two columns assigned one value: the parser refuses it, from the statement text alone, in expr.c's sqlite3ExprListAppendVector, which parse.y's setlist action calls (2 columns assigned 1 values)"
 
 [[obligation]]
+id = "sl.dml.update-stmt.o051"
+kind = "negative_neighbour"
+required = true
+target = "<column-name-list> = ( <select-stmt> )"
+anchor = "doc.syntax.update-stmt / Syntax"
+note = "a list of one column assigned a sub-select of two columns: parse.y's setlist action leaves a sub-select's width to the code generator (sqlite3ExprListAppendVector checks only other values), which refuses it (1 columns assigned 2 values)"
+
+[[obligation]]
 id = "sl.dml.upsert-clause.o001"
 kind = "positive"
 required = true

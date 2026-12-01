@@ -10,7 +10,7 @@ use crate::lineage::_helpers::checks::window_only::named_window_only;
 use crate::lineage::main::rendered_type::rendered_type;
 use crate::lineage::models::{Engine, JoinConditionReach, Nullability};
 use crate::lineage::models::{
-    Lineage, LineageContext, NullabilityRule, SchemaColumn, SourceColumn,
+    Lineage, LineageContext, NameFinding, NullabilityRule, SchemaColumn, SourceColumn,
 };
 
 /// The known relations: each one's columns in order, by the relation's resolved name.
@@ -255,6 +255,16 @@ pub(crate) trait DialectRules: Sync {
     fn unknown_function(&self, name: &str) -> bool {
         let _ = name;
         false
+    }
+
+    /// Refusals the dialect's engine makes of `statement` without a schema, beyond the shared checks.
+    fn statement_refusals(
+        &self,
+        statement: &Expression,
+        context: LineageContext<'_>,
+    ) -> Vec<NameFinding> {
+        let _ = (statement, context);
+        Vec::new()
     }
 
     /// Whether `<name>.<function>( ... )` qualifies the function by its schema rather than calling a method on a column.

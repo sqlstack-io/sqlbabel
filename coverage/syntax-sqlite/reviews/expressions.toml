@@ -262,3 +262,23 @@ note = "The tree loses meaning, under the stricter documented-use standard: RAIS
 
 [review.definitions]
 "sl.expressions.raise-function" = "ffe9adad939d30a32f6818505f7de19a33320c48a8e3411829557f80e3ae6a6e"
+
+[[review]]
+id = "sl-expressions-008"
+family = "expressions"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T12:15:56Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.expr.exists",
+  "sl.expressions.expr.in",
+]
+note = "Re-read after one obligation was added: a sub-select of two columns where one value is expected (expr.exists o011 SELECT ( SELECT 1 , 2 ); expr.in o040 SELECT 1 IN ( SELECT 1 , 2 )), which SQLite 3.54.1 parses and refuses at prepare as a semantic_error, with a repeat that agrees. The parser accepts both, and each tree keeps both columns of the sub-select, and IN keeps its operand and query. Every other case's verdict and tree hash is unchanged from main, and the grammar, the other obligations and their cases still hold."
+
+[review.fingerprints]
+"sl.expressions.expr.exists" = "3e9c20c5620ef62492083889ee2f638eb0230d27c2626c3276eb654f72b54dd9"
+"sl.expressions.expr.in" = "c095cb3bd5858a0d67bd7c191d79429659083dad571e9e19ae2c6a826a3c12fd"
+
+[review.definitions]
+"sl.expressions.expr.exists" = "d5383ac4364cce01689996cd0502f7368bf1e84c5bb1f957ebc577ef77c4cf0c"
+"sl.expressions.expr.in" = "df731484566a552a49bb044b8bf7f450f4f3fe6df6d0b26d26b6263e739cd752"

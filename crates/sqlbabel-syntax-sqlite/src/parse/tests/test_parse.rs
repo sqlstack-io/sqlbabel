@@ -762,6 +762,11 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Err("2 columns assigned 1 values"),
         },
         VerdictTestCase {
+            description: "a sub-select assignment of the wrong width, which SQLite refuses only when it codes it",
+            sql: "UPDATE t1 SET (c1) = (SELECT 1, 2)",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
             description: "an UPDATE alias without AS",
             sql: "UPDATE t1 x SET c1 = 1",
             expected_verdict: Err("near \"x\": syntax error"),

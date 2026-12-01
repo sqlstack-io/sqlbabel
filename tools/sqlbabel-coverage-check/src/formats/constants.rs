@@ -127,3 +127,6 @@ pub const DCM_POSITION: &str = " at position ";
 
 /// Snowflake's errno for a syntax error; with a parse position it is a refusal by the parser.
 pub const SYNTAX_ERRNO: i64 = 1003;
+
+/// How many case ids a release line of the summary names before it gives only the rest's count.
+pub const RELEASE_NAMED_CASES: usize = 20;
