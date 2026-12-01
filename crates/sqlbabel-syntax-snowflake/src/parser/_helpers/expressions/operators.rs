@@ -965,6 +965,11 @@ impl Parser {
             deferrable,
             initially_deferred,
             referencing,
+            temporary: false,
+            temporary_spelling: None,
+            if_not_exists: false,
+            schema: None,
+            timing_omitted: false,
         })))
     }
 
@@ -1149,6 +1154,7 @@ impl Parser {
             table,
             if_exists,
             cascade,
+            schema: None,
         })))
     }
 

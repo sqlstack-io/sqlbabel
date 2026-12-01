@@ -315,6 +315,7 @@ impl<'sql> Parser<'sql> {
                 include_columns: Vec::new(),
                 modifiers: Default::default(),
                 has_constraint_keyword,
+                autoincrement: false,
             },
             false => TableConstraint::Unique {
                 name,
