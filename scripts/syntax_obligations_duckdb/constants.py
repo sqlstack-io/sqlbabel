@@ -234,6 +234,17 @@ JSON_SERIALIZE_FILLS: dict[str, str] = {
     **{name: name for name in ("skip_default", "skip_empty", "skip_null", "format", "optimize")},
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "dd.functions.aggregates.histogram-values": {
+        "source": "pg_namespace",
+        "col_name": "oid",
+        "technique": "'equi-height'",
+    },
+    "dd.functions.pragmas.pragma-table-info": {"table-name": "'pg_namespace'"},
+    "dd.functions.utility.checkpoint": {"database": "'memory'"},
+    "dd.functions.utility.force-checkpoint": {"database": "'memory'"},
+    "dd.functions.utility.query": {"query_string": "'SELECT 1'"},
+    "dd.functions.utility.repeat-row": {"varargs": "1", "num_rows": "num_rows = 1"},
+    "dd.functions.grouping-sets.grouping-id": {"expr": "c"},
     "dd.ddl.alter-table.table-options": {"option": "'a'", "option2": "'b'", "value": "'v'"},
     "dd.query.pivot.pivot-pivot-wider": {"pivot-expr": "c1 || '_' || c2"},
     **dict.fromkeys(
@@ -296,7 +307,59 @@ FORM_ELISIONS: dict[str, dict[str, str]] = {}
 TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS ", " )")
 EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
 CLAUSE_CONTEXT: tuple[str, str] = ("SELECT 1 FROM t1 ", "")
+TABLE_FUNCTION_CONTEXT: tuple[str, str] = ("SELECT * FROM ", "")
+GROUPING_CONTEXT: tuple[str, str] = (
+    "SELECT ",
+    " FROM ( VALUES ( 1 ) ) AS t ( c ) GROUP BY ROLLUP ( c )",
+)
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
+    **dict.fromkeys(
+        (
+            "dd.functions.duckdb-table-functions.",
+            "dd.functions.aggregates.histogram-values",
+            "dd.functions.auto-detection.sniff-csv",
+            "dd.functions.blob.read-blob",
+            "dd.functions.collations.pragma-collations",
+            "dd.functions.how-to-tune-workloads.duckdb-external-file-cache",
+            "dd.functions.loading-json.read-json",
+            "dd.functions.loading-json.read-json-objects",
+            "dd.functions.logging-overview.disable-logging",
+            "dd.functions.logging-overview.duckdb-logs-parsed",
+            "dd.functions.logging-overview.truncate-duckdb-logs",
+            "dd.functions.metadata.parquet-bloom-probe",
+            "dd.functions.metadata.parquet-file-metadata",
+            "dd.functions.metadata.parquet-full-metadata",
+            "dd.functions.metadata.parquet-kv-metadata",
+            "dd.functions.metadata.parquet-metadata",
+            "dd.functions.metadata.parquet-schema",
+            "dd.functions.parquet-overview.read-parquet",
+            "dd.functions.peg-parser.check-peg-parser",
+            "dd.functions.pragmas.pragma-database-size",
+            "dd.functions.pragmas.pragma-platform",
+            "dd.functions.pragmas.pragma-storage-info",
+            "dd.functions.pragmas.pragma-table-info",
+            "dd.functions.pragmas.pragma-version",
+            "dd.functions.read-duckdb.read-duckdb",
+            "dd.functions.secrets-manager.which-secret",
+            "dd.functions.sql-to-and-from-json.json-execute-serialized-sql",
+            "dd.functions.text.read-text",
+            "dd.functions.timestamp.icu-calendar-names",
+            "dd.functions.timezones.pg-timezone-names",
+            "dd.functions.utility.checkpoint",
+            "dd.functions.utility.force-checkpoint",
+            "dd.functions.utility.glob",
+            "dd.functions.utility.query",
+            "dd.functions.utility.query-table",
+            "dd.functions.utility.read-blob",
+            "dd.functions.utility.read-text",
+            "dd.functions.utility.repeat-row",
+            "dd.functions.utility.sql-tokenize",
+        ),
+        TABLE_FUNCTION_CONTEXT,
+    ),
+    "dd.functions.aggregates.grouping": GROUPING_CONTEXT,
+    "dd.functions.grouping-sets.grouping-id": GROUPING_CONTEXT,
+    "dd.functions.window-functions.dense-rank": ("SELECT ", " OVER ( )"),
     **dict.fromkeys(
         (
             "dd.query.where",
@@ -319,11 +382,16 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "dd.expressions.interval.": EXPRESSION_CONTEXT,
     **dict.fromkeys(
         (
+            "dd.expressions.window-functions.cume-dist",
             "dd.expressions.window-functions.first-value",
             "dd.expressions.window-functions.last-value",
             "dd.expressions.window-functions.lag",
             "dd.expressions.window-functions.lead",
             "dd.expressions.window-functions.nth-value",
+            "dd.expressions.window-functions.ntile",
+            "dd.expressions.window-functions.percent-rank",
+            "dd.expressions.window-functions.rank",
+            "dd.expressions.window-functions.row-number",
         ),
         ("SELECT ( ", " OVER ( ) )"),
     ),
