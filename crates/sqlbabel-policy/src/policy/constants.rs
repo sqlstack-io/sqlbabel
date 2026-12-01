@@ -75,6 +75,8 @@ pub const CURRENT_TIME: &str = "current_time";
 pub const TIMESTAMP_TEXT_ROUNDING: &str = "timestamp_text_rounding";
 /// The divergence of ANY_VALUE, whose choice among a group's values differs between engines.
 pub const ANY_VALUE_CHOICE: &str = "any_value_choice";
+/// ANY_VALUE of a FLOAT group holding a zero, where Snowflake may return a zero whose sign no row holds: raised.
+pub const ANY_VALUE_FLOAT_ZERO: &str = "any_value_float_zero";
 /// The divergence of MODE, whose choice among values tied for most frequent differs between engines.
 pub const MODE_TIES: &str = "mode_ties";
 /// The divergence where DuckDB raises for a zoned timestamp with a sub-microsecond part.

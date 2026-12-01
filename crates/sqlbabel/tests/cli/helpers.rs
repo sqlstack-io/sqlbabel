@@ -1220,7 +1220,7 @@ pub(crate) fn redate_one_recording(directory: &Path) {
     std::fs::write(&path, metadata.to_string()).expect("metadata written");
 }
 
-/// A folder holding the evidence pin, the fidelity cases, one aggregate case file and every result.
+/// A folder holding the evidence pin, the fidelity cases, two aggregate case files, the alias-resolution cases and every result.
 fn aggregate_evidence() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("temporary directory");
     copy_evidence(directory.path());
@@ -1228,13 +1228,15 @@ fn aggregate_evidence() -> tempfile::TempDir {
         &cases_dir().join("fidelity"),
         &directory.path().join("cases/fidelity"),
     );
-    let cases = directory.path().join("cases/aggregate");
-    std::fs::create_dir_all(&cases).expect("cases directory");
-    std::fs::copy(
-        cases_dir().join("aggregate/aggregates_batch2.toml"),
-        cases.join("aggregates_batch2.toml"),
-    )
-    .expect("case copied");
+    for (folder, file) in [
+        ("aggregate", "aggregates_batch2.toml"),
+        ("aggregate", "signed_zero_ties.toml"),
+        ("relational", "alias_resolution.toml"),
+    ] {
+        let cases = directory.path().join("cases").join(folder);
+        std::fs::create_dir_all(&cases).expect("cases directory");
+        std::fs::copy(cases_dir().join(folder).join(file), cases.join(file)).expect("case copied");
+    }
     copy_files(&results_dir(), &directory.path().join("evidence/results"));
     directory
 }

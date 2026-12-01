@@ -533,6 +533,9 @@ pub struct ResultsReport {
     pub uncited_cases: Vec<String>,
     /// The obligation ids withdrawn in `retired-obligations.toml`.
     pub retired_obligations: BTreeSet<String>,
+    /// The statements a signed declared-refusal group lists, each raising exactly that group's divergence.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
@@ -551,6 +554,9 @@ pub struct ResultsBaseline {
     /// The withdrawn obligation ids; dropping any other obligation regresses.
     #[serde(default)]
     pub retired: BTreeSet<String>,
+    /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
 }
 
 /// How a report differs from the baseline.
@@ -558,6 +564,8 @@ pub struct ResultsBaseline {
 pub struct ResultsDiff {
     /// Drops out of matching, or from refused to differs; these fail the gate.
     pub regressions: Vec<String>,
+    /// Statements leaving matching for exactly their signed declared-refusal group's raise.
+    pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
 }

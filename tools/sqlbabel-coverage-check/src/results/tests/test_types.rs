@@ -99,6 +99,24 @@ pub(crate) struct ToleranceProblemTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// The outcome and codes `DIVERGED` moves to from matching, the declared refusals and sign-offs measured beside it, and how the diff must file the move.
+pub(crate) struct DeclaredDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: (StatementOutcome, Vec<String>),
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    /// The statement's line is filed as declared, not as a regression.
+    pub(crate) expected_declared: bool,
+}
+
+/// A head listing the statement as declared, its outcome there after matching, and how the diff must file it.
+pub(crate) struct DeclaredListingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: StatementOutcome,
+    /// The regressions and declared lines the diff reports.
+    pub(crate) expected_counts: (usize, usize),
+}
+
 /// A statement's outcome in the baseline and now, and whether the change regresses.
 pub(crate) struct DiffTestCase {
     pub(crate) description: &'static str,
