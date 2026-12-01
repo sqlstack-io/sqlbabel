@@ -10,6 +10,9 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
 use crate::parse::_helpers::tree::nodes::{binary, clause, delete, insert, tuple, update, var};
 use crate::parse::constants::{DO_NOTHING, MAX_COLUMN};
 
+/// An upsert: its first `ON CONFLICT` clause, the clauses after it, and its `RETURNING` items.
+type Upserts = (Option<Box<Expression>>, Vec<Expression>, Vec<Expression>);
+
 /// One `setlist` entry: the columns it names and the value they are set to.
 struct Assignment {
     columns: Vec<Identifier>,
@@ -98,7 +101,6 @@ fn set_clauses(list: Vec<Assignment>) -> (Vec<(Identifier, Expression)>, Vec<Exp
 impl Parser<'_> {
     /// `with insert_cmd INTO xfullname idlist_opt select upsert`, or `... DEFAULT VALUES returning`.
     pub(crate) fn insert_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         let replace: bool = self.eat_kw("REPLACE");
         let conflict_action: Option<String> = match replace {
@@ -137,20 +139,19 @@ impl Parser<'_> {
                 }
                 query => node.query = Some(query),
             }
-            (node.on_conflict, node.returning) = self.upsert(start)?;
+            (node.on_conflict, node.on_conflict_chain, node.returning) = self.upsert()?;
         }
         node.with = with;
         Ok(Expression::Insert(Box::new(node)))
     }
 
     /// `upsert`: `ON CONFLICT` clauses, each with its target and action, then `returning`.
-    fn upsert(&mut self, start: usize) -> Parsing<(Option<Box<Expression>>, Vec<Expression>)> {
+    fn upsert(&mut self) -> Parsing<Upserts> {
         let mut on_conflict: Option<Box<Expression>> = None;
-        let mut upserts: usize = 0;
+        let mut chain: Vec<Expression> = Vec::new();
         while self.kw("ON") {
             self.at += 1;
             self.expect_kw("CONFLICT")?;
-            upserts += 1;
             let mut node: OnConflict = OnConflict {
                 duplicate: None,
                 expressions: Vec::new(),
@@ -196,18 +197,17 @@ impl Parser<'_> {
                     node.where_ = Some(Box::new(self.expression()?));
                 }
             }
-            if on_conflict.is_none() {
-                on_conflict = Some(Box::new(Expression::OnConflict(Box::new(node))));
+            let clause: Expression = Expression::OnConflict(Box::new(node));
+            match on_conflict {
+                None => on_conflict = Some(Box::new(clause)),
+                Some(_) => chain.push(clause),
             }
             if !targeted {
                 break;
             }
         }
         let returning: Vec<Expression> = self.returning()?;
-        if upserts > 1 {
-            self.gap("upsert_chain", start);
-        }
-        Ok((on_conflict, returning))
+        Ok((on_conflict, chain, returning))
     }
 
     /// `setlist`: `nm = expr` or `( idlist ) = expr`, separated by commas.
@@ -280,16 +280,14 @@ impl Parser<'_> {
 
     /// `with UPDATE orconf xfullname indexed_opt SET setlist from where_opt_ret`.
     pub(crate) fn update_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         self.expect_kw("UPDATE")?;
-        if self.or_conflict()?.is_some() {
-            self.gap("update_conflict", start);
-        }
+        let conflict_action: Option<String> = self.or_conflict()?;
         let mut target: TableRef = self.aliased_full_name()?;
         target.hints.extend(self.indexed_option()?);
         let mut node: Update = update(target);
         node.keyword_span = keyword_span;
+        node.conflict_action = conflict_action;
         self.expect_kw("SET")?;
         (node.set, node.assignments) = set_clauses(self.set_list()?);
         if self.eat_kw("FROM") {

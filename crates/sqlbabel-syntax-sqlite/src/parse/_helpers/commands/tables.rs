@@ -1114,7 +1114,7 @@ impl Parser<'_> {
             let constraint: TableConstraint = self.foreign_key(name, &building, start)?;
             return Ok((constraint, building));
         }
-        self.key_constraint(name, building, start)
+        self.key_constraint(name, building)
     }
 
     /// `tcons ::= FOREIGN KEY ( eidlist ) REFERENCES nm eidlist_opt refargs defer_subclause_opt`.
@@ -1154,7 +1154,6 @@ impl Parser<'_> {
         &mut self,
         name: Option<Identifier>,
         mut building: Building,
-        start: usize,
     ) -> Parsing<(TableConstraint, Building)> {
         let has_constraint_keyword: bool = name.is_some();
         let primary: bool = self.eat_kw("PRIMARY");
@@ -1174,9 +1173,6 @@ impl Parser<'_> {
                 building
             }
         };
-        if autoincrement {
-            self.gap("autoincrement", start);
-        }
         let (columns, key_parts) = constraint_keys(keys);
         let constraint: TableConstraint = match primary {
             true => TableConstraint::PrimaryKey {
@@ -1187,7 +1183,7 @@ impl Parser<'_> {
                 include_columns: Vec::new(),
                 modifiers,
                 has_constraint_keyword,
-                autoincrement: false,
+                autoincrement,
             },
             false => TableConstraint::Unique {
                 name,
