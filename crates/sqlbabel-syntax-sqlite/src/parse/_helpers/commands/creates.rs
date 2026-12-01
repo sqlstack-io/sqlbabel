@@ -41,8 +41,8 @@ pub(crate) fn index_keys(keys: Vec<Ordered>) -> (Vec<IndexColumn>, Vec<IndexKeyP
 }
 
 impl Parser<'_> {
-    /// `createkw`, then a table, view, index, trigger or virtual table; a trigger or virtual table is a gap.
-    pub(crate) fn create_statement(&mut self, start: usize) -> Parsing<Expression> {
+    /// `createkw`, then a table, view, index, trigger or virtual table.
+    pub(crate) fn create_statement(&mut self) -> Parsing<Expression> {
         let temporary: Option<Token> = match self.kw_at(1, "TEMP") {
             true => self.peek_at(1).cloned(),
             false => None,
@@ -51,7 +51,7 @@ impl Parser<'_> {
         match self.kind_at(kind_at) {
             Some(TokenKind::Keyword("TABLE")) => self.create_table(temporary),
             Some(TokenKind::Keyword("VIEW")) => self.create_view(temporary),
-            Some(TokenKind::Keyword("TRIGGER")) => self.statement_gap("CREATE", start),
+            Some(TokenKind::Keyword("TRIGGER")) => self.create_trigger(temporary),
             Some(TokenKind::Keyword("VIRTUAL")) if temporary.is_none() => {
                 self.create_virtual_table()
             }

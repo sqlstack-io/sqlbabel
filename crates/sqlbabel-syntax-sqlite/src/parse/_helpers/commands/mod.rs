@@ -10,4 +10,5 @@ pub(crate) mod queries;
 pub(crate) mod sessions;
 pub(crate) mod statements;
 pub(crate) mod tables;
+pub(crate) mod triggers;
 pub(crate) mod utility;

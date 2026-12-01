@@ -461,9 +461,120 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
-            description: "DROP TRIGGER as a gap",
-            sql: "DROP TRIGGER r1",
-            expected_verdict: Ok(&["drop"]),
+            description: "DROP TRIGGER with IF EXISTS and a schema, as a tree",
+            sql: "DROP TRIGGER IF EXISTS main . r1",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "DROP TRIGGER without a name",
+            sql: "DROP TRIGGER",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "DROP TRIGGER IF without EXISTS",
+            sql: "DROP TRIGGER IF r1",
+            expected_verdict: Err("near \"r1\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a trigger with every clause, as a tree",
+            sql: "CREATE TEMP TRIGGER IF NOT EXISTS r1 BEFORE UPDATE OF c1 , c2 ON main . t1 FOR EACH ROW WHEN 1 BEGIN UPDATE t2 SET c1 = 1 ; UPDATE t2 SET c1 = 1 ; END",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a temporary trigger with a schema",
+            sql: "CREATE TEMP TRIGGER main . r9 DELETE ON t1 BEGIN SELECT 1 ; END",
+            expected_verdict: Err("temporary trigger may not have qualified name"),
+        },
+        VerdictTestCase {
+            description: "a trigger with an empty program",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 BEGIN ; END",
+            expected_verdict: Err("near \";\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a trigger program with an expression for a statement",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 BEGIN 1 ; END",
+            expected_verdict: Err("near \"1\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a trigger program without END",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 BEGIN UPDATE t2 SET c1 = 1 ;",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "INSTEAD without OF",
+            sql: "CREATE TRIGGER r2 INSTEAD DELETE ON t1 BEGIN UPDATE t2 SET c1 = 1 ; END",
+            expected_verdict: Err("near \"DELETE\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "UPDATE OF without its columns",
+            sql: "CREATE TRIGGER r2 UPDATE OF ON t1 BEGIN UPDATE t2 SET c1 = 1 ; END",
+            expected_verdict: Err("near \"ON\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "FOR EACH without ROW",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 FOR EACH BEGIN UPDATE t2 SET c1 = 1 ; END",
+            expected_verdict: Err("near \"BEGIN\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "RAISE with no kind",
+            sql: "CREATE TRIGGER r2 AFTER INSERT ON t1 BEGIN SELECT RAISE ( ) ; END",
+            expected_verdict: Err("near \")\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "RAISE ROLLBACK without its message",
+            sql: "CREATE TRIGGER r2 AFTER INSERT ON t1 BEGIN SELECT RAISE ( ROLLBACK , ) ; END",
+            expected_verdict: Err("near \")\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a schema on a trigger program's table",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN DELETE FROM main.t2 ; END",
+            expected_verdict: Err(
+                "qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers",
+            ),
+        },
+        VerdictTestCase {
+            description: "an alias on a trigger program's table",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN UPDATE t2 AS a SET c1 = 1 ; END",
+            expected_verdict: Err("near \"AS\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "INDEXED BY in a trigger program",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN UPDATE t2 INDEXED BY i1 SET c1 = 1 ; END",
+            expected_verdict: Err(
+                "the INDEXED BY clause is not allowed on UPDATE or DELETE statements within triggers",
+            ),
+        },
+        VerdictTestCase {
+            description: "NOT INDEXED in a trigger program",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN DELETE FROM t2 NOT INDEXED ; END",
+            expected_verdict: Err(
+                "the NOT INDEXED clause is not allowed on UPDATE or DELETE statements within triggers",
+            ),
+        },
+        VerdictTestCase {
+            description: "RETURNING after a trigger program's DELETE",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN DELETE FROM t2 RETURNING * ; END",
+            expected_verdict: Err("near \"RETURNING\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "RETURNING after a trigger program's INSERT",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN INSERT INTO t2 VALUES (1, 2) RETURNING * ; END",
+            expected_verdict: Err("cannot use RETURNING in a trigger"),
+        },
+        VerdictTestCase {
+            description: "DEFAULT VALUES in a trigger program",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN INSERT INTO t2 DEFAULT VALUES ; END",
+            expected_verdict: Err("near \"DEFAULT\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "WITH before a trigger program's UPDATE",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN WITH w AS (SELECT 1) UPDATE t2 SET c1 = 1 ; END",
+            expected_verdict: Err("near \"UPDATE\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a trigger program's WITH query, REPLACE and UPDATE OR with FROM",
+            sql: "CREATE TRIGGER r DELETE ON t1 BEGIN WITH w AS (SELECT 1) SELECT * FROM w ; REPLACE INTO t2 VALUES (1, 2) ; UPDATE OR IGNORE t2 SET c1 = 1 FROM t1 ; END",
+            expected_verdict: Ok(&[]),
         },
         VerdictTestCase {
             description: "SET NOT NULL's conflict clause, as a tree",
@@ -989,6 +1100,60 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             sql: "ALTER TABLE t1 ALTER c1 SET NOT NULL ON CONFLICT FAIL",
             pointer: "/0/alter_table/actions/0/AlterColumn/action/SetNotNullOnConflict",
             expected_json: "\"FAIL\"",
+        },
+        FieldTestCase {
+            description: "a temporary trigger's TEMP spelling",
+            sql: "CREATE TEMP TRIGGER r1 DELETE ON main . t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/temporary_spelling",
+            expected_json: "\"TEMP\"",
+        },
+        FieldTestCase {
+            description: "a trigger written TEMPORARY, as temporary",
+            sql: "CREATE TEMPORARY TRIGGER r1 DELETE ON t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/temporary",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "a trigger's IF NOT EXISTS",
+            sql: "CREATE TRIGGER IF NOT EXISTS main . r2 DELETE ON t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/if_not_exists",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "a trigger name's schema",
+            sql: "CREATE TRIGGER IF NOT EXISTS main . r2 DELETE ON t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/schema/name",
+            expected_json: "\"main\"",
+        },
+        FieldTestCase {
+            description: "a trigger written without its timing",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/timing_omitted",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "an UPDATE OF trigger's columns",
+            sql: "CREATE TRIGGER r2 AFTER UPDATE OF c1, c2 ON t1 BEGIN SELECT 1 ; END",
+            pointer: "/0/create_trigger/events/0/Update/1/name",
+            expected_json: "\"c2\"",
+        },
+        FieldTestCase {
+            description: "a trigger program's second statement",
+            sql: "CREATE TRIGGER r2 DELETE ON t1 BEGIN SELECT 1 ; DELETE FROM t2 ; END",
+            pointer: "/0/create_trigger/body/Statements/1/delete/table/name/name",
+            expected_json: "\"t2\"",
+        },
+        FieldTestCase {
+            description: "RAISE's kind and message",
+            sql: "CREATE TRIGGER r2 AFTER INSERT ON t1 BEGIN SELECT RAISE ( ABORT , 'x' ) ; END",
+            pointer: "/0/create_trigger/body/Statements/0/select/expressions/0/function/args",
+            expected_json: r#"[{"var": {"this": "ABORT"}}, {"literal": {"literal_type": "string", "value": "x"}}]"#,
+        },
+        FieldTestCase {
+            description: "a dropped trigger's schema",
+            sql: "DROP TRIGGER IF EXISTS main . r1",
+            pointer: "/0/drop_trigger/schema/name",
+            expected_json: "\"main\"",
         },
         FieldTestCase {
             description: "a PRAGMA's signed value",
