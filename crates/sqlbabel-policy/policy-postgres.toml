@@ -222,7 +222,7 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."
 
 # Generated cases recorded before conversion guarded row order: their rows hold different values with no
-# ORDER BY, so PostgreSQL's result follows an order neither engine fixes. The evidence is append-only, so
+# ORDER BY, so PostgreSQL's result follows an order neither engine fixes, for the float statistics the order it adds them in. The evidence is append-only, so
 # the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/aggregate.any-value.toml#t001_types_1" = "aggregate_row_order"
@@ -232,3 +232,18 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1" = "aggregate_row_order"
 "translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1" = "aggregate_row_order"
 "translation/functions/aggregate.string-agg.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.corr.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.covar-pop.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.covar-samp.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-intercept.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-r2.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-slope.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-sxx.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-sxy.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-syy.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.stddev-pop.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.stddev-samp.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.stddev.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.var-pop.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.var-samp.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"

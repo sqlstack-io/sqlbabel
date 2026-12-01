@@ -325,7 +325,8 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     FLOAT_SUM_DIVERGENCE,
                     &format!("fn:{}", name.to_ascii_uppercase()),
                 );
-                let aggregate = |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
+                let aggregate =
+                    |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
                 statistics::single(&name, &double(value), &aggregate)
                     .map(|sql| typed(sql, T::Double))
                     .ok_or_else(no_such)
@@ -351,7 +352,8 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                 FLOAT_SUM_DIVERGENCE,
                 &format!("fn:{}", name.to_ascii_uppercase()),
             );
-            let aggregate = |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
+            let aggregate =
+                |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
             statistics::paired(&name, &double(y), &double(x), &aggregate)
                 .map(|sql| typed(sql, T::Double))
                 .ok_or_else(no_such)

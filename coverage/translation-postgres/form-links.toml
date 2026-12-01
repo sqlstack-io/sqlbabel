@@ -1527,15 +1527,31 @@ constructs = ["spelling:positional_column"]
 reason = "A $n parameter is the positional-parameter form, which links by node:parameter."
 
 # These cases aggregate rows in no stated order, so PostgreSQL's recorded answer is one of several it may
-# give. Each is recorded and raises aggregate_row_order; an ordered case of the same form stands in for it.
+# give. Each is recorded and raises aggregate_row_order, or float_sum_order where PostgreSQL's float sums
+# depend on the order it adds rows; a case of the same form whose answer every order agrees on stands in for it.
 [[uncredited]]
 reason = "unspecified_row_order"
 cases = [
   "translation/functions/aggregate.any-value.toml#t001_types_1",
+  "translation/functions/aggregate.corr.toml#t001_types_1",
+  "translation/functions/aggregate.covar-pop.toml#t001_types_1",
+  "translation/functions/aggregate.covar-samp.toml#t001_types_1",
   "translation/functions/aggregate.json-agg-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-unique-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1",
   "translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1",
+  "translation/functions/aggregate.regr-intercept.toml#t001_types_1",
+  "translation/functions/aggregate.regr-r2.toml#t001_types_1",
+  "translation/functions/aggregate.regr-slope.toml#t001_types_1",
+  "translation/functions/aggregate.regr-sxx.toml#t001_types_1",
+  "translation/functions/aggregate.regr-sxy.toml#t001_types_1",
+  "translation/functions/aggregate.regr-syy.toml#t001_types_1",
+  "translation/functions/aggregate.stddev-pop.toml#t003_types_3",
+  "translation/functions/aggregate.stddev-samp.toml#t003_types_3",
+  "translation/functions/aggregate.stddev.toml#t003_types_3",
   "translation/functions/aggregate.string-agg.toml#t001_types_1",
+  "translation/functions/aggregate.var-pop.toml#t003_types_3",
+  "translation/functions/aggregate.var-samp.toml#t003_types_3",
+  "translation/functions/aggregate.variance.toml#t003_types_3",
 ]

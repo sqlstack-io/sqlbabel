@@ -75,10 +75,14 @@ pub(crate) fn single(name: &str, value: &str, aggregate: Aggregate<'_>) -> Optio
 
 /// corr, covar_pop, covar_samp or a regr_ statistic of the doubles `y` and `x`, over the rows where both are present, as PostgreSQL 18's float8_regr_accum and its final functions compute them.
 pub(crate) fn paired(name: &str, y: &str, x: &str, aggregate: Aggregate<'_>) -> Option<String> {
-    let pair = |value: &str| format!("CASE WHEN {y} IS NOT NULL AND {x} IS NOT NULL THEN {value} END");
+    let pair =
+        |value: &str| format!("CASE WHEN {y} IS NOT NULL AND {x} IS NOT NULL THEN {value} END");
     let (py, px) = (pair(y), pair(x));
     let count = aggregate("count", &px);
-    let (cy, cx) = (column(&py, &count, aggregate), column(&px, &count, aggregate));
+    let (cy, cx) = (
+        column(&py, &count, aggregate),
+        column(&px, &count, aggregate),
+    );
     let products = format!(
         "CASE WHEN NOT ({} AND {}) THEN CAST('NaN' AS DOUBLE) \
          WHEN {count} = 2 THEN {} - {} * {} / 2 ELSE 0 END",
