@@ -109,3 +109,52 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 "sl.ddl.table-constraint.foreign-key" = "f9b2e1d75f1f2153074a5859e82678fabb5709388eac696eab7daf682573ab52"
 "sl.ddl.table-constraint.primary-key-or-unique" = "a7dadd37ad16ee3a6b87a1fdce1614624a105232e666cb154137d7652b684246"
 "sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"
+
+[[review]]
+id = "sl-ddl-002"
+family = "ddl"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "approved"
+forms = [
+  "sl.ddl.alter-table-stmt.set-not-null",
+  "sl.ddl.create-index-stmt",
+  "sl.ddl.create-trigger-stmt",
+  "sl.ddl.createtrigger.temp-on-qualified-table",
+  "sl.ddl.drop-trigger-stmt",
+  "sl.ddl.table-constraint.primary-key-autoincrement",
+]
+note = "Read against the pinned SQLite 3.54.1 pages and parse.y, the obligations, the cases with their SQLite 3.54.1 receipts, and the full parse trees of the strict parser; every case's outcome agrees with its receipt, and each clause, option and quoting lands in its own field."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.set-not-null" = "e343fb9a6ada93ca11d3d1843146ae3c2c4d7575caa4ee89380233b962b02f34"
+"sl.ddl.create-index-stmt" = "74500d8fed587ef681a048c45251151badea2064a0461e118ab10497b6fa7fc6"
+"sl.ddl.create-trigger-stmt" = "b57acea720c8a314ffe563ca2f29ebaff9b8b57388077f6b7355d22ac3602488"
+"sl.ddl.createtrigger.temp-on-qualified-table" = "fe5658ca0b57e5b3adaccc9eeb66edf87f32c8f5c7f75e8c054890a999a354f2"
+"sl.ddl.drop-trigger-stmt" = "5d8671bac674efa9a5bd0689dbf767cb6d2052887d004e6e9610049945acc1a8"
+"sl.ddl.table-constraint.primary-key-autoincrement" = "42829a5469faa4bb47869a65a5c11ff52b161e1959296dd50fcd1a7c94ac1d94"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.set-not-null" = "7678815f15adbb44fda67f22ccba4d06d5d9c86fd287520957bda0b4983c3633"
+"sl.ddl.create-index-stmt" = "4c7dff4055c014a87090aa3c73acf669d6d2d509f00cbc08ebb6bc9ef41fd4bb"
+"sl.ddl.create-trigger-stmt" = "a897fefaf312bd66a927e451e610026f62700129edd31ca21d7002b30623a7e6"
+"sl.ddl.createtrigger.temp-on-qualified-table" = "19e832fe05e153a3c9a7104db2ece49ee53c6eda1a8dfeffd412a3e2a1f90cad"
+"sl.ddl.drop-trigger-stmt" = "d40f471deb5afbd8cbed211290021f478d4ed6e3c2160e7c45356688f2daa7d4"
+"sl.ddl.table-constraint.primary-key-autoincrement" = "fc8ab5a3d2a70e4cee48c298af396a92ce744c7e5179020a82ccf1d561c5b7a9"
+
+[[review]]
+id = "sl-ddl-003"
+family = "ddl"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.create-virtual-table-stmt",
+]
+note = "The tree loses meaning — generic utility_statement tree, k4294224e7be8: IF NOT EXISTS lands as options [{\"var\":\"IF NOT EXISTS\"}], not a flag; USING is a var in an untyped tuple; bare module-argument a1 becomes literal_type string \"a1\", inventing quoting ('a1' would read the same). Under the stricter documented-use standard; grammar, coverage and fills hold."
+
+[review.fingerprints]
+"sl.ddl.create-virtual-table-stmt" = "3042a5c619788fd7ace4ffba11e43f943d7f79d24fb738e23e2d5989f7f0f8af"
+
+[review.definitions]
+"sl.ddl.create-virtual-table-stmt" = "fce86c1777734e64a08d4f806b09f35acdabc7d6a4ae2b3b6a7eb6e22ee4e36f"

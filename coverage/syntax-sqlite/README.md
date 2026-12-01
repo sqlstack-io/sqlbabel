@@ -306,12 +306,13 @@ side is complete: every case has one current receipt that agrees with its expect
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
-`checked 351 forms, 0 problems` and `315 of 341 forms verified (92.38%)`, with obligations
+`checked 351 forms, 0 problems` and `328 of 341 forms verified (96.19%)`, with obligations
 4094/4094. The 10 forms without obligations are not counted.
 
-- All 341 forms meet every obligation. 315 are approved by independent reviews in
+- All 341 forms meet every obligation. 328 are approved by independent reviews in
   `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
-  unchanged. The other 26 wait for review.
+  unchanged. The other 13 have changes requested: their trees keep a keyword as a raw string or a
+  name, or drop it, instead of giving it its own field.
 - No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
   `receipt-disagreements.toml` lists nothing.
 

@@ -237,3 +237,91 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 "sl.utility.pragma.wal-autocheckpoint" = "05cd0ebf4b7cffb23047144bfb2694ee5d914a200557faf8cd8a8c5741965757"
 "sl.utility.pragma.wal-checkpoint" = "21cba8707a81ba99136e69129a455206afde7cfe4df47764b9773190ef29333b"
 "sl.utility.pragma.writable-schema" = "7b5e9d29767cd84053862bd9da1c80ff86d95c4019c2b32816f6f93c05934d7a"
+
+[[review]]
+id = "sl-utility-003"
+family = "utility"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "approved"
+forms = [
+  "sl.utility.analyze-stmt",
+  "sl.utility.reindex-stmt",
+]
+note = "Read against the pinned SQLite 3.54.1 pages and parse.y, the obligations, the cases with their SQLite 3.54.1 receipts, and the full parse trees of the strict parser; every case's outcome agrees with its receipt, and each clause, option and quoting lands in its own field."
+
+[review.fingerprints]
+"sl.utility.analyze-stmt" = "2b048cea2316b0b20e195f28e2a9efea10ba73529e1aea26b64fbdf3d29f1aa6"
+"sl.utility.reindex-stmt" = "98d38b25c0c2e7b3fbd6a1c19c47577c12ed7a2015290b0a37653856a5747e41"
+
+[review.definitions]
+"sl.utility.analyze-stmt" = "455872cbebb5b70bac1dc1c0a662280b68694d9a86a1a5b87b7ba93409abd939"
+"sl.utility.reindex-stmt" = "8abc7364f5c7a971f311d9f528d0ffbc501281cb0dbe72d9143e937056599d88"
+
+[[review]]
+id = "sl-utility-004"
+family = "utility"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.utility.attach-stmt",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: DATABASE lost. o002 k6394a3d17615 ATTACH DATABASE 1 AS main gives a tree identical to o001 k683ec26412c8 ATTACH 1 AS main ({attach:{this:1, expressions:[column main]}}). The same class as the DuckDB detach form. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.utility.attach-stmt" = "8fd0c9d9499d960febc2abcb3dc37abca355221516fdf3d5c811b092402adeae"
+
+[review.definitions]
+"sl.utility.attach-stmt" = "b95a8abc235d500c73cd07d69f4a4c8a96197239e276c0c99d24caaf15ee4e3b"
+
+[[review]]
+id = "sl-utility-005"
+family = "utility"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.utility.detach-stmt",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: DATABASE lost. o002 kf4bda0cc6c6c DETACH DATABASE main gives a tree identical to o001 k9192afe80898 DETACH main ({detach:{this:column main, exists:false}}). The same class as the DuckDB detach form. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.utility.detach-stmt" = "54089c84dadb03cf803d210c390f243aacf547236b9dfb8103902f2f523182a4"
+
+[review.definitions]
+"sl.utility.detach-stmt" = "7396d77003ac1954e54d2b7f609b853d59fa7df41c73a83de04ed793d9e244c2"
+
+[[review]]
+id = "sl-utility-006"
+family = "utility"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.utility.sql-stmt",
+]
+note = "The tree loses meaning under the stricter documented-use standard, from another form's subtree: o015/o051 k3f108f27ae29 CREATE VIRTUAL TABLE t3 USING m1 -> operands [table t3, tuple[var USING, identifier m1]]: the module clause is a raw keyword pair (the same class as the DuckDB merge-into actions). EXPLAIN/EXPLAIN QUERY PLAN kind strings are fine. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.utility.sql-stmt" = "7c5c234e2f16b74e4c0d067e177a9959ddcf0779e6e3179ca30e1ce4c5424596"
+
+[review.definitions]
+"sl.utility.sql-stmt" = "c2edca89e17aa4189378b8c4072598f5dddc82456ae3add91b6a654a639630a4"
+
+[[review]]
+id = "sl-utility-007"
+family = "utility"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.utility.vacuum-stmt",
+]
+note = "The tree loses meaning under the stricter documented-use standard: INTO lands in a raw keyword pair, not its own field. o006/o011 ka10c21bb7412 VACUUM main INTO ':memory:' -> options:[tuple[var \"INTO\", literal ':memory:']] (the same class as the DuckDB merge-into actions). Grammar, coverage, fills and outcomes hold; the schema keeps its quoting."
+
+[review.fingerprints]
+"sl.utility.vacuum-stmt" = "e336591e57ad56272802e81de73ebf58e1bcf953509776fba939250a4d54c6d7"
+
+[review.definitions]
+"sl.utility.vacuum-stmt" = "535a1738d851820dcbcc072667d5230a543327d949d3bb33899701b051900f22"

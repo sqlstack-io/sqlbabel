@@ -208,3 +208,57 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 [review.definitions]
 "sl.expressions.frame-spec" = "ed8b95fb0ff41c519952ff62f8e2fc3d8cd660b1911f56531b3238a17a636535"
 "sl.expressions.keywords.quoted-names" = "8fd14882627e948010f99a8e33180296481bd6b0d387c4a15e22edfb242e205f"
+
+[[review]]
+id = "sl-expressions-005"
+family = "expressions"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.expr.in",
+  "sl.expressions.expr.parameters",
+]
+note = "Read against the pinned SQLite 3.54.1 pages and parse.y, the obligations, the cases with their SQLite 3.54.1 receipts, and the full parse trees of the strict parser; every case's outcome agrees with its receipt, and each clause, option and quoting lands in its own field."
+
+[review.fingerprints]
+"sl.expressions.expr.in" = "a5ccafff0a7fb16932cc8fe90ebd3cafaf5cea71548ab39286244f1091dd9386"
+"sl.expressions.expr.parameters" = "1fa4ccf0109ab235e85b206f9956c39548323afd63517f48a39f718f1676b548"
+
+[review.definitions]
+"sl.expressions.expr.in" = "dcda7049bf6ecac2cbdc39ac03dd7136b342fd1d9eeb3b2dbf990be7d7fcf2e0"
+"sl.expressions.expr.parameters" = "77cacad8488144f65715ee2ab5eb7ee67bc470023fe58a99252da255b60c9c47"
+
+[[review]]
+id = "sl-expressions-006"
+family = "expressions"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.expr.raise",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: o001's only tree, `SELECT RAISE ( IGNORE )` -> function{name:\"RAISE\",args:[{var:{this:\"IGNORE\"}}]}, lowers RAISE to a generic function call, the class where special syntax is lowered to a plain call. The action keyword is a raw var argument, not its own field."
+
+[review.fingerprints]
+"sl.expressions.expr.raise" = "6eaea91b89a5d05bcf291bcbfb05413573d6a343172b0b7e2d57bb00f1115336"
+
+[review.definitions]
+"sl.expressions.expr.raise" = "c5bdf25073f8d97ecf5ec07b350ef61687648d64cfc2a8dbf2290dd5a3600668"
+
+[[review]]
+id = "sl-expressions-007"
+family = "expressions"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.raise-function",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: RAISE is a generic function and the action is a raw var arg: o002 `RAISE ( IGNORE )` -> args:[{var:\"IGNORE\"}]; o004 `RAISE ( ROLLBACK , 1 )` -> args:[{var:\"ROLLBACK\"},1]. No action field, and the message is an untyped positional arg, the class where special syntax is lowered to a plain call."
+
+[review.fingerprints]
+"sl.expressions.raise-function" = "ef1fe688c0f79620c7562c48e7e0cb76a09f59760433bd3e90455437d2d9e062"
+
+[review.definitions]
+"sl.expressions.raise-function" = "ffe9adad939d30a32f6818505f7de19a33320c48a8e3411829557f80e3ae6a6e"

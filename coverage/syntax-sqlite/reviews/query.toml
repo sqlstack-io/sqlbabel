@@ -116,3 +116,20 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 [review.definitions]
 "sl.query.compound-select-stmt" = "b254904bcdec6431d8877bedd57f58b5980745a20afaec0a6892bbdc3b8b5d22"
 "sl.query.with-clause" = "c522ec974e3a9a8370c99d930f720ec8cf15a7701f18156db725adf41a5f404a"
+
+[[review]]
+id = "sl-query-004"
+family = "query"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.query.table-or-subquery.table",
+]
+note = "The tree loses meaning, under the stricter documented-use standard, same as qualified-table-name: o019 `SELECT 1 FROM t1 NOT INDEXED` -> hints:[{var:\"NOT INDEXED\"}]; o018 `INDEXED BY i1` -> hints:[tuple[{var:\"INDEXED BY\"},{identifier:i1}]]. The keyword choice is a raw string with no own field."
+
+[review.fingerprints]
+"sl.query.table-or-subquery.table" = "a00ce5a75ab76594c9f5fc6d2451c5108bdf578ec7160d14a442fa13a2bceb22"
+
+[review.definitions]
+"sl.query.table-or-subquery.table" = "310c3a319f9dfbeb62230ded560ae74fd58550a7cfe1ab98052fa43201696a3e"

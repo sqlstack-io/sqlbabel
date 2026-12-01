@@ -1,0 +1,75 @@
+# Form reviews. Each listed form was read in full against its SQLite 3.54.1 documentation, its
+# obligations, its cases with their SQLite 3.54.1 receipts, and the local parse trees. An approval
+# holds while the form's definition hash and fingerprint are unchanged; a changes_requested review
+# names what blocks the form at that fingerprint.
+
+[[review]]
+id = "sl-transaction_session-001"
+family = "transaction_session"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "approved"
+forms = [
+  "sl.transaction_session.release-stmt",
+  "sl.transaction_session.savepoint-stmt",
+]
+note = "Read against the pinned SQLite 3.54.1 pages and parse.y, the obligations, the cases with their SQLite 3.54.1 receipts, and the full parse trees of the strict parser; every case's outcome agrees with its receipt, and each clause, option and quoting lands in its own field."
+
+[review.fingerprints]
+"sl.transaction_session.release-stmt" = "1ba9920d5c9ecceee885573e04c3f6952571c2159e9eeed47c2961b1256ea4fa"
+"sl.transaction_session.savepoint-stmt" = "4cdf25992e6d4eff4b2c70a073717325297fbe80312e13573252065477a900ee"
+
+[review.definitions]
+"sl.transaction_session.release-stmt" = "aa33e1be018273850f7ae269a74a26ea52adb5eaf0b0b3d31d2313d9335743f3"
+"sl.transaction_session.savepoint-stmt" = "dab7f66f5d89d26005d7adaceb8761d8199dd2ebf589e40862b34ed139a0731c"
+
+[[review]]
+id = "sl-transaction_session-002"
+family = "transaction_session"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.transaction_session.begin-stmt",
+]
+note = "The tree loses meaning under the stricter documented-use standard: keywords stored as unquoted name nodes. o007/o009 k897f8953c95d BEGIN DEFERRED TRANSACTION -> mark:{identifier TRANSACTION}, this:{identifier DEFERRED}. A name node, not a keyword or flag, so BEGIN TRANSACTION reads like a transaction named TRANSACTION. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.transaction_session.begin-stmt" = "8ef456bcc344fabac829b75c90cc23f4ef0e8b5db7c6cee6fb84540f80406251"
+
+[review.definitions]
+"sl.transaction_session.begin-stmt" = "97a264850fd54bb130adf99b01e62d68d0b6bfb9eb09fe002f860bb7ca0e4a06"
+
+[[review]]
+id = "sl-transaction_session-003"
+family = "transaction_session"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.transaction_session.commit-stmt",
+]
+note = "The tree loses meaning under the stricter documented-use standard: o004 keb292b2caa8e COMMIT TRANSACTION -> commit.this:{identifier TRANSACTION}, so the keyword sits in the name slot as a name. END and COMMIT share a tree, which is fine because the page calls END an alias of COMMIT. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.transaction_session.commit-stmt" = "3b09a8503b42cfadc41695e7c0e6d3fa406591835ae5051d0f05b1a994121ccc"
+
+[review.definitions]
+"sl.transaction_session.commit-stmt" = "998fc06ae47642bc22f450c43d7c357cd5ed2ff903131793feef555f5556474a"
+
+[[review]]
+id = "sl-transaction_session-004"
+family = "transaction_session"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.transaction_session.rollback-stmt",
+]
+note = "The tree loses meaning under the stricter documented-use standard: SAVEPOINT lost. o006 k9637534e2574 ROLLBACK TRANSACTION TO SAVEPOINT p1 -> {savepoint:p1, this:{identifier TRANSACTION}}, which has no trace of SAVEPOINT (the same class as the DuckDB detach form). TRANSACTION is also stored as a name node. Grammar, coverage and fills hold."
+
+[review.fingerprints]
+"sl.transaction_session.rollback-stmt" = "fe7c287cab20eb361d2d21fa0fd7d14a8a0ede3283c1e009b3e621bb02b9fa55"
+
+[review.definitions]
+"sl.transaction_session.rollback-stmt" = "935300c39369090318da95f34da34f4dda84b7b46b9a6cdc27590b47d1cc49a6"
