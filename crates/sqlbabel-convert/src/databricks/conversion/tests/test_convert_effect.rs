@@ -378,6 +378,28 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: SCRIPT_ZONE,
         },
         EffectTestCase {
+            description: "a function-style TIMESTAMP cast after the script sets a zone other than UTC is refused, as Databricks reads it in that zone",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT timestamp(0) = timestamp(DATE '1970-01-01') AS b",
+            ],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "a write relying on a column default after the script sets a zone other than UTC is refused, as Databricks evaluates the default in that zone",
+            setup: &[
+                "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log (id) VALUES (1)",
+            ],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
             description: "a session variable set from an instant after the script sets a zone other than UTC is refused",
             setup: &[
                 "DECLARE VARIABLE v STRING",

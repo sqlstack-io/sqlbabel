@@ -80,7 +80,7 @@ pub(crate) fn effect_statement(
 /// The conversion of one statement kind.
 type Convert = fn(&Value, (&mut Catalog, &ProvenanceLog)) -> Result<String, Refusal>;
 
-/// Whether the statement `payload` reads or writes times, which Databricks reads in the session's zone: a TIMESTAMP type or literal, a column, table or variable the case typed TIMESTAMP, or a date or time function its conversion applies, found by converting it against a copy of the catalog.
+/// Whether the statement `payload` reads or writes times, which Databricks reads in the session's zone: a TIMESTAMP type or literal, a column, table or variable the case typed TIMESTAMP, a table whose columns have defaults, which Databricks evaluates when a row is written, or a date or time function its conversion applies, found by converting it against a copy of the catalog.
 fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
     let zoned = |data_type: DatabricksType| {
         data_type
@@ -96,7 +96,12 @@ fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
             .filter(|column| zoned(column.data_type))
             .map(|column| column.name.as_str())
             .collect();
-        if !columns.is_empty() {
+        if !columns.is_empty()
+            || relation
+                .columns
+                .iter()
+                .any(|column| column.default.is_some())
+        {
             timed.push(&relation.name);
             timed.extend(columns);
         }
@@ -121,7 +126,7 @@ fn names_timed(name: &str, timed: &[&str]) -> bool {
     timed.iter().any(|known| known.eq_ignore_ascii_case(name))
 }
 
-/// Whether `node` holds a TIMESTAMP type or literal, or a name among `timed`.
+/// Whether `node` holds a TIMESTAMP type, literal or function-style cast, or a name among `timed`.
 fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
     match node {
         Value::Object(fields) => fields
@@ -129,7 +134,9 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
             .any(|(key, value)| match (key.as_str(), value) {
                 ("data_type", Value::String(name)) => name == TIMESTAMP_TYPE_NODE,
                 ("literal_type", Value::String(kind)) => kind.starts_with("timestamp"),
-                ("name", Value::String(name)) => names_timed(name, timed),
+                ("name", Value::String(name)) => {
+                    names_timed(name, timed) || name.eq_ignore_ascii_case(TIMESTAMP_TYPE_NODE)
+                }
                 _ => holds_timestamp(value, timed),
             }),
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
