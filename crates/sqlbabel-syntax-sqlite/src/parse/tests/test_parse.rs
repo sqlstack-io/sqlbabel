@@ -161,7 +161,7 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Err("unknown join type: LEFT t2"),
         },
         VerdictTestCase {
-            description: "INDEXED BY as the table's hint",
+            description: "INDEXED BY on a FROM table",
             sql: "SELECT 1 FROM t1 INDEXED BY i1",
             expected_verdict: Ok(&[]),
         },
@@ -873,16 +873,16 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"IGNORE\"",
         },
         FieldTestCase {
-            description: "WITHOUT ROWID as a table property",
+            description: "WITHOUT ROWID as its own table option",
             sql: table,
-            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
-            expected_json: "\"WITHOUT ROWID\"",
+            pointer: "/0/create_table/without_rowid",
+            expected_json: "true",
         },
         FieldTestCase {
-            description: "STRICT as a table property",
+            description: "STRICT as its own table option",
             sql: "CREATE TABLE t9 (a INT) STRICT",
-            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
-            expected_json: "\"STRICT\"",
+            pointer: "/0/create_table/strict",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "GENERATED ALWAYS out of the type, onto the generated column",
@@ -1001,7 +1001,7 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "BEGIN's kind",
             sql: "BEGIN IMMEDIATE TRANSACTION",
-            pointer: "/0/transaction/this/identifier/name",
+            pointer: "/0/transaction/behavior",
             expected_json: "\"IMMEDIATE\"",
         },
         FieldTestCase {
@@ -1011,16 +1011,16 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"s1\"",
         },
         FieldTestCase {
-            description: "INDEXED BY's index, as the aliased table's hint",
+            description: "INDEXED BY's index, on the aliased table",
             sql: "SELECT 1 FROM t1 AS a INDEXED BY i1",
-            pointer: "/0/select/from/expressions/0/table/hints/0/tuple/expressions/1/identifier/name",
+            pointer: "/0/select/from/expressions/0/table/indexed_by/name",
             expected_json: "\"i1\"",
         },
         FieldTestCase {
-            description: "NOT INDEXED as a DELETE target's hint",
+            description: "NOT INDEXED on a DELETE target",
             sql: "DELETE FROM t1 NOT INDEXED",
-            pointer: "/0/delete/table/hints/0/var/this",
-            expected_json: "\"NOT INDEXED\"",
+            pointer: "/0/delete/table/not_indexed",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "the schema of a table IN tests, written without parentheses",
@@ -1047,9 +1047,9 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"RELEASE SAVEPOINT\"",
         },
         FieldTestCase {
-            description: "VACUUM's target file, as its INTO option",
+            description: "VACUUM's target file, in its INTO",
             sql: "VACUUM main INTO 'f'",
-            pointer: "/0/utility_statement/options/0/tuple/expressions/1/literal/value",
+            pointer: "/0/utility_statement/into/literal/value",
             expected_json: "\"f\"",
         },
         FieldTestCase {
@@ -1061,14 +1061,14 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "a virtual table's module arguments, each as its text",
             sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1(a (b, c) d, , 'x')",
-            pointer: "/0/utility_statement/operands/1/tuple/expressions/2/tuple/expressions",
-            expected_json: r#"[{"literal": {"literal_type": "string", "value": "a (b, c) d"}}, {"literal": {"literal_type": "string", "value": ""}}, {"literal": {"literal_type": "string", "value": "'x'"}}]"#,
+            pointer: "/0/create_virtual_table/arguments",
+            expected_json: r#"["a (b, c) d", "", "'x'"]"#,
         },
         FieldTestCase {
             description: "a virtual table's IF NOT EXISTS",
             sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1",
-            pointer: "/0/utility_statement/options/0/var/this",
-            expected_json: "\"IF NOT EXISTS\"",
+            pointer: "/0/create_virtual_table/if_not_exists",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "UPDATE OR's resolution",
@@ -1151,8 +1151,8 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "RAISE's kind and message",
             sql: "CREATE TRIGGER r2 AFTER INSERT ON t1 BEGIN SELECT RAISE ( ABORT , 'x' ) ; END",
-            pointer: "/0/create_trigger/body/Statements/0/select/expressions/0/function/args",
-            expected_json: r#"[{"var": {"this": "ABORT"}}, {"literal": {"literal_type": "string", "value": "x"}}]"#,
+            pointer: "/0/create_trigger/body/Statements/0/select/expressions/0/raise",
+            expected_json: r#"{"action": "ABORT", "message": {"literal": {"literal_type": "string", "value": "x"}}}"#,
         },
         FieldTestCase {
             description: "a dropped trigger's schema",

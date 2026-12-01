@@ -63,11 +63,9 @@ pub(crate) const TEMP_SCHEMA: &str = "temp";
 /// The prefix `sqlite3CheckObjectName` reserves for SQLite's own objects.
 pub(crate) const RESERVED_PREFIX: &str = "sqlite_";
 
-/// The table options `table_option` knows, and the property each becomes.
+/// The table options `table_option` knows, as written after `WITHOUT` or alone.
 pub(crate) const WITHOUT_ROWID_OPTION: &str = "rowid";
 pub(crate) const STRICT_OPTION: &str = "strict";
-pub(crate) const WITHOUT_ROWID: &str = "WITHOUT ROWID";
-pub(crate) const STRICT: &str = "STRICT";
 
 /// The trailing words `sqlite3AddColumn` strips from a type, as the parser can read them into it.
 pub(crate) const ALWAYS_WORD: &str = "always";
@@ -86,12 +84,6 @@ pub(crate) const GENERATED_TYPE_LENGTH: usize = 16;
 pub(crate) const VIRTUAL_KIND: &str = "VIRTUAL";
 pub(crate) const STORED_KIND: &str = "STORED";
 
-/// The marker a `BEGIN`, `COMMIT` or `ROLLBACK` keeps for a written `TRANSACTION`.
-pub(crate) const TRANSACTION_MARKER: &str = "TRANSACTION";
-
-/// The action an upsert's `DO NOTHING` takes.
-pub(crate) const DO_NOTHING: &str = "NOTHING";
-
 /// The messages of the build.c checks the grammar's actions run.
 pub(crate) const UNQUALIFIED_TEMPORARY: &str = "temporary table name must be unqualified";
 pub(crate) const TEMP_TRIGGER_QUALIFIED: &str = "temporary trigger may not have qualified name";
@@ -102,8 +94,6 @@ pub(crate) const INDEXED_IN_TRIGGER: &str =
 pub(crate) const NOT_INDEXED_IN_TRIGGER: &str =
     "the NOT INDEXED clause is not allowed on UPDATE or DELETE statements within triggers";
 pub(crate) const RETURNING_IN_TRIGGER: &str = "cannot use RETURNING in a trigger";
-/// The name a `RAISE` expression has as a call.
-pub(crate) const RAISE_NAME: &str = "RAISE";
 pub(crate) const UNKNOWN_TABLE_OPTION: &str = "unknown table option";
 pub(crate) const TOO_MANY_COLUMNS: &str = "too many columns on";
 pub(crate) const DUPLICATE_COLUMN: &str = "duplicate column name";
