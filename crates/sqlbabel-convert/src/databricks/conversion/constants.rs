@@ -250,6 +250,8 @@ pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
     "ARRAY",
     "translation/functions/vector-norm.toml#t003_boundary_1",
 )];
+/// The parse tree's name for the TIMESTAMP type, which reads the session's time zone.
+pub const TIMESTAMP_TYPE_NODE: &str = "timestamp";
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
 pub const NULL_OPERAND_REASON: &str = "no rule converts a NULL literal beside an operand that can raise, on rows of inline VALUES or of a table: Databricks evaluates the operand and raises, where DuckDB folds the NULL away and returns NULL";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
