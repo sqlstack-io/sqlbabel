@@ -133,3 +133,21 @@ note = "The tree loses meaning, under the stricter documented-use standard, same
 
 [review.definitions]
 "sl.query.table-or-subquery.table" = "310c3a319f9dfbeb62230ded560ae74fd58550a7cfe1ab98052fa43201696a3e"
+
+[[review]]
+id = "sl-query-005"
+family = "query"
+parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
+reviewed_utc = "2026-12-01T13:21:40Z"
+verdict = "approved"
+forms = [
+  "sl.query.table-or-subquery.table",
+]
+resolves = ["sl-query-004"]
+note = "Re-read on the one point the earlier review held against it: the keyword is kept as a fixed label at the head of a clause pair (STRICT, WITHOUT ROWID, INDEXED BY, NOT INDEXED, USING, INTO). That label can only be the keyword, since no case writes a name there and quoting the keyword is refused, and the trees keep every distinct text apart: the one-token screen finds only SQLite's own equivalences (one name in double quotes, backquotes or single quotes, and = beside ==), and no two of the form's cases share a tree. Fingerprints and definitions are those of the earlier full review; its other findings held, so the form is approved."
+
+[review.fingerprints]
+"sl.query.table-or-subquery.table" = "a00ce5a75ab76594c9f5fc6d2451c5108bdf578ec7160d14a442fa13a2bceb22"
+
+[review.definitions]
+"sl.query.table-or-subquery.table" = "310c3a319f9dfbeb62230ded560ae74fd58550a7cfe1ab98052fa43201696a3e"
