@@ -2023,6 +2023,16 @@ fn given_a_number_whose_precision_equals_its_scale_when_written_as_text_then_duc
             expected_value: "x-0.500",
         },
         ValueTestCase {
+            description: "a NUMBER(2,2) in a VARIANT, read as text",
+            sql: "SELECT TO_VARIANT(CAST(0.5 AS NUMBER(2,2)))::VARCHAR AS t",
+            expected_value: "0.5",
+        },
+        ValueTestCase {
+            description: "a negative NUMBER(3,3) in a VARIANT, read as text",
+            sql: "SELECT TO_VARIANT(CAST(-0.5 AS NUMBER(3,3)))::VARCHAR AS t",
+            expected_value: "-0.5",
+        },
+        ValueTestCase {
             description: "a NUMBER with a whole digit is written as before",
             sql: "SELECT TO_VARCHAR(CAST(0.5 AS NUMBER(3,2))) AS t",
             expected_value: "0.50",
@@ -2040,12 +2050,14 @@ fn given_a_number_whose_precision_equals_its_scale_when_written_as_text_then_duc
 
 #[test]
 fn given_a_number_38_38_written_as_text_when_converting_then_it_is_refused() {
-    let (stdout, stderr) = convert_streams(
+    for sql in [
         "SELECT TO_VARCHAR(CAST(0.5 AS NUMBER(38,38))) AS t",
-        &["--no-config"],
-    );
-    assert!(
-        stdout.is_empty() && stderr.contains("no wider DECIMAL"),
-        "{stdout}{stderr}"
-    );
+        "SELECT TO_VARIANT(CAST(0.5 AS NUMBER(38,38))) AS t",
+    ] {
+        let (stdout, stderr) = convert_streams(sql, &["--no-config"]);
+        assert!(
+            stdout.is_empty() && stderr.contains("no wider DECIMAL"),
+            "{sql}: {stdout}{stderr}"
+        );
+    }
 }
