@@ -1461,6 +1461,8 @@ pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
 pub const TEMPLATE_RULE: &str = "rule.postgres.template";
 /// The functions that read a format template: `to_char` writes by one, the others read text by one.
 pub(crate) const TEMPLATE_FUNCTIONS: &[&str] = &["to_char", "to_date", "to_number", "to_timestamp"];
+/// The one template function that writes a value by its template rather than reading text by one.
+pub(crate) const TO_CHAR_FUNCTION: &str = "to_char";
 /// PostgreSQL's datetime template patterns in the order of its keyword table, `DCH_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.
 pub(crate) const DATETIME_PATTERNS: &[&str] = &[
     "A.D.", "A.M.", "AD", "AM", "B.C.", "BC", "CC", "DAY", "DDD", "DD", "DY", "Day", "Dy", "D",
@@ -1685,6 +1687,8 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The verb that returns one setting to its default.
+pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
 pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
 /// The spelling a refused relation named database.schema.table names, so the refusal reaches that one form rather than every form its query uses.

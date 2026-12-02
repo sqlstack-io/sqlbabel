@@ -11,10 +11,13 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, DEFAULT_SCHEMAS, ETC_ZONE_AREA, PUBLIC_SCHEMA, RESET_ALL,
+    CLIENT_ENCODING_SETTING, DEFAULT_SCHEMAS, ETC_ZONE_AREA, PUBLIC_SCHEMA, RESET_ALL, RESET_VERB,
     SEARCH_PATH_SETTING, SESSION_RULE, SET_STATEMENT_SYNTAX, SETTING_FUNCTION, SKIPPED_VARIABLE,
     TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES, ZONE_IN_TRANSACTION,
 };
+
+/// The schemas a `SET search_path` leaves in force, `None` for the profile's own path.
+type SearchPath = Option<Vec<String>>;
 
 /// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT, RELEASE, SET, RESET or SHOW of the time zone, SET of the client encoding, DISCARD, or DEALLOCATE.
 pub(crate) fn utility(
@@ -30,7 +33,11 @@ pub(crate) fn utility(
         }
         ("COMMIT", []) => catalog.end(true).map(|()| "COMMIT".to_owned()),
         ("ROLLBACK", []) => catalog.end(false).map(|()| "ROLLBACK".to_owned()),
-        ("SET", [operand]) => setting(operand, catalog),
+        ("SET", [operand]) => {
+            let (sql, search_path) = setting(operand, catalog)?;
+            catalog.search_path = search_path;
+            Ok(sql)
+        }
         ("SAVEPOINT" | "RELEASE", [name]) => {
             let (sql, savepoints) = savepoint(kind, name, catalog)?;
             catalog.savepoints = savepoints;
@@ -65,7 +72,7 @@ fn show(name: &Value) -> Result<String, Refusal> {
 }
 
 /// `SET TimeZone = 'Area/Place'`, or `RESET TimeZone` as a SET of the UTC zone the PostgreSQL profile pins as the server's default, which PostgreSQL returns to where DuckDB's RESET would read the machine's own zone; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
-fn setting(operand: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn setting(operand: &Value, catalog: &Catalog) -> Result<(String, SearchPath), Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
     if verb == RESET_ALL {
         return Err(refused_syntax(
@@ -78,7 +85,7 @@ fn setting(operand: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
         None => String::new(),
     };
     if name == CLIENT_ENCODING_SETTING {
-        return client_encoding(&verb, &rest[1..]);
+        return client_encoding(&verb, &rest[1..]).map(|sql| (sql, catalog.search_path.clone()));
     }
     if name == SEARCH_PATH_SETTING {
         return search_path(&verb, &rest[1..], catalog);
@@ -95,7 +102,7 @@ fn setting(operand: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
             ZONE_IN_TRANSACTION.to_owned(),
         ));
     }
-    match (verb.as_str(), &rest[1..]) {
+    let sql = match (verb.as_str(), &rest[1..]) {
         ("RESET", []) => Ok(format!("SET TimeZone = '{UTC_ZONE}'")),
         ("SET", [value]) => {
             let zone = literal_text(value).unwrap_or_default();
@@ -113,18 +120,22 @@ fn setting(operand: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
             SET_STATEMENT_SYNTAX,
             format!("no rule converts this {verb}"),
         )),
-    }
+    }?;
+    Ok((sql, catalog.search_path.clone()))
 }
 
 /// `SET search_path` or `SET SCHEMA` to schemas the script created or `public`, DuckDB's `main`, outside a transaction, whose ROLLBACK PostgreSQL undoes; `RESET` returns to the profile's path. Each schema is a lower-case name, which PostgreSQL reads as written. The catalog keeps the path, which the next statements' conversion reads.
-fn search_path(verb: &str, values: &[Value], catalog: &mut Catalog) -> Result<String, Refusal> {
+fn search_path(
+    verb: &str,
+    values: &[Value],
+    catalog: &Catalog,
+) -> Result<(String, SearchPath), Refusal> {
     let refusal = |why: String| Err(refused_syntax(SET_STATEMENT_SYNTAX, why));
     if catalog.before_transaction.is_some() {
         return refusal("no rule converts a search path set inside a transaction, which PostgreSQL's ROLLBACK undoes and DuckDB's keeps".to_owned());
     }
-    if verb == "RESET" {
-        catalog.search_path = None;
-        return Ok(format!("SET search_path = '{}'", DEFAULT_SCHEMAS.1));
+    if verb == RESET_VERB {
+        return Ok((format!("SET search_path = '{}'", DEFAULT_SCHEMAS.1), None));
     }
     let mut path: Vec<String> = Vec::new();
     for value in values {
@@ -153,11 +164,11 @@ fn search_path(verb: &str, values: &[Value], catalog: &mut Catalog) -> Result<St
         })
         .collect();
     let sql = format!("SET search_path = '{}'", written.join(","));
-    catalog.search_path = match path.as_slice() {
+    let search_path = match path.as_slice() {
         [only] if only == PUBLIC_SCHEMA => None,
         _ => Some(path),
     };
-    Ok(sql)
+    Ok((sql, search_path))
 }
 
 /// `SELECT set_config('TimeZone', 'zone', false) [AS name]` alone, as a SET of the zone and a SELECT of the name PostgreSQL returns: `UTC` for any case of `utc`, else a region's name as written, which PostgreSQL returns unchanged; `None` where the statement selects no lone call to it, so a query converts it, where a call nested in it is refused; the call with a `FROM` or another clause is refused. A local setting, an `Etc/` zone, which the session probe reads back as PostgreSQL does not, and a call inside a transaction, whose ROLLBACK PostgreSQL undoes and DuckDB keeps, are refused.

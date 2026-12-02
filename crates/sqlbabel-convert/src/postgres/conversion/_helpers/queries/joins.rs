@@ -387,11 +387,13 @@ fn record_item(
     };
     let mut defined: Columns = Vec::new();
     for definition in list(call, "options") {
-        let parts = node_kind(definition)
-            .filter(|(kind, _)| *kind == "tuple")
-            .and_then(|(_, tuple)| tuple.get("expressions"))
-            .and_then(Value::as_array)
-            .map_or(&[][..], Vec::as_slice);
+        let parts = match node_kind(definition) {
+            Some(("tuple", tuple)) => tuple
+                .get("expressions")
+                .and_then(Value::as_array)
+                .map_or(&[][..], Vec::as_slice),
+            _ => &[][..],
+        };
         let [column, data_type] = parts else {
             return Err(refused(
                 "function",

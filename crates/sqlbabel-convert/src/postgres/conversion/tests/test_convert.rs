@@ -6,8 +6,8 @@ use crate::postgres::analysis::main::analyze::analyze;
 use crate::postgres::conversion::models::PostgresType;
 use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
-    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RecordedCallTestCase,
-    RefuseTestCase,
+    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, ReasonTestCase,
+    RecordedCallTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
@@ -902,52 +902,55 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 #[test]
 fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_names_its_pattern() {
     let test_cases = [
-        (
-            "a Roman numeral pattern",
-            "SELECT to_char(x1, 'RN') AS r FROM input",
-            "`R`",
-        ),
-        (
-            "the locale prefix",
-            "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input",
-            "`TM`",
-        ),
-        (
-            "the locale prefix after FM",
-            "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input",
-            "`TM`",
-        ),
-        (
-            "a pattern outside the subset",
-            "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input",
-            "`IYYY`",
-        ),
-        (
-            "an ordinal on a name",
-            "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input",
-            "`MonthTH`",
-        ),
-        (
-            "a backslash",
-            "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input",
-            "`\\`",
-        ),
-        (
-            "a template held in a column",
-            "SELECT to_char(x1, s) AS r FROM input",
-            "held in a column",
-        ),
-        (
-            "a template reader's template held in a column",
-            "SELECT to_date(s, s) AS r FROM input",
-            "held in a column",
-        ),
+        ReasonTestCase {
+            description: "a Roman numeral pattern",
+            query: "SELECT to_char(x1, 'RN') AS r FROM input",
+            expected_reason: "`R`",
+        },
+        ReasonTestCase {
+            description: "the locale prefix",
+            query: "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input",
+            expected_reason: "`TM`",
+        },
+        ReasonTestCase {
+            description: "the locale prefix after FM",
+            query: "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input",
+            expected_reason: "`TM`",
+        },
+        ReasonTestCase {
+            description: "a pattern outside the subset",
+            query: "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input",
+            expected_reason: "`IYYY`",
+        },
+        ReasonTestCase {
+            description: "an ordinal on a name",
+            query: "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input",
+            expected_reason: "`MonthTH`",
+        },
+        ReasonTestCase {
+            description: "a backslash",
+            query: "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input",
+            expected_reason: "`\\`",
+        },
+        ReasonTestCase {
+            description: "a template held in a column",
+            query: "SELECT to_char(x1, s) AS r FROM input",
+            expected_reason: "held in a column",
+        },
+        ReasonTestCase {
+            description: "a template reader's template held in a column",
+            query: "SELECT to_date(s, s) AS r FROM input",
+            expected_reason: "held in a column",
+        },
     ];
-    for (description, query, expected) in test_cases {
-        let refusal = analyze(&format!("{FIXTURE}{query}")).expect_err(description);
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
         assert!(
-            refusal.reason.contains(expected),
-            "{description}: expected `{expected}` in {}",
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: expected `{}` in {}",
+            test_case.description,
+            test_case.expected_reason,
             refusal.reason
         );
     }

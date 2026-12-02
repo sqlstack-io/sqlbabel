@@ -257,10 +257,11 @@ fn column_definition(
         }
         let _rule = log.rule(SERIAL_RULE);
         let sequence = format!("{}_{name}_seq", table.rsplit('.').next().unwrap_or(table));
-        if catalog.relations.iter().any(|relation| {
-            relation.name == sequence
-                || relation.serials.iter().any(|(_, owned)| *owned == sequence)
-        }) {
+        if catalog
+            .relations
+            .iter()
+            .any(|relation| names_sequence(relation, &sequence))
+        {
             return Err(refused(
                 "serial",
                 format!(
@@ -959,11 +960,13 @@ fn composite_type(
     }
     let mut columns: Columns = Vec::new();
     for attribute in attributes {
-        let parts = node_kind(attribute)
-            .filter(|(kind, _)| *kind == "tuple")
-            .and_then(|(_, tuple)| tuple.get("expressions"))
-            .and_then(Value::as_array)
-            .map_or(&[][..], Vec::as_slice);
+        let parts = match node_kind(attribute) {
+            Some(("tuple", tuple)) => tuple
+                .get("expressions")
+                .and_then(Value::as_array)
+                .map_or(&[][..], Vec::as_slice),
+            _ => &[][..],
+        };
         let [column, data_type] = parts else {
             return Err(refused(
                 "create_object",
@@ -1323,4 +1326,9 @@ fn dotted(node: &Value) -> Result<Vec<String>, Refusal> {
         }
         _ => Err(refused("comment", "the comment names no object".to_owned())),
     }
+}
+
+/// Whether the relation is named `sequence` or owns a serial's sequence by that name.
+fn names_sequence(relation: &Relation, sequence: &str) -> bool {
+    relation.name == sequence || relation.serials.iter().any(|(_, owned)| owned == sequence)
 }

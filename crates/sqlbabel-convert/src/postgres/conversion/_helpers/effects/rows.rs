@@ -390,9 +390,9 @@ fn merge_returning(
                 if call
                     .get("kind")
                     .and_then(Value::as_str)
-                    .is_some_and(|kind| kind.eq_ignore_ascii_case(MERGE_ACTION_FUNCTION))
-                    && understood(call, "keyword_call", &["kind"]).is_ok() =>
+                    .is_some_and(|kind| kind.eq_ignore_ascii_case(MERGE_ACTION_FUNCTION)) =>
             {
+                understood(call, "keyword_call", &["kind"])?;
                 Some(MERGE_ACTION_FUNCTION.to_owned())
             }
             Some(("column", column)) => {
