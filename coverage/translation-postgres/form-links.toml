@@ -1510,9 +1510,57 @@ forms = ["pg.ddl.alter-table.alter-add-generated-as"]
 constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
 reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, CREATE FUNCTION with a string, RETURN or BEGIN ATOMIC body, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
 
-[[no_form]]
-constructs = ["fn:ADD2", "fn:C1", "fn:C2", "fn:CAT", "fn:F", "fn:G", "fn:R1", "fn:S1", "fn:SAME", "fn:SC.F", "fn:SC2.F", "fn:SEVEN"]
-reason = "Calls of the SQL functions the function cases create, by the names those cases give them; no built-in has these names. A call checks the CREATE FUNCTION, ALTER or DROP its case links by statement key (spelling:stmt_*). A case calling a function by another name fails the measure until it is listed here."
+# Calls of the SQL functions the function cases create, by the names those cases give them; no built-in
+# has these names. Each is the documented function call form, name(argument, ...), of a function no
+# function form catalogues; the CREATE FUNCTION, ALTER or DROP links by statement key (spelling:stmt_*).
+# A case calling a function by another name fails the measure until it is linked here.
+[[link]]
+constructs = ["fn:ADD2"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:C1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:C2"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CAT"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:G"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:R1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:S1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SAME"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SC.F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SC2.F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SEVEN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]
