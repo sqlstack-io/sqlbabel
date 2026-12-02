@@ -6,7 +6,8 @@ use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
 use crate::results::_helpers::obligations::obligation_states;
 use crate::results::_helpers::report::{
-    accepted_statements, assemble, convert_refused_statements, form_results, link_all,
+    accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
+    link_all,
 };
 use crate::results::_helpers::uncredited::record_problems;
 use crate::results::constants::STATEMENTS_FORMAT;
@@ -29,12 +30,14 @@ pub fn measure_results(
     if !uncredited.is_empty() {
         return Err(uncredited);
     }
+    let refused = convert_refused_statements(files, statements)?;
+    let (statements, credited) = credit_rejections(statements, &refused);
+    let statements = statements.as_slice();
     let functions = function_index(coverage, &files.argument_types);
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
     let states = obligation_states(&files.obligations, statements, (&files.links, &charged))?;
     let accepted = accepted_statements(files, statements)?;
-    let refused = convert_refused_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
     let results = form_results(coverage, files, (statements, &links, &set_aside), &states)?;
     let mut report = assemble(
@@ -44,5 +47,6 @@ pub fn measure_results(
         (results, states, accepted),
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
+    report.credited_rejections = credited;
     Ok(report)
 }

@@ -156,6 +156,20 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.declared_convert_refusals.len()
         ));
     }
+    if !report.credited_rejections.is_empty() {
+        lines.push(format!(
+            "credited rejections: {} statements count as matching rejections because signed \
+             declared convert-refusal groups list every valid case of their file refused on their \
+             construct: {}",
+            report.credited_rejections.len(),
+            report
+                .credited_rejections
+                .iter()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
     lines.extend(
         report
             .families

@@ -37,6 +37,9 @@ pub struct RecordedStatement {
     /// The function calls conversion recorded with their arguments' type families; absent where the converter records none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub calls: Vec<RecordedCall>,
+    /// For a recorded rejection verify kept refused only because valid cases of its file are refused on one of its keys: those cases.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rejection_siblings: Vec<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -559,6 +562,9 @@ pub struct ResultsReport {
     /// The statements a signed declared convert-refusal group lists, each refused with exactly that group's code and construct; strict matching never counts them.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub declared_convert_refusals: BTreeSet<String>,
+    /// The rejections credited back as matching because a signed declared convert-refusal group lists every valid case that kept them refused.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub credited_rejections: BTreeSet<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
