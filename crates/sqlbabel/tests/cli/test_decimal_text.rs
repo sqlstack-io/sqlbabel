@@ -64,9 +64,40 @@ fn given_a_number_38_38_written_as_text_when_converting_then_it_is_refused() {
             sql: "SELECT TO_VARIANT(CAST(0.5 AS NUMBER(38,38))) AS t",
             expected_value: "no wider DECIMAL",
         },
+        ValueTestCase {
+            description: "TO_CHAR with 38 fraction digits",
+            sql: "SELECT TO_CHAR(CAST(0.5 AS NUMBER(2,2)), 'FM0.00000000000000000000000000000000000000') AS t",
+            expected_value: "no wider DECIMAL",
+        },
     ];
     for test_case in test_cases {
         let (stdout, stderr) = convert_streams(test_case.sql, &["--no-config"]);
+        assert!(
+            stdout.is_empty() && stderr.contains(test_case.expected_value),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_decimal_literal_of_more_than_6_fraction_digits_as_a_string_when_converting_then_it_is_refused()
+ {
+    let test_cases = [
+        ValueTestCase {
+            description: "CAST to STRING of a DECIMAL(7,7) literal",
+            sql: "SELECT CAST(0.1234567 AS STRING) AS r",
+            expected_value: "DECIMAL(7, 7)",
+        },
+        ValueTestCase {
+            description: "|| with a DECIMAL(8,8) literal",
+            sql: "SELECT 'x' || 0.00000001 AS r",
+            expected_value: "can't convert CONCAT",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) =
+            convert_streams(test_case.sql, &["--dialect", "databricks", "--no-config"]);
         assert!(
             stdout.is_empty() && stderr.contains(test_case.expected_value),
             "{}: {stdout}{stderr}",

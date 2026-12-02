@@ -152,7 +152,7 @@ pub(crate) fn try_cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, and a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero, and a DECIMAL(p,p) becomes STRING with its leading zero.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if target == DatabricksType::Variant {
         return variant_cast(source);
@@ -197,16 +197,17 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     if let (DatabricksType::Decimal { precision, scale }, DatabricksType::String) =
         (source.data_type, target)
         && precision == scale
-        && scale <= DECIMAL_PLAIN_SCALE
     {
-        return Some(typed(
-            format!(
-                "CAST(CAST({} AS DECIMAL({},{scale})) AS VARCHAR)",
-                source.sql,
-                precision + 1
-            ),
-            target,
-        ));
+        return (scale <= DECIMAL_PLAIN_SCALE).then(|| {
+            typed(
+                format!(
+                    "CAST(CAST({} AS DECIMAL({},{scale})) AS VARCHAR)",
+                    source.sql,
+                    precision + 1
+                ),
+                target,
+            )
+        });
     }
     if (source.data_type, target) == (DatabricksType::String, DatabricksType::Binary) {
         return Some(typed(format!("encode({})", source.sql), target));
