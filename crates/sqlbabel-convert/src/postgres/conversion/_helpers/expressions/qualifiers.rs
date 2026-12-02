@@ -187,18 +187,18 @@ fn folded(text: &str, qualifier: &Qualifier) -> Result<Emitted, Refusal> {
 
 /// `amount` of the field `lowest`, as months, days and microseconds.
 fn in_lowest(amount: i64, lowest: Lowest) -> Option<(i32, i32, i64)> {
-    let whole = |value: i64| match i32::try_from(value) {
-        Ok(value) => Some(value),
-        Err(_) => None,
-    };
-    Some(match lowest {
-        Lowest::Year => (whole(amount.checked_mul(12)?)?, 0, 0),
-        Lowest::Month => (whole(amount)?, 0, 0),
-        Lowest::Day => (0, whole(amount)?, 0),
+    let (months, days, micros) = match lowest {
+        Lowest::Year => (amount.checked_mul(12)?, 0, 0),
+        Lowest::Month => (amount, 0, 0),
+        Lowest::Day => (0, amount, 0),
         Lowest::Hour => (0, 0, amount.checked_mul(MICROS_PER_HOUR)?),
         Lowest::Minute => (0, 0, amount.checked_mul(MICROS_PER_MINUTE)?),
         Lowest::Second => (0, 0, amount.checked_mul(MICROS_PER_SECOND)?),
-    })
+    };
+    let (Ok(months), Ok(days)) = (i32::try_from(months), i32::try_from(days)) else {
+        return None;
+    };
+    Some((months, days, micros))
 }
 
 /// `parts` truncated below the qualifier's lowest field and rounded to its digits.
