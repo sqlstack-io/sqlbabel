@@ -10,6 +10,7 @@ DEFAULT_GRAMMAR: Path = Path("coverage/translation-databricks/grammar-obligation
 DEFAULT_REVIEW: Path = Path("coverage/translation-databricks/reviews/results.toml")
 DEFAULT_DECLARED: Path = Path("coverage/translation-databricks/declared-refusals.toml")
 DEFAULT_POLICY: Path = Path("crates/sqlbabel-policy/policy-databricks.toml")
+DEFAULT_RETIRED: Path = Path("coverage/translation-databricks/retired-obligations.toml")
 DECLARED_SUBJECT: str = "declared-refusal:"
 LOUD: str = "loud"
 TYPE_COMBINATION: str = "type_combination"
@@ -22,6 +23,7 @@ SILENT_REASON: str = (
 )
 GRAMMAR_SUBJECT: str = "grammar-obligations"
 GRAMMAR_TAG: str = "grammar:"
+GRAMMAR_IDENTITY: str = "grammar-alternative:"
 GRAMMAR_FIELDS: tuple[str, ...] = ("form", "kind", "target", "note", "catches", "reading")
 UNTAGGED_HELD: str = "no recorded case is tagged for it yet"
 TRANSLATION_DIR: str = "translation"

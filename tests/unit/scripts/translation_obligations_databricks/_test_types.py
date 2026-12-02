@@ -29,3 +29,11 @@ class DeclaredTestCase:
     digest: str
     expected_cases: tuple[str, ...]
     expected_reason: bool
+
+
+@dataclass(frozen=True)
+class StableIdTestCase:
+    description: str
+    retired: tuple[str, ...]
+    null_tags: str
+    expected_rows: tuple[tuple[str, tuple[str, ...]], ...]
