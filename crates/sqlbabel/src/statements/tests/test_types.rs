@@ -15,6 +15,8 @@ pub(crate) struct RejectionTestCase {
     /// The references that declare `compile_error`, besides the rejection's.
     pub(crate) declared: &'static [&'static str],
     pub(crate) expected_outcome: Outcome,
+    /// The valid cases it names as keeping it refused.
+    pub(crate) expected_siblings: &'static [&'static str],
 }
 
 pub(crate) struct ConstructsTestCase {
