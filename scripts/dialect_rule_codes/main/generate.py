@@ -12,6 +12,7 @@ from scripts.dialect_rule_codes._helpers.registry import (
     read_rules,
     registry_text,
     rule_problems,
+    shared_rules,
 )
 from scripts.dialect_rule_codes.constants import (
     LOCK_FILE,
@@ -35,7 +36,9 @@ def run_dialect_rule_codes(argv: list[str] | None = None) -> int:
     root: Path = arguments.root
     rules: tuple[DialectRule, ...] = read_rules(path=root / RULES_FILE)
     problems: list[str] = rule_problems(
-        rules=rules, issued=issued_rules(source=root / SEMANTICS_SOURCE)
+        rules=rules,
+        issued=issued_rules(source=root / SEMANTICS_SOURCE),
+        shared=shared_rules(source=root / SEMANTICS_SOURCE),
     )
     registry: Path = root / REGISTRY_FILE
     lock: Path = root / LOCK_FILE

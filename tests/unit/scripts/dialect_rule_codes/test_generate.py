@@ -10,6 +10,7 @@ from tests.unit.scripts.dialect_rule_codes.helpers import dialect_rule
 
 _WINDOW: DialectRule = dialect_rule(rule="E276", code="SBL0325", name="postgres_window_defined")
 _ARRAY: DialectRule = dialect_rule(rule="E278", code="SBL0327", name="postgres_empty_array")
+_COLUMN: DialectRule = dialect_rule(rule="E201", code="SBL0337", name="postgres_unknown_column")
 
 
 @pytest.mark.parametrize(
@@ -41,6 +42,40 @@ _ARRAY: DialectRule = dialect_rule(rule="E278", code="SBL0327", name="postgres_e
             ],
         ),
         RuleProblemsTestCase(
+            description="a shared rule registered for one dialect and not the other",
+            rules=(_WINDOW, _COLUMN),
+            issued={"postgres": {"E276"}, "sqlite": set()},
+            expected_problems=[],
+        ),
+        RuleProblemsTestCase(
+            description="a code for a rule neither the dialect nor the shared checks issue",
+            rules=(_WINDOW, dialect_rule(rule="E202", code="SBL0337", name="postgres_unknown")),
+            issued={"postgres": {"E276"}, "sqlite": set()},
+            expected_problems=[
+                "dialect_rules.toml defines E202 for postgres, which issues no such rule"
+            ],
+        ),
+        RuleProblemsTestCase(
+            description="one shared rule under its own code in each dialect",
+            rules=(
+                _COLUMN,
+                dialect_rule(
+                    rule="E201", code="SBL0410", name="sqlite_unknown_column", dialect="sqlite"
+                ),
+            ),
+            issued={"postgres": set(), "sqlite": set()},
+            expected_problems=[],
+        ),
+        RuleProblemsTestCase(
+            description="one dialect's shared rule under two codes",
+            rules=(
+                _COLUMN,
+                dialect_rule(rule="E201", code="SBL0338", name="postgres_unknown_column_again"),
+            ),
+            issued={"postgres": set(), "sqlite": set()},
+            expected_problems=["dialect_rules.toml repeats the rule E201 for postgres"],
+        ),
+        RuleProblemsTestCase(
             description="two rules under one code",
             rules=(_WINDOW, dialect_rule(rule="E278", code="SBL0325", name="postgres_empty_array")),
             issued={"postgres": {"E276", "E278"}, "sqlite": set()},
@@ -52,9 +87,9 @@ _ARRAY: DialectRule = dialect_rule(rule="E278", code="SBL0327", name="postgres_e
 def test_given_rule_definitions_when_checked_against_the_issued_rules_then_every_gap_is_named(
     test_case: RuleProblemsTestCase,
 ) -> None:
-    assert rule_problems(rules=test_case.rules, issued=test_case.issued) == (
-        test_case.expected_problems
-    )
+    assert rule_problems(
+        rules=test_case.rules, issued=test_case.issued, shared=set(test_case.shared)
+    ) == (test_case.expected_problems)
 
 
 @pytest.mark.parametrize(

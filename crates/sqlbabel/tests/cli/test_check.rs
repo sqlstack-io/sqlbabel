@@ -259,6 +259,22 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "error[SBL0001]",
         },
         CheckCommandTestCase {
+            description: "a negative LIMIT, which PostgreSQL refuses only when it runs, is no rule: an unread CTE holding one exits 0",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "WITH x AS (SELECT 1 LIMIT -1) SELECT 1",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "SQLite registers no shared rule: an unknown qualifier in a CTE SQLite never compiles exits 0",
+            arguments: &["check", "--dialect", "sqlite"],
+            sql: "WITH x AS (SELECT t.a) SELECT 1",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
             description: "a SQLite rule is reported by its registered code",
             arguments: &["check", "--dialect", "sqlite"],
             sql: "SELECT abs(1) OVER ()",
@@ -477,7 +493,7 @@ fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_register
         RuleExampleTestCase {
             description: "every PostgreSQL rule's example",
             dialect: "postgres",
-            expected_examples: 36,
+            expected_examples: 51,
         },
         RuleExampleTestCase {
             description: "every SQLite rule's example",

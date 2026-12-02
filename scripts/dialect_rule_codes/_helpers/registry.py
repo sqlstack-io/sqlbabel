@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -15,6 +16,8 @@ from scripts.dialect_rule_codes.constants import (
     MAP_HEAD,
     RULE_CODE,
     RUSTFMT,
+    SHARED_CODE,
+    SHARED_DIRECTORY,
     TESTS_DIRECTORY,
     TESTS_MODULE,
     WIDTH,
@@ -31,19 +34,18 @@ def read_rules(*, path: Path) -> tuple[DialectRule, ...]:
 
 def issued_rules(*, source: Path) -> dict[str, set[str]]:
     """The rule codes each dialect's folder issues outside its tests."""
-    issued: dict[str, set[str]] = {}
-    for dialect in DIALECTS:
-        codes: set[str] = set()
-        for path in sorted((source / dialect).rglob("*.rs")):
-            if TESTS_DIRECTORY in path.relative_to(source).parts or path.name == TESTS_MODULE:
-                continue
-            codes.update(RULE_CODE.findall(path.read_text()))
-        issued[dialect] = codes
-    return issued
+    return {dialect: _codes(source=source / dialect, pattern=RULE_CODE) for dialect in DIALECTS}
 
 
-def rule_problems(*, rules: tuple[DialectRule, ...], issued: dict[str, set[str]]) -> list[str]:
-    """Rules issued with no entry, entries naming no issued rule, and repeated codes or names."""
+def shared_rules(*, source: Path) -> set[str]:
+    """The rule codes the shared lineage checks issue outside their tests, for any dialect."""
+    return _codes(source=source / SHARED_DIRECTORY, pattern=SHARED_CODE)
+
+
+def rule_problems(
+    *, rules: tuple[DialectRule, ...], issued: dict[str, set[str]], shared: set[str]
+) -> list[str]:
+    """Dialect rules issued with no entry, entries naming no dialect or shared rule, and repeats."""
     problems: list[str] = []
     defined: set[tuple[str, str]] = {(rule.dialect, rule.rule) for rule in rules}
     for dialect, codes in sorted(issued.items()):
@@ -55,10 +57,13 @@ def rule_problems(*, rules: tuple[DialectRule, ...], issued: dict[str, set[str]]
     problems.extend(
         f"dialect_rules.toml defines {rule.rule} for {rule.dialect}, which issues no such rule"
         for rule in rules
-        if rule.rule not in issued.get(rule.dialect, set())
+        if rule.rule not in issued.get(rule.dialect, set()) | shared
     )
     for field in ("rule", "code", "name"):
-        values: list[str] = [getattr(rule, field) for rule in rules]
+        values: list[str] = [
+            f"{rule.rule} for {rule.dialect}" if field == "rule" else getattr(rule, field)
+            for rule in rules
+        ]
         repeated: set[str] = {value for value in values if values.count(value) > 1}
         problems.extend(
             f"dialect_rules.toml repeats the {field} {value}" for value in sorted(repeated)
@@ -71,7 +76,9 @@ def registry_text(*, source: str, rules: tuple[DialectRule, ...]) -> str:
     head: str = GENERATED_ENTRY.sub("", source.split(MAP_HEAD)[0]).rstrip("\n") + "\n"
     cut: int = head.index(CODES_END) + 1
     entries: str = "".join(_entry(rule=rule) for rule in rules)
-    mapping: str = "".join(f'    ("{rule.rule}", "{rule.code}"),\n' for rule in rules)
+    mapping: str = "".join(
+        f'    ("{rule.dialect}", "{rule.rule}", "{rule.code}"),\n' for rule in rules
+    )
     text: str = head[:cut] + entries + head[cut:] + "\n" + MAP_HEAD + mapping + "];\n"
     formatted: subprocess.CompletedProcess[str] = subprocess.run(
         RUSTFMT, input=text, capture_output=True, text=True, check=True
@@ -129,3 +136,13 @@ def _shell_quoted(*, text: str) -> str:
     for special in ("\\", '"', "$", "`"):
         text = text.replace(special, "\\" + special)
     return text
+
+
+def _codes(*, source: Path, pattern: re.Pattern[str]) -> set[str]:
+    """The codes `pattern` finds in the Rust files under `source`, tests left out."""
+    codes: set[str] = set()
+    for path in sorted(source.rglob("*.rs")):
+        if TESTS_DIRECTORY in path.relative_to(source).parts or path.name == TESTS_MODULE:
+            continue
+        codes.update(pattern.findall(path.read_text()))
+    return codes

@@ -22,12 +22,18 @@ pub fn dialect_rejections(
     dialect: RuleDialect,
 ) -> Result<Vec<Refusal>, Option<Refusal>> {
     let lines = SourceLines::new(sql);
-    let (parsed, profile): (Result<Parsed, String>, &dyn DialectProfile) = match dialect {
+    let (parsed, profile, name): (Result<Parsed, String>, &dyn DialectProfile, &str) = match dialect
+    {
         RuleDialect::Postgres => (
             parse_postgres(sql).map_err(|error| error.message),
             &POSTGRES,
+            "postgres",
         ),
-        RuleDialect::Sqlite => (parse_sqlite(sql).map_err(|error| error.message), &SQLITE),
+        RuleDialect::Sqlite => (
+            parse_sqlite(sql).map_err(|error| error.message),
+            &SQLITE,
+            "sqlite",
+        ),
     };
     let parsed = parsed.map_err(|message| {
         Some(refuse_unparsed(
@@ -50,15 +56,15 @@ pub fn dialect_rejections(
         .statements
         .iter()
         .flat_map(|statement| statement_name_findings(statement, context))
-        .filter_map(|finding| registered_refusal(finding, &lines))
+        .filter_map(|finding| registered_refusal(finding, name, &lines))
         .collect())
 }
 
-/// The refusal of `finding` under its registered code, `None` for a finding that is no dialect rule.
-fn registered_refusal(finding: NameFinding, lines: &SourceLines) -> Option<Refusal> {
-    let (_, code) = DIALECT_RULE_CODES
+/// The refusal of `finding` under the code `dialect` registers it as, `None` for a finding it registers no code for.
+fn registered_refusal(finding: NameFinding, dialect: &str, lines: &SourceLines) -> Option<Refusal> {
+    let (_, _, code) = DIALECT_RULE_CODES
         .iter()
-        .find(|(rule, _)| *rule == finding.code)?;
+        .find(|(registered, rule, _)| *registered == dialect && *rule == finding.code)?;
     let entry = CODES.iter().find(|entry| entry.code == *code)?;
     let location = finding
         .span

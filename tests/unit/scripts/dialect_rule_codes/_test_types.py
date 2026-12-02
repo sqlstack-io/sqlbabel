@@ -5,12 +5,13 @@ from scripts.dialect_rule_codes.models import DialectRule
 
 @dataclass(frozen=True)
 class RuleProblemsTestCase:
-    """Rules the file defines, the rule codes the dialect folders issue, and what is wrong."""
+    """Rules the file defines, the codes the dialect folders and shared checks issue, the faults."""
 
     description: str
     rules: tuple[DialectRule, ...]
     issued: dict[str, set[str]]
     expected_problems: list[str]
+    shared: frozenset[str] = frozenset({"E201"})
 
 
 @dataclass(frozen=True)
