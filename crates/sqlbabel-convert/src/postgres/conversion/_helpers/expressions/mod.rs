@@ -11,6 +11,7 @@ pub(crate) mod literals;
 pub(crate) mod operators;
 pub(crate) mod patterns;
 pub(crate) mod periods;
+pub(crate) mod qualifiers;
 pub(crate) mod spellings;
 pub(crate) mod strings;
 pub(crate) mod texts;

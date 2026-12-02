@@ -12,6 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
+use crate::postgres::conversion::_helpers::expressions::qualifiers::qualified_interval;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -235,6 +236,9 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
 /// `CAST(x AS T)` and `x::T`: folded for a literal, performed when DuckDB converts the value alike.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
+    if let Some(converted) = qualified_interval(cast, site) {
+        return converted;
+    }
     if let Some((data_type, digits)) = timestamp_precision(field(cast, "to")) {
         let source = expression(field(cast, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);

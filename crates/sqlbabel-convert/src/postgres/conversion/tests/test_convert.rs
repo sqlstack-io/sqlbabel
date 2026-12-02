@@ -93,6 +93,32 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Boolean],
         },
         ConvertTestCase {
+            description: "interval literals under a field qualifier fold as PostgreSQL reads them: a bare integer in the lowest field, the parts below it truncated toward zero, the seconds rounded half away from zero",
+            query: "SELECT INTERVAL '2' DAY TO HOUR AS a, INTERVAL '1 day 02:03:04.5' DAY TO MINUTE AS b, INTERVAL '-14 months' YEAR AS c, INTERVAL '-02:03:04.5' SECOND(0) AS d, INTERVAL(1) '00:00:04.25' AS e, INTERVAL '25 hours' DAY AS f FROM input",
+            expected_sql: &[
+                "CAST(INTERVAL '02:00:00' AS VARCHAR)",
+                "CAST(INTERVAL '1 day 02:03:00' AS VARCHAR)",
+                "CAST(INTERVAL '-1 year' AS VARCHAR)",
+                "CAST(INTERVAL '-02:03:05' AS VARCHAR)",
+                "CAST(INTERVAL '00:00:04.300000' AS VARCHAR)",
+                "CAST(INTERVAL '00:00:00' AS VARCHAR)",
+            ],
+            expected_types: &[
+                PostgresType::Interval,
+                PostgresType::Interval,
+                PostgresType::Interval,
+                PostgresType::Interval,
+                PostgresType::Interval,
+                PostgresType::Interval,
+            ],
+        },
+        ConvertTestCase {
+            description: "an interval value cast to a qualified interval drops the parts below its lowest field",
+            query: "SELECT CAST(INTERVAL '1 day' * x1 AS interval hour) AS a FROM input",
+            expected_sql: &[" % 3600000000))"],
+            expected_types: &[PostgresType::Interval],
+        },
+        ConvertTestCase {
             description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
             query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
             expected_sql: &[

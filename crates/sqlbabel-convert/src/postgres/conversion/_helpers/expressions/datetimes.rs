@@ -120,7 +120,7 @@ fn plain_timestamp(text: &str, zoned: bool) -> bool {
 }
 
 /// PostgreSQL's interval text in the units both engines read alike, as months, days and microseconds; a unit given twice, by a clock too, is none.
-fn interval_parts(text: &str) -> Option<(i32, i32, i64)> {
+pub(crate) fn interval_parts(text: &str) -> Option<(i32, i32, i64)> {
     let (mut months, mut days, mut micros) = (0i64, 0i64, 0i64);
     let clock_units = INTERVAL_UNITS.len() - CLOCK_UNITS..INTERVAL_UNITS.len();
     let mut seen = vec![false; INTERVAL_UNITS.len()];
@@ -209,7 +209,7 @@ fn clock_field(field: &str) -> Result<i64, ()> {
 }
 
 /// An interval's parts as text DuckDB reads to the same months, days and microseconds.
-fn interval_constant((months, days, micros): (i32, i32, i64)) -> String {
+pub(crate) fn interval_constant((months, days, micros): (i32, i32, i64)) -> String {
     let (years, months) = (months / 12, months % 12);
     let unit = |value: i64, word: &str| match value {
         0 => None,

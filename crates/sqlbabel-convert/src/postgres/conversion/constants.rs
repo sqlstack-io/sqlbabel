@@ -1509,6 +1509,26 @@ pub const LENGTH_START_TYPES: [PostgresType; 3] = [
     PostgresType::Timestamptz,
     PostgresType::Time,
 ];
+/// The fields an interval qualifier names, from the largest.
+pub const INTERVAL_FIELDS: [&str; 6] = ["year", "month", "day", "hour", "minute", "second"];
+/// The interval qualifiers PostgreSQL takes, as their first and last fields: one field, or a range.
+pub const INTERVAL_FIELD_RANGES: [(&str, &str); 13] = [
+    ("year", "year"),
+    ("month", "month"),
+    ("day", "day"),
+    ("hour", "hour"),
+    ("minute", "minute"),
+    ("second", "second"),
+    ("year", "month"),
+    ("day", "hour"),
+    ("day", "minute"),
+    ("day", "second"),
+    ("hour", "minute"),
+    ("hour", "second"),
+    ("minute", "second"),
+];
+/// How the parser names an interval of a precision and no fields, as `interval(2)`, before the digits.
+pub const INTERVAL_PRECISION_START: &str = "interval(";
 /// The fields an OVERLAPS binds its four ends to once, when one is too long to repeat: each period's start and end.
 pub const PERIOD_FIELDS: [&str; 4] = ["s1", "e1", "s2", "e2"];
 /// A bare NULL as converted SQL writes it, untyped.
