@@ -1033,10 +1033,13 @@ pub const ASSERTION_MESSAGE: &str = "the assertion is not true";
 pub const ARRAY_LENGTH_ERROR: &str = "the array would hold more elements than an array holds";
 /// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
 pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
-/// The longest array of bytes the JVM allocates, HotSpot's limit of Int.MaxValue - 2: a longer string raises "Requested array size exceeds VM limit" on any machine, as recorded for lengths of Int.MaxValue.
+/// The longest array of bytes the JVM allocates, HotSpot's limit of Int.MaxValue - 2: a longer string raises "Requested array size exceeds VM limit" on any machine, as recorded on either side of it for SPACE, REPEAT and RPAD.
 pub const JVM_ARRAY_LIMIT: i64 = 2_147_483_645;
 /// What a string longer than the JVM allocates raises, as Databricks rejects the length.
 pub const JVM_ARRAY_ERROR: &str = "the string would hold more bytes than the JVM allocates";
+/// What a string whose length in bytes INT cannot hold raises, as Spark's exact INT arithmetic on the length does. It holds no quote, as it is written inside a SQL string.
+pub const JVM_LENGTH_OVERFLOW_ERROR: &str =
+    "the length in bytes of the string is out of range of INT";
 /// The length of FORMAT_NUMBER's pattern before its decimal places, `#,###,###,###,###,###,##0.`, which it builds with one more character per place.
 pub const FORMAT_NUMBER_PATTERN_LENGTH: i64 = 26;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.

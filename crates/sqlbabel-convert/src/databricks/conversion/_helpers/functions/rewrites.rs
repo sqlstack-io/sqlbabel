@@ -32,7 +32,9 @@ use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
 };
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
-use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
+use crate::databricks::conversion::_helpers::functions::strings::{
+    digest, jvm_bounded, string_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
@@ -217,15 +219,24 @@ fn left(values: &[Emitted]) -> Option<Emitted> {
     }
 }
 
-/// `REPEAT(s, n)`, '' for a zero or negative count in both engines.
+/// `REPEAT(s, n)`, '' for a zero or negative count in both engines, raising as Spark does where the repeated string has more bytes than the JVM allocates.
 fn repeat(values: &[Emitted]) -> Option<Emitted> {
     let [text, count] = values else { return None };
     let count = &int_count(count)?;
     match (text.data_type, small_integer(count.data_type)) {
-        (DatabricksType::String, true) => Some(typed(
-            format!("repeat({}, {})", text.sql, count.sql),
-            DatabricksType::String,
-        )),
+        (DatabricksType::String, true) => {
+            let (s, n) = (&text.sql, &count.sql);
+            Some(typed(
+                format!(
+                    "(CASE WHEN {n} <= 1 THEN repeat({s}, {n}) ELSE {} END)",
+                    jvm_bounded(
+                        &format!("CAST(strlen({s}) AS BIGINT) * {n}"),
+                        &format!("repeat({s}, {n})")
+                    ),
+                ),
+                DatabricksType::String,
+            ))
+        }
         _ => None,
     }
 }

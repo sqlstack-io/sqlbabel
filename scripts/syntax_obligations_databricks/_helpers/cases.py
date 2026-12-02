@@ -19,7 +19,7 @@ from scripts.grammar_obligations._helpers.cases import (
     receipt_settlements,
 )
 from scripts.grammar_obligations._helpers.obligations import family_obligations, obligation_rows
-from scripts.grammar_obligations._helpers.render import style_of, submissions
+from scripts.grammar_obligations._helpers.render import submissions
 from scripts.grammar_obligations.constants import (
     ACTION_HAND,
     EXPECT_ACCEPT,
@@ -31,6 +31,7 @@ from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_catalogue_databricks.constants import DECISION_RUNTIME_ONLY, SOURCES_FILE
+from scripts.syntax_obligations_databricks._helpers.adapt import db_style_of
 from scripts.syntax_obligations_databricks.constants import (
     CAPTURE,
     CASES_DIR,
@@ -96,7 +97,7 @@ def family_cases(  # noqa: PLR0913
             continue
         found: list[Rendered] = submissions(
             trees=trees[draft.form],
-            style=style_of(family=family, form=draft.form),
+            style=db_style_of(family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )

@@ -461,6 +461,13 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "a Databricks function's type condition helps without a Snowflake cast",
+            sql: "WITH input AS (SELECT * FROM VALUES (array(1)) AS input(x)) SELECT upper(x) AS r FROM input",
+            flags: &["--dialect", "databricks"],
+            mention: "help: the label names the operand types this function covers; cast the operand to one of them where that keeps the statement's meaning\n",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
             sql: "SELECT current_timezone() AS r",
             flags: &["--dialect", "databricks"],
@@ -852,41 +859,78 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
 #[test]
 fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_duckdb_raises_as_databricks_does()
  {
+    const VM_LIMIT: &str = "the string would hold more bytes than the JVM allocates";
+    const INT_OVERFLOW: &str = "the length in bytes of the string is out of range of INT";
     let test_cases = [
         JvmLimitTestCase {
             description: "SPACE of INT's maximum, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT space(n) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "LPAD to INT's maximum, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "RPAD to one past the JVM's limit",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT rpad('Spark SQL', n, ' ') AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "LPAD with an empty pad cuts the text and allocates nothing",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n, '') AS r FROM input",
-            expected_raise: false,
+            expected_raise: None,
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER of INT's maximum places, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483647 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER with places whose pattern just fits writes 340 of them",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483619 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: false,
+            expected_raise: None,
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER with one place more raises",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483620 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "RPAD with a two-byte pad to one character past the JVM's limit in bytes, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT rpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with a two-byte pad to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1100000000 AS INT)) AS input(n)) SELECT lpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD of text longer than its length cuts it, whatever the pad",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2 AS INT)) AS input(n)) SELECT lpad('Spark', n, '\u{e9}') AS r FROM input",
+            expected_raise: None,
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of one byte one past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT repeat('a', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes two bytes past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741823 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT once returns the text, as Spark does without allocating",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(n)) SELECT repeat('ab', n) AS r FROM input",
+            expected_raise: None,
         },
     ];
     for test_case in test_cases {
@@ -894,14 +938,16 @@ fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_du
         assert_eq!(
             outcome
                 .as_ref()
-                .is_err_and(|error| error
-                    .contains("the string would hold more bytes than the JVM allocates")),
+                .err()
+                .and_then(|error| [VM_LIMIT, INT_OVERFLOW]
+                    .into_iter()
+                    .find(|message| error.contains(message))),
             test_case.expected_raise,
             "{}: {outcome:?}",
             test_case.description
         );
         assert!(
-            test_case.expected_raise || outcome.is_ok(),
+            test_case.expected_raise.is_some() || outcome.is_ok(),
             "{}: {outcome:?}",
             test_case.description
         );
