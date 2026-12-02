@@ -291,6 +291,9 @@ pub(crate) const ALIAS_COUNT_CODE: &str = "E223";
 pub(crate) const AMBIGUOUS_COLUMN_CODE: &str = "E221";
 /// The code of a qualifier that names no FROM item.
 pub(crate) const UNKNOWN_QUALIFIER_CODE: &str = "E222";
+
+/// What PostgreSQL's parser appends to a FROM function's name when it is called WITH ORDINALITY.
+pub(crate) const WITH_ORDINALITY_SUFFIX: &str = " with ordinality";
 /// Snowflake's CONNECT BY pseudo-column.
 pub(crate) const CONNECT_BY_LEVEL: &str = "LEVEL";
 /// The prefix of Snowflake's metadata pseudo-columns: streams, CHANGES and staged files.

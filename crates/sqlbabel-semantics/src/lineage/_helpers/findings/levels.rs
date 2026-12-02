@@ -200,6 +200,7 @@ fn left_scope<'a>(
     (start > 0).then(|| LineageScope {
         sources: scope.sources[..start].to_vec(),
         merged: scope.merged.clone(),
+        join_aliases: scope.join_aliases.clone(),
         ..empty_scope(ctes, outer)
     })
 }
@@ -251,6 +252,7 @@ fn reached_scope<'a>(
                 })
             })
             .collect(),
+        join_aliases: scope.join_aliases.clone(),
         ..empty_scope(scope.ctes, scope.outer)
     }
 }

@@ -168,8 +168,24 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         table => Some(identifier(table)?),
     };
     let joined = !site.scope.joined.is_empty();
-    let input = match &qualifier {
-        Some(qualifier) if joined => match site.scope.qualified(qualifier, &name) {
+    let aliased = qualifier
+        .as_deref()
+        .and_then(|qualifier| site.scope.join_alias(qualifier));
+    let input = match (&qualifier, aliased) {
+        (Some(qualifier), Some(columns)) => {
+            match columns.iter().find(|(column, _)| *column == name) {
+                Some((_, merged)) => Some(merged.clone()),
+                None => {
+                    return Err(outside(
+                        "column",
+                        format!(
+                            "PostgreSQL rejects `{qualifier}.{name}`: a USING join's alias offers only the columns it joins on"
+                        ),
+                    ));
+                }
+            }
+        }
+        (Some(qualifier), None) if joined => match site.scope.qualified(qualifier, &name) {
             None => {
                 return Err(unread(
                     site,
@@ -182,15 +198,16 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 literal: None,
             }),
         },
-        Some(qualifier) if site.scope.relation.as_deref() != Some(qualifier.as_str()) => {
+        (Some(qualifier), None) if site.scope.relation.as_deref() != Some(qualifier.as_str()) => {
             return Err(unread(
                 site,
                 format!("`{qualifier}.{name}` names no relation the query reads"),
             ));
         }
-        None if joined
-            && site.scope.ambiguous(&name)
-            && !(site.outputs && site.scope.output(&name).is_some()) =>
+        (None, _)
+            if joined
+                && site.scope.ambiguous(&name)
+                && !(site.outputs && site.scope.output(&name).is_some()) =>
         {
             return Err(outside(
                 "column",
@@ -199,7 +216,7 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 ),
             ));
         }
-        None if joined => site
+        (None, _) if joined => site
             .scope
             .row
             .iter()

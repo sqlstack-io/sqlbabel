@@ -915,6 +915,17 @@ pub const CODES: &[CodeEntry] = &[
         example: r#"echo "WITH w AS (SELECT 1), w AS (SELECT 2) SELECT 1" | sqlbabel check --dialect postgres"#,
     },
     CodeEntry {
+        code: "SBL0348",
+        name: "postgres_missing_from_item",
+        alias: None,
+        title: "Missing FROM-clause entry",
+        help: Some("qualify the column with a FROM item's name, or its alias when it has one"),
+        explanation: "PostgreSQL rejects a column qualified by a name that no FROM item in scope \
+            carries, its own query's or an enclosing one's (SQLSTATE 42P01). A qualifier names a \
+            FROM item, by its alias when it has one, never a column.",
+        example: r#"echo "SELECT o.id FROM (VALUES (1)) AS t(id)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
         code: "SBL0401",
         name: "sqlite_wrong_argument_count",
         alias: None,
@@ -1293,6 +1304,12 @@ pub const DIALECT_RULE_CODES: &[DialectRuleCode] = &[
         rule: "E233",
         messages: &["Duplicate CTE name"],
         code: "SBL0347",
+    },
+    DialectRuleCode {
+        dialect: "postgres",
+        rule: "E222",
+        messages: &[],
+        code: "SBL0348",
     },
     DialectRuleCode {
         dialect: "sqlite",

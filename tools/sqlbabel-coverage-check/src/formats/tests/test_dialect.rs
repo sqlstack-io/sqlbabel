@@ -53,6 +53,19 @@ fn given_a_dialect_file_when_loading_then_the_root_loads_as_that_dialect() {
             expected_engine_versions: &[Some("18.6")],
         },
         DialectLoadTestCase {
+            description: "a Postgres root's hand receipts, which feed only the rule scans, load as no receipt",
+            tree: |root| {
+                postgres_tree(root);
+                let hand = engine_receipt_line().replace("\"run-1\"", "\"run-hand\"");
+                write(root, "hand/receipts/hand.jsonl", &format!("{hand}\n"));
+                write(root, "hand/cases.jsonl", "{\"case_id\":\"pg.hand.x\"}\n");
+            },
+            expected_dialect: "postgres",
+            expected_families: &POSTGRES_FAMILIES,
+            expected_first_query_form: "pg.query.select",
+            expected_engine_versions: &[Some("18.6")],
+        },
+        DialectLoadTestCase {
             description: "a Postgres root whose /2 receipt has no query id or warehouse",
             tree: |root| {
                 postgres_tree(root);

@@ -1072,6 +1072,11 @@ forms = ["pg.query.queries-table-expressions.join-on"]
 constructs = ["clause:join_using"]
 forms = ["pg.query.queries-table-expressions.join-using"]
 
+# USING ( ... ) AS <join_using_alias> is written only in SELECT's from_item grammar.
+[[link]]
+constructs = ["clause:join_using_alias"]
+forms = ["pg.query.select.select"]
+
 [[link]]
 constructs = ["join:natural"]
 forms = ["pg.query.queries-table-expressions.natural-join"]

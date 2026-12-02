@@ -1,0 +1,1 @@
+"""PostgreSQL hand receipt tests."""

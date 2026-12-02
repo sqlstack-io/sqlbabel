@@ -62,22 +62,28 @@ impl Rows<'_> {
     }
 }
 
-/// The site an aggregate's arguments are read at, or the refusal of an aggregate where PostgreSQL rejects one.
-fn arguments_site<'a>(name: &str, site: Site<'a>) -> Result<Site<'a>, Refusal> {
-    match site.aggregates {
-        true => Ok(Site {
-            aggregates: false,
-            outputs: false,
-            windows: false,
-            ..site
-        }),
-        false => Err(outside_function(
-            name,
-            format!(
-                "PostgreSQL rejects {name} here: aggregates may not appear in WHERE, GROUP BY, the input rows or another aggregate's arguments"
-            ),
-        )),
+/// The site an aggregate's arguments are read at, or the refusal of an aggregate where PostgreSQL rejects one. In a subquery an aggregate of only an enclosing query's columns belongs to that query, where PostgreSQL may take it, so the arguments are read first: a column of an enclosing query is refused as no rule reads one.
+fn arguments_site<'a>(name: &str, args: &[Value], site: Site<'a>) -> Result<Site<'a>, Refusal> {
+    let inner = Site {
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        ..site
+    };
+    if site.aggregates {
+        return Ok(inner);
     }
+    if !site.scope.top {
+        for arg in args {
+            expression(arg, inner)?;
+        }
+    }
+    Err(outside_function(
+        name,
+        format!(
+            "PostgreSQL rejects {name} here: aggregates may not appear in WHERE, GROUP BY, the input rows or another aggregate's arguments"
+        ),
+    ))
 }
 
 /// The `FILTER` condition of a call, read at the arguments' site.
@@ -126,7 +132,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
         .unwrap_or_default()
         .to_ascii_lowercase();
     let inner = match over.is_empty() {
-        true => arguments_site(&name, site)?,
+        true => arguments_site(&name, list(call, "args"), site)?,
         false => site,
     };
     if HYPOTHETICAL_AGGREGATES.contains(&name.as_str())
@@ -467,7 +473,7 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
         .as_str()
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let inner = arguments_site(&name, site)?;
+    let inner = arguments_site(&name, list(call, "args"), site)?;
     if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
         return Err(outside_function(
             &name,

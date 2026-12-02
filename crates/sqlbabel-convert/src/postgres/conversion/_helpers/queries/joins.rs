@@ -101,10 +101,15 @@ fn joined(
             "kind",
             "on",
             "using",
+            "using_alias",
             "use_inner_keyword",
             "use_outer_keyword",
         ],
     )?;
+    let alias = match field(join, "using_alias") {
+        Value::Null => None,
+        alias => Some(identifier(alias)?),
+    };
     let kind = join_kind(field(join, "kind").as_str().unwrap_or_default())?;
     let item = item(field(join, "this"), (tables, log))?;
     let on = field(join, "on");
@@ -166,6 +171,22 @@ fn joined(
         if !scope.merged.contains(name) {
             scope.merged.push(name.clone());
         }
+    }
+    if let Some(alias) = alias {
+        let named = |name: &str| {
+            name == item.name
+                || scope.joined.iter().any(|(joined, _)| joined == name)
+                || scope.join_alias(name).is_some()
+        };
+        if named(&alias) {
+            return Err(outside(
+                "join",
+                format!(
+                    "PostgreSQL rejects the relation name `{alias}` given more than once in FROM"
+                ),
+            ));
+        }
+        scope.join_aliases.push((alias, merged.clone()));
     }
     let mut row = merged;
     row.extend(
@@ -290,7 +311,9 @@ fn unmerged(left: &[(String, Emitted)], item: &Item) -> Vec<(String, Emitted)> {
 
 /// `scope` reading `item` too, its joined row now `row`; a relation name given twice is refused, as PostgreSQL rejects it.
 fn add(mut scope: Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<Scope, Refusal> {
-    if scope.joined.iter().any(|(name, _)| *name == item.name) {
+    if scope.joined.iter().any(|(name, _)| *name == item.name)
+        || scope.join_alias(&item.name).is_some()
+    {
         return Err(outside(
             "join",
             format!(

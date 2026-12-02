@@ -1,0 +1,1 @@
+"""Hand receipt command entrypoints."""
