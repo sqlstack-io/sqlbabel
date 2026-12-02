@@ -2495,11 +2495,21 @@ footer a {
 }
 
 @media (min-width: 881px) {
+	/* The panel is as wide as the widest step's output (80 columns), so short output doesn't sit in
+	   an empty box; its text is a size up from other terminals. */
 	.stepper {
 		display: grid;
-		grid-template-columns: 240px minmax(0, 1fr);
+		grid-template-columns: 240px minmax(0, 720px);
 		gap: 32px;
 		align-items: start;
+	}
+
+	.stepper .terminal {
+		font-size: 13px;
+	}
+
+	.stepper .step-text p {
+		max-width: 62ch;
 	}
 
 	.step-nav {

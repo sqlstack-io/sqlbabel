@@ -19,10 +19,11 @@ use crate::databricks::conversion::_helpers::support::typing::{
     databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
-    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS,
-    DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW,
-    FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION,
-    MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
+    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
+    DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX,
+    FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE,
+    MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS,
+    TIME_LITERAL_SPELLING,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -151,7 +152,7 @@ pub(crate) fn try_cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, and a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero, and a DECIMAL(p,p) becomes STRING with its leading zero.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if target == DatabricksType::Variant {
         return variant_cast(source);
@@ -192,6 +193,21 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             format!("CAST(trunc({}) AS BIGINT)", source.sql),
             target,
         ));
+    }
+    if let (DatabricksType::Decimal { precision, scale }, DatabricksType::String) =
+        (source.data_type, target)
+        && precision == scale
+    {
+        return (scale <= DECIMAL_PLAIN_SCALE).then(|| {
+            typed(
+                format!(
+                    "CAST(CAST({} AS DECIMAL({},{scale})) AS VARCHAR)",
+                    source.sql,
+                    precision + 1
+                ),
+                target,
+            )
+        });
     }
     if (source.data_type, target) == (DatabricksType::String, DatabricksType::Binary) {
         return Some(typed(format!("encode({})", source.sql), target));
