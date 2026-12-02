@@ -73,7 +73,10 @@ pub(crate) fn template_function(
     }
     let _rule = site.log.rule(TEMPLATE_RULE);
     if value.data_type == PostgresType::Null || template.data_type == PostgresType::Null {
-        return Some(Ok(typed("CAST(NULL AS VARCHAR)".to_owned(), PostgresType::Text)));
+        return Some(Ok(typed(
+            "CAST(NULL AS VARCHAR)".to_owned(),
+            PostgresType::Text,
+        )));
     }
     let Some(Literal::Text(text)) = &template.literal else {
         return None;
@@ -95,7 +98,10 @@ fn column_template(name: &str) -> Refusal {
 /// `to_char` of a date or timestamp: one `printf` of the template's text and its patterns' values, NULL where the value is infinite, as PostgreSQL returns.
 fn datetime_template(value: &Emitted, template: &str) -> Result<Emitted, Refusal> {
     if template.is_empty() {
-        return Ok(typed("CAST(NULL AS VARCHAR)".to_owned(), PostgresType::Text));
+        return Ok(typed(
+            "CAST(NULL AS VARCHAR)".to_owned(),
+            PostgresType::Text,
+        ));
     }
     let local = match value.data_type {
         PostgresType::Timestamptz => format!("timezone('UTC', {})", value.sql),
@@ -127,11 +133,7 @@ fn datetime_template(value: &Emitted, template: &str) -> Result<Emitted, Refusal
             value.sql,
             quoted_text(&format.replace("%%", "%"))
         ),
-        false => format!(
-            "printf({}, {})",
-            quoted_text(&format),
-            arguments.join(", ")
-        ),
+        false => format!("printf({}, {})", quoted_text(&format), arguments.join(", ")),
     };
     Ok(typed(sql, PostgresType::Text))
 }
@@ -152,8 +154,12 @@ fn pattern_argument(
     };
     let year = format!("CASE WHEN year({local}) > 0 THEN year({local}) ELSE 1 - year({local}) END");
     let cased = |sql: String| match name.chars().take(2).collect::<String>() {
-        two if two.chars().all(|character| character.is_ascii_uppercase()) => format!("upper({sql})"),
-        two if two.chars().all(|character| character.is_ascii_lowercase()) => format!("lower({sql})"),
+        two if two.chars().all(|character| character.is_ascii_uppercase()) => {
+            format!("upper({sql})")
+        }
+        two if two.chars().all(|character| character.is_ascii_lowercase()) => {
+            format!("lower({sql})")
+        }
         _ => sql,
     };
     let numeric = name.to_ascii_uppercase();
@@ -231,7 +237,9 @@ fn pieces(template: &str) -> Result<Vec<Piece>, Refusal> {
         {
             return Err(unsupported(affix));
         }
-        let fill = FILL_MODE_PREFIXES.iter().any(|prefix| rest.starts_with(prefix));
+        let fill = FILL_MODE_PREFIXES
+            .iter()
+            .any(|prefix| rest.starts_with(prefix));
         let after = match fill {
             true => &rest[2..],
             false => rest,
@@ -280,10 +288,7 @@ fn pieces(template: &str) -> Result<Vec<Piece>, Refusal> {
         pieces.push(Piece::Text(text));
     }
     for piece in &pieces {
-        if let Piece::Pattern {
-            name, ordinal, ..
-        } = piece
-        {
+        if let Piece::Pattern { name, ordinal, .. } = piece {
             let numeric = !matches!(
                 name.to_ascii_uppercase().as_str(),
                 "AM" | "PM" | "MONTH" | "MON" | "DAY" | "DY"

@@ -14,14 +14,14 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
-use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
+use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL,
-    PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY,
-    USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND,
+    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE,
+    TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -258,7 +258,8 @@ fn column_definition(
         let _rule = log.rule(SERIAL_RULE);
         let sequence = format!("{}_{name}_seq", table.rsplit('.').next().unwrap_or(table));
         if catalog.relations.iter().any(|relation| {
-            relation.name == sequence || relation.serials.iter().any(|(_, owned)| *owned == sequence)
+            relation.name == sequence
+                || relation.serials.iter().any(|(_, owned)| *owned == sequence)
         }) {
             return Err(refused(
                 "serial",
@@ -970,10 +971,16 @@ fn composite_type(
             ));
         };
         let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
-        let data_type = match cast_target(node_kind(data_type).map_or(data_type, |(_, payload)| payload))? {
-            CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => data_type,
+        let data_type = match cast_target(
+            node_kind(data_type).map_or(data_type, |(_, payload)| payload),
+        )? {
+            CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => {
+                data_type
+            }
             CastTarget::Exact(data_type)
-                if COMPOSITE_ATTRIBUTES.iter().any(|(held, _, _)| *held == data_type) =>
+                if COMPOSITE_ATTRIBUTES
+                    .iter()
+                    .any(|(held, _, _)| *held == data_type) =>
             {
                 data_type
             }
@@ -987,7 +994,8 @@ fn composite_type(
                 ));
             }
         };
-        if column.len() > MAX_NAME_BYTES || columns.iter().any(|(existing, _)| *existing == column) {
+        if column.len() > MAX_NAME_BYTES || columns.iter().any(|(existing, _)| *existing == column)
+        {
             return Err(refused(
                 "create_object",
                 "PostgreSQL refuses a repeated or overlong attribute name with an error DuckDB does not give"

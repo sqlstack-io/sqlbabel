@@ -123,8 +123,11 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
         ),
         Some(generic) => resolved(name, routine, generic, &values)?,
     };
-    for (index, ((argument, value), (parameter, _))) in
-        args.iter().zip(&values).zip(&routine.parameters).enumerate()
+    for (index, ((argument, value), (parameter, _))) in args
+        .iter()
+        .zip(&values)
+        .zip(&routine.parameters)
+        .enumerate()
     {
         if (null_argument || !routine.evaluates(index)) && !settled(argument, value) {
             return Err(refused_function(
@@ -214,8 +217,15 @@ fn resolved(
     let common = match compatible.split_first() {
         None => None,
         Some(((first, _), rest)) if rest.iter().all(|(other, _)| other == first) => Some(*first),
-        Some(_) if compatible.iter().all(|(of, array)| rank(*of).is_some() && !array) => {
-            compatible.iter().map(|(of, _)| *of).max_by_key(|of| rank(*of))
+        Some(_)
+            if compatible
+                .iter()
+                .all(|(of, array)| rank(*of).is_some() && !array) =>
+        {
+            compatible
+                .iter()
+                .map(|(of, _)| *of)
+                .max_by_key(|of| rank(*of))
         }
         Some(_) => {
             return Err(refused_function(
@@ -237,15 +247,15 @@ fn resolved(
         if !STORED_TYPES.contains(&of) {
             return Err(refused_function(
                 name,
-                format!("no rule converts a polymorphic call resolving to {}", of.name()),
+                format!(
+                    "no rule converts a polymorphic call resolving to {}",
+                    of.name()
+                ),
             ));
         }
         match kind {
             Pseudo::Array | Pseudo::CompatibleArray => of.array().ok_or_else(|| {
-                refused_function(
-                    name,
-                    format!("no rule holds an array of {}", of.name()),
-                )
+                refused_function(name, format!("no rule holds an array of {}", of.name()))
             }),
             _ => Ok(of),
         }
@@ -321,7 +331,11 @@ fn inlined(
 }
 
 /// A SQL function body's `value` as its declared result: cast as PostgreSQL's assignment does, or, for `void`, evaluated and dropped, so its errors still raise, leaving NULL. The void value is the empty filter of a list holding the body, which DuckDB evaluates where it folds a NULL-valued `CASE` away.
-pub(crate) fn returned(value: &Emitted, returns: PostgresType, syntax: &str) -> Result<String, Refusal> {
+pub(crate) fn returned(
+    value: &Emitted,
+    returns: PostgresType,
+    syntax: &str,
+) -> Result<String, Refusal> {
     match (returns, value.data_type) {
         (PostgresType::Void, _) => Ok(format!(
             "CAST(list_filter([{}], lambda x: false)[1] AS VARCHAR)",

@@ -5,10 +5,10 @@ use crate::verify::tests::helpers::{
     DUPLICATE_KEY, NOT_A_NUMBER, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
     TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
     receipt_errors_foreign_key_violation, receipt_errors_invalid_reference,
-    receipt_errors_unique_violation, receipt_raised_invalid_reference,
-    receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
-    receipt_raised_unique_violation, receipt_returned_changed, receipt_returned_dropped,
-    receipt_setup_edited, receipt_shows_no_change, receipt_statements_edited, untouched, zone,
+    receipt_errors_unique_violation, receipt_parameters_edited, receipt_probe_dropped,
+    receipt_probes_edited, receipt_raised_invalid_reference, receipt_raised_unique_violation,
+    receipt_returned_changed, receipt_returned_dropped, receipt_setup_edited,
+    receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
 

@@ -791,13 +791,76 @@ pub const ISO_INTERVAL_TEXT: &str = "^P[-+.0-9T]";
 pub const INTERVAL_WORDS: &str = "(|ago|at|on|infinity|c|cent|centur(y|ies)|d|days?|dec(ades?|s)?|dow|doy|h|hours?|hrs?|isodow|isoyear|j|jd|julian|m|mm|microsecon|mils?|millenni(a|um)|millisecon|min(s|utes?)?|mons?|months?|ms(ecs?|econds)?|qtr|quarter|s|sec(s|onds?)?|timezone|us(ecs?|econds)?|w|weeks?|y|years?|yrs?)";
 /// The letter words of PostgreSQL 18's `datetktbl`, before which `ParseDateTime` ends a field at a digit.
 pub const DATE_TOKENS: &[&str] = &[
-    "ad", "allballs", "am", "apr", "april", "at", "aug", "august", "bc", "d", "dec", "december",
-    "dow", "doy", "dst", "epoch", "feb", "february", "fri", "friday", "h", "infinity", "isodow",
-    "isoyear", "j", "jan", "january", "jd", "jul", "julian", "july", "jun", "june", "m", "mar",
-    "march", "may", "mm", "mon", "monday", "nov", "november", "now", "oct", "october", "on", "pm",
-    "s", "sat", "saturday", "sep", "sept", "september", "sun", "sunday", "t", "thu", "thur",
-    "thurs", "thursday", "today", "tomorrow", "tue", "tues", "tuesday", "wed", "wednesday",
-    "weds", "y", "yesterday",
+    "ad",
+    "allballs",
+    "am",
+    "apr",
+    "april",
+    "at",
+    "aug",
+    "august",
+    "bc",
+    "d",
+    "dec",
+    "december",
+    "dow",
+    "doy",
+    "dst",
+    "epoch",
+    "feb",
+    "february",
+    "fri",
+    "friday",
+    "h",
+    "infinity",
+    "isodow",
+    "isoyear",
+    "j",
+    "jan",
+    "january",
+    "jd",
+    "jul",
+    "julian",
+    "july",
+    "jun",
+    "june",
+    "m",
+    "mar",
+    "march",
+    "may",
+    "mm",
+    "mon",
+    "monday",
+    "nov",
+    "november",
+    "now",
+    "oct",
+    "october",
+    "on",
+    "pm",
+    "s",
+    "sat",
+    "saturday",
+    "sep",
+    "sept",
+    "september",
+    "sun",
+    "sunday",
+    "t",
+    "thu",
+    "thur",
+    "thurs",
+    "thursday",
+    "today",
+    "tomorrow",
+    "tue",
+    "tues",
+    "tuesday",
+    "wed",
+    "wednesday",
+    "weds",
+    "y",
+    "yesterday",
 ];
 /// What text PostgreSQL rejects as an interval raises after the rejected-argument fragment.
 pub const INTERVAL_TEXT_ERROR: &str = "invalid input syntax for type interval";
@@ -1356,7 +1419,10 @@ pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
-pub(crate) const PSEUDO_TYPES: [(&str, crate::postgres::conversion::_helpers::support::scope::Pseudo); 6] = {
+pub(crate) const PSEUDO_TYPES: [(
+    &str,
+    crate::postgres::conversion::_helpers::support::scope::Pseudo,
+); 6] = {
     use crate::postgres::conversion::_helpers::support::scope::Pseudo;
     [
         ("anyelement", Pseudo::Element),
@@ -1377,8 +1443,16 @@ pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Double, "DOUBLE", "double precision"),
     (PostgresType::Text, "VARCHAR", "text"),
     (PostgresType::Date, "DATE", "date"),
-    (PostgresType::Timestamp, "TIMESTAMP", "timestamp without time zone"),
-    (PostgresType::Timestamptz, "TIMESTAMP WITH TIME ZONE", "timestamp with time zone"),
+    (
+        PostgresType::Timestamp,
+        "TIMESTAMP",
+        "timestamp without time zone",
+    ),
+    (
+        PostgresType::Timestamptz,
+        "TIMESTAMP WITH TIME ZONE",
+        "timestamp with time zone",
+    ),
     (PostgresType::Interval, "INTERVAL", "interval"),
     (PostgresType::Uuid, "UUID", "uuid"),
     (PostgresType::Bytea, "BLOB", "bytea"),
@@ -1613,6 +1687,8 @@ pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 pub const RESET_ALL: &str = "RESET ALL";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
 pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
+/// The spelling a refused relation named database.schema.table names, so the refusal reaches that one form rather than every form its query uses.
+pub const DATABASE_QUALIFIED_NAME_SYNTAX: &str = "database_qualified_name";
 /// DuckDB's words for a join without a condition.
 pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
 /// The set-returning function a rule converts beyond the select list where its arguments allow.

@@ -246,7 +246,11 @@ pub(crate) fn merge(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let merge = understood(payload, "merge", &["this", "using", "on", "whens", "returning"])?;
+    let merge = understood(
+        payload,
+        "merge",
+        &["this", "using", "on", "whens", "returning"],
+    )?;
     let _rule = log.rule(MERGE_RULE);
     let (target, target_alias) = aliased_table(field(merge, "this"))?;
     let relation = catalog.relation(&target)?.clone();
@@ -355,7 +359,10 @@ pub(crate) fn merge(
         Some(("returning", returning)) => {
             let returning = understood(returning, "returning", &["expressions", "into"])?;
             if !field(returning, "into").is_null() {
-                return Err(refused("returning", "no rule converts RETURNING INTO".to_owned()));
+                return Err(refused(
+                    "returning",
+                    "no rule converts RETURNING INTO".to_owned(),
+                ));
             }
             list(returning, "expressions")
         }

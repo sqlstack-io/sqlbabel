@@ -179,7 +179,10 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         EffectTestCase {
             description: "a composite type is a struct type of the same attributes in order",
             setup: &[],
-            statements: &["CREATE TYPE pt AS (x integer, \"Y\" numeric(10, 2), z text)", "DROP TYPE pt"],
+            statements: &[
+                "CREATE TYPE pt AS (x integer, \"Y\" numeric(10, 2), z text)",
+                "DROP TYPE pt",
+            ],
             expected_statements: &[
                 "CREATE TYPE \"pt\" AS STRUCT(\"x\" INTEGER, \"Y\" DECIMAL(10, 2), \"z\" VARCHAR)",
                 "DROP TYPE \"pt\"",
@@ -275,14 +278,18 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         },
         EffectTestCase {
             description: "anynonarray given an array, which PostgreSQL finds no function for, is refused",
-            setup: &["CREATE FUNCTION f(x anynonarray) RETURNS anynonarray LANGUAGE sql AS 'SELECT x'"],
+            setup: &[
+                "CREATE FUNCTION f(x anynonarray) RETURNS anynonarray LANGUAGE sql AS 'SELECT x'",
+            ],
             statements: &["SELECT f(ARRAY[1])"],
             expected_statements: &[],
             expected_refusal: "PostgreSQL has no f of _INT4",
         },
         EffectTestCase {
             description: "a polymorphic argument PostgreSQL types from an untyped literal is refused",
-            setup: &["CREATE FUNCTION f(x anyelement) RETURNS anyelement LANGUAGE sql AS 'SELECT x'"],
+            setup: &[
+                "CREATE FUNCTION f(x anyelement) RETURNS anyelement LANGUAGE sql AS 'SELECT x'",
+            ],
             statements: &["SELECT f('q')"],
             expected_statements: &[],
             expected_refusal: "untyped literal or NULL",
@@ -327,14 +334,18 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         },
         EffectTestCase {
             description: "a column definition list of another width than the body's, which PostgreSQL rejects, is refused",
-            setup: &["CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'"],
+            setup: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'",
+            ],
             statements: &["SELECT * FROM r(1) AS d(x integer)"],
             expected_statements: &[],
             expected_refusal: "return type mismatch",
         },
         EffectTestCase {
             description: "a record value outside FROM, which PostgreSQL writes as its parenthesised fields, is refused",
-            setup: &["CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'"],
+            setup: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'",
+            ],
             statements: &["SELECT r(1)"],
             expected_statements: &[],
             expected_refusal: "no rule converts a record value",

@@ -716,7 +716,9 @@ fn pretty_units(bytes: i128) -> String {
 /// `min_scale(n)` of a numeric or an integer, which PostgreSQL casts to one: the digits after the point once its trailing zeros go, which depends only on the value, not on the scale it is held at; a literal folded.
 pub(crate) fn min_scale(value: &Emitted) -> Emitted {
     if let Some(Literal::Number(number)) = &value.literal
-        && number.chars().all(|character| character.is_ascii_digit() || character == '.')
+        && number
+            .chars()
+            .all(|character| character.is_ascii_digit() || character == '.')
         && let Some(folded) = integer(
             i128::try_from(
                 number

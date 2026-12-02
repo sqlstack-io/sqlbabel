@@ -10,17 +10,18 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, object_name, row_site, written_name,
 };
+use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::functions::routine_calls::{impure, returned};
-use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::support::scope::{Generic, Pseudo, Routine, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PSEUDO_TYPES, PUBLIC_SCHEMA, RETURN_NODE,
-    ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
+    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PSEUDO_TYPES, PUBLIC_SCHEMA,
+    RETURN_NODE, ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION,
+    VOLATILITY_OPTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -286,7 +287,10 @@ fn macro_sql(routine: &Routine, replace: bool) -> String {
                 .iter()
                 .map(|(name, _)| format!("{} IS NULL", quoted(name)))
                 .collect();
-            format!("CASE WHEN {} THEN NULL ELSE {result} END", nulls.join(" OR "))
+            format!(
+                "CASE WHEN {} THEN NULL ELSE {result} END",
+                nulls.join(" OR ")
+            )
         }
         _ => result.to_owned(),
     };
@@ -296,7 +300,9 @@ fn macro_sql(routine: &Routine, replace: bool) -> String {
             let columns: Vec<String> = columns
                 .iter()
                 .enumerate()
-                .map(|(index, column)| format!("{} AS {}", guarded(&column.sql), record_column(index)))
+                .map(|(index, column)| {
+                    format!("{} AS {}", guarded(&column.sql), record_column(index))
+                })
                 .collect();
             format!("TABLE SELECT {}", columns.join(", "))
         }
@@ -515,7 +521,9 @@ fn option_word(option: &Value) -> Option<&str> {
 }
 
 /// The parameters, each named, `IN` and of a type DuckDB holds as PostgreSQL does; names distinct, as PostgreSQL requires.
-fn parameters(nodes: &[Value]) -> Result<(Vec<(String, PostgresType)>, Vec<Option<Pseudo>>), Refusal> {
+fn parameters(
+    nodes: &[Value],
+) -> Result<(Vec<(String, PostgresType)>, Vec<Option<Pseudo>>), Refusal> {
     let mut parameters: Vec<(String, PostgresType)> = Vec::new();
     let mut kinds: Vec<Option<Pseudo>> = Vec::new();
     for node in nodes {
@@ -569,8 +577,7 @@ fn create_generic(
     {
         return Err(outside(
             "create_function",
-            "PostgreSQL rejects a polymorphic result no argument of its family resolves"
-                .to_owned(),
+            "PostgreSQL rejects a polymorphic result no argument of its family resolves".to_owned(),
         ));
     }
     if created.get("or_replace") == Some(&Value::Bool(true)) {
@@ -732,7 +739,9 @@ fn named_routine(node: &Value, catalog: &Catalog) -> Result<usize, Refusal> {
     if catalog.routines[index].generic.is_some() {
         return Err(refused(
             "function",
-            format!("no rule alters or drops the polymorphic function `{name}`, whose calls convert inline"),
+            format!(
+                "no rule alters or drops the polymorphic function `{name}`, whose calls convert inline"
+            ),
         ));
     }
     if kind == FUNCTION_NODE && payload.get("args").is_some() {

@@ -255,15 +255,18 @@ pub(crate) fn input_is_valid(value: &Emitted, type_name: &Emitted) -> Option<Emi
     let text = match (&value.literal, value.data_type) {
         (Some(Literal::Text(text)), _) => text.trim_matches(is_input_space),
         (_, PostgresType::Null) => {
-            return Some(typed("CAST(NULL AS BOOLEAN)".to_owned(), PostgresType::Boolean));
+            return Some(typed(
+                "CAST(NULL AS BOOLEAN)".to_owned(),
+                PostgresType::Boolean,
+            ));
         }
         _ => return None,
     };
     let valid = match integer_text(text) {
         Some(number) => (low..=high).contains(&number),
-        None if text
-            .chars()
-            .any(|character| !(character.is_ascii_alphanumeric() || matches!(character, '_' | '+' | '-'))) =>
+        None if text.chars().any(|character| {
+            !(character.is_ascii_alphanumeric() || matches!(character, '_' | '+' | '-'))
+        }) =>
         {
             false
         }

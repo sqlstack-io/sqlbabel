@@ -873,6 +873,16 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
             query: "SELECT CAST('' AS bit varying) AS r FROM input",
             expected_construct: "cast:VARBIT",
         },
+        ConstructTestCase {
+            description: "a relation qualified by a database names that spelling alone, not the table node every query uses",
+            query: "SELECT x.amname::text AS r FROM input, db.pg_catalog.pg_am AS x",
+            expected_construct: "syntax:database_qualified_name",
+        },
+        ConstructTestCase {
+            description: "a relation qualified by a schema only is still the table node's refusal",
+            query: "SELECT x.amname::text AS r FROM input, pg_catalog.pg_am AS x",
+            expected_construct: "node:table",
+        },
     ];
     for test_case in test_cases {
         let refusal =
@@ -892,14 +902,46 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 #[test]
 fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_names_its_pattern() {
     let test_cases = [
-        ("a Roman numeral pattern", "SELECT to_char(x1, 'RN') AS r FROM input", "`R`"),
-        ("the locale prefix", "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input", "`TM`"),
-        ("the locale prefix after FM", "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input", "`TM`"),
-        ("a pattern outside the subset", "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input", "`IYYY`"),
-        ("an ordinal on a name", "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input", "`MonthTH`"),
-        ("a backslash", "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input", "`\\`"),
-        ("a template held in a column", "SELECT to_char(x1, s) AS r FROM input", "held in a column"),
-        ("a template reader's template held in a column", "SELECT to_date(s, s) AS r FROM input", "held in a column"),
+        (
+            "a Roman numeral pattern",
+            "SELECT to_char(x1, 'RN') AS r FROM input",
+            "`R`",
+        ),
+        (
+            "the locale prefix",
+            "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input",
+            "`TM`",
+        ),
+        (
+            "the locale prefix after FM",
+            "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input",
+            "`TM`",
+        ),
+        (
+            "a pattern outside the subset",
+            "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input",
+            "`IYYY`",
+        ),
+        (
+            "an ordinal on a name",
+            "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input",
+            "`MonthTH`",
+        ),
+        (
+            "a backslash",
+            "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input",
+            "`\\`",
+        ),
+        (
+            "a template held in a column",
+            "SELECT to_char(x1, s) AS r FROM input",
+            "held in a column",
+        ),
+        (
+            "a template reader's template held in a column",
+            "SELECT to_date(s, s) AS r FROM input",
+            "held in a column",
+        ),
     ];
     for (description, query, expected) in test_cases {
         let refusal = analyze(&format!("{FIXTURE}{query}")).expect_err(description);

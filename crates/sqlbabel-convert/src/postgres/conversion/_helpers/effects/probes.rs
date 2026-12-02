@@ -5,9 +5,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::written_name;
 use crate::postgres::conversion::_helpers::support::tree::refused;
 use crate::postgres::conversion::constants::{
-    CATALOGUE_PROBE, COMMENTS_PROBE, COMPOSITE_ATTRIBUTES, DEFAULT_SCHEMAS, INDEXES_PROBE, MAX_NAME_BYTES,
-    SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY, TABLES_PROBE, TABLES_QUERY, TIME_ZONE_SETTING,
-    TYPES_PROBE,
+    CATALOGUE_PROBE, COMMENTS_PROBE, COMPOSITE_ATTRIBUTES, DEFAULT_SCHEMAS, INDEXES_PROBE,
+    MAX_NAME_BYTES, SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY, TABLES_PROBE, TABLES_QUERY,
+    TIME_ZONE_SETTING, TYPES_PROBE,
 };
 use crate::postgres::conversion::models::EffectProbe;
 
@@ -90,8 +90,7 @@ fn composite_attributes(name: &str) -> String {
          FROM (SELECT unnest(attributes) AS attribute, generate_subscripts(attributes, 1) AS position \
          FROM (SELECT CAST(json_serialize_plan('SELECT CAST(NULL AS {}.{}) AS x') \
          -> '$.plans[0].expressions[0].return_type.type_info.child_types' AS JSON[]) AS attributes))",
-        DEFAULT_SCHEMAS.1,
-        name
+        DEFAULT_SCHEMAS.1, name
     )
 }
 

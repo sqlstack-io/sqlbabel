@@ -53,7 +53,10 @@ pub(crate) fn effect_statement(
         ));
     }
     if catalog.search_path.is_some()
-        && !matches!(node_kind(&node), Some(("create_table" | "utility_statement", _)))
+        && !matches!(
+            node_kind(&node),
+            Some(("create_table" | "utility_statement", _))
+        )
     {
         return Err(refused(
             "statement",

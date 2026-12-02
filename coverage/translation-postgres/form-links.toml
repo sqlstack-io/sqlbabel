@@ -1046,6 +1046,16 @@ forms = ["pg.dml.delete"]
 constructs = ["node:merge"]
 forms = ["pg.dml.merge"]
 
+# A relation named database.schema.table, the spelling convert names when it refuses one.
+[[link]]
+constructs = ["syntax:database_qualified_name"]
+forms = ["pg.expressions.ddl-schemas.database-qualified-name"]
+
+# MERGE ... RETURNING: the clause belongs to the MERGE that carries it.
+[[link]]
+constructs = ["node:merge", "node:returning"]
+forms = ["pg.dml.merge"]
+
 [[link]]
 constructs = ["node:truncate"]
 forms = ["pg.dml.truncate"]
@@ -1644,6 +1654,42 @@ forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
 constructs = ["fn:SEVEN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CA"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:H"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:HAS"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:NN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:R"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:RS"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:V"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:VS"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[no_form]]

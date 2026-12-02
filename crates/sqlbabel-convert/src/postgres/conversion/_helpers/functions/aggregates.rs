@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interval;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
@@ -14,12 +15,11 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
 };
-use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interval;
 use crate::postgres::conversion::constants::{
     AGGREGATE_ORDER_DIVERGENCE, AGGREGATE_ORDER_ERROR, AGGREGATE_RULE, COLLECTED_AGGREGATES,
-    DAYS_PER_MONTH, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
-    MAX_DECIMAL_PRECISION, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG,
-    UNREAD_SQUARES_ERROR,
+    DAYS_PER_MONTH, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES,
+    SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -696,7 +696,8 @@ fn interval_continuous(x: &str, kept: &str, direction: &str, f: &str) -> String 
         ),
     );
     let position = format!("{f} * (len(percentile_values) - 1)");
-    let at = |round: &str| format!("percentile_values[CAST({round}({position}) AS BIGINT) + 1]['v']");
+    let at =
+        |round: &str| format!("percentile_values[CAST({round}({position}) AS BIGINT) + 1]['v']");
     let (lo, hi) = (at("floor"), at("ceil"));
     let month_micros = DAYS_PER_MONTH * MICROS_PER_DAY;
     let scaled = scaled_interval(

@@ -4,19 +4,20 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::effects::catalog::{assignable, row_site};
 use crate::postgres::conversion::_helpers::effects::routines::record_column;
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, coerced};
 use crate::postgres::conversion::_helpers::functions::routine_calls::record_call;
 use crate::postgres::conversion::_helpers::queries::query::{block, values_rows};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
-use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside, quoted, refused, understood,
+    field, identifier, list, node_kind, outside, quoted, refused, refused_syntax, understood,
 };
+use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    COLUMN_DEFINITIONS, CROSS_JOIN_WORDS, JOIN_RULE, STORED_TYPES, VALUES_RELATION,
+    COLUMN_DEFINITIONS, CROSS_JOIN_WORDS, DATABASE_QUALIFIED_NAME_SYNTAX, JOIN_RULE, STORED_TYPES,
+    VALUES_RELATION,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -349,7 +350,9 @@ fn record_item(
         [function] => (function, None),
         [function, alias] | [function, _, alias] => (
             function,
-            Some(identifier(node_kind(alias).map_or(alias, |(_, payload)| payload))?),
+            Some(identifier(
+                node_kind(alias).map_or(alias, |(_, payload)| payload),
+            )?),
         ),
         _ => {
             return Err(refused(
@@ -396,15 +399,16 @@ fn record_item(
             ));
         };
         let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
-        let data_type = match cast_target(node_kind(data_type).map_or(data_type, |(_, payload)| payload))? {
-            CastTarget::Exact(data_type) if STORED_TYPES.contains(&data_type) => data_type,
-            target => {
-                return Err(refused(
-                    "function",
-                    format!("no rule defines a record column of {}", target.name()),
-                ));
-            }
-        };
+        let data_type =
+            match cast_target(node_kind(data_type).map_or(data_type, |(_, payload)| payload))? {
+                CastTarget::Exact(data_type) if STORED_TYPES.contains(&data_type) => data_type,
+                target => {
+                    return Err(refused(
+                        "function",
+                        format!("no rule defines a record column of {}", target.name()),
+                    ));
+                }
+            };
         if defined.iter().any(|(existing, _)| *existing == column) {
             return Err(outside(
                 "function",
@@ -446,7 +450,11 @@ fn record_item(
                 .zip(&names)
                 .map(|(sql, column)| format!("{sql} AS {column}"))
                 .collect();
-            format!("(SELECT {} FROM {sql}) AS {}", items.join(", "), quoted(&name))
+            format!(
+                "(SELECT {} FROM {sql}) AS {}",
+                items.join(", "),
+                quoted(&name)
+            )
         }
     };
     Ok(Item {
@@ -474,6 +482,12 @@ fn item(
             return Err(refused(kind, format!("no rule reads FROM a {kind}")));
         }
     };
+    if !table.get("catalog").is_none_or(Value::is_null) {
+        return Err(refused_syntax(
+            DATABASE_QUALIFIED_NAME_SYNTAX,
+            "no rule reads a relation qualified by a database, which PostgreSQL reads only when it names the session's own".to_owned(),
+        ));
+    }
     let table = understood(
         table,
         "table",

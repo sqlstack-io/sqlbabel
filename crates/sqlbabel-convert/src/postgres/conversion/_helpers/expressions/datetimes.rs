@@ -14,8 +14,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     CLOCK_CALLS, CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS,
-    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATE_TOKENS, DATETIME_RULE, DATETIME_STAR,
-    DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
+    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATE_TOKENS, DATETIME_RULE,
+    DATETIME_STAR, DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
     EPOCH_SECONDS_RANGE, EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR,
     INFINITE_FACTOR_ERROR, INFINITE_INTERVAL_CONSTRUCT, INFINITE_INTERVAL_DIVERGENCE,
     INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR,
@@ -301,7 +301,9 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
             return match (interval_parts(value), malformed_interval(value)) {
                 (Some(parts), _) => Some(typed(interval_constant(parts), to)),
                 (None, true) => Some(typed(
-                    format!("CAST(error('{ARGUMENT_REJECTED}: {INTERVAL_TEXT_ERROR}') AS INTERVAL)"),
+                    format!(
+                        "CAST(error('{ARGUMENT_REJECTED}: {INTERVAL_TEXT_ERROR}') AS INTERVAL)"
+                    ),
                     to,
                 )),
                 (None, false) => None,
@@ -314,10 +316,14 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
 
 /// Whether PostgreSQL's interval input rejects `text` as one malformed field: letters then a digit, then letters and digits, between spaces. `ParseDateTime` reads it as one date field unless its letters are a word of `datetktbl`, and `DecodeInterval`'s number reading stops at its first letter; the ISO 8601 retry needs a `P` first.
 fn malformed_interval(text: &str) -> bool {
-    let field = text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
+    let field =
+        text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
     let letters = field.bytes().take_while(u8::is_ascii_alphabetic).count();
     letters > 0
-        && field.as_bytes().get(letters).is_some_and(u8::is_ascii_digit)
+        && field
+            .as_bytes()
+            .get(letters)
+            .is_some_and(u8::is_ascii_digit)
         && field.bytes().all(|byte| byte.is_ascii_alphanumeric())
         && !text.starts_with('P')
         && !DATE_TOKENS.contains(&field[..letters].to_ascii_lowercase().as_str())
@@ -475,7 +481,9 @@ pub(crate) fn interval_scaling(
                 .divergence(INFINITE_INTERVAL_DIVERGENCE, INFINITE_INTERVAL_CONSTRUCT);
             guards.push(format!(
                 "WHEN isinf({f}) THEN {}",
-                raise(&format!("{INFINITE_INTERVAL_DIVERGENCE}: {INFINITE_FACTOR_ERROR}"))
+                raise(&format!(
+                    "{INFINITE_INTERVAL_DIVERGENCE}: {INFINITE_FACTOR_ERROR}"
+                ))
             ));
         }
     }

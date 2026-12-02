@@ -13,11 +13,9 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
     clock_value, datetime_function, rounded_clock_value,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
-use crate::postgres::conversion::_helpers::expressions::templates::template_function;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
-use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -28,11 +26,13 @@ use crate::postgres::conversion::_helpers::expressions::patterns::pattern_functi
 use crate::postgres::conversion::_helpers::expressions::strings::{
     literal_integer, string_function,
 };
+use crate::postgres::conversion::_helpers::expressions::templates::template_function;
+use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_bytes, size_pretty, sqrt,
-    min_scale, width_bucket,
+    degrees, div, factorial, gcd_lcm, min_scale, radians, rounding, sign, size_bytes, size_pretty,
+    sqrt, width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
