@@ -21,8 +21,8 @@ use crate::postgres::conversion::constants::{
     BUCKET_NAN_ERROR, BYTES_LIMIT, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, INVALID_SIZE_ERROR,
     MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL, MAX_FOLDED_SIZE_SCALE,
     MAX_NUMERIC_EXPONENT, NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR,
-    NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_UNITS, SIZE_UNITS,
-    UNREAD_FACTORIAL_ERROR,
+    NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_RULE, SIZE_BYTES_UNITS,
+    SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -448,7 +448,7 @@ enum SizeBytes {
 }
 
 /// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; the number is `numeric` at any precision, which a 38-digit decimal cannot hold, so a column is refused.
-pub(crate) fn size_bytes(value: &Emitted) -> Result<Emitted, Refusal> {
+pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let raise = |message: String| {
         typed(
             format!("CAST(error({}) AS BIGINT)", quoted_text(&message)),
@@ -472,6 +472,7 @@ pub(crate) fn size_bytes(value: &Emitted) -> Result<Emitted, Refusal> {
             ));
         }
     };
+    let _rule = site.log.rule(SIZE_BYTES_RULE);
     let Some(size) = parsed_size(text.as_bytes()) else {
         return Err(outside_function(
             "pg_size_bytes",

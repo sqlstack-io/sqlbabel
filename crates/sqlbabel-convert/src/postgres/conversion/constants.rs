@@ -195,6 +195,8 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
+/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included.
+pub const SIZE_BYTES_RULE: &str = "rule.postgres.size_bytes";
 /// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
 pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
     "degrees",
@@ -860,8 +862,7 @@ pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads
 /// The divergence `extract` of a rising field relies on: an infinite timestamp's field is a numeric infinity, which DuckDB's DECIMAL cannot hold.
 pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
 /// What the guard `extract` of a rising field raises for an infinite timestamp says after its divergence's tag.
-pub const INFINITE_FIELD_ERROR: &str =
-    "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
+pub const INFINITE_FIELD_ERROR: &str = "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
 /// The construct the numeric-infinity divergence is relied on for.
 pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
@@ -1293,6 +1294,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
+    (SIZE_BYTES_RULE, &[ARGUMENT, NUMBER_TEXT, OVERFLOW]),
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),

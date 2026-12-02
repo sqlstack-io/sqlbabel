@@ -9,9 +9,8 @@ use crate::postgres::conversion::_helpers::support::tree::outside_function;
 use crate::postgres::conversion::constants::{
     DATETIME_RULE, DELTA_UNITS, INFINITE_FIELD_ERROR, MICROS_PER_HOUR, MICROS_PER_MINUTE,
     MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS, NUMERIC_INFINITY_CONSTRUCT,
-    NUMERIC_INFINITY_DIVERGENCE, SPECIAL_UNITS, TIME_ZONE_FIELDS,
-    TIMESTAMP_RANGE_ERROR, UNIT_ERROR, UNIT_TOKEN_LENGTH, UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS,
-    UNREAD_UNIT_ERROR,
+    NUMERIC_INFINITY_DIVERGENCE, SPECIAL_UNITS, TIME_ZONE_FIELDS, TIMESTAMP_RANGE_ERROR,
+    UNIT_ERROR, UNIT_TOKEN_LENGTH, UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS, UNREAD_UNIT_ERROR,
 };
 use crate::postgres::conversion::models::{DateUnit, Emitted, Literal, PostgresType};
 
@@ -130,7 +129,9 @@ pub(crate) fn field_function(
             format!("(CASE {} ELSE {unknown} END)", branches.join(" "))
         }
     };
-    if sql.contains(&format!("'{NUMERIC_INFINITY_DIVERGENCE}: {INFINITE_FIELD_ERROR}'")) {
+    if sql.contains(&format!(
+        "'{NUMERIC_INFINITY_DIVERGENCE}: {INFINITE_FIELD_ERROR}'"
+    )) {
         site.log
             .divergence(NUMERIC_INFINITY_DIVERGENCE, NUMERIC_INFINITY_CONSTRUCT);
     }

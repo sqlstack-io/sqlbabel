@@ -579,7 +579,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
         ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
-        ("pg_size_bytes", [value]) => return size_bytes(value),
+        ("pg_size_bytes", [value]) => return size_bytes(value, site),
         ("pg_size_pretty", [value]) => size_pretty(value),
         ("width_bucket", [_, _, _, _]) => width_bucket(args),
         _ => {
