@@ -789,6 +789,16 @@ pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1
 pub const ISO_INTERVAL_TEXT: &str = "^P[-+.0-9T]";
 /// The words PostgreSQL's interval input takes, or skips, cut to its ten-letter tokens; any other last word with no number after it is rejected.
 pub const INTERVAL_WORDS: &str = "(|ago|at|on|infinity|c|cent|centur(y|ies)|d|days?|dec(ades?|s)?|dow|doy|h|hours?|hrs?|isodow|isoyear|j|jd|julian|m|mm|microsecon|mils?|millenni(a|um)|millisecon|min(s|utes?)?|mons?|months?|ms(ecs?|econds)?|qtr|quarter|s|sec(s|onds?)?|timezone|us(ecs?|econds)?|w|weeks?|y|years?|yrs?)";
+/// The letter words of PostgreSQL 18's `datetktbl`, before which `ParseDateTime` ends a field at a digit.
+pub const DATE_TOKENS: &[&str] = &[
+    "ad", "allballs", "am", "apr", "april", "at", "aug", "august", "bc", "d", "dec", "december",
+    "dow", "doy", "dst", "epoch", "feb", "february", "fri", "friday", "h", "infinity", "isodow",
+    "isoyear", "j", "jan", "january", "jd", "jul", "julian", "july", "jun", "june", "m", "mar",
+    "march", "may", "mm", "mon", "monday", "nov", "november", "now", "oct", "october", "on", "pm",
+    "s", "sat", "saturday", "sep", "sept", "september", "sun", "sunday", "t", "thu", "thur",
+    "thurs", "thursday", "today", "tomorrow", "tue", "tues", "tuesday", "wed", "wednesday",
+    "weds", "y", "yesterday",
+];
 /// What text PostgreSQL rejects as an interval raises after the rejected-argument fragment.
 pub const INTERVAL_TEXT_ERROR: &str = "invalid input syntax for type interval";
 /// The error an interval beyond PostgreSQL's raises, an overflow, as PostgreSQL's message reads.

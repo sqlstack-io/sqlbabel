@@ -14,7 +14,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     CLOCK_CALLS, CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS,
-    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR,
+    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATE_TOKENS, DATETIME_RULE, DATETIME_STAR,
     DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
     EPOCH_SECONDS_RANGE, EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR,
     INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR,
@@ -297,11 +297,29 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
                 .map(|text| typed(format!("CAST({} AS TIMETZ)", quoted_text(&text)), to));
         }
         PostgresType::Interval => {
-            return interval_parts(value).map(|parts| typed(interval_constant(parts), to));
+            return match (interval_parts(value), malformed_interval(value)) {
+                (Some(parts), _) => Some(typed(interval_constant(parts), to)),
+                (None, true) => Some(typed(
+                    format!("CAST(error('{ARGUMENT_REJECTED}: {INTERVAL_TEXT_ERROR}') AS INTERVAL)"),
+                    to,
+                )),
+                (None, false) => None,
+            };
         }
         _ => return None,
     };
     plain.then(|| typed(format!("{} {}", to.duckdb_name(), quoted_text(value)), to))
+}
+
+/// Whether PostgreSQL's interval input rejects `text` as one malformed field: letters then a digit, then letters and digits, between spaces. `ParseDateTime` reads it as one date field unless its letters are a word of `datetktbl`, and `DecodeInterval`'s number reading stops at its first letter; the ISO 8601 retry needs a `P` first.
+fn malformed_interval(text: &str) -> bool {
+    let field = text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
+    let letters = field.bytes().take_while(u8::is_ascii_alphabetic).count();
+    letters > 0
+        && field.as_bytes().get(letters).is_some_and(u8::is_ascii_digit)
+        && field.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        && !text.starts_with('P')
+        && !DATE_TOKENS.contains(&field[..letters].to_ascii_lowercase().as_str())
 }
 
 /// The text column `x` read as the date or time type `to`: the spellings both engines read alike, raising on the rest.

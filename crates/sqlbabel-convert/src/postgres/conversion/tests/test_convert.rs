@@ -181,6 +181,14 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text],
         },
         ConvertTestCase {
+            description: "an interval literal PostgreSQL reads as one malformed field folds to its input error",
+            query: "SELECT INTERVAL 'x1' AS a, CAST(' Ab12 ' AS interval) AS b FROM input",
+            expected_sql: &[
+                "CAST(CAST(error('argument rejected: invalid input syntax for type interval') AS INTERVAL) AS VARCHAR)",
+            ],
+            expected_types: &[PostgresType::Interval; 2],
+        },
+        ConvertTestCase {
             description: "pg_size_bytes of a literal folds exactly at any precision, its three errors included",
             query: "SELECT pg_size_bytes('0.49999999999999999999999 B') AS a, pg_size_bytes(' 1.5 MB ') AS b, pg_size_bytes('1 XB') AS c, pg_size_bytes('1e 3') AS d, pg_size_bytes('8192 PB') AS e FROM input",
             expected_sql: &[
@@ -1034,6 +1042,16 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
             query: "SELECT CAST(s AS timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an interval literal whose letters are a date word, which PostgreSQL splits into fields of its own",
+            query: "SELECT INTERVAL 'jan1' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an interval literal starting with P, which PostgreSQL retries as ISO 8601",
+            query: "SELECT INTERVAL 'P1' AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {
