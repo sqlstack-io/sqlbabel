@@ -1,6 +1,7 @@
 # Statements a declared divergence makes DuckDB raise on where PostgreSQL returned rows, each raise
 # the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
-# its forms' state once a reviewer signs it off in reviews/results.toml.
+# its forms' state once a reviewer signs it off in reviews/results.toml. A [[refused]] group does the
+# same for statements convert refuses with its code and construct, while every receipt it cites is recorded.
 
 [[declared]]
 id = "empty-bit-string"
@@ -8,4 +9,28 @@ divergence = "empty_bit_string"
 reason = "DuckDB holds no empty bit string. PostgreSQL reads empty text cast to bit varying as a bit string of zero bits; DuckDB's BIT holds at least one bit, so the converted SQL raises rather than return another value."
 statements = [
   "translation/expressions/datatype.bit-varying.toml#t002_boundary_1",
+]
+
+[[declared]]
+id = "numeric-infinity"
+divergence = "numeric_infinity"
+reason = "DuckDB holds no numeric infinity. PostgreSQL's extract gives Infinity for the year of an infinite timestamp; no DuckDB DECIMAL holds an infinity, so the converted SQL raises rather than return another value."
+statements = [
+  "translation/functions/datetime.extract.toml#t006_boundary_2",
+]
+
+[[refused]]
+id = "pg-size-bytes-column"
+refusal = "SBL0003"
+construct = "fn:PG_SIZE_BYTES"
+reason = "pg_size_bytes reads its text's number as PostgreSQL's arbitrary-precision numeric before it rounds to bytes. A size held in a column can carry more digits than a 38-digit DuckDB decimal, which rounds it first and gives another byte count, as the column counterexample 0.49999999999999999999999 B shows: PostgreSQL gives 0, a 38-digit decimal 1. Convert folds a literal size exactly and refuses a column."
+receipts = [
+  "translation/functions/admin.pg-size-bytes.hand.toml#h001",
+  "translation/functions/admin.pg-size-bytes.hand.toml#h002",
+  "translation/functions/admin.pg-size-bytes.hand.toml#h003",
+  "translation/functions/admin.pg-size-bytes.hand.toml#h004",
+  "translation/functions/admin.pg-size-bytes.hand.toml#h005",
+]
+statements = [
+  "translation/functions/admin.pg-size-bytes.hand.toml#h005",
 ]

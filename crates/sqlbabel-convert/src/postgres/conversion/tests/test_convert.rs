@@ -657,6 +657,20 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('empty_bit_string: ",
         },
         DivergenceTestCase {
+            description: "extract of a timestamp's year may be a numeric infinity, which no DECIMAL holds",
+            query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
+            divergence: "numeric_infinity",
+            expected_constructs: Some(&["fn:EXTRACT"]),
+            expected_sql: "error('numeric_infinity: ",
+        },
+        DivergenceTestCase {
+            description: "extract of a timestamp's hour is finite for an infinite timestamp and needs no guard",
+            query: "SELECT extract(hour FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
+            divergence: "numeric_infinity",
+            expected_constructs: None,
+            expected_sql: "SELECT CAST(",
+        },
+        DivergenceTestCase {
             description: "string_agg without ORDER BY reads rows in an order neither engine fixes",
             query: "SELECT string_agg(s, ',') AS r FROM input",
             divergence: "aggregate_row_order",

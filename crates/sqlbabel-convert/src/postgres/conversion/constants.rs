@@ -857,9 +857,13 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
-/// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
+/// The divergence `extract` of a rising field relies on: an infinite timestamp's field is a numeric infinity, which DuckDB's DECIMAL cannot hold.
+pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
+/// What the guard `extract` of a rising field raises for an infinite timestamp says after its divergence's tag.
 pub const INFINITE_FIELD_ERROR: &str =
-    "no rule holds the numeric infinity extract gives an infinite timestamp";
+    "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
+/// The construct the numeric-infinity divergence is relied on for.
+pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
 pub const INFINITE_AGE_ERROR: &str =
     "no rule holds the infinite interval age gives an infinite timestamp";

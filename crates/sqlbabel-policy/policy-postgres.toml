@@ -201,6 +201,14 @@ failure = "loud"
 reason = "PostgreSQL reads empty text cast to bit varying, or to bit without a length, as a bit string of zero bits. DuckDB's BIT holds at least one bit, so the converted SQL raises for empty text, and conversion refuses an empty bit string literal. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: empty_bit_string: *"]
 
+[divergences.numeric_infinity]
+constructs = ["fn:EXTRACT"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL's extract gives a numeric infinity for the year, decade, century, millennium, isoyear and epoch of an infinite timestamp. No DuckDB DECIMAL holds an infinity, so the converted SQL raises for an infinite timestamp. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: numeric_infinity: *"]
+
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
@@ -263,3 +271,4 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.var-pop.toml#t003_types_3" = "float_sum_order"
 "translation/functions/aggregate.var-samp.toml#t003_types_3" = "float_sum_order"
 "translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"
+"translation/functions/datetime.extract.toml#t006_boundary_2" = "numeric_infinity"
