@@ -4372,3 +4372,139 @@ note = "(a) docs Syntax line is OAUTH_REDIRECT_URI = '<uri>' -- Required when OA
 
 [review.definitions]
 "sf.security_admin.create-security-integration-oauth-snowflake.oauth-redirect-uri" = "a4ffb384dce48bda227f9d151537de7ff6e7126a712e768fa5d31036df0b4524"
+
+[[review]]
+id = "security-admin-049"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-external-access-integration.set",
+]
+note = "I could not tell why k910b692ab53a is refused. Every SET property parses alone (for example k3a2eeb7f229b, kf8b4ab8c0c6d, kf0018d4529cd, k33aa0498b9b3, k6eda87d64a3f, k5d10bb14f64b). No case uses IF EXISTS alone or combines two properties. The variants using the none and all alternatives (k7f2068ff85b6, kd4ab6a94c8f4, kf41086880208) are also refused, but they still include IF EXISTS and TAG with everything else, so no element is isolated. Missing: an accepted all-options case, or isolating cases such as IF EXISTS v1 SET COMMENT = 'm', and the combination without TAG."
+
+[review.fingerprints]
+"sf.security_admin.alter-external-access-integration.set" = "5b33541080cba7ca2308a76fcd08fc53cf2c909a007ad732442a1c9e3842e6db"
+
+[review.definitions]
+"sf.security_admin.alter-external-access-integration.set" = "e4f8f112330a19fbf4801fd85c50a657406dfc13d3499fce0bf218b8dfc2decf"
+
+[[review]]
+id = "security-admin-050"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-feature-policy.unset",
+]
+note = "k0d2e960828b2 lists the UNSET items without commas (BLOCKED_OBJECT_TYPES_FOR_CREATION COMMENT POLICY_DEFINITION). k6c95ae2e7c4c (BLOCKED_OBJECT_TYPES_FOR_CREATION , COMMENT) shows that Snowflake parses the comma-separated form. The missing accepted case is IF EXISTS ... UNSET with all three items separated by commas."
+
+[review.fingerprints]
+"sf.security_admin.alter-feature-policy.unset" = "73f1bff078d26207bf77dc95d4401d09e507d32f238cb34f3634f73c35e2bdf0"
+
+[review.definitions]
+"sf.security_admin.alter-feature-policy.unset" = "a59521fef0d3d74f10920209252b9a8eee754a3be6b2b800afa8a8d9fd7f7b8d"
+
+[[review]]
+id = "security-admin-051"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool",
+]
+note = "The cause of the refusal is unclear. ka1471b78b27a sets all five properties at once, but the page's SET syntax lists BODY | ARCHIVE_TIER | ARCHIVE_FOR_DAYS | COMMENT | TAG as '|' alternatives, while the text says 'one or more properties'. No receipt sets two properties together, and no receipt tests IF EXISTS on this form (only the 'IF v1' neighbour k82be58a0b64c). Each property parses alone (k6bdc1d61324a, k0d9bd7d23adf, kb800fbceb044, k8667bcf6d606, k1a3177f16367). No accepted all-options case exists, for example IF EXISTS with each property, and no isolating refusal exists."
+
+[review.fingerprints]
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "423cbed7b16f8e2304c32b07c1735bc031fb03ff1ffee7d060e8ab55c0aca050"
+
+[review.definitions]
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "437aa3a41375cee4ef54a13f710fdb904ade03bbef6ab95a0c5969f6b3288c66"
+
+[[review]]
+id = "security-admin-052"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-user-modify-workload-identity.unset",
+]
+note = "k92e8a66b08e4 lists the UNSET items without a comma (DISABLED COMMENT). The page says to separate them with commas, and k804111f1e131 (IF EXISTS v1 ... UNSET DISABLED , COMMENT) is accepted. That accepted all-options statement is bound to o034/o039/o040/o041, not o031, so o031 still has no accepted case."
+
+[review.fingerprints]
+"sf.security_admin.alter-user-modify-workload-identity.unset" = "71d2635c53b95dd3f098acbb821322d4863225bb1534e10978be9333f18f9c88"
+
+[review.definitions]
+"sf.security_admin.alter-user-modify-workload-identity.unset" = "9426e98a334c2c1b7e83e4a9d2846538e0a3673561dbc07d3623797ac0caf271"
+
+[[review]]
+id = "security-admin-053"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-secret.create-or-alter-secret",
+]
+note = "Reviewer override of the batch approve. WITH TAG is refused (k800ec2bbddee vs k5a31f49b40f5), but the page refers CREATE OR ALTER to CREATE OR ALTER <object>, whose general usage notes say CREATE OR ALTER commands don't support data governance changes and tags are set with ATTACH. So an all-options statement that follows the page's rules has no WITH TAG, and that statement parses (kc91590b22df9) but is bound to another obligation. Same reading as define-secret. Needs an accepted all-options case without WITH TAG bound to o111."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.create-or-alter-secret" = "f3309d663647072edd3114f53adde7e086b060f97832943715474ebe5bd4a872"
+
+[review.definitions]
+"sf.security_admin.create-secret.create-or-alter-secret" = "72e61348b7afd21558cc7cc17f13ce032a8b73da3ccc1937f02e5b679938859f"
+
+[[review]]
+id = "security-admin-054"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-secret.define-secret",
+]
+note = "k73d27aafb420 is refused, and WITH TAG is refused for this type (k146d4bae2594 vs k30522314db9e) and for every DEFINE type (k02ba3c4eb5cc, k0641e36d6368, k368f51da9460, k756ec58830da). However, the page says DEFINE uses CREATE OR ALTER SECRET syntax, which 'has the same limitations as an ALTER SECRET statement', where tags are set only through the separate SET TAG form; CREATE OR ALTER ... WITH TAG is refused too (sf.security_admin.create-secret.create-or-alter-secret.k23a13d53c488). Under that rule the all-options statement for this production is TYPE/API_AUTHENTICATION/ENABLED/COMMENT, which parses (kc2c679479afe, semantic_error 1420) but is recorded against o010, not o094. The dossier grammar for this form is empty."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.define-secret" = "10b17fd659a0c1ea0be4f223876ffdc8e433c6fe9771f48ce3f2281e5e36c090"
+
+[review.definitions]
+"sf.security_admin.create-secret.define-secret" = "1fd2eadefe561ae69e912b2db7675d3629a5fdd21dcf71f3639394c1dd31fca5"
+
+[[review]]
+id = "security-admin-055"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.show-oflow-data-plane-integration",
+]
+note = "Every all-options combination must contain [ STARTS WITH '<name_string>' ] and [ LIMIT <rows> ... ]. Snowflake refuses each alone: STARTS WITH 'm' k118a6f2b2e7f, LIMIT 1 k31e824727f1a, LIMIT 10000 kc9f070fda5ba, LIMIT 1 FROM 'm' k6ace61a3de0a. The bare statement k8fc11ee2474b is accepted, and LIKE alone parses (kae4002c22209). All-options case k9d1edb3be961 is refused."
+
+[review.fingerprints]
+"sf.security_admin.show-oflow-data-plane-integration" = "9e16bffe807671dfab69eee534a6a42f5ad08eb39fb8a58649ff407a9c6885bc"
+
+[review.definitions]
+"sf.security_admin.show-oflow-data-plane-integration" = "8bf5da4c6f9b547ef3b96a5c008b91fc3a2b340cd478c29d0f4d71c09775767b"
+
+[[review]]
+id = "security-admin-056"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.show-row-access-policies",
+]
+note = "Every clause parses alone: LIKE k74422fa35c24, LIMIT ... FROM kbd6ae653fec4, IN ACCOUNT kc3d4cd6681b2. Snowflake refuses the full LIKE + LIMIT ... FROM + IN combination for six IN alternatives: k588e73c1575a, k38e065a6bf01, kf64143df3f3e, kda93b09b50ab, k13d6b4058b2f, kd4cf53113a39. Bare IN DATABASE and bare IN SCHEMA are untested, and no pairwise case isolates the refused element. The cause may be the page placing IN after LIMIT, but no receipt shows it. Missing: an accepted all-options case, or receipts that cover every combination."
+
+[review.fingerprints]
+"sf.security_admin.show-row-access-policies" = "283f3cbd059bdc982ba73da9ae3b134f1cc8a2c0c49715be580375cd2f954fce"
+
+[review.definitions]
+"sf.security_admin.show-row-access-policies" = "be506ee175eb39d934a5c0860a328fc6074b77245e012e68dc41971a4e877a9c"
