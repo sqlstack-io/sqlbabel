@@ -7695,3 +7695,15 @@ note = "SET ROLE = NONE, which gram.y reads as the generic SET of the role param
 anchor = "doc.sql-set-role / Synopsis"
 sql = "CREATE ROLE r9 ; SET ROLE r9 ; SET ROLE = NONE ; SELECT 1 / ( current_user = session_user AND current_setting ( 'role' ) = 'none' ) :: INT"
 context = "raw"
+
+# A one-column assignment from a parenthesized value that is no sub-select and no ROW() is
+# refused in analysis, after the target table is found; this case creates the table first, so its
+# receipt records that refusal and not the missing table.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "SET ( c1 ) = ( 1 ) on a table created in the same text: parsed, then refused in analysis"
+anchor = "doc.sql-update / Synopsis"
+sql = "CREATE TABLE t8 ( c1 INT ) ; UPDATE t8 SET ( c1 ) = ( 1 )"
+context = "raw"

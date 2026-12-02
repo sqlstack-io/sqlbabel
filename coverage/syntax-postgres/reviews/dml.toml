@@ -225,3 +225,20 @@ note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SG
 "pg.dml.copy.pre-9-0-to" = "75754882ccc1f4e448419f07ee7a3ca0be5efc0722e6877d13586098bf834a09"
 "pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
 "pg.dml.update" = "a95798b0fbfbb647bde3d0ed89bf0caca79a700ecf1afb32115a93793e5c1a98"
+
+[[review]]
+id = "pg-dml-012"
+family = "dml"
+parser_tree = "67a23150ff3133c6bb01b3bc743a2a457afecf47"
+reviewed_utc = "2026-12-01T23:46:12Z"
+verdict = "approved"
+forms = [
+  "pg.dml.update",
+]
+note = "Re-read pg.dml.update on the parser at 19d09baa8 against the pinned PostgreSQL 18.6 SGML and the receipts at evidence ee9ca706. The one change since the last review is obligation o185: SET ( c1 ) = ( 1 ) on a table created in the same text (t8), so analysis reaches the assignment. Its case k47e1a22009ba expects accept, and its 18.6 receipt has no parse-only sqlstate and fails in analysis with 0A000 \"source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression\", which a local 18.6 server repeats; the synopsis gives that position [ ROW ] ( list ) or ( <sub-SELECT> ) (update.sgml:27-28), and with one column ( 1 ) is a parenthesized expression rather than a row, so gram.y takes it and analysis refuses it. All 154 obligations are met; the one-token screen flags only the two folds the pages state, * after the table name and ROW dropped before a list of more than one expression."
+
+[review.fingerprints]
+"pg.dml.update" = "f0c7d31f652580ff0d35d97fd039892d9c4e2b9f0019f135fab5d00b71062d52"
+
+[review.definitions]
+"pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"

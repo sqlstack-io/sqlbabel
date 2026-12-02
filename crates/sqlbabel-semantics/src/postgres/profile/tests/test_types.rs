@@ -10,3 +10,10 @@ pub(crate) struct WindowOnlyTestCase {
     pub(crate) name: &'static str,
     pub(crate) expected_window_only: [bool; 3],
 }
+
+/// A statement and the code of the refusal rule it meets, if any.
+pub(crate) struct RefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_code: Option<&'static str>,
+}

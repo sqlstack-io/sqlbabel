@@ -193,3 +193,21 @@ pub(crate) fn native_postgres_statement(sql: &str) -> Expression {
         .statements
         .remove(0)
 }
+
+/// The codes of the errors `sql` meets with no schema, warnings left out.
+pub(crate) fn postgres_rule_codes(sql: &str) -> Vec<&'static str> {
+    let schema: TypedShopSchema = TypedShopSchema::default();
+    let context = LineageContext {
+        profile: &POSTGRES,
+        schema: &schema,
+        sql: Some(sql),
+    };
+    crate::lineage::_helpers::findings::statement::statement_findings(
+        &native_postgres_statement(sql),
+        context,
+    )
+    .into_iter()
+    .map(|finding| finding.code)
+    .filter(|code| code.starts_with('E'))
+    .collect()
+}
