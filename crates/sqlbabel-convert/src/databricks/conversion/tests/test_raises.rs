@@ -138,8 +138,33 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
-            description: "the NULL on the left of a cast of the input rows",
-            query: "SELECT CAST(NULL AS INT) + CAST(s AS INT) AS r FROM input",
+            description: "the NULL on the left of a subtraction from a cast of the input rows, an operator no recorded case shows",
+            query: "SELECT CAST(NULL AS INT) - CAST(s AS INT) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "the NULL on the left of a column of a joined subquery that casts the input rows",
+            query: "SELECT CAST(NULL AS INT) + b.v AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON a.ordinal = b.ordinal",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a NULL beside a column of a joined subquery that casts the input rows, which Databricks evaluates and raises on",
+            query: "SELECT b.v + CAST(NULL AS INT) AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON a.ordinal = b.ordinal",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a NULL beside an overflowing difference on rows of a join, an operator no recorded case shows",
+            query: "SELECT (b.x1 - 1) - CAST(NULL AS INT) AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "REPEAT of an overflowing sum a NULL number of times, the NULL second",
+            query: "SELECT repeat(CAST(x1 + 1 AS STRING), CAST(NULL AS INT)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a VALUES cell adding a cast that rejects its text to a NULL first, on no rows a block reads",
+            query: "SELECT a FROM VALUES (CAST(NULL AS INT) + CAST('x' AS INT)) AS v(a)",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -185,11 +210,6 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
         RefuseTestCase {
             description: "DATE_ADD of a cast of the input rows and a NULL day count",
             query: "SELECT date_add(CAST(s AS DATE), CAST(NULL AS INT)) AS r FROM input",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
-            description: "REPEAT of a cast of an overflowing sum a NULL number of times",
-            query: "SELECT repeat(CAST(x1 + 1 AS STRING), CAST(NULL AS INT)) AS r FROM input",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -305,6 +325,30 @@ fn given_a_null_literal_beside_an_operand_databricks_folds_when_converted_then_i
             query: "SELECT a FROM VALUES (1 + CAST(NULL AS INT)) AS v(a)",
             expected_sql: &["+ CAST(NULL AS INTEGER)"],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "the NULL on the left of a cast of the input rows, which Databricks evaluates first and returns NULL for",
+            query: "SELECT CAST(NULL AS INT) + CAST(s AS INT) AS r FROM input",
+            expected_sql: &["CAST(NULL AS INTEGER) +"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "the NULL on the left of an overflowing sum of the input rows",
+            query: "SELECT CAST(NULL AS INT) + (x1 + 1) AS r FROM input",
+            expected_sql: &["CAST(NULL AS INTEGER) +"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a NULL beside an overflowing sum on rows of a join, which Databricks folds to NULL as DuckDB does",
+            query: "SELECT (b.x1 + 1) + CAST(NULL AS INT) AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
+            expected_sql: &["+ CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "REPEAT of a NULL an overflowing number of times, which Databricks evaluates first and returns NULL for",
+            query: "SELECT repeat(CAST(NULL AS STRING), x1 + 1) AS r FROM input",
+            expected_sql: &["CAST(NULL AS VARCHAR)"],
+            expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
             description: "an operand that can raise beside a column rather than a NULL",

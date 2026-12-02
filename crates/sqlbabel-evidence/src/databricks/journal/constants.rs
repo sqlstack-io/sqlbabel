@@ -31,6 +31,11 @@ pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("integer overflow", ErrorKind::NumericOverflow),
+    ("Tolerance must be non-negative", ErrorKind::InvalidArgument),
+    (
+        "Can not create a Path from an empty string",
+        ErrorKind::InvalidArgument,
+    ),
 ];
 /// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position.
 pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
@@ -38,6 +43,30 @@ pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
     "The duration and time inputs to window must be an integer, long or string literal.; line ",
     "Unrecognized token '",
     "Invalid UTF-8 start byte ",
+];
+/// Databricks error messages that answer the recording's environment rather than the case's SQL, each by its error class, or by how its message opens when it names none, with why. An empty opening matches only an empty message.
+pub const ENVIRONMENT_ERRORS: &[(&str, &str)] = &[
+    (
+        "[FEATURE_NOT_ENABLED]",
+        "the warehouse has not enabled a feature the case uses",
+    ),
+    (
+        "[INTERNAL_ERROR]",
+        "the engine reports a fault of its own, a bug in Spark or a plugin",
+    ),
+    (
+        "Requested array size exceeds VM limit",
+        "the engine's JVM cannot allocate the array, a limit of the machine rather than of the function",
+    ),
+    (
+        "Unauthorized path for a file reference.",
+        "the recording account may not read the path",
+    ),
+    (
+        "class org.apache.spark.unsafe.types.UTF8String cannot be cast to class ",
+        "the engine fails on an internal cast of its own values instead of rejecting the argument",
+    ),
+    ("", "the engine reports an error without a message"),
 ];
 /// What opens a Databricks error class at the start of its message.
 pub const ERROR_CLASS_OPEN: char = '[';

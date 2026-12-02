@@ -261,13 +261,16 @@ pub(crate) fn storable(value: &Emitted, target: DatabricksType) -> bool {
     };
     match (value.data_type, target, literal_digits) {
         (T::Null, _, _) => true,
-        (from, to, Some(digits)) if from.is_integral() && to.is_numeric() => match to {
-            T::Decimal { precision, scale } => digits <= usize::from(precision - scale),
-            T::Double => true,
-            to => to
-                .integer_digits()
-                .is_some_and(|limit| digits < usize::from(limit)),
-        },
+        (from, to, Some(digits)) if from.is_integral() && to.is_numeric() => {
+            widens(from, to)
+                || match to {
+                    T::Decimal { precision, scale } => digits <= usize::from(precision - scale),
+                    T::Double => true,
+                    to => to
+                        .integer_digits()
+                        .is_some_and(|limit| digits < usize::from(limit)),
+                }
+        }
         (from, to, _) => widens(from, to),
     }
 }

@@ -7,7 +7,9 @@ use arrow::array::{
     TimestampMicrosecondArray, TimestampMillisecondArray,
 };
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
-use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
+use arrow::datatypes::{
+    DataType, Field, Schema, TimeUnit, TimestampMicrosecondType, TimestampMillisecondType,
+};
 use arrow::record_batch::RecordBatch;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -15,8 +17,10 @@ use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::databricks::profile::constants::{
-    ARROW_STREAM, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, MICROSECOND_DIGITS, TEXT_TYPE_STARTS,
-    TIME_START, TRUE_TEXT, UTC_SUFFIX, UTC_ZONE,
+    ARROW_STREAM, CENTURY_YEARS, CYCLE_YEARS, DECIMAL_POINT, DECIMAL_START, EXPANDED_YEAR_SIGNS,
+    FALSE_TEXT, FEBRUARY, LAST_HOUR, LAST_MINUTE, LAST_SECOND, LEAP_YEARS, MICROSECOND_DIGITS,
+    MINUS_YEAR_DIGITS, MINUS_YEAR_SIGN, MONTH_DAYS, MOST_YEAR_DIGITS, PLUS_YEAR_DIGITS,
+    PLUS_YEAR_SIGN, TEXT_TYPE_STARTS, TIME_START, TRUE_TEXT, UTC_SUFFIX, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -206,7 +210,7 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
                     return Err(format!("`{text}` is not written as the type's values are"));
                 }
             }
-            let instants = strict_cast(texts, &DataType::Timestamp(*unit, None))?;
+            let instants = instants(texts, *unit)?;
             match unit {
                 TimeUnit::Millisecond => {
                     let ticks: &TimestampMillisecondArray = instants.as_primitive();
@@ -226,6 +230,119 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
         }
         Cells::Text => Arc::new(texts.clone()),
     })
+}
+
+/// Instants written as text, in ticks of `unit`: Arrow's strict cast, or, for a year written with a sign and more than four digits as Databricks writes years past 9999, the instant read here, as Arrow's parser reads four-digit years only.
+fn instants(texts: &StringArray, unit: TimeUnit) -> Result<ArrayRef, String> {
+    if !texts
+        .iter()
+        .flatten()
+        .any(|text| text.starts_with(EXPANDED_YEAR_SIGNS))
+    {
+        return strict_cast(texts, &DataType::Timestamp(unit, None));
+    }
+    let ticks: Vec<Option<i64>> =
+        each(texts, |text| match text.starts_with(EXPANDED_YEAR_SIGNS) {
+            true => expanded_instant(text, unit),
+            false => {
+                let one = strict_cast(
+                    &StringArray::from(vec![text]),
+                    &DataType::Timestamp(unit, None),
+                )?;
+                Ok(match unit {
+                    TimeUnit::Millisecond => {
+                        one.as_primitive::<TimestampMillisecondType>().value(0)
+                    }
+                    _ => one.as_primitive::<TimestampMicrosecondType>().value(0),
+                })
+            }
+        })?;
+    Ok(match unit {
+        TimeUnit::Millisecond => Arc::new(TimestampMillisecondArray::from(ticks)),
+        _ => Arc::new(TimestampMicrosecondArray::from(ticks)),
+    })
+}
+
+/// The ticks of `unit` since 1970 of an instant such as `+287168-08-24T16:00:00.000Z`: a signed year, then month, day and time of day as usual.
+fn expanded_instant(text: &str, unit: TimeUnit) -> Result<i64, String> {
+    let unreadable = || format!("`{text}` is no instant");
+    let number = |digits: &str| match !digits.is_empty()
+        && digits.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        true => digits.parse::<i64>().map_err(|_| unreadable()),
+        false => Err(unreadable()),
+    };
+    let (sign, rest) = text.split_at(1);
+    let (date, time) = rest.split_once('T').ok_or_else(unreadable)?;
+    let time = time.strip_suffix(UTC_SUFFIX).unwrap_or(time);
+    let [year, month, day] = date.splitn(3, '-').collect::<Vec<_>>()[..] else {
+        return Err(unreadable());
+    };
+    let [hour, minute, second] = time.splitn(3, ':').collect::<Vec<_>>()[..] else {
+        return Err(unreadable());
+    };
+    let (second, fraction) = second.split_once('.').unwrap_or((second, ""));
+    let fewest = match sign == PLUS_YEAR_SIGN {
+        true => PLUS_YEAR_DIGITS,
+        false => MINUS_YEAR_DIGITS,
+    };
+    if !(fewest..=MOST_YEAR_DIGITS).contains(&year.len()) {
+        return Err(unreadable());
+    }
+    let year = number(year)? * if sign == MINUS_YEAR_SIGN { -1 } else { 1 };
+    let (month, day, hour, minute, second) = (
+        number(month)?,
+        number(day)?,
+        number(hour)?,
+        number(minute)?,
+        number(second)?,
+    );
+    if !(1..=12).contains(&month)
+        || !(1..=month_days(year, month)).contains(&day)
+        || hour > LAST_HOUR
+        || minute > LAST_MINUTE
+        || second > LAST_SECOND
+        || fraction.len() > usize::from(MICROSECOND_DIGITS)
+        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(unreadable());
+    }
+    let micros_of_fraction = number(&format!("{fraction:0<6}"))?;
+    let micros = days_since_1970(year, month, day)
+        .checked_mul(86_400)
+        .and_then(|seconds| seconds.checked_add(hour * 3_600 + minute * 60 + second))
+        .and_then(|seconds| seconds.checked_mul(1_000_000))
+        .and_then(|micros| micros.checked_add(micros_of_fraction))
+        .ok_or_else(|| format!("`{text}` is outside the instants a timestamp holds"))?;
+    match unit {
+        TimeUnit::Millisecond if micros % 1_000 != 0 => {
+            Err(format!("`{text}` holds digits a millisecond does not"))
+        }
+        TimeUnit::Millisecond => Ok(micros / 1_000),
+        _ => Ok(micros),
+    }
+}
+
+/// The days of `month`, from 1 to 12, in `year` of the proleptic Gregorian calendar.
+fn month_days(year: i64, month: i64) -> i64 {
+    let leap = year.rem_euclid(LEAP_YEARS) == 0
+        && (year.rem_euclid(CENTURY_YEARS) != 0 || year.rem_euclid(CYCLE_YEARS) == 0);
+    let days = MONTH_DAYS
+        .iter()
+        .zip(1..)
+        .find_map(|(days, number)| (number == month).then_some(*days))
+        .unwrap_or_default();
+    days + i64::from(month == FEBRUARY && leap)
+}
+
+/// The days from 1970-01-01 to a day of the proleptic Gregorian calendar, any year.
+fn days_since_1970(year: i64, month: i64, day: i64) -> i64 {
+    let year = if month <= FEBRUARY { year - 1 } else { year };
+    let era = year.div_euclid(CYCLE_YEARS);
+    let year_of_era = year.rem_euclid(CYCLE_YEARS);
+    let day_of_year = (153 * (month + if month > FEBRUARY { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    era * 146_097 + day_of_era - 719_468
 }
 
 /// `texts` cast to `data_type`, failing on any cell that does not parse.

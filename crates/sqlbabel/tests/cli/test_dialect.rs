@@ -1,6 +1,7 @@
 use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
 use crate::test_types::{
-    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, RunErrorTestCase, ScriptTestCase,
+    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
+    RunErrorTestCase, ScriptTestCase,
 };
 
 #[test]
@@ -814,6 +815,73 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
         assert_eq!(
             databricks_column(test_case.sql).as_deref(),
             Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_epoch_count_at_either_side_of_duckdbs_timestamps_when_running_then_duckdb_returns_it_or_raises_loudly()
+ {
+    let test_cases = [
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of the last second DuckDB holds the same count of seconds back and forth",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of DuckDB's earliest second, 290309-12-22 BC",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9223372022400 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, -9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of one second more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022401 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of one second earlier raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9223372022401 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of a DOUBLE just inside truncates its product with 1e6, as Java's toLong does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022399.5 AS DOUBLE)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022399500288)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of the recorded DOUBLE 1e13 raises where Databricks saturates",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1e13 AS DOUBLE)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_MILLIS of the recorded 9e15, in the year 287168",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9000000000000000 AS BIGINT)) AS input(x)) SELECT timestamp_millis(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9000000000000000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_MILLIS of one millisecond past the bound raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400001 AS BIGINT)) AS input(x)) SELECT timestamp_millis(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "PARSE_TIMESTAMP of the last second DuckDB holds",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400 AS BIGINT)) AS input(x)) SELECT parse_timestamp(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "PARSE_TIMESTAMP of one second more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022401 AS BIGINT)) AS input(x)) SELECT parse_timestamp(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql)
+                .as_deref()
+                .map_err(|error| error.contains("epoch_count_range")),
+            test_case.expected_value,
             "{}",
             test_case.description
         );

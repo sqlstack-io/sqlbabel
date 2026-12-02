@@ -490,6 +490,16 @@ failure = "loud"
 reason = "Databricks decodes an escape whose bytes are not UTF-8 to the replacement character: '%FF' was recorded as U+FFFD. DuckDB's url_decode raises for such bytes, so the converted SQL raises where Databricks returns text. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: Failed to decode string * using URL decoding - decoded value is invalid UTF8*"]
 
+# An epoch count beyond DuckDB's timestamps was recorded as TIMESTAMP_SECONDS(1e13) giving
+# +294247-01-10T04:00:54.775Z, the last microsecond Databricks holds, where DuckDB has no timestamp.
+
+[divergences.epoch_count_range]
+constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. The failure is loud, never a wrong value."
+
 # A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
 # (a dot and line terminators, a dollar before a final newline, character class escapes, inline
 # flags), so the converted SQL reads such a pattern as text and raises for any metacharacter.

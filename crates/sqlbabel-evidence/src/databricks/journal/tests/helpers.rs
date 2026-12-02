@@ -108,8 +108,12 @@ pub(crate) fn outcome_of(fields: &serde_json::Value, fragment: Option<&str>) -> 
     let first = import(directory.path(), fields);
     let second = import(directory.path(), fields);
     let stored = load_result(&directory.path().join("results"), CASE_HASH).expect("readable");
+    let error = stored.and_then(|stored| stored.metadata.error);
     Outcome {
-        sqlstate: stored.and_then(|stored| stored.metadata.error?.sqlstate),
+        environment: error
+            .as_ref()
+            .is_some_and(|error| error.environment.is_some()),
+        sqlstate: error.and_then(|error| error.sqlstate),
         pending_reason: first.not_recordable.first().map(|(_, reason)| {
             fragment
                 .filter(|fragment| reason.contains(fragment))
@@ -224,8 +228,12 @@ state = [{ table = "t" }]
 /// The client an effect journal names, which the result's metadata keeps.
 const EFFECT_CONNECTOR: &str = "databricks-sql-connector 4.2.5";
 
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and its metadata names the journal's connector.
-pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, bool, bool) {
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, each failing with `statement_error` where one is given, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and its metadata names the journal's connector.
+pub(crate) fn effect_import(
+    outcomes: usize,
+    own_hash: bool,
+    statement_error: Option<&str>,
+) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation").join("dml");
@@ -242,8 +250,15 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         panic!("the form holds two cases");
     };
     let column = serde_json::json!([{ "name": "a", "type_name": "INT", "type_text": "INT" }]);
-    let statement =
-        serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 });
+    let statement = statement_error.map_or_else(
+        || serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 }),
+        |message| {
+            serde_json::json!({
+                "state": "FAILED",
+                "error": { "error_code": "BAD_REQUEST", "message": message },
+            })
+        },
+    );
     let line = serde_json::json!({
         "key": format!("p:{}", first.reference),
         "construct": first.construct,

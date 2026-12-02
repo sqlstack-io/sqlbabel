@@ -25,6 +25,43 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "a NULL literal beside an operand that can raise",
         },
         EffectTestCase {
+            description: "a NULL beside an overflowing sum on rows of a stored table, which Databricks folds to NULL as DuckDB does",
+            setup: &[
+                "CREATE TABLE t (x1 INT, s STRING)",
+                "CREATE TABLE log (r INT)",
+            ],
+            statements: &["INSERT INTO log SELECT (x1 + 1) + CAST(NULL AS INT) AS r FROM t"],
+            expected_statements: &[
+                "INSERT INTO \"log\" SELECT (((\"x1\" + 1)) + CAST(NULL AS INTEGER)) AS \"r\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a NULL beside a cast that rejects its text on rows of a view, whose column may read an expression, is refused",
+            setup: &[
+                "CREATE TABLE t (x1 INT, s STRING)",
+                "CREATE VIEW w AS SELECT CAST(s AS INT) AS v FROM t",
+                "CREATE TABLE log (r INT)",
+            ],
+            statements: &["INSERT INTO log SELECT v + CAST(NULL AS INT) AS r FROM w"],
+            expected_statements: &[],
+            expected_refusal: "a NULL literal beside an operand that can raise",
+        },
+        EffectTestCase {
+            description: "an INT literal at INT's maximum is stored in an INT column, its own type",
+            setup: &["CREATE TABLE t (a INT, b SMALLINT)"],
+            statements: &["INSERT INTO t VALUES (2147483647, 7)"],
+            expected_statements: &["INSERT INTO \"t\" VALUES (2147483647, CAST(7 AS SMALLINT))"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a BIGINT literal just beyond INT's maximum is refused in an INT column",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["INSERT INTO t VALUES (2147483648)"],
+            expected_statements: &[],
+            expected_refusal: "no rule stores a BIGINT in a INT column",
+        },
+        EffectTestCase {
             description: "an integer literal is stored in a wider integer and in a decimal it fits",
             setup: &["CREATE TABLE t (a BIGINT, b DECIMAL(5,2))"],
             statements: &["INSERT INTO t VALUES (7, 3)"],

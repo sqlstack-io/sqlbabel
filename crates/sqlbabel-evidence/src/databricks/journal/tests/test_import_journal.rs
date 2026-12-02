@@ -50,6 +50,57 @@ fn given_a_recorded_cell_when_importing_then_it_reads_back_as_its_declared_type(
             expected_value: Some(CanonicalValue::Float64(f64::INFINITY.to_bits())),
         },
         CellTestCase {
+            description: "a TIMESTAMP past year 9999 is read from its signed year",
+            type_text: "TIMESTAMP",
+            cell: Some("+10000-03-01T00:00:01.5Z"),
+            expected_value: Some(CanonicalValue::Timestamp {
+                nanos: 253_407_484_801_500_000_000_i128,
+                zone: Some("UTC".to_owned()),
+            }),
+        },
+        CellTestCase {
+            description: "a TIMESTAMP before year 1 is read from its minus sign and four digits",
+            type_text: "TIMESTAMP",
+            cell: Some("-0001-12-31T00:00:00Z"),
+            expected_value: Some(CanonicalValue::Timestamp {
+                nanos: -62_167_305_600_000_000_000_i128,
+                zone: Some("UTC".to_owned()),
+            }),
+        },
+        CellTestCase {
+            description: "the leap day of year 10000, divisible by 400, is read",
+            type_text: "TIMESTAMP",
+            cell: Some("+10000-02-29T00:00:00Z"),
+            expected_value: Some(CanonicalValue::Timestamp {
+                nanos: 253_407_398_400_000_000_000_i128,
+                zone: Some("UTC".to_owned()),
+            }),
+        },
+        CellTestCase {
+            description: "a plus sign before a four-digit year, which Databricks never writes, is refused",
+            type_text: "TIMESTAMP",
+            cell: Some("+2024-01-01T00:00:00Z"),
+            expected_value: None,
+        },
+        CellTestCase {
+            description: "a day its month lacks is refused rather than carried into the next month",
+            type_text: "TIMESTAMP",
+            cell: Some("+10000-02-30T00:00:00Z"),
+            expected_value: None,
+        },
+        CellTestCase {
+            description: "a signed field of the time of day is refused",
+            type_text: "TIMESTAMP",
+            cell: Some("+10000-01-01T-1:00:00Z"),
+            expected_value: None,
+        },
+        CellTestCase {
+            description: "a FILE is compared as the text Databricks writes",
+            type_text: "FILE",
+            cell: None,
+            expected_value: Some(CanonicalValue::Null),
+        },
+        CellTestCase {
             description: "a TIMESTAMP is a UTC instant to the millisecond",
             type_text: "TIMESTAMP",
             cell: Some("2016-07-30T12:34:56.789Z"),
@@ -104,8 +155,14 @@ fn given_a_recorded_cell_when_importing_then_it_reads_back_as_its_declared_type(
             expected_value: Some(CanonicalValue::Text("[1,null]".to_owned())),
         },
         CellTestCase {
-            description: "a type the reader does not know is refused",
+            description: "a FILE compares as Databricks's text",
             type_text: "FILE",
+            cell: Some("x"),
+            expected_value: Some(CanonicalValue::Text("x".to_owned())),
+        },
+        CellTestCase {
+            description: "a type the reader does not know is refused",
+            type_text: "NO_SUCH_TYPE",
             cell: Some("x"),
             expected_value: None,
         },
@@ -128,6 +185,13 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
         sqlstate: None,
         pending_reason: Some(reason.to_owned()),
         already_recorded: 0,
+        environment: false,
+    };
+    let environment = |sqlstate: Option<&str>| Outcome {
+        sqlstate: sqlstate.map(str::to_owned),
+        pending_reason: None,
+        already_recorded: 1,
+        environment: true,
     };
     let test_cases = [
         OutcomeTestCase {
@@ -143,6 +207,7 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: None,
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
@@ -152,6 +217,7 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: Some("22003".to_owned()),
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
@@ -160,14 +226,36 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             expected_outcome: pending("SQLSTATE 42501"),
         },
         OutcomeTestCase {
-            description: "an error naming no SQLSTATE that the warehouse's memory limit raises is not a case outcome",
+            description: "an error naming no SQLSTATE that the warehouse's memory limit raises is recorded as the environment's answer",
             fields: failed("Requested array size exceeds VM limit"),
-            expected_outcome: pending("SQLSTATE unknown"),
+            expected_outcome: environment(None),
         },
         OutcomeTestCase {
-            description: "an error naming no SQLSTATE that the account's file access raises is not a case outcome",
+            description: "an error naming no SQLSTATE that the account's file access raises is recorded as the environment's answer",
             fields: failed("Unauthorized path for a file reference."),
-            expected_outcome: pending("SQLSTATE unknown"),
+            expected_outcome: environment(None),
+        },
+        OutcomeTestCase {
+            description: "an engine fault is recorded as the environment's answer, not the case's",
+            fields: failed(
+                "[INTERNAL_ERROR] The Spark SQL phase optimization failed with an internal error. SQLSTATE: XX000",
+            ),
+            expected_outcome: environment(Some("XX000")),
+        },
+        OutcomeTestCase {
+            description: "an error without a message is recorded as the environment's answer",
+            fields: failed(""),
+            expected_outcome: environment(None),
+        },
+        OutcomeTestCase {
+            description: "a negative ST_SIMPLIFY tolerance, a whole message without a class, is the case's outcome",
+            fields: failed("Tolerance must be non-negative"),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
         },
         OutcomeTestCase {
             description: "an error naming no SQLSTATE that the case raises is its outcome",
@@ -176,6 +264,7 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: None,
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
@@ -187,6 +276,7 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: None,
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
@@ -201,6 +291,7 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: Some("P0001".to_owned()),
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
@@ -210,12 +301,18 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
                 sqlstate: Some("54000".to_owned()),
                 pending_reason: None,
                 already_recorded: 1,
+                environment: false,
             },
         },
         OutcomeTestCase {
-            description: "another error of a class no case outcome has stays pending",
+            description: "a feature the warehouse has not enabled is recorded as the environment's answer",
             fields: failed("[FEATURE_NOT_ENABLED] off. SQLSTATE: 56038"),
-            expected_outcome: pending("SQLSTATE 56038"),
+            expected_outcome: environment(Some("56038")),
+        },
+        OutcomeTestCase {
+            description: "another error of a class no case outcome has stays pending",
+            fields: failed("[CONNECTION_POOL_EXHAUSTED] busy. SQLSTATE: 08004"),
+            expected_outcome: pending("SQLSTATE 08004"),
         },
         OutcomeTestCase {
             description: "a truncated result is not recorded",

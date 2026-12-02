@@ -18,14 +18,14 @@ use crate::databricks::conversion::_helpers::functions::calls::{call, within_gro
 use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
-use crate::databricks::conversion::_helpers::support::scope::Site;
+use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE,
-    NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FOLDED_OPERATORS, NULL_OPERAND_REASON,
-    STRUCT_RULE,
+    NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS,
+    NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -37,7 +37,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "the expression is no single node".to_owned(),
         ));
     };
-    let folded = site.scope.reads_values && null_beside_raising(kind, payload, site.scope.derived);
+    let folded = site.scope.reads_values
+        && null_beside_raising(kind, payload, site.scope.derived)
+        && !null_recorded_alike(kind, payload, site.scope);
     let free = site.order_free;
     let site = site.order_free(false);
     let converted = match kind {
@@ -127,6 +129,27 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
         (null_literal(left) && can_raise(right, derived))
             || (null_literal(right) && can_raise(left, derived))
     })
+}
+
+/// Whether a recorded case shows Databricks returning NULL, as DuckDB does, for this NULL literal beside an operand that can raise, on rows a block reads and no column of which may read an expression a query defines: an operator or function of NULL_FIRST_RECORDED whose first operand is the NULL, or an operator of NULL_FOLDED_RECORDED on rows of a join or a stored table.
+fn null_recorded_alike(kind: &str, payload: &Value, scope: &Scope) -> bool {
+    if scope.derived || scope.relations.is_empty() {
+        return false;
+    }
+    let recorded = |list: &[(&str, &str)], name: &str| {
+        list.iter()
+            .any(|(recorded, _)| recorded.eq_ignore_ascii_case(name))
+    };
+    let first: Option<&Value> = match kind {
+        FUNCTION_KIND => payload["name"]
+            .as_str()
+            .filter(|name| recorded(NULL_FIRST_RECORDED, name))
+            .and_then(|_| payload["args"].as_array())
+            .and_then(|args| args.first()),
+        _ if recorded(NULL_FIRST_RECORDED, kind) => Some(&payload["left"]),
+        _ => None,
+    };
+    first.is_some_and(null_literal) || (scope.folds_null && recorded(NULL_FOLDED_RECORDED, kind))
 }
 
 /// Whether `node` is `NULL`, cast, parenthesised, negated, passed as a named argument, or an operator DuckDB folds to NULL for a NULL operand.
