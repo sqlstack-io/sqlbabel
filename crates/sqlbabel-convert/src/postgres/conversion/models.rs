@@ -214,6 +214,17 @@ impl PostgresType {
         matches!(self, Self::Numeric { .. })
     }
 
+    /// The type a function passing its argument's type through returns: PostgreSQL drops a `character(n)` length there.
+    pub fn passed_through(self) -> Self {
+        match self {
+            Self::Bpchar { length, .. } => Self::Bpchar {
+                length,
+                declared: false,
+            },
+            other => other,
+        }
+    }
+
     /// Whether the type is an exact number: an integer or a `numeric`.
     pub fn is_exact(self) -> bool {
         self.is_integral() || self.is_numeric()

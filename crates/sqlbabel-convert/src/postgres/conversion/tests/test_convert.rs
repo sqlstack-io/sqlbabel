@@ -46,6 +46,25 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "min, lag and first_value of character(3) return bpchar with no length, as PostgreSQL types them",
+            query: "SELECT min(CAST(s AS char(3))) OVER () AS a, lag(CAST(s AS char(3))) OVER (ORDER BY ordinal) AS b, first_value(CAST(s AS char(3))) OVER (ORDER BY ordinal) AS c FROM input",
+            expected_sql: &[],
+            expected_types: &[
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+            ],
+        },
+        ConvertTestCase {
             description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
             query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
             expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
