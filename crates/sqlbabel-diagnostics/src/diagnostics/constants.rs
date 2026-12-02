@@ -1045,8 +1045,7 @@ pub const CODES: &[CodeEntry] = &[
     },
 ];
 
-/// Each dialect, the finding code of a rule it registers and the registered code, from
-/// dialect_rules.toml.
+/// Each dialect, a rule it registers and the registered code, from dialect_rules.toml.
 pub const DIALECT_RULE_CODES: &[(&str, &str, &str)] = &[
     ("postgres", "E250", "SBL0301"),
     ("postgres", "E251", "SBL0302"),

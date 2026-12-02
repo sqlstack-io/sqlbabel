@@ -59,11 +59,12 @@ def rule_problems(
         for rule in rules
         if rule.rule not in issued.get(rule.dialect, set()) | shared
     )
-    for field in ("rule", "code", "name"):
-        values: list[str] = [
-            f"{rule.rule} for {rule.dialect}" if field == "rule" else getattr(rule, field)
-            for rule in rules
-        ]
+    keys: dict[str, list[str]] = {
+        "rule": [f"{rule.rule} for {rule.dialect}" for rule in rules],
+        "code": [rule.code for rule in rules],
+        "name": [rule.name for rule in rules],
+    }
+    for field, values in keys.items():
         repeated: set[str] = {value for value in values if values.count(value) > 1}
         problems.extend(
             f"dialect_rules.toml repeats the {field} {value}" for value in sorted(repeated)

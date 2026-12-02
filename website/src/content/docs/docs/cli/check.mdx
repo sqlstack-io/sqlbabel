@@ -45,11 +45,13 @@ sqlbabel check: found 1 problem
   `QUALIFY` without a window function, or a `* ILIKE` `REPLACE` or `RENAME` of a column the
   pattern removes: the `SBL02xx` codes.
 - With `--dialect postgres`, PostgreSQL SQL that parses but that PostgreSQL 18 rejects by one of
-  the rules SQLBabel checks without a schema, such as a WITH name or window defined twice or an
-  empty `ARRAY[]` with no cast: the `SBL03xx` codes.
+  the rules SQLBabel checks without a schema, such as a WITH name or window defined twice, an
+  empty `ARRAY[]` with no cast, an `ORDER BY` position past the select list, or a comparison of
+  types PostgreSQL has no operator for: the `SBL03xx` codes.
 - With `--dialect sqlite`, SQLite SQL that SQLite rejects when it prepares it, such as a wrong
   number of arguments to a built-in function or `OVER` after a scalar function: the `SBL04xx`
-  codes.
+  codes. The name and type checks shared with other dialects are not reported for SQLite yet,
+  since SQLite accepts their errors in code it never compiles, such as a CTE no query reads.
 
 `convert --dialect postgres` and `convert --dialect sqlite` report the same rules, and refuse the
 statement, before they convert anything.
