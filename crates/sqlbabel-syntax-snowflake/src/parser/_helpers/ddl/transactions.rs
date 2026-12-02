@@ -239,6 +239,14 @@ impl Parser {
                 )))),
             })));
         }
+        let name_without_keyword = (self.check(TokenType::Transaction)
+            || self.check_identifier("WORK"))
+            && self.peek_nth(1).is_some_and(|token| {
+                !matches!(token.token_type, TokenType::Semicolon | TokenType::Eof)
+            });
+        if self.is_snowflake() && name_without_keyword {
+            return Err(self.parse_error("Expected NAME before the transaction name"));
+        }
         if self.is_snowflake() && self.check_identifier("NAME") {
             self.refuse_snowflake_nameless_transaction()?;
             self.skip();

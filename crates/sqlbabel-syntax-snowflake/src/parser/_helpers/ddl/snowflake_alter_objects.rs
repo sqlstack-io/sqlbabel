@@ -7,6 +7,7 @@ use crate::parser::_helpers::ddl::snowflake_alter::named_property;
 use crate::parser::_helpers::ddl::snowflake_alter::parameter_property;
 use crate::parser::_helpers::ddl::snowflake_alter::property;
 use crate::parser::constants::CONTACT;
+use crate::parser::constants::STREAMLIT_ROOT_LOCATION;
 use crate::parser::constants::TAG;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -903,6 +904,14 @@ impl Parser {
             "UNSET" => self.parse_alter_set(false)?,
             _ => (vec![], vec![]),
         };
+        if self.applies_snowflake_context_rules()
+            && parts
+                .1
+                .iter()
+                .any(|property| property.comma && property.kind == STREAMLIT_ROOT_LOCATION)
+        {
+            return Err(self.parse_error("ALTER STREAMLIT SET takes no comma after ROOT_LOCATION"));
+        }
         Ok(alter_object("STREAMLIT", head, action, parts))
     }
 }

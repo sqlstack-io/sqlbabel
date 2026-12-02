@@ -449,6 +449,8 @@ pub(crate) struct Parser {
     pub(crate) recursion: Arc<ParserRecursion>,
     /// SQLBabel: faithful calls parsed so far, by argument start token, with the token after them.
     pub(crate) faithful_calls: HashMap<usize, (Expression, usize)>,
+    /// SQLBabel: trailing commas a list's grammar admits, by token, so a statement may end in one of them.
+    pub(crate) admitted_trailing_commas: HashSet<usize>,
 }
 
 /// Parser configuration; set `dialect` for engine-specific syntax.

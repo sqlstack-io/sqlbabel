@@ -1409,6 +1409,126 @@ fn given_receipts_contradicted_by_pr_68_when_parsing_then_acceptance_matches_sno
 }
 
 #[test]
+fn given_quoted_or_string_keywords_when_parsing_then_acceptance_matches_snowflake() {
+    let test_cases = [
+        AcceptanceTestCase {
+            description: "a quoted word as ALTER's object kind (recorded syntax error)",
+            sql: "ALTER \"DYNAMIC\" TABLE v1 SET COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a quoted word as ALTER's object kind",
+            sql: "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a string as an interval's date part (recorded syntax error)",
+            sql: "SELECT INTERVAL '1' 'DAY' ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a string as an interval's date part",
+            sql: "SELECT INTERVAL '1' DAY ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a string as a row pattern variable (recorded syntax error)",
+            sql: "SELECT 1 FROM t1 MATCH_RECOGNIZE ( PATTERN ( 'a' ) DEFINE a AS TRUE ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a string as a row pattern variable",
+            sql: "SELECT 1 FROM t1 MATCH_RECOGNIZE ( PATTERN ( a ) DEFINE a AS TRUE ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a string as EXPLAIN's format (recorded syntax error)",
+            sql: "EXPLAIN USING 'TABULAR' SELECT 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a string as EXPLAIN's format",
+            sql: "EXPLAIN USING TABULAR SELECT 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_dropped_or_empty_keywords_when_parsing_then_acceptance_matches_snowflake() {
+    let test_cases = [
+        AcceptanceTestCase {
+            description: "a transaction name without NAME (recorded errno 1003)",
+            sql: "BEGIN WORK v1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control with NAME (recorded success)",
+            sql: "BEGIN WORK NAME v1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control with no name (recorded success)",
+            sql: "BEGIN WORK ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "INSERT OVERWRITE without INTO (recorded errno 1003)",
+            sql: "INSERT OVERWRITE v1 ( v1 , v1 ) VALUES ( 1 , 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control with INTO (recorded errno 2003, past the parser)",
+            sql: "INSERT OVERWRITE INTO v1 ( v1 , v1 ) VALUES ( 1 , 1 ) , ( 1 , 1 ) , ( 1 , 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "AS with no alias after the MERGE target (recorded errno 1003)",
+            sql: "MERGE INTO v1 AS USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN DELETE ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without AS (recorded errno 2003, past the parser)",
+            sql: "MERGE INTO v1 USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN DELETE ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_expression_gap_receipts_when_parsing_then_acceptance_matches_snowflake() {
     let test_cases = [
         AcceptanceTestCase {
