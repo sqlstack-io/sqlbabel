@@ -626,6 +626,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "a sub-select's aggregate of an enclosing query's column under HAVING, which PostgreSQL computes in that query and no rule reads",
+            query: "SELECT 1 AS r FROM input AS t1 GROUP BY x1 HAVING EXISTS (SELECT 1 FROM input AS t2 WHERE t2.x1 < sum(t1.x1))",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a sub-select's aggregate of its own column in its WHERE, which PostgreSQL rejects",
+            query: "SELECT 1 AS r FROM input AS t1 WHERE EXISTS (SELECT 1 FROM input AS t2 WHERE t2.x1 = sum(t2.x1))",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
             description: "trunc of text, which PostgreSQL has no overload for",
             query: "SELECT trunc(s) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
