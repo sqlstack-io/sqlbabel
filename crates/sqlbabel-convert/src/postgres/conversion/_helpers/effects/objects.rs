@@ -253,15 +253,13 @@ fn column_definition(
         }
         let _rule = log.rule(SERIAL_RULE);
         let sequence = format!("{}_{name}_seq", table.rsplit('.').next().unwrap_or(table));
-        if catalog
-            .relations
-            .iter()
-            .any(|relation| relation.name == sequence)
-        {
+        if catalog.relations.iter().any(|relation| {
+            relation.name == sequence || relation.serials.iter().any(|(_, owned)| *owned == sequence)
+        }) {
             return Err(refused(
                 "serial",
                 format!(
-                    "a relation is already named `{sequence}`, so PostgreSQL names the serial's sequence otherwise and DuckDB does not"
+                    "a relation or a serial's sequence is already named `{sequence}`, so PostgreSQL names the serial's sequence otherwise and DuckDB does not"
                 ),
             ));
         }

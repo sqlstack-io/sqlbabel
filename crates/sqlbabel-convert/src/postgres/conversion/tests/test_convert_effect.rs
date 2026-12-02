@@ -821,6 +821,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "already named `t_id_seq`",
         },
         EffectTestCase {
+            description: "a serial whose sequence name a renamed table's serial still owns is refused, as PostgreSQL then names it t_id_seq1",
+            setup: &["CREATE TABLE t (id serial)", "ALTER TABLE t RENAME TO t2"],
+            statements: &["CREATE TABLE t (id serial)"],
+            expected_statements: &[],
+            expected_refusal: "already named `t_id_seq`",
+        },
+        EffectTestCase {
             description: "a serial table repeating a column name is refused, as DuckDB keeps the sequence it created",
             setup: &[],
             statements: &["CREATE TABLE t (id serial, id integer)"],
