@@ -114,6 +114,7 @@ pub(crate) fn statement(
         microsecond_receipt: None,
         effect: None,
         calls: Vec::new(),
+        rejection_siblings: Vec::new(),
     }
 }
 

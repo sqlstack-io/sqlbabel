@@ -5682,3 +5682,853 @@ note = "d (stricter reading): o019 DESC FUNCTION v1 ( ) ; and o020 DESCRIBE FUNC
 
 [review.definitions]
 "sf.ddl.desc-function" = "16208aef6e8808d05f3dcee5d9da26c52bdc28d4b06c4319cb4794c5f50abd51"
+
+[[review]]
+id = "ddl-080"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-agent.set",
+]
+note = "The only all-options case ke9b648d47b68 (COMMENT, PROFILE, SECURE space-separated) is refused, yet each option parses alone (k23ea09f4aec5, kd54dd961439b, ke0c566c86050) and the page sets no combination rule ('Sets one or more specified properties'). No pair or separator variant isolates the refused element, so the cause is undetermined; no accepted all-options case and no receipt proves every combination refused."
+
+[review.fingerprints]
+"sf.ddl.alter-agent.set" = "305fac74c5d0a45dc7cb93209aa74a71d5ba52ca274552f4342f19a6ac410b4e"
+
+[review.definitions]
+"sf.ddl.alter-agent.set" = "242e2745d4fffccd47a2f7f67e2f611a0e4ba5e055c4a6aea2d0842a8c338c75"
+
+[[review]]
+id = "ddl-081"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-alert.unset",
+]
+note = "k4831499ddad8 lists the five UNSET properties separated only by spaces, but Snowflake parses the comma-separated form (ke1daa2373749 `UNSET WAREHOUSE , COMMENT`, semantic_error) and every property parses alone (kec8e6ebc58f4, kbe55c4256457, kb7b1a91f428e, k48c87d7dc706, k1cc9d7daf9ed). No receipt proves every combination refused. Missing: an accepted `ALTER ALERT IF EXISTS v1 UNSET WAREHOUSE , COMMENT , CONFIG , RUNBOOK , SUSPEND_ALERT_AFTER_NUM_FAILURES` case."
+
+[review.fingerprints]
+"sf.ddl.alter-alert.unset" = "161004851b7c21ba35fcfb978be3f75c83e218db5e9940b3ed031fe56f2e518f"
+
+[review.definitions]
+"sf.ddl.alter-alert.unset" = "2e4c7c460bf69357c25fef8da8df86ad612e9fb3f9a6479a274fa7a66e8d4c2f"
+
+[[review]]
+id = "ddl-082"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-application-package.set",
+]
+note = "IF EXISTS is in every all-options combination and is refused before SET: k044f56503f30 (ALTER APPLICATION PACKAGE IF EXISTS v1 SET COMMENT = 'm', syntax_error 1003) differs from k2fe32d1b2079 (same without IF EXISTS, semantic_error 2003) only by IF EXISTS. The same refusal holds for UNSET (k208161176879 vs k25fa45fdd04d); IF EXISTS parses only with RENAME TO (sf.ddl.alter-application-package.rename-to.k41a6d8ab7b5f, accepted). No page rule excludes IF EXISTS, so kb073c9de4cdd and every documented all-options combination are refused."
+
+[review.fingerprints]
+"sf.ddl.alter-application-package.set" = "a83ac6ee7614bb64133e9a61a805288c7691f1f9a8970aa03dc648e1a3b81160"
+
+[review.definitions]
+"sf.ddl.alter-application-package.set" = "9ecd69dd58846bfca638de0e53b8847ce1f76b6575e8584a33743b83141634d6"
+
+[[review]]
+id = "ddl-083"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-application-package.unset",
+]
+note = "IF EXISTS is in every all-options combination and is refused before UNSET: k208161176879 (IF EXISTS v1 UNSET DATA_RETENTION_TIME_IN_DAYS, syntax_error 1003) differs from k25fa45fdd04d (same without IF EXISTS, semantic_error 2003) only by IF EXISTS. The comma list the page requires parses (k1575bbebeba5), and so does each listed property (kae79522eab39, kb0f637d100d4, k3243a178cea4, kdc329da31e37), so k0d178b3902b8 is refused by IF EXISTS alone. The SET form shows the same pair (k044f56503f30 vs k2fe32d1b2079)."
+
+[review.fingerprints]
+"sf.ddl.alter-application-package.unset" = "6974a45c56a284125678209ef9eae0fd18695e9b2d6c461547d8d57906535da1"
+
+[review.definitions]
+"sf.ddl.alter-application-package.unset" = "739ff13d6a825b9695a54247ae0a32f9cb5698a424394630b5b9d4831a90d104"
+
+[[review]]
+id = "ddl-084"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-application.unset",
+]
+note = "The all-options case keae81710495a writes the UNSET items without commas (COMMENT SHARE_EVENTS_WITH_PROVIDER DEBUG_MODE ...). The page says each property must be separated by a comma, and k20e580330bdd (UNSET COMMENT , SHARE_EVENTS_WITH_PROVIDER) parses. Missing: an accepted case with IF EXISTS and all four items comma-separated."
+
+[review.fingerprints]
+"sf.ddl.alter-application.unset" = "3f93479aa72b5b2132aff01a2bfce7b6015e98c7732dcf62d16268f50f1a02ad"
+
+[review.definitions]
+"sf.ddl.alter-application.unset" = "1ab1ce0bb0204b27fa8d7f907368f301d3c09f44395519a7c8a2d9390a337d43"
+
+[[review]]
+id = "ddl-085"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-database-catalog-linked.set",
+]
+note = "k50c8362452d0 combines CONTACT with the other properties, which the page forbids (\"You cannot set the CONTACT property with other properties in the same statement\"). Each part parses on its own: CONTACT alone in k46c09be41a81 and the other properties together in k5c16ae020929. k5c16ae020929 is the combination the page allows and Snowflake accepted it, but it is tagged o064, not o063. o063 still needs an accepted case that follows the page's rules, such as k5c16ae020929 re-tagged or a new copy of it."
+
+[review.fingerprints]
+"sf.ddl.alter-database-catalog-linked.set" = "9fee3bf2195080dd459916c58e02d36f8c23dffdadcbbfda0f70a9c141f225ac"
+
+[review.definitions]
+"sf.ddl.alter-database-catalog-linked.set" = "066e7fefedd26241a806adf541e7784f095b51d12c2f3123c9584299c688d335"
+
+[[review]]
+id = "ddl-086"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-database.set",
+]
+note = "k3924d2a31cf8 combines `CONTACT STEWARD = v1 , STEWARD = v1` with every other property, but the page says \"You cannot set the CONTACT property with other properties in the same statement\". The same statement without CONTACT parses (k1afc63826b77, o235, semantic_error 1422), so a rule-following all-options combination is accepted. o234 needs a rule-following accepted case, or should be folded into o235/k1afc63826b77."
+
+[review.fingerprints]
+"sf.ddl.alter-database.set" = "71e6a4d60ce3dfd8a7e83546ce18205f6b687fc3292ee5682f27f813c50fbaa8"
+
+[review.definitions]
+"sf.ddl.alter-database.set" = "08799e403df4666dc5c5d7101019b610822f95a578a78a18b3953fba8e7f78fc"
+
+[[review]]
+id = "ddl-087"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dbt-project.unset",
+]
+note = "k2526ff222090 lists the seven properties without commas, but the page says \"separate each property or parameter with a comma\". The comma-separated all-options statement parses (k24b1d75f6433, o037, accepted), as does kd9625fd61819 (`DBT_VERSION , DEFAULT_TARGET`). An accepted rule-following combination exists, so o036 should be pointed at a comma-separated case like k24b1d75f6433."
+
+[review.fingerprints]
+"sf.ddl.alter-dbt-project.unset" = "738f5edd55479e058293071199bbe6e2bde369995b90435517933f0ab354ba3b"
+
+[review.definitions]
+"sf.ddl.alter-dbt-project.unset" = "8b279e94e27a2ab11a096e42232058c7c43a284d43ad7dcbc2ba18e289a0ab18"
+
+[[review]]
+id = "ddl-088"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dcm-project.unset",
+]
+note = "The o021 case kfa589d0cc052 lists the UNSET items without commas (LOG_LEVEL COMMENT). The page says to separate UNSET items with commas, and k53b510295222 (LOG_LEVEL , COMMENT) parses. An accepted all-options statement already exists as k9c3e6fded599 (IF EXISTS ... UNSET LOG_LEVEL , COMMENT, accepted), but it is bound to o022, not o021. So o021 has no accepted case and no proof that every combination is refused."
+
+[review.fingerprints]
+"sf.ddl.alter-dcm-project.unset" = "18d6249e8c534def8700ca33c7fcb82bf605a3b5f449854c2f408e8ebdfc876c"
+
+[review.definitions]
+"sf.ddl.alter-dcm-project.unset" = "440a4bd217dab9db02ce79932e86887175714fcb4ab9a4069bf404d7a437ff6a"
+
+[[review]]
+id = "ddl-089"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dynamic-table.searchoptimizationaction",
+]
+note = "Alias and variant sweep: the trailing EQUALITY is refused only after EQUALITY ( v1 ) targets (ADD k6a1af448a40b, DROP k121ed09f88cd). ADD with the other search methods (SUBSTRING, GEO) and DROP ON <column_name> or <expression_id> have no receipt with it. First-pass proof: Each action alternative has a refused element that all its all-options combinations must contain. ADD: the trailing [ EQUALITY ] is refused alone, k6a1af448a40b (syntax_error) vs k80e053ee041a (parses); it is also refused after the list in the o147 case k99a2b99059c3 vs k1e208c0e0ffc. DROP: the trailing EQUALITY is refused, k121ed09f88cd vs k0d032ab9ffdc. SUSPEND: ON is refused with all three operand kinds (kbff7908944d1 smwt, k47ed95dbc4ef column, k566439fa6884 expression_id) vs k964564d739a1. RESUME: likewise kdf416f6850bb, k18c7b7faeeb0, k37906ea4b561 vs kbfb351abb325. IF EXISTS parses (k34e1102cac2f). Caveat: DROP ON <column_name>/<expression_id> EQUALITY has no receipt; the trailing EQUALITY is shown refused only after EQUALITY(v1)."
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.searchoptimizationaction" = "f56d0adb4ef95a7718421d56ae0c22c6dd48d0585b04c93eb4350b0b54155a81"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.searchoptimizationaction" = "365f495b09c0b0dc6acdbf3c8da3e0f4c1a51da21064c86af61088420b24ea3e"
+
+[[review]]
+id = "ddl-090"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dynamic-table.set",
+]
+note = "o117 case k8475b9c313a0 includes CONTACT, which the page forbids with other properties ('You cannot set the CONTACT property with other properties in the same statement'). The o118 case kf96bcf00670e drops CONTACT but separates the options with spaces, while the Syntax block separates them with commas. The comma pair k3f6edcb6e837 (TARGET_LAG ... , WAREHOUSE = w1) parses, and every recorded space-separated pair is refused (k01f11d9a1afc, kfd19d6cac44b, k8a21046360e9, ka8feaa8e1691), so the missing commas are the likely cause, though no space-separated TARGET_LAG/WAREHOUSE pair was recorded to prove it. Missing: an accepted comma-separated all-options case without CONTACT."
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.set" = "97a308717744328e68dcb6083d7d759a5ff9450de4bf703c7382109f0d200d42"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.set" = "3f9d359ddc3194fbbae7749a494fb1acc0546fb6c7ada307cb6220e952a9fa52"
+
+[[review]]
+id = "ddl-091"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-external-consumer-add-programmatic-access-token",
+]
+note = "IF [ NOT ] EXISTS is receipted only after PROGRAMMATIC ACCESS TOKEN; the page's alias PAT has no receipt. Needs the PAT spelling receipted. First-pass proof: Every all-options combination must contain [ IF NOT EXISTS ]. Snowflake refuses it alone: k827a16c94513 (ADD PROGRAMMATIC ACCESS TOKEN IF NOT EXISTS v1) is a syntax error, while k2f084a4d4e44 (the same statement without IF NOT EXISTS) parses. DAYS_TO_EXPIRY (k8a718b6a5022) and COMMENT (k41e0e7f4c914) parse alone. All-options case k53f597a53a84 is refused. Caveat: no receipt covers the PAT spelling with IF NOT EXISTS; the page says PAT is an alias for PROGRAMMATIC ACCESS TOKEN."
+
+[review.fingerprints]
+"sf.ddl.alter-external-consumer-add-programmatic-access-token" = "2e4607dc295bf155c81ac7efc81e0059f6eb390170b37247e903e33f24239207"
+
+[review.definitions]
+"sf.ddl.alter-external-consumer-add-programmatic-access-token" = "e7b31ad281ceccef171c64dbb2cafa9634acee5328c8e648830f5a96262eb664"
+
+[[review]]
+id = "ddl-092"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-external-consumer-modify-programmatic-access-token",
+]
+note = "The evidence does not show why k80752baf07f1 is refused. IF EXISTS is tested only on a bare MODIFY (k799bd34f6fdc), and the bare statement without IF EXISTS is refused too (kfa6aba050fbe), so that pair proves nothing. SET ... plus UNSET COMMENT in one statement is tested only together with IF EXISTS (k6ff5e53d24fa, refused). Without IF EXISTS, SET DAYS_TO_EXPIRY/COMMENT parses (k882b54176039) and UNSET COMMENT parses (kc2f5e31390f6). The cause is either IF EXISTS or combining SET with UNSET. There is no accepted all-options case and no isolating refusal."
+
+[review.fingerprints]
+"sf.ddl.alter-external-consumer-modify-programmatic-access-token" = "ad022e61e6b3b1437d530c2dd59292dfbd3136f300120fac94ebe48e88102eb6"
+
+[review.definitions]
+"sf.ddl.alter-external-consumer-modify-programmatic-access-token" = "9fe6402bd45cb6036e2c5e862345339ec55cff44094c26a9353f092bd5920d32"
+
+[[review]]
+id = "ddl-093"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-external-consumer-remove-programmatic-access-token",
+]
+note = "IF [ NOT ] EXISTS is receipted only after PROGRAMMATIC ACCESS TOKEN; the page's alias PAT has no receipt. Needs the PAT spelling receipted. First-pass proof: Every all-options combination must contain the token-level [ IF EXISTS ]. Snowflake refuses it alone: kf328cb0d1320 (REMOVE PROGRAMMATIC ACCESS TOKEN IF EXISTS v1) is a syntax error, while k4fcae91e8f4e (without it) parses. The consumer-level IF EXISTS parses (kca506b0eee2c, accepted). All-options case kcbc71d9cc406 is refused. Caveat: no receipt covers the PAT spelling with IF EXISTS; the page says PAT is an alias."
+
+[review.fingerprints]
+"sf.ddl.alter-external-consumer-remove-programmatic-access-token" = "759579cbce20bcd638e705302f3e3ce21c1cc337fb2764f07399acc0e09047de"
+
+[review.definitions]
+"sf.ddl.alter-external-consumer-remove-programmatic-access-token" = "3b1be0df3c4349c7f20d5922314116f2c4bb71142f4b6efe7e5f6a53e862bdf0"
+
+[[review]]
+id = "ddl-094"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-external-consumer-rotate-programmatic-access-token",
+]
+note = "IF [ NOT ] EXISTS is receipted only after PROGRAMMATIC ACCESS TOKEN; the page's alias PAT has no receipt. Needs the PAT spelling receipted. First-pass proof: Every all-options combination contains IF EXISTS. IF EXISTS is refused in k1a9fbdb6a7dc (... ROTATE PROGRAMMATIC ACCESS TOKEN IF EXISTS v1, syntax_error), which differs only by IF EXISTS from kf27bb3355ce1 (parses, semantic_error 2003). EXPIRE_ROTATED_TOKEN_AFTER_HOURS = 1 parses alone (k62ec5d26675b). Caveat: no receipt covers the PAT spelling with IF EXISTS; the page says PAT is an alias for PROGRAMMATIC ACCESS TOKEN."
+
+[review.fingerprints]
+"sf.ddl.alter-external-consumer-rotate-programmatic-access-token" = "fd021aa03de9d87020ea491e3242b9304a8f7a8657f9a43296d0399fe73ffd8f"
+
+[review.definitions]
+"sf.ddl.alter-external-consumer-rotate-programmatic-access-token" = "493a57aca4d4da20cfc002d8965e572ecfde95eac015c2864d97ecbd587cd8d2"
+
+[[review]]
+id = "ddl-095"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-external-table.add-partition-location",
+]
+note = "Every all-options combination must contain [ IF EXISTS ] after <name>, where the page's syntax places it. Snowflake refuses it alone: kd4a7aa98e3a1 (ALTER EXTERNAL TABLE v1 IF EXISTS ADD PARTITION ( v1 = 'm' ) LOCATION 'm') is a syntax error, while k456528828ea8 (the same without IF EXISTS) parses. The second partition pair parses (kbb7f54bee996). All-options case k219f2239d69d is refused."
+
+[review.fingerprints]
+"sf.ddl.alter-external-table.add-partition-location" = "1216e43e744694a7d3784d3f3bec15fc9661b2593ccd526ef8aacf23d79373ed"
+
+[review.definitions]
+"sf.ddl.alter-external-table.add-partition-location" = "f8ed56a9909cf04119a8d6d1406dec64947bda4fb5519211980d770f76ee9df4"
+
+[[review]]
+id = "ddl-096"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-schema.set",
+]
+note = "k9a4c8fae33b4 combines CONTACT STEWARD = v1 , STEWARD = v1 with every other SET property, which the page forbids (\"You cannot set the CONTACT property with other properties in the same statement\"). CONTACT parses alone (k02626a527375, runtime_error), and every other property parses alone (for example kdab8abdce459, k9dd8c7709b46, k343236100275). Missing: an accepted all-options case without CONTACT. No such combined case exists, so no receipt shows that combination refused."
+
+[review.fingerprints]
+"sf.ddl.alter-schema.set" = "b1c90b70dd4ef4769887a958f0efa2bf69f781ff7643226fb92fd409fe1f1f53"
+
+[review.definitions]
+"sf.ddl.alter-schema.set" = "dfc9274a1f40e0006bbd1b4a47bde6ffda2ad24e13a7b82e2d8eca924d5dd657"
+
+[[review]]
+id = "ddl-097"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table-column.drop-default-set-default",
+]
+note = "The generator appears to have filled the repetition placeholders wrongly. ka34144a49819 ends with ', COLUMN v1 , v1 )': a col2 entry with no action, then a bare 'v1' for '[ , ... ]'. Every other element parses in otherwise-equal cases: the COLUMN keyword on each item (kebf4f32384d6, k2568b01573b7, kef9ee902bb93, k2abe91b86236, k3400b6e56097, k20c672b7a489), SET NOT NULL (kd2d932ae707b), SET DATA TYPE (ka7425f400522), and a col2 entry with an action (k405344874d88 ', COLUMN v1 DROP DEFAULT )'). No accepted all-options case exists, for example one whose col2 entries carry actions."
+
+[review.fingerprints]
+"sf.ddl.alter-table-column.drop-default-set-default" = "16d330312de1e5041bd5bbdd5efe9cce388715c1983871555ba2c1e52d2d0986"
+
+[review.definitions]
+"sf.ddl.alter-table-column.drop-default-set-default" = "819ef0ef0690de39e576a828193bbb35315f4eb61d9ecb285c9a02ce9f51da31"
+
+[[review]]
+id = "ddl-098"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table-event-table.set",
+]
+note = "k3299e3aae662 combines CONTACT with the other properties, but the page says \"You cannot set the CONTACT property with other properties in the same statement\". Without CONTACT the statement is accepted (k005a03a2288c, o056), and CONTACT alone parses (kd6d303fbd297, runtime_error). A rule-following all-options combination is accepted, so o055 needs a rule-following accepted case."
+
+[review.fingerprints]
+"sf.ddl.alter-table-event-table.set" = "b9370dbaaddb38a0fd94d2ac7f3fef5e06f03a562a591ed8e5f2405967e21156"
+
+[review.definitions]
+"sf.ddl.alter-table-event-table.set" = "cab5561b9561079fe2b30c6b4e1640a7cad26983f5730f65e5a84b69a13af74b"
+
+[[review]]
+id = "ddl-099"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.set",
+]
+note = "ka1be8ae7093f combines CONTACT with every other property, which the page forbids ('You cannot set the CONTACT property with other properties in the same statement'). CONTACT itself parses on ALTER TABLE (sf.ddl.alter-table-event-table.set.ka9237c5cf4a9, kd6d303fbd297), and the rule-following statement without CONTACT parses (k1af8a36af625, semantic_error 1420), but that case is recorded against o088, not o087. o087 has no accepted rule-following case."
+
+[review.fingerprints]
+"sf.ddl.alter-table.set" = "095420fd9dd7be3af2c2f007f8b63cba5d06d595e04fe7b1ab09dbce454c3c80"
+
+[review.definitions]
+"sf.ddl.alter-table.set" = "3569ccacd0ca6b3e6e97d15a60cff6ac1116b2315d29f8759a33327c936b7f73"
+
+[[review]]
+id = "ddl-100"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-task.set",
+]
+note = "Alias and variant sweep: EXECUTE AS USER is refused only space-separated (k40c1b10b46dd, k813b7eb481ee); the page allows commas between properties, and ', EXECUTE AS USER' has no receipt. First-pass proof: Every all-options combination contains EXECUTE AS USER. Combined with other properties, Snowflake refuses it. The o194 case k40c1b10b46dd (syntax_error) differs only by ' EXECUTE AS USER v1' from ka010c4df52ea, which parses (semantic_error 2003) and holds every other option. The same holds in k813b7eb481ee (SET COMMENT = 'm' EXECUTE AS USER v1, syntax_error) vs k656e3e8c5894 (SET COMMENT = 'm', parses). EXECUTE AS USER alone parses (keabe8c10d004). The o154 case k98072043c837 also contains it. Caveat: the page allows commas between properties, and no receipt tests ', EXECUTE AS USER'."
+
+[review.fingerprints]
+"sf.ddl.alter-task.set" = "a470420fd318b654f3affd4013d4ede91681b0d2a417ba5e02c2dbd26c962024"
+
+[review.definitions]
+"sf.ddl.alter-task.set" = "31b70975fde8afa7258214193f47e14fb58331c97f729e3b0c670bd7145ccd2a"
+
+[[review]]
+id = "ddl-101"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-task.unset",
+]
+note = "Both cases separate the properties with spaces, but the page requires commas (\"each property/parameter must be separated by a comma\"), and Snowflake parses the comma form (k50f9b0312c61 `WAREHOUSE , SCHEDULE`, kf69d6d709325). o070 (k9f99de3a1873) also unsets CONTACT with other properties, which the page forbids. o092 (k772a7000aa11) drops CONTACT but leaves a stray `, STEWARD` after SERVERLESS_TASK_MAX_STATEMENT_SIZE, a generator fill error. Each property parses alone (k08cefa42d660, k182718acb31d, kecbd993e6351, ...). Missing: an accepted comma-separated combination without CONTACT."
+
+[review.fingerprints]
+"sf.ddl.alter-task.unset" = "067c4f5e084ff813e94843f6fb2a844966b3e2840c998a1c40cb2afc24625c8a"
+
+[review.definitions]
+"sf.ddl.alter-task.unset" = "3e6a1c80f0f4f91e05d9fadf64be7683cdc77c0e14d2021933f53fdafee477f1"
+
+[[review]]
+id = "ddl-102"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-view.set",
+]
+note = "The page says 'You must set each view property individually' and forbids CONTACT with other properties. Both cases combine properties: ka372016cde8a (with CONTACT) and k07d1f8d8af26 (SECURE CHANGE_TRACKING COMMENT), so the refusals are consistent with the page. Under these rules the all-options statement is one property at a time, and those parse: kd4bbc7d5b27c (IF EXISTS ... SET COMMENT, accepted), ke6453531214c, k807005942229, kbb80b933d68a. None is recorded for o045/o057."
+
+[review.fingerprints]
+"sf.ddl.alter-view.set" = "9730bbce1268e38294d8fcc472d0e10b730c6b86fa891a7bb1140870d62cd28b"
+
+[review.definitions]
+"sf.ddl.alter-view.set" = "0f7a814a0d06f407f249dbc69d9e3573a7f33bd35d4b91365620830ca198176a"
+
+[[review]]
+id = "ddl-103"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-application.application-package",
+]
+note = "Every all-options combination contains WITH FEATURE POLICY = <policy_name>. It is refused in kd3e34374dde2 (syntax_error), which differs only by that clause from k53d21f353a2b (parses, semantic_error 2003). It is also refused with quoted names (k2071e05014f4 \"v1 Q\", k21e2f9d87aeb \"SELECT\"). The o059 case k522417787fad contains it."
+
+[review.fingerprints]
+"sf.ddl.create-application.application-package" = "8b8680af2f8628aed0425cbdf3287be23c78ada06ea796eb2b3c52af3b571c43"
+
+[review.definitions]
+"sf.ddl.create-application.application-package" = "15b90d1b7db7f60153a53c3214113bd530ca43d8760ef4a96ef54846f837c829"
+
+[[review]]
+id = "ddl-104"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-application.application-package-using",
+]
+note = "WITH FEATURE POLICY is in every all-options combination and is refused: k07befa52ae26 (... USING '@d1.s1.st1/p1' WITH FEATURE POLICY = v1, syntax_error 1003) differs from kc4b529c83a00 (same without the clause, semantic_error 2003) only by that clause. It is also refused with other operand fillings (k2962ad55d94f, kf15a20accdfa, k803203f35658). The page sets no rule that drops it, so k301fc7ede15b and every documented combination are refused."
+
+[review.fingerprints]
+"sf.ddl.create-application.application-package-using" = "196955bc3c9acdb26db16a8869d9ae2fb34bf1173038922ef711f5c98654c4b0"
+
+[review.definitions]
+"sf.ddl.create-application.application-package-using" = "2a846689e5e26f3e0e877105a310a43c0420a81d45f49137da1c0a64351d41c0"
+
+[[review]]
+id = "ddl-105"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-application.listing",
+]
+note = "Every all-options combination must contain `WITH FEATURE POLICY = <policy_name>`. Snowflake refuses it alone: kbaae2358d24d (`CREATE APPLICATION v1 FROM LISTING v1 WITH FEATURE POLICY = v1`, syntax_error 1003) differs only by that clause from k0593a7a28959 (`CREATE APPLICATION v1 FROM LISTING v1`, semantic_error 3005). It is also refused with quoted names (k1cc5c28b7be4, kcc4b57c6033d). The all-options case kd9ba44c9e100 is therefore refused in every form."
+
+[review.fingerprints]
+"sf.ddl.create-application.listing" = "2df95df32b4ff98a8770ccd901144683e38e9506a94c4a26d9a271d4f481335d"
+
+[review.definitions]
+"sf.ddl.create-application.listing" = "f7bc89f6c56a2f37aa85f8d51b80ef00be8246d4e1a1ffcc1b29db402fefc6c7"
+
+[[review]]
+id = "ddl-106"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-artifact-repository",
+]
+note = "Both cases (ke9c420895b74, kacd49b933d8b) use TYPE = APPLICATION with API_INTEGRATION, INDEX_URL, AUTHENTICATION_SECRET and PACKAGE_RETENTION. The page says API_INTEGRATION is 'Not used when TYPE = APPLICATION' and the other three apply only to customer-hosted PyPI repositories, so the generator picked the wrong TYPE alternative. Each option parses alone with APPLICATION (k4875f455a78e, k2351cf0f64a4, kbe3a78521c42, k73a2dd482206, k6711323cf36d, k0c2268a909c7), so which element triggers the syntax error is not shown. Missing: an accepted TYPE = PYPI all-options case."
+
+[review.fingerprints]
+"sf.ddl.create-artifact-repository" = "55836a5e09fc5dfb59b3511daa564ea3b2476409c86c9762122d61f2740d563b"
+
+[review.definitions]
+"sf.ddl.create-artifact-repository" = "6e4cc8c4cda7ade36119aa873e4f776a3492b49e4bb44494d04d96d1078d2b8a"
+
+[[review]]
+id = "ddl-107"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-database-catalog-linked",
+]
+note = "I could not tell why k28fcd161cbcb is refused. Every option parses on its own: EXTERNAL_VOLUME k4fd12d16b82c, COMMENT kcaa7eddd4b1e, WITH TAG k7ab5b3f0ec6e, CATALOG_CASE_SENSITIVITY kd4283e342dea, WITH CONTACT kee5a2d2b9562, and each catalog parameter, for example k734002ff161c, kd7f8a471f88a, kb1e0fffe80b1, k20b9b3c5289f, kbf92fe31706f. The commas the page shows after CATALOG and after LINKED_CATALOG = ( ... ) are omitted, but single cases without them parse. No case combines two or more top-level clauses, so no element is isolated. Missing: an accepted all-options case, or cases that isolate the refused combination."
+
+[review.fingerprints]
+"sf.ddl.create-database-catalog-linked" = "62ff9ab0f19a0b4654d8edfcc32bdbcd7ca4247f8636ea0c0f62eaec344dde87"
+
+[review.definitions]
+"sf.ddl.create-database-catalog-linked" = "45ebc8e4aafe08bec5826f579f6a63a61d38ebef4ca22fddab03b17fe629b0c2"
+
+[[review]]
+id = "ddl-108"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-dataset",
+]
+note = "IF NOT EXISTS (placed before DATASET as the page documents) is in every all-options combination and is refused: keb74c1e13fa8 (CREATE IF NOT EXISTS DATASET v1, syntax_error 1003) differs from k3fc24b8df62f (CREATE DATASET v1, accepted) only by IF NOT EXISTS. The page states no OR REPLACE / IF NOT EXISTS exclusivity or other rule, so k6d9683d78996 and every documented combination are refused (OR REPLACE alone parses, k8e06de61273e)."
+
+[review.fingerprints]
+"sf.ddl.create-dataset" = "0f77c580c5ad22e129d6dd47c1be88a975a70e4ddad5ad9990dd0c0ab0752ea9"
+
+[review.definitions]
+"sf.ddl.create-dataset" = "2c47b577ee0029c7d66d18475cc477f0cafd350ad2d1a2812f7f983dba7701ff"
+
+[[review]]
+id = "ddl-109"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-dynamic-table.create-dynamic-iceberg-table",
+]
+note = "Every all-options combination must contain PARTITION BY ( partitionExpression ... ). Snowflake refuses it in every partitionExpression alternative. Identity kb24b858762df (PARTITION BY ( v1 )) is a syntax error, while k9934cfae47e9 (the same without PARTITION BY) parses. Also refused: two items k2c1c1e1ec7d0, BUCKET k104e6a23ae80, TRUNCATE k2b97fc4e28cd, YEAR kdf78e2dd33ff, MONTH k3bb2056890c5, DAY kb0c21a928228, HOUR k44b0c4ec41e0. All-options case k56bec6e3bc7d is refused; it also pairs REQUIRE USER with INITIALIZE = ON_CREATE, which the page disallows. Judged against the dossier grammar. Drift: the live page adds TABLE_PROPERTIES but keeps PARTITION BY in the same place. Caveat: PARTITION BY was only tested with AS <query>, not with REFRESH USING."
+
+[review.fingerprints]
+"sf.ddl.create-dynamic-table.create-dynamic-iceberg-table" = "8b8d5667b8d64e6eb9b4872e40f2ffb68c27d9ad12f8684734b0d534b415726b"
+
+[review.definitions]
+"sf.ddl.create-dynamic-table.create-dynamic-iceberg-table" = "2ef80bcb71a701f660d8a613bc1477b7ec51ef5e01ece134bcb55e5fe84b5d0c"
+
+[[review]]
+id = "ddl-110"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag",
+]
+note = "Column-level WITH CONTACT is in every all-options combination and is refused: k65efee7cbd76 (( v1 INT WITH CONTACT ( STEWARD = v1 ) ), syntax_error 1003) differs from k666fc3f66893 (( v1 INT ), semantic_error 90080) only by that clause. It is also refused with other fillings (k1acf9848caab, k9d464d632598, k4f5d944b5df0). The page's combination rules (OR REPLACE / IF NOT EXISTS exclusive; START AT needs CUSTOM_INCREMENTAL + BACKFILL FROM) do not remove it, so k8e98166b10f9 and every documented combination are refused. Drift note: judged against the dossier grammar; this production's live Syntax block matches it, and the drift lies elsewhere on the page."
+
+[review.fingerprints]
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "32308efdc2e369c5b78bfc0fc37f7b4e4fab94f899796ef0681f160b0357ac68"
+
+[review.definitions]
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "511a4a60a8bc60ae8ffcc37581e0500dfd1c4d1978341886b0933463bf88a0c1"
+
+[[review]]
+id = "ddl-111"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table",
+]
+note = "Judged against the pinned reading (the dossier grammar is empty: a prose form whose grammar is derived in limits.toml). The live page has no Syntax block for this variant, only prose (drift). Its CREATE OR ALTER limitations do not exclude PARTITION BY, so every all-options combination must contain `PARTITION BY ( partitionExpression )`. Every alternative is refused alone against the parsing base k9cd0580df71e (`... WAREHOUSE = v1 AS SELECT 1`, semantic_error 90080): column ked3e525c5eec, BUCKET k36836987d89e, TRUNCATE k74ed9a24dc0c, YEAR k6ae91bed1326, MONTH k3232695e9dcf, DAY kf219aac09301, HOUR ka1599df99773 (all syntax_error 1003). kac063fb3b5dd is therefore refused in every form."
+
+[review.fingerprints]
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table" = "6048461e2c7aa2b8873d5e676faa473176e2f72a319c2bcea746db469aa8f125"
+
+[review.definitions]
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table" = "b9a8cafc0b361764575bbba18f26b2aa5fbfa528fc1a7def09fa5321e1b606c0"
+
+[[review]]
+id = "ddl-112"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-event-table.table",
+]
+note = "Alias and variant sweep: WITH CONTACT is refused after the name (kb2b289150635, k3db3965dad10) and after WITH TAG ( ... ) (k57bdd6cd588e, kbeab4331574d); the page's [ WITH ] TAG lets it follow TAG ( ... ) without WITH, which has no receipt. First-pass proof: Both obligations (o147 with OR REPLACE + IF NOT EXISTS; o193 with page rules applied) must contain `WITH CONTACT ( <purpose> = <contact_name> ... )`, which the page places last. Snowflake refuses it alone: kb2b289150635 (`CREATE EVENT TABLE v1 WITH CONTACT ( STEWARD = v1 )`, syntax_error 1003) differs only by that clause from k89159ad442c2 (`CREATE EVENT TABLE v1`, accepted). The two-pair form is refused too (k3db3965dad10). So k57bdd6cd588e and kbeab4331574d cannot be rewritten into an accepted combination."
+
+[review.fingerprints]
+"sf.ddl.create-event-table.table" = "2422267ec1a372f5d46fa4a34b16a546efbc785fce264b13218413fbed0b5651"
+
+[review.definitions]
+"sf.ddl.create-event-table.table" = "247662acdab88624abeb64b33f6cb674facdf474be638c958ae3fe0691f72a9a"
+
+[[review]]
+id = "ddl-113"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-event-table.table-clone",
+]
+note = "Alias and variant sweep: COPY GRANTS is refused after AT ( TIMESTAMP => ... ) (k475eaf39695c, k04bf5484a646) and with no time-travel clause (kfd08772bfb75), but not after BEFORE or the OFFSET and STATEMENT spellings of the clause it follows. First-pass proof: COPY GRANTS (after the AT/BEFORE clause, as documented) is in every all-options combination and is refused: k475eaf39695c (o054 case, syntax_error 1003) differs from sf.ddl.create-clone.event-table-clone.ke37c2e6bc148 (CREATE OR REPLACE EVENT TABLE v1 CLONE v1 AT ( TIMESTAMP => CURRENT_TIMESTAMP ( ) ), semantic_error 2003) only by COPY GRANTS. kfd08772bfb75 vs sf.ddl.create-clone.event-table-clone.k6dbc512988b9 shows the same. The o043 case k04bf5484a646 also contains COPY GRANTS."
+
+[review.fingerprints]
+"sf.ddl.create-event-table.table-clone" = "db4bc2b3bd76dc05220584b9c608715fd48f74034591b4d5a02c37d8c07f10a0"
+
+[review.definitions]
+"sf.ddl.create-event-table.table-clone" = "d4bfff75b268e97a21f7b437baa12be2497892a1865767d7d922bc03ab140b5c"
+
+[[review]]
+id = "ddl-114"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-external-agent",
+]
+note = "Every all-options combination must contain `COMMENT = '<comment>'`. Snowflake refuses it alone: ke5461079151e (`CREATE EXTERNAL AGENT v1 COMMENT = 'm'`, syntax_error 1003) differs only by that clause from k885feffb0f06 (`CREATE EXTERNAL AGENT v1`, accepted). OR REPLACE (k7d4af6072791), IF NOT EXISTS (ka90e2af6a1a6) and WITH VERSION (k7dcf4368e92a) each parse alone, so the refusals of kbc488403dcc0 and k6854f0d0eca1 rest on COMMENT."
+
+[review.fingerprints]
+"sf.ddl.create-external-agent" = "49331ac18fb3ce3b01680774745e2f7de94d0976f993dec97fa96a30052afa97"
+
+[review.definitions]
+"sf.ddl.create-external-agent" = "edcea5ec656ec453e0a0c038245d154635e332188ece0ef301aca4ed94d0be66"
+
+[[review]]
+id = "ddl-115"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-file-format.define-file-format",
+]
+note = "The page says DEFINE FILE FORMAT uses the CREATE OR ALTER FILE FORMAT syntax, which has [ { TEMP | TEMPORARY | VOLATILE } ]. Every all-options combination therefore carries one of these three keywords, and each is refused alone: k6442d50cbfb5 (TEMP), k06c4ef24b229 (TEMPORARY) and k55ea85857a05 (VOLATILE), all syntax_error. Each differs only by that keyword from k4e9ef8ccd8fa (DEFINE FILE FORMAT d1.s1.v1, accepted). Note: the dossier's grammar line is empty, so I judged against the page's CREATE OR ALTER syntax."
+
+[review.fingerprints]
+"sf.ddl.create-file-format.define-file-format" = "8e3f2573accc99804f76fa73e61188a2e9b33813cadc97e5864f3ba7b97f5b07"
+
+[review.definitions]
+"sf.ddl.create-file-format.define-file-format" = "fffd0188e636b94a8bdb65189010df3eae95e03f74ed6faa9b1ed11a6d0e1a15"
+
+[[review]]
+id = "ddl-116"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-materialized-view",
+]
+note = "Reviewer override of the batch approve. The refusal proof (k1bfb11bf2ac9 vs k23366745ecb9, and k045e34f27afb, k50510380e009, k5f2c33a47ed6, kd792466bf3ec, k997560cb8b62) covers the column-policy clause only after the closing parenthesis of ( <column_list> ). The page prints [ <col1> [ WITH ] MASKING POLICY ... ] [ , <col2> [ ... ] ] next to the column list, which reads as column specs inside it, and no receipt places the clause inside the list. Refusal of every documented combination is not proven; same reading as create-view-as. Also k9960bb3d0b3a combines OR REPLACE with IF NOT EXISTS, which the page says are mutually exclusive. Needs an accepted all-options case with the column policies inside the column list, or a receipt refusing that placement."
+
+[review.fingerprints]
+"sf.ddl.create-materialized-view" = "7d313d2c368159f42d20afef5ca99c2e3fc14e305e6fe6cb459ccb66cb54a5ca"
+
+[review.definitions]
+"sf.ddl.create-materialized-view" = "46ab78b2fa375ac771f2dff45ef154ec6456c8d3607170852ed6ae5a26a2e0dc"
+
+[[review]]
+id = "ddl-117"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination must contain the null-input clause { CALLED ON NULL INPUT | RETURNS NULL ON NULL INPUT | STRICT }. Snowflake refuses each alternative alone after HANDLER: kaadeefc0af5a and k4273532b5ccf, each compared with k2f47c331c881, which parses; and STRICT k35893324801e compared with k62a4cb0eff48 (RETURNS TABLE ( )), which parses. The deprecated { VOLATILE | IMMUTABLE } clause is also refused alone (k372df2211bd8, k657b5011e19b). All-options case kda4e35e7c2c7 is refused."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table" = "9b7874b448facc54b57cb47a1b6f07dfa7c727a73541e47bcf968d7e1818ca14"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table" = "82dff7a808da0670abfa43ffa436164a04736fff4db8f40684444c07ddb55f22"
+
+[[review]]
+id = "ddl-118"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table-3",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination contains one null-input alternative after HANDLER, and each is refused: CALLED ON NULL INPUT k3bd3507af77f and RETURNS NULL ON NULL INPUT ke3031837d89b each differ from kdaa014bb2cd7 (semantic_error 1422) only by the clause, and STRICT k4f96dc43102e differs from kf9f0be695adf (semantic_error 1422) only by the clause. The volatility alternatives are refused the same way (VOLATILE k7609cfa1023e vs kdaa014bb2cd7; IMMUTABLE kd962a97bbbfa vs kf9f0be695adf), so k78c1f049b26c and every documented combination are refused."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table-3" = "974493a15bf2df59de2da720d57091499d127a8b6d9b972fa63699df30b9e778"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table-3" = "ce30afbbcd0c49dbc08fef818343c585306cae449735f7357f434815a0eff2b9"
+
+[[review]]
+id = "ddl-119"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.java-handler",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination contains one null-handling choice and one volatility choice, and every alternative of both is refused alone. CALLED ON NULL INPUT k0de39b3ef17e and RETURNS NULL ON NULL INPUT k171192e9834f are refused vs k44aa2c4f7c08 (parses, 1422). STRICT k1e145ead043f is refused vs k10ac82c8380f (parses). VOLATILE kd46d3ac387b3 is refused vs k44aa2c4f7c08, and IMMUTABLE k94615dc7ca8c vs k10ac82c8380f. All refusals are syntax_error."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.java-handler" = "17608af37f9546cf85b321e8e8487d9c58d1ef0c7f55d3f51fa35e29f97923f2"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.java-handler" = "1ca2d41de0eee3529650172ee4f200a8322c2baf2c0548ee7ddd260efbf935a7"
+
+[[review]]
+id = "ddl-120"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.python-handler",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination must contain the null-input clause { CALLED ON NULL INPUT | RETURNS NULL ON NULL INPUT | STRICT }. Snowflake refuses each alternative alone after HANDLER: kb513297175d3 and k65c07c82caf9, each compared with k08b52668116c, which parses; and STRICT k884b8f830cdf compared with k58c59a71f8cd (RETURNS TABLE ( )), which parses. The deprecated { VOLATILE | IMMUTABLE } clause is also refused alone (k676643729ee3, k7a4cdbad99cb). All-options case kf256d50f7466 is refused."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.python-handler" = "45b6f71cbb405001b6e3329d200964e833cb61b7cea61636bc9b097b503c3dfd"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.python-handler" = "307054b5ed1b822844de03019679dcd68013a891ea49fd4f338604e8eed7d206"
+
+[[review]]
+id = "ddl-121"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.scala-handler",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination must contain one of `{ VOLATILE | IMMUTABLE }` (and one null-input clause). Both are refused alone: kb00bd59b4a79 (`... HANDLER = 'm' VOLATILE AS 'm'`) vs the parsing kf8e4ca3209b0 (same without VOLATILE, semantic_error 1422); k16183a7447ea (`RETURNS TABLE ( ) ... IMMUTABLE AS 'm'`) vs k0a21873f2499 (same without IMMUTABLE, semantic_error 1422). The null-input alternatives are also all refused alone: CALLED ON NULL INPUT k65f1b5212d1c, RETURNS NULL ON NULL INPUT k9b1edc07ab4f, STRICT kd39704a40390. kf239f28b38cf is therefore refused in every form."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.scala-handler" = "4967d87ac59bcdb59c5a738bbbc73091d7881b7608b397a2b568debbcc3cf8ab"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.scala-handler" = "bb54f23aecd77f235f06ec6d649a42e5d0eec69f8889401a17b462d0cd8b113b"
+
+[[review]]
+id = "ddl-122"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler",
+]
+note = "k8b8a27f7784b is refused because of the argument-mode keyword combined with DEFAULT. 'v1 IN INT DEFAULT 1' is refused (k2bbe3099a805), while 'v1 INT DEFAULT 1' (k41f66dac2bbb) and 'v1 IN INT' (kaaed85e6b801) parse. OUT with DEFAULT is refused too (k92fa1a64540d). All the other options together parse (k8c129871cc26). No receipt covers INPUT or OUTPUT with DEFAULT, so it is not proven that every combination is refused. The generator also left the second argument without a name ('INT DEFAULT 1')."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler" = "2a9c312cbf080bc96aae022d1976d322ac389c1585b137e56831249cc8e4d353"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler" = "70970d1e40208627d1d3e51e9d47a08964b085b95d5c70b89f6ed800833a2318"
+
+[[review]]
+id = "ddl-123"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk",
+]
+note = "In kc284922b28a9 the `[ , ... ]` repetition is filled with a bare `, RELY` instead of another `<col> <type> [ NOT NULL ] { constraint }` item (a generator fill error). Its UNIQUE branch also carries VALIDATE, which Snowflake refuses on UNIQUE (k067ec7a22fe1 vs ka00572ac68b3). That does not cover every combination: the production's `{ inlineUniquePK | inlineFK | inlineCH }` choice includes inlineCH, where `CHECK ( 1 ) ENABLE VALIDATE` parses (k44d23ac6526f). NOT NULL plus a second column also parses (k9e3584b499fd, k080d4c6a485f). Missing: a correctly filled accepted case, e.g. three NOT NULL columns each with a constraint."
+
+[review.fingerprints]
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "0d9cf45fdd3d419c7192c23cb4a4aec14130dd956859a4a208cfc289b20e9856"
+
+[review.definitions]
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "741bf4004033ba826ea144c9f7302285ad223e52c9ae4cf26fe5e7ad82b3e2a9"
+
+[[review]]
+id = "ddl-124"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-view.create-or-alter-view",
+]
+note = "The receipts do not show why k29546eca4dec is refused. Each option parses alone: SECURE ka5354d024434, LOCAL TEMP kd40d64e8103f, RECURSIVE k035b5b686f95, column list k7f79979b2fa9, CHANGE_TRACKING k090075fb257a, COMMENT k7353f1cb7700. No case combines two options. The usage notes have no exclusion rule; a recursive view needs a column list, and the case has one. There is no accepted all-options case and no isolating refusal."
+
+[review.fingerprints]
+"sf.ddl.create-view.create-or-alter-view" = "ca4c1ab9dce151cc5f2f0317436c9ccc0369e3c37911c835e3cf7b100c223fc6"
+
+[review.definitions]
+"sf.ddl.create-view.create-or-alter-view" = "78ede0a663b9d2e3306b2a4a3434bf9d24da914d9261271968f48df64acd7b93"
+
+[[review]]
+id = "ddl-125"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-view.create-view-as",
+]
+note = "Both cases (k6f8a75870d70 o326, k36c9f806af2b o438) contain the column-policy clause '<col1> [WITH] MASKING POLICY ... PROJECTION POLICY ... TAG (...)' written after the column list. Snowflake refuses that clause after the bare view name in every tested variant: k3bb3f06ec8f1 vs k8bbee051dfef (parses), plus k082c330fb0f3, k98b08a84756e, k3adddbcf6769, k64ac0089a512 and ke844f8dc5f5c. No receipt tests the clause next to or inside '( <column_list> )'. The page's '[ ( <column_list> ) ] [ <col1> ... ] [ , <col2> ... ]' can be read as column specs inside that list, so a documented combination may be accepted and refusal of every combination is not proven. Separately, o326 combines OR REPLACE with IF NOT EXISTS, which the page says are mutually exclusive."
+
+[review.fingerprints]
+"sf.ddl.create-view.create-view-as" = "0e1f85a9a50c7bdad8c9e7726892d14e754b104d6e7310057aca67d49b0b8384"
+
+[review.definitions]
+"sf.ddl.create-view.create-view-as" = "019962ccc90d8c0c5baa16d03536cd188672100aec3b63452914ebb8cd1acd6c"
+
+[[review]]
+id = "ddl-126"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-view.define-view",
+]
+note = "I cannot tell from the receipts why kcd91d133ab72 is refused. Every option parses alone in DEFINE VIEW: SECURE kc900c41646d1, LOCAL TEMP kee7ff424a7b0, RECURSIVE kb9a3436d4acc, column list k45cc5d98563b, CHANGE_TRACKING k131a9f3e75f6, COMMENT ke2eaa4022cf7. No pairwise case isolates the conflict (e.g. SECURE with TEMP, or TEMP with RECURSIVE). The page states no combination rule. No receipt proves every combination refused; isolating subset cases or an accepted all-options case is missing. Dossier grammar is empty (prose form; the page says DEFINE VIEW uses the CREATE OR ALTER VIEW syntax)."
+
+[review.fingerprints]
+"sf.ddl.create-view.define-view" = "e027b33cc8c3cd4841a1a416f528eccbc16bde58724b4c494176b0d2ba660124"
+
+[review.definitions]
+"sf.ddl.create-view.define-view" = "8fcc9da09537d7c50c1a30007dbbfde98013b99f7fcdf9a2e72b3b12f35da397"
+
+[[review]]
+id = "ddl-127"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.show-cortex-search",
+]
+note = "The Syntax block's `LIKE PATTERN '<pattern>'` is refused alone (k63502d68e2f5 vs k7232f74437ee, accepted), but the same page's parameter text documents `LIKE 'pattern'`, which Snowflake accepts (kd4a5657276e3). STARTS WITH (k58608cfa1204) and LIMIT ... FROM (ka4cb630a01b5) are accepted, and the page says STARTS WITH and FROM may be combined. A documented all-options combination `LIKE 'm' STARTS WITH 'm' LIMIT 1 FROM 'm'` is therefore not shown refused, so k848aedaa7780 does not satisfy o035. Missing: that accepted case, or a ruling that the Syntax-block spelling alone counts."
+
+[review.fingerprints]
+"sf.ddl.show-cortex-search" = "6403ac3f193e5a295a25839532ff9525bc2df3a63b0ac0da760f8873f42f641e"
+
+[review.definitions]
+"sf.ddl.show-cortex-search" = "35a3f985c9ada6f3c7269033920f4eb51adca7a6b8f803d80aeef2e46c5f539b"
+
+[[review]]
+id = "ddl-128"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.show-nodes-compute-pool",
+]
+note = "Every all-options combination must contain [ LIKE '<pattern>' ]. Snowflake refuses it alone: k985840cf9d7d (SHOW NODES IN COMPUTE POOL v1 LIKE 'm') is a syntax error, while kaf59067d17ed (the same without LIKE) parses. LIMIT parses alone (k4ddb62997ac7). All-options case kdb330bb4fba5 is refused."
+
+[review.fingerprints]
+"sf.ddl.show-nodes-compute-pool" = "4a30a57a32d83e0bbeef77451499ec9f5e5d09f4add453b5b15d2483def0a7ef"
+
+[review.definitions]
+"sf.ddl.show-nodes-compute-pool" = "af798e827d56919e4d13b44f6eb63d42323630e6a4310351edd1f21426816e36"
+
+[[review]]
+id = "ddl-129"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.show-services",
+]
+note = "All five all-options variants are refused (ka2692659b33f, k2b2a51e6a1b2, kc00e9638a197, kda3120334b6f, kf604c05f9bab), but no receipt isolates an element every combination must contain. OF TYPE after IN is shown refused only for IN COMPUTE POOL (k5a4f57168e89 vs kc253f69002b8). OF TYPE after LIMIT was never tested (only OF TYPE before LIMIT, kc51e4f2199da, which parses), and JOB with EXCLUDE JOBS was never tested alone. The cause is undetermined; there is no accepted all-options case."
+
+[review.fingerprints]
+"sf.ddl.show-services" = "e68974c4194bc765d2b65c55d454f85715d35591ef424990fe710a5ced9124f8"
+
+[review.definitions]
+"sf.ddl.show-services" = "313a89d171fd679fe7bea440ce9bd9a1fd35c86385e8c6b22d1c4acf93189748"

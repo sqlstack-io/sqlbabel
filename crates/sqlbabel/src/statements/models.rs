@@ -52,6 +52,9 @@ pub struct Statement {
     /// The function calls conversion recorded, each with its arguments' types, which link a call to the form of its overload; absent when it recorded none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub calls: Vec<Call>,
+    /// For a recorded rejection kept refused only because valid cases of its file are refused on one of its keys: those cases' references, sorted; absent otherwise.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rejection_siblings: Vec<String>,
 }
 
 /// One function call as conversion recorded it: its upper-case name and its arguments' type families, in order.

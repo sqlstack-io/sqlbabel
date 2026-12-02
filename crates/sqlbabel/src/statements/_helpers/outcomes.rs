@@ -41,6 +41,7 @@ pub(crate) fn case_statement(
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
         calls: calls(verdict),
+        rejection_siblings: Vec::new(),
     })
 }
 
