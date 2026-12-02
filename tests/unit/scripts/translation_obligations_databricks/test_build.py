@@ -12,12 +12,15 @@ from tests.unit.scripts.translation_obligations_databricks._test_types import (
     BuildTestCase,
     DeclaredTestCase,
     GrammarTestCase,
+    StableIdTestCase,
 )
 from tests.unit.scripts.translation_obligations_databricks.helpers import (
     DECLARED_SHA256,
     GRAMMAR_SHA256,
+    add_early_case,
     declared_root,
     grammar_list,
+    retired_list,
     small_root,
 )
 
@@ -190,4 +193,65 @@ def test_given_a_declared_type_combination_when_building_then_only_loud_same_typ
         "db.functions.abs.t001",
         test_case.expected_cases,
         test_case.expected_reason,
+    ), test_case.description
+
+
+EARLY: str = "cases/translation/functions/abs.early.hand.toml#e001"
+NULL_TAGS: str = '["null", "hand-written"]'
+FIRST: tuple[str, tuple[str, ...]] = (
+    "db.functions.abs.t001",
+    ("cases/translation/functions/abs.toml#t001",),
+)
+NULL: tuple[str, tuple[str, ...]] = (
+    "db.functions.abs.t002",
+    ("cases/translation/functions/abs.toml#t003",),
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        StableIdTestCase(
+            description="a case sorting before the committed ones takes the next number",
+            retired=(),
+            null_tags=NULL_TAGS,
+            expected_rows=(("db.functions.abs.t003", (EARLY,)), FIRST, NULL),
+        ),
+        StableIdTestCase(
+            description="a retired id is never issued again",
+            retired=("db.functions.abs.t003",),
+            null_tags=NULL_TAGS,
+            expected_rows=(("db.functions.abs.t004", (EARLY,)), FIRST, NULL),
+        ),
+        StableIdTestCase(
+            description="a dropped case's id is not given to the new one",
+            retired=(),
+            null_tags='["boundary"]',
+            expected_rows=(("db.functions.abs.t003", (EARLY,)), FIRST),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_committed_obligations_when_cases_change_then_every_kept_obligation_keeps_its_id(
+    tmp_path: Path, test_case: StableIdTestCase
+) -> None:
+    catalogue, cases, out = small_root(root=tmp_path)
+    paths: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    paths += ["--grammar", str(tmp_path / "absent.toml")]
+    run_build(paths)
+    add_early_case(cases=cases, null_tags=test_case.null_tags)
+    paths += retired_list(root=tmp_path, ids=test_case.retired)
+
+    code: int = run_build(paths)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads((out / "functions.toml").read_text())[
+        "obligation"
+    ]
+    written: tuple[tuple[object, ...], ...] = tuple(
+        (row["id"], tuple(row["cases"])) for row in rows
+    )
+    assert (code, written, run_build([*paths, "--check"])) == (
+        0,
+        test_case.expected_rows,
+        0,
     ), test_case.description

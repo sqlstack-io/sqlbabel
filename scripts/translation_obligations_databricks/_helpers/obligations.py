@@ -13,6 +13,7 @@ from scripts.translation_obligations_databricks.constants import (
     CASES_PREFIX,
     DECLARED_SUBJECT,
     GRAMMAR_FIELDS,
+    GRAMMAR_IDENTITY,
     GRAMMAR_SUBJECT,
     GRAMMAR_TAG,
     HEADER,
@@ -29,7 +30,7 @@ from scripts.translation_obligations_databricks.constants import (
     UNTAGGED_HELD,
 )
 from scripts.translation_obligations_databricks.exceptions import GrammarListError
-from scripts.translation_obligations_databricks.types import Case, Entry
+from scripts.translation_obligations_databricks.types import Case, Entry, History
 
 
 def live_forms(*, catalogue: Path) -> set[str]:
@@ -93,15 +94,12 @@ def _target(*, case: Case) -> str:
     return ", ".join(column["type"] for column in case.get("columns", [])) or NO_INPUT
 
 
-def _citation(
-    *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
-) -> tuple[list[str], str]:
-    """The cases an obligation cites and its note: a set-aside type combination's loud stand-ins."""
+def _stand_ins(*, entry: Entry, entries: list[Entry], declared: dict[str, str]) -> list[str]:
+    """The form's cases standing in for a set-aside type combination: same query and types."""
     form, reference, case, (kind, _) = entry
-    note: str = str(case["description"])
     if kind != TYPE_COMBINATION or reference not in declared:
-        return [reference], note
-    others: list[str] = [
+        return []
+    return [
         other
         for other_form, other, other_case, (other_kind, _) in entries
         if (other_form, other_kind) == (form, kind)
@@ -109,6 +107,15 @@ def _citation(
         and _target(case=other_case) == _target(case=case)
         and other_case.get("query") == case.get("query")
     ]
+
+
+def _citation(
+    *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
+) -> tuple[list[str], str]:
+    """The cases an obligation cites and its note: a set-aside type combination's loud stand-ins."""
+    _, reference, case, _ = entry
+    note: str = str(case["description"])
+    others: list[str] = _stand_ins(entry=entry, entries=entries, declared=declared)
     if not others:
         return [reference], note
     if declared[reference] == LOUD:
@@ -158,20 +165,108 @@ def grammar_obligations(*, grammar: Path, review: Path, cases: Path) -> dict[str
     return families
 
 
+def retired_ids(*, retired: Path) -> set[str]:
+    """The obligation ids the retired list withdraws, which no new obligation takes."""
+    if not retired.exists():
+        return set()
+    return {str(row["id"]) for row in tomllib.loads(retired.read_text()).get("retired", [])}
+
+
+def committed_rows(*, path: Path) -> list[Case]:
+    """The obligations a committed family file holds, or none."""
+    return tomllib.loads(path.read_text()).get("obligation", []) if path.exists() else []
+
+
+def _grammar_identity(*, obligation: Case) -> str:
+    """What a grammar obligation is, whatever its id: its kind and the alternative it targets."""
+    return GRAMMAR_IDENTITY + json.dumps([obligation["kind"], obligation["target"]])
+
+
+def _number(*, obligation_id: str) -> int:
+    """The per-form number of an id such as `db.functions.abs.t003`."""
+    return int(obligation_id.rsplit(".", 1)[1].removeprefix("t"))
+
+
+def _kept_ids(
+    *, committed: list[Case], entries: list[Entry], grammar: list[Case], declared: dict[str, str]
+) -> dict[tuple[str, str], str]:
+    """Each committed id by its form and identity: its own case, or its grammar alternative."""
+    grammar_keys: set[tuple[str, str]] = {
+        (str(obligation["form"]), _grammar_identity(obligation=obligation))
+        for obligation in grammar
+    }
+    loud: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for entry in entries:
+        form, reference, case, (kind, _) = entry
+        if declared.get(reference) == LOUD and _stand_ins(
+            entry=entry, entries=entries, declared=declared
+        ):
+            loud[(form, kind, f"{case['description']} {LOUD_NOTE}")].append(reference)
+    kept: dict[tuple[str, str], str] = {}
+    for row in committed:
+        form: str = str(row["form"])
+        identity: str = _grammar_identity(obligation=row)
+        cited: list[str] = list(row.get("cases", []))
+        if (form, identity) in grammar_keys:
+            pass
+        elif str(row["note"]).endswith(LOUD_NOTE):
+            matching: list[str] = loud.get((form, str(row["kind"]), str(row["note"])), [])
+            if not matching:
+                continue
+            identity = matching.pop(0)
+        elif len(cited) == 1:
+            identity = cited[0]
+        else:
+            continue
+        kept.setdefault((form, identity), str(row["id"]))
+    return kept
+
+
+def _stable_ids(
+    *, keys: list[tuple[str, str]], kept: dict[tuple[str, str], str], reserved: set[str]
+) -> dict[tuple[str, str], str]:
+    """Each obligation's committed id, else its form's next number after every reserved one."""
+    last: Counter[str] = Counter()
+    for obligation_id in reserved:
+        form: str = obligation_id.rsplit(".", 1)[0]
+        last[form] = max(last[form], _number(obligation_id=obligation_id))
+    ids: dict[tuple[str, str], str] = {}
+    for key in keys:
+        if key in kept:
+            ids[key] = kept[key]
+            continue
+        last[key[0]] += 1
+        ids[key] = f"{key[0]}.t{last[key[0]]:03d}"
+    return ids
+
+
 def family_text(
     *,
     family: str,
     entries: list[Entry],
     grammar: list[Case] | None = None,
     declared: dict[str, str] | None = None,
+    history: History = ([], set()),
 ) -> str:
-    """One family's obligations file, numbered per form in case order, then its grammar ones."""
+    """One family's obligations file in case order, then its grammar ones; ids from `history`."""
     ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
-    counts: Counter[str] = Counter()
-    numbers: dict[str, str] = {}
-    for form, reference, _, _ in ordered:
-        counts[form] += 1
-        numbers[reference] = f"t{counts[form]:03d}"
+    grammar = grammar or []
+    committed, retired = history
+    keys: list[tuple[str, str]] = [(form, reference) for form, reference, _, _ in ordered]
+    keys += [
+        (str(obligation["form"]), _grammar_identity(obligation=obligation))
+        for obligation in grammar
+    ]
+    ids: dict[tuple[str, str], str] = _stable_ids(
+        keys=keys,
+        kept=_kept_ids(
+            committed=committed, entries=ordered, grammar=grammar, declared=declared or {}
+        ),
+        reserved={str(row["id"]) for row in committed} | retired,
+    )
+    numbers: dict[str, str] = {
+        reference: ids[(form, reference)].rsplit(".", 1)[1] for form, reference, _, _ in ordered
+    }
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for entry in ordered:
         form, reference, case, (kind, catches) = entry
@@ -179,7 +274,7 @@ def family_text(
             entry=entry, entries=ordered, declared=declared or {}, numbers=numbers
         )
         fields: list[tuple[str, str]] = [
-            ("id", f"{form}.{numbers[reference]}"),
+            ("id", ids[(form, reference)]),
             ("form", form),
             ("kind", kind),
             ("target", _target(case=case)),
@@ -191,13 +286,9 @@ def family_text(
         lines += [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in fields]
         quoted: str = ", ".join(json.dumps(item, ensure_ascii=False) for item in cited)
         lines += [f"cases = [{quoted}]", "required = true"]
-    for obligation in grammar or []:
-        counts[obligation["form"]] += 1
-        lines += [
-            "",
-            "[[obligation]]",
-            f'id = "{obligation["form"]}.t{counts[obligation["form"]]:03d}"',
-        ]
+    for obligation in grammar:
+        grammar_id: str = ids[(str(obligation["form"]), _grammar_identity(obligation=obligation))]
+        lines += ["", "[[obligation]]", f'id = "{grammar_id}"']
         lines += [
             f"{key} = {json.dumps(obligation[key], ensure_ascii=False)}" for key in GRAMMAR_FIELDS
         ]

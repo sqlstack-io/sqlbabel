@@ -6,3 +6,4 @@ from typing import Any
 
 type Case = dict[str, Any]
 type Entry = tuple[str, str, Case, tuple[str, str]]
+type History = tuple[list[Case], set[str]]
