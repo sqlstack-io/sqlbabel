@@ -5,9 +5,9 @@ use crate::parser::_helpers::ddl::snowflake_alter::property;
 use crate::parser::_helpers::ddl::snowflake_alter::value_phrase;
 use crate::parser::_helpers::statements::snowflake_context::written_comma;
 use crate::parser::constants::{
-    RETENTION_LOCK, SNOWFLAKE_BODY_POLICY_KINDS, SNOWFLAKE_GROUP_NAME_PROPERTIES,
-    SNOWFLAKE_KIND_WORDS_ALONE, SNOWFLAKE_PROPERTY_KINDS, SNOWFLAKE_STRING_KEY_MAP_PROPERTIES,
-    SNOWFLAKE_TAGS_LAST_KINDS,
+    PACKAGES_POLICY_LANGUAGE, RETENTION_LOCK, SNOWFLAKE_BODY_POLICY_KINDS,
+    SNOWFLAKE_GROUP_NAME_PROPERTIES, SNOWFLAKE_KIND_WORDS_ALONE, SNOWFLAKE_PROPERTY_KINDS,
+    SNOWFLAKE_STRING_KEY_MAP_PROPERTIES, SNOWFLAKE_TAGS_LAST_KINDS,
 };
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -117,14 +117,14 @@ impl Parser {
                 self.parse_create_property_item()?,
             ));
             let comma = self.match_property_comma(&mut properties);
-            if comma
-                && self.applies_snowflake_context_rules()
-                && properties
-                    .last()
-                    .is_some_and(|property| property.kind == RETENTION_LOCK)
-            {
+            let flag = properties.last().map(|property| property.kind.clone());
+            if let (true, true, Some(kind @ (RETENTION_LOCK | PACKAGES_POLICY_LANGUAGE))) = (
+                comma,
+                self.applies_snowflake_context_rules(),
+                flag.as_deref(),
+            ) {
                 return Err(
-                    self.parse_error("Expected a property after RETENTION LOCK, with no comma")
+                    self.parse_error(format!("Expected a property after {kind}, with no comma"))
                 );
             }
             if tags

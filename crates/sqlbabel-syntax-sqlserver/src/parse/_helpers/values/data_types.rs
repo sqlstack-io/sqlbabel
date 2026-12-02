@@ -63,7 +63,10 @@ fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
             precision: first,
             timezone: false,
         },
-        ("CHAR" | "CHARACTER", _) => DataType::Char { length: first },
+        ("CHAR" | "CHARACTER", _) => DataType::Char {
+            length: first,
+            empty_length: false,
+        },
         ("VARCHAR", false) => DataType::VarChar {
             length: first,
             parenthesized_length: first.is_some(),

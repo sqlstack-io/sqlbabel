@@ -583,3 +583,80 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 "sf.query.unpivot" = "aeb866aa5c0d6b37a7e94a910d5c590fb66861c73b27340f62a19728a0f6ab0b"
 "sf.query.where" = "d394ebb68d8ce1354110f3958b0949edf9437ae68ec50cbc1b4548d8cc573ced"
 "sf.query.with.select.syntax" = "bf8a51d9fa6dcfb3219e50e285126bb3a25985352d688e86885971d113b2cfac"
+
+[[review]]
+id = "query-025"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.query.constructs",
+  "sf.query.group-by-cube",
+  "sf.query.group-by-grouping-sets",
+  "sf.query.group-by-rollup",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.query.constructs" = "c1f49fcb2d285c92a9f65c0471d35d6f3cd43aa307d9720ed7c5c5c2dc8b7804"
+"sf.query.group-by-cube" = "538161f7bc21ce859c6f13859638960ed8e5fb6f50a2eda51331133dd58fd528"
+"sf.query.group-by-grouping-sets" = "4494a589da02cf749ae836267b83f3d915da7985e09f6ecfa4eab7fe61f2a937"
+"sf.query.group-by-rollup" = "d3d84d39fbf0b424665c15dfd4959fcfeee4992098c7864897dfeb97f05d8e6d"
+
+[review.definitions]
+"sf.query.constructs" = "e673c75eb50c75b06f6544cf25aa800014761cb4c6d2cc8f77978831c9fdc758"
+"sf.query.group-by-cube" = "57deaec34f2b33cb07e83d3151e3a080ed505f0c9593e75bb0282fdf4a88cb78"
+"sf.query.group-by-grouping-sets" = "2ef181a4e11a8213a4eea6c85688414917fa0111829c5f496af8ef19a856ee72"
+"sf.query.group-by-rollup" = "66fd5ee1b874d57bf3512366bdbdb627e50a33aead095d76f2c47262281f20ff"
+
+[[review]]
+id = "query-026"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.query.connect-by",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt. o092 interaction_all_options is satisfied by refusal receipts: Snowflake refuses the documented [ , [ PRIOR ] <col3_identifier> = [ PRIOR ] <col4_identifier> ] continuation that every all-options combination contains, alone in kfca4d0122195 and with LEVEL in k3f7547accc6e (errno 1003 on 10.40.100 and 10.41.101), while k843bac3e8486 without it parses."
+
+[review.fingerprints]
+"sf.query.connect-by" = "bc1d88de4b2f24726f9731529b9748958eb01ca2563a44013c2487ce49eb973b"
+
+[review.definitions]
+"sf.query.connect-by" = "696209fbbbb60295bebbe534ecb2cd75690b29470bde4db1c74ba3e349707932"
+
+[[review]]
+id = "query-027"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.limit.fetch",
+]
+note = "(d) [ ONLY ] and ROW/ROWS lost: o033 'FETCH 1 ROW ONLY' and o022 'FETCH 1 ROWS' both give fetch {direction:null,rows:true,with_ties:false}; o023 ONLY has no flag. Stricter reading: optional noise keywords count as written keywords."
+
+[review.fingerprints]
+"sf.query.limit.fetch" = "05d1b46ff3936aa1eb7cdc5be567454cc12801ba68d9da7aae4f7f312c80622a"
+
+[review.definitions]
+"sf.query.limit.fetch" = "0da82b404edc46ad2161ca16c75fa0292b45f00ac20a2407725da49ec933f453"
+
+[[review]]
+id = "query-028"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.values",
+]
+note = "(b) o048 required_operand_missing '... in [ , ( ... ) ]' (list continued without its item): case 'SELECT 1 FROM ( VALUES ( 1 ) , ( 2 ) ) ;' fills the second row with 2 rather than omitting it (would be '( 1 ) , ( )'); no case omits the item"
+
+[review.fingerprints]
+"sf.query.values" = "6361eff7156e9f1068b608fd190a60f9e809b19023f02520bb040167e06c7d5e"
+
+[review.definitions]
+"sf.query.values" = "8347c38f1618c1414e00d5a75e81b3821fd7671f110ac0fb94799b8068bdf0cb"

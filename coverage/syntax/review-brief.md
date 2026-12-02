@@ -8,6 +8,18 @@ rejection: list it under "Proposed obligation kinds" in the final message instea
 The text below is the brief given to each reviewer, with `{MANIFEST}`, `{N}`, `{ALLSQL}`, `{OUT}` and
 `{WORKTREE}` filled in.
 
+## Clarifications of version 1
+
+These settle how criterion (b) reads in two cases. They add no criterion, so reviews recorded under
+version 1 stand.
+
+- In a grammar that names an operand again, `#2` marks its second position in the grammar's own
+  structure, such as the statements of an EXCEPTION block's WHEN OTHER handler. A case for a `#2`
+  obligation must write that position.
+- An all-options obligation needs a case Snowflake accepts that follows the page's combination rules.
+  Cases Snowflake refuses satisfy it only when their receipts show it refuses every documented
+  all-options combination, and the review cites those receipts.
+
 ---
 
 You are reviewing Snowflake syntax-coverage dossiers for the public SQLBabel parser, one verdict per

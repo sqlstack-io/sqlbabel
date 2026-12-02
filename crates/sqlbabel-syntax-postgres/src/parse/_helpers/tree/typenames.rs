@@ -69,6 +69,7 @@ fn builtin(name: &str, modifiers: &[u32]) -> Option<DataType> {
         },
         ("bpchar", Some(length)) => DataType::Char {
             length: Some(length),
+            empty_length: false,
         },
         (VARBIT_TYPE, length) => DataType::VarBit { length },
         (BIT_TYPE, length) => DataType::Bit { length },
@@ -388,6 +389,7 @@ impl Parser<'_> {
             },
             false => DataType::Char {
                 length: length.or(Some(DEFAULT_LENGTH)),
+                empty_length: false,
             },
         })
     }
@@ -401,7 +403,10 @@ impl Parser<'_> {
             .any(|token| token.kind == TokenKind::Char('('));
         Ok(match data_type {
             DataType::Bit { .. } if !sized => DataType::Bit { length: None },
-            DataType::Char { .. } if !sized => DataType::Char { length: None },
+            DataType::Char { .. } if !sized => DataType::Char {
+                length: None,
+                empty_length: false,
+            },
             other => other,
         })
     }

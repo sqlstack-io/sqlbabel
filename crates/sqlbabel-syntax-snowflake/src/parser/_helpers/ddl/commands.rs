@@ -1150,11 +1150,11 @@ impl Parser {
     /// Parse FETCH FIRST/NEXT clause
     pub(crate) fn parse_fetch(&mut self) -> Result<Fetch> {
         let direction = if self.match_token(TokenType::First) {
-            "FIRST".to_string()
+            Some("FIRST".to_string())
         } else if self.match_token(TokenType::Next) {
-            "NEXT".to_string()
+            Some("NEXT".to_string())
         } else {
-            "FIRST".to_string()
+            None
         };
 
         let count = if !self.check(TokenType::Row)

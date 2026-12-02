@@ -91363,7 +91363,7 @@ context = "raw"
 [[limit]]
 form = "sf.ddl.alter-task-graph.set"
 kind = "negative_neighbour"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
 sql = "ALTER TASK GRAPH v1 SET SUSPEND_TASK_AFTER_NUM_FAILURES = 1 SUSPEND_TASK_AFTER_NUM_FAILURES = 1 ;"
 expect = "observe"
@@ -91408,7 +91408,7 @@ context = "raw"
 [[limit]]
 form = "sf.ddl.create-task.create-task-as"
 kind = "negative_neighbour"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 anchor = "doc.sql.create-task / Syntax"
 sql = "CREATE TASK v1 LOCK_TIMEOUT = 1 STATEMENT_TIMEOUT_IN_SECONDS = 1 AS SELECT 1 ;"
 expect = "observe"
@@ -91426,7 +91426,7 @@ context = "raw"
 [[limit]]
 form = "sf.query.group-by-rollup"
 kind = "negative_neighbour"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma before ROLLUP dropped"
 anchor = "doc.constructs.group-by-rollup / Syntax"
 sql = "SELECT 1 FROM t1 GROUP BY 1 ROLLUP ( 1 ) ;"
 expect = "observe"
@@ -91552,7 +91552,7 @@ context = "raw"
 [[limit]]
 form = "sf.security_admin.create-authentication-policy.define-authentication-policy"
 kind = "negative_neighbour"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two client policy entries dropped"
 anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
 sql = "DEFINE AUTHENTICATION POLICY d1.s1.v1 AUTHENTICATION_METHODS = ( 'm' , 'm' ) CLIENT_TYPES = ( 'm' , 'm' ) CLIENT_POLICY = ( GO_DRIVER = ( MINIMUM_VERSION = 'm' ) GO_DRIVER = ( MINIMUM_VERSION = 'm' ) ) SECURITY_INTEGRATIONS = ( 'm' , 'm' ) MFA_ENROLLMENT = 'REQUIRED' MFA_POLICY = ( ANOMALY_DETECTION = TRUE ) PAT_POLICY = ( ANOMALY_DETECTION = TRUE ) WORKLOAD_IDENTITY_POLICY = ( ANOMALY_DETECTION = TRUE ) COMMENT = 'm' ;"
 expect = "observe"
@@ -91888,5 +91888,130 @@ kind = "negative_neighbour"
 note = "a comma after the last FROM item, after the FROM item of a TOP query; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 anchor = "doc.constructs.top_n / Syntax"
 sql = "SELECT TOP 2 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ;"
+expect = "observe"
+context = "raw"
+
+# Commas Snowflake decided after the fold screen: after a FROM item's last column alias, with a control, and between
+# stage FILE_FORMAT and DIRECTORY options.
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after a derived table's last column alias; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after a derived table's last column alias of two; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 , 2 ) , ( 4 , 8 ) ) AS v ( a , b ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 , 2 ) , ( 4 , 8 ) ) AS v ( a , b , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after a table's last column alias"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 FROM t1 AS v1 ( v1 , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "positive"
+note = "a table's column aliases, the control for the comma after the last one"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 FROM t1 AS v1 ( v1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams"
+kind = "negative_neighbour"
+note = "a comma between two FILE_FORMAT options"
+anchor = "doc.sql.create-stage / Syntax"
+sql = "CREATE STAGE v1 FILE_FORMAT = ( TYPE = JSON , BINARY_FORMAT = HEX ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams"
+kind = "negative_neighbour"
+note = "a comma between two FILE_FORMAT options, one a string"
+anchor = "doc.sql.create-stage / Syntax"
+sql = "CREATE STAGE v1 FILE_FORMAT = ( TYPE = CSV , FIELD_DELIMITER = 'm' ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams"
+kind = "negative_neighbour"
+note = "a comma between two DIRECTORY options"
+anchor = "doc.sql.create-stage / Syntax"
+sql = "CREATE STAGE v1 DIRECTORY = ( ENABLE = TRUE , AUTO_REFRESH = TRUE ) ;"
+expect = "observe"
+context = "raw"
+
+# A double-quoted type name, with its unquoted control.
+
+[[limit]]
+form = "sf.expressions.data-types-numeric.int"
+kind = "negative_neighbour"
+note = "the type name INT double-quoted"
+anchor = "doc.data-types-numeric / Data types for fixed-point numbers / INT , INTEGER , BIGINT , SMALLINT , TINYINT , BYTEINT"
+sql = "SELECT CAST ( 1 AS \"INT\" ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-numeric.int"
+kind = "positive"
+note = "the type name INT unquoted, the control for the double-quoted one"
+anchor = "doc.data-types-numeric / Data types for fixed-point numbers / INT , INTEGER , BIGINT , SMALLINT , TINYINT , BYTEINT"
+sql = "SELECT CAST ( 1 AS INT ) ;"
+expect = "observe"
+context = "raw"
+
+# The SET forms whose catalogued case writes IF EXISTS, also written without it, so the SET clause is recorded on
+# its own.
+
+[[limit]]
+form = "sf.ddl.alter-online-feature-table.table-set"
+kind = "positive"
+note = "the online feature table SET form without IF EXISTS"
+anchor = "doc.sql.alter-online-feature-table / Syntax"
+sql = "ALTER ONLINE FEATURE TABLE v1 SET TARGET_LAG = '1 minute' , WAREHOUSE = v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-connector.set"
+kind = "positive"
+note = "the Openflow connector SET form without IF EXISTS"
+anchor = "doc.sql.alter-openflow-connector / Syntax"
+sql = "ALTER OPENFLOW CONNECTOR v1 SET DISPLAY_NAME = 'm' , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-deployment.set"
+kind = "positive"
+note = "the Openflow deployment SET form without IF EXISTS"
+anchor = "doc.sql.alter-openflow-deployment / Syntax"
+sql = "ALTER OPENFLOW DEPLOYMENT v1 SET DISPLAY_NAME = 'm' , COMMENT = 'm' EVENT_TABLE = 'd1.s1.t1' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-runtime.set"
+kind = "positive"
+note = "the Openflow runtime SET form without IF EXISTS"
+anchor = "doc.sql.alter-openflow-runtime / Syntax"
+sql = "ALTER OPENFLOW RUNTIME v1 SET DISPLAY_NAME = 'm' , MIN_NODES = 1 MAX_NODES = 1 NODE_TYPE_TIER = 'S1' EXTERNAL_ACCESS_INTEGRATIONS = ( v1 , v1 ) EXECUTE_AS_ROLE = v1 COMMENT = 'm' ;"
 expect = "observe"
 context = "raw"

@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::scripting::models::{
     ScriptingAssignment, ScriptingAssignmentOperator, ScriptingAwait, ScriptingAwaitTarget,
     ScriptingBlock, ScriptingBranch, ScriptingCase, ScriptingCursor, ScriptingCursorSource,
-    ScriptingDeclaration, ScriptingDefault, ScriptingElse, ScriptingException,
+    ScriptingDeclaration, ScriptingDefault, ScriptingElse, ScriptingEmpty, ScriptingException,
     ScriptingExceptionHandler, ScriptingFetch, ScriptingFor, ScriptingForIteration,
     ScriptingHandledExceptions, ScriptingHandlerAction, ScriptingIf, ScriptingJump,
     ScriptingJumpKeyword, ScriptingLet, ScriptingLoop, ScriptingLoopKeyword, ScriptingName,
@@ -339,13 +339,19 @@ impl Parser {
         Ok(self.spanned(start, statement))
     }
 
-    /// One or more `statement;` members, stopping before the enclosing construct's keyword; empty statements (`;;`) after a member are skipped, as Snowflake does.
+    /// One or more `statement;` members, stopping before the enclosing construct's keyword; each empty statement (`;;`) after a member is kept, as Snowflake accepts it.
     fn parse_scripting_body(&mut self) -> Result<Vec<ScriptingStatement>> {
         let mut body: Vec<ScriptingStatement> = Vec::new();
         while !self.is_at_end() && !self.at_scripting_terminator() {
             body.push(self.with_parser_depth(Self::parse_scripting_statement)?);
             self.expect_token(TokenType::Semicolon)?;
-            while self.match_token(TokenType::Semicolon) {}
+            while self.check(TokenType::Semicolon) {
+                let start = self.current;
+                self.skip();
+                body.push(ScriptingStatement::Empty(ScriptingEmpty {
+                    span: self.source_range(start),
+                }));
+            }
         }
         if body.is_empty() {
             return Err(self.parse_error("Expected at least one statement"));

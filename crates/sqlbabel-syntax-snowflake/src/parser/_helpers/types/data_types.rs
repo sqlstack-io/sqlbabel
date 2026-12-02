@@ -298,7 +298,8 @@ impl Parser {
         if is_quoted {
             let known_type = self.convert_name_to_type(&raw_name);
             if let Ok(ref dt) = known_type {
-                if !matches!(dt, DataType::Custom { .. }) {
+                if !matches!(dt, DataType::Custom { .. }) && !self.applies_snowflake_context_rules()
+                {
                     return known_type;
                 }
             }
@@ -363,7 +364,10 @@ impl Parser {
                             name: NCHAR.to_string(),
                         }
                     } else {
-                        DataType::Char { length }
+                        DataType::Char {
+                            length,
+                            empty_length: false,
+                        }
                     }
                 }
             }
@@ -607,8 +611,10 @@ impl Parser {
                 length: Some(n), ..
             } => format!("VARCHAR({})", n),
             DataType::VarChar { length: None, .. } => "VARCHAR".to_string(),
-            DataType::Char { length: Some(n) } => format!("CHAR({})", n),
-            DataType::Char { length: None } => "CHAR".to_string(),
+            DataType::Char {
+                length: Some(n), ..
+            } => format!("CHAR({})", n),
+            DataType::Char { length: None, .. } => "CHAR".to_string(),
             DataType::Text => "TEXT".to_string(),
             DataType::Boolean => "BOOLEAN".to_string(),
             DataType::Date => "DATE".to_string(),
@@ -974,7 +980,10 @@ impl Parser {
                 spelling: None,
             },
             "BOOLEAN" | "BOOL" => DataType::Boolean,
-            "CHAR" | "CHARACTER" | "NCHAR" => DataType::Char { length: None },
+            "CHAR" | "CHARACTER" | "NCHAR" => DataType::Char {
+                length: None,
+                empty_length: false,
+            },
             "VARCHAR" | "NVARCHAR" => DataType::VarChar {
                 length: None,
                 parenthesized_length: false,

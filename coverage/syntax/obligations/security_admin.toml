@@ -67491,11 +67491,11 @@ anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
 note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
-id = "sf.security_admin.create-authentication-policy.define-authentication-policy.o093"
+id = "sf.security_admin.create-authentication-policy.define-authentication-policy.o094"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two client policy entries dropped"
 
 [[obligation]]
 id = "sf.security_admin.create-backup-policy.backup-policy.o001"

@@ -2664,6 +2664,20 @@ required = true
 target = "{ INT | INTEGER | BIGINT | SMALLINT | TINYINT | BYTEINT } → BYTEINT"
 
 [[obligation]]
+id = "sf.expressions.data-types-numeric.int.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-numeric / Data types for fixed-point numbers / INT , INTEGER , BIGINT , SMALLINT , TINYINT , BYTEINT"
+note = "the type name INT double-quoted"
+
+[[obligation]]
+id = "sf.expressions.data-types-numeric.int.o009"
+kind = "positive"
+required = true
+anchor = "doc.data-types-numeric / Data types for fixed-point numbers / INT , INTEGER , BIGINT , SMALLINT , TINYINT , BYTEINT"
+note = "the type name INT unquoted, the control for the double-quoted one"
+
+[[obligation]]
 id = "sf.expressions.data-types-numeric.number.o001"
 kind = "positive"
 required = true
