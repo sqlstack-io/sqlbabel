@@ -25,6 +25,8 @@ pub(crate) struct Column {
     pub(crate) not_null: bool,
     /// The default as DuckDB SQL of the column's type, when it has one.
     pub(crate) default: Option<String>,
+    /// Whether the default reads times only as recorded under a session zone other than UTC, or has none.
+    pub(crate) default_zoned: bool,
 }
 
 /// A table or view the case defined, and the table features that decide which statements Databricks accepts on it.
@@ -54,6 +56,8 @@ pub(crate) struct Variable {
     pub(crate) name: String,
     pub(crate) data_type: DatabricksType,
     pub(crate) default: String,
+    /// Whether the default reads times only as recorded under a session zone other than UTC.
+    pub(crate) default_zoned: bool,
 }
 
 /// The tables, views and variables an effect case's setup and statements defined, and whether a transaction is open.

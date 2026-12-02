@@ -16,8 +16,9 @@ use crate::databricks::conversion::_helpers::effects::rows::{
 use crate::databricks::conversion::_helpers::effects::session::{declare, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
-    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
+    CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, ZONE_INSTANT_READERS, ZONE_RECORDED_INSTANT,
+    ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -68,6 +69,7 @@ pub(crate) fn effect_statement(
         .as_deref()
         .filter(|zone| !UTC_ZONE_NAMES.contains(zone))
         && reads_times(payload, convert, catalog)
+        && !zone_read_recorded(payload, catalog)
     {
         return Err(refused(
             kind,
@@ -119,6 +121,107 @@ fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
         Err(_) => false,
     };
     functions || holds_timestamp(payload, &timed)
+}
+
+/// Whether the statement `payload` reads times only as recorded under a session zone other than UTC: through ZONE_RECORDED_READS, with no TIMESTAMP type, literal, column or variable, while every default the case defined does the same.
+fn zone_read_recorded(payload: &Value, catalog: &Catalog) -> bool {
+    let defaults = catalog
+        .relations
+        .iter()
+        .flat_map(|relation| &relation.columns)
+        .all(|column| column.default_zoned)
+        && catalog
+            .variables
+            .iter()
+            .all(|variable| variable.default_zoned);
+    let timed: Vec<&str> = catalog
+        .relations
+        .iter()
+        .flat_map(|relation| &relation.columns)
+        .filter(|column| column.data_type == DatabricksType::Timestamp)
+        .map(|column| column.name.as_str())
+        .chain(
+            catalog
+                .variables
+                .iter()
+                .filter(|variable| variable.data_type == DatabricksType::Timestamp)
+                .map(|variable| variable.name.as_str()),
+        )
+        .collect();
+    defaults && zone_recorded(payload, &timed)
+}
+
+/// Whether `node` reads times only as recorded under a session zone: through ZONE_RECORDED_READS, TIMESTAMP_SECONDS of a literal only as the argument of ZONE_INSTANT_READERS, TIMESTAMP of a literal only on both sides of `=`, and no TIMESTAMP type or literal and no name among `timed`.
+pub(crate) fn zone_recorded(node: &Value, timed: &[&str]) -> bool {
+    match node {
+        Value::Object(fields) => {
+            if let Some(("eq", pair)) = node_kind(node)
+                && [field_of(pair, "left"), field_of(pair, "right")]
+                    .iter()
+                    .all(|side| literal_call(side, TIMESTAMP_TYPE_NODE))
+            {
+                return true;
+            }
+            fields
+                .iter()
+                .all(|(key, value)| match (key.as_str(), value) {
+                    (kind, call) if CALL_KINDS.contains(&kind) => recorded_call(call, timed),
+                    ("data_type", Value::String(name)) => name != TIMESTAMP_TYPE_NODE,
+                    ("literal_type", Value::String(kind)) => !kind.starts_with(TIMESTAMP_TYPE_NODE),
+                    ("name", Value::String(name)) => !names_timed(name, timed),
+                    _ => zone_recorded(value, timed),
+                })
+        }
+        Value::Array(items) => items.iter().all(|item| zone_recorded(item, timed)),
+        _ => true,
+    }
+}
+
+/// The field `name` of a node's payload, or null.
+fn field_of<'a>(payload: &'a Value, name: &str) -> &'a Value {
+    payload.get(name).unwrap_or(&Value::Null)
+}
+
+/// The upper-cased name of a call's payload.
+fn call_name(call: &Value) -> String {
+    call.get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_ascii_uppercase()
+}
+
+/// Whether the call `call` is among ZONE_RECORDED_READS, each argument recorded or, for ZONE_INSTANT_READERS, TIMESTAMP_SECONDS of a literal.
+fn recorded_call(call: &Value, timed: &[&str]) -> bool {
+    let name = call_name(call);
+    let args = call.get("args").and_then(Value::as_array);
+    ZONE_RECORDED_READS.contains(&name.as_str())
+        && args.is_none_or(|args| {
+            args.iter().all(|arg| {
+                (ZONE_INSTANT_READERS.contains(&name.as_str())
+                    && literal_call(arg, ZONE_RECORDED_INSTANT))
+                    || zone_recorded(arg, timed)
+            })
+        })
+}
+
+/// Whether `node` calls `function`, compared without case, of one or more literals among ZONE_RECORDED_TIMESTAMP_ARGUMENTS, each possibly negated.
+fn literal_call(node: &Value, function: &str) -> bool {
+    let literal = |arg: &Value| {
+        let arg = field_of(arg, "neg").get("this").unwrap_or(arg);
+        field_of(arg, "literal")
+            .get("literal_type")
+            .and_then(Value::as_str)
+            .is_some_and(|kind| ZONE_RECORDED_TIMESTAMP_ARGUMENTS.contains(&kind))
+    };
+    CALL_KINDS.iter().any(|kind| {
+        node.get(kind).is_some_and(|call| {
+            call_name(call).eq_ignore_ascii_case(function)
+                && call
+                    .get("args")
+                    .and_then(Value::as_array)
+                    .is_some_and(|args| !args.is_empty() && args.iter().all(literal))
+        })
+    })
 }
 
 /// Whether `name` is among `timed`, compared without case.

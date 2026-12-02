@@ -23,7 +23,7 @@ use crate::databricks::conversion::constants::{
     DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX,
     FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE,
     MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS,
-    TIME_LITERAL_SPELLING,
+    TIME_LITERAL_SPELLING, UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -208,6 +208,16 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
                 target,
             )
         });
+    }
+    if (source.data_type, target) == (DatabricksType::Date, DatabricksType::String) {
+        let x = &source.sql;
+        return Some(typed(
+            format!(
+                "(CASE WHEN {x} IS NULL THEN NULL WHEN year({x}) BETWEEN 1 AND 9999 THEN CAST({x} AS VARCHAR) \
+                 ELSE CAST(error('{UNFORMATTED_YEAR_ERROR}') AS VARCHAR) END)"
+            ),
+            DatabricksType::String,
+        ));
     }
     if (source.data_type, target) == (DatabricksType::String, DatabricksType::Binary) {
         return Some(typed(format!("encode({})", source.sql), target));

@@ -118,6 +118,13 @@ pub(crate) struct ScriptTestCase {
     pub(crate) expected_mention: &'static str,
 }
 
+pub(crate) struct ZoneScriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) table: &'static str,
+    pub(crate) expected_rows: &'static [&'static str],
+}
+
 pub(crate) struct ConvertedRunTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

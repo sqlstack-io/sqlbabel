@@ -8,6 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Column, Relation, object_name, plain_name, stored, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
+use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
@@ -109,6 +110,7 @@ pub(crate) fn create_table(
                     data_type,
                     not_null: false,
                     default: None,
+                    default_zoned: true,
                 })
                 .collect();
             (format!("{head} AS {sql}"), columns)
@@ -174,6 +176,7 @@ pub(crate) fn column_definition(
     )?;
     let name = plain_name(&identifier(field(column, "name"))?, "column")?;
     let data_type = stored_type(field(column, "data_type"))?;
+    let default_zoned = zone_recorded(field(column, "default"), &[]);
     let default = match field(column, "default") {
         Value::Null => None,
         _ if !defaults => {
@@ -190,6 +193,7 @@ pub(crate) fn column_definition(
         data_type,
         not_null: field(column, "nullable") == &Value::Bool(false),
         default,
+        default_zoned,
     })
 }
 
@@ -400,6 +404,7 @@ fn view_query(
             data_type,
             not_null: false,
             default: None,
+            default_zoned: true,
         })
         .collect::<Vec<_>>();
     for column in &columns {

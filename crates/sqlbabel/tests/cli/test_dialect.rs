@@ -1,7 +1,9 @@
-use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
+use crate::helpers::{
+    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_convert,
+};
 use crate::test_types::{
     ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase,
+    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase,
 };
 
 #[test]
@@ -1041,6 +1043,126 @@ fn given_an_epoch_count_at_either_side_of_duckdbs_timestamps_when_running_then_d
                 .as_deref()
                 .map_err(|error| error.contains("epoch_count_range")),
             test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_script_setting_a_zone_when_run_on_duckdb_then_it_stores_what_databricks_recorded()
+ {
+    let test_cases = [
+        ZoneScriptTestCase {
+            description: "FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            table: "log",
+            expected_rows: &["1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "HOUR of an epoch instant in Asia/Kolkata",
+            sql: "CREATE TABLE log (n INT); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT hour(timestamp_seconds(0)) AS n",
+            table: "log",
+            expected_rows: &["5"],
+        },
+        ZoneScriptTestCase {
+            description: "TO_DATE of an instant an hour before the epoch in Asia/Kolkata",
+            sql: "CREATE TABLE log (d STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT CAST(to_date(timestamp_seconds(-3600)) AS STRING) AS d",
+            table: "log",
+            expected_rows: &["1970-01-01"],
+        },
+        ZoneScriptTestCase {
+            description: "TIMESTAMP of a number against TIMESTAMP of a date in Asia/Kolkata",
+            sql: "CREATE TABLE flags (b BOOLEAN); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO flags SELECT timestamp(0) = timestamp(DATE '1970-01-01') AS b",
+            table: "flags",
+            expected_rows: &["false"],
+        },
+        ZoneScriptTestCase {
+            description: "a column default reading FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported'); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log (id) VALUES (1)",
+            table: "log",
+            expected_rows: &["1|1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "a variable reset to a default reading FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (z STRING); DECLARE VARIABLE v STRING DEFAULT from_unixtime(0); SET TIME ZONE 'Asia/Kolkata'; SET VAR v = DEFAULT; INSERT INTO log SELECT v AS z",
+            table: "log",
+            expected_rows: &["1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "a variable set from FROM_UNIXTIME in America/New_York",
+            sql: "CREATE TABLE log (z STRING); DECLARE VARIABLE v STRING; SET TIME ZONE 'America/New_York'; SET VAR v = from_unixtime(0); INSERT INTO log SELECT v AS z",
+            table: "log",
+            expected_rows: &["1969-12-31 19:00:00"],
+        },
+        ZoneScriptTestCase {
+            description: "FROM_UNIXTIME in America/New_York",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'America/New_York'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            table: "log",
+            expected_rows: &["1969-12-31 19:00:00"],
+        },
+    ];
+    for test_case in test_cases {
+        let rows = databricks_script_rows(test_case.sql, test_case.table);
+
+        assert_eq!(
+            rows.as_deref(),
+            Ok(test_case
+                .expected_rows
+                .iter()
+                .map(|row| (*row).to_owned())
+                .collect::<Vec<_>>()
+                .as_slice()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_zone_spelling_no_recording_covers_when_converting_strictly_then_it_is_refused()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "LOCAL, the server's zone",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE LOCAL; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "no zone name Databricks and DuckDB read alike",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "an INTERVAL offset",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE INTERVAL 2 HOURS; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "no rule converts a time zone that is no zone name",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "an offset spelled as text",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE '+02:00'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "`+02:00` is no zone name Databricks and DuckDB read alike",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "ICU's placeholder for an unknown zone, which DuckDB reads as UTC",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Etc/Unknown'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "`Etc/Unknown` is no zone Databricks knows",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a time read the recordings do not cover, after a recorded zone",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT date_format(timestamp_seconds(0), 'HH') AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "session_zone: no rule converts a statement reading or writing times",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
             "{}",
             test_case.description
         );

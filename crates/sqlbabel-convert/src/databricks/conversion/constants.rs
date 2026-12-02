@@ -1568,11 +1568,23 @@ pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
 ];
 /// The spellings of the time zone setting in `SET`.
 pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
+/// ICU's placeholder for a zone it does not know: DuckDB sets it without an error and reads times in UTC there.
+pub const UNKNOWN_ICU_ZONE: &str = "Etc/Unknown";
 /// The zone both engines name alike besides `Area/Place` names.
 pub const UTC_ZONE: &str = "UTC";
 /// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
 pub const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
-/// Why, after the zone: the conversions of times hold for a UTC session only.
+/// The functions a statement may call under a session zone other than UTC: those recorded reading times in that zone as DuckDB, set to it, reads them.
+pub const ZONE_RECORDED_READS: &[&str] = &["FROM_UNIXTIME", "HOUR", "TO_DATE"];
+/// The calls of ZONE_RECORDED_READS recorded reading ZONE_RECORDED_INSTANT of a literal under a session zone.
+pub const ZONE_INSTANT_READERS: &[&str] = &["HOUR", "TO_DATE"];
+/// The instant ZONE_INSTANT_READERS are recorded reading under a session zone.
+pub const ZONE_RECORDED_INSTANT: &str = "TIMESTAMP_SECONDS";
+/// The node kinds of a call, whose `name` ZONE_RECORDED_READS is matched against.
+pub const CALL_KINDS: &[&str] = &["function", "aggregate_function"];
+/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under a session zone.
+pub const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number", "date"];
+/// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
 pub const SCRIPT_ZONE_DETAIL: &str =
     "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
 /// The node of the keyword `DEFAULT` written in a value's place.
