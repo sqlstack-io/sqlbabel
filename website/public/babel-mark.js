@@ -228,11 +228,15 @@
 		draw();
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 	document.addEventListener('visibilitychange', wake);
-	// The playground window covers the rest of the mark, so only its visible part takes the click.
-	canvas.addEventListener('click', (e) => {
-		if (reduced.matches) return;
+	// A click on the empty background over the mark ripples it. The canvas itself takes no pointer
+	// events, so text selection still starts there; the playground window and text keep their clicks.
+	document.querySelector('main').addEventListener('click', (e) => {
+		if (reduced.matches || !e.target.matches('main, .hero, .hero-text, .hero-visual')) return;
 		const box = canvas.getBoundingClientRect();
-		ripples.push({ x: e.clientX - box.left, y: e.clientY - box.top, t: performance.now() });
+		const x = e.clientX - box.left;
+		const y = e.clientY - box.top;
+		if (x < 0 || y < 0 || x > box.width || y > box.height) return;
+		ripples.push({ x, y, t: performance.now() });
 		if (ripples.length > 4) ripples.shift();
 		wake();
 	});
