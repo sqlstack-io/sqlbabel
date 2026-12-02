@@ -160,7 +160,7 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 fe72297e, where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,909 obligations and all 1,555 forms. Where a written tree keeps two spellings
+It claims all 22,910 obligations and all 1,555 forms. Where a written tree keeps two spellings
 together, a page states that they mean the same or a recorded case reads the effect back: a quoted
 JSON encoding name in mixed case is UTF8, `ALIGNMENT = CHARACTER` is char alignment, and
 `SET ROLE = NONE` resets the role as `SET ROLE NONE` does.
