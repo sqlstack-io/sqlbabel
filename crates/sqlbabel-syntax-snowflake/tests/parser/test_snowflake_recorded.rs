@@ -828,6 +828,30 @@ fn given_recorded_snowflake_cases_when_parsing_then_acceptance_matches_snowflake
 fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_element() {
     let test_cases = [
         ProjectionTestCase {
+            description: "a FETCH without FIRST or NEXT keeps no direction (recorded success)",
+            sql: "SELECT 1 FROM t1 FETCH 1 ;",
+            pointer: "/0/select/fetch/direction",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a FETCH FIRST keeps its direction (recorded success)",
+            sql: "SELECT 1 FROM t1 FETCH FIRST 1 ;",
+            pointer: "/0/select/fetch/direction",
+            expected_value: json!("FIRST"),
+        },
+        ProjectionTestCase {
+            description: "ALTER DYNAMIC TABLE SET keeps a quoted property name's quoting (recorded success)",
+            sql: "ALTER DYNAMIC TABLE v1 SET \"COMMENT\" = m1 ;",
+            pointer: "/0/alter_object/properties/0/quoted",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "ALTER DYNAMIC TABLE SET keeps an unquoted property name unquoted",
+            sql: "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 ;",
+            pointer: "/0/alter_object/properties/0/quoted",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
             description: "BEGIN NAME keeps the name's quoting",
             sql: "BEGIN NAME \"v1 Q\"",
             pointer: "/0/transaction/this/identifier/quoted",
