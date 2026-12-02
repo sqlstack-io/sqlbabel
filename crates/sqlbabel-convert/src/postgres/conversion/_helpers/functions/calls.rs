@@ -29,6 +29,7 @@ use crate::postgres::conversion::_helpers::expressions::strings::{
 use crate::postgres::conversion::_helpers::expressions::templates::template_function;
 use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
+use crate::postgres::conversion::_helpers::functions::exact_numerics;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, div, factorial, gcd_lcm, min_scale, radians, rounding, sign, size_bytes, size_pretty,
@@ -42,10 +43,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
     CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
-    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR,
-    SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
-    WINDOW_ONLY_FUNCTIONS,
+    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
+    NUMERIC_DIGITS_DIVERGENCE, RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS, ROW_TYPE_ERROR,
+    SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING,
+    TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -588,6 +589,13 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("degrees", [value]) => degrees(value, site),
         ("radians", [value]) => radians(value, site),
         ("sqrt" | "|/", [value]) if !value.data_type.is_numeric() => sqrt(value),
+        ("sqrt" | "|/", [value]) => value.data_type.value_scale().map(|scale| {
+            site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:SQRT");
+            typed(
+                exact_numerics::root(&exact_numerics::unscaled(&value.sql, scale), scale),
+                exact_numerics::HELD,
+            )
+        }),
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),

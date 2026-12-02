@@ -1,8 +1,8 @@
 //! PostgreSQL's numeric division and square root at the scale it gives each value, for its `/`, average, variances and `sqrt`: the result rounded half away from zero at the digits PostgreSQL chooses, then held as a DuckDB DECIMAL(38, `HELD_SCALE`), whose wider scale pads each value with zeros. A value needing more digits after the point, or before it, raises rather than round again.
 
-use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
+use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::constants::{
     DIVISION_ERROR, HELD_SCALE, MAX_DECIMAL_PRECISION, NEGATIVE_ROOT_ERROR,
     NUMERIC_DIGITS_DIVERGENCE,
@@ -16,6 +16,11 @@ pub(crate) const VARIANCE_VALUE_DIGITS: u8 = 12;
 
 /// PostgreSQL's NUMERIC_MIN_SIG_DIGITS: the significant digits a quotient or root keeps at least.
 const MIN_SIGNIFICANT_DIGITS: i32 = 16;
+
+/// DuckDB's raise of `message`, an Invalid Input Error as PostgreSQL's converted SQL raises.
+fn raised(message: &str) -> String {
+    format!("error({})", quoted_text(message))
+}
 
 /// The raise of a value whose scale exceeds the held scale or whose digits exceed 38.
 fn too_wide() -> String {

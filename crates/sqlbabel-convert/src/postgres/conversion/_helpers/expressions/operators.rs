@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::functions::exact_numerics::{HELD, quotient, unscaled};
 use crate::postgres::conversion::_helpers::queries::subqueries::{in_subquery, row_comparison};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -24,7 +25,7 @@ use crate::postgres::conversion::constants::{
     DIVISION_ERROR, DIVISION_RULE, DIVISION_SYMBOL, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO,
     FLOAT_ARITHMETIC_RULE, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, IN_LIST_RULE,
     MAX_DECIMAL_PRECISION, MIN_LISTED_CONSTANTS, MODULO_KIND, NARROW_PRODUCT_DIGITS,
-    NULL_TEST_RULE,
+    NULL_TEST_RULE, NUMERIC_DIGITS_DIVERGENCE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -141,11 +142,26 @@ pub(crate) fn divide(
         coerced(&right, target, kind)?,
     );
     match (kind, target) {
-        ("div", PostgresType::Numeric { .. }) => Err(refused(
-            kind,
-            "no rule gives a numeric quotient the scale PostgreSQL chooses for each value"
-                .to_owned(),
-        )),
+        ("div", PostgresType::Numeric { .. }) => {
+            match (left.data_type.value_scale(), right.data_type.value_scale()) {
+                (Some(left_scale), Some(right_scale)) => {
+                    site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "node:div");
+                    Ok(typed(
+                        quotient(
+                            (&unscaled(&left.sql, left_scale), left_scale),
+                            (&unscaled(&right.sql, right_scale), right_scale),
+                        ),
+                        HELD,
+                    ))
+                }
+                _ => Err(refused(
+                    kind,
+                    "no rule gives a numeric quotient the scale PostgreSQL chooses for each value \
+                     where an operand's values may each keep a scale of their own"
+                        .to_owned(),
+                )),
+            }
+        }
         ("div", integer) => Ok(typed(format!("({left_sql} // {right_sql})"), integer)),
         (_, PostgresType::Numeric { .. }) => {
             let ((left_precision, left_scale), (right_precision, right_scale)) = (
