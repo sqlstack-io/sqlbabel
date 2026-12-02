@@ -36,6 +36,27 @@ pub(crate) fn create_table(
     )?;
     let _rule = log.rule(DDL_RULE);
     let name = object_name(field(table, "name"))?;
+    let name = match &catalog.search_path {
+        None => name,
+        Some(path) => {
+            if !field(table, "as_select").is_null() || !catalog.types.is_empty() {
+                return Err(refused(
+                    "create_table",
+                    "no rule converts CREATE TABLE AS, or a table in a script that created a type, under a changed search path, which PostgreSQL resolves their names by".to_owned(),
+                ));
+            }
+            match (path.first().map(String::as_str), name.contains('.')) {
+                (Some(PUBLIC_SCHEMA), _) | (_, true) => name,
+                (Some(schema), false) => format!("{schema}.{name}"),
+                (None, false) => {
+                    return Err(refused(
+                        "create_table",
+                        "PostgreSQL has no schema to create the table in under an empty search path".to_owned(),
+                    ));
+                }
+            }
+        }
+    };
     let if_not_exists = match flag(table, "if_not_exists") {
         true => "IF NOT EXISTS ",
         false => "",
@@ -90,6 +111,12 @@ pub(crate) fn create_table(
         .iter()
         .filter(|definition| definition.contains(PRIMARY_KEY))
         .count();
+    if !serials.is_empty() && catalog.search_path.is_some() {
+        return Err(refused(
+            "create_table",
+            "no rule converts a serial column under a changed search path, which PostgreSQL resolves its sequence by".to_owned(),
+        ));
+    }
     if !serials.is_empty()
         && (!if_not_exists.is_empty()
             || repeated

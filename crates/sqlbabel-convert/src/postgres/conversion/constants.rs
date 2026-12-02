@@ -1367,6 +1367,8 @@ pub const SESSION_RULE: &str = "rule.postgres.session";
 pub const DEFAULT_KEYWORD: &str = "DEFAULT";
 /// PostgreSQL's default schema, DuckDB's `main`.
 pub const PUBLIC_SCHEMA: &str = "public";
+/// The setting naming the schemas unqualified names resolve in, which `SET SCHEMA` also sets.
+pub const SEARCH_PATH_SETTING: &str = "search_path";
 /// The serial types and the integer each stores.
 pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresType)] = &[
     (

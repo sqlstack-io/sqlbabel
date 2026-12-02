@@ -52,6 +52,14 @@ pub(crate) fn effect_statement(
             "no rule converts current_schema or current_schemas in a script that created a schema, which PostgreSQL's search path puts first when the session user has its name".to_owned(),
         ));
     }
+    if catalog.search_path.is_some()
+        && !matches!(node_kind(&node), Some(("create_table" | "utility_statement", _)))
+    {
+        return Err(refused(
+            "statement",
+            "no rule converts this statement under a changed search path, which PostgreSQL resolves its names by and DuckDB searches main beside".to_owned(),
+        ));
+    }
     let advancing = advanced(&node, catalog);
     let node = match calls(&node, LASTVAL_FUNCTION) {
         true => read_lastval(&node, catalog, &advancing)?,

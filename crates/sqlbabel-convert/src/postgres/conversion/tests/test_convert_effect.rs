@@ -231,6 +231,37 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "SET SCHEMA puts a table created after it in that schema, until RESET returns to public",
+            setup: &["CREATE SCHEMA sc"],
+            statements: &[
+                "SET SCHEMA 'sc'",
+                "CREATE TABLE u (n integer)",
+                "RESET search_path",
+                "CREATE TABLE v (n integer)",
+            ],
+            expected_statements: &[
+                "SET search_path = 'sc'",
+                "CREATE TABLE \"sc\".\"u\" (\"n\" INTEGER)",
+                "SET search_path = 'main'",
+                "CREATE TABLE \"v\" (\"n\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a query under a changed search path, whose names PostgreSQL resolves there alone while DuckDB also searches main, is refused",
+            setup: &["CREATE SCHEMA sc", "CREATE TABLE t (n integer)"],
+            statements: &["SET search_path TO sc", "SELECT n FROM t"],
+            expected_statements: &[],
+            expected_refusal: "under a changed search path",
+        },
+        EffectTestCase {
+            description: "a search path naming a schema the script did not create is refused",
+            setup: &[],
+            statements: &["SET search_path TO elsewhere, public"],
+            expected_statements: &[],
+            expected_refusal: "naming `elsewhere`",
+        },
+        EffectTestCase {
             description: "SHOW of a setting PostgreSQL writes in its own words is refused",
             setup: &[],
             statements: &["SHOW search_path"],
