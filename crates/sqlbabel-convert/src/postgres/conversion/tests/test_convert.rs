@@ -130,6 +130,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
         },
         ConvertTestCase {
+            description: "pg_size_bytes of a literal folds exactly at any precision, its three errors included",
+            query: "SELECT pg_size_bytes('0.49999999999999999999999 B') AS a, pg_size_bytes(' 1.5 MB ') AS b, pg_size_bytes('1 XB') AS c, pg_size_bytes('1e 3') AS d, pg_size_bytes('8192 PB') AS e FROM input",
+            expected_sql: &[
+                "CAST(0 AS BIGINT) AS \"a\"",
+                "CAST(1572864 AS BIGINT) AS \"b\"",
+                "CAST(error('argument rejected: invalid size') AS BIGINT) AS \"c\"",
+                "CAST(error('text rejected as a number: invalid input syntax for type numeric') AS BIGINT) AS \"d\"",
+                "CAST(error('bigint out of range') AS BIGINT) AS \"e\"",
+            ],
+            expected_types: &[PostgresType::BigInt; 5],
+        },
+        ConvertTestCase {
             description: "width_bucket over constant bounds and count folds every check but the operand's NaN and the range's width",
             query: "SELECT width_bucket(d, 0, 10, 4) AS a, width_bucket(x1, 10, 0, 4) AS b FROM input",
             expected_sql: &[
@@ -717,6 +729,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "unicode_assigned of text, which PostgreSQL has and no rule converts",
             query: "SELECT unicode_assigned(s) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "pg_size_bytes of a column, whose number PostgreSQL reads at a precision no DuckDB decimal holds",
+            query: "SELECT pg_size_bytes(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "trunc of text, which PostgreSQL has no overload for",

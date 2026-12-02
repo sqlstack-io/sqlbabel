@@ -1550,6 +1550,26 @@ pub const ROUNDED_LIMIT: i64 = 20 * 1024 - 1;
 /// `pg_size_pretty`'s half-rounded units, each with the bit shift that divides bytes into twice its size.
 pub const SIZE_UNITS: [(&str, u32); 5] =
     [("kB", 9), ("MB", 19), ("GB", 29), ("TB", 39), ("PB", 49)];
+/// The units `pg_size_bytes` reads, case-insensitively, each with the bit shift that multiplies its number into bytes.
+pub const SIZE_BYTES_UNITS: [(&str, u32); 7] = [
+    ("bytes", 0),
+    ("B", 0),
+    ("kB", 10),
+    ("MB", 20),
+    ("GB", 30),
+    ("TB", 40),
+    ("PB", 50),
+];
+/// PostgreSQL's message for a `pg_size_bytes` text with no number or no known unit (SQLSTATE 22023).
+pub const INVALID_SIZE_ERROR: &str = "invalid size";
+/// PostgreSQL's message for a `pg_size_bytes` number its `numeric` input does not read (SQLSTATE 22P02).
+pub const NUMERIC_TEXT_ERROR: &str = "invalid input syntax for type numeric";
+/// The error a `bigint` result too large raises, as PostgreSQL's message reads; DuckDB's kinds read it as an overflow.
+pub const BIGINT_OVERFLOW_ERROR: &str = "bigint out of range";
+/// The largest exponent PostgreSQL's `numeric` input reads; a larger one overflows (SQLSTATE 22003).
+pub const MAX_NUMERIC_EXPONENT: i64 = 1_073_741_823;
+/// The most decimal places either way a `pg_size_bytes` literal folds at; PostgreSQL's `numeric` input holds more, so a literal beyond is refused rather than guessed.
+pub const MAX_FOLDED_SIZE_SCALE: i64 = 1000;
 /// The fields an interval qualifier names, from the largest.
 pub const INTERVAL_FIELDS: [&str; 6] = ["year", "month", "day", "hour", "minute", "second"];
 /// The interval qualifiers PostgreSQL takes, as their first and last fields: one field, or a range.

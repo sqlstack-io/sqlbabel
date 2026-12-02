@@ -1,6 +1,7 @@
 //! The number functions whose results DuckDB computes exactly as PostgreSQL does, its checks written out.
 
-use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
+use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::literals::{
@@ -11,12 +12,15 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 };
 use crate::postgres::conversion::_helpers::expressions::strings::literal_integer;
 use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::outside_function;
 use crate::postgres::conversion::_helpers::support::typing::{as_numeric, wider_integer};
 use crate::postgres::conversion::constants::{
-    BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR, BUCKET_FINITE_ERROR, BUCKET_NAN_ERROR, BYTES_LIMIT,
-    DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
-    NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR, RADIANS_PER_DEGREE,
-    ROUNDED_LIMIT, SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
+    BIGINT_OVERFLOW_ERROR, BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR, BUCKET_FINITE_ERROR,
+    BUCKET_NAN_ERROR, BYTES_LIMIT, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, INVALID_SIZE_ERROR,
+    MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL, MAX_FOLDED_SIZE_SCALE,
+    MAX_NUMERIC_EXPONENT, NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR,
+    NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_UNITS, SIZE_UNITS,
+    UNREAD_FACTORIAL_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -399,6 +403,181 @@ pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
         ),
         PostgresType::Text,
     ))
+}
+
+/// What PostgreSQL's `pg_size_bytes` makes of a text: its bytes, or the error it raises.
+#[derive(Debug, PartialEq, Eq)]
+enum SizeBytes {
+    Bytes(i64),
+    /// No number or no known unit (SQLSTATE 22023).
+    InvalidSize,
+    /// A number `numeric` input does not read, such as `1e 3` (SQLSTATE 22P02).
+    NotANumber,
+    /// A number `numeric` cannot hold, or bytes beyond `bigint` (SQLSTATE 22003).
+    NumericOverflow,
+    BigintOverflow,
+}
+
+/// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; the number is `numeric` at any precision, which a 38-digit decimal cannot hold, so a column is refused.
+pub(crate) fn size_bytes(value: &Emitted) -> Result<Emitted, Refusal> {
+    let raise = |message: String| {
+        typed(
+            format!("CAST(error({}) AS BIGINT)", quoted_text(&message)),
+            PostgresType::BigInt,
+        )
+    };
+    let text = match (&value.literal, value.data_type) {
+        (_, PostgresType::Null) => {
+            return Ok(typed(
+                "CAST(NULL AS BIGINT)".to_owned(),
+                PostgresType::BigInt,
+            ));
+        }
+        (Some(Literal::Text(text)), _) => text,
+        _ => {
+            return Err(outside_function(
+                "pg_size_bytes",
+                "PostgreSQL reads the size's number as numeric at any precision, which DuckDB's \
+                 38-digit decimal cannot hold, so only a literal size converts"
+                    .to_owned(),
+            ));
+        }
+    };
+    let Some(size) = parsed_size(text.as_bytes()) else {
+        return Err(outside_function(
+            "pg_size_bytes",
+            format!(
+                "no rule folds pg_size_bytes of a number with more than {MAX_DECIMAL_PRECISION} \
+                 digits or {MAX_FOLDED_SIZE_SCALE} decimal places"
+            ),
+        ));
+    };
+    Ok(match size {
+        SizeBytes::Bytes(bytes) => Emitted {
+            literal: Some(Literal::Number(bytes.to_string())),
+            ..typed(format!("CAST({bytes} AS BIGINT)"), PostgresType::BigInt)
+        },
+        SizeBytes::InvalidSize => raise(format!("{ARGUMENT_REJECTED}: {INVALID_SIZE_ERROR}")),
+        SizeBytes::NotANumber => raise(format!("{TEXT_NOT_A_NUMBER}: {NUMERIC_TEXT_ERROR}")),
+        SizeBytes::NumericOverflow => raise(NUMERIC_OVERFLOW_ERROR.to_owned()),
+        SizeBytes::BigintOverflow => raise(BIGINT_OVERFLOW_ERROR.to_owned()),
+    })
+}
+
+/// What `pg_size_bytes` makes of `text`, read as `dbsize.c` and `numeric_in` read it, in their order of errors; `None` where the number falls outside what this fold computes exactly.
+fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
+    let space = |byte: u8| matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r');
+    let at = |i: usize| text.get(i).copied().unwrap_or(0);
+    let run = |mut i: usize, keep: &dyn Fn(u8) -> bool| {
+        while keep(at(i)) {
+            i += 1;
+        }
+        i
+    };
+    let start = run(0, &space);
+    let negative = at(start) == b'-';
+    let whole = start + usize::from(matches!(at(start), b'-' | b'+'));
+    let whole_end = run(whole, &|byte: u8| byte.is_ascii_digit());
+    let (fraction, fraction_end) = match at(whole_end) {
+        b'.' => (
+            whole_end + 1,
+            run(whole_end + 1, &|byte: u8| byte.is_ascii_digit()),
+        ),
+        _ => (whole_end, whole_end),
+    };
+    if whole_end == whole && fraction_end == fraction {
+        return Some(SizeBytes::InvalidSize);
+    }
+    // strtol's exponent: spaces and a sign, then digits; without digits the `e` starts the unit.
+    let mut end = fraction_end;
+    let mut exponent: Option<(usize, usize)> = None;
+    if matches!(at(end), b'e' | b'E') {
+        let signed = run(end + 1, &space);
+        let digits = signed + usize::from(matches!(at(signed), b'-' | b'+'));
+        let digits_end = run(digits, &|byte: u8| byte.is_ascii_digit());
+        if digits_end > digits {
+            exponent = Some((end + 1, digits_end));
+            end = digits_end;
+        }
+    }
+    // numeric_in reads the exponent's sign at once after the `e`, then digits, overflowing past its limit as it reads them.
+    let mut power: i64 = 0;
+    if let Some((sign, digits_end)) = exponent {
+        let digits = sign + usize::from(matches!(at(sign), b'-' | b'+'));
+        if !at(digits).is_ascii_digit() {
+            return Some(SizeBytes::NotANumber);
+        }
+        for &digit in &text[digits..digits_end] {
+            power = power * 10 + i64::from(digit - b'0');
+            if power > MAX_NUMERIC_EXPONENT {
+                return Some(SizeBytes::NumericOverflow);
+            }
+        }
+        if at(sign) == b'-' {
+            power = -power;
+        }
+    }
+    let unit_start = run(end, &space);
+    let shift = match text.len() > unit_start {
+        false => 0,
+        true => {
+            let mut unit_end = text.len();
+            while space(text[unit_end - 1]) {
+                unit_end -= 1;
+            }
+            let unit = &text[unit_start..unit_end];
+            match SIZE_BYTES_UNITS
+                .iter()
+                .find(|(name, _)| name.as_bytes().eq_ignore_ascii_case(unit))
+            {
+                Some((_, shift)) => *shift,
+                None => return Some(SizeBytes::InvalidSize),
+            }
+        }
+    };
+    let fraction_digits = i64::try_from(fraction_end - fraction).ok()?;
+    let scale = fraction_digits - power;
+    if scale.abs() > MAX_FOLDED_SIZE_SCALE {
+        return None;
+    }
+    let digits: Vec<u8> = text[whole..whole_end]
+        .iter()
+        .chain(&text[fraction..fraction_end])
+        .copied()
+        .skip_while(|digit| *digit == b'0')
+        .collect();
+    if digits.is_empty() {
+        return Some(SizeBytes::Bytes(0));
+    }
+    let places = i64::try_from(digits.len()).ok()?;
+    // Digits before the point beyond 19 make at least 10^19, past bigint whatever the unit.
+    if places - scale > 19 {
+        return Some(SizeBytes::BigintOverflow);
+    }
+    if digits.len() > usize::from(MAX_DECIMAL_PRECISION) {
+        return None;
+    }
+    let mantissa = std::str::from_utf8(&digits).ok()?.parse::<i128>().ok()?;
+    let product = mantissa.checked_mul(1_i128 << shift)?;
+    let magnitude = match u32::try_from(scale) {
+        Ok(places) => {
+            let divisor = 10_i128.checked_pow(places)?;
+            let (rounded, rest) = (product / divisor, product % divisor);
+            match rest >= divisor - rest {
+                true => rounded + 1,
+                false => rounded,
+            }
+        }
+        Err(_) => product.checked_mul(10_i128.checked_pow(u32::try_from(-scale).ok()?)?)?,
+    };
+    let bytes = match negative {
+        true => -magnitude,
+        false => magnitude,
+    };
+    Some(match i64::try_from(bytes) {
+        Ok(bytes) => SizeBytes::Bytes(bytes),
+        Err(_) => SizeBytes::BigintOverflow,
+    })
 }
 
 /// PostgreSQL's `pg_size_pretty` text of `bytes`.
