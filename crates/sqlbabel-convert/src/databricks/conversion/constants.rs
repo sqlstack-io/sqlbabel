@@ -447,8 +447,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, URL_DECODE's invalid UTF-8, or an epoch count beyond DuckDB's timestamps.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 16] = [
+/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
     ("SIN", "sin_last_place"),
     ("COS", "cos_last_place"),
     ("ASIN", "asin_last_place"),
@@ -461,11 +461,16 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 16] = [
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
     ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
-    ("TIMESTAMP_SECONDS", "epoch_count_range"),
-    ("TIMESTAMP_MILLIS", "epoch_count_range"),
-    ("PARSE_TIMESTAMP", "epoch_count_range"),
-    ("TRY_PARSE_TIMESTAMP", "epoch_count_range"),
 ];
+/// The functions whose conversion of a count wider than INT raises beyond the epoch bound, relying on the divergence EPOCH_RANGE.
+pub const EPOCH_FUNCTIONS: &[&str] = &[
+    "TIMESTAMP_SECONDS",
+    "TIMESTAMP_MILLIS",
+    "PARSE_TIMESTAMP",
+    "TRY_PARSE_TIMESTAMP",
+];
+/// The divergence an epoch count beyond the timestamps DuckDB holds relies on.
+pub const EPOCH_RANGE: &str = "epoch_count_range";
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
@@ -979,6 +984,9 @@ pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 /// Node kinds whose columns an ungrouped-column check cannot place: windows, lambdas and subqueries.
 pub const UNGROUPED_SKIPS: &[&str] = &[WINDOW_KIND, LAMBDA_KIND, "subquery", "select"];
 
+/// Node kinds another operator computes before an operator beside them reads the result: windows and subqueries.
+pub const OWN_OPERATOR_KINDS: &[&str] = &[WINDOW_KIND, "subquery", "select"];
+
 /// The node kind of a window frame, which a frame's refusal names.
 pub const FRAME_KIND: &str = "frame";
 
@@ -1025,6 +1033,12 @@ pub const ASSERTION_MESSAGE: &str = "the assertion is not true";
 pub const ARRAY_LENGTH_ERROR: &str = "the array would hold more elements than an array holds";
 /// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
 pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
+/// The longest array of bytes the JVM allocates, HotSpot's limit of Int.MaxValue - 2: a longer string raises "Requested array size exceeds VM limit" on any machine, as recorded for lengths of Int.MaxValue.
+pub const JVM_ARRAY_LIMIT: i64 = 2_147_483_645;
+/// What a string longer than the JVM allocates raises, as Databricks rejects the length.
+pub const JVM_ARRAY_ERROR: &str = "the string would hold more bytes than the JVM allocates";
+/// The length of FORMAT_NUMBER's pattern before its decimal places, `#,###,###,###,###,###,##0.`, which it builds with one more character per place.
+pub const FORMAT_NUMBER_PATTERN_LENGTH: i64 = 26;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.

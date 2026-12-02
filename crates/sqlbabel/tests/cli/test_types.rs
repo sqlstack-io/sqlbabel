@@ -447,6 +447,13 @@ pub(crate) struct EpochCountTestCase {
     pub(crate) expected_value: Result<&'static str, bool>,
 }
 
+/// A Databricks statement whose length argument is near the longest string the JVM allocates, and whether DuckDB raises for it.
+pub(crate) struct JvmLimitTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_raise: bool,
+}
+
 /// A statement whose converted SQL returns one text value on DuckDB.
 pub(crate) struct ChainValueTestCase {
     pub(crate) description: &'static str,

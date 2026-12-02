@@ -24,7 +24,7 @@ pub const RECORDABLE_ERROR_CLASSES: &[&str] = &[
     "COLLECTION_SIZE_LIMIT_EXCEEDED",
     "DUPLICATED_MAP_KEY",
 ];
-/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message, with the kind of error it is.
+/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message, with the kind of error it is; the JVM refuses an array longer than its maximum length on any machine, so a length argument near INT's maximum raises it.
 pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
     (
         "The key array and value array of MapData must have the same length.",
@@ -32,6 +32,10 @@ pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
     ),
     ("integer overflow", ErrorKind::NumericOverflow),
     ("Tolerance must be non-negative", ErrorKind::InvalidArgument),
+    (
+        "Requested array size exceeds VM limit",
+        ErrorKind::InvalidArgument,
+    ),
     (
         "Can not create a Path from an empty string",
         ErrorKind::InvalidArgument,
@@ -53,10 +57,6 @@ pub const ENVIRONMENT_ERRORS: &[(&str, &str)] = &[
     (
         "[INTERNAL_ERROR]",
         "the engine reports a fault of its own, a bug in Spark or a plugin",
-    ),
-    (
-        "Requested array size exceeds VM limit",
-        "the engine's JVM cannot allocate the array, a limit of the machine rather than of the function",
     ),
     (
         "Unauthorized path for a file reference.",

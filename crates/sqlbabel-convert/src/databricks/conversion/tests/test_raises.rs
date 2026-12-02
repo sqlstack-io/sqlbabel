@@ -158,6 +158,16 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
+            description: "the NULL on the left of an aggregate of an overflowing sum, which its own operator computes before the add reads the NULL",
+            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "the NULL on the left of a window over an overflowing sum",
+            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) OVER () AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
             description: "REPEAT of an overflowing sum a NULL number of times, the NULL second",
             query: "SELECT repeat(CAST(x1 + 1 AS STRING), CAST(NULL AS INT)) AS r FROM input",
             expected_reason: NULL_OPERAND,

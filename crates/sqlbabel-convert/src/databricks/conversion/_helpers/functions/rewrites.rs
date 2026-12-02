@@ -12,7 +12,9 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::functions::arrays::{
     array_length_rewrite, array_rewrite,
 };
-use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
+use crate::databricks::conversion::_helpers::functions::dates::{
+    date_plus_days, date_rewrite, epoch_bounded,
+};
 use crate::databricks::conversion::_helpers::functions::digests::digest_rewrite;
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::{
@@ -40,10 +42,10 @@ use crate::databricks::conversion::_helpers::support::tree::{outside_function, r
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_RULE, ASSERTION_MESSAGE, COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR,
-    FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR,
-    IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
-    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
-    STRUCT_RULE,
+    EPOCH_FUNCTIONS, EPOCH_RANGE, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES,
+    INDEX_RULE, INT_COUNT_ERROR, IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE,
+    RAISE_RULE, REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
+    STRING_FUNCTION_RULE, STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -148,6 +150,9 @@ pub(crate) fn applied(
         .find(|(function, _)| *function == name)
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
+    }
+    if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values) {
+        site.log.divergence(EPOCH_RANGE, &format!("fn:{name}"));
     }
     if rule == REGEX_RULE
         && values

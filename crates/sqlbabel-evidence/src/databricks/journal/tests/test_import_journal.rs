@@ -226,9 +226,14 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             expected_outcome: pending("SQLSTATE 42501"),
         },
         OutcomeTestCase {
-            description: "an error naming no SQLSTATE that the warehouse's memory limit raises is recorded as the environment's answer",
+            description: "an array longer than the JVM allocates, a whole message without a class, is the case's outcome",
             fields: failed("Requested array size exceeds VM limit"),
-            expected_outcome: environment(None),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
         },
         OutcomeTestCase {
             description: "an error naming no SQLSTATE that the account's file access raises is recorded as the environment's answer",

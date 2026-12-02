@@ -382,6 +382,12 @@ fn unix_date(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
+/// Whether an epoch function's conversion of `values` can reach the bound's raise: a count wider than INT, as an INT count stays inside the bound and text is read without it.
+pub(crate) fn epoch_bounded(values: &[Emitted]) -> bool {
+    let [count] = values else { return false };
+    !small_integer(count.data_type) && count.data_type != DatabricksType::String
+}
+
 /// `TIMESTAMP_SECONDS`, `_MILLIS` or `_MICROS` of an INT; of a BIGINT, and for seconds a DECIMAL to microseconds or a truncated DOUBLE, within the epoch bound.
 pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
     let [count] = values else { return None };
