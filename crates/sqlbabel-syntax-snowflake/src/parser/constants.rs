@@ -1955,6 +1955,9 @@ pub(crate) const STREAMLIT_ROOT_LOCATION: &str = "ROOT_LOCATION";
 /// The backup policy flag Snowflake refuses a comma after.
 pub(crate) const RETENTION_LOCK: &str = "RETENTION LOCK";
 
+/// The packages policy clause, written without `=`, that Snowflake refuses a comma after.
+pub(crate) const PACKAGES_POLICY_LANGUAGE: &str = "LANGUAGE";
+
 /// The kinds Snowflake's `SHOW PARAMETERS IN` names by a keyword, each with whether a name may follow it.
 pub(crate) const SNOWFLAKE_SHOW_PARAMETERS_SCOPES: &[(&str, bool)] = &[
     ("SESSION", false),

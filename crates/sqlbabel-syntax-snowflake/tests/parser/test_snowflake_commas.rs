@@ -96,6 +96,18 @@ fn given_statement_end_and_clause_commas_when_parsing_then_acceptance_matches_sn
         },
         AcceptanceTestCase {
             description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON , COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses, as Snowflake accepted it",
+            sql: "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
             sql: "SELECT 1 FROM t1 PIVOT ( SUM ( v1 ) FOR c1 IN ( , 1 ) ) ;",
             dialect: Dialect::Snowflake,
             expected_accepted: false,
