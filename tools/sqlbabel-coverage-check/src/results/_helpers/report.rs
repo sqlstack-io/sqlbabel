@@ -131,19 +131,16 @@ pub(crate) fn credit_rejections(
     statements: &[RecordedStatement],
     refused: &BTreeSet<&str>,
 ) -> (Vec<RecordedStatement>, BTreeSet<String>) {
+    let by_reference: BTreeMap<&str, &RecordedStatement> = statements
+        .iter()
+        .map(|statement| (statement.reference.as_str(), statement))
+        .collect();
     let mut credited: BTreeSet<String> = BTreeSet::new();
-    let statements = statements
+    let statements: Vec<RecordedStatement> = statements
         .iter()
         .map(|statement| {
             let mut statement = statement.clone();
-            let creditable = statement.outcome == StatementOutcome::Refused
-                && !statement.rejection_siblings.is_empty()
-                && !refused.contains(statement.reference.as_str())
-                && statement
-                    .rejection_siblings
-                    .iter()
-                    .all(|sibling| refused.contains(sibling.as_str()));
-            if creditable {
+            if creditable(&statement, refused, &by_reference) {
                 statement.outcome = StatementOutcome::MatchingRejection;
                 credited.insert(statement.reference.clone());
             }
@@ -151,6 +148,46 @@ pub(crate) fn credit_rejections(
         })
         .collect();
     (statements, credited)
+}
+
+/// Whether `statement` is a rejection verify kept refused only for valid cases of its file, each of them in `refused`.
+fn creditable(
+    statement: &RecordedStatement,
+    refused: &BTreeSet<&str>,
+    by_reference: &BTreeMap<&str, &RecordedStatement>,
+) -> bool {
+    statement.outcome == StatementOutcome::Refused
+        && !statement.rejection_siblings.is_empty()
+        && !refused.contains(statement.reference.as_str())
+        && statement
+            .rejection_siblings
+            .iter()
+            .all(|sibling| blocking_sibling(statement, sibling, refused, by_reference))
+}
+
+/// Whether `sibling` is a recorded valid case of `rejection`'s file, refused on one of the rejection's keys and in `refused`.
+fn blocking_sibling(
+    rejection: &RecordedStatement,
+    sibling: &str,
+    refused: &BTreeSet<&str>,
+    by_reference: &BTreeMap<&str, &RecordedStatement>,
+) -> bool {
+    let Some(recorded) = by_reference.get(sibling) else {
+        return false;
+    };
+    refused.contains(sibling)
+        && case_file(sibling) == case_file(&rejection.reference)
+        && recorded
+            .refused
+            .iter()
+            .any(|key| rejection.refused.contains(key))
+}
+
+/// The case file of a statement reference, the part before `#`.
+fn case_file(reference: &str) -> &str {
+    reference
+        .split_once('#')
+        .map_or(reference, |(file, _)| file)
 }
 
 /// The problem naming an unmapped construct and the statements using it.

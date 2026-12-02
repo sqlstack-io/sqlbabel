@@ -1107,6 +1107,7 @@ fn given_a_rejection_kept_refused_by_valid_siblings_when_measuring_then_only_a_s
     const FIRST: &str = "translation/functions/count-if.toml#t068";
     const SECOND: &str = "translation/functions/count-if.toml#t069";
     const OTHER: &str = "translation/functions/count-if.toml#t071";
+    const ELSEWHERE: &str = "translation/functions/iff.toml#t001";
     const RECEIPT: &str = "translation/functions/count-if.toml#t070";
     const REJECTION: &str = "translation/functions/count-if.toml#t080";
     let group = |construct: &str, statements: &[&str]| {
@@ -1122,35 +1123,48 @@ fn given_a_rejection_kept_refused_by_valid_siblings_when_measuring_then_only_a_s
             siblings: &[FIRST, SECOND],
             declared: both.clone(),
             review: both_review.clone(),
-            expected: (MatchingRejection, ResultState::MatchingWithDeclaredRefusals),
+            expected_outcome: MatchingRejection,
+            expected_state: ResultState::MatchingWithDeclaredRefusals,
         },
         CreditedRejectionTestCase {
             description: "an unsigned group credits nothing",
             siblings: &[FIRST, SECOND],
             declared: both.clone(),
             review: String::new(),
-            expected: (Refused, ResultState::Refused),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
         },
         CreditedRejectionTestCase {
             description: "a signed group covering only some siblings leaves the rejection refused",
             siblings: &[FIRST, SECOND],
             declared: group(KEY, &[FIRST]).0,
             review: group(KEY, &[FIRST]).1,
-            expected: (Refused, ResultState::Refused),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
         },
         CreditedRejectionTestCase {
-            description: "a signed group on another key does not count",
-            siblings: &[FIRST],
+            description: "a sibling of the same file refused on another key does not count, though its group is signed",
+            siblings: &[OTHER],
             declared: group(OTHER_KEY, &[OTHER]).0,
             review: group(OTHER_KEY, &[OTHER]).1,
-            expected: (Refused, ResultState::Refused),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+        CreditedRejectionTestCase {
+            description: "a sibling of another file does not count, though it is refused on the key and signed",
+            siblings: &[ELSEWHERE],
+            declared: group(KEY, &[ELSEWHERE]).0,
+            review: group(KEY, &[ELSEWHERE]).1,
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
         },
         CreditedRejectionTestCase {
             description: "a rejection verify names no siblings for, as one refused under SBL0002, is never credited",
             siblings: &[],
             declared: both.clone(),
             review: both_review.clone(),
-            expected: (Refused, ResultState::Refused),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
         },
     ];
     for test_case in test_cases {
@@ -1176,6 +1190,10 @@ fn given_a_rejection_kept_refused_by_valid_siblings_when_measuring_then_only_a_s
                 constructs: vec![OTHER_KEY.to_owned()],
                 ..refused(OTHER, "SBL0002", OTHER_KEY)
             },
+            RecordedStatement {
+                constructs: vec![OTHER_KEY.to_owned()],
+                ..refused(ELSEWHERE, "SBL0002", KEY)
+            },
         ];
 
         let report = measure_declared(statements, (&test_case.declared, &test_case.review))
@@ -1188,13 +1206,16 @@ fn given_a_rejection_kept_refused_by_valid_siblings_when_measuring_then_only_a_s
             .map(|form| form.state);
         assert_eq!(
             (report.statement_outcomes.get(REJECTION).copied(), state),
-            (Some(test_case.expected.0), Some(test_case.expected.1)),
+            (
+                Some(test_case.expected_outcome),
+                Some(test_case.expected_state)
+            ),
             "{}",
             test_case.description
         );
         assert_eq!(
             report.credited_rejections.contains(REJECTION),
-            test_case.expected.0 == MatchingRejection,
+            test_case.expected_outcome == MatchingRejection,
             "{}",
             test_case.description
         );

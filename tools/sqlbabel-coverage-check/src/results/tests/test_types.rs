@@ -34,8 +34,10 @@ pub(crate) struct CreditedRejectionTestCase {
     /// The declared-refusals file and the review file.
     pub(crate) declared: String,
     pub(crate) review: String,
-    /// The rejection's outcome and COUNT_IF's state.
-    pub(crate) expected: (StatementOutcome, ResultState),
+    /// The rejection's outcome.
+    pub(crate) expected_outcome: StatementOutcome,
+    /// COUNT_IF's state.
+    pub(crate) expected_state: ResultState,
 }
 
 /// A form's state in the base and head baselines, and whether the change regresses.
