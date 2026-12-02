@@ -19,10 +19,11 @@ use crate::databricks::conversion::_helpers::support::typing::{
     databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
-    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS,
-    DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW,
-    FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION,
-    MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
+    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
+    DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX,
+    FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE,
+    MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS,
+    TIME_LITERAL_SPELLING,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -190,6 +191,21 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     {
         return Some(typed(
             format!("CAST(trunc({}) AS BIGINT)", source.sql),
+            target,
+        ));
+    }
+    if let (DatabricksType::Decimal { precision, scale }, DatabricksType::String) =
+        (source.data_type, target)
+        && precision == scale
+        && scale <= DECIMAL_PLAIN_SCALE
+    {
+        // DuckDB writes a DECIMAL(p,p) without the leading zero (`.50`); one more whole digit keeps it.
+        return Some(typed(
+            format!(
+                "CAST(CAST({} AS DECIMAL({},{scale})) AS VARCHAR)",
+                source.sql,
+                precision + 1
+            ),
             target,
         ));
     }
