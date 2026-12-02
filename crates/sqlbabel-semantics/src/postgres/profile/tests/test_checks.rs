@@ -425,6 +425,15 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "ltrim of bytea with one argument, which only text has (18.6: 42883)",
+            sql: "SELECT LTRIM ( BYTEA 'ab' )",
+            expected_findings: &[(
+                "E213",
+                "Function 'ltrim' argument 1 expects String, found binary",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "substr and reverse of a bit string, which only bytea and text have (18.6: 42883)",
             sql: "SELECT SUBSTR ( B'101' , 1 , 2 ) , REVERSE ( CAST ( '101' AS BIT ( 3 ) ) )",
             expected_findings: &[

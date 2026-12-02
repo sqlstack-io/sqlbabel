@@ -159,7 +159,7 @@ fn postgres_argument_types(
         .get(3)
         .map_or(Family::Unknown, |fourth| family(fourth));
     match name {
-        "ltrim" | "rtrim" | "trim" if binary => Some(&[Binary, Binary]),
+        "ltrim" | "rtrim" | "trim" if binary && arguments.len() == 2 => Some(&[Binary, Binary]),
         "substring" if bits && written == BIT_SUBSTRING => Some(&[Sequence, Whole, Whole]),
         "substring" | "substr" if binary => Some(&[Binary, Whole, Whole]),
         "dateadd" => Some(&[Instant, Interval, String]),
