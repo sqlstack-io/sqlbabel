@@ -364,6 +364,9 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                 literal: None,
                 ..source.clone()
             }),
+            CastTarget::Exact(PostgresType::Text) if same_cast(from, PostgresType::Text) => {
+                Some(typed(varchar_sql(&source.sql, from)?, PostgresType::Text))
+            }
             CastTarget::Exact(to) if same_cast(from, to) => Some(typed(
                 format!("CAST({} AS {})", source.sql, to.duckdb_name()),
                 to,
@@ -632,6 +635,21 @@ pub(crate) fn real_constant(value: f32) -> Emitted {
         sql: format!("CAST('{shown}' AS FLOAT)"),
         data_type: PostgresType::Real,
         literal: Some(Literal::Float(f64::from(value).to_bits())),
+    }
+}
+
+/// `sql` of type `from` cast to VARCHAR as PostgreSQL writes it as text. DuckDB writes a decimal whose digits all follow the point without the leading zero, `.50` where PostgreSQL writes `0.50`, so such a decimal widens by one digit first; at 38 digits it cannot, and `None` refuses it.
+pub(crate) fn varchar_sql(sql: &str, from: PostgresType) -> Option<String> {
+    match from {
+        PostgresType::Numeric {
+            precision, scale, ..
+        } if precision == scale => (precision < MAX_DECIMAL_PRECISION).then(|| {
+            format!(
+                "CAST(CAST({sql} AS DECIMAL({}, {scale})) AS VARCHAR)",
+                precision + 1
+            )
+        }),
+        _ => Some(format!("CAST({sql} AS VARCHAR)")),
     }
 }
 

@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::literals::{
-    Decimal, double_constant, integer, quoted_text, typed, typed_number,
+    Decimal, double_constant, integer, quoted_text, typed, typed_number, varchar_sql,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, float_arithmetic, float_literal,
@@ -13,7 +13,9 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::expressions::strings::literal_integer;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::outside_function;
-use crate::postgres::conversion::_helpers::support::typing::{as_numeric, wider_integer};
+use crate::postgres::conversion::_helpers::support::typing::{
+    as_numeric, same_cast, wider_integer,
+};
 use crate::postgres::conversion::constants::{
     BIGINT_OVERFLOW_ERROR, BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR, BUCKET_FINITE_ERROR,
     BUCKET_NAN_ERROR, BYTES_LIMIT, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, INVALID_SIZE_ERROR,
@@ -368,8 +370,29 @@ pub(crate) fn factorial(value: &Emitted) -> Option<Emitted> {
     Some(typed(sql, data_type))
 }
 
-/// `pg_size_pretty(bigint)`: PostgreSQL's walk over bytes, kB, MB, GB, TB and PB, a unit taken while the size stays within its limit, each later unit's size the bytes divided toward zero by its shift and rounded half away from zero. Folded for a literal.
+/// `pg_size_pretty(bigint)` and `pg_size_pretty(numeric)`: PostgreSQL's walk over bytes, kB, MB, GB, TB and PB, a unit taken while the size stays within its limit, each later unit's size the bytes divided toward zero by its shift and rounded half away from zero. Bytes of a `numeric` keep its text, so only a `numeric` whose text DuckDB writes alike converts; past bytes its whole part decides, as dividing toward zero drops the fraction. Folded for a `bigint` literal.
 pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
+    if let PostgresType::Numeric { scale, .. } = value.data_type {
+        if let Some(Literal::Number(text)) = &value.literal {
+            return Some(typed(
+                quoted_text(&pretty_numeric_size(text)?),
+                PostgresType::Text,
+            ));
+        }
+        if !(scale == 0 || same_cast(value.data_type, PostgresType::Text)) {
+            return None;
+        }
+        let x = &value.sql;
+        let whole = format!("CAST(trunc({x}) AS HUGEINT)");
+        return Some(typed(
+            format!(
+                "CASE WHEN abs({x}) < {BYTES_LIMIT} THEN {} || ' bytes' {} END",
+                varchar_sql(x, value.data_type)?,
+                unit_arms(&whole)
+            ),
+            PostgresType::Text,
+        ));
+    }
     if !matches!(value.data_type, PostgresType::BigInt | PostgresType::Null) {
         return None;
     }
@@ -384,10 +407,19 @@ pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
         return Some(typed(quoted_text(&pretty_size(bytes)), PostgresType::Text));
     }
     let x = &value.sql;
+    Some(typed(
+        format!(
+            "CASE WHEN {x} > -{BYTES_LIMIT} AND {x} < {BYTES_LIMIT} THEN CAST({x} AS VARCHAR) || ' bytes' {} END",
+            unit_arms(x)
+        ),
+        PostgresType::Text,
+    ))
+}
+
+/// The `WHEN` arms and `ELSE` of `pg_size_pretty`'s walk past bytes over the whole number `x`.
+fn unit_arms(x: &str) -> String {
     let sign = format!("CASE WHEN {x} < 0 THEN -1 ELSE 1 END");
-    let mut arms = vec![format!(
-        "WHEN {x} > -{BYTES_LIMIT} AND {x} < {BYTES_LIMIT} THEN CAST({x} AS VARCHAR) || ' bytes'"
-    )];
+    let mut arms: Vec<String> = Vec::new();
     for (unit, shift) in SIZE_UNITS.iter().take(SIZE_UNITS.len() - 1) {
         let size = format!("({x} // {})", 1_i64 << shift);
         arms.push(format!(
@@ -396,13 +428,10 @@ pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
     }
     let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
     let size = format!("({x} // {})", 1_i64 << shift);
-    Some(typed(
-        format!(
-            "CASE {} ELSE CAST(({size} + {sign}) // 2 AS VARCHAR) || ' {unit}' END",
-            arms.join(" ")
-        ),
-        PostgresType::Text,
-    ))
+    arms.push(format!(
+        "ELSE CAST(({size} + {sign}) // 2 AS VARCHAR) || ' {unit}'"
+    ));
+    arms.join(" ")
 }
 
 /// What PostgreSQL's `pg_size_bytes` makes of a text: its bytes, or the error it raises.
@@ -582,18 +611,48 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
 
 /// PostgreSQL's `pg_size_pretty` text of `bytes`.
 fn pretty_size(bytes: i64) -> String {
-    if bytes > -BYTES_LIMIT && bytes < BYTES_LIMIT {
-        return format!("{bytes} bytes");
+    match bytes > -BYTES_LIMIT && bytes < BYTES_LIMIT {
+        true => format!("{bytes} bytes"),
+        false => pretty_units(i128::from(bytes)),
     }
-    let rounded = |size: i64| (size + if size < 0 { -1 } else { 1 }) / 2;
+}
+
+/// PostgreSQL's `pg_size_pretty` text of the `numeric` literal `text`: below the bytes limit its text as `numeric` writes it, at its own scale without leading zeros or a negative zero; past it the walk over its whole part. `None` for text that is no plain decimal.
+fn pretty_numeric_size(text: &str) -> Option<String> {
+    let (negative, digits) = match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    if !(whole.bytes().chain(fraction.bytes())).all(|digit| digit.is_ascii_digit()) {
+        return None;
+    }
+    let whole = whole.trim_start_matches('0');
+    let integral: i128 = match whole {
+        "" => 0,
+        whole => whole.parse().ok()?,
+    };
+    if integral >= i128::from(BYTES_LIMIT) {
+        let signed = if negative { -integral } else { integral };
+        return Some(pretty_units(signed));
+    }
+    let zero = integral == 0 && fraction.bytes().all(|digit| digit == b'0');
+    let sign = if negative && !zero { "-" } else { "" };
+    let point = if fraction.is_empty() { "" } else { "." };
+    Some(format!("{sign}{integral}{point}{fraction} bytes"))
+}
+
+/// `pg_size_pretty`'s walk past bytes over the whole number `bytes`: each unit's size the bytes divided toward zero by its shift, taken while within its limit, rounded half away from zero.
+fn pretty_units(bytes: i128) -> String {
+    let rounded = |size: i128| (size + if size < 0 { -1 } else { 1 }) / 2;
     for (unit, shift) in SIZE_UNITS.iter().take(SIZE_UNITS.len() - 1) {
-        let size = bytes / (1_i64 << shift);
-        if size > -ROUNDED_LIMIT && size < ROUNDED_LIMIT {
+        let size = bytes / (1_i128 << shift);
+        if size > -i128::from(ROUNDED_LIMIT) && size < i128::from(ROUNDED_LIMIT) {
             return format!("{} {unit}", rounded(size));
         }
     }
     let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
-    format!("{} {unit}", rounded(bytes / (1_i64 << shift)))
+    format!("{} {unit}", rounded(bytes / (1_i128 << shift)))
 }
 
 /// `width_bucket(operand, low, high, count)` of numbers, as PostgreSQL's `width_bucket_float8` and `width_bucket_numeric`: 0 before the first bound, `count + 1` at or past the second, between them `count` times the operand's share of the range, truncated, plus 1. The `double precision` overload, which a float or only integers pick, clamps that share's bucket to `count` and halves every value where the range overflows; the `numeric` one divides exactly. A NULL gives NULL; a count below 1, a NaN, an infinite bound and equal bounds raise. Constants fold the checks and the range.

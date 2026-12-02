@@ -130,6 +130,25 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
         },
         ConvertTestCase {
+            description: "a numeric whose digits all follow the point widens before DuckDB writes it as text, which would drop the leading zero",
+            query: "SELECT CAST(CAST(x1 AS numeric(2, 2)) AS text) AS a, pg_size_pretty(CAST(x1 AS numeric(3, 3))) AS b, CAST(CAST(x1 AS numeric(3, 2)) AS text) AS c FROM input",
+            expected_sql: &[
+                " AS DECIMAL(2, 2)) AS DECIMAL(3, 2)) AS VARCHAR) AS \"a\"",
+                " AS DECIMAL(3, 3)) AS DECIMAL(4, 3)) AS VARCHAR) || ' bytes'",
+                " AS DECIMAL(3, 2)) AS VARCHAR) AS \"c\"",
+            ],
+            expected_types: &[PostgresType::Text; 3],
+        },
+        ConvertTestCase {
+            description: "pg_size_pretty of a numeric writes bytes as its text and walks its whole part past them",
+            query: "SELECT pg_size_pretty(CAST(x1 AS numeric(20, 2))) AS a FROM input",
+            expected_sql: &[
+                " AS VARCHAR) || ' bytes' WHEN (CAST(trunc(",
+                " AS HUGEINT) // 512) > -20479 AND (",
+            ],
+            expected_types: &[PostgresType::Text],
+        },
+        ConvertTestCase {
             description: "pg_size_bytes of a literal folds exactly at any precision, its three errors included",
             query: "SELECT pg_size_bytes('0.49999999999999999999999 B') AS a, pg_size_bytes(' 1.5 MB ') AS b, pg_size_bytes('1 XB') AS c, pg_size_bytes('1e 3') AS d, pg_size_bytes('8192 PB') AS e FROM input",
             expected_sql: &[
@@ -728,6 +747,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "unicode_assigned of text, which PostgreSQL has and no rule converts",
             query: "SELECT unicode_assigned(s) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a numeric(38, 38) cast to text, which no wider DuckDB decimal holds to write its leading zero",
+            query: "SELECT CAST(CAST(x1 AS numeric(38, 38)) AS text) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
