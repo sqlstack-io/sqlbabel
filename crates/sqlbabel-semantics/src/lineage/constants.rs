@@ -327,5 +327,7 @@ pub(crate) const RUNTIME_WARNING: &str = "W216";
 
 /// PostgreSQL's `ROW ( ... )` row constructor, as the parser names its call.
 pub(crate) const ROW_CONSTRUCTOR: &str = "ROW";
+/// The arguments of the bytea forms of ltrim, rtrim and btrim: the string and the bytes to trim.
+pub(crate) const BINARY_TRIM_ARGUMENTS: usize = 2;
 /// PostgreSQL's `substring`, which, unlike `substr`, also takes a bit string.
 pub(crate) const BIT_SUBSTRING: &str = "substring";

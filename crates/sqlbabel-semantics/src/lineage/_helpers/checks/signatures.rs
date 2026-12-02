@@ -8,7 +8,7 @@ use crate::lineage::_helpers::checks::coercion::{
 };
 use crate::lineage::_helpers::checks::families::bit_string;
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
-use crate::lineage::constants::{BIT_SUBSTRING, TYPE_PHASE};
+use crate::lineage::constants::{BINARY_TRIM_ARGUMENTS, BIT_SUBSTRING, TYPE_PHASE};
 use crate::lineage::main::call::call;
 use crate::lineage::main::string_literal::string_literal;
 use crate::lineage::models::Engine;
@@ -159,7 +159,9 @@ fn postgres_argument_types(
         .get(3)
         .map_or(Family::Unknown, |fourth| family(fourth));
     match name {
-        "ltrim" | "rtrim" | "trim" if binary && arguments.len() == 2 => Some(&[Binary, Binary]),
+        "ltrim" | "rtrim" | "trim" if binary && arguments.len() == BINARY_TRIM_ARGUMENTS => {
+            Some(&[Binary, Binary])
+        }
         "substring" if bits && written == BIT_SUBSTRING => Some(&[Sequence, Whole, Whole]),
         "substring" | "substr" if binary => Some(&[Binary, Whole, Whole]),
         "dateadd" => Some(&[Instant, Interval, String]),

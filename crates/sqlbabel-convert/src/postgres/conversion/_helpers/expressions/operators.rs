@@ -587,6 +587,11 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     Ok(typed(sql, common))
 }
 
+/// Whether any of the `lengths` of N'...' constants differs from `length`.
+fn other_length(lengths: &[usize], length: usize) -> bool {
+    lengths.iter().any(|each| *each != length)
+}
+
 /// The type PostgreSQL resolves values to, as for `CASE`, `IN` and `COALESCE`: their one category's widest type.
 pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType, Refusal> {
     let typed_values: Vec<PostgresType> = values
@@ -610,10 +615,7 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
     if !unpadded.is_empty()
         && values.iter().any(|value| match &value.literal {
             Some(Literal::Text(text)) => {
-                text.ends_with(' ')
-                    || unpadded
-                        .iter()
-                        .any(|length| *length != text.chars().count())
+                text.ends_with(' ') || other_length(&unpadded, text.chars().count())
             }
             Some(Literal::Unpadded(text)) => text.ends_with(' '),
             _ => false,
