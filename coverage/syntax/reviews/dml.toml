@@ -278,3 +278,26 @@ note = "Read in full under review brief version 1 against the documentation page
 [review.definitions]
 "sf.dml.copy-files.from" = "1f7bcdedca94e5ca51876bc56e437ddba60e1715d173d19193a0bc3808262690"
 "sf.dml.copy-files.from-select-from" = "51f169127683c08a6a243491f7b818219e4cba9840f79d4631d3c80479564926"
+
+[[review]]
+id = "dml-015"
+family = "dml"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.dml.copy-files.from-select-from",
+  "sf.dml.insert",
+  "sf.dml.merge",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.dml.copy-files.from-select-from" = "1810f78383e5c42df91fa2c63285036edb8fb2d5715a16fa69fa94611a0a7242"
+"sf.dml.insert" = "84db50169076f499f495877dbe649f777189919b2cef33af17f5e93e606e4498"
+"sf.dml.merge" = "86ec7136ae6a4eb4faf7e85d9c8273d0b48e23205738550faf219362fc468d48"
+
+[review.definitions]
+"sf.dml.copy-files.from-select-from" = "e845932ed0a94731f4f06f5dc2c5bd9986ca2bc034cd6c9d0f44912aa7df80bb"
+"sf.dml.insert" = "2a1bfacb11d0d80deec27b0ea832aba96814c9b506d33687207b2b0387cd291a"
+"sf.dml.merge" = "b8d64dbf0dee0b2b9e790dcf094eaef4b758c41bf39b53bcdf6b49b20f866ad6"

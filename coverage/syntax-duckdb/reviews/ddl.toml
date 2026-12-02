@@ -374,3 +374,23 @@ note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagra
 
 [review.definitions]
 "dd.ddl.create-view.view-as" = "f4e8f912c6f5cf96ff3454701eda5bc6949206df6ab74ecd3f508d0a9e1636a1"
+
+[[review]]
+id = "dd-ddl-024"
+family = "ddl"
+parser_tree = "3ff630a97b42395ce91bd10886c205809f461cfb"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.named-check",
+  "dd.ddl.create-type.or-replace",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence b450be1b, the one-token screen and pairs of the form's own cases that share a tree. The fingerprints moved only by the added positive cases, now recorded and accepted on 2.0.0: named-check o030 k025f26eef364 (CREATE TABLE 't1' ...) and o031 kb54c6836dc67 (c1 \"INTEGER\" , c2 `INTEGER` , CONSTRAINT 'k1' CHECK ( 1 ) , ), and or-replace o021 k654feae22a1f (CREATE OR REPLACE TYPE 'n1' AS ENUM ( 'e1' , 'e2' , )). Every flag is one of the changes the earlier approvals dd-ddl-019 and dd-ddl-021 settled on runs of the pinned engine with identical results and catalog (a name written as a string literal, INTEGER in double quotes or backquotes, a comma before the closing parenthesis, \"SELECT\" in backquotes); the new cases add only the reverse of those pairs and the pairs between two quotings of INTEGER, and no two of the form's own accepted cases share a tree."
+
+[review.fingerprints]
+"dd.ddl.create-table.named-check" = "b2912aee1cc1e1f6cf8c1ba85b7c332f0147baff09da6ab41a25593fdade2a13"
+"dd.ddl.create-type.or-replace" = "c8e9a981f2077dc9ff60502e6761b56c52c5ba433d4663ea456d97096e43a3e0"
+
+[review.definitions]
+"dd.ddl.create-table.named-check" = "a1bdd6f8dbe0c4f94c9dae27526757b87b946314f44439d2d354f73c8408bdd6"
+"dd.ddl.create-type.or-replace" = "8920a9c6e14797257241cb7fe1e9cd39079af1c764f1293093976f5acf051b9e"

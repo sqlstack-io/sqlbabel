@@ -19,6 +19,7 @@ pub fn wrap_values_set_operand(expr: Expression) -> Expression {
                 keyword_span: Default::default(),
                 comma_spans: Default::default(),
                 expressions: vec![Expression::Values(values)],
+                trailing_comma: false,
             });
             Expression::Select(Box::new(select))
         }

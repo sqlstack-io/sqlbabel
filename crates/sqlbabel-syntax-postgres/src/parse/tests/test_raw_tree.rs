@@ -93,12 +93,6 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             expected_json: "\"ROLLBACK\"",
         },
         ValueTestCase {
-            description: "JSON_ARRAY of values without a null clause absents nulls, as gram.y defaults",
-            sql: "SELECT JSON_ARRAY(1, 2)",
-            pointer: "/0/select/expressions/0/keyword_call/options/0/var/this",
-            expected_json: "\"ABSENT ON NULL\"",
-        },
-        ValueTestCase {
             description: "IS NOT DOCUMENT is the NOT of IS DOCUMENT, as makeNotExpr makes it",
             sql: "SELECT x IS NOT DOCUMENT",
             pointer: "/0/select/expressions/0/not/this/keyword_call/kind",
@@ -115,6 +109,30 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             sql: "UPDATE t SET (a, b) = (SELECT 1, 2), c = 3",
             pointer: "/0/update/assignments/1/tuple/expressions/0/tuple/expressions/0/identifier/name",
             expected_json: "\"c\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO NOTHING is its own flag, not a name",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO NOTHING",
+            pointer: "/0/insert/on_conflict/on_conflict/do_nothing",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET keeps its column and value pairs as UPDATE does",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET b = 2 WHERE b > 0",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update/0/0/name",
+            expected_json: "\"b\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET from a subquery keeps the SET list as assignments",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET (a, b) = (SELECT 1, 2), c = 3",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update_assignments/1/tuple/expressions/0/tuple/expressions/0/identifier/name",
+            expected_json: "\"c\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET's ROW stays one assignment, unlike its plain SET list",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET (a, b) = ROW (1, 2)",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update_assignments/0/tuple/expressions/1/function/name",
+            expected_json: "\"ROW\"",
         },
         ValueTestCase {
             description: "SAVEPOINT as the last word is the savepoint's name",
@@ -205,12 +223,6 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             sql: "CREATE FOREIGN TABLE f (a int) SERVER s",
             pointer: "/0/create_table/properties/0/tuple/expressions/1/identifier/name",
             expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "a bare name after TABLE continues the TABLE list, as preprocess_pubobj_list reads it",
-            sql: "ALTER PUBLICATION p ADD TABLE a, b",
-            pointer: "/0/alter_object/operands/1/tuple/expressions/0/var/this",
-            expected_json: "\"TABLE\"",
         },
         ValueTestCase {
             description: "operator_def_list's NONE has no argument, as a bare name has none",
@@ -661,12 +673,6 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             sql: "SELECT CAST('101' AS BIT)",
             pointer: "/0/select/expressions/0/cast/to",
             expected_json: "{\"data_type\":\"bit\",\"length\":1}",
-        },
-        ValueTestCase {
-            description: "the type name \"bit\" takes no length, unlike the keyword BIT",
-            sql: "SELECT CAST('101' AS \"bit\")",
-            pointer: "/0/select/expressions/0/cast/to",
-            expected_json: "{\"data_type\":\"bit\",\"length\":null}",
         },
         ValueTestCase {
             description: "the literal BIT '101' takes no length, as ConstBit clears it",

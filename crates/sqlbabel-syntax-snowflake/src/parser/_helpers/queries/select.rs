@@ -169,6 +169,7 @@ impl Parser {
                     || self.check(TokenType::Format) && !self.check_next(TokenType::LParen)
                     || self.is_at_end())
             {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 break;
             }
         }
@@ -551,6 +552,7 @@ impl Parser {
         let keyword_span = self.keyword_before(1, TokenType::From);
         let mut expressions: Vec<Expression> = Vec::new();
         let mut comma_spans = SeparatorSpans::default();
+        let mut trailing_comma = false;
 
         loop {
             let pre_table_comments = if !self.is_at_end() {
@@ -584,29 +586,9 @@ impl Parser {
             }
             comma_spans.0.extend(self.token_range(self.current - 1).0);
 
-            let is_unpivot_boundary = self.check(TokenType::Unpivot);
-            if self.is_at_end()
-                || is_unpivot_boundary
-                || matches!(
-                    self.peek().token_type,
-                    TokenType::Where
-                        | TokenType::GroupBy
-                        | TokenType::Having
-                        | TokenType::Order
-                        | TokenType::Limit
-                        | TokenType::Offset
-                        | TokenType::Union
-                        | TokenType::Intersect
-                        | TokenType::Except
-                        | TokenType::Semicolon
-                        | TokenType::RParen
-                        | TokenType::Window
-                        | TokenType::Qualify
-                        | TokenType::Distribute
-                        | TokenType::Cluster
-                        | TokenType::Pivot
-                )
-            {
+            if self.at_from_list_end() {
+                self.admitted_trailing_commas.insert(self.current - 1);
+                trailing_comma = self.is_snowflake();
                 break;
             }
         }
@@ -615,6 +597,7 @@ impl Parser {
             keyword_span,
             comma_spans,
             expressions,
+            trailing_comma,
         })
     }
 
@@ -761,6 +744,8 @@ impl Parser {
 
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 Expression::boxed_table(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: None,
@@ -854,6 +839,8 @@ impl Parser {
                 let table_ident = self.parse_bigquery_table_part()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 return Ok(Expression::boxed_table(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: Some(first_ident),
@@ -896,6 +883,8 @@ impl Parser {
 
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::boxed_table(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: Some(Identifier::new(format!("{}.{}", first_name, second_name))),
@@ -958,6 +947,8 @@ impl Parser {
 
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::boxed_table(TableRef {
+                            indexed_by: None,
+                            not_indexed: false,
                             parenthesized: false,
                             sample_call: None,
                             catalog: Some(first_ident),
@@ -1022,6 +1013,8 @@ impl Parser {
 
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::boxed_table(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: None,
@@ -1259,6 +1252,8 @@ impl Parser {
                                         let part3 = self.parse_bigquery_table_part()?;
                                         let tc = self.previous_trailing_comments().to_vec();
                                         Expression::boxed_table(TableRef {
+                                            indexed_by: None,
+                                            not_indexed: false,
                                             parenthesized: false,
                                             sample_call: None,
                                             catalog: Some(part1),
@@ -1289,6 +1284,8 @@ impl Parser {
                                     } else {
                                         let tc = self.previous_trailing_comments().to_vec();
                                         Expression::boxed_table(TableRef {
+                                            indexed_by: None,
+                                            not_indexed: false,
                                             parenthesized: false,
                                             sample_call: None,
                                             catalog: None,
@@ -1320,6 +1317,8 @@ impl Parser {
                                 } else {
                                     let tc = self.previous_trailing_comments().to_vec();
                                     Expression::boxed_table(TableRef {
+                                        indexed_by: None,
+                                        not_indexed: false,
                                         parenthesized: false,
                                         sample_call: None,
                                         catalog: None,
@@ -1946,6 +1945,8 @@ impl Parser {
             };
             let trailing_comments = self.previous_trailing_comments().to_vec();
             Expression::boxed_table(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,

@@ -17,7 +17,7 @@ use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, identifier, is_id, is_id_or_indexed, is_ids, is_nm, written,
 };
 use crate::parse::_helpers::tree::nodes::{
-    clause, column_definition, conflict_modifiers, literal, paren, table,
+    column_definition, conflict_modifiers, literal, paren, table,
 };
 use crate::parse::constants::{
     ALWAYS_WORD, AUTOINCREMENT_TYPE, AUTOINCREMENT_WITHOUT_ROWID, BUILT_IN_COLLATIONS,
@@ -25,8 +25,8 @@ use crate::parse::constants::{
     GENERATED_PRIMARY_KEY, GENERATED_TYPE_LENGTH, GENERATED_WORD, INTEGER_TYPE, MAIN_SCHEMA,
     MAX_COLUMN, MISSING_DATATYPE, NO_NON_GENERATED, NO_SUCH_COLUMN, NOT_CONSTANT_DEFAULT,
     PRIMARY_KEY_MISSING, RESERVED_PREFIX, ROWID_NAMES, STANDARD_TYPE_LENGTH, STANDARD_TYPES,
-    STORED_KIND, STRICT, STRICT_OPTION, TABLE_CONSTRAINT_STARTS, TEMP_SCHEMA, TOO_MANY_COLUMNS,
-    UNKNOWN_TABLE_OPTION, UNQUALIFIED_TEMPORARY, VIRTUAL_KIND, WITHOUT_ROWID, WITHOUT_ROWID_OPTION,
+    STORED_KIND, STRICT_OPTION, TABLE_CONSTRAINT_STARTS, TEMP_SCHEMA, TOO_MANY_COLUMNS,
+    UNKNOWN_TABLE_OPTION, UNQUALIFIED_TEMPORARY, VIRTUAL_KIND, WITHOUT_ROWID_OPTION,
 };
 use crate::scan::models::{Quote, Token, TokenKind};
 
@@ -405,7 +405,7 @@ impl Parser<'_> {
     /// `typetoken` as `sqlite3AddColumn` reads it, a trailing `GENERATED ALWAYS` taken out of it.
     fn column_type(&mut self, start: usize) -> Parsing<ColumnType> {
         let first: usize = self.at;
-        let data_type: DataType = self.type_token()?;
+        let data_type: DataType = self.type_words(usize::MAX, true)?;
         let text: &str = self.text_from(first);
         let kept: &str = stripped_type(text);
         let mut read: ColumnType = ColumnType {
@@ -436,7 +436,7 @@ impl Parser<'_> {
         self.at = first;
         read.data_type = match words - GENERATED_ALWAYS_WORDS {
             0 => None,
-            kept_words => Some(self.type_words(kept_words)?),
+            kept_words => Some(self.type_words(kept_words, true)?),
         };
         self.at = end;
         read.generated_words = true;
@@ -1224,7 +1224,7 @@ impl Parser<'_> {
         }
     }
 
-    /// `table_option_set`: `WITHOUT ROWID` and `STRICT`, separated by commas, as table properties.
+    /// `table_option_set`: `WITHOUT ROWID` and `STRICT`, separated by commas, each its own flag.
     fn table_options(
         &mut self,
         mut node: CreateTable,
@@ -1238,15 +1238,16 @@ impl Parser<'_> {
             let without: bool = self.eat_kw("WITHOUT");
             let token: Token = self.expect_token(is_nm)?;
             let option: &str = written(self.sql, &token);
-            let (known, property): (&str, &str) = match without {
-                true => (WITHOUT_ROWID_OPTION, WITHOUT_ROWID),
-                false => (STRICT_OPTION, STRICT),
+            let known: &str = match without {
+                true => WITHOUT_ROWID_OPTION,
+                false => STRICT_OPTION,
             };
             match option.eq_ignore_ascii_case(known) {
                 true => {
                     building.without_rowid |= without;
                     building.strict |= !without;
-                    node.properties.push(clause(property, Vec::new()));
+                    node.without_rowid |= without;
+                    node.strict |= !without;
                 }
                 false => {
                     let message: String = format!("{UNKNOWN_TABLE_OPTION}: {option}");

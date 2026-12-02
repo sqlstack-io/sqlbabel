@@ -299,6 +299,62 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o020"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared DOUBLE, which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o021"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared DOUBLE PRECISION, which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o022"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared DECIMAL ( 5 , 2 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o023"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared NUMERIC ( 5 , 2 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o024"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared CHAR ( 20 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o025"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared CHARACTER ( 20 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o026"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o027"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared BIGINT is not stored as bigint: json ( 'x' ) fails at run time"
+
+[[obligation]]
 id = "sl.ddl.alter-table-stmt.drop-column.o001"
 kind = "positive"
 required = true
@@ -1964,6 +2020,90 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.ddl.column-def.o014"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared DOUBLE, which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o015"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared DOUBLE PRECISION, which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o016"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared DECIMAL ( 5 , 2 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o017"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared NUMERIC ( 5 , 2 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o018"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared CHAR ( 20 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o019"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared CHARACTER ( 20 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o020"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+
+[[obligation]]
+id = "sl.ddl.column-def.o021"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared BIGINT is stored as BIGINT, not bigint: the type read differs, so json ( 'x' ) fails at run time"
+
+[[obligation]]
+id = "sl.ddl.column-def.o022"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared varchar( 10 ), stored with its spacing: its PRAGMA table_info type reads varchar( 10 )"
+
+[[obligation]]
+id = "sl.ddl.column-def.o023"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared VARCHAR(10) is not stored as varchar( 10 ): json ( 'x' ) fails at run time"
+
+[[obligation]]
+id = "sl.ddl.column-def.o024"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a quoted declared type is stored without its quotes (sqlite3DequoteToken): a double-quoted bigint reads bigint"
+
+[[obligation]]
+id = "sl.ddl.column-def.o025"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a standard type name in lower case is stored in upper case (sqlite3StdType): int reads INT"
+
+[[obligation]]
 id = "sl.ddl.column-name-list.o001"
 kind = "positive"
 required = true
@@ -3245,6 +3385,13 @@ required = true
 target = "[ <schema-name> . ]"
 anchor = "doc.syntax.create-trigger-stmt / Syntax"
 note = "an observed limit, TEMP with a qualified trigger name, which the diagram allows: the parser refuses it, from the statement text alone, in trigger.c's sqlite3BeginTrigger, which parse.y's trigger_decl action calls (temporary trigger may not have qualified name)"
+
+[[obligation]]
+id = "sl.ddl.create-trigger-stmt.o089"
+kind = "positive"
+required = true
+anchor = "doc.syntax.create-trigger-stmt / Syntax"
+note = "== in a trigger's UPDATE SET assigns as = does: the row the trigger updates holds 2 afterwards"
 
 [[obligation]]
 id = "sl.ddl.create-view-stmt.o001"

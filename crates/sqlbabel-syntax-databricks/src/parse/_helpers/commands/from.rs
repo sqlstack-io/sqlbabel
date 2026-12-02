@@ -89,6 +89,7 @@ impl Parser<'_> {
                 keyword_span,
                 comma_spans: Default::default(),
                 expressions: vec![item],
+                trailing_comma: false,
             });
             select.joins = joins;
         } else {
@@ -100,6 +101,7 @@ impl Parser<'_> {
                 keyword_span,
                 comma_spans,
                 expressions: items,
+                trailing_comma: false,
             });
         }
         select.lateral_views = self.lateral_views()?;

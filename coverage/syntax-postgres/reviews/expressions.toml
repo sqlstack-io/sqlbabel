@@ -1407,3 +1407,102 @@ note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 1
 
 [review.definitions]
 "pg.expressions.json.is-not-json-value-scalar-array" = "6e6ca60f55c0d8f46679aedba8d87925ae7b864c2ee7e6897b391e352b624fa6"
+
+[[review]]
+id = "pg-expressions-019"
+family = "expressions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.datatype.bigint",
+  "pg.expressions.datatype.bit-varying",
+  "pg.expressions.datatype.boolean",
+  "pg.expressions.datatype.double-precision",
+  "pg.expressions.datatype.integer",
+  "pg.expressions.datatype.real",
+  "pg.expressions.datatype.smallint",
+  "pg.expressions.datatype.time-with-time-zone",
+  "pg.expressions.datatype.timestamp-with-time-zone",
+  "pg.expressions.datetime.at-local",
+  "pg.expressions.datetime.at-time-zone",
+]
+note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: INT4, INT8, INT2, BOOL, FLOAT4, FLOAT8, VARBIT, TIMETZ and TIMESTAMPTZ are now custom type names, kept apart from the keyword types they alias, and the at-local and at-time-zone forms change only in that cast name. The folds left are the page's own: FLOAT ~ DOUBLE PRECISION (datatype.sgml:911) and FLOAT(24) ~ REAL (906). The custom names keep a type modifier as written text, so VARBIT(10) and VARBIT ( 10 ) give different trees; that splits one meaning, it does not fold two."
+
+[review.fingerprints]
+"pg.expressions.datatype.bigint" = "1234c6425ccd5da7ca574ec489e9a639757824107ea46402b2c5cf3d96d9a5ec"
+"pg.expressions.datatype.bit-varying" = "77aee38984f6a85e9842f8cd7dff06ce4e56028ad1f8ecc9425589aabf13f34a"
+"pg.expressions.datatype.boolean" = "42298e2e607817e700cce81b3302d9e8b3d68ca1224281630b5e2cf54fb0f14d"
+"pg.expressions.datatype.double-precision" = "e2e3749178bbe299de2aa2ce4c6205f58597f97e36346a20ec5a09f4b5f95809"
+"pg.expressions.datatype.integer" = "525c4d74aa5d5b3d846cf03c290917799f3f7d5630d11dae4bbdad379104f8ee"
+"pg.expressions.datatype.real" = "13a3ab5ad6fca8dc85c780f9ca27fc46af1445509f78bd450a9a3fef9cf3e060"
+"pg.expressions.datatype.smallint" = "ed742f473e388d9cd4d605260ac0e183c19400b52495caaeb4fd81fd42bb2831"
+"pg.expressions.datatype.time-with-time-zone" = "9a8913ab50991821841d51e2e571855ff27970ce7e2ac130e3296a9a775d0c1d"
+"pg.expressions.datatype.timestamp-with-time-zone" = "65bae99a1bb1159b83ffe8bb1bb46d42a50331874d0b83be038baeb1a9d11998"
+"pg.expressions.datetime.at-local" = "3e1966f7fc52a23ffdadbae6347fd880e9d0d30bbe762ce716cd263141d5171f"
+"pg.expressions.datetime.at-time-zone" = "230c99b48d274c1e61315b97c57c9a2252a283eea4794e31c129b0e0f056acd3"
+
+[review.definitions]
+"pg.expressions.datatype.bigint" = "413a3105f0d78fb57d9631979b58c9ad5a9ec1c73d4f4d120db7314b77b7653d"
+"pg.expressions.datatype.bit-varying" = "6fcecbc6168fedb0ca1ebcefefbe1041686e15acdf5193fd3159523f2d6811ca"
+"pg.expressions.datatype.boolean" = "183a307243ee23153d9f44cf2621cfac8279ec457ab158ce61c9184730e6aadf"
+"pg.expressions.datatype.double-precision" = "d9f218c097b245b5a4c6262b52fbeef2d403f22101d38925901dbb5f5d113a2a"
+"pg.expressions.datatype.integer" = "7eab99fe08cd4841c9446405747782cead4ca41bd2931ff1702997d212fe3997"
+"pg.expressions.datatype.real" = "424a7d95bbf37a5a9d2f9c1cbcab45db34213a2036fc52d4e777720791a49e81"
+"pg.expressions.datatype.smallint" = "17947585bb77c7d36b423ab20f079e89fb716303e8fa247d8c67ffff83e5c5fc"
+"pg.expressions.datatype.time-with-time-zone" = "88ec687b8db4acb84e2138c8e2fa6fa20479a505ddcbce5f31c5eb784860400d"
+"pg.expressions.datatype.timestamp-with-time-zone" = "277bd3744e16863a6162fbe0764c0c0beca6b63477aab17cb0fb17d31018d8cc"
+"pg.expressions.datetime.at-local" = "1b99efcea55539dad52136d2300c79f01b1ec3063d7f11d2220b699f550346bf"
+"pg.expressions.datetime.at-time-zone" = "9ad1bdfc75b26d7cd2659ef65a23f89b025e4992d8473f75612e3b85120b572c"
+
+[[review]]
+id = "pg-expressions-020"
+family = "expressions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.expressions.json.is-not-json-value-scalar-array",
+]
+note = "Fold: `SELECT ( 1 IS JSON )` and `SELECT ( 1 IS JSON VALUE )` still give one tree. func.sgml:16741-16747 lists VALUE among the optional kinds and describes only SCALAR, ARRAY and OBJECT; no line says VALUE is the default, and no receipt settles it. `WITHOUT UNIQUE` is now kept apart from the bare predicate, and [KEYS] stays optional per the synopsis at func.sgml:16742."
+
+[review.fingerprints]
+"pg.expressions.json.is-not-json-value-scalar-array" = "9a3d21896a9390e644d82e80f16e497658b9253f167f55d9ee9f34aeafb0ff88"
+
+[review.definitions]
+"pg.expressions.json.is-not-json-value-scalar-array" = "6e6ca60f55c0d8f46679aedba8d87925ae7b864c2ee7e6897b391e352b624fa6"
+
+[[review]]
+id = "pg-expressions-021"
+family = "expressions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.datatype.numeric",
+]
+resolves = ["pg-expressions-013"]
+note = "Re-screened at 5be01e88 and 283474194 under the ruling that a fold passes on a pinned doc line or a receipt, against the pinned PostgreSQL 18.6 SGML and the receipts at evidence 45087914. What pg-expressions-013 held against the form is fixed: DEC now gives its own tree, apart from NUMERIC and DECIMAL (DEC is in no case of this form; the one-token screen and direct pairs DEC ~ NUMERIC, DEC ~ DECIMAL and DEC ( 3 ) ~ DECIMAL ( 3 ) all differ). The one-token screen now flags only NUMERIC ~ DECIMAL swaps (6, with and without precision and scale), and three pairs of the form's own cases share a tree for the same reason; datatype.sgml:705 says the types decimal and numeric are equivalent."
+
+[review.fingerprints]
+"pg.expressions.datatype.numeric" = "111fa386a14e6d37b4a259a587edfa4f29c54e7bf64298d543ab354dcb1c2362"
+
+[review.definitions]
+"pg.expressions.datatype.numeric" = "792ba21f0342f821ee2eddb6b0f137267148f262cbc3718eaf0b285ea19c5d16"
+
+[[review]]
+id = "pg-expressions-022"
+family = "expressions"
+parser_tree = "fe72297eb4b9b99f1ff2761ded7542df3f1b5f1a"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.json.is-not-json-value-scalar-array",
+]
+note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. What pg-expressions-020 held against the form is fixed: a written IS JSON VALUE keeps json_type VALUE, and IS JSON leaves it empty, so the two give different trees with and without NOT. The only fold the screen finds is WITH UNIQUE ~ WITH UNIQUE KEYS, which the synopsis brackets (func.sgml:16742)."
+
+[review.fingerprints]
+"pg.expressions.json.is-not-json-value-scalar-array" = "7ebc1efb80ca53a27ad42516e1e1b3464aafbb5a0f35191d2dfe0698cdf2e661"
+
+[review.definitions]
+"pg.expressions.json.is-not-json-value-scalar-array" = "6e6ca60f55c0d8f46679aedba8d87925ae7b864c2ee7e6897b391e352b624fa6"

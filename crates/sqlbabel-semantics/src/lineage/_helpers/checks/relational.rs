@@ -10,7 +10,7 @@ use crate::lineage::_helpers::checks::families::expression_family;
 use crate::lineage::_helpers::checks::issues::issue;
 use crate::lineage::_helpers::checks::sets::{Branches, families, width};
 use crate::lineage::_helpers::tracing::sources::from_parts;
-use crate::lineage::constants::TYPE_PHASE;
+use crate::lineage::constants::{ROW_CONSTRUCTOR, TYPE_PHASE};
 use crate::lineage::main::type_family::type_family;
 use crate::lineage::models::Engine;
 use crate::lineage::models::Family;
@@ -55,10 +55,8 @@ pub(crate) fn in_subquery_findings(
     let Some(types) = query_families(query, scope, context) else {
         return Vec::new();
     };
-    let expected: usize = match this {
-        Expression::Tuple(tuple) => tuple.expressions.len(),
-        _ => 1,
-    };
+    let engine: Engine = Engine::of(context);
+    let expected: usize = row_width(engine, this).unwrap_or(1);
     if types.len() != expected {
         return vec![finding(
             "E216",
@@ -72,7 +70,6 @@ pub(crate) fn in_subquery_findings(
     if expected != 1 {
         return Vec::new();
     }
-    let engine: Engine = Engine::of(context);
     let left: Family = expression_family(this, scope, context);
     let right: &Expression = projection_literal(query, 0).unwrap_or(query);
     let runtime: bool = engine == Engine::Snowflake && runtime_comparison(left, types[0]);
@@ -86,15 +83,30 @@ pub(crate) fn in_subquery_findings(
     }
 }
 
+/// The width of a row value: a parenthesized list, or PostgreSQL's `ROW ( ... )`.
+pub(crate) fn row_width(engine: Engine, expression: &Expression) -> Option<usize> {
+    match expression {
+        Expression::Tuple(row) => Some(row.expressions.len()),
+        Expression::Function(function)
+            if engine == Engine::Postgres
+                && function.name.eq_ignore_ascii_case(ROW_CONSTRUCTOR) =>
+        {
+            Some(function.args.len())
+        }
+        _ => None,
+    }
+}
+
 /// A row value compared with a subquery of another width.
 pub(crate) fn row_comparison_findings(
     node: &Expression,
     (left, right): (&Expression, &Expression),
+    engine: Engine,
 ) -> Vec<NameFinding> {
     let mut findings: Vec<NameFinding> = Vec::new();
     for (row, query) in [(left, right), (right, left)] {
-        if let (Expression::Tuple(row), Some(query)) = (row, scalar_query(query))
-            && width(query).is_some_and(|width| width != row.expressions.len())
+        if let (Some(row), Some(query)) = (row_width(engine, row), scalar_query(query))
+            && width(query).is_some_and(|width| width != row)
         {
             findings.push(finding(
                 "E216",

@@ -25,6 +25,12 @@ const ABSENT_ON_NULL: &str = "ABSENT ON NULL";
 /// The option a true `json_key_uniqueness_constraint_opt` sets.
 const UNIQUE_KEYS: &str = "WITH UNIQUE KEYS";
 
+/// The option a written `WITHOUT UNIQUE [KEYS]` keeps in a written tree.
+const NOT_UNIQUE_KEYS: &str = "WITHOUT UNIQUE KEYS";
+
+/// The option a written `NULL ON NULL` keeps in a written tree where absence is gram.y's default.
+const NULL_ON_NULL: &str = "NULL ON NULL";
+
 /// A clause as a tuple led by its keywords.
 fn clause(keywords: &str, values: Vec<Expression>) -> Expression {
     tuple(std::iter::once(var(keywords)).chain(values).collect())
@@ -277,32 +283,38 @@ impl Parser<'_> {
         Ok(Some(clause("RETURNING", vec![self.json_formatted(to)?])))
     }
 
-    /// `json_key_uniqueness_constraint_opt`: whether it is `WITH UNIQUE [KEYS]`.
-    pub(crate) fn json_key_uniqueness(&mut self) -> bool {
+    /// `json_key_uniqueness_constraint_opt`: whether `WITH UNIQUE [KEYS]` or `WITHOUT ...` is written.
+    pub(crate) fn json_key_uniqueness(&mut self) -> Option<bool> {
         let with: bool = self.kw("with");
         if (with || self.kw("without")) && self.kw_at(1, "unique") {
             self.at += 2;
             self.eat_kw("keys");
-            return with;
+            return Some(with);
         }
-        false
+        None
     }
 
-    /// `WITH UNIQUE KEYS` as an option, when the uniqueness constraint is true.
+    /// `WITH UNIQUE KEYS` as an option, and a written tree's `WITHOUT UNIQUE KEYS`, which no page calls the default.
     fn json_unique_option(&mut self) -> Vec<Expression> {
         match self.json_key_uniqueness() {
-            true => vec![var(UNIQUE_KEYS)],
-            false => Vec::new(),
+            Some(true) => vec![var(UNIQUE_KEYS)],
+            Some(false) if self.written => vec![var(NOT_UNIQUE_KEYS)],
+            _ => Vec::new(),
         }
     }
 
-    /// The null clause as written, or gram.y's default (`absent_by_default`) when none is.
+    /// The null clause as written, or gram.y's default (`absent_by_default`) outside a written tree.
     fn json_null_option(&mut self, absent_by_default: bool) -> Vec<Expression> {
-        let mut absent: bool = absent_by_default;
+        let mut written: Option<bool> = None;
         if (self.kw("null") || self.kw("absent")) && self.kw_at(1, "on") && self.kw_at(2, "null") {
-            absent = self.kw("absent");
+            written = Some(self.kw("absent"));
             self.at += 3;
         }
+        let absent: bool = match (self.written, written) {
+            (true, Some(false)) if absent_by_default => return vec![var(NULL_ON_NULL)],
+            (true, written) => written.unwrap_or(false),
+            (false, written) => written.unwrap_or(absent_by_default),
+        };
         match absent {
             true => vec![var(ABSENT_ON_NULL)],
             false => Vec::new(),

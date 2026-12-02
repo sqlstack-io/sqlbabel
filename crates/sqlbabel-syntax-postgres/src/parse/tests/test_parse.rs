@@ -2,13 +2,15 @@
 
 use serde_json::Value;
 
+use crate::parse::tests::helpers::written;
+
 use crate::parse::main::format_type::format_type;
 use crate::parse::main::parse::parse;
 use crate::parse::main::parse_strict::parse_strict;
 use crate::parse::main::parse_type::parse_type;
 use crate::parse::tests::test_types::{
-    ExpectedVerdict, GapTestCase, ShapeTestCase, SpanTestCase, StrictTestCase, TypeTextTestCase,
-    ValueTestCase, VerdictTestCase,
+    ExpectedVerdict, FoldTestCase, GapTestCase, ShapeTestCase, SpanTestCase, StrictTestCase,
+    TypeTextTestCase, ValueTestCase, VerdictTestCase,
 };
 use crate::scan::_helpers::scanner::first_gap;
 
@@ -488,6 +490,16 @@ fn given_sql_when_parsing_then_the_verdict_is_postgresqls() {
         VerdictTestCase {
             description: "INSERT with an alias, ON CONFLICT and RETURNING",
             sql: "INSERT INTO t AS x (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a = excluded.a RETURNING *",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "an ON CONFLICT target is a column, a windowless call or a parenthesized expression, never a literal",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a, 'v') DO NOTHING",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an ON CONFLICT target's call and parenthesized expression",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (lower(a), (a + 1)) DO NOTHING",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
@@ -1176,8 +1188,26 @@ fn given_tokens_that_skip_a_byte_when_checking_coverage_then_strict_parsing_find
 }
 
 #[test]
-fn given_a_special_call_when_parsing_then_it_is_the_call_gram_y_makes_of_it() {
+fn given_sql_when_parsing_for_conversion_then_the_tree_is_the_one_gram_y_makes() {
     let test_cases = [
+        ValueTestCase {
+            description: "the type name \"bit\" takes no length, unlike the keyword BIT",
+            sql: "SELECT CAST('101' AS \"bit\")",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: "{\"data_type\":\"bit\",\"length\":null}",
+        },
+        ValueTestCase {
+            description: "a bare name after TABLE continues the TABLE list, as preprocess_pubobj_list reads it",
+            sql: "ALTER PUBLICATION p ADD TABLE a, b",
+            pointer: "/0/alter_object/operands/1/tuple/expressions/0/var/this",
+            expected_json: "\"TABLE\"",
+        },
+        ValueTestCase {
+            description: "JSON_ARRAY of values without a null clause absents nulls, as gram.y defaults",
+            sql: "SELECT JSON_ARRAY(1, 2)",
+            pointer: "/0/select/expressions/0/keyword_call/options/0/var/this",
+            expected_json: "\"ABSENT ON NULL\"",
+        },
         ValueTestCase {
             description: "POSITION ( a IN b ) is position(b, a)",
             sql: "SELECT POSITION ( 'b' IN 'abc' )",
@@ -1235,6 +1265,270 @@ fn given_a_special_call_when_parsing_then_it_is_the_call_gram_y_makes_of_it() {
                 .map(Value::to_string)
                 .as_deref(),
             Some(test_case.expected_json),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_two_spellings_when_parsing_strictly_then_the_trees_differ_where_their_meanings_may() {
+    let test_cases = [
+        FoldTestCase {
+            description: "N'x' is NCHAR 'x', as scan.l reads the N as the keyword NCHAR",
+            written: "SELECT N'x'",
+            other: "SELECT NCHAR 'x'",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "N'x' is a character constant, not the untyped string 'x'",
+            written: "SELECT N'x'",
+            other: "SELECT 'x'",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a quoted ROW is a call of a function named ROW, which PostgreSQL refuses as an UPDATE source",
+            written: "UPDATE t SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )",
+            other: "UPDATE t SET ( c1 , c2 ) = ROW ( 1 , 1 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json_objectagg keeps a written WITHOUT UNIQUE",
+            written: "SELECT json_objectagg ( k : v WITHOUT UNIQUE ) FROM t",
+            other: "SELECT json_objectagg ( k : v ) FROM t",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json keeps a written WITHOUT UNIQUE KEYS",
+            written: "SELECT json ( 'x' WITHOUT UNIQUE KEYS )",
+            other: "SELECT json ( 'x' )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json_object keeps a written WITHOUT UNIQUE",
+            written: "SELECT json_object ( 'a' : 1 WITHOUT UNIQUE )",
+            other: "SELECT json_object ( 'a' : 1 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json_object keeps WITHOUT UNIQUE after VALUE",
+            written: "SELECT json_object ( 'a' VALUE 1 WITHOUT UNIQUE )",
+            other: "SELECT json_object ( 'a' VALUE 1 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "IS NOT JSON keeps a written WITHOUT UNIQUE",
+            written: "SELECT 'x' IS NOT JSON VALUE WITHOUT UNIQUE",
+            other: "SELECT 'x' IS NOT JSON VALUE",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json_array keeps a written ABSENT ON NULL",
+            written: "SELECT json_array ( 1 ABSENT ON NULL )",
+            other: "SELECT json_array ( 1 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "json_arrayagg keeps a written ABSENT ON NULL",
+            written: "SELECT json_arrayagg ( c1 ABSENT ON NULL ) FROM t",
+            other: "SELECT json_arrayagg ( c1 ) FROM t",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "SET NAMES keeps a written DEFAULT",
+            written: "SET NAMES DEFAULT",
+            other: "SET NAMES",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "SESSION is SET's documented default scope",
+            written: "SET SESSION NAMES 'UTF8'",
+            other: "SET NAMES 'UTF8'",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "SET ROLE = is the generic SET of role, not SET ROLE",
+            written: "SET ROLE = NONE",
+            other: "SET ROLE NONE",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a definition keeps a quoted 'true' apart from the keyword",
+            written: "CREATE TYPE t ( INPUT = f , OUTPUT = g , COLLATABLE = 'true' )",
+            other: "CREATE TYPE t ( INPUT = f , OUTPUT = g , COLLATABLE = true )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a definition keeps OPERATOR ( ) as written",
+            written: "CREATE OPERATOR + ( FUNCTION = f , COMMUTATOR = OPERATOR ( + ) )",
+            other: "CREATE OPERATOR + ( FUNCTION = f , COMMUTATOR = + )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "DEC keeps its spelling",
+            written: "SELECT 1 :: DEC",
+            other: "SELECT 1 :: NUMERIC",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "DEC keeps its spelling with a modifier that is no integer",
+            written: "SELECT CAST ( NULL AS DEC ( 3 , v1 ) )",
+            other: "SELECT CAST ( NULL AS NUMERIC ( 3 , v1 ) )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "NUMERIC and DECIMAL are one type",
+            written: "SELECT 1 :: DECIMAL",
+            other: "SELECT 1 :: NUMERIC",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "an XMLTABLE column keeps a written NULL",
+            written: "SELECT * FROM XMLTABLE ( '/r' PASSING x COLUMNS a INT PATH 'a' NULL )",
+            other: "SELECT * FROM XMLTABLE ( '/r' PASSING x COLUMNS a INT PATH 'a' )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a constraint trigger keeps a written DEFERRABLE",
+            written: "CREATE CONSTRAINT TRIGGER g AFTER INSERT ON t DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION f ( )",
+            other: "CREATE CONSTRAINT TRIGGER g AFTER INSERT ON t INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION f ( )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "INT is pg_catalog's, bare INT4 is found on the search path",
+            written: "SELECT 1 :: INT",
+            other: "SELECT 1 :: INT4",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "BIGINT is not bare INT8",
+            written: "SELECT 1 :: BIGINT",
+            other: "SELECT 1 :: INT8",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "BIT VARYING is not bare VARBIT",
+            written: "SELECT 1 :: BIT VARYING",
+            other: "SELECT 1 :: VARBIT",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "BOOLEAN is not bare BOOL",
+            written: "SELECT 1 :: BOOLEAN",
+            other: "SELECT 1 :: BOOL",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "FLOAT is not bare FLOAT8",
+            written: "SELECT 1 :: FLOAT",
+            other: "SELECT 1 :: FLOAT8",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "REAL is not bare FLOAT4",
+            written: "SELECT 1 :: REAL",
+            other: "SELECT 1 :: FLOAT4",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "SMALLINT is not bare INT2",
+            written: "SELECT 1 :: SMALLINT",
+            other: "SELECT 1 :: INT2",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "TIME WITH TIME ZONE is not bare TIMETZ",
+            written: "SELECT 1 :: TIME WITH TIME ZONE",
+            other: "SELECT 1 :: TIMETZ",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "TIMESTAMP WITH TIME ZONE is not bare TIMESTAMPTZ",
+            written: "SELECT 1 :: TIMESTAMP WITH TIME ZONE",
+            other: "SELECT 1 :: TIMESTAMPTZ",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "CHAR and CHARACTER are one type",
+            written: "SELECT 1 :: CHAR ( 2 )",
+            other: "SELECT 1 :: CHARACTER ( 2 )",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "VARCHAR and CHARACTER VARYING are one type",
+            written: "SELECT 1 :: VARCHAR",
+            other: "SELECT 1 :: CHARACTER VARYING",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "DOUBLE PRECISION and FLOAT are one type",
+            written: "SELECT 1 :: DOUBLE PRECISION",
+            other: "SELECT 1 :: FLOAT",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "a publication keeps each written TABLE",
+            written: "CREATE PUBLICATION p FOR TABLE t1 , TABLE t1",
+            other: "CREATE PUBLICATION p FOR TABLE t1 , t1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "ALTER PUBLICATION keeps each written TABLE",
+            written: "ALTER PUBLICATION p ADD TABLE t1 , TABLE t2",
+            other: "ALTER PUBLICATION p ADD TABLE t1 , t2",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "pre-7.3 COPY keeps a written WITH",
+            written: "COPY t FROM STDIN WITH NULL AS 'm'",
+            other: "COPY t FROM STDIN NULL AS 'm'",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "pre-7.3 COPY keeps a written AS",
+            written: "COPY t TO STDOUT WITH NULL AS 'm'",
+            other: "COPY t TO STDOUT WITH NULL 'm'",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "IS JSON keeps a written VALUE, which no page calls the default",
+            written: "SELECT ( 1 IS JSON VALUE )",
+            other: "SELECT ( 1 IS JSON )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "GROUP BY keeps a written ALL",
+            written: "SELECT c1 FROM t GROUP BY ALL c1",
+            other: "SELECT c1 FROM t GROUP BY c1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a quoted partition strategy is the strategy, compared without case",
+            written: "CREATE TABLE t ( a INT ) PARTITION BY \"RANGE\" ( a )",
+            other: "CREATE TABLE t ( a INT ) PARTITION BY RANGE ( a )",
+            expected_same: true,
+        },
+    ];
+    for test_case in test_cases {
+        let written_tree: Value = written(
+            serde_json::to_value(
+                parse_strict(test_case.written)
+                    .expect(test_case.written)
+                    .statements,
+            )
+            .expect("JSON"),
+        );
+        let other_tree: Value = written(
+            serde_json::to_value(
+                parse_strict(test_case.other)
+                    .expect(test_case.other)
+                    .statements,
+            )
+            .expect("JSON"),
+        );
+        assert_eq!(
+            written_tree == other_tree,
+            test_case.expected_same,
             "{}",
             test_case.description
         );

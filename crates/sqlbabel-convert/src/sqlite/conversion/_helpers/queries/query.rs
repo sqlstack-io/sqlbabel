@@ -20,8 +20,8 @@ use crate::sqlite::conversion::_helpers::support::tree::{
 use crate::sqlite::conversion::_helpers::support::values::single;
 use crate::sqlite::conversion::constants::{
     CASE_KIND, COLLATING_FUNCTIONS, COLLATION_KIND, COMPARING_KINDS, COMPOUND_KINDS, FUNCTION_KIND,
-    IN_QUERY_FIELD, OWN_WINDOW_KINDS, QUERY_RULE, TRANSPARENT_KINDS, WINDOW_NAME_FIELD,
-    WITH_CLAUSE,
+    IN_QUERY_FIELD, OWN_WINDOW_KINDS, QUERY_RULE, TRANSPARENT_KINDS, WINDOW_ALIAS_FIELD,
+    WINDOW_NAME_FIELD, WITH_CLAUSE,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
@@ -342,20 +342,23 @@ fn window_names_replaced(value: &Value, named: &[(String, Value)]) -> Result<Val
     }
 }
 
-/// An `over` naming a window as the window `named` defines by that name; another `over` with its window names replaced.
+/// `over` with each window name replaced by its definition in `named`; `OVER ( name )` only for a frameless one.
 fn over_replaced(over: &Value, named: &[(String, Value)]) -> Result<Value, Refusal> {
     let Some(window_name) = over.get(WINDOW_NAME_FIELD).filter(|name| !name.is_null()) else {
         return window_names_replaced(over, named);
     };
     let name = identifier(window_name)?;
+    let bare = over.get(WINDOW_ALIAS_FIELD) == Some(window_name);
     let only_name = over.as_object().is_some_and(|over| {
-        over.iter()
-            .all(|(field, value)| field == WINDOW_NAME_FIELD || is_unset(value))
+        over.iter().all(|(field, value)| {
+            field == WINDOW_NAME_FIELD || (bare && field == WINDOW_ALIAS_FIELD) || is_unset(value)
+        })
     });
     let spec = named
         .iter()
         .find(|(defined, _)| defined.eq_ignore_ascii_case(&name))
-        .map(|(_, spec)| spec.clone());
+        .map(|(_, spec)| spec.clone())
+        .filter(|spec| bare || spec.get("frame").is_none_or(Value::is_null));
     match (only_name, spec) {
         (true, Some(spec)) => Ok(spec),
         _ => Err(refused(

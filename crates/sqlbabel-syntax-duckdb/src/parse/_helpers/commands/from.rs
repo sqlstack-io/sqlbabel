@@ -81,6 +81,7 @@ impl Parser<'_> {
                 keyword_span,
                 comma_spans: Default::default(),
                 expressions: vec![item],
+                trailing_comma: false,
             });
             select.joins = joins;
             select.alias_spans = self.aliased_names(from_at);
@@ -94,6 +95,7 @@ impl Parser<'_> {
             keyword_span,
             comma_spans,
             expressions: items,
+            trailing_comma: false,
         });
         select.alias_spans = self.aliased_names(from_at);
         Ok(select)

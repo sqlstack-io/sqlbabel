@@ -299,3 +299,111 @@ note = "Fold: distinct meaning needs distinct trees. 56d1ca8cb6db `OVER ( \"w1 Q
 
 [review.definitions]
 "sl.expressions.over-clause" = "79206d05611519db7fcc2800c9d98100fb9a17ed006cf755639a351f1c526d39"
+
+[[review]]
+id = "sl-expressions-010"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.expr.raise",
+  "sl.expressions.raise-function",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: RAISE has its own node with the action as a field. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.expressions.expr.raise" = "1a7257e621288dd6e67db0bcf5ad24800413807e07a96f074cf2e4cd0451abb0"
+"sl.expressions.raise-function" = "8e631532308d4f378a68b3fd686585b2211f4e9e31ea8a65db822acb1d9f107b"
+
+[review.definitions]
+"sl.expressions.expr.raise" = "c5bdf25073f8d97ecf5ec07b350ef61687648d64cfc2a8dbf2290dd5a3600668"
+"sl.expressions.raise-function" = "ffe9adad939d30a32f6818505f7de19a33320c48a8e3411829557f80e3ae6a6e"
+
+[[review]]
+id = "sl-expressions-011"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Fold: the base window name in `OVER ( w1 PARTITION BY ... )` is stored with quoted:false whatever its spelling, so `( w1 ...)`, `( \"w1\" ...)`, `( `w1` ...)` and `( 'w1' ...)` give one tree, and `OVER \"SELECT\"` shares the tree of `OVER 'SELECT'` and ``OVER `SELECT` ``. SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) matches a window name in OVER as written, quotes included: with `WINDOW w1 AS ( )`, `OVER ( w1 )` runs while `OVER ( \"w1\" )` and `OVER ( 'w1' )` fail with no such window: \"w1\" and no such window: 'w1'. The spellings name different windows, so the tree must keep the quoting; recording these cases on the pinned engine would confirm it. The fold the earlier flip held against the form is fixed: `OVER ( w2 )` and `OVER w2` now differ."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "1dcabdc5fc3d3c4daf3da1a42e867d05a7ca69fa4f334cb6387dc6c875735b49"
+
+[review.definitions]
+"sl.expressions.over-clause" = "79206d05611519db7fcc2800c9d98100fb9a17ed006cf755639a351f1c526d39"
+
+[[review]]
+id = "sl-expressions-012"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.window-function-invocation",
+]
+note = "Fold: `OVER \"SELECT\"`, `OVER 'SELECT'` and ``OVER `SELECT` `` give one tree (k2f0b1cd940ec, one-token screen). SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) matches a window name in OVER as written, quotes included: with `WINDOW \"SELECT\" AS ( )`, `OVER \"SELECT\"` runs while `OVER 'SELECT'` and ``OVER `SELECT` `` fail with no such window: 'SELECT' and no such window: `SELECT`. The three spellings name different windows, so the tree must keep how the window name is quoted; recording these cases on the pinned engine would confirm it. The other flags pass: \"COUNT\" and `COUNT` call COUNT (lang_keywords; lang_naming: SQL identifiers are case-insensitive; 3.54.1 runs both)."
+
+[review.fingerprints]
+"sl.expressions.window-function-invocation" = "82e76a9af33e9a353ead2dc111b0529bbb895583be9f7f674dae3b44b55362ab"
+
+[review.definitions]
+"sl.expressions.window-function-invocation" = "d44c4af709d52f40941e3daca3edd582ba9b3071bca58db851105250850b436d"
+
+[[review]]
+id = "sl-expressions-013"
+family = "expressions"
+parser_tree = "baff8f81e8add0e9f445a69baff8039cef1f57ad"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+  "sl.expressions.window-function-invocation",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned SQLite 3.54.1 pages, the receipts at evidence b450be1b, every tree that changed, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is settled. A window name is now kept as SQLite matches it, the token as written with its quotes, in WINDOW, OVER ( name ), OVER name and the base window, so w1, \"w1\", 'w1' and `w1` give different trees; the screen no longer flags any window-name quoting. Receipts on 3.54.1 show the quoted and bare names reach different windows: with WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ), OVER ( \"w1\" ) (over-clause k988565b98a88) and OVER \"w1\" (window-function-invocation k840c85ea87cd) read the frameless window, count 2, while OVER ( w1 ) (k778e852e2985) and OVER w1 (kd9e4177f2e05) read the ordered one, count 1; a base window ( \"w2\" ) (window-defn k7b59c0dca1c6) and ( w2 ) (k616df73848c0) do the same. select-core.select changes only in that kept quoting. = beside == in an UPDATE SET and a DO UPDATE SET is settled by receipt: UPDATE t9 SET c1 == 2 (sql-stmt k23eb0f9f3f4a) and ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 (upsert-clause kd0552daa3342) assign, and the value read back is 2. The other flags pass: == as the equals operator (lang_expr: Equals can be either = or ==), \"SELECT\" written in backquotes or single quotes where only a name can stand (lang_keywords), and \"COUNT\" or `COUNT` as the function COUNT (a quoted function name is looked up without its quotes: expr.function kddc41a0c1090 SELECT ( \"SELECT\" ( 1 ) ) fails with no such function: SELECT)."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "0fd2c6e7c312e911345ec7d63c1941d22bfa15edde73051a4c22f3fd04a16c35"
+"sl.expressions.window-function-invocation" = "b3fffaa3387c4fe18f6c8e84b68a4f046d9f44d47c867bca66ce0ba006322863"
+
+[review.definitions]
+"sl.expressions.over-clause" = "8c5a81d1a4d15115456bcf57bcb246d458d2e7ff592767ca482e970639886b94"
+"sl.expressions.window-function-invocation" = "1f4c86bb55978ff934accef21d2cba53aa0dfb7971c9e6e829aa573f880e060b"
+
+[[review]]
+id = "sl-expressions-014"
+family = "expressions"
+parser_tree = "8aa6bdb94763f83baea6d23a97268ea842249765"
+reviewed_utc = "2026-12-01T22:48:50Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Re-read on the parser at a62619af1 against the pinned SQLite 3.54.1 pages, the receipts at evidence d455896f, the six new cases with their receipts, the one-token screen of every accepted case, and the trees. The new cases agree with their receipts: an undefined window in a sub-select beside AND 0, in a CTE no query reads, and in a CTE read only by such a CTE are accepted, and the three controls (OR 0, -0 AND, and a CTE the query reads through another CTE) fail with no such window: w9 as semantic errors. Each control differs from its positive in one place, so the pair separates compiled from uncompiled. The parser accepts all six, as SQLite's parse phase does. The screen flags only two = ~ == swaps between expressions, which lang_expr states; no window-name fold is flagged, and a window name stays as written, quotes included."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "b86060caa095b3232e8b5060ba3d271a472c8ffacc90ede0df03b0ef72fe1234"
+
+[review.definitions]
+"sl.expressions.over-clause" = "7dd5a3165ecee13b72c0694b329295086a761627eb6db3f2d161a0ac7a4a8ae1"
+
+[[review]]
+id = "sl-expressions-015"
+family = "expressions"
+parser_tree = "8aa6bdb94763f83baea6d23a97268ea842249765"
+reviewed_utc = "2026-12-01T23:06:47Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Re-read on the parser at c11dc7f02 against the pinned SQLite 3.54.1 pages and the receipts at evidence 5156d11f. The one new case, SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) ), agrees with its receipt (kc799c482866c, semantic_error no such window: w9): a side of AND 0 that calls a function is not folded, so the sub-select is compiled. It differs from the accepted AND 0 case only by the call, so the pair separates the two sides. The parser accepts it, as SQLite's parse phase does. The one-token screen of all 18 accepted cases flags only two = ~ == swaps between expressions, which lang_expr states."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "05accb7ae797746f8858b2d3a852576861d0e4c8e93beaabc6733147a0febc3b"
+
+[review.definitions]
+"sl.expressions.over-clause" = "80ba6cc85eb05af15568a4e15df9d38abbd5f9b1208d2d640ac8afc3092406e9"

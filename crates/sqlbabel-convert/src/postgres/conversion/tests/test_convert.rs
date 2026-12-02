@@ -189,6 +189,41 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::Text],
         },
         ConvertTestCase {
+            description: "N'...' compared with a string compares both without trailing spaces, neither padded nor truncated to the other's length",
+            query: "SELECT N'a' = 'abc' AS a, N'a' < 'abc' AS b, N'ab ' = 'ab' AS c, N'a' = N'abc' AS d FROM input",
+            expected_sql: &[
+                "('a' = 'abc') AS \"a\"",
+                "('a' < 'abc') AS \"b\"",
+                "('ab' = 'ab') AS \"c\"",
+                "('a' = 'abc') AS \"d\"",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
+            description: "min, lag and first_value of character(3) return bpchar with no length, as PostgreSQL types them",
+            query: "SELECT min(CAST(s AS char(3))) OVER () AS a, lag(CAST(s AS char(3))) OVER (ORDER BY ordinal) AS b, first_value(CAST(s AS char(3))) OVER (ORDER BY ordinal) AS c FROM input",
+            expected_sql: &[],
+            expected_types: &[
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+                PostgresType::Bpchar {
+                    length: 3,
+                    declared: false,
+                },
+            ],
+        },
+        ConvertTestCase {
             description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
             query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
             expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
@@ -1019,6 +1054,46 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "string_agg over a window, which PostgreSQL rejects",
             query: "SELECT string_agg(s, ',') OVER () AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "CASE resolving N'a' and a longer string, which PostgreSQL's unpadded character keeps whole",
+            query: "SELECT CASE WHEN true THEN 'abc' ELSE N'a' END AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "GREATEST of N'a' and a longer string",
+            query: "SELECT GREATEST(N'a', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "NULLIF of N'a' and a longer string",
+            query: "SELECT NULLIF(N'a', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "COALESCE of N'' and a longer string, which must not shorten it to nothing",
+            query: "SELECT COALESCE(N'', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "NULLIF of N'...' ending in a space, whose result PostgreSQL keeps with its spaces",
+            query: "SELECT NULLIF(N'a ', 'ab') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "GREATEST of N'...' ending in a space, which PostgreSQL orders without it",
+            query: "SELECT GREATEST(N'a ', E'a\\t') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "LEAST of a string ending in a space beside N'...'",
+            query: "SELECT LEAST(N'ab', 'a ') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "N'a' IN a list of longer strings",
+            query: "SELECT N'a' IN ('abc') AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

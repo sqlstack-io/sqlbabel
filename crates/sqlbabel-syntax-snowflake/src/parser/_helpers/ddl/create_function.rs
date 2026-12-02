@@ -446,7 +446,11 @@ impl Parser {
         &mut self,
         mut function: CreateFunction,
     ) -> Result<CreateFunction> {
-        let _ = self.match_token(TokenType::Eq);
+        if self.is_snowflake() {
+            self.expect_token(TokenType::Eq)?;
+        } else {
+            let _ = self.match_token(TokenType::Eq);
+        }
         if self.check(TokenType::String)
             || self.check(TokenType::Number)
             || self.is_identifier_or_keyword_token()

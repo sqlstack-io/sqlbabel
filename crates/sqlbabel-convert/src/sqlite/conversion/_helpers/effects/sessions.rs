@@ -9,21 +9,25 @@ use crate::sqlite::conversion::constants::{FOREIGN_KEYS_PRAGMA, TRANSACTION_RULE
 
 /// `BEGIN [DEFERRED | IMMEDIATE | EXCLUSIVE] [TRANSACTION]`: an effect case runs on one connection, so the locking mode changes nothing it observes.
 pub(crate) fn begin(payload: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
-    understood(payload, "transaction", &["this", "mark"])?;
+    understood(payload, "transaction", &["behavior", "transaction_keyword"])?;
     let _rule = log.rule(TRANSACTION_RULE);
     Ok("BEGIN TRANSACTION".to_owned())
 }
 
 /// `COMMIT` or `END [TRANSACTION]`.
 pub(crate) fn commit(payload: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
-    understood(payload, "commit", &["this"])?;
+    understood(payload, "commit", &["transaction_keyword"])?;
     let _rule = log.rule(TRANSACTION_RULE);
     Ok("COMMIT".to_owned())
 }
 
 /// `ROLLBACK [TRANSACTION]`; rolling back to a savepoint, which DuckDB lacks, is refused.
 pub(crate) fn rollback(payload: &Value, log: &ProvenanceLog) -> Result<String, Refusal> {
-    let rollback = understood(payload, "rollback", &["this", "savepoint"])?;
+    let rollback = understood(
+        payload,
+        "rollback",
+        &["transaction_keyword", "savepoint", "savepoint_keyword"],
+    )?;
     if !field(rollback, "savepoint").is_null() {
         return Err(refused(
             "rollback",

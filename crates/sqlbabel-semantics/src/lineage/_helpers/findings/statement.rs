@@ -16,11 +16,12 @@ pub(crate) fn statement_findings(
     statement: &Expression,
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
+    let rules = dialect_rules(context.profile);
     let mut found: Vec<NameFinding> = {
         let _analysis: Analysis = analysing();
-        analysed_findings(statement, context)
+        rules.reported_findings(statement, analysed_findings(statement, context))
     };
-    found.extend(dialect_rules(context.profile).statement_refusals(statement, context));
+    found.extend(rules.statement_refusals(statement, context));
     ordered_findings(statement, found)
 }
 

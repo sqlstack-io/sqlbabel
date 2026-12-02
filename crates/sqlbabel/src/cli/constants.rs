@@ -10,6 +10,7 @@ use sqlbabel_policy::databricks::main::known_difference::known_difference as dat
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
 use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 
+use crate::analysis::models::RuleDialect;
 use crate::cli::models::{DeclaredSetting, DialectReporting};
 
 /// What each exit status means, shown after the top-level help.
@@ -59,6 +60,7 @@ pub(crate) const DATABRICKS_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
 /// How `convert` reads Databricks SQL.
 pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
     dialect: "databricks",
+    rules: None,
     profile: DATABRICKS_PROFILE,
     options_error: DATABRICKS_OPTIONS_ERROR,
     policy: databricks_policy,
@@ -68,6 +70,7 @@ pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
 /// How `convert` reads PostgreSQL, which declares no session parameter.
 pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     dialect: "postgres",
+    rules: Some(RuleDialect::Postgres),
     profile: POSTGRES_PROFILE,
     options_error: POSTGRES_OPTIONS_ERROR,
     policy: postgres_policy,
@@ -77,6 +80,7 @@ pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
 /// How `convert` reads SQLite, which declares no session parameter.
 pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {
     dialect: "sqlite",
+    rules: Some(RuleDialect::Sqlite),
     profile: SQLITE_PROFILE,
     options_error: SQLITE_OPTIONS_ERROR,
     policy: sqlite_policy,

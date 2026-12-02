@@ -7,6 +7,7 @@ use crate::parser::_helpers::ddl::snowflake_alter::named_property;
 use crate::parser::_helpers::ddl::snowflake_alter::parameter_property;
 use crate::parser::_helpers::ddl::snowflake_alter::property;
 use crate::parser::constants::CONTACT;
+use crate::parser::constants::STREAMLIT_ROOT_LOCATION;
 use crate::parser::constants::TAG;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -295,7 +296,10 @@ impl Parser {
                 };
                 properties.push(parameter_property(&name, value));
             }
-            let comma = self.match_token(TokenType::Comma);
+            let comma = match set {
+                true => self.match_property_comma(&mut properties),
+                false => self.match_token(TokenType::Comma),
+            };
             let end = self.is_at_end() || self.check(TokenType::Semicolon);
             if comma && end {
                 return Err(self.parse_error("Expected a property after the comma"));
@@ -900,6 +904,14 @@ impl Parser {
             "UNSET" => self.parse_alter_set(false)?,
             _ => (vec![], vec![]),
         };
+        if self.applies_snowflake_context_rules()
+            && parts
+                .1
+                .iter()
+                .any(|property| property.comma && property.kind == STREAMLIT_ROOT_LOCATION)
+        {
+            return Err(self.parse_error("ALTER STREAMLIT SET takes no comma after ROOT_LOCATION"));
+        }
         Ok(alter_object("STREAMLIT", head, action, parts))
     }
 }

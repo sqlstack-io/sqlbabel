@@ -11525,3 +11525,20 @@ note = "Documented use untested (wrong-kind operand): page types the argument (`
 
 [review.definitions]
 "sf.functions.year.yearofweekiso" = "99142578d596d4c5a58552cff783581a017b0d4e1d0db8037f3129b9ddac000f"
+
+[[review]]
+id = "functions-124"
+family = "functions"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.functions.reduce",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.functions.reduce" = "6a107b46e420f8a05a84dd438722a3b05cae9dc69d55225601868d90feb78d65"
+
+[review.definitions]
+"sf.functions.reduce" = "68306ae5a31e3a9021b7d8ac13a04a8adb35e30a4b680a52ed81f9766d8150d5"

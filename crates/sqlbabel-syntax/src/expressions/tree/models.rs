@@ -353,6 +353,7 @@ use crate::expressions::schema_objects::models::CreateSynonym;
 use crate::expressions::schema_objects::models::CreateTrigger;
 use crate::expressions::schema_objects::models::CreateType;
 use crate::expressions::schema_objects::models::CreateView;
+use crate::expressions::schema_objects::models::CreateVirtualTable;
 use crate::expressions::schema_objects::models::DropDatabase;
 use crate::expressions::schema_objects::models::DropFunction;
 use crate::expressions::schema_objects::models::DropNamespace;
@@ -365,6 +366,7 @@ use crate::expressions::schema_objects::models::DropView;
 use crate::expressions::schema_objects::models::ExecuteObject;
 use crate::expressions::schema_objects::models::Grant;
 use crate::expressions::schema_objects::models::GrantPrincipal;
+use crate::expressions::schema_objects::models::Raise;
 use crate::expressions::schema_objects::models::Revoke;
 use crate::expressions::scripting::models::ScriptingBlock;
 use crate::expressions::stages::models::PutStmt;
@@ -1258,6 +1260,10 @@ pub enum Expression {
     Clone(Box<Clone>),
     Attach(Box<Attach>),
     Detach(Box<Detach>),
+    /// SQLite: `RAISE` in a trigger program
+    Raise(Box<Raise>),
+    /// SQLite: `CREATE VIRTUAL TABLE`
+    CreateVirtualTable(Box<CreateVirtualTable>),
     Install(Box<Install>),
     Summarize(Box<Summarize>),
     Declare(Box<Declare>),

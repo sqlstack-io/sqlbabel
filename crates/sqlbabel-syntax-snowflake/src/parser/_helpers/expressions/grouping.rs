@@ -1,12 +1,11 @@
 //! Parser expressions: grouping.
 
+use crate::parser::_helpers::statements::snowflake_context::written_comma;
 use crate::parser::constants::BINARY_ARITY;
-use crate::parser::constants::MERGE_ALL_BY_NAME;
-use crate::parser::constants::MERGE_INSERT;
-use crate::parser::constants::MERGE_UPDATE;
 use crate::parser::constants::QUALIFIED_NAME_PARTS;
 use crate::parser::constants::RIGHT_PAREN;
 use crate::parser::constants::TERNARY_ARITY;
+use crate::parser::constants::WRITTEN_COMMA;
 use crate::parser::models::Parser;
 use crate::parser::models::ParserDepthScope;
 use sqlbabel_syntax::expressions::columns::models::PrimaryKeyColumnConstraint;
@@ -28,7 +27,6 @@ use sqlbabel_syntax::expressions::operators::models::DotAccess;
 use sqlbabel_syntax::expressions::operators::models::Group;
 use sqlbabel_syntax::expressions::operators::models::IndexParameters;
 use sqlbabel_syntax::expressions::operators::models::LambdaExpr;
-use sqlbabel_syntax::expressions::operators::models::MergeAction;
 use sqlbabel_syntax::expressions::operators::models::Parameter;
 use sqlbabel_syntax::expressions::operators::models::ParameterStyle;
 use sqlbabel_syntax::expressions::operators::models::Placeholder;
@@ -621,6 +619,9 @@ impl Parser {
             return Ok(table);
         }
         let Some(Expression::Identifier(alias)) = self.parse_id_var()? else {
+            if explicit_as && self.is_snowflake() {
+                return Err(self.parse_error("Expected an alias after AS"));
+            }
             return Ok(table);
         };
         Ok(Expression::Alias(Box::new(Alias {
@@ -1016,6 +1017,7 @@ impl Parser {
             let mut elements = vec![Expression::Var(Box::new(Var {
                 this: "UPDATE".to_string(),
             }))];
+            let mut set_trailing_comma = false;
 
             if self.is_snowflake() && self.match_text_seq(&["ALL", "BY", "NAME"]) {
                 elements.push(Expression::Var(Box::new(Var {
@@ -1051,6 +1053,9 @@ impl Parser {
                         },
                     )));
                 } else {
+                    if self.check(TokenType::Comma) && self.applies_snowflake_context_rules() {
+                        return Err(self.parse_error("Expected an assignment before the comma"));
+                    }
                     let mut assignments: Vec<Expression> = Vec::new();
                     loop {
                         if self.check(TokenType::String)
@@ -1101,6 +1106,10 @@ impl Parser {
                                 }));
                                 assignments.push(assignment);
                             }
+                        } else if self.check(TokenType::Comma)
+                            && self.applies_snowflake_context_rules()
+                        {
+                            assignments.push(written_comma());
                         }
                         if !self.match_token(TokenType::Comma) {
                             break;
@@ -1111,6 +1120,14 @@ impl Parser {
                             == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
                     {
                         return Err(self.parse_error("Expected an assignment after SET"));
+                    }
+                    set_trailing_comma = self.previous().token_type == TokenType::Comma;
+                    if set_trailing_comma
+                        && assignments.iter().any(|assignment| {
+                            matches!(assignment, Expression::Var(var) if var.this == WRITTEN_COMMA)
+                        })
+                    {
+                        assignments.push(written_comma());
                     }
                     if !assignments.is_empty() {
                         elements.push(Expression::Tuple(Box::new(Tuple {
@@ -1128,56 +1145,12 @@ impl Parser {
                 )));
             }
 
-            self.merge_action_node(elements, false)
-        })
-    }
-
-    /// A MERGE action from its parts: typed in Snowflake, else the keyword alone or a tuple of parts.
-    fn merge_action_node(&self, elements: Vec<Expression>, column_list: bool) -> Expression {
-        let legacy = |mut elements: Vec<Expression>| match elements.len() {
-            1 => elements.remove(0),
-            _ => Expression::Tuple(Box::new(Tuple {
-                expressions: elements,
-            })),
-        };
-        if !self.is_snowflake() {
-            return legacy(elements);
-        }
-        let mut action = MergeAction {
-            kind: String::new(),
-            all_by_name: false,
-            columns: Vec::new(),
-            values: Vec::new(),
-            set: Vec::new(),
-            condition: None,
-        };
-        let mut column_list = column_list;
-        for (position, element) in elements.iter().enumerate() {
-            match element {
-                Expression::Var(var) if position == 0 => action.kind = var.this.clone(),
-                Expression::Var(var) if var.this == MERGE_ALL_BY_NAME => action.all_by_name = true,
-                Expression::Where(clause) => action.condition = Some(clause.this.clone()),
-                Expression::Tuple(tuple) if action.kind == MERGE_UPDATE => {
-                    for assignment in &tuple.expressions {
-                        let Expression::Eq(assignment) = assignment else {
-                            return legacy(elements);
-                        };
-                        action
-                            .set
-                            .push((assignment.left.clone(), assignment.right.clone()));
-                    }
-                }
-                Expression::Tuple(tuple) if column_list => {
-                    action.columns = tuple.expressions.clone();
-                    column_list = false;
-                }
-                Expression::Tuple(tuple) if action.kind == MERGE_INSERT => {
-                    action.values = tuple.expressions.clone();
-                }
-                _ => return legacy(elements),
+            let mut action = self.merge_action_node(elements, false);
+            if let Expression::MergeAction(action) = &mut action {
+                action.set_trailing_comma = set_trailing_comma;
             }
-        }
-        Expression::MergeAction(Box::new(action))
+            action
+        })
     }
 
     /// Parses NEXT VALUE FOR sequence.

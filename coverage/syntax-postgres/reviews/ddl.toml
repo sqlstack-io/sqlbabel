@@ -2468,3 +2468,87 @@ note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 1
 
 [review.definitions]
 "pg.ddl.create-type.input-output" = "7603d45e2d2d86148495fb4e8188d48b3042345413fb15fc69e7430abc22650e"
+
+[[review]]
+id = "pg-ddl-033"
+family = "ddl"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-publication.add",
+  "pg.ddl.alter-publication.drop",
+  "pg.ddl.alter-publication.set-name-publication-object",
+  "pg.ddl.alter-text-search-dictionary.name-option",
+  "pg.ddl.create-aggregate.basetype-sfunc-stype",
+  "pg.ddl.create-collation.name",
+  "pg.ddl.create-operator",
+  "pg.ddl.create-publication",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.create-table.table-name",
+  "pg.ddl.create-trigger",
+]
+note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: TABLE t1 , TABLE t2 and TABLE t1 , t2 now give different publication objects; an option value TRUE is a var and a quoted 'true' a string; OPERATOR(+) is a keyword call; DEFERRABLE INITIALLY DEFERRED differs from INITIALLY DEFERRED. A quoted partition strategy is settled by receipts: 18.6 accepts PARTITION BY \"RANGE\" (table-name.k37f71284a479) and \"list\" (kf98e2b65e92a), so the strategy name is matched without regard to case or quoting. Every fold left is one the pages state: * after a table name (create_publication.sgml:79), TEMP ~ TEMPORARY (create_table.sgml:173) and GLOBAL or LOCAL (198-199), != converted to <> (func.sgml:285), FOR [EACH] and REFERENCING ... TABLE [AS] (create_trigger.sgml:33-34), FOR EACH STATEMENT as the default (368), PROCEDURE ~ FUNCTION (423), trigger arguments written as names, numbers or strings, all converted to strings (435-437), and double quotes around a lower-case option name, which name the same thing (syntax.sgml:193)."
+
+[review.fingerprints]
+"pg.ddl.alter-publication.add" = "7cd7d64befbcef9e9bf865de24f940c78b054133092d992912f6054f50c2975e"
+"pg.ddl.alter-publication.drop" = "eef7d642afdcf93e91dfc6725f0c45c5c8e92705974e9dcb142a9de7a1123cd9"
+"pg.ddl.alter-publication.set-name-publication-object" = "1f6964efd32bae8de067413d8cb6fc7ac2c754fb03cd03272497d286125f79cf"
+"pg.ddl.alter-text-search-dictionary.name-option" = "c790ed38cf137baebfcb159e3ec2b31dfdb4a8e12611e76b4fb5b905fec78829"
+"pg.ddl.create-aggregate.basetype-sfunc-stype" = "87596155ac0e8970f4fd17306347b9a5f937c785ee25fce3715440aa91f1c4d8"
+"pg.ddl.create-collation.name" = "d69323f1e753321cc01535b68784cf4040b32190a4128986c26fe31742617a46"
+"pg.ddl.create-operator" = "c66a3d0809d50feb3f359c6f3cd7f3f8110298628ab4513d3ae9f67931e44ebf"
+"pg.ddl.create-publication" = "741b0efa06f1da7d3b3b9a142da76092726c8a7a8e0f9b1d40238e994001074c"
+"pg.ddl.create-table.of" = "c5ec0b89b2618d60107b69563d7208f204797e7673d7690cff8382358aae45f0"
+"pg.ddl.create-table.partition-of" = "ac68a7d9955c0f162e623544265ccbc256f21ece1b2a463e22049d77404e290b"
+"pg.ddl.create-table.table-name" = "7ae751180cb7d0b34595e747ddc28f62f8cfaa38b10606115178216094c01534"
+"pg.ddl.create-trigger" = "3ad4050c11965b46809671c884cc231ca8a520cd67d40e437cce23ee8dbac9f3"
+
+[review.definitions]
+"pg.ddl.alter-publication.add" = "f5e4db265e00af1da0e4da13b4c1e24a4e934788f8dbb5f8b2f78998a9d92f95"
+"pg.ddl.alter-publication.drop" = "2d3b7c4565096e3b6a35a2133109abd079b909dc5dd29074e312792a66d75fa8"
+"pg.ddl.alter-publication.set-name-publication-object" = "8a80db18fb1e8ab6dc7003bfba19cba2997181f4d44c3064302daa5ee9962f2e"
+"pg.ddl.alter-text-search-dictionary.name-option" = "800a63f78116fb71fcb5c59c6079f3cc40ca4f17b3be14ab48f4f45ff41651fa"
+"pg.ddl.create-aggregate.basetype-sfunc-stype" = "e83c34f3c0058b32a3f0cd8d1fe97d934b13fc019a95d3458709474f18775ab5"
+"pg.ddl.create-collation.name" = "5c5cd506b87015267a0affdada082e5fff0e1f2069b55ccb8e9d8e58e452a6d1"
+"pg.ddl.create-operator" = "fb4ee868a47439abb91c740147cf41bc12b6f4d9b9facb7781a8107ac8df1a3c"
+"pg.ddl.create-publication" = "38ee20b4e2c97a6909930a6845a6978e3b172558b41e4314361fce90249f693c"
+"pg.ddl.create-table.of" = "cf1b5878e83c912fc4ba46b0288d72477f9bc18b18e68cfbfcc772b7448a6279"
+"pg.ddl.create-table.partition-of" = "ad84c9a76f74951b21b6bf0af2ef67bbdebf7f70371eee867063dd70a54ce380"
+"pg.ddl.create-table.table-name" = "5476ef688225cd42cdbe505633160a43eaaa7330dc6387420539c098897bcfed"
+"pg.ddl.create-trigger" = "1fad79738cfd0d499af7c6354af86b8711d887a4cec4ae095386c011c071030b"
+
+[[review]]
+id = "pg-ddl-034"
+family = "ddl"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-type.input-output",
+]
+note = "Fold: `CREATE TYPE t1 ( INPUT = v1 , OUTPUT = v1 , ALIGNMENT = char )` (k5b77cb853a58) and the same with `ALIGNMENT = CHARACTER` give one tree. create_type.sgml:755 says alignment \"must be char, int2, int4, or double\"; CHARACTER is not among them, and no receipt records ALIGNMENT = CHARACTER, so nothing says the two mean the same. What the earlier review held against the form is fixed: `COLLATABLE = 'true'` is now a string and `COLLATABLE = true` a var."
+
+[review.fingerprints]
+"pg.ddl.create-type.input-output" = "0ccc5a63e2014e5d25f0c7b8935347a61de085f07be59b5aace528f1b8ae3ccb"
+
+[review.definitions]
+"pg.ddl.create-type.input-output" = "7603d45e2d2d86148495fb4e8188d48b3042345413fb15fc69e7430abc22650e"
+
+[[review]]
+id = "pg-ddl-035"
+family = "ddl"
+parser_tree = "fe72297eb4b9b99f1ff2761ded7542df3f1b5f1a"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.create-type.input-output",
+]
+note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. What pg-ddl-034 held against the form is settled by receipt: case k27ef822643cf creates a type with ALIGNMENT = CHARACTER and reads typalign back as c, dividing by zero on any other value (accepted on 18.6), so CHARACTER is the char alignment and ALIGNMENT = char ~ CHARACTER means one thing; char against int4 still gives different trees. The only other folds the screen finds are in that case's setup functions: LANGUAGE internal ~ 'internal' ~ \"internal\", which create_function.sgml:270 (a language name in single quotes requires matching case) and syntax.sgml:193 (double quotes around a lower-case name name the same thing) state."
+
+[review.fingerprints]
+"pg.ddl.create-type.input-output" = "a4f86fc98e6e05b6f85c6e63d446bc700b835c64388a338c2546f0634e0eeb38"
+
+[review.definitions]
+"pg.ddl.create-type.input-output" = "511bc95dd6479f967306392442c35eb6bdf0ffbdc1b08f3ba8d829c4887158f4"

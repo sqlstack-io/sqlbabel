@@ -4634,6 +4634,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.utility.pragma.user-version.o018"
+kind = "positive"
+required = true
+anchor = "doc.pragma / PRAGMA user_version"
+note = "PRAGMA name == value sets the value as = does: user_version reads 7 afterwards"
+
+[[obligation]]
 id = "sl.utility.pragma.wal-autocheckpoint.o001"
 kind = "positive"
 required = true
@@ -5703,6 +5710,13 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sl.utility.sql-stmt.o087"
+kind = "positive"
+required = true
+anchor = "doc.syntax.sql-stmt / Syntax"
+note = "== in UPDATE SET assigns as = does: the row holds 2 afterwards"
 
 [[obligation]]
 id = "sl.utility.sql-stmt-list.o001"

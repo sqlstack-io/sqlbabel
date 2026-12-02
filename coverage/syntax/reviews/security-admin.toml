@@ -3861,3 +3861,277 @@ note = "b: alternatives o002/o003/o004 (accountParams/objectParams/sessionParams
 
 [review.definitions]
 "sf.security_admin.alter-organization-account.set" = "24f55c119c16d7f0615abdc8d01d934f67f2ed9258c4fa21bf3040f9f0245ba5"
+
+[[review]]
+id = "security-admin-038"
+family = "security_admin"
+parser_tree = "14b9742eb06fc3972f7550137c6779aee847d40c"
+reviewed_utc = "2026-12-02T00:09:28Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-notification-integration-email.set",
+  "sf.security_admin.alter-notification-integration-multi-queue.set-active",
+  "sf.security_admin.alter-notification-integration-queue-inbound-gcp.set",
+  "sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn",
+  "sf.security_admin.alter-notification-integration-queue-outbound-azure.set",
+  "sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name",
+  "sf.security_admin.alter-snapshot-policy.set",
+  "sf.security_admin.create-authentication-policy.create-authentication-policy",
+  "sf.security_admin.create-authentication-policy.create-or-alter-authentication",
+  "sf.security_admin.create-authentication-policy.define-authentication-policy",
+  "sf.security_admin.create-managed-account",
+  "sf.security_admin.create-notification-integration-webhooks",
+]
+note = "Approved at its last review with the same definition, obligations and cases; the cases whose parse trees changed with the parser at cc28ea380, which keeps the commas Snowflake reads in the tree, were read again under review brief version 1, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.alter-notification-integration-email.set" = "7a37a56deb0918f2c4644200197f012431496a56a4d3efa0ba0bc21d2f6658d2"
+"sf.security_admin.alter-notification-integration-multi-queue.set-active" = "e0d8dbcb78cb4fa44d78bd7f3b456ad98df42d0bc9a61e5d5155aff59f20f5d8"
+"sf.security_admin.alter-notification-integration-queue-inbound-gcp.set" = "f107f9a5cc54d68b6b80ec0a8f49f58184fac7b64cf829f93ff8bf43de42470b"
+"sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn" = "6292250aca7cc54edd0ff7c5ca3ef52421c5c08cb5ae53600e5599905430b2e8"
+"sf.security_admin.alter-notification-integration-queue-outbound-azure.set" = "8005fc3b4095d88907c0dd4a0b3bd3200a3aa13dec26c34229b1e709e3bfba5f"
+"sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name" = "b098a98b259804d04677572500181cfc10bacd20f1d350dfd0f805e28f9a547b"
+"sf.security_admin.alter-snapshot-policy.set" = "7802241ce4dffdfae88966274c0390acd75881b86e5d0d4b8a1fcfb5c1f74721"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "3a940e54f54c7915afa6d66879d91bbd300ea3c137bd454591a2d662c4fd3bdb"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "43196a02f1d51d8ebeafaf85b5d56658908b23ac70eda2b678e944d06c3c82ae"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "cb4e15be7e8755c53795274f13bd58ccf59c75de07f0101aee4b32cb5b72262b"
+"sf.security_admin.create-managed-account" = "f87757bc34654c863dbb3295787b2565164b7bd5696aaad657c184e0a1bde800"
+"sf.security_admin.create-notification-integration-webhooks" = "b589fd046b106b76b7dee0814c295057a4b1e8fc999a02eb491497f151e92218"
+
+[review.definitions]
+"sf.security_admin.alter-notification-integration-email.set" = "5689dd6e0ecd803044abcdcf53d9d8cb48afc3181556d377e5e67ce416b0c5a7"
+"sf.security_admin.alter-notification-integration-multi-queue.set-active" = "f2dd1523deddf47834d89b620b1414ad133749d18fcccd70ca16171160ef27c5"
+"sf.security_admin.alter-notification-integration-queue-inbound-gcp.set" = "058d090c89799f808e6dc72c8ae575125b814941e9e62dec6f8221783bf40f94"
+"sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn" = "ddcce0ceaff9c536bcb6da8591b3a3af2ff14b26938e6188f4eee282a30db9a3"
+"sf.security_admin.alter-notification-integration-queue-outbound-azure.set" = "bb4589c0229472fa5e9662078e5e70edfa4b6611609d68c7a667ff9de02dc70f"
+"sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name" = "ccd0a82fa38a7c7e39ae5cb236fb8f60a8a177c872966b11cb73d4c35f0624c5"
+"sf.security_admin.alter-snapshot-policy.set" = "9fec885e66b0aec88dec2b9a255e7e5626e3bd634bb3253dc765d46cb58db102"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "3f60a8bdf3e0a766e7e7e989a2ff814c9c2b8964059e6d8d471448762addc73d"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "214304f25a3160716bda3ed14a5f85639890010d331f24a4c212edc8b802ae6f"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "98788161812d78bfd572af137bcda3762dafbfc8f517441bf5faaaabebd7d003"
+"sf.security_admin.create-managed-account" = "a239680a4b89a9ad472ac28869d56345a4c9e75a4de84535ad3b08d9316c13d6"
+"sf.security_admin.create-notification-integration-webhooks" = "ac4a73f272f9711c1ba7652b8c3bc6f096195570562adc5b3e6ad2e598286995"
+
+[[review]]
+id = "security-admin-039"
+family = "security_admin"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-ingress-policy.set-comment-as",
+  "sf.security_admin.alter-maintenance-policy.set",
+  "sf.security_admin.alter-network-policy.set",
+  "sf.security_admin.alter-network-rule.set-value-list",
+  "sf.security_admin.alter-organization-account.set-resource-monitor",
+  "sf.security_admin.alter-organization-account.set-tag",
+  "sf.security_admin.alter-organization-user-group.set-is-grantable-true-false",
+  "sf.security_admin.alter-organization-user-group.set-visibility-all-accounts",
+  "sf.security_admin.alter-organization-user.set",
+  "sf.security_admin.alter-organization.set-default-tenant-type-internal-external",
+  "sf.security_admin.alter-organization.set-domain-names",
+  "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set",
+  "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault",
+  "sf.security_admin.alter-share.set",
+  "sf.security_admin.alter-share.set-tag",
+  "sf.security_admin.create-application-role.application-role",
+  "sf.security_admin.create-application-role.or-alter-application-role",
+  "sf.security_admin.create-authentication-policy.create-authentication-policy",
+  "sf.security_admin.create-authentication-policy.create-or-alter-authentication",
+  "sf.security_admin.create-backup-policy.backup-policy",
+  "sf.security_admin.create-backup-policy.or-alter-backup-policy",
+  "sf.security_admin.create-connection.connection",
+  "sf.security_admin.create-data-movement-policy",
+  "sf.security_admin.create-database-role.create-or-alter-database",
+  "sf.security_admin.create-database-role.define-database-role",
+  "sf.security_admin.create-feature-policy",
+  "sf.security_admin.create-ingress-policy",
+  "sf.security_admin.create-integration",
+  "sf.security_admin.create-maintenance-policy",
+  "sf.security_admin.create-multi-party-approval-policy",
+  "sf.security_admin.create-network-policy.create-network-policy",
+  "sf.security_admin.create-network-policy.create-or-alter-network",
+  "sf.security_admin.create-network-policy.define-network-policy",
+  "sf.security_admin.create-network-rule.create-network-rule-type",
+  "sf.security_admin.create-network-rule.create-or-alter-network",
+  "sf.security_admin.create-network-rule.define-network-rule",
+  "sf.security_admin.create-organization-account",
+  "sf.security_admin.create-organization-user",
+  "sf.security_admin.create-organization-user-group",
+  "sf.security_admin.create-password-policy",
+  "sf.security_admin.create-resource-monitor",
+  "sf.security_admin.create-role.create-or-alter-role",
+  "sf.security_admin.create-role.create-role",
+  "sf.security_admin.create-role.define-role",
+  "sf.security_admin.create-secret.create-or-alter-secret",
+  "sf.security_admin.create-secret.create-secret-type-cloud-provider-token",
+  "sf.security_admin.create-secret.create-secret-type-generic-string",
+  "sf.security_admin.create-secret.create-secret-type-oauth2",
+  "sf.security_admin.create-secret.create-secret-type-oauth2.syntax",
+  "sf.security_admin.create-secret.create-secret-type-password",
+  "sf.security_admin.create-secret.create-secret-type-symmetric-key",
+  "sf.security_admin.create-secret.create-secret-type-workload-identity-federation",
+  "sf.security_admin.create-secret.define-secret",
+  "sf.security_admin.create-security-integration",
+  "sf.security_admin.create-security-integration-api-auth-external-secret-provider",
+  "sf.security_admin.create-security-integration-api-auth.false",
+  "sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer",
+  "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow",
+  "sf.security_admin.create-security-integration-aws-iam",
+  "sf.security_admin.create-security-integration-oauth-external",
+  "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri",
+  "sf.security_admin.create-security-integration-oidc.oidc-allowed-google-hosted-domains",
+  "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants",
+  "sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim",
+  "sf.security_admin.create-security-integration-saml2",
+  "sf.security_admin.create-security-integration-scim",
+  "sf.security_admin.create-session-policy",
+  "sf.security_admin.create-snapshot-policy",
+  "sf.security_admin.create-user",
+  "sf.security_admin.desc-maintenance-policy",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.alter-ingress-policy.set-comment-as" = "c859c09c2b253182878d8e960cc450e4df569f54d6cba3934e1a25e2e8c8775e"
+"sf.security_admin.alter-maintenance-policy.set" = "90cce1119e6dc83673d59a847863b31156ee1e905cb72888d978f976e7565ce0"
+"sf.security_admin.alter-network-policy.set" = "704152bccef8267ff7228208ee7174a3b94632275aa77f4dc5c26e8dde63157f"
+"sf.security_admin.alter-network-rule.set-value-list" = "ece29ee9ab73fb55b16c52db0508e91f61af60c0b76bc2cb14a99b1f77c39a03"
+"sf.security_admin.alter-organization-account.set-resource-monitor" = "4c7aea655ebf334ce2b3c653d95027e0e76a732ac8fb08aa6d46ceec134bf538"
+"sf.security_admin.alter-organization-account.set-tag" = "b6bf02755f7206990cbc841eb761d3f4f3c4a0f101600c821cb5eb7183a6786e"
+"sf.security_admin.alter-organization-user-group.set-is-grantable-true-false" = "8a071fa81e26d5e3ca708e83c227c6cf8a72745e3fc80d16839b0096f3d0652f"
+"sf.security_admin.alter-organization-user-group.set-visibility-all-accounts" = "46bd84f5bcf2296b4b01b4d65c1327ab213cb229f2fcb416e25492361483991d"
+"sf.security_admin.alter-organization-user.set" = "cf3f1d954a21a88dc31ad3f8ddd44dae36b3e4b86f1f03cf2335a6c2176e9bc7"
+"sf.security_admin.alter-organization.set-default-tenant-type-internal-external" = "35ee72d059fda394590abda077588064c76f413d6bf39e268270d1817cfd3aa9"
+"sf.security_admin.alter-organization.set-domain-names" = "34cae24351500aa666cc65c76f1f8d2017104f33a6c7f6e5a3c82098a6a68bf7"
+"sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set" = "c36b2a68ed17116ee54b297bfa4e25988c8a77c2129f97c7cd0305961dcdf446"
+"sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault" = "57b72867f5562069d045f892a1a9091381f8fe02ba18b71a4158d80a13498549"
+"sf.security_admin.alter-share.set" = "15f43a93ff69ed48f1a96ccd32a7f4a5dcc3250553721bdd1891c7040dfa9a17"
+"sf.security_admin.alter-share.set-tag" = "d601758b86c378171917bad0255d54b65a8fb0e5640acc5a994eeb908bae1348"
+"sf.security_admin.create-application-role.application-role" = "be92260cb191b8685dfa5a67ad0026143b58796daf9589c83d055e506cb81e3a"
+"sf.security_admin.create-application-role.or-alter-application-role" = "889bda6fb3d1472948bd04e6f27af742eb73b419152f438a48308106f33b0482"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "1ec003bf7581f468a1df876bb6ba7a5231ec3e96fe3a14dd041da9f63f176916"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "a049219d8b2f7e8ea87567c4f51d25e2dd6b1fda3d2db1635e7b1da96dd607c8"
+"sf.security_admin.create-backup-policy.backup-policy" = "917a1e0bdc24bbcbf039033046bcf007a93d64e1c9c9bcde2bab698c62317af0"
+"sf.security_admin.create-backup-policy.or-alter-backup-policy" = "ab05fac9d5252056c9a05ea49a3eb96df5d7445cea04c5689512e9c2bb221f38"
+"sf.security_admin.create-connection.connection" = "dd4eb2de4d8db8af751dccbb09b321054f4a88cce60edf975613628b3e721612"
+"sf.security_admin.create-data-movement-policy" = "076cd410075443461a3d16dc1a1ffcd78279f5fbb353a6fbe4be32acd530d12d"
+"sf.security_admin.create-database-role.create-or-alter-database" = "be4dae17011d8e10103d4c8196849b687e785fa2181502e96986481f6db3d667"
+"sf.security_admin.create-database-role.define-database-role" = "18759560e90477d0884281d7c1bb72800145f74b1cd3c75796363f0c719becde"
+"sf.security_admin.create-feature-policy" = "054ebbde5ca05fa9f1868372699c76d31916119972165a8320e2697a08275aa7"
+"sf.security_admin.create-ingress-policy" = "4c8bab918740f71e2e0aebb227c9d3b62f445fd69517b66c84a7d15c3dd106e7"
+"sf.security_admin.create-integration" = "b42be1d50c0d01823d5196b007f342dc749d4ddcc8bc171da42665a32bffb452"
+"sf.security_admin.create-maintenance-policy" = "91c24ebfb37b703b7fc49e70c3933711bffd7b7d47e76b70782a56f86c35c407"
+"sf.security_admin.create-multi-party-approval-policy" = "55adab4448230ea2623e43827cb95c20d628f55e168e86f1004a8036a8bd9c3e"
+"sf.security_admin.create-network-policy.create-network-policy" = "272e4701a8d17a965820dbe5cff32ae6c7b8da6cd5ba9a48e65b0dfc59826849"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "2e437170a7610ccb193697201dc90befa84e5bfe2ab451b1b4273262c39625d1"
+"sf.security_admin.create-network-policy.define-network-policy" = "a44ee8168e8384253113a68e6bfdd109e4248398592fbe607e4bc261eab7ed60"
+"sf.security_admin.create-network-rule.create-network-rule-type" = "34480dbda299fafe6be6093137edd62b72bb66bfa6801c5e00f6d7843d57a60a"
+"sf.security_admin.create-network-rule.create-or-alter-network" = "c33329a0e2246be11696e12e04471fa72071bdffae829a90cc08fed3b41ed665"
+"sf.security_admin.create-network-rule.define-network-rule" = "be2336f9d29185fa3bb73613815bb387f0f9e819947a90a4d03ab99d3f38eded"
+"sf.security_admin.create-organization-account" = "deca37290567a356d1764a0f6ae870c008c87d7f61420b43047612f3d83587ca"
+"sf.security_admin.create-organization-user" = "687fbb1cdf388db39778743e6333ab7f8753d04e987110821901bde3340fcc39"
+"sf.security_admin.create-organization-user-group" = "43dabdca2bdeb9a3914ef402f37fae98f5e33b7be44ba66b8f1725a43e2e16dc"
+"sf.security_admin.create-password-policy" = "2c89ed02851127001589299cff29ac32ef170e35913b4dd9b04b901fae50acf3"
+"sf.security_admin.create-resource-monitor" = "a839a05db9fd786723511cd60f379d846d656c324af182537fae76caa5689d59"
+"sf.security_admin.create-role.create-or-alter-role" = "4a8b2c7d77345f2847b78e5e2bca110c3b1da3f84f53da487af67dbdd7e8641b"
+"sf.security_admin.create-role.create-role" = "46e6cb0ee57972e54704cd239fa73e26f92d0a19f5311763eb84d1e8cb84a38e"
+"sf.security_admin.create-role.define-role" = "257ed97d8b24fc351c7282e9fa515475a9f1a32c02e60b73fd3e25619db854d7"
+"sf.security_admin.create-secret.create-or-alter-secret" = "f3309d663647072edd3114f53adde7e086b060f97832943715474ebe5bd4a872"
+"sf.security_admin.create-secret.create-secret-type-cloud-provider-token" = "a1fe6b3ca985e46cb8a4dc27758902eeb155bda9c84f3e3f5493610868deb41d"
+"sf.security_admin.create-secret.create-secret-type-generic-string" = "09d3642fb45d641241a40b56887a066874bf1133c850052c5cdb1f92de66dd6d"
+"sf.security_admin.create-secret.create-secret-type-oauth2" = "8012d4b93d16162ee76051bfb7a8ebe69fed0aea3cd644e57c26c59df7066ea1"
+"sf.security_admin.create-secret.create-secret-type-oauth2.syntax" = "75d7893015bb3d8b2c91ef91f7d02aed24f007cd1bee44acf774957e56985f9d"
+"sf.security_admin.create-secret.create-secret-type-password" = "1137f96aee3fb850dcdd558efabd970848068c25d891f34cf6e9adce9a8996ca"
+"sf.security_admin.create-secret.create-secret-type-symmetric-key" = "1c44d0718ff61cbc0717bb9ebe969bf83e6888f9a492adfaec8b74c7ae2b4736"
+"sf.security_admin.create-secret.create-secret-type-workload-identity-federation" = "35e0b83ee4b58bf0af10610799963012b6dac2ea64e140ea612e4d768ca7364e"
+"sf.security_admin.create-secret.define-secret" = "10b17fd659a0c1ea0be4f223876ffdc8e433c6fe9771f48ce3f2281e5e36c090"
+"sf.security_admin.create-security-integration" = "d4ca870d354cb31135ef3ee971ca3b43127c8bc90644f5930f95d8981b753469"
+"sf.security_admin.create-security-integration-api-auth-external-secret-provider" = "7410df2f8f97c3323692735f9aef6294d076d54ad4338cc4033e0e30e8ce91d4"
+"sf.security_admin.create-security-integration-api-auth.false" = "9b4f324e200568c24f33f2f3e6b086e8cc0fff95a4c01107b15a17fffd458be4"
+"sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer" = "6dcf15779ce41ad3d1249fd685139cdfcea66bac787bc4e74e55dec893b68f86"
+"sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow" = "113cd55f878f4e6f12dc21a0a427e018b639fb65bc718c092e14f2fb9f25cf7d"
+"sf.security_admin.create-security-integration-aws-iam" = "cdd5195eeaf8a359536dd7ea9fb04b89c346e032bef9babbb3eb47ebc82a5af7"
+"sf.security_admin.create-security-integration-oauth-external" = "1120a9b1258242913db375805a18e6b113cff2f0b5b82d0a9ba278ea2f62936b"
+"sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri" = "b96f8039c036669dc37ce00848798a81f9baf06ba14317eed3f945a9daccf31c"
+"sf.security_admin.create-security-integration-oidc.oidc-allowed-google-hosted-domains" = "3b5e0a7be6ff0055370d763e4ce94ce830e77193ccb3aaad5abaf24fe208200e"
+"sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants" = "c6bc1918f7441e785f469a14f245502e8e3d4847ce342f426e8d7a08818dab92"
+"sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim" = "0cad58a4d3081a57805e65f0bb453d79394f287c4a33ad95e543289fc7b2c236"
+"sf.security_admin.create-security-integration-saml2" = "6abae37b8001b70a4185cce292c03ace37676e79c774a0a76ac5e0dca374e21a"
+"sf.security_admin.create-security-integration-scim" = "8a6aa88578f5612e5ab7665b41fe7adc8ffc621f5b695d2457bc770678237d98"
+"sf.security_admin.create-session-policy" = "119fe4ae55e1bee85f39db9d0608d29359ce7191b2f7f3d3744454fc8d7cd49e"
+"sf.security_admin.create-snapshot-policy" = "019652b16213655c16dcb58bff7943c6dd879c720b111f535a99699e001b73d9"
+"sf.security_admin.create-user" = "fbc60edf73de195857eacc722f5bde21a0a8bccb200aaee9999458049f0142fa"
+"sf.security_admin.desc-maintenance-policy" = "7894522958362f2151b25490b749022546e25f760dba1d3b593ede8496b050da"
+
+[review.definitions]
+"sf.security_admin.alter-ingress-policy.set-comment-as" = "4c2bc8bbdcf85ad98f3e8f36a048b1d1ee95e02ff9d7946587b7ef2eccb99e51"
+"sf.security_admin.alter-maintenance-policy.set" = "ace17e5cdbcfb5b5b8dba7f4ba0d032f62f284c189b7495f03d9522b030cbb84"
+"sf.security_admin.alter-network-policy.set" = "8a5c02f4118a842dfe494fa903db9bec522e1cf8bbc3a8c611a94e432bfadc30"
+"sf.security_admin.alter-network-rule.set-value-list" = "38de72c2b38410e9e6d8c0f9e11aa59ca4d266417cdf0b642972a0c19b279056"
+"sf.security_admin.alter-organization-account.set-resource-monitor" = "aacfeb3a026c665eced28d8dd60993da999139ee27df69942a13b0b7f6c350b9"
+"sf.security_admin.alter-organization-account.set-tag" = "49563a3e726aa61dba7372d2c27d505537e88109679deba7c6ace5e98dd9741a"
+"sf.security_admin.alter-organization-user-group.set-is-grantable-true-false" = "c607a10834f9e0aac6c21be716d309093bb8b0457ebeb57fbb1d819526723dfb"
+"sf.security_admin.alter-organization-user-group.set-visibility-all-accounts" = "c792e77383e5042dbe175e06ab68a950651fcbaa515298efbe952d45857a0fde"
+"sf.security_admin.alter-organization-user.set" = "7cf8469f1e60aff6bea396faeabecf0d44b9d3a6fab4a287c27d973e9f50ceb3"
+"sf.security_admin.alter-organization.set-default-tenant-type-internal-external" = "d00738046fcbca2a5de80fb297b8bfffe4359b86425bd10e91a22b040fb785d0"
+"sf.security_admin.alter-organization.set-domain-names" = "5285e65c1ae691b1e6484617fc7c81d38976269585235eb3f98637421c6587b8"
+"sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set" = "17a535461e8c4a865b7061dfb3e4132975ffb6efb1a1ac1d50b9efa6f3383211"
+"sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault" = "192da5dcfa857610e0d226aa40f6a9bdabe3f845dcd704056f9ba2d9a7e29496"
+"sf.security_admin.alter-share.set" = "59919c3683f71a9099dd4dadf59e22d4dcdb0171475d65698f271093a9baea20"
+"sf.security_admin.alter-share.set-tag" = "f22a95ca46748092c7096c1f12adbeab85940531b4d7824dc951961b5937ac22"
+"sf.security_admin.create-application-role.application-role" = "020b1e339b6a2d7d94c442cd76392a52aa2effc33190c4e4ae3b0a38a3d98181"
+"sf.security_admin.create-application-role.or-alter-application-role" = "7147f307c76a92caaaa10c88f20d5576e407c3c24e29e4164375c3d95adbae2c"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "91c32822123ba5dffcd2899d3c9f7f4d7f76acaa72e35b04ec6af8b71c69782b"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "05d854a4a3cc92681b55f851f9b882979d991f43e9e7e4fa86598b1046407e41"
+"sf.security_admin.create-backup-policy.backup-policy" = "0ca9900f3e582e4728f3669d83399ba2423afb7d0cc2b7a525a8790ef3934b67"
+"sf.security_admin.create-backup-policy.or-alter-backup-policy" = "da2aaa69924762ecd881a73c9b7ec388b0e045f31a7185cae90218e711eb7fae"
+"sf.security_admin.create-connection.connection" = "bf9e59ca3484ed4014f3f8a67852792abcf4ef0325f472933cf5a4c6e4fb6685"
+"sf.security_admin.create-data-movement-policy" = "60628c3861de4b39eb1e08e7e5a8804f43b301c13f3a4b84a1c8afc361797b8f"
+"sf.security_admin.create-database-role.create-or-alter-database" = "251fce80c7db40747ba5bff9377e781c90cba09c7fb64b285e28ab3eedbee2d9"
+"sf.security_admin.create-database-role.define-database-role" = "187c0f9927be37cf7f6c774c575f85c3eb3e88a54934bade7c5251fb9d77215c"
+"sf.security_admin.create-feature-policy" = "86f45a8731fce201a9d7ebfc1db58b2431f506866a42be4fc6456ba61a5cf93c"
+"sf.security_admin.create-ingress-policy" = "ee74e2cc2d4f0918fcb52222e821d8fb4b241a2e492557f9a7f222de9323d1c9"
+"sf.security_admin.create-integration" = "08c0567aa168d190d232afdca7d267274149b60e334415b8be02471816a09f8c"
+"sf.security_admin.create-maintenance-policy" = "60b947d61c97fb2d510ea589e8ecae231886091b9c72daff31c0870ca9ff8cfd"
+"sf.security_admin.create-multi-party-approval-policy" = "c60bff427e70d3a459fddbd10a4ded068dc6bac753b406026da17ae82a663913"
+"sf.security_admin.create-network-policy.create-network-policy" = "ebdca19ce8c5f87328120f788175d9ffd66e782966ef8eea1e93f603a22071ce"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "c9cc1c672184dbb2c7203c333ad83ef016aa95f9a18adc703a5aaa4b6f2a8d79"
+"sf.security_admin.create-network-policy.define-network-policy" = "ddb6c1e4114709dfae03adbd38d83e877e1dec06777b17f2ce7abd0ab79e9704"
+"sf.security_admin.create-network-rule.create-network-rule-type" = "d4abf5df7a60b7ff437ce8a953c09b6e8beae34b7bbe33c472da2a8938428b34"
+"sf.security_admin.create-network-rule.create-or-alter-network" = "02de357950cc187c0058eb69af328e03714fa7e2b743ecc38d0bbefc185896d4"
+"sf.security_admin.create-network-rule.define-network-rule" = "2a5429251f1a24b62131f6144577a2d9425472355123c302e47356bb00075452"
+"sf.security_admin.create-organization-account" = "8129cf99d85a6aa55bc8004858eea84474cc528c0e905857e73b51bb1e453d0e"
+"sf.security_admin.create-organization-user" = "9c098aec31493c8c397c8e339fd3cbfe20e4574ecc5749c4d73738f4464fec43"
+"sf.security_admin.create-organization-user-group" = "3af5eb22be651ab1beb81b211e854cab4065746a58a72ab0d946bc7a0fa66342"
+"sf.security_admin.create-password-policy" = "c417565d6b0fccbcac089dac26fb47f9e38e16c1c099209f04eeaa97dc7e8bcd"
+"sf.security_admin.create-resource-monitor" = "6908b5383c32d4abd1ae8398dc480cbd12e492bb69610c871208a715648208af"
+"sf.security_admin.create-role.create-or-alter-role" = "c473ae76ad28b4895508b613a8580f8d3fa4d657301d80977320c631bb080e56"
+"sf.security_admin.create-role.create-role" = "c6b2f1ff9d586bbc8161871974e48734c7d36a94f921f125abd3eac8f5f7ec38"
+"sf.security_admin.create-role.define-role" = "68ec10a65076571cfea616f53698998be62972d6c1fa3c5d51a7133b36e7df68"
+"sf.security_admin.create-secret.create-or-alter-secret" = "72e61348b7afd21558cc7cc17f13ce032a8b73da3ccc1937f02e5b679938859f"
+"sf.security_admin.create-secret.create-secret-type-cloud-provider-token" = "3148c13619710182c477a80e7c189d1342d0c57ab92bead32037daab2f2fbf9c"
+"sf.security_admin.create-secret.create-secret-type-generic-string" = "d0dce229a859e18e608e3367e558a4813914195811ba465971ceeae7e6709276"
+"sf.security_admin.create-secret.create-secret-type-oauth2" = "283669e86cbd2feed32cdd92287d928f4b466b84083050f4f9541574dfeb3445"
+"sf.security_admin.create-secret.create-secret-type-oauth2.syntax" = "21ffd5c25e836017472d463f5ad99c2e50ab52fd6707d42b74e0161ae391568f"
+"sf.security_admin.create-secret.create-secret-type-password" = "ab111251eb4e9b995d10d4e77144e86fcd9b563a3cb7c4599709ed086b58052d"
+"sf.security_admin.create-secret.create-secret-type-symmetric-key" = "52894ade3bf3825979102fdab5d38a169542ebb97ab70b1b2c9bb4114abd6ddc"
+"sf.security_admin.create-secret.create-secret-type-workload-identity-federation" = "e4f9de61dd74435348f53b9f88402281828a6ec7af85773bdbf03b7f45f8d4d9"
+"sf.security_admin.create-secret.define-secret" = "1fd2eadefe561ae69e912b2db7675d3629a5fdd21dcf71f3639394c1dd31fca5"
+"sf.security_admin.create-security-integration" = "12e3ebc055f97d78f61a1ce1b7716fddda35e2798af8a84880807aac9abe5661"
+"sf.security_admin.create-security-integration-api-auth-external-secret-provider" = "d473528e55845fb590685f995a93077b5c43fc1672631640d4804cd1eb8406ee"
+"sf.security_admin.create-security-integration-api-auth.false" = "941cc16615720bbef224c56f53d4171c50328cf3748a8ad76a233ea3b3fb9d37"
+"sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer" = "4d673df2c1062359de1dbea4007bc1165765ae59296d9f2cf840d565bd67cf4b"
+"sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow" = "1e76b2edf36926c07341a0d461dd6aef72b3b866897f648758e2900deff76c9d"
+"sf.security_admin.create-security-integration-aws-iam" = "5900eeb7c5b29513985b4fa3562bf047e8196cbb319ad9854905caa65a1eb1a1"
+"sf.security_admin.create-security-integration-oauth-external" = "dd75182fc8591356acdfe8e3e62241946586a04cff817838e628203a096aefe2"
+"sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri" = "368fd823f5d8255b797c9a1f7ca3e817c2b4e2bf18bfabdeb6361ad371b7d0e0"
+"sf.security_admin.create-security-integration-oidc.oidc-allowed-google-hosted-domains" = "a4e0e30ec5592c6d2e7c076628168fc6f9c21483fcb1e07108c26cc2702aaae6"
+"sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants" = "bd13d676cab1e444ed868e7d4c82c521ef5c3fe817976918614b0c2b4214a994"
+"sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim" = "e46b021ac7713cc1cdf90eb26f58a5d368e71cf94de0a373b3de5e6a6065f4d7"
+"sf.security_admin.create-security-integration-saml2" = "6a18fce3b90089f23f729e85f56ee75e990c6e27a7ce0f2e71677f226d2c9cdf"
+"sf.security_admin.create-security-integration-scim" = "2fb1618e8220355e0f921f833123cecb445eae213832a1b15b87f6c7d51763cd"
+"sf.security_admin.create-session-policy" = "2eae18433f9b06af39ba8566b6ddcbbab78189f2c7c6caeea6f7f3e2cda09aa2"
+"sf.security_admin.create-snapshot-policy" = "4c34c3c6956bfe30e4863c53b68df1d7cecef5da4d373ba1526440c893ccdc20"
+"sf.security_admin.create-user" = "22cb37715949b488f438e79735d1ff6d21663f1adb5b75bdc71828ab6acffe3f"
+"sf.security_admin.desc-maintenance-policy" = "13bd864bda12afe7dd6749e4fbc0226af54ff4855303bbeb0895c0fec9599678"

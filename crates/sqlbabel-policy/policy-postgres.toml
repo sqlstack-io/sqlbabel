@@ -69,6 +69,11 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, padded with spaces to the declared length as the conversion pads it."
 
 [[comparator.type_equality]]
+snowflake = "BPCHAR"
+duckdb = "VARCHAR"
+reason = "A character constant such as N'ab ' is bpchar with no declared length; compared by its text with the spaces it is written with, as the conversion keeps them."
+
+[[comparator.type_equality]]
 snowflake = "BYTEA"
 duckdb = "BLOB"
 reason = "Both are byte strings, compared bytewise."

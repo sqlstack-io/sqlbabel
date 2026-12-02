@@ -62,6 +62,7 @@ fn selectable(body: Expression) -> Expression {
                 keyword_span: Default::default(),
                 comma_spans: Default::default(),
                 expressions: vec![subquery(body, None, false)],
+                trailing_comma: false,
             });
             Expression::Select(Box::new(select))
         }
@@ -143,6 +144,7 @@ impl Parser<'_> {
                     keyword_span: Default::default(),
                     comma_spans: Default::default(),
                     expressions: vec![relation],
+                    trailing_comma: false,
                 });
                 Ok(Expression::Select(Box::new(select)))
             }
@@ -203,6 +205,7 @@ impl Parser<'_> {
                 keyword_span,
                 comma_spans,
                 expressions: items,
+                trailing_comma: false,
             });
             select.joins = joins;
         }
@@ -215,13 +218,11 @@ impl Parser<'_> {
             let keyword_span = self.token_range(self.at);
             self.at += 2;
             let distinct: bool = self.eat_kw("distinct");
-            if !distinct {
-                self.eat_kw("all");
-            }
+            let all: bool = !distinct && self.eat_kw("all") && self.written;
             select.group_by = Some(GroupBy {
                 keyword_span,
                 expressions: self.comma_list(|parser| parser.group_item())?,
-                all: distinct.then_some(false),
+                all: (distinct || all).then_some(all),
                 totals: false,
                 comments: Vec::new(),
                 with_modifier: false,

@@ -1,12 +1,13 @@
 ---
 title: "sqlbabel check"
-description: "Check that Snowflake SQL parses and holds nothing Snowflake rejects, without converting it."
+description: "Check that Snowflake, PostgreSQL or SQLite SQL parses and holds nothing its engine rejects, without converting it."
 sidebar:
   label: "check"
 ---
 
-`sqlbabel check` parses Snowflake SQL and reports what Snowflake would reject. It needs no schema
-and no policy, and it converts nothing.
+`sqlbabel check` parses SQL and reports what its engine would reject: Snowflake by default,
+PostgreSQL with `--dialect postgres` and SQLite with `--dialect sqlite`. It needs no schema and no
+policy, and it converts nothing.
 
 ## Usage
 
@@ -17,6 +18,7 @@ sqlbabel check [OPTIONS] [PATH]
 ```bash
 sqlbabel check query.sql
 echo "SELECT 1 QUALIFY TRUE" | sqlbabel check --json
+echo "SELECT ARRAY[]" | sqlbabel check --dialect postgres
 ```
 
 `PATH` is a SQL file. Without one, or with `-`, `check` reads standard input.
@@ -42,11 +44,24 @@ sqlbabel check: found 1 problem
 - SQL that parses but that Snowflake rejects, such as `INTERSECT ALL`, `FOR UPDATE WAIT`,
   `QUALIFY` without a window function, or a `* ILIKE` `REPLACE` or `RENAME` of a column the
   pattern removes: the `SBL02xx` codes.
+- With `--dialect postgres`, PostgreSQL SQL that parses but that PostgreSQL 18 rejects by one of
+  the rules SQLBabel checks without a schema, such as a WITH name or window defined twice, an
+  empty `ARRAY[]` with no cast, an `ORDER BY` position past the select list, or a comparison of
+  types PostgreSQL has no operator for: the `SBL03xx` codes. What needs the tables' columns, such
+  as an unknown column or one missing from `GROUP BY`, is not reported.
+- With `--dialect sqlite`, SQLite SQL that SQLite rejects when it prepares it, such as a wrong
+  number of arguments to a built-in function or `OVER` after a scalar function: the `SBL04xx`
+  codes. The name and type checks shared with other dialects are not reported for SQLite yet,
+  since SQLite accepts their errors in code it never compiles, such as a CTE no query reads.
+
+`convert --dialect postgres` and `convert --dialect sqlite` report the same rules, and refuse the
+statement, before they convert anything.
 
 ## Options
 
 | Option | Meaning |
 |--------|---------|
+| `--dialect snowflake\|postgres\|sqlite` | The dialect the SQL is written in. Default `snowflake`. `databricks`, `duckdb`, `clickhouse` and `bigquery` are refused with exit status `2`: `check` has no rules for them yet. |
 | `--format text\|json` | Print the report as text for people or JSON for programs. Default `text`. |
 | `--json` | The same as `--format json`. |
 | `--color auto\|always\|never` | Colour diagnostics. Default `auto`: only on a terminal, honouring `NO_COLOR` and `CLICOLOR_FORCE`. |
@@ -61,4 +76,4 @@ With `--json`, `check` prints `{"ok": …, "diagnostics": [...]}`. See
 |------|---------|
 | `0` | No problem found. |
 | `1` | At least one problem found. |
-| `2` | The input holds no SQL, can't be read, or an option is invalid, such as `--max-call-depth` above `512`. |
+| `2` | The input holds no SQL, can't be read, or an option is invalid, such as `--max-call-depth` above `512` or a `--dialect` `check` has no rules for. |

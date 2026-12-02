@@ -73,3 +73,26 @@ note = "The tree loses meaning under the stricter documented-use standard: SAVEP
 
 [review.definitions]
 "sl.transaction_session.rollback-stmt" = "935300c39369090318da95f34da34f4dda84b7b46b9a6cdc27590b47d1cc49a6"
+
+[[review]]
+id = "sl-transaction_session-005"
+family = "transaction_session"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.transaction_session.begin-stmt",
+  "sl.transaction_session.commit-stmt",
+  "sl.transaction_session.rollback-stmt",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: BEGIN's mode, TRANSACTION and ROLLBACK's SAVEPOINT are fields of their own rather than names. COMMIT and END share a tree, as the page calls END an alias of COMMIT. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.transaction_session.begin-stmt" = "2938c8341bf260bc7d6435d090d65bfa5957e68b12cd6d497ed9e591b41634d9"
+"sl.transaction_session.commit-stmt" = "a1edfd3d709dab3bbda5cf7d92787bc00beb877059f592f011b06fd29ffb7b05"
+"sl.transaction_session.rollback-stmt" = "186f133b458c3c087697e2d478c5d61055b11e2fa3b816bf740fdf4a1182e8c6"
+
+[review.definitions]
+"sl.transaction_session.begin-stmt" = "97a264850fd54bb130adf99b01e62d68d0b6bfb9eb09fe002f860bb7ca0e4a06"
+"sl.transaction_session.commit-stmt" = "998fc06ae47642bc22f450c43d7c357cd5ed2ff903131793feef555f5556474a"
+"sl.transaction_session.rollback-stmt" = "935300c39369090318da95f34da34f4dda84b7b46b9a6cdc27590b47d1cc49a6"

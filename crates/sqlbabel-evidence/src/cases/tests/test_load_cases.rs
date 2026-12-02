@@ -507,6 +507,12 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: None,
         },
         LoadTestCase {
+            description: "a bare SET NAMES, which sets no value, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET NAMES\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET, which an effect case may not run"),
+        },
+        LoadTestCase {
             description: "a path naming pg_catalog is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET search_path TO pg_catalog, public\"]\nstate = [{ table = \"t\" }]",
@@ -997,6 +1003,12 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("calls `f`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a relation's read options may change the rows it reads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT a FROM u WITH (readChangeFeed = true)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("passes options to a relation"),
         },
         LoadTestCase {
             description: "a probe reads only the case's schema",

@@ -271,8 +271,10 @@ impl Parser<'_> {
         let mut options: Vec<Expression> = Vec::new();
         options.extend(seen.path.map(|path| clause("PATH", vec![path])));
         options.extend(seen.default.map(|value| clause("DEFAULT", vec![value])));
-        if seen.nullability == Some(true) {
-            options.push(var("NOT NULL"));
+        match seen.nullability {
+            Some(true) => options.push(var("NOT NULL")),
+            Some(false) if self.written => options.push(var("NULL")),
+            _ => {}
         }
         Ok(keyword_call("COLUMN", vec![name, to], options))
     }

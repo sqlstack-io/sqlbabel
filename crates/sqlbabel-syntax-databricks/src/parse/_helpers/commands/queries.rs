@@ -68,6 +68,7 @@ pub(crate) fn wrapped(body: Expression) -> Select {
         keyword_span: Default::default(),
         comma_spans: Default::default(),
         expressions: vec![subquery(body, None, false)],
+        trailing_comma: false,
     });
     select
 }
@@ -442,6 +443,7 @@ impl Parser<'_> {
                     keyword_span: Default::default(),
                     comma_spans: Default::default(),
                     expressions: vec![item],
+                    trailing_comma: false,
                 });
                 select.table_statement = true;
                 Ok(Expression::Select(Box::new(select)))
@@ -857,6 +859,7 @@ impl Parser<'_> {
             keyword_span: Default::default(),
             comma_spans: Default::default(),
             expressions: vec![subquery(left, Some(alias), false)],
+            trailing_comma: false,
         });
         Ok(select)
     }
@@ -911,6 +914,7 @@ impl Parser<'_> {
             keyword_span: Default::default(),
             comma_spans: Default::default(),
             expressions: vec![pivoted],
+            trailing_comma: false,
         });
         Ok(select)
     }

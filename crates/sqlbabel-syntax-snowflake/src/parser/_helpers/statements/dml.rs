@@ -2,6 +2,9 @@
 
 use crate::parser::constants::ALGORITHM;
 use crate::parser::constants::DEFINER;
+use crate::parser::constants::MERGE_ALL_BY_NAME;
+use crate::parser::constants::MERGE_INSERT;
+use crate::parser::constants::MERGE_UPDATE;
 use crate::parser::constants::SQL;
 use crate::parser::constants::TABLE_KEYWORD;
 use crate::parser::constants::VOLATILE;
@@ -12,6 +15,7 @@ use sqlbabel_syntax::expressions::names::models::DefaultKeyword;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::names::models::TableRef;
 use sqlbabel_syntax::expressions::operators::models::ConditionalInsert;
+use sqlbabel_syntax::expressions::operators::models::MergeAction;
 use sqlbabel_syntax::expressions::operators::models::MultitableInserts;
 use sqlbabel_syntax::expressions::queries::models::Join;
 use sqlbabel_syntax::expressions::queries::models::Subquery;
@@ -22,6 +26,7 @@ use sqlbabel_syntax::expressions::statements::models::Insert;
 use sqlbabel_syntax::expressions::statements::models::Paren;
 use sqlbabel_syntax::expressions::statements::models::Raw;
 use sqlbabel_syntax::expressions::tree::models::Expression;
+use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::tokens::types::Result;
@@ -974,4 +979,59 @@ fn with_routine_modifiers(
         _ => {}
     }
     routine
+}
+
+impl Parser {
+    /// A MERGE action from its parts: typed in Snowflake, else the keyword alone or a tuple of parts.
+    pub(crate) fn merge_action_node(
+        &self,
+        elements: Vec<Expression>,
+        column_list: bool,
+    ) -> Expression {
+        let legacy = |mut elements: Vec<Expression>| match elements.len() {
+            1 => elements.remove(0),
+            _ => Expression::Tuple(Box::new(Tuple {
+                expressions: elements,
+            })),
+        };
+        if !self.is_snowflake() {
+            return legacy(elements);
+        }
+        let mut action = MergeAction {
+            kind: String::new(),
+            all_by_name: false,
+            columns: Vec::new(),
+            values: Vec::new(),
+            set: Vec::new(),
+            condition: None,
+            set_trailing_comma: false,
+        };
+        let mut column_list = column_list;
+        for (position, element) in elements.iter().enumerate() {
+            match element {
+                Expression::Var(var) if position == 0 => action.kind = var.this.clone(),
+                Expression::Var(var) if var.this == MERGE_ALL_BY_NAME => action.all_by_name = true,
+                Expression::Where(clause) => action.condition = Some(clause.this.clone()),
+                Expression::Tuple(tuple) if action.kind == MERGE_UPDATE => {
+                    for assignment in &tuple.expressions {
+                        let Expression::Eq(assignment) = assignment else {
+                            return legacy(elements);
+                        };
+                        action
+                            .set
+                            .push((assignment.left.clone(), assignment.right.clone()));
+                    }
+                }
+                Expression::Tuple(tuple) if column_list => {
+                    action.columns = tuple.expressions.clone();
+                    column_list = false;
+                }
+                Expression::Tuple(tuple) if action.kind == MERGE_INSERT => {
+                    action.values = tuple.expressions.clone();
+                }
+                _ => return legacy(elements),
+            }
+        }
+        Expression::MergeAction(Box::new(action))
+    }
 }

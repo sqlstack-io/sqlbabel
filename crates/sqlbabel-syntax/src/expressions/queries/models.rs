@@ -220,6 +220,7 @@ impl Select {
             keyword_span: Default::default(),
             comma_spans: Default::default(),
             expressions: vec![table],
+            trailing_comma: false,
         });
         self
     }
@@ -770,6 +771,9 @@ pub struct From {
     pub comma_spans: SeparatorSpans,
     /// The table source expressions.
     pub expressions: Vec<Expression>,
+    /// Whether a comma was written after the last item, which Snowflake reads, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trailing_comma: bool,
     /// SQLBabel: the FROM keyword, recorded by a located parse and never serialised.
     #[serde(skip)]
     #[ast(skip)]

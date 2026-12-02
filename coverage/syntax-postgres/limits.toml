@@ -546,8 +546,8 @@ context = "raw"
 [[reading]]
 form = "pg.dml.insert"
 grammar_sha256 = "ac79f1af095557311dd1a001d3435dc52241911fc13259281fdc4e65ca9334d7"
-grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT [ <conflict_target> ] <conflict_action> ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
-reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them"
+grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ] | ON CONSTRAINT <constraint_name> } ] DO NOTHING | [ <conflict_target> ] DO UPDATE SET { <column_name> = { <expression> | DEFAULT } | ( <column_name> [, ...] ) = [ ROW ] ( { <expression> | DEFAULT } [, ...] ) | ( <column_name> [, ...] ) = ( <sub-SELECT> ) } [ , <column_name> = <expression> ] [ WHERE <condition> ] } ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
+reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them; the page's conflict_target and conflict_action definitions written in, the target's alternatives tried with DO NOTHING and every SET shape of DO UPDATE after an optional target, which the page requires but only parse analysis checks (gram.y opt_conf_expr, set_clause_list), with a second SET item written out"
 
 [[reading]]
 form = "pg.dml.copy.pre-9-0-from"
@@ -7572,4 +7572,138 @@ target = "{ OLD | NEW }"
 note = "NEW first in a two-item WITH list (gram.y returning_with_clause: WITH ( returning_options ), a list of returning_option_kind AS ColId in any order)"
 anchor = "doc.sql-delete / Synopsis"
 sql = "DELETE FROM t1 RETURNING WITH ( NEW AS n1 , OLD AS o1 ) n1.c1 , o1.c1"
+context = "raw"
+
+# A partitioning strategy is an identifier gram.y compares with the strategies without regard to
+# case, so a quoted strategy is the strategy; these cases record PostgreSQL accepting it.
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in upper case: gram.y's PartitionSpec takes an identifier and matches it without regard to case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in lower case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"list\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.of"
+kind = "positive"
+note = "a quoted partitioning strategy after OF type_name"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 OF t2 PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.partition-of"
+kind = "positive"
+note = "a quoted partitioning strategy after a partition bound"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 PARTITION OF t2 FOR VALUES IN ( 1 ) PARTITION BY \"Hash\" ( c1 )"
+context = "raw"
+
+# ENCODING is taken only with a bytea input, so the generated cases, which pass JSON, never showed it accepted.
+
+[[limit]]
+form = "pg.functions.json.json-serialize"
+kind = "positive"
+note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT JSON_SERIALIZE ( CAST ( '{}' AS BYTEA ) FORMAT JSON ENCODING UTF8 RETURNING BYTEA )"
+context = "raw"
+
+# A quoted ROW is an identifier, so "ROW" ( ... ) calls a function, which an UPDATE refuses as a multiple-column source.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"
+anchor = "doc.sql-update / Synopsis"
+sql = "UPDATE t1 SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )"
+context = "raw"
+
+# A JSON encoding name is compared without regard to case, quoted or not: each case reads the value back.
+# CREATE TYPE's ALIGNMENT = CHARACTER is the char alignment: the case reads typalign back.
+
+[[limit]]
+form = "pg.functions.aggregate.json-arrayagg"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-aggregate / Syntax"
+sql = "SELECT 1 / ( JSON_ARRAYAGG ( '1' :: bytea FORMAT JSON ENCODING \"uTf8\" ) :: TEXT = '[1]' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.functions.aggregate.json-objectagg"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-aggregate / Syntax"
+sql = "SELECT 1 / ( JSON_OBJECTAGG ( 'k' : '1' :: bytea FORMAT JSON ENCODING \"uTf8\" ) :: TEXT = '{ \"k\" : 1 }' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.functions.json.json"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT 1 / ( JSON ( '1' :: bytea FORMAT JSON ENCODING \"uTf8\" ) :: TEXT = '1' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.functions.json.json-array"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT 1 / ( JSON_ARRAY ( '1' :: bytea FORMAT JSON ENCODING \"uTf8\" ) :: TEXT = '[1]' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.functions.json.json-object-value-format-json-encoding"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT 1 / ( JSON_OBJECT ( 'k' : '1' :: bytea FORMAT JSON ENCODING \"uTf8\" ) :: TEXT = '{\"k\" : 1}' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.functions.json.json-serialize"
+kind = "positive"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT 1 / ( JSON_SERIALIZE ( '1' RETURNING bytea FORMAT JSON ENCODING \"uTf8\" ) = '\\x31' :: bytea ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-type.input-output"
+kind = "positive"
+note = "ALIGNMENT = CHARACTER: the type name bpchar, which DefineType reads as char alignment; typalign is read back as c, and any other divides by zero"
+anchor = "doc.sql-createtype / Synopsis"
+sql = "CREATE TYPE t9 ; CREATE FUNCTION f8 ( cstring ) RETURNS t9 AS 'charin' LANGUAGE internal IMMUTABLE STRICT ; CREATE FUNCTION f9 ( t9 ) RETURNS cstring AS 'charout' LANGUAGE internal IMMUTABLE STRICT ; CREATE TYPE t9 ( INPUT = f8 , OUTPUT = f9 , INTERNALLENGTH = 1 , PASSEDBYVALUE , ALIGNMENT = CHARACTER ) ; SELECT 1 / ( ( SELECT typalign FROM pg_type WHERE typname = 't9' ) = 'c' ) :: INT"
+context = "raw"
+
+[[limit]]
+form = "pg.transaction_session.set-role.set-role-none"
+kind = "positive"
+note = "SET ROLE = NONE, which gram.y reads as the generic SET of the role parameter, resets the role as SET ROLE NONE does: the current user is read back as the session user and role as none, and any other divides by zero"
+anchor = "doc.sql-set-role / Synopsis"
+sql = "CREATE ROLE r9 ; SET ROLE r9 ; SET ROLE = NONE ; SELECT 1 / ( current_user = session_user AND current_setting ( 'role' ) = 'none' ) :: INT"
+context = "raw"
+
+# A one-column assignment from a parenthesized value that is no sub-select and no ROW() is
+# refused in analysis, after the target table is found; this case creates the table first, so its
+# receipt records that refusal and not the missing table.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "SET ( c1 ) = ( 1 ) on a table created in the same text: parsed, then refused in analysis"
+anchor = "doc.sql-update / Synopsis"
+sql = "CREATE TABLE t8 ( c1 INT ) ; UPDATE t8 SET ( c1 ) = ( 1 )"
 context = "raw"

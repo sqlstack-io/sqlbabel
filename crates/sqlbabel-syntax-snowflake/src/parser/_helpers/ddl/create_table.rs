@@ -438,6 +438,8 @@ impl Parser {
         let inherits = self.parse_create_table_inherits()?;
 
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster,
             columns,

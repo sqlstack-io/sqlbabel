@@ -3,19 +3,43 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle, Placeholder};
+use sqlbabel_syntax::expressions::schema_objects::models::Raise;
 use sqlbabel_syntax::expressions::types::models::DataType;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_idj, is_ids, is_nm};
 use crate::parse::_helpers::tree::nodes::{
-    case, cast, column_from, exists, function, literal, null, paren, tuple, var,
+    case, cast, column_from, exists, literal, null, paren, tuple,
 };
 use crate::parse::constants::{
-    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, RAISE_NAME, VARIABLE_RANGE,
+    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, QUOTE_CHARACTERS, STANDARD_TYPES,
+    VARIABLE_RANGE,
 };
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
+
+/// A declared type as `sqlite3AddColumn` stores it: dequoted, a standard name upper-cased, other text as written.
+fn stored_type(written: &str) -> String {
+    let mut characters = written.chars();
+    let dequoted: &str = match (characters.next(), characters.next_back()) {
+        (Some(quote), Some(_)) if QUOTE_CHARACTERS.contains(&quote) => {
+            let inner: &str = characters.as_str();
+            match inner.contains(QUOTE_CHARACTERS) {
+                true => written,
+                false => inner,
+            }
+        }
+        _ => written,
+    };
+    match STANDARD_TYPES
+        .iter()
+        .find(|standard| standard.eq_ignore_ascii_case(dequoted))
+    {
+        Some(standard) => (*standard).to_owned(),
+        None => dequoted.to_owned(),
+    }
+}
 
 /// `sqlite3AffinityType`'s spellings the shared tree has a type for, with no modifiers.
 fn named_type(name: &str, modifiers: &[u32]) -> Option<DataType> {
@@ -262,11 +286,11 @@ impl Parser<'_> {
 
     /// `typetoken`: the type its name spells, or a custom type holding the text as written.
     pub(crate) fn type_token(&mut self) -> Parsing<DataType> {
-        self.type_words(usize::MAX)
+        self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` read from at most `limit` words of its name.
-    pub(crate) fn type_words(&mut self, limit: usize) -> Parsing<DataType> {
+    /// `typetoken` from at most `limit` words; a `declared` type is the text SQLite stores for the column.
+    pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
         while words.len() < limit && self.is(is_ids) {
@@ -290,12 +314,20 @@ impl Parser<'_> {
             .map(|word| word.value.to_ascii_uppercase())
             .collect::<Vec<String>>()
             .join(" ");
-        let known: Option<DataType> = match (plain_words, lengths) {
-            (true, Some(lengths)) => named_type(&name, &lengths),
+        let stored: String = stored_type(written);
+        let known: Option<DataType> = match (declared, plain_words, lengths) {
+            (true, _, _) => match STANDARD_TYPES.contains(&stored.as_str()) {
+                true => named_type(&stored, &[]),
+                false => None,
+            },
+            (false, true, Some(lengths)) => named_type(&name, &lengths),
             _ => None,
         };
         Ok(known.unwrap_or_else(|| DataType::Custom {
-            name: written.to_owned(),
+            name: match declared {
+                true => stored,
+                false => written.to_owned(),
+            },
         }))
     }
 
@@ -360,26 +392,26 @@ impl Parser<'_> {
         ))
     }
 
-    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: a call of its kind and message.
+    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: its action and message.
     fn raise_expression(&mut self) -> Parsing<Expression> {
         self.expect_kw("RAISE")?;
         self.expect_op("LP")?;
-        let mut args: Vec<Expression> = Vec::new();
-        match self.kind_at(0) {
-            Some(TokenKind::Keyword(kind @ "IGNORE")) => {
+        let (action, message): (&str, Option<Box<Expression>>) = match self.kind_at(0) {
+            Some(TokenKind::Keyword(action @ "IGNORE")) => {
                 self.at += 1;
-                args.push(var(kind));
+                (action, None)
             }
-            Some(TokenKind::Keyword(kind @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
+            Some(TokenKind::Keyword(action @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
                 self.at += 1;
-                args.push(var(kind));
                 self.expect_op("COMMA")?;
-                args.push(self.expression()?);
+                (action, Some(Box::new(self.expression()?)))
             }
             _ => return Err(self.error()),
-        }
+        };
         self.expect_op("RP")?;
-        let name: Identifier = Identifier::new(RAISE_NAME);
-        Ok(Expression::Function(Box::new(function(vec![name], args))))
+        Ok(Expression::Raise(Box::new(Raise {
+            action: action.to_owned(),
+            message,
+        })))
     }
 }

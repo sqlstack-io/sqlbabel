@@ -393,6 +393,9 @@ pub struct In {
     /// Whether the right side is a bare reference without parentheses: `a IN subquery1`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_field: bool,
+    /// Whether a comma was written after the last value, as in Snowflake's PIVOT `IN ( 1 , )`, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trailing_comma: bool,
     /// SQLBabel: the node's source range, recorded by a located parse.
     #[serde(default, skip_serializing_if = "SourceSpan::is_absent")]
     #[ast(skip)]
@@ -1050,6 +1053,15 @@ pub struct OnConflict {
     pub constraint: Option<Box<Expression>>,
     #[serde(default)]
     pub where_: Option<Box<Expression>>,
+    /// SQLite and PostgreSQL: `DO NOTHING`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub do_nothing: bool,
+    /// SQLite and PostgreSQL: `DO UPDATE SET`'s column and value pairs, as `Update::set` holds them
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub do_update: Vec<(Identifier, Expression)>,
+    /// SQLite and PostgreSQL: `DO UPDATE SET` as `(targets, source)` items when a row value is assigned, as `Update::assignments` holds them
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub do_update_assignments: Vec<Expression>,
 }
 
 /// OnCondition
@@ -1247,4 +1259,7 @@ pub struct MergeAction {
     /// The condition after WHERE
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<Expression>,
+    /// Whether a comma was written after the last SET assignment, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub set_trailing_comma: bool,
 }

@@ -402,3 +402,20 @@ note = "d: omitted types invented as data_type unknown, not null. o155 k812c3c8f
 
 [review.definitions]
 "sf.utility.call-with.table-language-scala-runtime-version.scala" = "bedd82f131d7a25c1453c2b824d0200ff7ae48f8167263ed723c5597a3c7a00a"
+
+[[review]]
+id = "utility-020"
+family = "utility"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.utility.explain",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.utility.explain" = "6bb0ee4ee805dbf56a049712e691e38660ce935e7c841e5c709cfe4f36d9d7df"
+
+[review.definitions]
+"sf.utility.explain" = "77a5068e1c0adfeaef33f1ec09492aaf1510f50425242efc6c3ff67d9a86e99c"

@@ -1198,17 +1198,21 @@ impl Parser {
         self.expect_token(TokenType::In)?;
 
         if self.match_token(TokenType::LParen) {
+            let mut trailing_comma = false;
             let in_exprs = if self.match_text_seq(&["ANY"]) {
                 self.expect_snowflake_order_by()?;
                 let order = self.parse_order()?;
+                let trailing_comma = self.previous().token_type == TokenType::Comma;
                 vec![Expression::PivotAny(Box::new(PivotAny {
                     this: order.map(Box::new),
+                    trailing_comma,
                 }))]
             } else {
                 let mut vals: Vec<Expression> = Vec::new();
                 loop {
                     if self.check(TokenType::RParen) {
                         self.refuse_snowflake_empty_pivot_list(&vals)?;
+                        trailing_comma = self.is_snowflake() && !vals.is_empty();
                         break;
                     }
                     if let Some(val) = self.parse_select_or_expression()? {
@@ -1233,6 +1237,11 @@ impl Parser {
                             val
                         };
                         vals.push(val);
+                    } else if self.check(TokenType::Comma) && self.applies_snowflake_context_rules()
+                    {
+                        return Err(
+                            self.parse_error("Expected a value before the comma in PIVOT IN")
+                        );
                     }
                     if !self.match_token(TokenType::Comma) {
                         break;
@@ -1251,6 +1260,7 @@ impl Parser {
                 unnest: None,
                 is_field: false,
                 span: SourceSpan::default(),
+                trailing_comma,
             })))
         } else {
             let field_id = self.parse_id_var()?.unwrap_or(Expression::Null(Null));
@@ -1264,6 +1274,7 @@ impl Parser {
                 unnest: None,
                 is_field: true,
                 span: SourceSpan::default(),
+                trailing_comma: false,
             })))
         }
     }
@@ -1383,6 +1394,10 @@ impl Parser {
                         col
                     };
                     cols.push(col);
+                } else if snowflake && self.check(TokenType::Comma) {
+                    return Err(
+                        self.parse_error("Expected a column before the comma in UNPIVOT IN")
+                    );
                 }
                 if !self.match_token(TokenType::Comma) {
                     break;
@@ -1549,6 +1564,8 @@ impl Parser {
                 },
             ));
             return Ok(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,
@@ -1586,6 +1603,8 @@ impl Parser {
                 let table = self.parse_bigquery_table_part()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 Ok(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: Some(first),
@@ -1619,6 +1638,8 @@ impl Parser {
                     let actual_table = self.parse_bigquery_table_part()?;
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Ok(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: Some(first),
@@ -1649,6 +1670,8 @@ impl Parser {
                 } else {
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Ok(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: None,
@@ -1681,6 +1704,8 @@ impl Parser {
         } else {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             Ok(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,

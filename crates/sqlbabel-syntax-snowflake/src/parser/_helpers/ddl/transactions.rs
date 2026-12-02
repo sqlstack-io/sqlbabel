@@ -22,6 +22,8 @@ impl Parser {
         if self.is_snowflake() && self.match_identifier("NAME") {
             let name = self.expect_identifier_or_safe_keyword_with_quoted()?;
             return Ok(Expression::Transaction(Box::new(Transaction {
+                behavior: None,
+                transaction_keyword: false,
                 this: Some(Box::new(Expression::Identifier(name))),
                 modes: None,
                 mark: Some(Box::new(Expression::Identifier(Identifier::new(
@@ -62,6 +64,8 @@ impl Parser {
         };
 
         Ok(Expression::Transaction(Box::new(Transaction {
+            behavior: None,
+            transaction_keyword: false,
             this: None,
             modes,
             mark: Some(Box::new(Expression::Identifier(Identifier::new(
@@ -108,7 +112,12 @@ impl Parser {
             (None, None)
         };
 
-        Ok(Expression::Rollback(Box::new(Rollback { savepoint, this })))
+        Ok(Expression::Rollback(Box::new(Rollback {
+            savepoint_keyword: false,
+            transaction_keyword: false,
+            savepoint,
+            this,
+        })))
     }
 
     /// Parses PostgreSQL's END [WORK|TRANSACTION] [AND [NO] CHAIN], an alias of COMMIT.
@@ -125,6 +134,7 @@ impl Parser {
             None
         };
         Ok(Expression::Commit(Box::new(Commit {
+            transaction_keyword: false,
             chain,
             this: None,
             durability: None,
@@ -191,6 +201,7 @@ impl Parser {
         };
 
         Ok(Expression::Commit(Box::new(Commit {
+            transaction_keyword: false,
             chain,
             this,
             durability,
@@ -219,6 +230,8 @@ impl Parser {
             self.skip();
             let name = self.expect_identifier_or_safe_keyword_with_quoted()?;
             return Ok(Expression::Transaction(Box::new(Transaction {
+                behavior: None,
+                transaction_keyword: false,
                 this: Some(Box::new(Expression::Identifier(name))),
                 modes: None,
                 mark: Some(Box::new(Expression::Identifier(Identifier::new(
@@ -226,11 +239,21 @@ impl Parser {
                 )))),
             })));
         }
+        let name_without_keyword = (self.check(TokenType::Transaction)
+            || self.check_identifier("WORK"))
+            && self.peek_nth(1).is_some_and(|token| {
+                !matches!(token.token_type, TokenType::Semicolon | TokenType::Eof)
+            });
+        if self.is_snowflake() && name_without_keyword {
+            return Err(self.parse_error("Expected NAME before the transaction name"));
+        }
         if self.is_snowflake() && self.check_identifier("NAME") {
             self.refuse_snowflake_nameless_transaction()?;
             self.skip();
             let name = self.expect_identifier_or_safe_keyword_with_quoted()?;
             return Ok(Expression::Transaction(Box::new(Transaction {
+                behavior: None,
+                transaction_keyword: false,
                 this: Some(Box::new(Expression::Identifier(name))),
                 modes: None,
                 mark: Some(Box::new(Expression::Identifier(Identifier::new(
@@ -330,6 +353,8 @@ impl Parser {
         };
 
         Ok(Expression::Transaction(Box::new(Transaction {
+            behavior: None,
+            transaction_keyword: false,
             this,
             modes,
             mark,

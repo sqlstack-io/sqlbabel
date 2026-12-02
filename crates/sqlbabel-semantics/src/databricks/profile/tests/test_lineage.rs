@@ -696,6 +696,15 @@ fn given_one_string_spelled_two_ways_when_grouping_then_the_expressions_match() 
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "a GROUP BY position past the select list leaves the column ungrouped in the shared check",
+            sql: "SELECT status FROM orders GROUP BY 2",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                7,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "a raw DATE literal of another value is still a different expression",
             sql: "SELECT datediff(ordered_at, DATE r'2020-01-02') AS x FROM orders GROUP BY datediff(ordered_at, DATE '2020-01-01')",
             expected_findings: &[(

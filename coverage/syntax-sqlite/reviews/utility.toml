@@ -346,3 +346,77 @@ note = "Re-read on the one point the earlier review held against it: the keyword
 [review.definitions]
 "sl.utility.sql-stmt" = "c2edca89e17aa4189378b8c4072598f5dddc82456ae3add91b6a654a639630a4"
 "sl.utility.vacuum-stmt" = "535a1738d851820dcbcc072667d5230a543327d949d3bb33899701b051900f22"
+
+[[review]]
+id = "sl-utility-009"
+family = "utility"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.utility.attach-stmt",
+  "sl.utility.detach-stmt",
+  "sl.utility.vacuum-stmt",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: ATTACH DATABASE and DETACH DATABASE differ from ATTACH and DETACH, and VACUUM INTO is a field. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.utility.attach-stmt" = "29dab3b1404c4f1c551ac40235b54fe89f23d8df16df54573a0a85d3e5a92a97"
+"sl.utility.detach-stmt" = "3734a5783dd613b4340bd8bfc12e8ac0516e4d2d160cf92796924f347672ce6e"
+"sl.utility.vacuum-stmt" = "9730ad3f495cf629fef936f02e60c25e6a6d9bc35b73948b32bea79522b6734e"
+
+[review.definitions]
+"sl.utility.attach-stmt" = "b95a8abc235d500c73cd07d69f4a4c8a96197239e276c0c99d24caaf15ee4e3b"
+"sl.utility.detach-stmt" = "7396d77003ac1954e54d2b7f609b853d59fa7df41c73a83de04ed793d9e244c2"
+"sl.utility.vacuum-stmt" = "535a1738d851820dcbcc072667d5230a543327d949d3bb33899701b051900f22"
+
+[[review]]
+id = "sl-utility-010"
+family = "utility"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.utility.sql-stmt",
+]
+note = "Fold: `=` and `==` in an UPDATE SET assignment give one tree. In SET the `=` is assignment syntax, not the equals operator, the pinned pages show only `=` there, and no receipt records `==` in SET, so under the ruling that `==` fails until a receipt decides it the form stays unverified. SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) accepts `UPDATE t1 SET c1 == 2` and `... DO UPDATE SET c2 == 3` and assigns the value, so recording such a case would most likely settle this in the form's favour. 1 flagged pair. #383 approved this form treating `=` beside `==` as SQLite's own equivalence; the later ruling on `==` reverses that reading."
+
+[review.fingerprints]
+"sl.utility.sql-stmt" = "9c7b8cd39b1b1430ab78ce01d02f7ba3747a2eab159304dd6ec7b1d39548114b"
+
+[review.definitions]
+"sl.utility.sql-stmt" = "c2edca89e17aa4189378b8c4072598f5dddc82456ae3add91b6a654a639630a4"
+
+[[review]]
+id = "sl-utility-011"
+family = "utility"
+parser_tree = "baff8f81e8add0e9f445a69baff8039cef1f57ad"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "sl.utility.sql-stmt",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned SQLite 3.54.1 pages, the receipts at evidence b450be1b, every tree that changed, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is settled. A window name is now kept as SQLite matches it, the token as written with its quotes, in WINDOW, OVER ( name ), OVER name and the base window, so w1, \"w1\", 'w1' and `w1` give different trees; the screen no longer flags any window-name quoting. Receipts on 3.54.1 show the quoted and bare names reach different windows: with WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ), OVER ( \"w1\" ) (over-clause k988565b98a88) and OVER \"w1\" (window-function-invocation k840c85ea87cd) read the frameless window, count 2, while OVER ( w1 ) (k778e852e2985) and OVER w1 (kd9e4177f2e05) read the ordered one, count 1; a base window ( \"w2\" ) (window-defn k7b59c0dca1c6) and ( w2 ) (k616df73848c0) do the same. select-core.select changes only in that kept quoting. = beside == in an UPDATE SET and a DO UPDATE SET is settled by receipt: UPDATE t9 SET c1 == 2 (sql-stmt k23eb0f9f3f4a) and ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 (upsert-clause kd0552daa3342) assign, and the value read back is 2. The other flags pass: == as the equals operator (lang_expr: Equals can be either = or ==), \"SELECT\" written in backquotes or single quotes where only a name can stand (lang_keywords), and \"COUNT\" or `COUNT` as the function COUNT (a quoted function name is looked up without its quotes: expr.function kddc41a0c1090 SELECT ( \"SELECT\" ( 1 ) ) fails with no such function: SELECT)."
+
+[review.fingerprints]
+"sl.utility.sql-stmt" = "b4a4a3afc2210f0b013219c1d1a89658d8b276431072172820f29a46f07d007b"
+
+[review.definitions]
+"sl.utility.sql-stmt" = "d0918be76b52431b3c59c084bf92391b2b19f63bedc96cc3f9f5162384ca84c6"
+
+[[review]]
+id = "sl-utility-012"
+family = "utility"
+parser_tree = "785fc6db2fc2332e8f7329f4f52ed847d4e50d61"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "sl.utility.pragma.user-version",
+]
+note = "Re-read on the parser at 92f170193 against the pinned SQLite 3.54.1 pages, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. PRAGMA name == value sets the value as = does: case k579fa043015a sets user_version with == and reads 7 back (accepted on 3.54.1). The other folds are identifier quoting of a keyword where only a name can stand, as approved before, and = ~ == between expressions, which lang_expr states."
+
+[review.fingerprints]
+"sl.utility.pragma.user-version" = "ea89f1d35bd01fc6ce220f0ec65a1c3a3dab9d1b76c1fb61f0eb486b35c3a185"
+
+[review.definitions]
+"sl.utility.pragma.user-version" = "1afd1544ea17972b265e5b163321261d436de62bbe832c26fc2350eea06eda22"

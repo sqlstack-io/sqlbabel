@@ -4090,6 +4090,13 @@ anchor = "doc.snowflake-scripting.null / Note"
 note = "at top level, outside any Snowflake Scripting block"
 
 [[obligation]]
+id = "sf.scripting.null.o004"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.snowflake-scripting.null / Syntax"
+note = "an empty statement inside a block"
+
+[[obligation]]
 id = "sf.scripting.open.o001"
 kind = "positive"
 required = true

@@ -257,6 +257,16 @@ pub(crate) trait DialectRules: Sync {
         false
     }
 
+    /// The shared checks' findings of `statement` that the dialect's engine reports: all of them by default.
+    fn reported_findings(
+        &self,
+        statement: &Expression,
+        found: Vec<NameFinding>,
+    ) -> Vec<NameFinding> {
+        let _ = statement;
+        found
+    }
+
     /// Refusals the dialect's engine makes of `statement` without a schema, beyond the shared checks.
     fn statement_refusals(
         &self,
@@ -265,6 +275,12 @@ pub(crate) trait DialectRules: Sync {
     ) -> Vec<NameFinding> {
         let _ = (statement, context);
         Vec::new()
+    }
+
+    /// Whether the dialect's own refusals report a GROUP BY position of the SELECT `node` outside its select list, which its engine reports before a column the query does not group: the shared check then reports no such column, and the SELECT stays refused for the position.
+    fn reports_group_position(&self, node: &Expression) -> bool {
+        let _ = node;
+        false
     }
 
     /// Whether `<name>.<function>( ... )` qualifies the function by its schema rather than calling a method on a column.

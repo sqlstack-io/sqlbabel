@@ -10081,3 +10081,175 @@ note = "Re-read on the one point the earlier review held against it: SELECT XMLS
 
 [review.definitions]
 "pg.functions.datatype-xml.xmlserialize-as" = "bda58c1a89accdafef5d441d073ab845969268d6ddc9ab376345d0e579f2dfec"
+
+[[review]]
+id = "pg-functions-284"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.functions.admin.pg-replication-origin-xact-setup",
+  "pg.functions.datetime.date-add",
+  "pg.functions.datetime.date-subtract",
+  "pg.functions.datetime.date-trunc",
+  "pg.functions.datetime.pg-sleep-until",
+  "pg.functions.formatting.to-char",
+  "pg.functions.srf.generate-series",
+  "pg.functions.xml.xmltable-passing-columns",
+]
+note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. The admin, datetime, formatting and generate-series forms change only in the cast name of TIMESTAMPTZ or TIMETZ, now a custom type name. In XMLTABLE a column's NULL is now kept apart from a bare column, which the earlier review held against it, and BY REF and BY VALUE are accepted but ignored (func.sgml:15355)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "3eb47f6c5d124e242fd7e0aa7b413e8230db735209caadaaab87d538590be2c5"
+"pg.functions.datetime.date-add" = "18344ba9731ec0e0d789e9e805a06ce942c10d244c37104e61e84ebe81e90d67"
+"pg.functions.datetime.date-subtract" = "adaef6a7d73461fdc45984af40d55fd647a2d2ba0cc4f8316f65f493eaf0eaea"
+"pg.functions.datetime.date-trunc" = "3089a8b695854297d97dc9bf7a37624c92d0bac55b7eecde56d0278aec39838e"
+"pg.functions.datetime.pg-sleep-until" = "09ae22d1f11c5f322ffde0a2730a9fbe596eb67ad2c81350b5a17cfbf2d24c11"
+"pg.functions.formatting.to-char" = "7ea826f1227623d3e319621426d89228eee1e832a2cc0879c3e3f59eec24b70a"
+"pg.functions.srf.generate-series" = "9b64a3c365756d4c989e96c617abcdac4001bad689bc41692ad72da426d18016"
+"pg.functions.xml.xmltable-passing-columns" = "832c8281851b90e065aff05cb53357c42a6aa12d9133d5b9ad2da68a63e81a2e"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "81791c5622b0873c8b65fa408e974f449273dd6a56e666cc988eda9df6fe8b4f"
+"pg.functions.datetime.date-add" = "383a122651bc364d47848c48e5480e67cf12a145910f6338ca8d6179f743c39d"
+"pg.functions.datetime.date-subtract" = "5a4322b858676112216aca18101fc86c352be18f5c6243aabfc823ac86284c98"
+"pg.functions.datetime.date-trunc" = "531c8af751e158d38d513e04c41b38714db19bd4f66c360b8b761bdf0f3e25a6"
+"pg.functions.datetime.pg-sleep-until" = "41c545c637ac11d06b1c8c561aa9c3b7d9fbbea80d5823ea08be99cac9c5a6d7"
+"pg.functions.formatting.to-char" = "09232fafcd72e728aab3f5c96141138c74894566ae63543a927eb87847413fee"
+"pg.functions.srf.generate-series" = "00dcccb8e7186ff246a5fab489c6f721f26e9cc0cd9b3443a553f087b6531947"
+"pg.functions.xml.xmltable-passing-columns" = "83f41a893d3c868dc27c6fa77f879058dc71418dc9bc64c48e5c11abac2d53cb"
+
+[[review]]
+id = "pg-functions-285"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: ABSENT ON NULL and NULL ON NULL are now options of their own."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "aa5726e118aa724ed8ddbf001c6e51d794b378eb9ddf6206565596862ce3eedc"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "3037a1db0ab1a5580bc7b6e67793b6d4c896059ac3ad6a5a0d0f7995fb80702c"
+
+[[review]]
+id = "pg-functions-286"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-objectagg",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept, and `:` ~ VALUE (func.sgml:22344, with the example at 16588) and an omitted ~ NULL ON NULL (func.sgml:16584; json_objectagg behaves like json_object, 22349) are the page's own equivalences."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-objectagg" = "66859b13539dfc1b7290b42e7e1214c904c49aeb7cc6ea20c3c5f66df5524d9c"
+
+[review.definitions]
+"pg.functions.aggregate.json-objectagg" = "c83d415f6af6344dff8476b56cd20d2a97f522cb7b16c032009d9a2c4dfc8363"
+
+[[review]]
+id = "pg-functions-287"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept apart from the bare call."
+
+[review.fingerprints]
+"pg.functions.json.json" = "f51c899221ee371570bd4edadee150ec38dbb28a89bdcd3e2af5141df7ff0034"
+
+[review.definitions]
+"pg.functions.json.json" = "4b8e0b546f598b387d4412a984a4d006954f7c3d58ffd61246388fb65094ad97"
+
+[[review]]
+id = "pg-functions-288"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-array",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: ABSENT ON NULL is now an option of its own."
+
+[review.fingerprints]
+"pg.functions.json.json-array" = "81832c27ba17cd1c7e51e78b973421d0429584cd0eb3af416588e20d63f41ba3"
+
+[review.definitions]
+"pg.functions.json.json-array" = "71b8534cc22fc4fbf00c034ce3d9e17cb3cf3f72025d5b3c869f999b4cca807e"
+
+[[review]]
+id = "pg-functions-289"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-object-value-format-json-encoding",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept, and `:` ~ VALUE (func.sgml:16565, example at 16588) and an omitted ~ NULL ON NULL (func.sgml:16584) are the page's own equivalences."
+
+[review.fingerprints]
+"pg.functions.json.json-object-value-format-json-encoding" = "ed5dfb65874654c05344292237db77aa0c42c011214a4906a3b7d8620443afe7"
+
+[review.definitions]
+"pg.functions.json.json-object-value-format-json-encoding" = "98972c74f64ef7a156e519304f6ccbf2dd7fb4bd91e9973f4e89750a2e18f4ef"
+
+[[review]]
+id = "pg-functions-290"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-serialize",
+]
+note = "Unchanged: every tree of this form is the one pg-functions-246 held against it. `... RETURNING TEXT FORMAT JSON ENCODING UTF8 )` still stores RETURNING, ENCODING and UTF8 as var tuples among the options, and ENCODING UTF8 appears only in a semantic_error case (kd94c6d6aa00c, 42804). The one-token screen also folds `ENCODING \"UTF8\"` into `ENCODING UTF8`, which no page or receipt supports (syntax.sgml:193: quoting makes a name case-sensitive)."
+
+[review.fingerprints]
+"pg.functions.json.json-serialize" = "acd3ff9d772a4c967cb40eb5bdc880470bc0bc98711751a37cb830871a3238c4"
+
+[review.definitions]
+"pg.functions.json.json-serialize" = "c59065b38753085363eaa28a136a86894ef6d0cf809bc0dff4432cfc096cc1cd"
+
+[[review]]
+id = "pg-functions-291"
+family = "functions"
+parser_tree = "fe72297eb4b9b99f1ff2761ded7542df3f1b5f1a"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+  "pg.functions.aggregate.json-objectagg",
+  "pg.functions.json.json",
+  "pg.functions.json.json-array",
+  "pg.functions.json.json-object-value-format-json-encoding",
+  "pg.functions.json.json-serialize",
+]
+note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. What the earlier reviews held against these forms is settled by receipt: each form has a new accepted case that writes FORMAT JSON ENCODING \"uTf8\", a quoted encoding name in mixed case, and reads the value back, dividing by zero on any other value (json-arrayagg k764ef9926587, json-objectagg kfe055f9f51bb, json k2b0215ce31e2, json-array kb28bb475e64b, json-object k14554f1e4b02, json-serialize k10293a8d99f4; all accepted on 18.6). So a JSON encoding name is matched without regard to case or quoting, and ENCODING \"UTF8\" ~ ENCODING UTF8, the only fold the screen still finds in these forms besides WITH UNIQUE [KEYS] (the synopsis brackets KEYS), means one thing. UTF8 and UTF16 still give different trees. In json-serialize, the RETURNING clause is the same (RETURNING, type FORMAT JSON ...) clause node that the verified json-query and json-value use, and every clause stays apart: RETURNING with and without FORMAT JSON, with and without ENCODING, TEXT against BYTEA, and FORMAT JSON on the input against on the output all give different trees. Its ENCODING now also has an accepted case, not only the 42804 one."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "b494f53564172ac2ea3ce25be5cfb44a009116c057f74b559f6d8e093ffdfcc8"
+"pg.functions.aggregate.json-objectagg" = "ad0a29ff70a7a5ca9e8e3b5c2c6e183246d5266e203d4036b080b6c83ca70229"
+"pg.functions.json.json" = "6cd493fafbbe5ef0fc3bfb1f55834c0b478868f4ea9c7ab1b2cb5dc1e08835e4"
+"pg.functions.json.json-array" = "c0e520cc6ff35c2f76f423dc7312cfe92b7e7b7eb57adb9d121d288c2f255cc4"
+"pg.functions.json.json-object-value-format-json-encoding" = "e813a87ce6385dbd5160ca8d8f184033ed201daee244d40c98a1384d395b08a1"
+"pg.functions.json.json-serialize" = "3508e70d0b351d1518263e21d339dc8b2273402f70dd9cf3f1afa58aa34dc28b"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "7defd629d5b67497275f7c7325fd3742ab69849a0dcccf51be3304fa73b7fa95"
+"pg.functions.aggregate.json-objectagg" = "dcc59b0210c7bdd2d15ee1ab78714664a155f48e7e29df9f5ca907b7afa464d9"
+"pg.functions.json.json" = "12bc250e78aedbfd355f1798a8b95ac9824236852de416de05df96d46a8dc4de"
+"pg.functions.json.json-array" = "c457e3ce99f36fb8864e90cccd1b6efd27fecded120c92ea53b2049a31e7f27b"
+"pg.functions.json.json-object-value-format-json-encoding" = "254b22ae62169d1559b75bb434642d539ed0b53f2ae19f1964ca97ee87695e35"
+"pg.functions.json.json-serialize" = "044ba02dd5b37e26e7f078b49a12b0cfd43b7276b980275202f456b2eec2d949"

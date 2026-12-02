@@ -1194,6 +1194,8 @@ pub const MODULO_KIND: &str = "mod";
 pub const DIVISION_SYMBOL: &str = "/";
 /// The parser's literal type of a number.
 pub const NUMBER_LITERAL: &str = "number";
+/// The literal type the tree gives a quoted string.
+pub const STRING_LITERAL: &str = "string";
 /// The parser's name of the `character(n)` type.
 pub const CHARACTER_TYPE: &str = "char";
 /// The parser's name of an array type.
@@ -1409,8 +1411,6 @@ pub const ENUM_FUNCTIONS: [&str; 3] = ["enum_first", "enum_last", "enum_range"];
 pub const TEXT_TYPE: &str = "text";
 /// The parser's name of a type a script created.
 pub const CUSTOM_TYPE: &str = "custom";
-/// The literal type of a plain quoted string, as the parser serialises it.
-pub const STRING_LITERAL: &str = "string";
 /// The element text `array_out` quotes so it is not read as a NULL element.
 pub const NULL_ELEMENT: &str = "null";
 /// The characters `array_out` quotes an element for: braces, a quote, the delimiter, a backslash and white space.

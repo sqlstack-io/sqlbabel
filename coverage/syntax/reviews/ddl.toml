@@ -5357,3 +5357,205 @@ note = "(b)/(c): every valid <objectPrivilege> fill is v1, which is not a privil
 
 [review.definitions]
 "sf.ddl.show-warehouses" = "8c9d5afea1aea88b24c91ea92697eaa59c13f4ee6bc0a1fc7d875c663f1326a9"
+
+[[review]]
+id = "ddl-072"
+family = "ddl"
+parser_tree = "14b9742eb06fc3972f7550137c6779aee847d40c"
+reviewed_utc = "2026-12-02T00:09:28Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-application.set",
+  "sf.ddl.alter-pipe.set",
+  "sf.ddl.alter-task-graph.set",
+  "sf.ddl.alter-task.set",
+  "sf.ddl.create-streamlit.create-streamlit",
+  "sf.ddl.create-streamlit.define-streamlit",
+  "sf.ddl.create-task.create-or-alter-task",
+  "sf.ddl.create-task.create-task-as",
+  "sf.ddl.create-task.define-task",
+]
+note = "Approved at its last review with the same definition, obligations and cases; the cases whose parse trees changed with the parser at cc28ea380, which keeps the commas Snowflake reads in the tree, were read again under review brief version 1, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.alter-application.set" = "bae0bc2d7d71f3c5504331e73d9c2bd93a44f4604b8a9942e2fb1afe3cc7f58b"
+"sf.ddl.alter-pipe.set" = "0e0bc6afe9d988307a34912aaf0cc37aef72ccd9c640de542c79720b94db9f79"
+"sf.ddl.alter-task-graph.set" = "09b5a2529e7e370ba4bbab1bb2c0093a3f03331896c597c2adc8ae514ee0881b"
+"sf.ddl.alter-task.set" = "a470420fd318b654f3affd4013d4ede91681b0d2a417ba5e02c2dbd26c962024"
+"sf.ddl.create-streamlit.create-streamlit" = "6465367502c63b7f92d84dae9209740527e4bc1981de2dcddd992b692eb515fe"
+"sf.ddl.create-streamlit.define-streamlit" = "5a86bec04ca9314cda6b78acdd07ebb41b9d1ce4eb69e915166dcab9e6cf0de9"
+"sf.ddl.create-task.create-or-alter-task" = "d60e14b53ff3123e34d96eeff97cac3d24790e6db5751d874a07df34e574b796"
+"sf.ddl.create-task.create-task-as" = "4323aff53518a8fa20010a84dd8b4323791cbdb15f204a84b20823c510bcabb6"
+"sf.ddl.create-task.define-task" = "af7a999be0099c9260253518361ab61f289b30da9c0c7e6b2a751da71c2983c8"
+
+[review.definitions]
+"sf.ddl.alter-application.set" = "65c45c9ec289665bfae2c031e489d31fac59509db78fd82e6e761651ffb29162"
+"sf.ddl.alter-pipe.set" = "fbc4501e985f2ad9edc083629f11559b8e658d58d9ba654def8444dcee1b9091"
+"sf.ddl.alter-task-graph.set" = "087ce5fb94d79211beb63afd620b924dc08048395537120ef7d6ccfbf6c09a58"
+"sf.ddl.alter-task.set" = "31b70975fde8afa7258214193f47e14fb58331c97f729e3b0c670bd7145ccd2a"
+"sf.ddl.create-streamlit.create-streamlit" = "1dc0a603e8ea7a7c7113ccbebbe0fbb308a2ac7be7305e74e56754fbc6d32b27"
+"sf.ddl.create-streamlit.define-streamlit" = "e0cc75a886f2d0f5cc8ea1328b4d762e201e74dbba12a8627a4d3cf45a0a919f"
+"sf.ddl.create-task.create-or-alter-task" = "a390baf1b1a4694644cd309ed723d987af101e4f1812f31f956b6539323cd8bb"
+"sf.ddl.create-task.create-task-as" = "179711f26038f73a2a2d49d3e6c537d51065da020348872c4a9cdf0fa0e56f7e"
+"sf.ddl.create-task.define-task" = "32501f7731baebdbf3a874101576e21e97900b892c33779ab80597a8a2454346"
+
+[[review]]
+id = "ddl-073"
+family = "ddl"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-application-service.set",
+  "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer",
+  "sf.ddl.alter-application-set-app-spec.setting-label-description-setting",
+  "sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles",
+  "sf.ddl.alter-artifact-repository.set",
+  "sf.ddl.alter-contact.set",
+  "sf.ddl.alter-dbt-project.set",
+  "sf.ddl.alter-dcm-project.set",
+  "sf.ddl.alter-external-consumer.set",
+  "sf.ddl.alter-file-format.set",
+  "sf.ddl.alter-function-spcs.set-service-endpoint",
+  "sf.ddl.alter-function.set",
+  "sf.ddl.alter-function.set.javascript-handler",
+  "sf.ddl.alter-git-repository.set",
+  "sf.ddl.alter-model-monitor.set",
+  "sf.ddl.alter-model.set",
+  "sf.ddl.alter-notebook.set",
+  "sf.ddl.alter-procedure.set.javascript-handler",
+  "sf.ddl.alter-service.set",
+  "sf.ddl.alter-streamlit.set",
+  "sf.ddl.alter-streamlit.set.syntax",
+  "sf.ddl.create-artifact-repository",
+  "sf.ddl.create-contact",
+  "sf.ddl.create-dcm-project",
+  "sf.ddl.create-external-consumer",
+  "sf.ddl.create-external-volume",
+  "sf.ddl.create-function.create-function-returns-table.python-handler",
+  "sf.ddl.create-function.create-function-returns-table.sql-handler",
+  "sf.ddl.create-git-repository",
+  "sf.ddl.create-image-repository",
+  "sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval",
+  "sf.ddl.create-model-monitor.version-function-source-warehouse",
+  "sf.ddl.create-restricted-session-scope.or-alter-restricted-session",
+  "sf.ddl.create-restricted-session-scope.restricted-session-scope-rss",
+  "sf.ddl.create-sequence.create-or-alter-sequence",
+  "sf.ddl.create-sequence.create-sequence",
+  "sf.ddl.create-sequence.define-sequence",
+  "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams",
+  "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk",
+  "sf.ddl.create-table.create-table-as",
+  "sf.ddl.create-tag.create-or-alter-tag",
+  "sf.ddl.create-tag.create-tag",
+  "sf.ddl.create-tag.define-tag",
+  "sf.ddl.create-task-graph.create-or-alter-task",
+  "sf.ddl.create-task-graph.create-task-graph",
+  "sf.ddl.create-task-graph.define-task-graph",
+  "sf.ddl.create-task.create-or-alter-task",
+  "sf.ddl.create-task.define-task",
+  "sf.ddl.desc-openflow-runtime",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.alter-application-service.set" = "5632cb102d9a8ca05b85cf36db2081854e7fa1bc585339d0fdea7ba89594726c"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer" = "9274b97d465612a2f3375442607fb00b3f875ced77da44530e15405eb62d5625"
+"sf.ddl.alter-application-set-app-spec.setting-label-description-setting" = "b578d73786f5474ab57fba06b91ac5bf5ce8a0599801823f878f4c10be2256d3"
+"sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles" = "260706458b14d46826f1202a5c8d48905f3c31d048bcfebc579e732a43d4179e"
+"sf.ddl.alter-artifact-repository.set" = "3f9e5b85f750da22e19df91d8a050f422258592cedb618fe52117d4de94b7491"
+"sf.ddl.alter-contact.set" = "a9c254e294378324dd144db86a9ca75248f147dd95587c3e57921f292c4b75c1"
+"sf.ddl.alter-dbt-project.set" = "4ad99f8f5fcdd91865cb0c1768371fe6be086d6cbc98907dad5426ceedfa5f5a"
+"sf.ddl.alter-dcm-project.set" = "6725833a9449c013c1d35eb7bf872317613884d78bd267796b7a494638813d4d"
+"sf.ddl.alter-external-consumer.set" = "8f584b67cd033f70761ac3b7837e036263de3dfc78463e42fded749e7d805bd7"
+"sf.ddl.alter-file-format.set" = "7f9b1c6808638366900dbc94eb28924be8ebe7d006598713be0f0ca1dbe6f3e2"
+"sf.ddl.alter-function-spcs.set-service-endpoint" = "2f2f87d11b8c43ca032093688e261d5a055145853b0910d2421785e9a9721b6d"
+"sf.ddl.alter-function.set" = "d8c3e25c796af5a2d22291bf60a8cc6f479fbaca0f4624e52ffc17bd7096361b"
+"sf.ddl.alter-function.set.javascript-handler" = "248299b5adfabe24a693547d4f3d8cbbbd4366366750ec1875e6bdfd4a3465bd"
+"sf.ddl.alter-git-repository.set" = "c6edb50c575dd97ec4da9ee65b3699acdf068f13d49c31a9c70c75002a4d8847"
+"sf.ddl.alter-model-monitor.set" = "f1714a07c5686222057d439cf7240bab7852c86282bd25cc0203c3867ad38848"
+"sf.ddl.alter-model.set" = "98a7423e79fedc935a763e77de99fc16ade1df1ef9bdd5514fcb4e936d99a068"
+"sf.ddl.alter-notebook.set" = "07e38312ac8598ef217163426fd638cc288cba474ce72c7e8a88fbf7a68a7be9"
+"sf.ddl.alter-procedure.set.javascript-handler" = "cb7ee5579b4c7ab62ac6b6ce4c8b8f0a1b1f1998127b6a9d82dfebccce32cdc9"
+"sf.ddl.alter-service.set" = "ef9c4ce6cd6c8d904049da0454165f1af6979eb959e57c7087a5d89a6f4e53f5"
+"sf.ddl.alter-streamlit.set" = "b518a46421a77b7e3469bd41d32b9cb1bb581de0a45458cd52cd8b35de46863f"
+"sf.ddl.alter-streamlit.set.syntax" = "73f7a7abc2a49fd158846093b977a128617f8709d33accf00b62ad9969834cb4"
+"sf.ddl.create-artifact-repository" = "55836a5e09fc5dfb59b3511daa564ea3b2476409c86c9762122d61f2740d563b"
+"sf.ddl.create-contact" = "47e2f1a7ef301ac66995ca2cd7a082dffd543dee9e892fe024de148add4433c8"
+"sf.ddl.create-dcm-project" = "c01afcd748c7f8552078116f5a9e63fe7b97ef3e3b1d138e25951947e4071a23"
+"sf.ddl.create-external-consumer" = "d990ec255c3261a838a00a4ba36d5a43b3c8744d3a6f80d6016fea6da05cd323"
+"sf.ddl.create-external-volume" = "fb7151e7d5b12343f4e5367d7feb57adf52d3fd9fb28f828c51437fdd2e9a80a"
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "0beeee4890b68e48d165c911e6e919ac48e91ceb94d70f85ef215d28e8fd6261"
+"sf.ddl.create-function.create-function-returns-table.sql-handler" = "1a3b81f6f32c23e1fdd517e8c74ff4b7bd2ac808341111380e3d367aaa367735"
+"sf.ddl.create-git-repository" = "067e8e2ff57dfb70f248a4f33f6999af27f1f444af2b1a8bf3d3356037a4081a"
+"sf.ddl.create-image-repository" = "f0ebd9b5828e3e09e628f2f87786deda0206a73e5e15e8e17e6c84939d843d2b"
+"sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval" = "77d24667ca6939909d560270bd2ad8dfe9983a99de36015f4598091f37b30b35"
+"sf.ddl.create-model-monitor.version-function-source-warehouse" = "03fd2144d84ff6031e1c7013d8140b29080e72301b70457433957a851f7b4543"
+"sf.ddl.create-restricted-session-scope.or-alter-restricted-session" = "11da8abb48b5dbbf9cacf8d3908370a05f08e1836f32260d1ca8574fd983618d"
+"sf.ddl.create-restricted-session-scope.restricted-session-scope-rss" = "a11a27d4ec178ab9af61bc8be6abd56bca8dbf186619807c614aaf23ffefddf3"
+"sf.ddl.create-sequence.create-or-alter-sequence" = "6ea276f6cceda100111558860469bb4d8b0d2bfa65e9c533d2b4a14074b5850b"
+"sf.ddl.create-sequence.create-sequence" = "cac8d6306c0fa6c3aa7c7d942e18fa5fbc9e38d268c246d1b35324eefe1374d7"
+"sf.ddl.create-sequence.define-sequence" = "628b6787bb4d3d91456ee741740326d28ab4f2917ffc715cb34aef4c263889df"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "9c2a91cdb228ec1d2ac5a7a16373a29438ec8e4c5c8b94936057a3feba70bf8f"
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "0d9cf45fdd3d419c7192c23cb4a4aec14130dd956859a4a208cfc289b20e9856"
+"sf.ddl.create-table.create-table-as" = "bcad1ee3afcaeeb462683505f61fc5cc27f0d66cee0772ce8cc912db1e81a181"
+"sf.ddl.create-tag.create-or-alter-tag" = "7ea1a155a7a4fa4c9b3d46f91eb97f60d6d9172f61235361357348672b1805dc"
+"sf.ddl.create-tag.create-tag" = "3e21e9b7468c24bd6e9b2efee3905cc82888cb2976e9dd0f8078624c70d82760"
+"sf.ddl.create-tag.define-tag" = "4caee0177f08daca1fa18ff3635c4fdf058702b765dc0d84d6374bf30ab4ae5c"
+"sf.ddl.create-task-graph.create-or-alter-task" = "1e13b084b31848cf3c758550e8a0ec5299684badfb455221dd79e1c6fe0a0a07"
+"sf.ddl.create-task-graph.create-task-graph" = "3255ee077f4489827c9e0a18784aaef34bb2d2c6b0c34ce44c274a4445415fdb"
+"sf.ddl.create-task-graph.define-task-graph" = "0e85f7d54379d66c808b780d27788b06c8c5dfbbdb0f190172057674674c3225"
+"sf.ddl.create-task.create-or-alter-task" = "4e59c9e596356691d3511897ff16a8ed83edfec9bdbd00cff8aed6259f730c77"
+"sf.ddl.create-task.define-task" = "e0c4345d4acbec5add9e4008688887dca68258f956a9c592189eef896eeff3b4"
+"sf.ddl.desc-openflow-runtime" = "1007fd5d3272dfe24e24ac6c46505e45dc65bf11f0739d85963eb456cd7b66cd"
+
+[review.definitions]
+"sf.ddl.alter-application-service.set" = "25546b545afdebb8e8f8b16989b3e0a315820c928e2cd28a779434f38f1e3407"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer" = "acb93eb36d5eb7c867339fa4c2edb7dbfd08551a4dc4c696c8e94a982c61ccae"
+"sf.ddl.alter-application-set-app-spec.setting-label-description-setting" = "ec118c40a110ca07ee3e018510345f8af6078594e2ecb3a1b4ab9004c240b625"
+"sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles" = "9dd1e6b79917f0c03d18bbb719c0404b83e0b973411e36beaff30661ee2b8df5"
+"sf.ddl.alter-artifact-repository.set" = "b5c6b875b49ca6d662db2ce3899a6d1c9bf09332241da91579981dee36d94a49"
+"sf.ddl.alter-contact.set" = "6a4768983b5b6186ed25e2e778e37c57a70c05340026a8f2a9f72ba2b59f3d80"
+"sf.ddl.alter-dbt-project.set" = "5590b7301753945ecf215cb18eed47e1f9ab4278c353aeb580f65f152f9354f5"
+"sf.ddl.alter-dcm-project.set" = "98c0d94292aa32378e89149074b63f32c69a7fb3dda2f43f86ba3b2d5410ef68"
+"sf.ddl.alter-external-consumer.set" = "70f6fcbea84b1edcf39fe2cd7b80f81877d3d7158a99f70404ef2f04c0573a04"
+"sf.ddl.alter-file-format.set" = "8972676ad72f38a9e23daa63672b9668db838e2a185737d13f9008e0b4f08a51"
+"sf.ddl.alter-function-spcs.set-service-endpoint" = "221da2171e0e9b1a27f284483e125088d76dcc90a0a7c40b4a67cc11835b89b1"
+"sf.ddl.alter-function.set" = "9c090d09ee7712f9d06a7de80347350b8bb95337561e4a41bbc298d115c7ba14"
+"sf.ddl.alter-function.set.javascript-handler" = "cecbe2bbe36be6a5b086f5a9246c84e74c39c99a926fddc05c782a51e451b79f"
+"sf.ddl.alter-git-repository.set" = "8827b61985d04991b6fb77e26872f595b2373f4c01396c94115ae1ed7c76ea2d"
+"sf.ddl.alter-model-monitor.set" = "5a6de0cbcbcf19806bc10acac8e50956cb9bf0260955544bf810d2a283c6b967"
+"sf.ddl.alter-model.set" = "fe12e34388304e9c9d941892034f17e1cbb06a14633062ee88ddcc82975235a1"
+"sf.ddl.alter-notebook.set" = "38e59f22dd421ef3c6cabe9571f8d7e555520689592b222ac6e0cc3f2d291c99"
+"sf.ddl.alter-procedure.set.javascript-handler" = "d8987c8796d6d150b5abfd26e27929d7d6097f51662d8b865a5661254ebe2086"
+"sf.ddl.alter-service.set" = "ff09f6a84697872918ab0272ab81b654c51edc423c31aac2942435d83246ba7c"
+"sf.ddl.alter-streamlit.set" = "45b8399d75296b8c2b509e468c64e91bc06ecca8b842f60430d2ad655430a64a"
+"sf.ddl.alter-streamlit.set.syntax" = "102665e39bbc652e73c7e8951d723bcb080f3a2c8ff2d950f38927390da3b57b"
+"sf.ddl.create-artifact-repository" = "6e4cc8c4cda7ade36119aa873e4f776a3492b49e4bb44494d04d96d1078d2b8a"
+"sf.ddl.create-contact" = "bd6a416ec7d7dae2ff786cb22a0f957f531a1198a59046cfd03ae52eefcec30f"
+"sf.ddl.create-dcm-project" = "e893603ab62535d90d28120208d79b626780b586644c68f78aeeaab6b559e4ef"
+"sf.ddl.create-external-consumer" = "6ec410334a968172909bb027b26dbbed19757d12e392a01bed3b2f2400fc769c"
+"sf.ddl.create-external-volume" = "76d700c59c12bdfb21662791cab09990093945977e2747eab2cd5b5cc5e7d36d"
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "069033087eccaa5bf622fcde1ac5a9d99bb48576ee356b12afd69f2da9cdd082"
+"sf.ddl.create-function.create-function-returns-table.sql-handler" = "97c498b0fda10f850e42ae3a22e35b5749e3d7df5091369281428294bcfef493"
+"sf.ddl.create-git-repository" = "73f67a632bf39f46c8ec4c25dbfbbcdc8898b369834ef8f507f7474eb450594e"
+"sf.ddl.create-image-repository" = "fb867b643d3f32aa943b6c73e1425903af415265696db756fb604833ee243306"
+"sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval" = "d17c26bf9c65b66e7bbbaf9e9b79c2a0dccfef72e0ad24d9f13c796e4d28b892"
+"sf.ddl.create-model-monitor.version-function-source-warehouse" = "ed0f4f0cd911ef5d729f12a32c6595ed29a35d0fadb520145bbfd644412a9cae"
+"sf.ddl.create-restricted-session-scope.or-alter-restricted-session" = "2334e479abb7638465162a1ce873e39732d66f89623950282eb5b877ad96beda"
+"sf.ddl.create-restricted-session-scope.restricted-session-scope-rss" = "1afdd8b6731a332005a99d80d733db6bb1b6525ed05c503709e0b63cf5b0b207"
+"sf.ddl.create-sequence.create-or-alter-sequence" = "434e1d6daecae6af3a92f2746fe0d75f5fe963c1965dc3102bf78b62aca25927"
+"sf.ddl.create-sequence.create-sequence" = "f2130321752b95cf7d2ede021d089865dd30acd4d079a761ccd32db59ab5eee2"
+"sf.ddl.create-sequence.define-sequence" = "69951af53238cba4312093efa6949ab87fe2151eccef26f20bc8782b32880ce8"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "70a5074b110da5b2e25f801aaeb191e6f1287532328a9a4766c73e5ba48f6372"
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "741bf4004033ba826ea144c9f7302285ad223e52c9ae4cf26fe5e7ad82b3e2a9"
+"sf.ddl.create-table.create-table-as" = "e1f68667ebc955f73c83493fac45f65a39f4e8fb8e5906f9a0fe6df9fa63130c"
+"sf.ddl.create-tag.create-or-alter-tag" = "f74d01b117b8d452610ea15bb7fcf12d1a1772429f419ef296ad25c4ebb3317a"
+"sf.ddl.create-tag.create-tag" = "de0a5be09a77428042872373bb8f65a46d55b36381c81ddc510f538ace70fe45"
+"sf.ddl.create-tag.define-tag" = "c06a7e2a43b138c68a477cdd8139898f4a60c9b7a915aa05e8d2c83879a8fd42"
+"sf.ddl.create-task-graph.create-or-alter-task" = "3851c5d728bdf1fbb56589f884c514752b1fa6edc44f0787af41e2f19de8c4e7"
+"sf.ddl.create-task-graph.create-task-graph" = "8b62936b02a2cd9b55c54dcd50f8431570dcb2f9ef97d716348b3d4ae98686e7"
+"sf.ddl.create-task-graph.define-task-graph" = "54ea964cba8ba2ce3acbd4918671d9b90c495e9c434dbddea93fcb71161c5475"
+"sf.ddl.create-task.create-or-alter-task" = "7dd07c6b425f9863a616d7cae41233f83004baf3a72a4bc71e8ac93765c5b495"
+"sf.ddl.create-task.define-task" = "5e03ac8008710722eb6109bfdeffda1d7c0aadae9e258ee2c01955226e7c4b5d"
+"sf.ddl.desc-openflow-runtime" = "3a69bb63cda571453897d19368e4cce9a48165c84714ee6627de3247a0ea7fe6"
