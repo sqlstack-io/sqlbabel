@@ -513,6 +513,101 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "or the definition fails",
         },
         EffectTestCase {
+            description: "ADD UNIQUE and ADD PRIMARY KEY on columns convert as written",
+            setup: &["CREATE TABLE t (a integer, b integer NOT NULL)"],
+            statements: &[
+                "ALTER TABLE t ADD CONSTRAINT t_u UNIQUE (a)",
+                "ALTER TABLE t ADD PRIMARY KEY (b) NOT DEFERRABLE",
+                "ALTER TABLE t ALTER COLUMN a SET DEFAULT 1",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"t\" ADD UNIQUE (\"a\")",
+                "ALTER TABLE \"t\" ADD PRIMARY KEY (\"b\")",
+                "ALTER TABLE \"t\" ALTER COLUMN \"a\" SET DEFAULT 1",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a constraint taking over a unique index drops the index, adds the constraint and makes the index again under the constraint's name",
+            setup: &[
+                "CREATE TABLE t (a integer NOT NULL, b text)",
+                "CREATE UNIQUE INDEX i ON t (a)",
+            ],
+            statements: &["ALTER TABLE t ADD CONSTRAINT k PRIMARY KEY USING INDEX i"],
+            expected_statements: &[
+                "DROP INDEX \"i\"; ALTER TABLE \"t\" ADD PRIMARY KEY (\"a\"); CREATE UNIQUE INDEX \"k\" ON \"t\" (\"a\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a primary key taking over an index on a column that may hold NULL is refused, as DuckDB fails after dropping the index",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE UNIQUE INDEX i ON t (a)",
+            ],
+            statements: &["ALTER TABLE t ADD PRIMARY KEY USING INDEX i"],
+            expected_statements: &[],
+            expected_refusal: "may hold NULL",
+        },
+        EffectTestCase {
+            description: "ADD CHECK is refused with DuckDB's reason",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["ALTER TABLE t ADD CHECK (a > 0)"],
+            expected_statements: &[],
+            expected_refusal: "No support for adding CHECK constraints with ALTER TABLE",
+        },
+        EffectTestCase {
+            description: "ADD FOREIGN KEY is refused with DuckDB's reason",
+            setup: &[
+                "CREATE TABLE p (a integer PRIMARY KEY)",
+                "CREATE TABLE t (a integer)",
+            ],
+            statements: &["ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (a)"],
+            expected_statements: &[],
+            expected_refusal: "No support for adding FOREIGN_KEY constraints with ALTER TABLE",
+        },
+        EffectTestCase {
+            description: "a second UNIQUE on the same columns is refused, which PostgreSQL adds and DuckDB refuses",
+            setup: &["CREATE TABLE t (a integer UNIQUE)"],
+            statements: &["ALTER TABLE t ADD UNIQUE (a)"],
+            expected_statements: &[],
+            expected_refusal: "already holds this constraint",
+        },
+        EffectTestCase {
+            description: "dropping a column a constraint keys is refused, which PostgreSQL drops with it",
+            setup: &["CREATE TABLE t (a integer, b integer)"],
+            statements: &[
+                "ALTER TABLE t ADD UNIQUE (a)",
+                "ALTER TABLE t DROP COLUMN a",
+            ],
+            expected_statements: &[],
+            expected_refusal: "drops the UNIQUE or PRIMARY KEY constraint",
+        },
+        EffectTestCase {
+            description: "changing the type of a keyed column is refused, which DuckDB refuses to do",
+            setup: &["CREATE TABLE t (a integer PRIMARY KEY)"],
+            statements: &["ALTER TABLE t ALTER COLUMN a TYPE bigint"],
+            expected_statements: &[],
+            expected_refusal: "type of a UNIQUE or PRIMARY KEY column",
+        },
+        EffectTestCase {
+            description: "renaming a table an index depends on is refused, which DuckDB refuses to alter",
+            setup: &["CREATE TABLE t (a integer)", "CREATE INDEX i ON t (a)"],
+            statements: &["ALTER TABLE t RENAME TO u"],
+            expected_statements: &[],
+            expected_refusal: "an index depends on the table",
+        },
+        EffectTestCase {
+            description: "dropping the index a constraint owns is refused, which PostgreSQL refuses",
+            setup: &[
+                "CREATE TABLE t (a integer NOT NULL)",
+                "CREATE UNIQUE INDEX i ON t (a)",
+            ],
+            statements: &["ALTER TABLE t ADD UNIQUE USING INDEX i", "DROP INDEX i"],
+            expected_statements: &[],
+            expected_refusal: "index a constraint uses",
+        },
+        EffectTestCase {
             description: "dropping a column while a view exists is refused",
             setup: &[
                 "CREATE TABLE t (a integer, b integer)",

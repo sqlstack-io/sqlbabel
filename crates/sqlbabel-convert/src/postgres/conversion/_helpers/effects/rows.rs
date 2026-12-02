@@ -563,6 +563,7 @@ pub(crate) fn select_into(
         view: false,
         serials: Vec::new(),
         commented: false,
+        ..Relation::default()
     })?;
     Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)))
 }

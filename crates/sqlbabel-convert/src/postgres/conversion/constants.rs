@@ -1352,6 +1352,8 @@ pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "IND
 pub const TYPE_KIND: &str = "TYPE";
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The kind a `DROP INDEX` names.
+pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
 /// The column `SHOW TimeZone` returns, named as PostgreSQL names the setting, which DuckDB's `current_setting` reads under the same name.
@@ -1384,6 +1386,12 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
      ELSE current_setting('TimeZone') END AS value";
 /// The column constraint naming a table's primary key, which a table declares at most once.
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
+/// The column constraint and table constraint making its columns unique.
+pub const UNIQUE_KEY: &str = "UNIQUE";
+/// The clause of a table constraint taking over an existing unique index.
+pub const USING_INDEX: &str = "USING INDEX";
+/// The column constraint refusing NULL.
+pub const NOT_NULL: &str = "NOT NULL";
 /// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
 pub const ARGUMENT_CONSTRUCT: &str = "argument";
 /// The `+` and `-` of date and time operands PostgreSQL 18 resolves, as `(kind, left, right)` by the recording's type names, implicit casts included; any other pair of them it rejects.

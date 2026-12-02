@@ -5,8 +5,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, Relation, assignable, column_type, keyword_tuple, literal_text, object_name, row_site,
-    written_name, written_object,
+    Catalog, Index, Relation, assignable, column_type, keyword_tuple, literal_text, object_name,
+    row_site, written_name, written_object,
 };
 use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
@@ -17,8 +17,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, MAX_NAME_BYTES, PRIMARY_KEY, PUBLIC_SCHEMA,
-    ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, VIEW_KIND, WIDENED_TYPES,
+    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY,
+    PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX,
+    VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -52,18 +53,29 @@ pub(crate) fn create_table(
             view: false,
             serials: Vec::new(),
             commented: false,
+            ..Relation::default()
         })?;
         return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
     }
     let mut columns: Columns = Vec::new();
     let mut serials: Vec<String> = Vec::new();
     let mut written: Vec<String> = Vec::new();
+    let mut constrained: Vec<(bool, Vec<String>)> = Vec::new();
+    let mut not_null: Vec<String> = Vec::new();
     for column in list(table, "columns") {
         let sequences = catalog.serial_sequences.len();
-        let (definition, (column_name, data_type)) =
+        let (definition, (column_name, data_type), constraints) =
             column_definition(column, (&name, true), (catalog, log))?;
         if catalog.serial_sequences.len() > sequences {
             serials.push(column_name.clone());
+        }
+        for constraint in constraints {
+            if constraint != UNIQUE_KEY {
+                not_null.push(column_name.clone());
+            }
+            if constraint != NOT_NULL {
+                constrained.push((constraint == PRIMARY_KEY, vec![column_name.clone()]));
+            }
         }
         written.push(definition);
         columns.push((column_name, data_type));
@@ -102,6 +114,8 @@ pub(crate) fn create_table(
         view: false,
         serials,
         commented: false,
+        keys: constrained,
+        not_null,
     })?;
     Ok(format!(
         "CREATE TABLE {if_not_exists}{} ({})",
@@ -147,6 +161,7 @@ pub(crate) fn create_view(
         view: true,
         serials: Vec::new(),
         commented: false,
+        ..Relation::default()
     })?;
     let replace = match or_replace {
         true => "OR REPLACE ",
@@ -169,12 +184,15 @@ pub(crate) fn query(
     block(select, log, (&catalog.visible(), &catalog.routines), false)
 }
 
-/// One column definition as DuckDB SQL and the column: its type, `NOT NULL`, `NULL`, `PRIMARY KEY`, `UNIQUE` and a constant `DEFAULT`; constraints only in `CREATE TABLE`.
+/// A column definition as DuckDB SQL, the column's name and type, and the `NOT NULL`, `PRIMARY KEY` and `UNIQUE` constraints it declares.
+type ColumnDefinition = (String, (String, PostgresType), Vec<String>);
+
+/// One column definition as DuckDB SQL, the column, and the constraints it declares: its type, `NOT NULL`, `NULL`, `PRIMARY KEY`, `UNIQUE` and a constant `DEFAULT`; constraints only in `CREATE TABLE`.
 fn column_definition(
     node: &Value,
     (table, constraints): (&str, bool),
     (catalog, log): (&mut Catalog, &ProvenanceLog),
-) -> Result<(String, (String, PostgresType)), Refusal> {
+) -> Result<ColumnDefinition, Refusal> {
     let node = match node_kind(node) {
         Some(("column_def", payload)) => payload,
         _ => node,
@@ -183,6 +201,7 @@ fn column_definition(
     let name = identifier(field(column, "name"))?;
     let (data_type, serial) = column_type(field(column, "data_type"))?;
     let mut parts: Vec<String> = vec![quoted(&name), data_type.duckdb_name()];
+    let mut declared: Vec<String> = Vec::new();
     if serial {
         if !constraints {
             return Err(refused(
@@ -214,6 +233,7 @@ fn column_definition(
             ("DEFAULT", [value]) if !serial => constant_default(value, data_type, log)?,
             ("NULL", []) => "NULL".to_owned(),
             (keyword @ ("NOT NULL" | "PRIMARY KEY" | "UNIQUE"), []) if constraints => {
+                declared.push(keyword.to_owned());
                 keyword.to_owned()
             }
             (keyword, _) => {
@@ -225,7 +245,7 @@ fn column_definition(
         };
         parts.push(written);
     }
-    Ok((parts.join(" "), (name, data_type)))
+    Ok((parts.join(" "), (name, data_type), declared))
 }
 
 /// `DEFAULT` a constant stored as written; a default PostgreSQL evaluates per row is refused.
@@ -300,12 +320,30 @@ pub(crate) fn alter(
                 None => new.clone(),
             };
             catalog.untyped(&renamed)?;
+            catalog.unindexed(&name, None)?;
+            for index in catalog
+                .indexes
+                .iter_mut()
+                .filter(|index| index.table == name)
+            {
+                index.table.clone_from(&renamed);
+            }
             catalog.relation_mut(&name)?.name = renamed;
             Ok(format!("{head} RENAME TO {}", quoted(&new)))
         }
         (Some("RENAME COLUMN"), [old, new]) if !view => {
             let old = identifier(node_kind(old).map_or(old, |(_, payload)| payload))?;
             let new = identifier(node_kind(new).map_or(new, |(_, payload)| payload))?;
+            catalog.unindexed(&name, None)?;
+            for key in catalog
+                .indexes
+                .iter_mut()
+                .filter(|index| index.table == name)
+                .flat_map(|index| &mut index.keys)
+                .filter(|key| **key == old)
+            {
+                key.clone_from(&new);
+            }
             let relation = catalog.relation_mut(&name)?;
             let column = relation
                 .columns
@@ -313,8 +351,13 @@ pub(crate) fn alter(
                 .find(|(column, _)| *column == old)
                 .ok_or_else(|| refused("column", format!("`{old}` is no column of `{name}`")))?;
             column.0 = new.clone();
-            for serial in relation.serials.iter_mut().filter(|serial| **serial == old) {
-                *serial = new.clone();
+            let named = relation
+                .serials
+                .iter_mut()
+                .chain(&mut relation.not_null)
+                .chain(relation.keys.iter_mut().flat_map(|(_, keys)| keys));
+            for column in named.filter(|column| **column == old) {
+                *column = new.clone();
             }
             Ok(format!(
                 "{head} RENAME COLUMN {} TO {}",
@@ -323,6 +366,15 @@ pub(crate) fn alter(
             ))
         }
         (None, [operand]) if !view => {
+            if let Ok(("ADD", [constraint])) = keyword_tuple(operand)
+                .as_ref()
+                .map(|(keyword, rest)| (keyword.as_str(), *rest))
+            {
+                let (sql, relation, indexes) = add_constraint(constraint, (&name, &head), catalog)?;
+                *catalog.relation_mut(&name)? = relation;
+                catalog.indexes = indexes;
+                return Ok(sql);
+            }
             let change = column_change(operand, &name, (catalog, log))?;
             Ok(format!("{head} {change}"))
         }
@@ -331,6 +383,214 @@ pub(crate) fn alter(
             format!("no rule converts this ALTER {kind}"),
         )),
     }
+}
+
+/// `ADD [CONSTRAINT name] UNIQUE | PRIMARY KEY (columns)`, or the same `USING INDEX` a unique index on the table: DuckDB alters no table an index depends on, so the index is dropped, the constraint added on its columns, and the index created again under the name PostgreSQL leaves it, the constraint's where one is given. CHECK and FOREIGN KEY are refused with DuckDB's reason. Also the table and the indexes after it.
+fn add_constraint(
+    constraint: &Value,
+    (name, head): (&str, &str),
+    catalog: &Catalog,
+) -> Result<(String, Relation, Vec<Index>), Refusal> {
+    let Some(("tuple", tuple)) = node_kind(constraint) else {
+        return Err(refused(
+            "alter_table",
+            "no rule reads this constraint".to_owned(),
+        ));
+    };
+    let mut parts = list(understood(tuple, "tuple", &["expressions"])?, "expressions").iter();
+    let mut part = parts.next();
+    let mut named: Option<String> = None;
+    if part.and_then(word) == Some("CONSTRAINT") {
+        let written = parts.next().unwrap_or(&Value::Null);
+        named = Some(identifier(
+            node_kind(written).map_or(written, |(_, payload)| payload),
+        )?);
+        part = parts.next();
+    }
+    let primary = match part.and_then(word) {
+        Some("UNIQUE") => false,
+        Some("PRIMARY KEY") => true,
+        Some(kind @ ("CHECK" | "FOREIGN KEY")) => {
+            return Err(refused(
+                "alter_table",
+                format!(
+                    "DuckDB adds no {kind} constraint with ALTER TABLE (\"No support for adding {} constraints with ALTER TABLE\")",
+                    kind.replace(' ', "_")
+                ),
+            ));
+        }
+        _ => {
+            return Err(refused(
+                "alter_table",
+                "no rule converts this ALTER TABLE ... ADD constraint".to_owned(),
+            ));
+        }
+    };
+    let columns = &catalog.relation(name)?.columns;
+    let mut keys: Vec<String> = Vec::new();
+    let mut using: Option<Index> = None;
+    for part in parts {
+        let used = match keyword_tuple(part) {
+            Ok((keyword, [index])) if keyword.as_str() == USING_INDEX => Some(index),
+            Ok(_) | Err(_) => None,
+        };
+        let open = keys.is_empty() && using.is_none();
+        match (word(part), used, node_kind(part)) {
+            (Some("NOT DEFERRABLE" | "INITIALLY IMMEDIATE"), _, _) => {}
+            (None, Some(index), _) if open => {
+                let index = identifier(node_kind(index).map_or(index, |(_, payload)| payload))?;
+                using = Some(used_index(&index, (name, primary), catalog)?);
+            }
+            (None, None, Some(("tuple", written))) if open => {
+                for column in list(
+                    understood(written, "tuple", &["expressions"])?,
+                    "expressions",
+                ) {
+                    let column =
+                        identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
+                    if keys.contains(&column) || !columns.iter().any(|(known, _)| *known == column)
+                    {
+                        return Err(refused(
+                            "alter_table",
+                            format!(
+                                "`{column}` is repeated or no column of `{name}`, which PostgreSQL refuses with another error"
+                            ),
+                        ));
+                    }
+                    keys.push(column);
+                }
+            }
+            _ => {
+                return Err(refused(
+                    "alter_table",
+                    "no rule converts this constraint's NULLS, INCLUDE, WITH, tablespace, WITHOUT OVERLAPS or deferral clause"
+                        .to_owned(),
+                ));
+            }
+        }
+    }
+    if let Some(index) = &using {
+        keys.clone_from(&index.keys);
+    }
+    if keys.is_empty() {
+        return Err(refused(
+            "alter_table",
+            "the constraint names no column".to_owned(),
+        ));
+    }
+    catalog.unindexed(name, using.as_ref().map(|index| index.name.as_str()))?;
+    let mut relation = catalog.relation(name)?.clone();
+    if relation
+        .keys
+        .iter()
+        .any(|(was_primary, known)| (primary && *was_primary) || (!primary && *known == keys))
+    {
+        return Err(refused(
+            "alter_table",
+            "the table already holds this constraint or a primary key, which PostgreSQL and DuckDB refuse with other errors or PostgreSQL adds again"
+                .to_owned(),
+        ));
+    }
+    relation.keys.push((primary, keys.clone()));
+    if primary {
+        for key in &keys {
+            if !relation.not_null.contains(key) {
+                relation.not_null.push(key.clone());
+            }
+        }
+    }
+    let index_name = named.unwrap_or_else(|| match (&using, primary) {
+        (Some(index), _) => index.name.clone(),
+        (None, true) => format!("{}_pkey", unqualified(name)),
+        (None, false) => format!("{}_{}_key", unqualified(name), keys.join("_")),
+    });
+    let taken = catalog.indexes.iter().any(|index| {
+        index.name == index_name && using.as_ref().is_none_or(|used| used.name != index.name)
+    });
+    if taken || catalog.holds_relation(&index_name) || index_name.len() > MAX_NAME_BYTES {
+        return Err(refused(
+            "alter_table",
+            format!(
+                "PostgreSQL names the constraint's index `{index_name}`, which another relation holds or which is over long, and DuckDB names it otherwise"
+            ),
+        ));
+    }
+    let mut indexes = catalog.indexes.clone();
+    indexes.retain(|index| using.as_ref().is_none_or(|used| used.name != index.name));
+    indexes.push(Index {
+        name: index_name.clone(),
+        table: name.to_owned(),
+        keys: keys.clone(),
+        unique: true,
+        constraint: true,
+        held: using.is_some(),
+    });
+    let added = format!(
+        "{head} ADD {} ({})",
+        [UNIQUE_KEY, PRIMARY_KEY][usize::from(primary)],
+        key_list(&keys)
+    );
+    let sql = match using {
+        Some(index) => format!(
+            "DROP INDEX {}; {added}; CREATE UNIQUE INDEX {} ON {} ({})",
+            written_name(&index.name),
+            quoted(&index_name),
+            written_name(name),
+            key_list(&keys)
+        ),
+        None => added,
+    };
+    Ok((sql, relation, indexes))
+}
+
+/// The unique index `index` on table `name` a constraint takes over, refused where PostgreSQL refuses it or DuckDB could fail after dropping it.
+fn used_index(
+    index: &str,
+    (name, primary): (&str, bool),
+    catalog: &Catalog,
+) -> Result<Index, Refusal> {
+    let Some(found) = catalog.indexes.iter().find(|known| known.name == index) else {
+        return Err(refused(
+            "alter_table",
+            format!("this script doesn't define index `{index}`"),
+        ));
+    };
+    if found.table != name || !found.unique || found.constraint || name.contains('.') {
+        return Err(refused(
+            "alter_table",
+            "the index is on another table, not unique or already a constraint's, which PostgreSQL refuses, or is in another schema".to_owned(),
+        ));
+    }
+    let relation = catalog.relation(name)?;
+    if primary && !found.keys.iter().all(|key| relation.not_null.contains(key)) {
+        return Err(refused(
+            "alter_table",
+            "a key column may hold NULL, on which DuckDB fails after the index is dropped"
+                .to_owned(),
+        ));
+    }
+    Ok(found.clone())
+}
+
+/// A relation's name without its schema.
+fn unqualified(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
+/// The keyword a `var` node holds.
+fn word(node: &Value) -> Option<&str> {
+    match node_kind(node) {
+        Some(("var", var)) => var.get("this").and_then(Value::as_str),
+        _ => None,
+    }
+}
+
+/// Columns written as a DuckDB key list.
+fn key_list(keys: &[String]) -> String {
+    keys.iter()
+        .map(|key| quoted(key))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// One `ADD COLUMN`, `DROP COLUMN` or `ALTER COLUMN` change to table `name`.
@@ -342,7 +602,7 @@ fn column_change(
     let (keyword, rest) = keyword_tuple(operand)?;
     match (keyword.as_str(), rest) {
         ("ADD COLUMN", [column]) => {
-            let (definition, added) = column_definition(column, (name, false), (catalog, log))?;
+            let (definition, added, _) = column_definition(column, (name, false), (catalog, log))?;
             catalog.relation_mut(name)?.columns.push(added);
             Ok(format!("ADD COLUMN {definition}"))
         }
@@ -352,7 +612,16 @@ fn column_change(
                 "a view may read the column, which PostgreSQL then refuses to drop and DuckDB drops",
             )?;
             let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
+            catalog.unindexed(name, None)?;
             let relation = catalog.relation_mut(name)?;
+            if relation.keys.iter().any(|(_, keys)| keys.contains(&column)) {
+                return Err(refused(
+                    "drop_column",
+                    "PostgreSQL drops the UNIQUE or PRIMARY KEY constraint on the column with it, which DuckDB refuses to do"
+                        .to_owned(),
+                ));
+            }
+            relation.not_null.retain(|known| *known != column);
             let Some(position) = relation
                 .columns
                 .iter()
@@ -386,24 +655,35 @@ fn column_change(
                 "a view may read the column, which PostgreSQL then refuses to change and DuckDB changes",
             )?;
             let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
+            let (keyword, rest) = keyword_tuple(change)?;
+            let keyed: Vec<bool> = catalog
+                .relation(name)?
+                .keys
+                .iter()
+                .filter(|(_, keys)| keys.contains(&column))
+                .map(|(primary, _)| *primary)
+                .collect();
+            if !matches!(keyword.as_str(), "SET DEFAULT" | "DROP DEFAULT") {
+                catalog.unindexed(name, None)?;
+            }
             let relation = catalog.relation_mut(name)?;
-            let Some(entry) = relation
+            let entry = relation
                 .columns
                 .iter_mut()
                 .find(|(existing, _)| *existing == column)
-            else {
-                return Err(refused(
-                    "column",
-                    format!("`{column}` is no column of `{name}`"),
-                ));
-            };
-            let (keyword, rest) = keyword_tuple(change)?;
+                .ok_or_else(|| refused("column", format!("`{column}` is no column of `{name}`")))?;
             let written = match (keyword.as_str(), rest) {
                 ("SET DEFAULT", [value]) => {
                     constant_default(value, entry.1, log)?.replacen("DEFAULT", "SET DEFAULT", 1)
                 }
-                (keyword @ ("DROP DEFAULT" | "SET NOT NULL" | "DROP NOT NULL"), []) => {
-                    keyword.to_owned()
+                ("DROP DEFAULT", []) => "DROP DEFAULT".to_owned(),
+                ("SET NOT NULL", []) => {
+                    relation.not_null.push(column.clone());
+                    "SET NOT NULL".to_owned()
+                }
+                ("DROP NOT NULL", []) if !keyed.contains(&true) => {
+                    relation.not_null.retain(|known| *known != column);
+                    "DROP NOT NULL".to_owned()
                 }
                 ("SET DATA TYPE", [data_type]) => {
                     let data_type = match node_kind(data_type) {
@@ -411,6 +691,13 @@ fn column_change(
                         _ => data_type,
                     };
                     let (to, _) = column_type(data_type)?;
+                    if entry.1 != to && !keyed.is_empty() {
+                        return Err(refused(
+                            "alter_type",
+                            "PostgreSQL changes the type of a UNIQUE or PRIMARY KEY column, which DuckDB refuses to do"
+                                .to_owned(),
+                        ));
+                    }
                     if entry.1 != to && !WIDENED_TYPES.contains(&(entry.1, to)) {
                         return Err(refused(
                             "alter_type",
@@ -504,10 +791,41 @@ pub(crate) fn create_object(
             catalog.types.push(name);
             Ok(sql)
         }
-        (Some("INDEX"), None | Some("UNIQUE")) => index(operands, catalog).map(|(table, keys)| {
+        (Some("INDEX"), None | Some("UNIQUE")) => {
+            let (table, keys) = index(operands, catalog)?;
+            if let Ok(index) = object_name(field(object, "name"))
+                && catalog
+                    .indexes
+                    .iter()
+                    .any(|known| known.name == index && known.constraint)
+            {
+                return Err(refused(
+                    "index",
+                    format!(
+                        "a constraint's index is named `{index}`, which PostgreSQL holds as a relation and DuckDB does not"
+                    ),
+                ));
+            }
             let unique = modifier.map_or(String::new(), |unique| format!("{unique} "));
-            format!("CREATE {unique}INDEX {if_not_exists}{name} ON {table} ({keys})")
-        }),
+            let sql = format!(
+                "CREATE {unique}INDEX {if_not_exists}{name} ON {} ({})",
+                written_name(&table),
+                key_list(&keys)
+            );
+            if let Ok(index) = object_name(field(object, "name"))
+                && !catalog.indexes.iter().any(|known| known.name == index)
+            {
+                catalog.indexes.push(Index {
+                    name: index,
+                    table,
+                    keys,
+                    unique: modifier.is_some(),
+                    constraint: false,
+                    held: true,
+                });
+            }
+            Ok(sql)
+        }
         (kind, _) => Err(refused(
             "create_object",
             format!("no rule converts CREATE {}", kind.unwrap_or("this object")),
@@ -563,7 +881,7 @@ fn enum_type(
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
-fn index(operands: &[Value], catalog: &Catalog) -> Result<(String, String), Refusal> {
+fn index(operands: &[Value], catalog: &Catalog) -> Result<(String, Vec<String>), Refusal> {
     let mut table: Option<String> = None;
     let mut keys: Vec<String> = Vec::new();
     for operand in operands {
@@ -575,7 +893,7 @@ fn index(operands: &[Value], catalog: &Catalog) -> Result<(String, String), Refu
                 };
                 let name = object_name(target)?;
                 catalog.relation(&name)?;
-                table = Some(written_name(&name));
+                table = Some(name);
             }
             ("USING", [method]) => {
                 let method = identifier(node_kind(method).map_or(method, |(_, payload)| payload))?;
@@ -601,7 +919,7 @@ fn index(operands: &[Value], catalog: &Catalog) -> Result<(String, String), Refu
                     };
                     let column =
                         identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
-                    keys.push(quoted(&column));
+                    keys.push(column);
                 }
             }
             (keyword, _) => {
@@ -613,7 +931,7 @@ fn index(operands: &[Value], catalog: &Catalog) -> Result<(String, String), Refu
         }
     }
     match (table, keys.is_empty()) {
-        (Some(table), false) => Ok((table, keys.join(", "))),
+        (Some(table), false) => Ok((table, keys)),
         _ => Err(refused(
             "index",
             "the index names no table or no key".to_owned(),
@@ -681,6 +999,20 @@ pub(crate) fn drop_object(
     for name in &names {
         if relations {
             catalog.drop_relation(name, (names.len(), if_exists))?;
+        }
+        if kind == INDEX_KIND {
+            if catalog
+                .indexes
+                .iter()
+                .any(|index| index.name == *name && index.constraint)
+            {
+                return Err(refused(
+                    "drop_object",
+                    "PostgreSQL refuses to drop the index a constraint uses, which DuckDB drops"
+                        .to_owned(),
+                ));
+            }
+            catalog.indexes.retain(|index| index.name != *name);
         }
         if cascade {
             catalog.drop_schema(kind, name)?;

@@ -1,10 +1,4 @@
 //! PostgreSQL's float statistics aggregates: the running sums its float8_accum and float8_regr_accum keep, and its final formulas, where every order of rows gives one value.
-//!
-//! PostgreSQL adds each row to N, Sx and Sxx (and Sy, Syy, Sxy for two arguments) in the order it reads
-//! the rows, rounding at every step. Every step is exact, so every order agrees, when each finite value
-//! is whole and below `EXACT_WHOLE_BOUND` and there are at most two rows or every finite value is the
-//! same; a value that is not finite makes the sums of squares NaN in every order. Otherwise the
-//! converted SQL raises `float_sum_order`, as the float sum and average do.
 
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -44,7 +38,7 @@ fn column(value: &str, count: &str, aggregate: Aggregate<'_>) -> Column {
     }
 }
 
-/// `result` where the group's sums are exact in every order, else the `float_sum_order` raise.
+/// `result` where the group's sums are exact in every order, else the `float_sum_order` raise, as the float sum and average raise: PostgreSQL rounds N, Sx and Sxx at each row it reads, so only whole values below `EXACT_WHOLE_BOUND` in at most two rows or all one value, or a value that is not finite, give one result in every order.
 fn ordered(order_free: &str, result: &str) -> String {
     let raise = raised(&format!(
         "{FLOAT_SUM_ORDER}: a FLOAT statistic whose value depends on the order of rows"
