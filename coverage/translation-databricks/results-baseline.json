@@ -7660,6 +7660,7 @@
     "db.expressions.decimal-type.bd.t001": "met",
     "db.expressions.decimal-type.subscript.t001": "met",
     "db.expressions.decimal-type.t001": "met",
+    "db.expressions.decimal-type.t002": "met",
     "db.expressions.double-type.d.literals.t001": "met",
     "db.expressions.double-type.d.t001": "met",
     "db.expressions.double-type.t001": "met",
