@@ -1377,6 +1377,20 @@ pub const INDEX_KIND: &str = "INDEX";
 pub const TIME_ZONE_SETTING: &str = "timezone";
 /// The name the parser gives a call of the GROUPING keyword, in capitals, apart from a user function named grouping.
 pub const GROUPING_FUNCTION: &str = "GROUPING";
+/// The enum functions, which convert only cast to text or text[] over an enum type an effect script created.
+pub const ENUM_FUNCTIONS: [&str; 3] = ["enum_first", "enum_last", "enum_range"];
+/// The parser's name of the `text` type.
+pub const TEXT_TYPE: &str = "text";
+/// The parser's name of a type a script created.
+pub const CUSTOM_TYPE: &str = "custom";
+/// The literal type of a plain quoted string, as the parser serialises it.
+pub const STRING_LITERAL: &str = "string";
+/// The element text `array_out` quotes so it is not read as a NULL element.
+pub const NULL_ELEMENT: &str = "null";
+/// The characters `array_out` quotes an element for: braces, a quote, the delimiter, a backslash and white space.
+pub const ARRAY_SPECIAL_CHARACTERS: [char; 11] = [
+    '{', '}', '"', ',', '\\', ' ', '\t', '\n', '\r', '\x0B', '\x0C',
+];
 /// The functions that read the session's search path, which the PostgreSQL profile leaves at `"$user", public`.
 pub const SCHEMA_PATH_FUNCTIONS: [&str; 2] = ["current_schema", "current_schemas"];
 /// The schema `current_schema` names under the profile's search path, the first that exists: no schema is named after the session user.

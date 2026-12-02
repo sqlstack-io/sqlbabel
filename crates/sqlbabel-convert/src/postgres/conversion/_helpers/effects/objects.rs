@@ -788,8 +788,8 @@ pub(crate) fn create_object(
             Ok(format!("CREATE SEQUENCE {if_not_exists}{name}{options}"))
         }
         (Some("TYPE"), None) if source == Some("AS ENUM") && if_not_exists.is_empty() => {
-            let (sql, name) = enum_type(field(object, "name"), operands, catalog)?;
-            catalog.types.push(name);
+            let (sql, enum_type) = enum_type(field(object, "name"), operands, catalog)?;
+            catalog.types.push(enum_type);
             Ok(sql)
         }
         (Some("INDEX"), None | Some("UNIQUE")) => {
@@ -834,12 +834,12 @@ pub(crate) fn create_object(
     }
 }
 
-/// `CREATE TYPE name AS ENUM (labels)` in `public`, its labels distinct and no longer than PostgreSQL's names; refused where PostgreSQL would raise, since DuckDB raises differently, and where a relation has the name, whose row type PostgreSQL already holds. Also the type name the catalog gains.
+/// `CREATE TYPE name AS ENUM (labels)` in `public`, its labels distinct and no longer than PostgreSQL's names; refused where PostgreSQL would raise, since DuckDB raises differently, and where a relation has the name, whose row type PostgreSQL already holds. Also the type the catalog gains: its name and labels in order.
 fn enum_type(
     name: &Value,
     labels: &[Value],
     catalog: &Catalog,
-) -> Result<(String, String), Refusal> {
+) -> Result<(String, (String, Vec<String>)), Refusal> {
     let name = object_name(name)?;
     if name.contains('.') {
         return Err(refused(
@@ -847,7 +847,8 @@ fn enum_type(
             "no rule converts a type outside the public schema".to_owned(),
         ));
     }
-    if catalog.types.contains(&name) || catalog.holds_relation(&name) {
+    if catalog.types.iter().any(|(existing, _)| *existing == name) || catalog.holds_relation(&name)
+    {
         return Err(refused(
             "create_object",
             format!(
@@ -856,6 +857,7 @@ fn enum_type(
         ));
     }
     let mut written: Vec<String> = Vec::new();
+    let mut texts: Vec<String> = Vec::new();
     for label in labels {
         let Some(text) = literal_text(label) else {
             return Err(refused(
@@ -872,13 +874,14 @@ fn enum_type(
             ));
         }
         written.push(quoted_label);
+        texts.push(text.to_owned());
     }
     let sql = format!(
         "CREATE TYPE {} AS ENUM ({})",
         written_name(&name),
         written.join(", ")
     );
-    Ok((sql, name))
+    Ok((sql, (name, texts)))
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
@@ -978,7 +981,7 @@ pub(crate) fn drop_object(
     }
     if kind == TYPE_KIND {
         let (sql, name) = drop_type(object, catalog)?;
-        catalog.types.retain(|existing| *existing != name);
+        catalog.types.retain(|(existing, _)| *existing != name);
         return Ok(sql);
     }
     let relations = matches!(kind, "TABLE" | "VIEW");
@@ -1051,7 +1054,7 @@ fn drop_type(
         _ => String::new(),
     };
     let if_exists = flag(object, "if_exists");
-    let known = catalog.types.contains(&name);
+    let known = catalog.types.iter().any(|(existing, _)| *existing == name);
     if flag(object, "cascade") || name.is_empty() || name.contains('.') || !(known || if_exists) {
         return Err(refused(
             "drop_object",

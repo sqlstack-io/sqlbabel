@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
+use crate::postgres::conversion::_helpers::effects::enums::fold_enum_calls;
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object, query,
 };
@@ -17,8 +18,8 @@ use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_l
 use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS, SESSION_RULE,
-    STATEMENT_CLOCK_FUNCTION,
+    ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS,
+    SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -54,6 +55,10 @@ pub(crate) fn effect_statement(
     let advancing = advanced(&node, catalog);
     let node = match calls(&node, LASTVAL_FUNCTION) {
         true => read_lastval(&node, catalog, &advancing)?,
+        false => node,
+    };
+    let node = match ENUM_FUNCTIONS.iter().any(|name| calls(&node, name)) {
+        true => fold_enum_calls(&node, catalog)?,
         false => node,
     };
     let sql = converted(&node, (catalog, log))?;

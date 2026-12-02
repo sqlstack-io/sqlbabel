@@ -57,8 +57,8 @@ pub(crate) struct Index {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
-    /// The enum types the case created in `public`, by name.
-    pub(crate) types: Vec<String>,
+    /// The enum types the case created in `public`: each name and its labels in order.
+    pub(crate) types: Vec<(String, Vec<String>)>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
@@ -125,7 +125,7 @@ impl Catalog {
 
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
     pub(crate) fn untyped(&self, name: &str) -> Result<(), Refusal> {
-        match self.types.iter().any(|existing| existing == name) {
+        match self.types.iter().any(|(existing, _)| existing == name) {
             true => Err(refused(
                 "table",
                 format!(

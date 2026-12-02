@@ -269,6 +269,10 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             &name,
             "set_config changes a session setting, which converts only as an effect statement SELECT set_config('TimeZone', zone, false) alone".to_owned(),
         )),
+        "enum_first" | "enum_last" | "enum_range" => Err(refused_function(
+            &name,
+            format!("{name} converts only cast to text, or for a range to text[], over an enum type the script created"),
+        )),
         "lastval" => Err(refused_function(
             &name,
             "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),

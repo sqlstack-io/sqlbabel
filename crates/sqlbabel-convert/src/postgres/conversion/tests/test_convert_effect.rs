@@ -499,6 +499,51 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "enum functions cast to text fold to the labels the script created, quoted as PostgreSQL's array text quotes them",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'it''s ok', '', 'Zed')",
+                "CREATE TABLE u (v text)",
+            ],
+            statements: &[
+                "INSERT INTO u VALUES (enum_first(NULL::mood)::text), (CAST(enum_last('sad'::mood) AS text))",
+                "INSERT INTO u VALUES (enum_range(NULL::mood)::text), (enum_range('it''s ok'::mood, NULL)::text)",
+                "INSERT INTO u VALUES (enum_range(NULL, ''::mood)::text), (enum_range('Zed'::mood, 'sad'::mood)::text)",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES ('sad'), ('Zed')",
+                "INSERT INTO \"u\" VALUES ('{sad,\"it''s ok\",\"\",Zed}'), ('{\"it''s ok\",\"\",Zed}')",
+                "INSERT INTO \"u\" VALUES ('{sad,\"it''s ok\",\"\"}'), ('{}')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an enum range cast to text[] is the text array of its labels",
+            setup: &["CREATE TYPE mood AS ENUM ('sad', 'ok')"],
+            statements: &["SELECT enum_range(NULL::mood)::text[] AS r"],
+            expected_statements: &["SELECT CAST(['sad', 'ok'] AS VARCHAR[]) AS \"r\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an enum label the type lacks is refused, as PostgreSQL raises",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad')",
+                "CREATE TABLE u (v text)",
+            ],
+            statements: &["INSERT INTO u VALUES (enum_first('nope'::mood)::text)"],
+            expected_statements: &[],
+            expected_refusal: "no NULL or label cast",
+        },
+        EffectTestCase {
+            description: "an enum function not cast to text is refused, its enum argument having no DuckDB type",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad')",
+                "CREATE TABLE u (v text)",
+            ],
+            statements: &["INSERT INTO u SELECT 'x' WHERE enum_first(NULL::mood) = 'sad'"],
+            expected_statements: &[],
+            expected_refusal: "no rule maps this type to DuckDB",
+        },
+        EffectTestCase {
             description: "set_config of the search path is refused",
             setup: &[],
             statements: &["SELECT set_config('search_path', 'public', false)"],
