@@ -461,6 +461,20 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "--strict refuses LPAD to a length read from a column, which can reach the bytes Databricks fails in",
+            sql: "WITH input AS (SELECT CAST(5 AS INT) AS n) SELECT lpad('Spark', n) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`lpad_jvm_window`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts LPAD to a literal length too short to reach that window",
+            sql: "SELECT lpad('Spark', 536870907) AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
             sql: "SELECT current_timezone() AS r",
             flags: &["--dialect", "databricks"],
@@ -852,41 +866,49 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
 #[test]
 fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_duckdb_raises_as_databricks_does()
  {
+    const VM_LIMIT: &str = "the string would hold more bytes than the JVM allocates";
+    const LPAD_WINDOW: &str =
+        "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit";
     let test_cases = [
         JvmLimitTestCase {
             description: "SPACE of INT's maximum, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT space(n) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "LPAD to INT's maximum, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "RPAD to one past the JVM's limit",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT rpad('Spark SQL', n, ' ') AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD to 2^31-8 characters, which Databricks returned for this text, raises in the window it fails in for others",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483640 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
+            expected_raise: Some(LPAD_WINDOW),
         },
         JvmLimitTestCase {
             description: "LPAD with an empty pad cuts the text and allocates nothing",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n, '') AS r FROM input",
-            expected_raise: false,
+            expected_raise: None,
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER of INT's maximum places, recorded raising",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483647 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER with places whose pattern just fits writes 340 of them",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483619 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: false,
+            expected_raise: None,
         },
         JvmLimitTestCase {
             description: "FORMAT_NUMBER with one place more raises",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483620 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
-            expected_raise: true,
+            expected_raise: Some(VM_LIMIT),
         },
     ];
     for test_case in test_cases {
@@ -894,14 +916,16 @@ fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_du
         assert_eq!(
             outcome
                 .as_ref()
-                .is_err_and(|error| error
-                    .contains("the string would hold more bytes than the JVM allocates")),
+                .err()
+                .and_then(|error| [VM_LIMIT, LPAD_WINDOW]
+                    .into_iter()
+                    .find(|message| error.contains(message))),
             test_case.expected_raise,
             "{}: {outcome:?}",
             test_case.description
         );
         assert!(
-            test_case.expected_raise || outcome.is_ok(),
+            test_case.expected_raise.is_some() || outcome.is_ok(),
             "{}: {outcome:?}",
             test_case.description
         );

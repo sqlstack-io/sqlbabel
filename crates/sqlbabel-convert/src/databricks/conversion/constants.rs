@@ -471,6 +471,10 @@ pub const EPOCH_FUNCTIONS: &[&str] = &[
 ];
 /// The divergence an epoch count beyond the timestamps DuckDB holds relies on.
 pub const EPOCH_RANGE: &str = "epoch_count_range";
+/// The function that relies on LPAD_WINDOW.
+pub const LPAD_FUNCTION: &str = "LPAD";
+/// The divergence LPAD relies on when its length can reach the bytes below the JVM's limit where Databricks fails unpredictably.
+pub const LPAD_WINDOW: &str = "lpad_jvm_window";
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
@@ -1037,6 +1041,13 @@ pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
 pub const JVM_ARRAY_LIMIT: i64 = 2_147_483_645;
 /// What a string longer than the JVM allocates raises, as Databricks rejects the length.
 pub const JVM_ARRAY_ERROR: &str = "the string would hold more bytes than the JVM allocates";
+/// The most bytes LPAD is converted to return, 2^31 - 17, the most Databricks returned before failing unpredictably.
+pub const LPAD_WINDOW_LIMIT: i64 = 2_147_483_631;
+/// The longest LPAD length whose string can never pass LPAD_WINDOW_LIMIT, as no character takes more than four bytes.
+pub const LPAD_SAFE_LENGTH: i64 = LPAD_WINDOW_LIMIT / 4;
+/// What LPAD raises past LPAD_WINDOW_LIMIT, relying on LPAD_WINDOW.
+pub const LPAD_WINDOW_ERROR: &str =
+    "lpad_jvm_window: Databricks fails unpredictably between 2^31-17 bytes and the JVM limit";
 /// The length of FORMAT_NUMBER's pattern before its decimal places, `#,###,###,###,###,###,##0.`, which it builds with one more character per place.
 pub const FORMAT_NUMBER_PATTERN_LENGTH: i64 = 26;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.

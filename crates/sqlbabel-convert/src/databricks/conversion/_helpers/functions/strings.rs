@@ -1,6 +1,7 @@
 //! String functions, with Databricks's handling of empty, NULL and out-of-range arguments written out.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -23,9 +24,10 @@ use crate::databricks::conversion::constants::{
     DEFAULT_PAD, DOTTED_SPLIT_ERROR, FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR,
     JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT,
     KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE,
-    LOWERED_CHARACTERS, MASKED_KINDS, NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME,
-    SOUNDEX_CODES, SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE,
-    UNTITLED_CHARACTERS, UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
+    LOWERED_CHARACTERS, LPAD_SAFE_LENGTH, LPAD_WINDOW_ERROR, LPAD_WINDOW_LIMIT, MASKED_KINDS,
+    NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
+    SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
+    UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -360,7 +362,7 @@ fn overlay(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad, raising for a padded `n` longer than the JVM allocates; a BINARY `s` without `pad` takes zero bytes.
+/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad, raising for a padded `n` longer than the JVM allocates, and for LPAD already past LPAD_WINDOW_LIMIT; a BINARY `s` without `pad` takes zero bytes.
 fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     if let [bytes, length] = values
         && bytes.data_type == DatabricksType::Binary
@@ -378,17 +380,39 @@ fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     if text.data_type != DatabricksType::String || !small_integer(length.data_type) {
         return None;
     }
+    let window = match function {
+        "lpad" => format!(
+            "WHEN {} > {LPAD_WINDOW_LIMIT} THEN CAST({} AS VARCHAR) ",
+            length.sql,
+            raised(LPAD_WINDOW_ERROR)
+        ),
+        _ => String::new(),
+    };
     Some(typed(
         format!(
             "CASE WHEN {s} IS NULL OR {n} IS NULL OR {pad} IS NULL THEN NULL WHEN {n} <= 0 THEN '' \
              WHEN {pad} = '' THEN left({s}, {n}) \
              WHEN {n} > {JVM_ARRAY_LIMIT} THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
-             ELSE {function}({s}, {n}, {pad}) END",
+             {window}ELSE {function}({s}, {n}, {pad}) END",
             s = text.sql,
             n = length.sql
         ),
         DatabricksType::String,
     ))
+}
+
+/// Whether LPAD of text can pass LPAD_WINDOW_LIMIT: its length is no literal small enough that four bytes a character stay under it.
+pub(crate) fn lpad_reaches_window(values: &[Emitted]) -> bool {
+    let [text, length, ..] = values else {
+        return false;
+    };
+    let safe = match &length.literal {
+        Some(Literal::Number(number)) => number
+            .parse::<i64>()
+            .is_ok_and(|length| length <= LPAD_SAFE_LENGTH),
+        _ => false,
+    };
+    text.data_type == DatabricksType::String && !safe
 }
 
 /// `LPAD` or `RPAD(b, n)` of a BINARY: its first `n` bytes, padded with zero bytes to `n`, empty for `n` of zero or less.

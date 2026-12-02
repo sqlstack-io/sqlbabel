@@ -245,6 +245,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "lpad_jvm_window",
+        title: "LPAD raises an error for a string longer than 2^31-17 bytes",
+        differs: "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit: some texts \
+                  and pads fail with no message, and others return the string.",
+        details: None,
+        fine_when: "The padded string holds at most 2^31-17 bytes.",
+        wrong_when: "A padded string longer than that: DuckDB raises an error where Databricks may \
+                     return a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "regex_column_pattern",
         title: "Regular-expression functions raise an error for a column pattern holding a metacharacter",
         differs: "Databricks reads regular expressions with Java's syntax and DuckDB with RE2's, \

@@ -500,6 +500,17 @@ default = "allow"
 failure = "loud"
 reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. The failure is loud, never a wrong value."
 
+# LPAD near the JVM's array limit was recorded failing with no message for some texts and pads and returning the
+# string for others: lpad('Spark SQL', n) returned 2^31-8 bytes, lpad('x', n, 'é') returned 2^31-17 bytes and
+# failed at 2^31-15, and lpad('abcdefgh', 2147483640, 'xy') failed.
+
+[divergences.lpad_jvm_window]
+constructs = ["fn:LPAD"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit when LPAD pads a string: recorded failures carry no message, and some texts and pads still return the string. The converted SQL raises for any LPAD result longer than 2^31-17 bytes. The failure is loud, never a wrong value."
+
 # A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
 # (a dot and line terminators, a dollar before a final newline, character class escapes, inline
 # flags), so the converted SQL reads such a pattern as text and raises for any metacharacter.

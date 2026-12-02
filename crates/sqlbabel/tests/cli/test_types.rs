@@ -451,7 +451,7 @@ pub(crate) struct EpochCountTestCase {
 pub(crate) struct JvmLimitTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
-    pub(crate) expected_raise: bool,
+    pub(crate) expected_raise: Option<&'static str>,
 }
 
 /// A statement whose converted SQL returns one text value on DuckDB.
