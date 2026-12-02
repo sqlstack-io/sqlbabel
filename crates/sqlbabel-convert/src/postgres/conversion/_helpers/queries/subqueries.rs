@@ -228,11 +228,15 @@ pub(crate) fn row_values(node: &Value, site: Site<'_>) -> Option<Result<Vec<Emit
 
 /// The columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
 fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
-    let (kind, column) = node_kind(node)?;
-    if kind != "column" || !column.get("table").is_none_or(Value::is_null) {
+    let Some(("column", column)) = node_kind(node) else {
+        return None;
+    };
+    if !column.get("table").is_none_or(Value::is_null) {
         return None;
     }
-    let name = identifier(column.get("name")?).ok()?;
+    let Ok(name) = identifier(column.get("name")?) else {
+        return None;
+    };
     let name = name.as_str();
     let scope = site.scope;
     if scope.columns.iter().any(|(column, _)| column == name) {

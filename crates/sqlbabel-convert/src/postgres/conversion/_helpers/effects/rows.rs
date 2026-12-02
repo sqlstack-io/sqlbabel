@@ -144,9 +144,14 @@ fn returned_columns(items: &[Value], relation: &Relation) -> Result<String, Refu
     let mut written: Vec<String> = Vec::new();
     for item in items {
         let column = match node_kind(item) {
-            Some(("column", column)) => understood(column, "column", &["name"])
-                .and_then(|column| identifier(field(column, "name")))
-                .ok(),
+            Some(("column", column)) => {
+                match understood(column, "column", &["name"])
+                    .and_then(|column| identifier(field(column, "name")))
+                {
+                    Ok(column) => Some(column),
+                    Err(_) => None,
+                }
+            }
             _ => None,
         };
         let returned = column.and_then(|column| {

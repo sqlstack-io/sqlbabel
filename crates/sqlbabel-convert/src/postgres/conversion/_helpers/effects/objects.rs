@@ -693,7 +693,6 @@ fn column_change(
                     constant_default(value, entry.1, log)?.replacen("DEFAULT", "SET DEFAULT", 1)
                 }
                 ("DROP DEFAULT", []) => "DROP DEFAULT".to_owned(),
-                // Not recorded as NOT NULL: PostgreSQL rejects it where a row holds NULL, which the script does not show.
                 ("SET NOT NULL", []) => "SET NOT NULL".to_owned(),
                 ("DROP NOT NULL", []) if !keyed.contains(&true) => {
                     relation.not_null.retain(|known| *known != column);

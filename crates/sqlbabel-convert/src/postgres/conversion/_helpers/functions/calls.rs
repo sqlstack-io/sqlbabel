@@ -39,10 +39,11 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
-    CLIENT_ENCODING, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE, GROUPING_FUNCTION,
-    JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS,
-    ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE,
-    TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
+    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
+    RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR,
+    SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
+    WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -274,7 +275,6 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
                         PostgresType::Boolean | PostgresType::Null
                     ) =>
             {
-                // The function is strict: a NULL missing_ok gives NULL.
                 let _rule = site.log.rule(SAME_FUNCTION_RULE);
                 let zone = format!("current_setting('{TIME_ZONE_SETTING}')");
                 let sql = match (missing.data_type, missing.sql.as_str()) {
@@ -530,7 +530,7 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
                 json_compared(name, &values.iter().collect::<Vec<_>>())?;
             }
             let common = common_type(name, values)?;
-            if common == PostgresType::Timetz && name != "coalesce" {
+            if common == PostgresType::Timetz && name != COALESCE {
                 return Err(refused_function(
                     name,
                     format!(

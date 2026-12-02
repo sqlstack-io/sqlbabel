@@ -17,12 +17,12 @@ use crate::postgres::conversion::_helpers::support::typing::{
     as_numeric, same_cast, wider_integer,
 };
 use crate::postgres::conversion::constants::{
-    BIGINT_OVERFLOW_ERROR, BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR, BUCKET_FINITE_ERROR,
-    BUCKET_NAN_ERROR, BYTES_LIMIT, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, INVALID_SIZE_ERROR,
-    MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL, MAX_FOLDED_SIZE_SCALE,
-    MAX_NUMERIC_EXPONENT, NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR,
-    NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_RULE, SIZE_BYTES_UNITS,
-    SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
+    BIGINT_OVERFLOW_ERROR, BIGINT_WHOLE_DIGITS, BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR,
+    BUCKET_FINITE_ERROR, BUCKET_NAN_ERROR, BYTES_LIMIT, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR,
+    INVALID_SIZE_ERROR, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
+    MAX_FOLDED_SIZE_SCALE, MAX_NUMERIC_EXPONENT, NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR,
+    NUMERIC_OVERFLOW_ERROR, NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_RULE,
+    SIZE_BYTES_UNITS, SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -393,7 +393,6 @@ pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
             PostgresType::Text,
         ));
     }
-    // An untyped NULL fits both overloads, which PostgreSQL rejects as not unique.
     if value.data_type != PostgresType::BigInt {
         return None;
     }
@@ -495,7 +494,7 @@ pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Ref
     })
 }
 
-/// What `pg_size_bytes` makes of `text`, read as `dbsize.c` and `numeric_in` read it, in their order of errors; `None` where the number falls outside what this fold computes exactly.
+/// What `pg_size_bytes` makes of `text`, read as `dbsize.c` and `numeric_in` read it, in their order of errors; `None` where the number falls outside what this fold computes exactly. The exponent is strtol's: spaces and a sign, then digits, and without digits the `e` starts the unit; `numeric_in` then reads its sign at once after the `e`, overflowing past its limit as it reads digits. Whole digits past `BIGINT_WHOLE_DIGITS` are past bigint whatever the unit.
 fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
     let space = |byte: u8| matches!(byte, b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r');
     let at = |i: usize| text.get(i).copied().unwrap_or(0);
@@ -519,7 +518,6 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
     if whole_end == whole && fraction_end == fraction {
         return Some(SizeBytes::InvalidSize);
     }
-    // strtol's exponent: spaces and a sign, then digits; without digits the `e` starts the unit.
     let mut end = fraction_end;
     let mut exponent: Option<(usize, usize)> = None;
     if matches!(at(end), b'e' | b'E') {
@@ -531,7 +529,6 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
             end = digits_end;
         }
     }
-    // numeric_in reads the exponent's sign at once after the `e`, then digits, overflowing past its limit as it reads them.
     let mut power: i64 = 0;
     if let Some((sign, digits_end)) = exponent {
         let digits = sign + usize::from(matches!(at(sign), b'-' | b'+'));
@@ -566,7 +563,9 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
             }
         }
     };
-    let fraction_digits = i64::try_from(fraction_end - fraction).ok()?;
+    let Ok(fraction_digits) = i64::try_from(fraction_end - fraction) else {
+        return None;
+    };
     let scale = fraction_digits - power;
     if scale.abs() > MAX_FOLDED_SIZE_SCALE {
         return None;
@@ -580,15 +579,18 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
     if digits.is_empty() {
         return Some(SizeBytes::Bytes(0));
     }
-    let places = i64::try_from(digits.len()).ok()?;
-    // Digits before the point beyond 19 make at least 10^19, past bigint whatever the unit.
-    if places - scale > 19 {
+    let Ok(places) = i64::try_from(digits.len()) else {
+        return None;
+    };
+    if places - scale > BIGINT_WHOLE_DIGITS {
         return Some(SizeBytes::BigintOverflow);
     }
     if digits.len() > usize::from(MAX_DECIMAL_PRECISION) {
         return None;
     }
-    let mantissa = std::str::from_utf8(&digits).ok()?.parse::<i128>().ok()?;
+    let Ok(Ok(mantissa)) = std::str::from_utf8(&digits).map(str::parse::<i128>) else {
+        return None;
+    };
     let product = mantissa.checked_mul(1_i128 << shift)?;
     let magnitude = match u32::try_from(scale) {
         Ok(places) => {
@@ -599,7 +601,12 @@ fn parsed_size(text: &[u8]) -> Option<SizeBytes> {
                 false => rounded,
             }
         }
-        Err(_) => product.checked_mul(10_i128.checked_pow(u32::try_from(-scale).ok()?)?)?,
+        Err(_) => {
+            let Ok(places) = u32::try_from(-scale) else {
+                return None;
+            };
+            product.checked_mul(10_i128.checked_pow(places)?)?
+        }
     };
     let bytes = match negative {
         true => -magnitude,
@@ -632,7 +639,12 @@ fn pretty_numeric_size(text: &str) -> Option<String> {
     let whole = whole.trim_start_matches('0');
     let integral: i128 = match whole {
         "" => 0,
-        whole => whole.parse().ok()?,
+        whole => {
+            let Ok(integral) = whole.parse() else {
+                return None;
+            };
+            integral
+        }
     };
     if integral >= i128::from(BYTES_LIMIT) {
         let signed = if negative { -integral } else { integral };

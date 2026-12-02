@@ -29,7 +29,7 @@ pub(crate) struct Relation {
     pub(crate) commented: bool,
     /// Its UNIQUE and PRIMARY KEY constraints: whether each is the primary key, and its columns in order.
     pub(crate) keys: Vec<(bool, Vec<String>)>,
-    /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key.
+    /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key; never by a SET NOT NULL, which PostgreSQL rejects where a row holds NULL the script does not show.
     pub(crate) not_null: Vec<String>,
 }
 

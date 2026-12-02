@@ -34,17 +34,18 @@ def live_forms(*, catalogue: Path) -> set[str]:
     return forms
 
 
-def _subject(*, kind: str, group: dict[str, Any]) -> tuple[str, str]:
-    """A declared group's sign-off subject and SHA-256, as the coverage checker computes them."""
-    if kind == "declared":
-        text: str = "\n".join([group["divergence"], group["reason"], *group["statements"]])
-        subject: str = f"{DECLARED_SUBJECT}{group['id']}"
-    else:
-        text = f"convert-refusal:{group['refusal']}\n{group['construct']}\n{group['reason']}"
-        text += "".join(f"\nreceipt {receipt}" for receipt in group["receipts"])
-        text += "".join(f"\n{statement}" for statement in group["statements"])
-        subject = f"{REFUSED_SUBJECT}{group['id']}"
-    return subject, hashlib.sha256(text.encode()).hexdigest()
+def _declared_subject(*, group: dict[str, Any]) -> tuple[str, str]:
+    """A [[declared]] group's sign-off subject and SHA-256, computed as the checker does."""
+    text: str = "\n".join([group["divergence"], group["reason"], *group["statements"]])
+    return f"{DECLARED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
+
+
+def _refused_subject(*, group: dict[str, Any]) -> tuple[str, str]:
+    """A [[refused]] group's sign-off subject and SHA-256, computed as the checker does."""
+    text: str = f"convert-refusal:{group['refusal']}\n{group['construct']}\n{group['reason']}"
+    text += "".join(f"\nreceipt {receipt}" for receipt in group["receipts"])
+    text += "".join(f"\n{statement}" for statement in group["statements"])
+    return f"{REFUSED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
 
 
 def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
@@ -56,13 +57,16 @@ def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
         for row in tomllib.loads(review.read_text()).get("signoff", [])
     }
     groups: dict[str, Any] = tomllib.loads(declared.read_text())
-    return {
-        f"{CASES_PREFIX}/{statement}"
-        for kind in ("declared", "refused")
-        for group in groups.get(kind, [])
-        if _subject(kind=kind, group=group) in signoffs
-        for statement in group["statements"]
-    }
+    signed: list[dict[str, Any]] = [
+        group for group in groups.get("declared", []) if _declared_subject(group=group) in signoffs
+    ]
+    signed += [
+        group for group in groups.get("refused", []) if _refused_subject(group=group) in signoffs
+    ]
+    statements: set[str] = set()
+    for group in signed:
+        statements.update(f"{CASES_PREFIX}/{statement}" for statement in group["statements"])
+    return statements
 
 
 def _kind(*, case: Case) -> tuple[str, str] | None:

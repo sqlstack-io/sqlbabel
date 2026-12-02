@@ -215,8 +215,6 @@ pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
     "trunc",
 ];
 /// The JSON functions returning `record`, whose row type PostgreSQL determines only from a column definition list in FROM, so it rejects them anywhere else.
-/// What PostgreSQL's `json_to_record` and `jsonb_to_record` raise, before the function's name, for a value that is not NULL when no column definition list gives the row type (SQLSTATE 0A000).
-pub const ROW_TYPE_ERROR: &str = "could not determine row type for result of";
 pub const RECORD_FUNCTIONS: &[&str] = &[
     "json_to_record",
     "json_to_recordset",
@@ -1616,6 +1614,12 @@ pub const NULL_SQL: &str = "NULL";
 pub const PERIOD_ENDS: &str = "period_ends";
 /// How a typed date or time literal starts in DuckDB SQL, followed by its quoted text.
 pub const TYPED_DATETIME_STARTS: [&str; 4] = ["DATE '", "TIMESTAMP '", "TIMESTAMPTZ '", "TIME '"];
+/// What PostgreSQL's `json_to_record` and `jsonb_to_record` raise, before the function's name, for a value that is not NULL when no column definition list gives the row type (SQLSTATE 0A000).
+pub const ROW_TYPE_ERROR: &str = "could not determine row type for result of";
+/// The most digits a bigint's whole part holds: 10^19 is past it whatever the unit multiplies.
+pub const BIGINT_WHOLE_DIGITS: i64 = 19;
+/// The one of coalesce, greatest and least that picks no value by ordering.
+pub const COALESCE: &str = "coalesce";
 /// Each SQL clock keyword and the DuckDB call reading the same value, the transaction's start: written as a call because DuckDB binds a bare keyword to a column or select-list alias of that name first.
 pub const CLOCK_CALLS: [(&str, &str); 5] = [
     ("current_date", "current_date()"),

@@ -1064,7 +1064,7 @@ fn given_declared_convert_refusals_when_measuring_then_only_signed_exact_refusal
         ConvertRefusalTestCase {
             description: "a statement in a divergence group too",
             statements: with_receipt(Refused, CODE, KEY),
-            declared: format!("{}{declared}", declared_group_of(DIVERGED)),
+            declared: format!("{}{declared}", declared(DIVERGENCE, &[DIVERGED])),
             review: review.clone(),
             expected: None,
             expected_problem: "is also in overflow",
@@ -1091,11 +1091,6 @@ fn given_declared_convert_refusals_when_measuring_then_only_signed_exact_refusal
             test_case.description
         );
     }
-}
-
-/// A divergence group listing `statement`.
-fn declared_group_of(statement: &str) -> String {
-    declared(DIVERGENCE, &[statement])
 }
 
 #[test]
