@@ -199,7 +199,6 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
         && precision == scale
         && scale <= DECIMAL_PLAIN_SCALE
     {
-        // DuckDB writes a DECIMAL(p,p) without the leading zero (`.50`); one more whole digit keeps it.
         return Some(typed(
             format!(
                 "CAST(CAST({} AS DECIMAL({},{scale})) AS VARCHAR)",

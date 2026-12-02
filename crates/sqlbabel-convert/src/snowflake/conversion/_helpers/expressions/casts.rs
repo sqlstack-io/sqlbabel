@@ -532,8 +532,7 @@ fn strict_cast(
     }
 }
 
-/// A NUMBER as Snowflake writes it as text. DuckDB writes a DECIMAL(p,p) without the leading zero (`.50`),
-/// so it is first widened by one whole digit; at 38 digits there is no wider DECIMAL.
+/// A NUMBER as text, a NUMBER(p,p) widened by one whole digit so DuckDB keeps its leading zero.
 pub(crate) fn number_text(
     sql: &str,
     from: SnowflakeType,

@@ -6,9 +6,7 @@ use crate::semi_structured::_helpers::guards::bound;
 use crate::semi_structured::constants::JSON_DECIMAL;
 use crate::semi_structured::main::json_guarded::json_guarded;
 
-/// Trailing fraction zeros dropped and a whole value without a point, as JSON; guarded as parsed.
-/// `sql` is a DECIMAL(precision, scale). DuckDB writes a DECIMAL(p,p) without the leading zero
-/// (`.50`), so such a value is first widened by one whole digit; the caller refuses one of 38 digits.
+/// A DECIMAL as JSON, trailing fraction zeros dropped and a leading zero kept; guarded as parsed.
 pub fn json_decimal(sql: &str, (precision, scale): (u8, u8), log: &ProvenanceLog) -> String {
     log.building_block(JSON_DECIMAL);
     let value = match precision == scale {
