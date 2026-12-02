@@ -200,6 +200,8 @@ pub(crate) struct LineageScope<'a> {
     pub(crate) shared: Option<Rc<RefCell<FxHashMap<usize, Lineage>>>>,
     /// How many of `sources` come before each FROM part, in `from_parts` order, then the total.
     pub(crate) starts: Vec<usize>,
+    /// Each USING join's own alias, `a JOIN b USING (k) AS j`, offering only the USING columns; only a qualifier reads it.
+    pub(crate) join_aliases: Vec<ScopeSource>,
 }
 
 /// A query's outputs while resolving; `open` when it also offers columns not known by name.
@@ -237,6 +239,8 @@ pub(crate) struct FromItems {
     pub(crate) rows: RowReads,
     /// How many sources come before each FROM part, in `from_parts` order, then the total.
     pub(crate) starts: Vec<usize>,
+    /// Each USING join's own alias, offering only the USING columns.
+    pub(crate) join_aliases: Vec<ScopeSource>,
 }
 
 /// The columns that decide a query's rows, and whether any such column could not be traced.

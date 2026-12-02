@@ -241,7 +241,12 @@ fn definitely_no_relation(alias: &str, level: &Level<'_, '_>, context: LineageCo
     let by_name: bool = dialect_rules(context.profile).qualifiers_name_items_by_name();
     let mut scope: Option<&LineageScope<'_>> = Some(level.scope);
     while let Some(current) = scope {
-        if current.sources.iter().any(|source| {
+        if current.join_aliases.iter().any(|source| {
+            source
+                .key
+                .as_deref()
+                .is_some_and(|key| context.profile.same_identifier(key, alias))
+        }) || current.sources.iter().any(|source| {
             let unnamed: bool = source.key.is_none() && !source.query.derived;
             offers(source, alias, context)
                 || match by_name {
@@ -569,12 +574,16 @@ fn source_named<'s>(
     wanted: &str,
     context: LineageContext<'_>,
 ) -> Option<&'s ScopeSource> {
-    scope.sources.iter().find(|source| {
-        source
-            .key
-            .as_deref()
-            .is_some_and(|key| context.profile.same_identifier(key, wanted))
-    })
+    scope
+        .sources
+        .iter()
+        .chain(&scope.join_aliases)
+        .find(|source| {
+            source
+                .key
+                .as_deref()
+                .is_some_and(|key| context.profile.same_identifier(key, wanted))
+        })
 }
 
 /// How a finding names a FROM item: the table it names as written, else its alias, in lower case.

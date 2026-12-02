@@ -66,6 +66,10 @@ pub(crate) fn from_sources(
         scope.sources.append(&mut added);
         scope.traced.get_mut().clear();
         let (merged, rows) = joined(join, (&scope, left.clone()), context);
+        if let Some(alias) = &join.using_alias {
+            from.join_aliases
+                .push(using_alias_source(alias, (join, &merged), context));
+        }
         added = scope.sources.split_off(earlier);
         from.sources = scope.sources;
         from.merged = merged;
@@ -223,6 +227,33 @@ fn holds_join(item: &Expression) -> bool {
         Expression::JoinedTable(_) => true,
         Expression::Paren(paren) => holds_join(&paren.this),
         _ => false,
+    }
+}
+
+/// The source a USING join's alias names: the merged USING columns and no others.
+fn using_alias_source(
+    alias: &Identifier,
+    (join, merged): (&Join, &[MergedKey]),
+    context: LineageContext<'_>,
+) -> ScopeSource {
+    let columns: Vec<ScopedColumn> = join
+        .using
+        .iter()
+        .filter_map(|name| {
+            let wanted: String = key(name, context);
+            merged
+                .iter()
+                .rev()
+                .find(|merged| context.profile.same_identifier(&merged.column.key, &wanted))
+                .map(|merged| merged.column.clone())
+        })
+        .collect();
+    ScopeSource {
+        key: Some(key(alias, context)),
+        query: ResolvedQuery {
+            columns: Rc::new(columns),
+            ..ResolvedQuery::default()
+        },
     }
 }
 
