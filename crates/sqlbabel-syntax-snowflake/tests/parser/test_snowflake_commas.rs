@@ -8,6 +8,183 @@ use crate::helpers::{accepted, statement_at, statements};
 use crate::test_types::{AcceptanceTestCase, ProjectionTestCase};
 
 #[test]
+fn given_statement_end_and_clause_commas_when_parsing_then_acceptance_matches_snowflake() {
+    let test_cases = [
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE MAINTENANCE POLICY v1 SCHEDULE = m1 , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "ALTER ORGANIZATION SET RESOURCE_MONITOR = v1 , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 IPADDRESS ) , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE NETWORK RULE v1 TYPE = IPV4 VALUE_LIST = ( ) , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE TASK v1 CONFIG = m1 , AS SELECT 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "ALTER INGRESS POLICY v1 SET COMMENT = 'm' , AS $$$$ ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "MERGE INTO v1 USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET , v1 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "ALTER STREAMLIT IF EXISTS v1 SET ROOT_LOCATION = 'm' , MAIN_FILE = 'm' ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE OR ALTER BACKUP POLICY v1 WITH RETENTION LOCK , EXPIRE_AFTER_DAYS = 0 COMMENT = 'm' ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "SELECT 1 FROM t1 PIVOT ( SUM ( v1 ) FOR c1 IN ( , 1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "SELECT 1 FROM t1 UNPIVOT ( c1 FOR v1 IN ( , v1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "SELECT 1 FROM t1 GROUP BY 1 ROLLUP ( 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "SELECT 1 FROM t1 PIVOT ( SUM ( v1 ) FOR c1 IN ( 1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "SELECT 1 FROM t1 UNPIVOT ( c1 FOR v1 IN ( v1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "SELECT 1 FROM t1 GROUP BY 1 , ROLLUP ( 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "SELECT 1 FROM t1 GROUP BY ROLLUP ( 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "CREATE MAINTENANCE POLICY v1 SCHEDULE = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "CREATE TASK v1 CONFIG = m1 AS SELECT 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "MERGE INTO v1 USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET v1 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "ALTER STREAMLIT IF EXISTS v1 SET ROOT_LOCATION = 'm' MAIN_FILE = 'm' ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses",
+            sql: "CREATE OR ALTER BACKUP POLICY v1 WITH RETENTION LOCK EXPIRE_AFTER_DAYS = 0 COMMENT = 'm' ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake reads a comma after the last FROM item",
+            sql: "SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake reads a comma after the last FROM item",
+            sql: "SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , WHERE a > 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma after the last select-list item, which the SELECT page allows",
+            sql: "SELECT 1 , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma after a joined FROM item ends the list (recorded success)",
+            sql: "SELECT a FROM ( VALUES ( 1 ) ) AS v ( a ) JOIN ( VALUES ( 1 ) ) AS w ( b ) ON a = b , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma after a joined item ends a subquery FROM list",
+            sql: "SELECT * FROM ( SELECT 1 FROM t1 JOIN t2 USING ( a ) , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake reads a comma after MAIN_FILE, though not after ROOT_LOCATION",
+            sql: "ALTER STREAMLIT IF EXISTS v1 SET MAIN_FILE = 'm' , QUERY_WAREHOUSE = v1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
+            "{}: {}",
+            test_case.description,
+            test_case.sql
+        );
+    }
+}
+
+#[test]
 fn given_a_comma_after_the_last_select_or_from_item_when_parsing_then_snowflake_accepts_it() {
     let test_cases = [
         AcceptanceTestCase {

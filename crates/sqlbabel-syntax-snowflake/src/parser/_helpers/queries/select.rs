@@ -169,6 +169,7 @@ impl Parser {
                     || self.check(TokenType::Format) && !self.check_next(TokenType::LParen)
                     || self.is_at_end())
             {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 break;
             }
         }
@@ -586,6 +587,7 @@ impl Parser {
             comma_spans.0.extend(self.token_range(self.current - 1).0);
 
             if self.at_from_list_end() {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 trailing_comma = self.is_snowflake();
                 break;
             }

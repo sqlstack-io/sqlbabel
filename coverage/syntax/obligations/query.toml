@@ -1732,6 +1732,83 @@ required = true
 note = "the form without its required UPDATE in [ FOR UPDATE ... ]"
 
 [[obligation]]
+id = "sf.query.constructs.o068"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item"
+
+[[obligation]]
+id = "sf.query.constructs.o069"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma between the aggregate and FOR inside PIVOT"
+
+[[obligation]]
+id = "sf.query.constructs.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "the pattern variable written as a string literal"
+
+[[obligation]]
+id = "sf.query.constructs.o071"
+kind = "positive"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "control, at the statement's end: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o072"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item, at the statement's end; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o073"
+kind = "positive"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "control, after two FROM items: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o074"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item, after two FROM items; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o075"
+kind = "positive"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "control, after a joined FROM item: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o076"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item, after a joined FROM item; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o077"
+kind = "positive"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "control, at the end of a subquery: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o078"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item, at the end of a subquery; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
 id = "sf.query.for-update.o001"
 kind = "positive"
 required = true
@@ -4268,6 +4345,13 @@ anchor = "doc.constructs.group-by-rollup / Syntax"
 note = "a string literal in place of <position>, observed"
 
 [[obligation]]
+id = "sf.query.group-by-rollup.o085"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.group-by-rollup / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.query.group-by.all.o001"
 kind = "positive"
 required = true
@@ -4697,6 +4781,13 @@ id = "sf.query.into.o029"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "sf.query.into.o041"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.into / Syntax"
+note = "a comma after the last FROM item, before WHERE"
 
 [[obligation]]
 id = "sf.query.join-lateral.o001"
@@ -5705,6 +5796,20 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "sf.query.limit.fetch.o033"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.limit / Syntax / ANSI syntax"
+note = "FIRST or NEXT dropped from FETCH"
+
+[[obligation]]
+id = "sf.query.limit.fetch.o034"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.limit / Syntax / ANSI syntax"
+note = "a comma between t1 and OFFSET"
+
+[[obligation]]
 id = "sf.query.limit.limit.o001"
 kind = "positive"
 required = true
@@ -5779,6 +5884,20 @@ id = "sf.query.limit.limit.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "sf.query.limit.limit.o015"
+kind = "positive"
+required = true
+anchor = "doc.constructs.limit / Syntax / PostgreSQL syntax"
+note = "control, before LIMIT: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.limit.limit.o016"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.limit / Syntax / PostgreSQL syntax"
+note = "a comma after the last FROM item, before LIMIT; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.o001"
@@ -6574,6 +6693,13 @@ anchor = "doc.constructs.match_recognize / Syntax"
 note = "the form without its required ROW after NEXT in [ AFTER MATCH SKIP { PAST LAST ROW | TO NEXT ROW | TO [ { FIRST | LAST } ] <symbol> } ], observed"
 
 [[obligation]]
+id = "sf.query.match-recognize.match-recognize-pattern-define-as.o147"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.match_recognize / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.query.operators-query.except.o001"
 kind = "positive"
 required = true
@@ -6683,6 +6809,13 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sf.query.operators-query.except.o019"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / MINUS , EXCEPT / Syntax"
+note = "a comma between ) and EXCEPT"
 
 [[obligation]]
 id = "sf.query.operators-query.intersect.o001"
@@ -6801,6 +6934,13 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sf.query.operators-query.intersect.o019"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / INTERSECT / Syntax"
+note = "a comma between ) and INTERSECT"
 
 [[obligation]]
 id = "sf.query.operators-query.intersect-minus-except-union.o001"
@@ -7029,6 +7169,13 @@ depths = [
 note = "query operands nested; no documented bound"
 
 [[obligation]]
+id = "sf.query.operators-query.intersect-minus-except-union.o037"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / General syntax"
+note = "a comma between ) and INTERSECT"
+
+[[obligation]]
 id = "sf.query.operators-query.minus.o001"
 kind = "positive"
 required = true
@@ -7145,6 +7292,13 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sf.query.operators-query.minus.o019"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / MINUS , EXCEPT / Syntax"
+note = "a comma between ) and MINUS"
 
 [[obligation]]
 id = "sf.query.operators-query.union.o001"
@@ -7305,6 +7459,34 @@ depths = [
   8,
 ]
 note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "sf.query.operators-query.union.o026"
+kind = "positive"
+required = true
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+note = "control, before UNION ALL: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.operators-query.union.o027"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+note = "a comma after the last FROM item, before UNION ALL; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.operators-query.union.o028"
+kind = "positive"
+required = true
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+note = "control, at the end of the last set operand: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.operators-query.union.o029"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+note = "a comma after the last FROM item, at the end of the last set operand; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.order-by.all.o001"
@@ -7685,6 +7867,20 @@ required = true
 target = "<position> in [ , { <column_alias> | <position> | <expr> } [ { ASC | DESC } ] [ NULLS { FIRST | LAST } ] , ... ]"
 anchor = "doc.constructs.order-by / Syntax"
 note = "a string literal in place of <position>, observed"
+
+[[obligation]]
+id = "sf.query.order-by.orderitem.o055"
+kind = "positive"
+required = true
+anchor = "doc.constructs.order-by / Syntax"
+note = "control, before ORDER BY: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.order-by.orderitem.o056"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.order-by / Syntax"
+note = "a comma after the last FROM item, before ORDER BY; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.pivot.o001"
@@ -8126,6 +8322,13 @@ depths = [
 note = "query operands nested; no documented bound"
 
 [[obligation]]
+id = "sf.query.pivot.o069"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.pivot / Syntax"
+note = "a comma between ( and 1"
+
+[[obligation]]
 id = "sf.query.qualify.qualify.o001"
 kind = "positive"
 required = true
@@ -8144,6 +8347,20 @@ kind = "operand_type_class"
 required = true
 target = "<predicate>"
 note = "a valid expression"
+
+[[obligation]]
+id = "sf.query.qualify.qualify.o004"
+kind = "positive"
+required = true
+anchor = "doc.constructs.qualify / Syntax"
+note = "control, before QUALIFY: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.qualify.qualify.o005"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.qualify / Syntax"
+note = "a comma after the last FROM item, before QUALIFY; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.qualify.select-from-qualify.o001"
@@ -10398,6 +10615,13 @@ anchor = "doc.constructs.semantic_view / Syntax"
 note = "DIMENSIONS before METRICS, observed"
 
 [[obligation]]
+id = "sf.query.semantic-view.o076"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.semantic_view / Syntax"
+note = "a comma between m1 and FACTS"
+
+[[obligation]]
 id = "sf.query.top-n.o001"
 kind = "positive"
 required = true
@@ -10505,6 +10729,20 @@ required = true
 target = "<n>"
 anchor = "doc.constructs.top_n / Syntax"
 note = "a column in place of n; the page requires a constant"
+
+[[obligation]]
+id = "sf.query.top-n.o017"
+kind = "positive"
+required = true
+anchor = "doc.constructs.top_n / Syntax"
+note = "control, after the FROM item of a TOP query: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.top-n.o018"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.top_n / Syntax"
+note = "a comma after the last FROM item, after the FROM item of a TOP query; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.unpivot.o001"
@@ -10780,6 +11018,13 @@ required = true
 target = "<col_alias>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.query.unpivot.o043"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.unpivot / Syntax"
+note = "a comma between ( and v1"
 
 [[obligation]]
 id = "sf.query.values.o001"
@@ -11106,6 +11351,20 @@ id = "sf.query.where.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required WHERE"
+
+[[obligation]]
+id = "sf.query.where.o005"
+kind = "positive"
+required = true
+anchor = "doc.constructs.where / Syntax"
+note = "control, before WHERE: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.where.o006"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.where / Syntax"
+note = "a comma after the last FROM item, before WHERE; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
 id = "sf.query.with.select.o001"
@@ -12121,3 +12380,17 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.constructs.with / Syntax"
 note = "the form without its required ALL in [ WITH [ RECURSIVE ] <cte_name1> ( <cte_column_list> ) AS ( SELECT <anchor_column_list> FROM ... UNION ALL SELECT…, observed"
+
+[[obligation]]
+id = "sf.query.with.select.syntax.o158"
+kind = "positive"
+required = true
+anchor = "doc.constructs.with / Syntax"
+note = "control, at the end of a CTE body: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.with.select.syntax.o159"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.with / Syntax"
+note = "a comma after the last FROM item, at the end of a CTE body; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"

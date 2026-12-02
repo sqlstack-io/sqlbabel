@@ -1237,6 +1237,11 @@ impl Parser {
                             val
                         };
                         vals.push(val);
+                    } else if self.check(TokenType::Comma) && self.applies_snowflake_context_rules()
+                    {
+                        return Err(
+                            self.parse_error("Expected a value before the comma in PIVOT IN")
+                        );
                     }
                     if !self.match_token(TokenType::Comma) {
                         break;
@@ -1389,6 +1394,10 @@ impl Parser {
                         col
                     };
                     cols.push(col);
+                } else if snowflake && self.check(TokenType::Comma) {
+                    return Err(
+                        self.parse_error("Expected a column before the comma in UNPIVOT IN")
+                    );
                 }
                 if !self.match_token(TokenType::Comma) {
                     break;

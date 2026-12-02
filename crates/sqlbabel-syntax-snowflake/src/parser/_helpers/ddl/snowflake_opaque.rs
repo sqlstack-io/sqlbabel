@@ -457,6 +457,9 @@ impl Parser {
         if unquoted && kinds().any(|words| words[0] == first) {
             return Err(self.parse_error("Expected a complete object kind"));
         }
+        if !create && !unquoted {
+            return Err(self.parse_error("Expected an object kind, not a quoted name"));
+        }
         if !create {
             return Ok(());
         }

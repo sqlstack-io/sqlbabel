@@ -489,6 +489,11 @@ impl Parser {
             col_def.constraints.push(ColumnConstraint::Tags(tags));
             col_def.constraint_order.push(ConstraintType::Tags);
         } else if self.match_token(TokenType::As) {
+            if self.is_snowflake()
+                && (self.check(TokenType::RParen) || self.check(TokenType::Comma))
+            {
+                return Err(self.parse_error("Expected an expression after AS"));
+            }
             if self.check(TokenType::LParen) {
                 col_def = self.parse_as_computed_column(col_def)?;
             }
