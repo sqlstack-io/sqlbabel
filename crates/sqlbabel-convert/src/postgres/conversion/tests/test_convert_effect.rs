@@ -245,6 +245,32 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a polymorphic function is held in the catalog and each call converts inline with the type its arguments resolve",
+            setup: &[
+                "CREATE FUNCTION f(x anyarray) RETURNS anyelement LANGUAGE sql AS 'SELECT x[2]'",
+                "CREATE TABLE t (a integer)",
+            ],
+            statements: &["INSERT INTO t SELECT f(ARRAY[3, 4])"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT list_transform([{'a1': [3, 4]}], lambda routine_arguments: routine_arguments['a1'][2])[1] AS \"c1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "anynonarray given an array, which PostgreSQL finds no function for, is refused",
+            setup: &["CREATE FUNCTION f(x anynonarray) RETURNS anynonarray LANGUAGE sql AS 'SELECT x'"],
+            statements: &["SELECT f(ARRAY[1])"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL has no f of _INT4",
+        },
+        EffectTestCase {
+            description: "a polymorphic argument PostgreSQL types from an untyped literal is refused",
+            setup: &["CREATE FUNCTION f(x anyelement) RETURNS anyelement LANGUAGE sql AS 'SELECT x'"],
+            statements: &["SELECT f('q')"],
+            expected_statements: &[],
+            expected_refusal: "untyped literal or NULL",
+        },
+        EffectTestCase {
             description: "SET SCHEMA puts a table created after it in that schema, until RESET returns to public",
             setup: &["CREATE SCHEMA sc"],
             statements: &[

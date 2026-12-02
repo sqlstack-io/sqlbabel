@@ -345,6 +345,6 @@ fn discard(what: &Value) -> Result<String, Refusal> {
 }
 
 /// The DuckDB statement standing for PostgreSQL's `statement`, which has nothing to run there: it sets a variable no probe reads.
-fn skipped(statement: &str) -> String {
+pub(crate) fn skipped(statement: &str) -> String {
     format!("SET VARIABLE {SKIPPED_VARIABLE} = '{statement}'")
 }

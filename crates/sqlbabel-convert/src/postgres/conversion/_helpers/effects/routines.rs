@@ -13,13 +13,14 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::functions::routine_calls::impure;
-use crate::postgres::conversion::_helpers::support::scope::{Routine, Scope};
+use crate::postgres::conversion::_helpers::effects::session::skipped;
+use crate::postgres::conversion::_helpers::support::scope::{Generic, Pseudo, Routine, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
+    field, identifier, list, node_kind, outside, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PUBLIC_SCHEMA, RETURN_NODE,
+    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PSEUDO_TYPES, PUBLIC_SCHEMA, RETURN_NODE,
     ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
 };
 use crate::postgres::conversion::models::PostgresType;
@@ -47,15 +48,18 @@ pub(crate) fn create_function(
     let _rule = log.rule(ROUTINE_RULE);
     let name = object_name(field(created, "name"))?;
     let strict = options(created)?;
-    let parameters = parameters(list(created, "parameters"))?;
-    let returns = match field(created, "return_type") {
+    let (parameters, kinds) = parameters(list(created, "parameters"))?;
+    let (returns, returned) = match field(created, "return_type") {
         Value::Null => {
             return Err(refused(
                 "create_function",
                 "no rule converts a function without RETURNS".to_owned(),
             ));
         }
-        data_type => signature_type(data_type)?,
+        data_type => match pseudo(data_type) {
+            Some(kind) => (PostgresType::Null, Some(kind)),
+            None => (signature_type(data_type)?, None),
+        },
     };
     let body = body_expression(field(created, "body"))?;
     if let Some(reason) = impure(&body) {
@@ -65,6 +69,18 @@ pub(crate) fn create_function(
                 "the body {reason}, so its result could change with more than its arguments, as its declared volatility may not allow"
             ),
         ));
+    }
+    if returned.is_some() || kinds.iter().any(Option::is_some) {
+        return create_generic(
+            (name, parameters, strict),
+            Generic {
+                body,
+                parameters: kinds,
+                returns: returned,
+            },
+            created,
+            catalog,
+        );
     }
     let scope = Scope {
         columns: parameters.clone(),
@@ -87,6 +103,7 @@ pub(crate) fn create_function(
         result,
         strict,
         evaluated,
+        generic: None,
     };
     let replaced = catalog
         .routines
@@ -420,8 +437,9 @@ fn option_word(option: &Value) -> Option<&str> {
 }
 
 /// The parameters, each named, `IN` and of a type DuckDB holds as PostgreSQL does; names distinct, as PostgreSQL requires.
-fn parameters(nodes: &[Value]) -> Result<Vec<(String, PostgresType)>, Refusal> {
+fn parameters(nodes: &[Value]) -> Result<(Vec<(String, PostgresType)>, Vec<Option<Pseudo>>), Refusal> {
     let mut parameters: Vec<(String, PostgresType)> = Vec::new();
+    let mut kinds: Vec<Option<Pseudo>> = Vec::new();
     for node in nodes {
         let parameter = understood(node, "parameter", &["name", "data_type", "mode"])?;
         if !matches!(field(parameter, "mode").as_str(), None | Some("In")) {
@@ -445,9 +463,71 @@ fn parameters(nodes: &[Value]) -> Result<Vec<(String, PostgresType)>, Refusal> {
                 format!("PostgreSQL rejects a second parameter named `{name}`"),
             ));
         }
-        parameters.push((name, signature_type(field(parameter, "data_type"))?));
+        let data_type = field(parameter, "data_type");
+        let kind = pseudo(data_type);
+        let declared = match kind {
+            Some(_) => PostgresType::Null,
+            None => signature_type(data_type)?,
+        };
+        parameters.push((name, declared));
+        kinds.push(kind);
     }
-    Ok(parameters)
+    Ok((parameters, kinds))
+}
+
+/// `CREATE FUNCTION` of a polymorphic SQL function: the catalog keeps its body, which each call converts inline with the types its arguments resolve, so the statement itself has nothing to run. Refused where the result's pseudo-type has no parameter of its family to resolve it, which PostgreSQL rejects, and for `OR REPLACE`, whose earlier calls a view may hold.
+fn create_generic(
+    (name, parameters, strict): (String, Vec<(String, PostgresType)>, bool),
+    generic: Generic,
+    created: &Map<String, Value>,
+    catalog: &mut Catalog,
+) -> Result<String, Refusal> {
+    if let Some(kind) = generic.returns
+        && !generic
+            .parameters
+            .iter()
+            .flatten()
+            .any(|parameter| parameter.compatible() == kind.compatible())
+    {
+        return Err(outside(
+            "create_function",
+            "PostgreSQL rejects a polymorphic result no argument of its family resolves"
+                .to_owned(),
+        ));
+    }
+    if created.get("or_replace") == Some(&Value::Bool(true)) {
+        return Err(refused(
+            "create_function",
+            "no rule converts CREATE OR REPLACE of a polymorphic function".to_owned(),
+        ));
+    }
+    free_name(&name, catalog)?;
+    let evaluated: Vec<bool> = parameters
+        .iter()
+        .map(|(parameter, _)| reads(&generic.body, parameter))
+        .collect();
+    catalog.routines.push(Routine {
+        name,
+        parameters,
+        returns: PostgresType::Null,
+        result: String::new(),
+        strict,
+        evaluated,
+        generic: Some(generic),
+    });
+    Ok(skipped("CREATE FUNCTION"))
+}
+
+/// The polymorphic pseudo-type a parameter or result type names, `None` for any other type.
+fn pseudo(node: &Value) -> Option<Pseudo> {
+    if node.get("data_type").and_then(Value::as_str) != Some("custom") {
+        return None;
+    }
+    let name = node.get("name").and_then(Value::as_str)?;
+    PSEUDO_TYPES
+        .iter()
+        .find(|(pseudo, _)| pseudo.eq_ignore_ascii_case(name))
+        .map(|(_, kind)| *kind)
 }
 
 /// A parameter or result type DuckDB holds, orders and returns as PostgreSQL does.
@@ -545,6 +625,12 @@ fn named_routine(node: &Value, catalog: &Catalog) -> Result<usize, Refusal> {
             format!("this script doesn't define function `{name}`"),
         ));
     };
+    if catalog.routines[index].generic.is_some() {
+        return Err(refused(
+            "function",
+            format!("no rule alters or drops the polymorphic function `{name}`, whose calls convert inline"),
+        ));
+    }
     if kind == FUNCTION_NODE && payload.get("args").is_some() {
         let types: Vec<PostgresType> = payload
             .get("args")
@@ -601,7 +687,7 @@ fn argument_type(node: &Value) -> Result<PostgresType, Refusal> {
     }
 }
 
-/// Whether `node` reads the column `name` on every evaluation: as itself, or through operators that evaluate each operand.
+/// Whether `node` reads the column `name` on every evaluation: as itself, through operators that evaluate each operand, or as the array a subscript reads, which PostgreSQL evaluates before its subscripts.
 fn reads(node: &Value, name: &str) -> bool {
     match node_kind(node) {
         Some(("column", column)) => column.as_object().is_some_and(|column| {
@@ -609,8 +695,14 @@ fn reads(node: &Value, name: &str) -> bool {
                 && identifier(field(column, "name")).is_ok_and(|read| read == name)
         }),
         Some((kind, payload)) if EAGER_KINDS.contains(&kind) => reads_within(payload, name),
+        Some(("subscript", payload)) => reads(field_of(payload, "this"), name),
         _ => false,
     }
+}
+
+/// The field `key` of a node's payload, or JSON null.
+fn field_of<'a>(payload: &'a Value, key: &str) -> &'a Value {
+    payload.get(key).unwrap_or(&Value::Null)
 }
 
 /// Whether some expression within `payload`, an eager node's fields, reads `name` on every evaluation.

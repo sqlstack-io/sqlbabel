@@ -1355,6 +1355,20 @@ pub const DML_RULE: &str = "rule.postgres.dml";
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
+/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
+pub(crate) const PSEUDO_TYPES: [(&str, crate::postgres::conversion::_helpers::support::scope::Pseudo); 6] = {
+    use crate::postgres::conversion::_helpers::support::scope::Pseudo;
+    [
+        ("anyelement", Pseudo::Element),
+        ("anyarray", Pseudo::Array),
+        ("anynonarray", Pseudo::NonArray),
+        ("anycompatible", Pseudo::Compatible),
+        ("anycompatiblearray", Pseudo::CompatibleArray),
+        ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
+    ]
+};
+/// The lambda parameter holding a polymorphic function call's arguments, each by its position.
+pub const ROUTINE_ARGUMENTS: &str = "routine_arguments";
 /// The function naming the action a `MERGE` row took, which DuckDB reads as a column of its `RETURNING`.
 pub const MERGE_ACTION_FUNCTION: &str = "merge_action";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
