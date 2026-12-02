@@ -662,6 +662,42 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "to_char of a timestamp by a literal template is one printf of its patterns, a name padded to nine places unless FM prefixes it, an ordinal after the number",
+            query: "SELECT to_char(TIMESTAMP '2024-03-05 14:07:09', 'YYYY-MM-DD HH24:MI:SS') AS a, to_char(DATE '2024-03-05', 'FMMonth DDth') AS b, to_char(DATE '2024-03-05', '\"week\" Day') AS c FROM input",
+            expected_sql: &[
+                "printf('%04d-%02d-%02d %02d:%02d:%02d', ",
+                "printf('%s %02d%s', monthname(",
+                "printf('week %-9s', dayname(",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "to_char of an integer literal by a run of 9s or 0s is written at convert time, right-aligned behind a sign place, # where it has more digits",
+            query: "SELECT to_char(42, '9999') AS a, to_char(-42, 'FM000') AS b, to_char(12345, '999') AS c, to_char(x1, '999') AS d FROM input",
+            expected_sql: &[
+                "'   42' AS \"a\"",
+                "'-042' AS \"b\"",
+                "' ###' AS \"c\"",
+                "CASE WHEN \"x1\" < -999 THEN '-###' WHEN \"x1\" > 999 THEN ' ###' ELSE printf('%4d', \"x1\") END AS \"d\"",
+            ],
+            expected_types: &[
+                PostgresType::Text,
+                PostgresType::Text,
+                PostgresType::Text,
+                PostgresType::Text,
+            ],
+        },
+        ConvertTestCase {
+            description: "min_scale of a numeric counts the digits after the point without trailing zeros, folded for a literal",
+            query: "SELECT min_scale(CAST(x1 AS numeric(10, 2))) AS a, min_scale(2.500) AS b FROM input",
+            expected_sql: &[
+                "CAST(length(rtrim(split_part(CAST(",
+                "AS VARCHAR), '.', 2), '0')) AS INTEGER) AS \"a\"",
+                "1 AS \"b\"",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
             description: "a time with time zone literal is written in full, which DuckDB reads, a negative zero offset as +00, and returned as its text with the offset",
             query: "SELECT '10:00+05:30'::timetz AS a, '24:00:00-00'::timetz AS b, current_time AS c FROM input",
             expected_sql: &[
@@ -854,6 +890,28 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 }
 
 #[test]
+fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_names_its_pattern() {
+    let test_cases = [
+        ("a Roman numeral pattern", "SELECT to_char(x1, 'RN') AS r FROM input", "`R`"),
+        ("the locale prefix", "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input", "`TM`"),
+        ("the locale prefix after FM", "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input", "`TM`"),
+        ("a pattern outside the subset", "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input", "`IYYY`"),
+        ("an ordinal on a name", "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input", "`MonthTH`"),
+        ("a backslash", "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input", "`\\`"),
+        ("a template held in a column", "SELECT to_char(x1, s) AS r FROM input", "held in a column"),
+        ("a template reader's template held in a column", "SELECT to_date(s, s) AS r FROM input", "held in a column"),
+    ];
+    for (description, query, expected) in test_cases {
+        let refusal = analyze(&format!("{FIXTURE}{query}")).expect_err(description);
+        assert!(
+            refusal.reason.contains(expected),
+            "{description}: expected `{expected}` in {}",
+            refusal.reason
+        );
+    }
+}
+
+#[test]
 fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_then_it_lacks_a_rule()
 {
     let test_cases = [
@@ -881,6 +939,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "age of a timestamp and a timestamptz, which PostgreSQL casts in the session's zone",
             query: "SELECT age(TIMESTAMP '2024-01-01', TIMESTAMPTZ '2023-01-01 00:00+00') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "width_bucket of a text operand, which PostgreSQL has no overload for",
+            query: "SELECT width_bucket(s, 0, 10, 2) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "to_char of text, which PostgreSQL has no overload for",
+            query: "SELECT to_char(s, s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "age of text, which PostgreSQL has no age of",

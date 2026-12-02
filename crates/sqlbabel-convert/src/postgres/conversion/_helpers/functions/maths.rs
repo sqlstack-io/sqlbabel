@@ -713,6 +713,33 @@ fn pretty_units(bytes: i128) -> String {
     format!("{} {unit}", rounded(bytes / (1_i128 << shift)))
 }
 
+/// `min_scale(n)` of a numeric or an integer, which PostgreSQL casts to one: the digits after the point once its trailing zeros go, which depends only on the value, not on the scale it is held at; a literal folded.
+pub(crate) fn min_scale(value: &Emitted) -> Emitted {
+    if let Some(Literal::Number(number)) = &value.literal
+        && number.chars().all(|character| character.is_ascii_digit() || character == '.')
+        && let Some(folded) = integer(
+            i128::try_from(
+                number
+                    .split_once('.')
+                    .map_or("", |(_, fraction)| fraction)
+                    .trim_end_matches('0')
+                    .len(),
+            )
+            .unwrap_or_default(),
+            PostgresType::Integer,
+        )
+    {
+        return folded;
+    }
+    typed(
+        format!(
+            "CAST(length(rtrim(split_part(CAST({} AS VARCHAR), '.', 2), '0')) AS INTEGER)",
+            value.sql
+        ),
+        PostgresType::Integer,
+    )
+}
+
 /// `width_bucket(operand, low, high, count)` of numbers, as PostgreSQL's `width_bucket_float8` and `width_bucket_numeric`: 0 before the first bound, `count + 1` at or past the second, between them `count` times the operand's share of the range, truncated, plus 1. The `double precision` overload, which a float or only integers pick, clamps that share's bucket to `count` and halves every value where the range overflows; the `numeric` one divides exactly. A NULL gives NULL; a count below 1, a NaN, an infinite bound and equal bounds raise. Constants fold the checks and the range.
 pub(crate) fn width_bucket(args: &[Emitted]) -> Option<Emitted> {
     let [operand, low, high, count] = args else {

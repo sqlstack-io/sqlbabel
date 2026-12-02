@@ -13,6 +13,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
     clock_value, datetime_function, rounded_clock_value,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::templates::template_function;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
@@ -31,7 +32,7 @@ use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_bytes, size_pretty, sqrt,
-    width_bucket,
+    min_scale, width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -243,6 +244,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         field_function,
         pattern_function,
         string_function,
+        template_function,
     ] {
         if let Some(converted) = function(&name, args, site) {
             return converted;
@@ -597,7 +599,24 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
             input_is_valid(value, type_name)
         }
         ("pg_size_pretty", [value]) => size_pretty(value),
+        ("width_bucket", [_, _, _, _])
+            if args[..3]
+                .iter()
+                .any(|value| !number(value) && value.literal.is_none()) =>
+        {
+            return Err(outside_function(
+                name,
+                format!(
+                    "PostgreSQL has no width_bucket of {}",
+                    args.iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
         ("width_bucket", [_, _, _, _]) => width_bucket(args),
+        ("min_scale", [value]) if value.data_type.is_exact() => Some(min_scale(value)),
         _ => {
             return Err(refused_function(
                 name,

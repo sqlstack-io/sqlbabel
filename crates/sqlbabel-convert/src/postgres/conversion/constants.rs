@@ -1383,6 +1383,29 @@ pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Uuid, "UUID", "uuid"),
     (PostgresType::Bytea, "BLOB", "bytea"),
 ];
+/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern.
+pub const TEMPLATE_RULE: &str = "rule.postgres.template";
+/// The functions that read a format template: `to_char` writes by one, the others read text by one.
+pub(crate) const TEMPLATE_FUNCTIONS: &[&str] = &["to_char", "to_date", "to_number", "to_timestamp"];
+/// PostgreSQL's datetime template patterns in the order of its keyword table, `DCH_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.
+pub(crate) const DATETIME_PATTERNS: &[&str] = &[
+    "A.D.", "A.M.", "AD", "AM", "B.C.", "BC", "CC", "DAY", "DDD", "DD", "DY", "Day", "Dy", "D",
+    "FF1", "FF2", "FF3", "FF4", "FF5", "FF6", "FX", "HH24", "HH12", "HH", "IDDD", "ID", "IW",
+    "IYYY", "IYY", "IY", "I", "J", "MI", "MM", "MONTH", "MON", "MS", "Month", "Mon", "OF", "P.M.",
+    "PM", "Q", "RM", "SSSSS", "SSSS", "SS", "TZH", "TZM", "TZ", "US", "WW", "W", "Y,YYY", "YYYY",
+    "YYY", "YY", "Y", "a.d.", "a.m.", "ad", "am", "b.c.", "bc", "cc", "day", "ddd", "dd", "dy",
+    "d", "ff1", "ff2", "ff3", "ff4", "ff5", "ff6", "fx", "hh24", "hh12", "hh", "iddd", "id", "iw",
+    "iyyy", "iyy", "iy", "i", "j", "mi", "mm", "month", "mon", "ms", "of", "p.m.", "pm", "q", "rm",
+    "sssss", "ssss", "ss", "tzh", "tzm", "tz", "us", "ww", "w", "y,yyy", "yyyy", "yyy", "yy", "y",
+];
+/// The fill-mode prefix of a template pattern, which drops its padding.
+pub(crate) const FILL_MODE_PREFIXES: &[&str] = &["FM", "fm"];
+/// The ordinal suffixes of a numeric template pattern, and whether each writes capitals.
+pub(crate) const ORDINAL_SUFFIXES: &[(&str, bool)] = &[("TH", true), ("th", false)];
+/// The template prefixes no rule converts: `TM`, which writes names in the server's locale.
+pub(crate) const UNSUPPORTED_AFFIXES: &[&str] = &["TM", "tm"];
+/// The `printf` conversion of a month or day name PostgreSQL pads to nine characters.
+pub(crate) const NAME_WIDTH: &str = "%-9s";
 /// The parser's kind of a `FROM` function call with a column definition list.
 pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
 /// The lambda parameter holding a polymorphic function call's arguments, each by its position.
