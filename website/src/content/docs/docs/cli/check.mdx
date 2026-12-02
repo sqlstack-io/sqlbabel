@@ -27,10 +27,10 @@ echo "SELECT ARRAY[]" | sqlbabel check --dialect postgres
 ```console
 $ sqlbabel check query.sql
 error[SBL0201]: Snowflake does not support INTERSECT, EXCEPT or MINUS with ALL
- --> query.sql:1:29
+ --> query.sql:1:18
   |
-1 | SELECT order_id FROM orders INTERSECT ALL SELECT order_id FROM orders
-  |                             ^^^^^^^^^^^^^ Snowflake does not support INTERSECT with ALL
+1 | SELECT id FROM a INTERSECT ALL SELECT id FROM b
+  |                  ^^^^^^^^^^^^^ Snowflake does not support INTERSECT with ALL
   |
   = help: drop ALL to compare distinct rows; only UNION accepts ALL in Snowflake
 sqlbabel check: found 1 problem
