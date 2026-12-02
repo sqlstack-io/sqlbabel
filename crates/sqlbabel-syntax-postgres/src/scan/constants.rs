@@ -8,6 +8,8 @@ pub const OP_KEEPS_SIGN: &str = "~!@#^&|`?%";
 pub const SINGLE_OPERATORS: &str = "+-*/%^<>=";
 /// `NAMEDATALEN`: names and operators are shorter than this many bytes.
 pub const NAMEDATALEN: usize = 64;
+/// The keyword the `N` of `N'...'` scans as, so the string that follows is a `nchar` constant (scan.l's `xnstart`).
+pub const NATIONAL_CHARACTER: &str = "nchar";
 /// The word that may follow a Unicode-escaped string or identifier.
 pub const UESCAPE: &str = "uescape";
 /// The first byte value of a multi-byte character, which may start an identifier.

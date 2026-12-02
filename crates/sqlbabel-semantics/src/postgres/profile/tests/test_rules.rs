@@ -538,7 +538,7 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
 
 #[test]
 fn given_a_statement_postgres_18_6_refuses_when_checking_then_the_message_gives_its_reason() {
-    let test_cases: [RuleMessageTestCase; 5] = [
+    let test_cases: [RuleMessageTestCase; 14] = [
         RuleMessageTestCase {
             description: "pg18: partition key column 2 has pseudo-type unknown",
             sql: "CREATE TABLE t9 ( a int ) PARTITION BY HASH ( a , ( 'x' ) )",
@@ -569,6 +569,60 @@ fn given_a_statement_postgres_18_6_refuses_when_checking_then_the_message_gives_
                 "E282",
                 "Type unknown cannot be cast to the pseudo-type anyenum",
             )],
+        },
+        RuleMessageTestCase {
+            description: "pg18: N'x' is a character constant, so cannot use constant expression as partition key",
+            sql: "CREATE TABLE t9 ( a int ) PARTITION BY RANGE ( ( N'x' ) )",
+            expected_findings: &[("E272", "A constant expression cannot be a partition key")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: polymorphic arguments, here pg_catalog.anyelement",
+            sql: "CREATE FUNCTION f9 ( x pg_catalog.anyelement ) RETURNS int LANGUAGE sql RETURN 1",
+            expected_findings: &[(
+                "E282",
+                "An SQL function with an unquoted body cannot have polymorphic arguments",
+            )],
+        },
+        RuleMessageTestCase {
+            description: "pg18: polymorphic arguments, here \"pg_catalog\".\"anyelement\"",
+            sql: "CREATE FUNCTION f9 ( x \"pg_catalog\".\"anyelement\" ) RETURNS int LANGUAGE sql RETURN 1",
+            expected_findings: &[(
+                "E282",
+                "An SQL function with an unquoted body cannot have polymorphic arguments",
+            )],
+        },
+        RuleMessageTestCase {
+            description: "pg18: polymorphic arguments, here \"anyelement\"",
+            sql: "CREATE FUNCTION f9 ( x \"anyelement\" ) RETURNS int LANGUAGE sql RETURN 1",
+            expected_findings: &[(
+                "E282",
+                "An SQL function with an unquoted body cannot have polymorphic arguments",
+            )],
+        },
+        RuleMessageTestCase {
+            description: "pg18: type AnyElement does not exist, a quoted name keeping its case",
+            sql: "CREATE FUNCTION f9 ( x \"AnyElement\" ) RETURNS int LANGUAGE sql RETURN 1",
+            expected_findings: &[],
+        },
+        RuleMessageTestCase {
+            description: "pg18: type public.anyelement does not exist, a pseudo-type being only in pg_catalog",
+            sql: "CREATE FUNCTION f9 ( x public.anyelement ) RETURNS int LANGUAGE sql RETURN 1",
+            expected_findings: &[],
+        },
+        RuleMessageTestCase {
+            description: "pg18: GROUP BY position 2 is not in select list, inside ROLLUP",
+            sql: "SELECT 1 GROUP BY ROLLUP ( 2 )",
+            expected_findings: &[("E281", "GROUP BY position is not in the select list")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: GROUP BY position 2 is not in select list, in a list inside CUBE inside GROUPING SETS",
+            sql: "SELECT 1 GROUP BY GROUPING SETS ( CUBE ( 1 , ( 2 , 1 ) ) )",
+            expected_findings: &[("E281", "GROUP BY position is not in the select list")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: a ROW inside ROLLUP is one key, no position",
+            sql: "SELECT 1 GROUP BY ROLLUP ( ROW ( 1 , 2 ) )",
+            expected_findings: &[],
         },
     ];
     for test_case in test_cases {

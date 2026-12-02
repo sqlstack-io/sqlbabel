@@ -9,7 +9,9 @@ use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::definitions::{definition_rules, refused_before_body};
-use crate::postgres::profile::constants::{ALL_COLUMNS, FORMAT_JSON, LARGEST_POSITION};
+use crate::postgres::profile::constants::{
+    ALL_COLUMNS, FORMAT_JSON, GROUPING_SET_CLAUSES, LARGEST_POSITION,
+};
 
 /// The type family of a literal or of a cast to a built-in type, as far as the rules need it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -341,7 +343,7 @@ fn select_rules(
     found
 }
 
-/// The GROUP BY keys of the SELECT `node` naming a position outside its select list, each an E281 refusal, which PostgreSQL reports before a column the query does not group.
+/// The GROUP BY keys of the SELECT `node` naming a position outside its select list, each an E281 refusal, which PostgreSQL reports before a column the query does not group. A key inside ROLLUP, CUBE, GROUPING SETS or a parenthesized list counts, as PostgreSQL reads each; a `ROW (...)` is one key.
 pub(crate) fn out_of_range_group_keys<'a>(
     select: &'a Select,
     node: &Expression,
@@ -349,12 +351,29 @@ pub(crate) fn out_of_range_group_keys<'a>(
     let Some(width) = select_width(node) else {
         return Vec::new();
     };
-    select
+    let mut pending: Vec<&Expression> = select
         .group_by
         .iter()
         .flat_map(|group| &group.expressions)
-        .filter(|key| position(key).is_some_and(|at| at == 0 || at > width))
-        .collect()
+        .rev()
+        .collect();
+    let mut keys: Vec<&Expression> = Vec::new();
+    while let Some(key) = pending.pop() {
+        match bare(key) {
+            Expression::Tuple(list) => pending.extend(list.expressions.iter().rev()),
+            Expression::Function(sets)
+                if !sets.quoted
+                    && GROUPING_SET_CLAUSES
+                        .iter()
+                        .any(|clause| sets.name.eq_ignore_ascii_case(clause)) =>
+            {
+                pending.extend(sets.args.iter().rev());
+            }
+            _ if position(key).is_some_and(|at| at == 0 || at > width) => keys.push(key),
+            _ => {}
+        }
+    }
+    keys
 }
 
 /// The select-list position an integer key names.

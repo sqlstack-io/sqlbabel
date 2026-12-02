@@ -107,7 +107,10 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
     }
     if name == CHARACTER_TYPE {
         return match number("length").map(u32::try_from) {
-            Some(Ok(length)) if length > 0 => exact(PostgresType::Bpchar { length }),
+            Some(Ok(length)) if length > 0 => exact(PostgresType::Bpchar {
+                length,
+                declared: true,
+            }),
             _ => Err(refusal(
                 "no rule converts a character type without a length from 1 to 2^32 - 1",
             )),

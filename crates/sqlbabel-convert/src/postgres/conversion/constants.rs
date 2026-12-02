@@ -1153,6 +1153,8 @@ pub const MODULO_KIND: &str = "mod";
 pub const DIVISION_SYMBOL: &str = "/";
 /// The parser's literal type of a number.
 pub const NUMBER_LITERAL: &str = "number";
+/// The literal type the tree gives a quoted string.
+pub const STRING_LITERAL: &str = "string";
 /// The parser's name of the `character(n)` type.
 pub const CHARACTER_TYPE: &str = "char";
 /// The parser's name of an array type.

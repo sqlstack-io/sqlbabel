@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
+use sqlbabel_syntax::expressions::operators::models::BinaryOp;
 use sqlbabel_syntax::expressions::queries::models::Select;
 use sqlbabel_syntax::expressions::types::models::DataType;
 
@@ -11,11 +12,11 @@ use crate::lineage::_helpers::checks::coercion::{
     literal_reads_as, predicate, runtime_comparison, runtime_equality, temporal_argument,
     temporal_function_argument, temporal_literal_arithmetic,
 };
-use crate::lineage::_helpers::checks::families::{data_type_family, expression_family};
+use crate::lineage::_helpers::checks::families::{bit_string, data_type_family, expression_family};
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
 use crate::lineage::_helpers::checks::relational::{
     in_subquery_findings, range_frame_findings, recursive_findings, row_comparison_findings,
-    scalar_query, using_findings,
+    row_width, scalar_query, using_findings,
 };
 use crate::lineage::_helpers::checks::sets::width;
 use crate::lineage::_helpers::checks::signatures::{
@@ -484,6 +485,7 @@ fn expression_checks(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<NameFin
             findings.extend(row_comparison_findings(
                 node,
                 (&comparison.left, &comparison.right),
+                engine,
             ));
         }
         Expression::Between(between)
@@ -697,6 +699,7 @@ fn scalar_subqueries(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<NameFin
         .into_iter()
         .filter(|child| {
             scalar_query(child).is_some_and(|query| width(query).is_some_and(|width| width > 1))
+                && !compared_with_row(level.engine(), node, child)
         })
         .map(|_| {
             finding(
@@ -706,6 +709,27 @@ fn scalar_subqueries(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<NameFin
             )
         })
         .collect()
+}
+
+/// Whether `child` is the sub-select on the right of a PostgreSQL comparison of a row value with a sub-select; on the left, a sub-select is a scalar one.
+fn compared_with_row(engine: Engine, node: &Expression, child: &Expression) -> bool {
+    let (Engine::Postgres, Some(pair)) = (engine, comparison(node)) else {
+        return false;
+    };
+    std::ptr::eq(&pair.right, child) && row_width(engine, &pair.left).is_some()
+}
+
+/// The two sides of a comparison operator.
+fn comparison(node: &Expression) -> Option<&BinaryOp> {
+    match node {
+        Expression::Eq(pair)
+        | Expression::Neq(pair)
+        | Expression::Lt(pair)
+        | Expression::Gt(pair)
+        | Expression::Lte(pair)
+        | Expression::Gte(pair) => Some(pair),
+        _ => None,
+    }
 }
 
 /// A cast to a named type no engine family and no project declaration knows.
@@ -968,11 +992,18 @@ fn generic_function(
 ) -> Vec<NameFinding> {
     const NUMERIC: &str = "a numeric argument";
     const STRING: &str = "a string argument";
+    const STRING_OR_BINARY: &str = "a string or binary argument";
     let name: String = dispatch_name(&function.name);
     let positions: &[(usize, &str)] = match name.as_str() {
         "abs" | "sqrt" | "cbrt" | "ln" | "exp" => &[(0, NUMERIC)],
         "round" | "floor" | "ceil" | "ceiling" | "power" | "pow" => &[(0, NUMERIC), (1, NUMERIC)],
-        "length" | "char_length" | "character_length" => &[(0, "a string or binary argument")],
+        "length" | "char_length" | "character_length" => &[(0, STRING_OR_BINARY)],
+        "reverse"
+            if level.engine() == Engine::Postgres
+                && !function.args.first().is_some_and(bit_string) =>
+        {
+            &[(0, STRING_OR_BINARY)]
+        }
         "upper" | "lower" | "trim" | "ltrim" | "rtrim" | "reverse" => &[(0, STRING)],
         "substring" | "substr" => &[(0, STRING), (1, NUMERIC), (2, NUMERIC)],
         "replace" => &[(0, STRING), (1, STRING), (2, STRING)],
@@ -1020,7 +1051,17 @@ fn typed<'e>(
 fn typed_function_checks(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<NameFinding> {
     const NUMERIC: &str = "a numeric argument";
     const STRING: &str = "a string argument";
+    const STRING_OR_BINARY: &str = "a string or binary argument";
     let arguments: Vec<TypedArgument<'_>> = match node {
+        Expression::Reverse(function)
+            if level.engine() == Engine::Postgres && !bit_string(&function.this) =>
+        {
+            vec![typed(
+                ("string_function", 0),
+                &function.this,
+                STRING_OR_BINARY,
+            )]
+        }
         Expression::Reverse(function) => {
             vec![typed(("string_function", 0), &function.this, STRING)]
         }
@@ -1063,6 +1104,7 @@ fn typed_function_checks(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<Nam
             let found: Family = level.family(checked.argument);
             let valid: bool = match checked.expected {
                 NUMERIC => found.is_numeric(),
+                STRING_OR_BINARY => matches!(found, Family::String | Family::Binary),
                 _ => found == Family::String,
             };
             argument_finding(
