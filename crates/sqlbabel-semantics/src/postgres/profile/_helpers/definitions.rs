@@ -11,9 +11,9 @@ use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::rules::{bare, finding, resolved, select_width, var_is};
 use crate::postgres::profile::constants::{
-    ANALYZE_OPTIONS, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS, COMPOSITE_SOURCE,
-    POLYMORPHIC_TYPES, PUBLICATION_LIST_ACTIONS, PUBLICATION_PARAMETERS, REINDEX_OPTIONS,
-    SET_ACTION, SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA, VACUUM_OPTIONS,
+    ANALYZE_OPTIONS, CATALOG_SCHEMA, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS,
+    COMPOSITE_SOURCE, POLYMORPHIC_TYPES, PUBLICATION_LIST_ACTIONS, PUBLICATION_PARAMETERS,
+    REINDEX_OPTIONS, SET_ACTION, SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA, VACUUM_OPTIONS,
 };
 
 /// A parameter's mode as PostgreSQL reads it: IN when none is written.
@@ -190,9 +190,27 @@ fn polymorphic_sql_body(parameters: &[FunctionParameter], body: Option<&Function
         Some(FunctionBody::Return(_) | FunctionBody::Statements(_))
     ) && parameters.iter().any(|parameter| {
         !matches!(parameter.mode, Some(ParameterMode::Out))
-            && matches!(&parameter.data_type, DataType::Custom { name, .. }
-                if POLYMORPHIC_TYPES.contains(&name.to_ascii_lowercase().as_str()))
+            && matches!(&parameter.data_type, DataType::Custom { name, .. } if polymorphic(name))
     })
+}
+
+/// Whether a type name written as `name`, bare or in `pg_catalog`, quoted or not, is a polymorphic pseudo-type.
+fn polymorphic(name: &str) -> bool {
+    let folded = |part: &str| match part
+        .strip_prefix('"')
+        .and_then(|part| part.strip_suffix('"'))
+    {
+        Some(quoted) => quoted.to_owned(),
+        None => part.to_ascii_lowercase(),
+    };
+    let parts: Vec<String> = name.split('.').map(folded).collect();
+    match parts.as_slice() {
+        [schema, type_name] if schema == CATALOG_SCHEMA => {
+            POLYMORPHIC_TYPES.contains(&type_name.as_str())
+        }
+        [type_name] => POLYMORPHIC_TYPES.contains(&type_name.as_str()),
+        _ => false,
+    }
 }
 
 /// Whether `statement` creates a routine PostgreSQL refuses before reading its body, so no rule reads the body.
@@ -470,19 +488,21 @@ fn column_count_rule(names: usize, query: &Expression, node: &Expression) -> Vec
     }
 }
 
-/// PostgreSQL's refusal of a partition key, the key at `column` counting from 1, that is a parenthesized constant: an untyped string or NULL has the pseudo-type unknown, which PostgreSQL reports first; any other constant is refused as a constant.
+/// PostgreSQL's refusal of a partition key, the key at `column` counting from 1, that is a parenthesized constant: an untyped string or NULL has the pseudo-type unknown, which PostgreSQL reports first; any other constant, such as `N'x'`, a string cast to `character`, is refused as a constant.
 fn constant_key_problem(column: usize, key: &Expression) -> Option<String> {
     let Expression::Paren(paren) = key else {
         return None;
     };
     match bare(&paren.this) {
         Expression::Null(_) => {}
-        Expression::Literal(literal)
-            if matches!(
-                literal.as_ref(),
-                Literal::String(_) | Literal::EscapeString(_) | Literal::DollarString(_)
-            ) => {}
+        Expression::Literal(literal) if untyped_string(literal) => {}
         Expression::Literal(_) | Expression::Boolean(_) => {
+            return Some("A constant expression cannot be a partition key".to_owned());
+        }
+        Expression::Cast(cast)
+            if matches!(cast.to, DataType::Char { .. })
+                && matches!(&cast.this, Expression::Literal(literal) if untyped_string(literal)) =>
+        {
             return Some("A constant expression cannot be a partition key".to_owned());
         }
         _ => return None,
@@ -490,6 +510,14 @@ fn constant_key_problem(column: usize, key: &Expression) -> Option<String> {
     Some(format!(
         "Partition key column {column} has the pseudo-type unknown"
     ))
+}
+
+/// Whether `literal` is a string PostgreSQL has not typed yet.
+fn untyped_string(literal: &Literal) -> bool {
+    matches!(
+        literal,
+        Literal::String(_) | Literal::EscapeString(_) | Literal::DollarString(_)
+    )
 }
 
 /// The refusal of a key of a PARTITION BY list, the key at `column` counting from 1, written with its collation or operator class.

@@ -1275,6 +1275,18 @@ fn given_sql_when_parsing_for_conversion_then_the_tree_is_the_one_gram_y_makes()
 fn given_two_spellings_when_parsing_strictly_then_the_trees_differ_where_their_meanings_may() {
     let test_cases = [
         FoldTestCase {
+            description: "N'x' is NCHAR 'x', as scan.l reads the N as the keyword NCHAR",
+            written: "SELECT N'x'",
+            other: "SELECT NCHAR 'x'",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "N'x' is a character constant, not the untyped string 'x'",
+            written: "SELECT N'x'",
+            other: "SELECT 'x'",
+            expected_same: false,
+        },
+        FoldTestCase {
             description: "a quoted ROW is a call of a function named ROW, which PostgreSQL refuses as an UPDATE source",
             written: "UPDATE t SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )",
             other: "UPDATE t SET ( c1 , c2 ) = ROW ( 1 , 1 )",
