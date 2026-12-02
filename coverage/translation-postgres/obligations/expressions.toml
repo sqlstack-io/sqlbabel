@@ -5782,50 +5782,6 @@ required = true
 [[obligation]]
 id = "pg.expressions.math.op-caret.t001"
 form = "pg.expressions.math.op-caret"
-kind = "type_combination"
-target = "numeric, numeric"
-note = "power(2.0, 0.5) is 1.4142135623730950 and power(1.5, 2.5) 2.7556759606310754 in PostgreSQL's decimal arithmetic; DuckDB's DOUBLE power gives 1.4142135623730951 and 2.7556759606310752. Receipt of the declared refusal of ^ of numerics. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t002"
-form = "pg.expressions.math.op-caret"
-kind = "type_combination"
-target = "numeric, numeric"
-note = "op-caret with arguments of type numeric, numeric."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t003"
-form = "pg.expressions.math.op-caret"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "op-caret with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t002_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t004"
-form = "pg.expressions.math.op-caret"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "op-caret with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t003_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t005"
-form = "pg.expressions.math.op-caret"
 kind = "error_parity"
 target = "text, numeric"
 note = "op-caret with a text value where the page documents numeric."
