@@ -373,3 +373,37 @@ note = "Re-read on the parser at 6a3b0c074 against the pinned SQLite 3.54.1 page
 [review.definitions]
 "sl.expressions.over-clause" = "8c5a81d1a4d15115456bcf57bcb246d458d2e7ff592767ca482e970639886b94"
 "sl.expressions.window-function-invocation" = "1f4c86bb55978ff934accef21d2cba53aa0dfb7971c9e6e829aa573f880e060b"
+
+[[review]]
+id = "sl-expressions-014"
+family = "expressions"
+parser_tree = "8aa6bdb94763f83baea6d23a97268ea842249765"
+reviewed_utc = "2026-12-01T22:48:50Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Re-read on the parser at a62619af1 against the pinned SQLite 3.54.1 pages, the receipts at evidence d455896f, the six new cases with their receipts, the one-token screen of every accepted case, and the trees. The new cases agree with their receipts: an undefined window in a sub-select beside AND 0, in a CTE no query reads, and in a CTE read only by such a CTE are accepted, and the three controls (OR 0, -0 AND, and a CTE the query reads through another CTE) fail with no such window: w9 as semantic errors. Each control differs from its positive in one place, so the pair separates compiled from uncompiled. The parser accepts all six, as SQLite's parse phase does. The screen flags only two = ~ == swaps between expressions, which lang_expr states; no window-name fold is flagged, and a window name stays as written, quotes included."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "b86060caa095b3232e8b5060ba3d271a472c8ffacc90ede0df03b0ef72fe1234"
+
+[review.definitions]
+"sl.expressions.over-clause" = "7dd5a3165ecee13b72c0694b329295086a761627eb6db3f2d161a0ac7a4a8ae1"
+
+[[review]]
+id = "sl-expressions-015"
+family = "expressions"
+parser_tree = "8aa6bdb94763f83baea6d23a97268ea842249765"
+reviewed_utc = "2026-12-01T23:06:47Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Re-read on the parser at c11dc7f02 against the pinned SQLite 3.54.1 pages and the receipts at evidence 5156d11f. The one new case, SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) ), agrees with its receipt (kc799c482866c, semantic_error no such window: w9): a side of AND 0 that calls a function is not folded, so the sub-select is compiled. It differs from the accepted AND 0 case only by the call, so the pair separates the two sides. The parser accepts it, as SQLite's parse phase does. The one-token screen of all 18 accepted cases flags only two = ~ == swaps between expressions, which lang_expr states."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "05accb7ae797746f8858b2d3a852576861d0e4c8e93beaabc6733147a0febc3b"
+
+[review.definitions]
+"sl.expressions.over-clause" = "80ba6cc85eb05af15568a4e15df9d38abbd5f9b1208d2d640ac8afc3092406e9"
