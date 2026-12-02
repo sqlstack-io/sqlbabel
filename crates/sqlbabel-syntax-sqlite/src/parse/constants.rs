@@ -151,12 +151,5 @@ pub(crate) const MAX_VARIABLE_NUMBER: u32 = 32766;
 /// The message for a `?NNN` out of range.
 pub(crate) const VARIABLE_RANGE: &str = "variable number must be between ?1 and ?32766";
 
-/// Type names `named_type` folds with another spelling; a column's declared type keeps them as written.
-pub(crate) const FOLDED_SPELLINGS: [&str; 6] = [
-    "DOUBLE",
-    "DOUBLE PRECISION",
-    "NUMERIC",
-    "DECIMAL",
-    "CHAR",
-    "CHARACTER",
-];
+/// The characters `sqlite3Isquote` reads as an opening quote.
+pub(crate) const QUOTE_CHARACTERS: [char; 4] = ['"', '\'', '`', '['];

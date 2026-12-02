@@ -267,6 +267,12 @@ pub(crate) trait DialectRules: Sync {
         Vec::new()
     }
 
+    /// Whether the dialect's own refusals report a GROUP BY position of the SELECT `node` outside its select list, which its engine reports before a column the query does not group: the shared check then reports no such column, and the SELECT stays refused for the position.
+    fn reports_group_position(&self, node: &Expression) -> bool {
+        let _ = node;
+        false
+    }
+
     /// Whether `<name>.<function>( ... )` qualifies the function by its schema rather than calling a method on a column.
     fn qualifies_calls_by_schema(&self) -> bool {
         false

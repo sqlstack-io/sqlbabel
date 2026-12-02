@@ -4634,6 +4634,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.utility.pragma.user-version.o018"
+kind = "positive"
+required = true
+anchor = "doc.pragma / PRAGMA user_version"
+note = "PRAGMA name == value sets the value as = does: user_version reads 7 afterwards"
+
+[[obligation]]
 id = "sl.utility.pragma.wal-autocheckpoint.o001"
 kind = "positive"
 required = true

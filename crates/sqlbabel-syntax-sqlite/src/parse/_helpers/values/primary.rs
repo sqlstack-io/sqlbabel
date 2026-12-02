@@ -13,10 +13,33 @@ use crate::parse::_helpers::tree::nodes::{
     case, cast, column_from, exists, literal, null, paren, tuple,
 };
 use crate::parse::constants::{
-    FOLDED_SPELLINGS, MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
+    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, QUOTE_CHARACTERS, STANDARD_TYPES,
+    VARIABLE_RANGE,
 };
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
+
+/// A declared type as `sqlite3AddColumn` stores it: dequoted, a standard name upper-cased, other text as written.
+fn stored_type(written: &str) -> String {
+    let mut characters = written.chars();
+    let dequoted: &str = match (characters.next(), characters.next_back()) {
+        (Some(quote), Some(_)) if QUOTE_CHARACTERS.contains(&quote) => {
+            let inner: &str = characters.as_str();
+            match inner.contains(QUOTE_CHARACTERS) {
+                true => written,
+                false => inner,
+            }
+        }
+        _ => written,
+    };
+    match STANDARD_TYPES
+        .iter()
+        .find(|standard| standard.eq_ignore_ascii_case(dequoted))
+    {
+        Some(standard) => (*standard).to_owned(),
+        None => dequoted.to_owned(),
+    }
+}
 
 /// `sqlite3AffinityType`'s spellings the shared tree has a type for, with no modifiers.
 fn named_type(name: &str, modifiers: &[u32]) -> Option<DataType> {
@@ -266,7 +289,7 @@ impl Parser<'_> {
         self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` from at most `limit` words; a `declared` type keeps a folded spelling as SQLite stores it.
+    /// `typetoken` from at most `limit` words; a `declared` type is the text SQLite stores for the column.
     pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
@@ -291,14 +314,20 @@ impl Parser<'_> {
             .map(|word| word.value.to_ascii_uppercase())
             .collect::<Vec<String>>()
             .join(" ");
-        let known: Option<DataType> = match (plain_words, lengths) {
-            (true, Some(lengths)) if !(declared && FOLDED_SPELLINGS.contains(&name.as_str())) => {
-                named_type(&name, &lengths)
-            }
+        let stored: String = stored_type(written);
+        let known: Option<DataType> = match (declared, plain_words, lengths) {
+            (true, _, _) => match STANDARD_TYPES.contains(&stored.as_str()) {
+                true => named_type(&stored, &[]),
+                false => None,
+            },
+            (false, true, Some(lengths)) => named_type(&name, &lengths),
             _ => None,
         };
         Ok(known.unwrap_or_else(|| DataType::Custom {
-            name: written.to_owned(),
+            name: match declared {
+                true => stored,
+                false => written.to_owned(),
+            },
         }))
     }
 

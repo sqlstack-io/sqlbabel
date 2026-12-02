@@ -296,3 +296,26 @@ note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 page
 "sl.ddl.create-virtual-table-stmt" = "fce86c1777734e64a08d4f806b09f35acdabc7d6a4ae2b3b6a7eb6e22ee4e36f"
 "sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
 "sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"
+
+[[review]]
+id = "sl-ddl-011"
+family = "ddl"
+parser_tree = "785fc6db2fc2332e8f7329f4f52ed847d4e50d61"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "sl.ddl.alter-table-stmt.add-column",
+  "sl.ddl.column-def",
+  "sl.ddl.create-trigger-stmt",
+]
+note = "Re-read on the parser at 92f170193 against the pinned SQLite 3.54.1 pages, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. A declared type is now kept as SQLite stores it, and the new cases read the stored text back through pragma_table_info: bigint stays bigint (k1be2214c9e15, and k2c2f617295de for ADD COLUMN), BIGINT is not bigint (kb1c961111fa0, k2dc42a3b4e03, runtime errors as the controls expect), varchar( 10 ) keeps its spacing and VARCHAR(10) differs (k6f38f9c6e4fa, k40786417331a), a double-quoted \"bigint\" is stored without its quotes (kde8fc5fe6912) and int is stored as INT (k2a61e9db9adf). The trees match: bigint ~ BIGINT, varchar(10) ~ varchar( 10 ) and DOUBLE PRECISION with one or two spaces all differ, while int ~ INT and a quoted type ~ its bare text agree. The screen's type folds are quotings of a type name in double quotes, single quotes or backquotes; the receipt settles double quotes, and on a local SQLite 3.54.1 every quoting of bigint, BIGINT, int, INTEGER and DOUBLE stores the bare text, in CREATE TABLE and ADD COLUMN. In create-trigger-stmt, == in the trigger's UPDATE SET assigns as = does (kcac44a620c9a: the updated row holds 2). The other folds are identifier quoting of a keyword where only a name can stand, as approved before, and = ~ == between expressions, which lang_expr states."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.add-column" = "2e0bf3a4db98166129ae1ad9b8321c5faadca2a7dd518484b5bbcd10618e4f2c"
+"sl.ddl.column-def" = "7741ce7c0b585f8e4a43588a3146565d36c80a34aace98653928a95692b5092a"
+"sl.ddl.create-trigger-stmt" = "76a99d2dcf4e36480149a71b31adc4d659fa87644109583aeed4f8ffb34f0e4d"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.add-column" = "cfa10635139e8b1ad92e0d80a67807a9e0af097560ece0488821867da7e1e726"
+"sl.ddl.column-def" = "e6565067b00a69ad3afcf46bd1404d1b709bf31559c32db28f945f458cb88c82"
+"sl.ddl.create-trigger-stmt" = "41498e116071fb218c209cb23a008f222f949ece57f4f458fe4cd14cf7d5553e"

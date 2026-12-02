@@ -158,15 +158,12 @@ receipt's later stage, and an observed case its receipt's outcome.
 
 `baseline.json` is the claims snapshot (`syntax-coverage snapshot --root
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
-67a23150, where `local_parser = "postgres"` runs that
+fe72297e, where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,902 obligations and 1,546 of the 1,555 forms. Of the 9 forms left unverified,
-six SQL/JSON forms give `ENCODING "UTF8"` and `ENCODING UTF8` one tree, though a quoted name keeps
-its case and no receipt records a quoted encoding name, and JSON_SERIALIZE's tree also stores
-RETURNING and ENCODING as names. `IS JSON` and `IS JSON VALUE` give one tree where no page states
-the default, `ALIGNMENT = CHARACTER` shares the tree of `ALIGNMENT = char` though the page allows
-only char, int2, int4 and double, and `SET ROLE NONE` and `SET ROLE = NONE`
-give one tree though no page documents the `=`.
+It claims all 22,910 obligations and all 1,555 forms. Where a written tree keeps two spellings
+together, a page states that they mean the same or a recorded case reads the effect back: a quoted
+JSON encoding name in mixed case is UTF8, `ALIGNMENT = CHARACTER` is char alignment, and
+`SET ROLE = NONE` resets the role as `SET ROLE NONE` does.
 A statement the parser keeps as an opaque command is never verified. No case Postgres
 rejects is accepted by the parser, so `syntax-coverage diff
 coverage/syntax-postgres/baseline.json --root coverage/syntax-postgres` fails on any regression

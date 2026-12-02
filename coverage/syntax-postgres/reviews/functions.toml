@@ -10221,3 +10221,35 @@ note = "Unchanged: every tree of this form is the one pg-functions-246 held agai
 
 [review.definitions]
 "pg.functions.json.json-serialize" = "c59065b38753085363eaa28a136a86894ef6d0cf809bc0dff4432cfc096cc1cd"
+
+[[review]]
+id = "pg-functions-291"
+family = "functions"
+parser_tree = "fe72297eb4b9b99f1ff2761ded7542df3f1b5f1a"
+reviewed_utc = "2026-12-01T21:46:43Z"
+verdict = "approved"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+  "pg.functions.aggregate.json-objectagg",
+  "pg.functions.json.json",
+  "pg.functions.json.json-array",
+  "pg.functions.json.json-object-value-format-json-encoding",
+  "pg.functions.json.json-serialize",
+]
+note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence e2cd198d, the new cases and their receipts, the one-token screen of every accepted case, and pairs of spellings parsed directly. What the earlier reviews held against these forms is settled by receipt: each form has a new accepted case that writes FORMAT JSON ENCODING \"uTf8\", a quoted encoding name in mixed case, and reads the value back, dividing by zero on any other value (json-arrayagg k764ef9926587, json-objectagg kfe055f9f51bb, json k2b0215ce31e2, json-array kb28bb475e64b, json-object k14554f1e4b02, json-serialize k10293a8d99f4; all accepted on 18.6). So a JSON encoding name is matched without regard to case or quoting, and ENCODING \"UTF8\" ~ ENCODING UTF8, the only fold the screen still finds in these forms besides WITH UNIQUE [KEYS] (the synopsis brackets KEYS), means one thing. UTF8 and UTF16 still give different trees. In json-serialize, the RETURNING clause is the same (RETURNING, type FORMAT JSON ...) clause node that the verified json-query and json-value use, and every clause stays apart: RETURNING with and without FORMAT JSON, with and without ENCODING, TEXT against BYTEA, and FORMAT JSON on the input against on the output all give different trees. Its ENCODING now also has an accepted case, not only the 42804 one."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "b494f53564172ac2ea3ce25be5cfb44a009116c057f74b559f6d8e093ffdfcc8"
+"pg.functions.aggregate.json-objectagg" = "ad0a29ff70a7a5ca9e8e3b5c2c6e183246d5266e203d4036b080b6c83ca70229"
+"pg.functions.json.json" = "6cd493fafbbe5ef0fc3bfb1f55834c0b478868f4ea9c7ab1b2cb5dc1e08835e4"
+"pg.functions.json.json-array" = "c0e520cc6ff35c2f76f423dc7312cfe92b7e7b7eb57adb9d121d288c2f255cc4"
+"pg.functions.json.json-object-value-format-json-encoding" = "e813a87ce6385dbd5160ca8d8f184033ed201daee244d40c98a1384d395b08a1"
+"pg.functions.json.json-serialize" = "3508e70d0b351d1518263e21d339dc8b2273402f70dd9cf3f1afa58aa34dc28b"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "7defd629d5b67497275f7c7325fd3742ab69849a0dcccf51be3304fa73b7fa95"
+"pg.functions.aggregate.json-objectagg" = "dcc59b0210c7bdd2d15ee1ab78714664a155f48e7e29df9f5ca907b7afa464d9"
+"pg.functions.json.json" = "12bc250e78aedbfd355f1798a8b95ac9824236852de416de05df96d46a8dc4de"
+"pg.functions.json.json-array" = "c457e3ce99f36fb8864e90cccd1b6efd27fecded120c92ea53b2049a31e7f27b"
+"pg.functions.json.json-object-value-format-json-encoding" = "254b22ae62169d1559b75bb434642d539ed0b53f2ae19f1964ca97ee87695e35"
+"pg.functions.json.json-serialize" = "044ba02dd5b37e26e7f078b49a12b0cfd43b7276b980275202f456b2eec2d949"

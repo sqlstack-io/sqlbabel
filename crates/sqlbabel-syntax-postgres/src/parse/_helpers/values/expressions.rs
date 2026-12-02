@@ -640,14 +640,14 @@ impl Parser<'_> {
         }
     }
 
-    /// `json_predicate_type_constraint` after `JSON`: `VALUE` is `JSON` alone (`JS_TYPE_ANY`).
+    /// `json_predicate_type_constraint` after `JSON`: `VALUE` is `JSON` alone (`JS_TYPE_ANY`) outside a written tree.
     fn json_predicate_type(&mut self) -> Option<String> {
         let kind: &str = match self.keyword_at(0) {
-            Some("value") => {
+            Some("value") if !self.written => {
                 self.at += 1;
                 return None;
             }
-            Some(kind @ ("array" | "object" | "scalar")) => kind,
+            Some(kind @ ("value" | "array" | "object" | "scalar")) => kind,
             _ => return None,
         };
         self.at += 1;

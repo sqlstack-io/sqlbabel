@@ -147,6 +147,16 @@ fn given_a_statement_sqlite_3_54_1_refuses_without_a_schema_when_checking_then_i
             sql: "SELECT ( ( 1 , 1 ) )",
             expected_findings: &[("E248", "A row value cannot be a result column", 0)],
         },
+        QueryFindingsTestCase {
+            description: "a base window no WINDOW clause defines (receipt: no such window)",
+            sql: "SELECT COUNT ( * ) OVER ( w1 PARTITION BY 1 ) FROM t1",
+            expected_findings: &[("E232", "Unknown named window 'w1'", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a quoted window name, which does not name the bare window",
+            sql: "SELECT count ( * ) OVER ( 'w1' ) FROM t1 WINDOW w1 AS ( )",
+            expected_findings: &[("E232", "Unknown named window ''w1''", 0)],
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -309,6 +319,21 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
         QueryFindingsTestCase {
             description: "row values compared, which is a row context",
             sql: "SELECT ( 1 , 2 ) = ( 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a window named in another ASCII case",
+            sql: "SELECT count ( * ) OVER ( W1 ) FROM t1 WINDOW w1 AS ( )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a quoted window name defined with the same quotes",
+            sql: "SELECT count ( * ) OVER ( 'w1' ) FROM t1 WINDOW 'w1' AS ( )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an undefined window in a view's query, compiled only when read",
+            sql: "CREATE VIEW v9 AS SELECT count ( * ) OVER w9 FROM t1",
             expected_findings: &[],
         },
     ];

@@ -2994,3 +2994,95 @@ note = "== in DO UPDATE SET assigns as = does: the row holds 2 afterwards"
 anchor = "doc.syntax.upsert-clause / Syntax"
 sql = "CREATE TABLE t9 ( c1 UNIQUE , c2 ) ; INSERT INTO t9 VALUES ( 1 , 1 ) ; INSERT INTO t9 VALUES ( 1 , 1 ) ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 ; SELECT json ( iif ( ( SELECT c2 FROM t9 ) == 2 , '1' , 'x' ) )"
 context = "raw"
+
+# The type text SQLite stores for a declared column, read back through PRAGMA table_info: each case passes
+# when the stored text is the one compared, and json ( 'x' ) fails at run time when it is not.
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 bigint ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'bigint' , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared BIGINT is stored as BIGINT, not bigint: the type read differs, so json ( 'x' ) fails at run time"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 BIGINT ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'bigint' , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared varchar( 10 ), stored with its spacing: its PRAGMA table_info type reads varchar( 10 )"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 varchar( 10 ) ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'varchar( 10 )' , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared VARCHAR(10) is not stored as varchar( 10 ): json ( 'x' ) fails at run time"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 VARCHAR(10) ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'varchar( 10 )' , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a quoted declared type is stored without its quotes (sqlite3DequoteToken): a double-quoted bigint reads bigint"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 \"bigint\" ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'bigint' , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a standard type name in lower case is stored in upper case (sqlite3StdType): int reads INT"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 int ) ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) ) == 'INT' , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "CREATE TABLE t9 ( c0 ) ; ALTER TABLE t9 ADD COLUMN c1 bigint ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) WHERE name = 'c1' ) == 'bigint' , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared BIGINT is not stored as bigint: json ( 'x' ) fails at run time"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "CREATE TABLE t9 ( c0 ) ; ALTER TABLE t9 ADD COLUMN c1 BIGINT ; SELECT json ( iif ( ( SELECT type FROM pragma_table_info ( 't9' ) WHERE name = 'c1' ) == 'bigint' , '1' , 'x' ) )"
+expect = "accept"
+stage = "runtime"
+context = "raw"
+
+# == where a PRAGMA or a trigger's UPDATE assigns a value assigns as = does: each case reads the value back,
+# and json ( 'x' ) fails at run time when it is not the one assigned.
+
+[[limit]]
+form = "sl.utility.pragma.user-version"
+kind = "positive"
+note = "PRAGMA name == value sets the value as = does: user_version reads 7 afterwards"
+anchor = "doc.pragma / PRAGMA user_version"
+sql = "PRAGMA user_version == 7 ; SELECT json ( iif ( ( SELECT user_version FROM pragma_user_version ) == 7 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.create-trigger-stmt"
+kind = "positive"
+note = "== in a trigger's UPDATE SET assigns as = does: the row the trigger updates holds 2 afterwards"
+anchor = "doc.syntax.create-trigger-stmt / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; CREATE TABLE t8 ( c1 ) ; INSERT INTO t8 VALUES ( 1 ) ; CREATE TRIGGER r9 AFTER INSERT ON t9 BEGIN UPDATE t8 SET c1 == 2 ; END ; INSERT INTO t9 VALUES ( 0 ) ; SELECT json ( iif ( ( SELECT c1 FROM t8 ) == 2 , '1' , 'x' ) )"
+context = "raw"
