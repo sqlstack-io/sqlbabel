@@ -5,7 +5,8 @@ use sqlbabel_syntax::tokens::models::Span;
 use crate::keywords::main::keyword::keyword;
 use crate::scan::_helpers::strings::{decode_escape_string, decode_unicode, quoted_end};
 use crate::scan::constants::{
-    FIRST_NON_ASCII, INT4_MAX, NAMEDATALEN, OP_CHARS, OP_KEEPS_SIGN, SINGLE_OPERATORS,
+    FIRST_NON_ASCII, INT4_MAX, NAMEDATALEN, NATIONAL_CHARACTER, OP_CHARS, OP_KEEPS_SIGN,
+    SINGLE_OPERATORS,
 };
 use crate::scan::main::digits::digits_value;
 use crate::scan::models::{Token, TokenKind};
@@ -176,7 +177,9 @@ impl<'sql> Scanner<'sql> {
         }
         if prefixed(b"nN") {
             self.at += 1;
-            return self.quoted_string(start, TokenKind::String);
+            let kind: TokenKind =
+                keyword(NATIONAL_CHARACTER).map_or(TokenKind::Ident, TokenKind::Keyword);
+            return Ok(self.token(kind, NATIONAL_CHARACTER.to_owned(), start));
         }
         if (first == b'u' || first == b'U')
             && second == Some(b'&')

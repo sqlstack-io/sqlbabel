@@ -13,7 +13,7 @@ pub enum TokenKind {
     Keyword(Keyword),
     /// A `"quoted"` or `U&"quoted"` identifier; its value is unquoted.
     QuotedIdent,
-    /// A `'...'`, `U&'...'` or `N'...'` string; its value is the decoded text.
+    /// A `'...'` or `U&'...'` string; its value is the decoded text. The `N` of `N'...'` scans as the keyword `nchar`.
     String,
     /// An `E'...'` string; its value is the decoded text.
     EscapeString,
