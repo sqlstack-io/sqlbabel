@@ -6831,6 +6831,8 @@
     "pg.query.queries-table-expressions.join-using.t001": "met",
     "pg.query.queries-table-expressions.join-using.t002": "met",
     "pg.query.queries-table-expressions.join-using.t003": "met",
+    "pg.query.queries-table-expressions.join-using.t004": "met",
+    "pg.query.queries-table-expressions.join-using.t005": "met",
     "pg.query.queries-table-expressions.natural-join.t001": "met",
     "pg.query.queries-table-expressions.natural-join.t002": "met",
     "pg.query.queries-table-expressions.natural-join.t003": "met",
