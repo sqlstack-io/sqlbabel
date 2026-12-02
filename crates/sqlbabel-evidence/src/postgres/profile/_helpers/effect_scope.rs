@@ -12,7 +12,7 @@ use crate::postgres::profile::constants::{
     EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PATH_FREE_PROBES,
     PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
     ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
-    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_FUNCTION, SETTING_FUNCTION_SETTINGS,
+    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS, SETTING_FUNCTION_SETTINGS,
     SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE,
 };
 
@@ -69,7 +69,11 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         if let Some(reason) = statement_problem(tree, &schemas, compared)
             .or(late_discard)
             .or(unknown_drop)
-            .or_else(|| setting_text_problem(statement))
+            .or_else(|| {
+                SETTING_CALLS
+                    .iter()
+                    .find_map(|call| setting_text_problem(statement, *call))
+            })
             .or_else(|| comment_problem(tree, &schemas))
             .or_else(|| routine_problem(tree, scope))
             .or_else(|| reach_problem(tree, scope))
@@ -222,17 +226,15 @@ fn name_of(name: &Value) -> Option<String> {
         .map(str::to_ascii_lowercase)
 }
 
-/// Why a statement's text calls `set_config` other than on a plain string literal naming an allowed setting, followed by a comma: the parser folds `E''`, `U&''` and dollar-quoted strings into the literal node the call check reads, so the text decides; a comment or a cast there refuses too.
-fn setting_text_problem(statement: &str) -> Option<String> {
+/// Why a statement's text calls the setting function `function` other than on a plain string literal naming an allowed setting, followed by one of `followers`: the parser folds `E''`, `U&''` and dollar-quoted strings into the literal node the call check reads, so the text decides; a comment or a cast there refuses too.
+fn setting_text_problem(statement: &str, (function, followers): (&str, &[char])) -> Option<String> {
     let lower = statement.to_ascii_lowercase();
     let bytes = lower.as_bytes();
-    let refusal = Some(format!(
-        "calls `{SETTING_FUNCTION}`, which no effect case may call"
-    ));
+    let refusal = Some(format!("calls `{function}`, which no effect case may call"));
     let mut from = 0;
-    while let Some(found) = lower[from..].find(SETTING_FUNCTION) {
+    while let Some(found) = lower[from..].find(function) {
         let start = from + found;
-        from = start + SETTING_FUNCTION.len();
+        from = start + function.len();
         let word = |at: usize| {
             bytes
                 .get(at)
@@ -250,7 +252,7 @@ fn setting_text_problem(statement: &str) -> Option<String> {
             .iter()
             .find_map(|setting| rest.strip_prefix(format!("'{setting}'").as_str()));
         match named.map(str::trim_start) {
-            Some(after) if after.starts_with(',') => {}
+            Some(after) if after.starts_with(followers) => {}
             _ => return refusal,
         }
     }
@@ -444,7 +446,7 @@ fn call_problem(call: &Value, scope: Reach<'_>) -> Option<String> {
     if !EFFECT_FUNCTIONS.contains(&name.as_str()) {
         return refused_call();
     }
-    if name == SETTING_FUNCTION {
+    if SETTING_CALLS.iter().any(|(function, _)| *function == name) {
         let setting = call
             .get("args")
             .and_then(|args| args.get(0))

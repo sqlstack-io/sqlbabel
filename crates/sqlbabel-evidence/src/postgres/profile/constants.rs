@@ -199,7 +199,7 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, and `set_config` of the time zone alone, which changes only the session's own zone; any other may run SQL text or reach objects by a name in a string, and `set_config` of any other setting, such as the search path, changes how names resolve.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval",
     "currval",
@@ -217,9 +217,19 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "setval",
     "lastval",
     "set_config",
+    "current_setting",
+    "pg_typeof",
+    "enum_first",
+    "enum_last",
+    "enum_range",
 ];
 /// The function changing a setting from a query, which an effect case may call only on the setting below, named by a plain string literal as its first argument.
 pub const SETTING_FUNCTION: &str = "set_config";
+/// The function reading a setting from a query, which an effect case may call only as `SETTING_FUNCTION` is called.
+pub const SETTING_READER: &str = "current_setting";
+/// Each setting function and what may follow its setting's literal in the statement's text: `set_config`'s value after a comma, `current_setting`'s closing parenthesis or `missing_ok` after a comma.
+pub const SETTING_CALLS: &[(&str, &[char])] =
+    &[(SETTING_FUNCTION, &[',']), (SETTING_READER, &[',', ')'])];
 /// The settings an effect case may change with `set_config`: the time zone, which only its own session reads.
 pub const SETTING_FUNCTION_SETTINGS: &[&str] = &["timezone"];
 /// The language of the functions an effect case may create: SQL, whose body this check reads; any other runs code it cannot.
