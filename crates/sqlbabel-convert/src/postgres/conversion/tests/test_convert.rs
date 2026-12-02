@@ -65,6 +65,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "a USING join's alias reads the merged column, the right side's for a right join",
+            query: "SELECT j.x1 AS a FROM input AS l RIGHT JOIN input AS r USING (x1) AS j",
+            expected_sql: &["SELECT \"r\".\"x1\" AS \"a\" FROM"],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
             description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
             query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
             expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
@@ -633,6 +639,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "a sub-select's aggregate of its own column in its WHERE, which PostgreSQL rejects",
             query: "SELECT 1 AS r FROM input AS t1 WHERE EXISTS (SELECT 1 FROM input AS t2 WHERE t2.x1 = sum(t2.x1))",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a column of a USING join's alias that the join does not merge, which PostgreSQL rejects",
+            query: "SELECT j.s AS r FROM input AS l JOIN input AS r USING (x1) AS j",
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
