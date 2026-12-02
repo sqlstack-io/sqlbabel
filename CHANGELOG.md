@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.47.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.46.0...v0.47.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **syntax:** [allow] random, uuid and sequences are errors; delete the keys.
+
+### Features
+
+* **postgres:** refuse what PostgreSQL refuses at compile time without a schema ([#406](https://github.com/sqlstack-io/sqlbabel/issues/406)) ([3ec9d25](https://github.com/sqlstack-io/sqlbabel/commit/3ec9d2536061f9c2da4515c2601d05972f3d0a88))
+
+
+### Bug Fixes
+
+* **databricks-evidence:** refuse an effect case that passes options to a relation ([#403](https://github.com/sqlstack-io/sqlbabel/issues/403)) ([6f2c4dc](https://github.com/sqlstack-io/sqlbabel/commit/6f2c4dc3d8549f0447002e003ba395880e1f0f51))
+* **snowflake-syntax:** refuse the stray and dropped commas Snowflake refuses ([#399](https://github.com/sqlstack-io/sqlbabel/issues/399)) ([eeb5e06](https://github.com/sqlstack-io/sqlbabel/commit/eeb5e06c9f9da051cb3410beead1fa88b2edf8c5))
+* **syntax:** keep in the PostgreSQL, SQLite and DuckDB written trees what their engines tell apart ([#398](https://github.com/sqlstack-io/sqlbabel/issues/398)) ([3b9a641](https://github.com/sqlstack-io/sqlbabel/commit/3b9a641f65688e1427ff5d98a9acdff359bcee3e))
+
 ## [0.46.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.45.0...v0.46.0) (2026-12-01)
 
 
