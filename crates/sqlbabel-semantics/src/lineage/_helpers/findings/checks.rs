@@ -14,7 +14,7 @@ use crate::lineage::_helpers::tracing::reuse::holds_unpivot;
 use crate::lineage::_helpers::tracing::sources::{from_parts, item_sources, natural, sided_parts};
 use crate::lineage::constants::{
     ALIAS_COUNT_CODE, AMBIGUOUS_COLUMN_CODE, COLUMNS_NO_MATCH, CONNECT_BY_LEVEL, NAME_PHASE,
-    UNKNOWN_COLUMN_CODE, UNKNOWN_QUALIFIER_CODE,
+    UNKNOWN_COLUMN_CODE, UNKNOWN_QUALIFIER_CODE, WITH_ORDINALITY_SUFFIX,
 };
 use crate::lineage::constants::{
     METADATA_PREFIX, POSITIONAL_PREFIX, SEQUENCE_COLUMNS, SINGLE_JOIN_SOURCES, SQL_STAR,
@@ -236,6 +236,22 @@ fn qualified_finding(
     ))
 }
 
+/// Whether an unaliased function item goes by `alias`: by its name without the WITH ORDINALITY the
+/// parser appends to it, whole or without its schema, as `pg_catalog.unnest(...)` goes by `unnest`.
+fn function_item_named(name: &str, alias: &str, context: LineageContext<'_>) -> bool {
+    let name: &str = match name.len().checked_sub(WITH_ORDINALITY_SUFFIX.len()) {
+        Some(end)
+            if name.is_char_boundary(end)
+                && name[end..].eq_ignore_ascii_case(WITH_ORDINALITY_SUFFIX) =>
+        {
+            &name[..end]
+        }
+        _ => name,
+    };
+    let base: &str = name.rsplit('.').next().unwrap_or(name);
+    context.profile.same_identifier(name, alias) || context.profile.same_identifier(base, alias)
+}
+
 /// Whether a qualifier names nothing: where it names items, only item names and struct columns.
 fn definitely_no_relation(alias: &str, level: &Level<'_, '_>, context: LineageContext<'_>) -> bool {
     let by_name: bool = dialect_rules(context.profile).qualifiers_name_items_by_name();
@@ -254,7 +270,7 @@ fn definitely_no_relation(alias: &str, level: &Level<'_, '_>, context: LineageCo
                         .query
                         .function_name
                         .as_deref()
-                        .map_or(unnamed, |name| context.profile.same_identifier(name, alias)),
+                        .map_or(unnamed, |name| function_item_named(name, alias, context)),
                     false => unjudged(source) || unnamed,
                 }
         }) {

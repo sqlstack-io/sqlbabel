@@ -302,6 +302,38 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "sqlbabel check: done, no problems",
         },
         CheckCommandTestCase {
+            description: "an unaliased FROM function goes by its own name in PostgreSQL 18, without its schema or WITH ORDINALITY, and exits 0",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT generate_series.generate_series FROM pg_catalog.generate_series(1, 2); \
+                  SELECT unnest.unnest FROM pg_catalog.unnest(ARRAY[1]); \
+                  SELECT json_each.key FROM pg_catalog.json_each('{\"a\":1}'); \
+                  SELECT lower.lower FROM pg_catalog.lower('A'); \
+                  CREATE FUNCTION public.ftab() RETURNS TABLE (v int) LANGUAGE sql RETURN 1; \
+                  SELECT ftab.v FROM public.ftab(); \
+                  SELECT unnest.ordinality FROM unnest(ARRAY[1]) WITH ORDINALITY; \
+                  SELECT unnest.ordinality FROM pg_catalog.unnest(ARRAY[1]) WITH ORDINALITY; \
+                  SELECT UNNEST.unnest FROM PG_CATALOG.UNNEST(ARRAY[1])",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a FROM function's alias hides its name in PostgreSQL, WITH ORDINALITY too: SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT unnest.ordinality FROM unnest(ARRAY[1]) WITH ORDINALITY AS s",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
+            description: "a FROM function's schema names no FROM item in PostgreSQL: SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT pg_catalog.unnest FROM pg_catalog.unnest(ARRAY[1])",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
             description: "a PostgreSQL qualifier naming no FROM item, though the table has such a column, is SBL0348",
             arguments: &["check", "--dialect", "postgres"],
             sql: "SELECT o.id FROM orders",
