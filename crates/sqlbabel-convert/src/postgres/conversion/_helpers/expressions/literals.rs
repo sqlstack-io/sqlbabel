@@ -256,7 +256,10 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let unpadded = unpadded_length(field(cast, "to"), field(cast, "this"));
     let target = match unpadded {
-        Some(length) => CastTarget::Exact(PostgresType::Bpchar { length }),
+        Some(length) => CastTarget::Exact(PostgresType::Bpchar {
+            length,
+            declared: false,
+        }),
         None => cast_target(field(cast, "to"))?,
     };
     if let Some(text) = written_number(field(cast, "this")) {

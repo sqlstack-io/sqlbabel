@@ -61,6 +61,8 @@ pub enum PostgresType {
     Bpchar {
         /// The length every value is padded to.
         length: u32,
+        /// Whether the type carries that length, as `character(n)` does; a character constant such as `N'ab'` is `bpchar` with none, though its value keeps the length it is written with.
+        declared: bool,
     },
     /// `integer[]`, one-dimensional with lower bound 1, as a DuckDB `INTEGER[]`.
     IntegerArray,
@@ -129,7 +131,11 @@ impl PostgresType {
             Self::RegType => "REGTYPE".to_owned(),
             Self::Bytea => "BYTEA".to_owned(),
             Self::Name => "NAME".to_owned(),
-            Self::Bpchar { length } => format!("BPCHAR({length})"),
+            Self::Bpchar {
+                length,
+                declared: true,
+            } => format!("BPCHAR({length})"),
+            Self::Bpchar { .. } => "BPCHAR".to_owned(),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::TextArray => "_TEXT".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
