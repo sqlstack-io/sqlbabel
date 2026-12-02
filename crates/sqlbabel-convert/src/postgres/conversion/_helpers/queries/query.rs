@@ -4,10 +4,11 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::postgres::conversion::_helpers::expressions::arrays::array_text;
+use crate::postgres::conversion::_helpers::expressions::arrays::{array_text, labels_text};
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
+use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };
@@ -259,6 +260,9 @@ fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Ref
 
 /// A result column as the recording reads it: a UUID as its lower-case text, an interval or an array as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
 fn rendered(emitted: &Emitted) -> String {
+    if let Some(Literal::Labels(labels)) = &emitted.literal {
+        return quoted_text(&labels_text(labels));
+    }
     match emitted.data_type {
         PostgresType::Uuid | PostgresType::Bit { .. } => {
             format!("CAST({} AS VARCHAR)", emitted.sql)

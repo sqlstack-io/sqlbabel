@@ -289,6 +289,8 @@ pub(crate) enum Literal {
     Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
+    /// An array of text constants folded at convert time, such as the search path's schemas, so its text is written once.
+    Labels(Vec<String>),
 }
 
 /// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.

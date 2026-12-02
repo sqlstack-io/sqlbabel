@@ -4,10 +4,10 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
+use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
 use crate::postgres::conversion::_helpers::support::tree::refused_function;
 use crate::postgres::conversion::constants::{
-    ARRAY_SPECIAL_CHARACTERS, ARRAY_TYPE, CUSTOM_TYPE, ENUM_FUNCTIONS, NULL_ELEMENT,
-    STRING_LITERAL, TEXT_TYPE,
+    ARRAY_TYPE, CUSTOM_TYPE, ENUM_FUNCTIONS, STRING_LITERAL, TEXT_TYPE,
 };
 
 /// What an enum function gives: one label, or the labels of a range in order.
@@ -33,7 +33,7 @@ pub(crate) fn fold_enum_calls(node: &Value, catalog: &Catalog) -> Result<Value, 
                     .map_or(&[][..], Vec::as_slice);
                 let text = match (target(cast.get("to")), folded(name, args, catalog)?) {
                     (Some(false), Folded::Label(label)) => label,
-                    (Some(_), Folded::Labels(labels)) => array_text(&labels),
+                    (Some(_), Folded::Labels(labels)) => labels_text(&labels),
                     _ => {
                         return Err(refused_function(
                             name,
@@ -156,26 +156,4 @@ fn enum_argument<'a>(
     let text = literal.get("value")?.as_str()?;
     let position = labels.iter().position(|label| label == text)?;
     Some((Some(labels), Some(position)))
-}
-
-/// Whether `character` makes `array_out` quote the element holding it.
-fn array_special(character: char) -> bool {
-    ARRAY_SPECIAL_CHARACTERS.contains(&character)
-}
-
-/// PostgreSQL's text of an array of labels, as `array_out` writes it: an element quoted when empty, when it spells NULL, or when it holds a brace, quote, comma, backslash or white space, with each quote and backslash escaped.
-fn array_text(labels: &[String]) -> String {
-    let elements: Vec<String> = labels
-        .iter()
-        .map(|label| {
-            let quoted = label.is_empty()
-                || label.eq_ignore_ascii_case(NULL_ELEMENT)
-                || label.chars().any(array_special);
-            match quoted {
-                true => format!("\"{}\"", label.replace('\\', "\\\\").replace('"', "\\\"")),
-                false => label.clone(),
-            }
-        })
-        .collect();
-    format!("{{{}}}", elements.join(","))
 }

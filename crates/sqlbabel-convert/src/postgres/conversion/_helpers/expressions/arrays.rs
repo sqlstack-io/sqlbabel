@@ -12,8 +12,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, ONE_DIGITS,
-    SAMPLE_SIZE_ERROR, TRIM_ARRAY_ERROR,
+    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE,
+    ARRAY_SPECIAL_CHARACTERS, NULL_ELEMENT, ONE_DIGITS, SAMPLE_SIZE_ERROR, TRIM_ARRAY_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -515,4 +515,26 @@ pub(crate) fn array_text(sql: &str, data_type: PostgresType) -> String {
         _ => "coalesce(CAST(v AS VARCHAR), 'NULL')",
     };
     format!("'{{' || array_to_string(list_transform({sql}, lambda v: {item}), ',') || '}}'")
+}
+
+/// Whether `character` makes `array_out` quote the element holding it.
+fn array_special(character: char) -> bool {
+    ARRAY_SPECIAL_CHARACTERS.contains(&character)
+}
+
+/// PostgreSQL's text of an array of labels, as `array_out` writes it: an element quoted when empty, when it spells NULL, or when it holds a brace, quote, comma, backslash or white space, with each quote and backslash escaped.
+pub(crate) fn labels_text(labels: &[String]) -> String {
+    let elements: Vec<String> = labels
+        .iter()
+        .map(|label| {
+            let quoted = label.is_empty()
+                || label.eq_ignore_ascii_case(NULL_ELEMENT)
+                || label.chars().any(array_special);
+            match quoted {
+                true => format!("\"{}\"", label.replace('\\', "\\\\").replace('"', "\\\"")),
+                false => label.clone(),
+            }
+        })
+        .collect();
+    format!("{{{}}}", elements.join(","))
 }

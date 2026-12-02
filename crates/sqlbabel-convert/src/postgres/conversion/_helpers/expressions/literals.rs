@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_literal, cast_bits, may_be_empty_bits,
 };
@@ -319,6 +320,16 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
     }
     match (&source.literal, source.data_type) {
         (Some(Literal::Bits(_)), _) => None,
+        (Some(Literal::Labels(labels)), _) => match target {
+            CastTarget::Exact(PostgresType::Text) => {
+                Some(typed(quoted_text(&labels_text(labels)), PostgresType::Text))
+            }
+            CastTarget::Exact(PostgresType::TextArray) => Some(Emitted {
+                data_type: PostgresType::TextArray,
+                ..source.clone()
+            }),
+            _ => None,
+        },
         (Some(Literal::Number(text)), from) => folded_number(text, from, target),
         (Some(Literal::Text(value)), _) => text_value(value, target),
         (_, PostgresType::Null) => Some(match target {

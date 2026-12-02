@@ -41,8 +41,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_sql: &[
                 "'public' AS \"a\"",
                 "'public' AS \"b\"",
-                "['pg_catalog', 'public']",
-                "list_transform(['public'],",
+                "'{pg_catalog,public}' AS \"c\"",
+                "'{public}' AS \"d\"",
             ],
             expected_types: &[
                 PostgresType::Name,
@@ -50,6 +50,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 PostgresType::NameArray,
                 PostgresType::NameArray,
             ],
+        },
+        ConvertTestCase {
+            description: "the search path's schemas cast to text and text[] fold to PostgreSQL's array text",
+            query: "SELECT current_schemas(true)::text AS a, CAST(current_schemas(false) AS text[]) AS b FROM input",
+            expected_sql: &["'{pg_catalog,public}' AS \"a\"", "'{public}' AS \"b\""],
+            expected_types: &[PostgresType::Text, PostgresType::TextArray],
         },
         ConvertTestCase {
             description: "current_setting of the zone, in any case and with missing_ok, reads DuckDB's TimeZone",

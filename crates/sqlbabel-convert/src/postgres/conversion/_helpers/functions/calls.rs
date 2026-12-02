@@ -148,14 +148,30 @@ fn current_schemas(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal>
         ));
     }
     let _rule = site.log.rule(SAME_FUNCTION_RULE);
-    let with = format!("['pg_catalog', {}]", quoted_text(CURRENT_SCHEMA));
-    let without = format!("[{}]", quoted_text(CURRENT_SCHEMA));
-    let sql = match implicit.sql.as_str() {
+    let with = schemas(&["pg_catalog", CURRENT_SCHEMA]);
+    let without = schemas(&[CURRENT_SCHEMA]);
+    Ok(match implicit.sql.as_str() {
         "TRUE" => with,
         "FALSE" => without,
-        value => format!("CASE {value} WHEN TRUE THEN {with} WHEN FALSE THEN {without} END"),
-    };
-    Ok(typed(sql, PostgresType::NameArray))
+        value => typed(
+            format!(
+                "CASE {value} WHEN TRUE THEN {} WHEN FALSE THEN {} END",
+                with.sql, without.sql
+            ),
+            PostgresType::NameArray,
+        ),
+    })
+}
+
+/// The search path's `names` as a `name[]` constant, folded so its text is written once.
+fn schemas(names: &[&str]) -> Emitted {
+    let quoted: Vec<String> = names.iter().map(|name| quoted_text(name)).collect();
+    Emitted {
+        literal: Some(Literal::Labels(
+            names.iter().map(|name| (*name).to_owned()).collect(),
+        )),
+        ..typed(format!("[{}]", quoted.join(", ")), PostgresType::NameArray)
+    }
 }
 
 /// `grouping(key, ...)` where the select list, `HAVING` or `ORDER BY` of a block reads it, under a plain `GROUP BY`, as no rule converts `ROLLUP`, `CUBE` or `GROUPING SETS`: every row groups by every key, so the value is PostgreSQL's integer 0. An argument other than a column the block groups by, and a call elsewhere, are refused, as PostgreSQL rejects them.
