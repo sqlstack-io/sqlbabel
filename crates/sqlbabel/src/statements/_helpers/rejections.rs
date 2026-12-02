@@ -1,4 +1,4 @@
-//! Keeps a matching rejection only where SQLBabel's refusal is specific to the invalid use.
+//! Keeps a matching rejection only where SQLBabel's refusal is specific to the invalid use, and names the valid cases that keep one refused.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,48 +18,65 @@ pub(crate) fn declared_compile_errors<'a>(
         .collect()
 }
 
-/// `statements` with each unspecific matching rejection turned back into a refusal.
+/// `statements` with each unspecific matching rejection turned back into a refusal; one kept refused only because valid cases of its file are refused on one of its keys names those cases.
 pub(crate) fn keep_specific_rejections(
     mut statements: Vec<Statement>,
     declared: &BTreeSet<&str>,
 ) -> Vec<Statement> {
-    let refused_valid = refused_valid_keys(&statements, declared);
+    let refused_valid = refused_valid_cases(&statements, declared);
     for statement in &mut statements {
-        if statement.outcome == Outcome::MatchingRejection
-            && !is_specific(statement, &refused_valid)
-        {
+        if statement.outcome != Outcome::MatchingRejection {
+            continue;
+        }
+        let siblings = siblings(statement, &refused_valid);
+        let missing_rule = statement.codes.iter().any(|code| code == MISSING_RULE);
+        if missing_rule || !siblings.is_empty() {
             statement.outcome = Outcome::Refused;
+        }
+        if !missing_rule {
+            statement.rejection_siblings = siblings.into_iter().map(str::to_owned).collect();
         }
     }
     statements
 }
 
-/// The refused construct keys of each case file's refused cases that are not in `declared`.
-fn refused_valid_keys(
+/// The references of each case file's refused cases that are not in `declared`, by each construct key they are refused on.
+fn refused_valid_cases(
     statements: &[Statement],
     declared: &BTreeSet<&str>,
-) -> BTreeMap<String, BTreeSet<String>> {
-    let mut keys: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+) -> BTreeMap<String, BTreeMap<String, BTreeSet<String>>> {
+    let mut cases: BTreeMap<String, BTreeMap<String, BTreeSet<String>>> = BTreeMap::new();
     for statement in statements {
         if statement.outcome == Outcome::Refused && !declared.contains(statement.reference.as_str())
         {
-            let file = keys
+            let file = cases
                 .entry(case_file(&statement.reference).to_owned())
                 .or_default();
-            file.extend(statement.refused.iter().cloned());
+            for key in &statement.refused {
+                file.entry(key.clone())
+                    .or_default()
+                    .insert(statement.reference.clone());
+            }
         }
     }
-    keys
+    cases
 }
 
-/// Whether `statement`'s refusal is neither SBL0002 nor on a key a valid case of its file is refused on.
-fn is_specific(statement: &Statement, refused_valid: &BTreeMap<String, BTreeSet<String>>) -> bool {
-    let empty: BTreeSet<String> = BTreeSet::new();
-    let valid = refused_valid
-        .get(case_file(&statement.reference))
-        .unwrap_or(&empty);
-    !statement.codes.iter().any(|code| code == MISSING_RULE)
-        && !statement.refused.iter().any(|key| valid.contains(key))
+/// The valid cases of `statement`'s file refused on one of its keys.
+fn siblings<'a>(
+    statement: &Statement,
+    refused_valid: &'a BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
+) -> BTreeSet<&'a str> {
+    let Some(file) = refused_valid.get(case_file(&statement.reference)) else {
+        return BTreeSet::new();
+    };
+    statement
+        .refused
+        .iter()
+        .filter_map(|key| file.get(key))
+        .flatten()
+        .map(String::as_str)
+        .collect()
 }
 
 /// The case file of a `<file>#<id>` reference.

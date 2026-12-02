@@ -27,6 +27,17 @@ pub(crate) struct ConvertRefusalTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+pub(crate) struct CreditedRejectionTestCase {
+    pub(crate) description: &'static str,
+    /// The valid cases verify names as keeping the rejection refused.
+    pub(crate) siblings: &'static [&'static str],
+    /// The declared-refusals file and the review file.
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    /// The rejection's outcome and COUNT_IF's state.
+    pub(crate) expected: (StatementOutcome, ResultState),
+}
+
 /// A form's state in the base and head baselines, and whether the change regresses.
 pub(crate) struct FormStateDiffTestCase {
     pub(crate) description: &'static str,

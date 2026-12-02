@@ -126,6 +126,33 @@ pub(crate) fn convert_refused_statements<'a>(
     }
 }
 
+/// `statements` with each rejection verify kept refused only for valid cases of its file credited back as a matching rejection where every one of those cases is in `refused`, the statements of signed declared convert-refusal groups, and the references credited.
+pub(crate) fn credit_rejections(
+    statements: &[RecordedStatement],
+    refused: &BTreeSet<&str>,
+) -> (Vec<RecordedStatement>, BTreeSet<String>) {
+    let mut credited: BTreeSet<String> = BTreeSet::new();
+    let statements = statements
+        .iter()
+        .map(|statement| {
+            let mut statement = statement.clone();
+            let creditable = statement.outcome == StatementOutcome::Refused
+                && !statement.rejection_siblings.is_empty()
+                && !refused.contains(statement.reference.as_str())
+                && statement
+                    .rejection_siblings
+                    .iter()
+                    .all(|sibling| refused.contains(sibling.as_str()));
+            if creditable {
+                statement.outcome = StatementOutcome::MatchingRejection;
+                credited.insert(statement.reference.clone());
+            }
+            statement
+        })
+        .collect();
+    (statements, credited)
+}
+
 /// The problem naming an unmapped construct and the statements using it.
 fn unmapped(construct: &str, references: &[&str]) -> String {
     format!(
@@ -410,6 +437,7 @@ pub(crate) fn assemble(
         retired_obligations: files.retired.clone(),
         declared_refusals: accepted.into_iter().map(str::to_owned).collect(),
         declared_convert_refusals: BTreeSet::new(),
+        credited_rejections: BTreeSet::new(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()
