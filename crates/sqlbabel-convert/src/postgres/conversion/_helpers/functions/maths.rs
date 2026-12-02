@@ -11,9 +11,9 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::typing::{as_numeric, wider_integer};
 use crate::postgres::conversion::constants::{
-    DOUBLE_ZERO, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
+    BYTES_LIMIT, DOUBLE_ZERO, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
     NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR, RADIANS_PER_DEGREE,
-    UNREAD_FACTORIAL_ERROR,
+    ROUNDED_LIMIT, SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -351,4 +351,57 @@ pub(crate) fn factorial(value: &Emitted) -> Option<Emitted> {
         ),
     };
     Some(typed(sql, data_type))
+}
+
+/// `pg_size_pretty(bigint)`: PostgreSQL's walk over bytes, kB, MB, GB, TB and PB, a unit taken while the size stays within its limit, each later unit's size the bytes divided toward zero by its shift and rounded half away from zero. Folded for a literal.
+pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
+    if !matches!(value.data_type, PostgresType::BigInt | PostgresType::Null) {
+        return None;
+    }
+    let written = match &value.literal {
+        Some(Literal::Number(text)) => Some(text.as_str()),
+        _ => value
+            .sql
+            .strip_prefix("CAST(")
+            .and_then(|rest| rest.strip_suffix(" AS BIGINT)")),
+    };
+    if let Some(Ok(bytes)) = written.map(str::parse::<i64>) {
+        return Some(typed(quoted_text(&pretty_size(bytes)), PostgresType::Text));
+    }
+    let x = &value.sql;
+    let sign = format!("CASE WHEN {x} < 0 THEN -1 ELSE 1 END");
+    let mut arms = vec![format!(
+        "WHEN {x} > -{BYTES_LIMIT} AND {x} < {BYTES_LIMIT} THEN CAST({x} AS VARCHAR) || ' bytes'"
+    )];
+    for (unit, shift) in SIZE_UNITS.iter().take(SIZE_UNITS.len() - 1) {
+        let size = format!("({x} // {})", 1_i64 << shift);
+        arms.push(format!(
+            "WHEN {size} > -{ROUNDED_LIMIT} AND {size} < {ROUNDED_LIMIT} THEN CAST(({size} + {sign}) // 2 AS VARCHAR) || ' {unit}'"
+        ));
+    }
+    let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
+    let size = format!("({x} // {})", 1_i64 << shift);
+    Some(typed(
+        format!(
+            "CASE {} ELSE CAST(({size} + {sign}) // 2 AS VARCHAR) || ' {unit}' END",
+            arms.join(" ")
+        ),
+        PostgresType::Text,
+    ))
+}
+
+/// PostgreSQL's `pg_size_pretty` text of `bytes`.
+fn pretty_size(bytes: i64) -> String {
+    if bytes > -BYTES_LIMIT && bytes < BYTES_LIMIT {
+        return format!("{bytes} bytes");
+    }
+    let rounded = |size: i64| (size + if size < 0 { -1 } else { 1 }) / 2;
+    for (unit, shift) in SIZE_UNITS.iter().take(SIZE_UNITS.len() - 1) {
+        let size = bytes / (1_i64 << shift);
+        if size > -ROUNDED_LIMIT && size < ROUNDED_LIMIT {
+            return format!("{} {unit}", rounded(size));
+        }
+    }
+    let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
+    format!("{} {unit}", rounded(bytes / (1_i64 << shift)))
 }

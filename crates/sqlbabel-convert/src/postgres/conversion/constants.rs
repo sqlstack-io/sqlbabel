@@ -1509,6 +1509,13 @@ pub const LENGTH_START_TYPES: [PostgresType; 3] = [
     PostgresType::Timestamptz,
     PostgresType::Time,
 ];
+/// The bytes `pg_size_pretty` writes as bytes while they stay strictly within, either way.
+pub const BYTES_LIMIT: i64 = 10 * 1024;
+/// The size `pg_size_pretty` writes in a half-rounded unit while it stays strictly within, either way.
+pub const ROUNDED_LIMIT: i64 = 20 * 1024 - 1;
+/// `pg_size_pretty`'s half-rounded units, each with the bit shift that divides bytes into twice its size.
+pub const SIZE_UNITS: [(&str, u32); 5] =
+    [("kB", 9), ("MB", 19), ("GB", 29), ("TB", 39), ("PB", 49)];
 /// The fields an interval qualifier names, from the largest.
 pub const INTERVAL_FIELDS: [&str; 6] = ["year", "month", "day", "hour", "minute", "second"];
 /// The interval qualifiers PostgreSQL takes, as their first and last fields: one field, or a range.

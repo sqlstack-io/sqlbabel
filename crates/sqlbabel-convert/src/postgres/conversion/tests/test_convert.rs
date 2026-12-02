@@ -119,6 +119,17 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Interval],
         },
         ConvertTestCase {
+            description: "pg_size_pretty of a bigint literal folds to PostgreSQL's text, and of a column walks its units",
+            query: "SELECT pg_size_pretty(10240::bigint) AS a, pg_size_pretty(9223372036854775807::bigint) AS b, pg_size_pretty(CAST(x1 AS bigint) * 1000) AS c FROM input",
+            expected_sql: &[
+                "'10 kB' AS \"a\"",
+                "'8192 PB' AS \"b\"",
+                " // 512) > -20479 AND (",
+                " // 2 AS VARCHAR) || ' PB' END AS \"c\"",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
             description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
             query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
             expected_sql: &[
