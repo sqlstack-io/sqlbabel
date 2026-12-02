@@ -67,10 +67,10 @@ pub(crate) fn create_table(
         let sequences = catalog.serial_sequences.len();
         let (definition, (column_name, data_type), constraints) =
             column_definition(column, (&name, true), (catalog, log))?;
-        if catalog.serial_sequences.len() > sequences {
-            if let Some(sequence) = catalog.serial_sequences.last() {
-                serials.push((column_name.clone(), sequence.clone()));
-            }
+        if catalog.serial_sequences.len() > sequences
+            && let Some(sequence) = catalog.serial_sequences.last()
+        {
+            serials.push((column_name.clone(), sequence.clone()));
         }
         for constraint in constraints {
             if constraint != UNIQUE_KEY {
