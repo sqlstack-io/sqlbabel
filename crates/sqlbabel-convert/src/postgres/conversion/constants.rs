@@ -1496,6 +1496,27 @@ pub const MAKE_TIMESTAMPTZ: &str = "make_timestamptz";
 pub const NEVER_IN_RANGE: &str = "FALSE";
 /// The most fractional-second digits a PostgreSQL timestamp or clock value keeps.
 pub const MAX_TIMESTAMP_PRECISION: u32 = 6;
+/// The types PostgreSQL's OVERLAPS takes, every end of one of them.
+pub const OVERLAPS_TYPES: [PostgresType; 4] = [
+    PostgresType::Date,
+    PostgresType::Timestamp,
+    PostgresType::Timestamptz,
+    PostgresType::Time,
+];
+/// The start types an OVERLAPS period given by its length takes, as PostgreSQL's SQL overloads add the length to them.
+pub const LENGTH_START_TYPES: [PostgresType; 3] = [
+    PostgresType::Timestamp,
+    PostgresType::Timestamptz,
+    PostgresType::Time,
+];
+/// The fields an OVERLAPS binds its four ends to once, when one is too long to repeat: each period's start and end.
+pub const PERIOD_FIELDS: [&str; 4] = ["s1", "e1", "s2", "e2"];
+/// A bare NULL as converted SQL writes it, untyped.
+pub const NULL_SQL: &str = "NULL";
+/// The lambda parameter holding those fields.
+pub const PERIOD_ENDS: &str = "period_ends";
+/// How a typed date or time literal starts in DuckDB SQL, followed by its quoted text.
+pub const TYPED_DATETIME_STARTS: [&str; 4] = ["DATE '", "TIMESTAMP '", "TIMESTAMPTZ '", "TIME '"];
 /// DuckDB's keyword for the transaction's start as a timestamp in the session's zone, which `localtime(p)` rounds.
 pub const LOCAL_TIMESTAMP: &str = "localtimestamp";
 /// The fewest digits of the year a timestamp text gives before its first `-`.

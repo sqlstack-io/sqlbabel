@@ -58,6 +58,41 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::TextArray],
         },
         ConvertTestCase {
+            description: "OVERLAPS of literal periods, put in order, compares them without NULL handling",
+            query: "SELECT (DATE '2001-12-21', DATE '2001-02-16') OVERLAPS (DATE '2001-10-30', DATE '2002-10-30') AS r FROM input",
+            expected_sql: &[
+                "((least(DATE '2001-12-21', DATE '2001-02-16') < greatest(DATE '2001-10-30', DATE '2002-10-30') AND least(DATE '2001-10-30', DATE '2002-10-30') < greatest(DATE '2001-12-21', DATE '2001-02-16')) OR least(DATE '2001-12-21', DATE '2001-02-16') = least(DATE '2001-10-30', DATE '2002-10-30')) AS \"r\"",
+            ],
+            expected_types: &[PostgresType::Boolean],
+        },
+        ConvertTestCase {
+            description: "OVERLAPS of a plain end and a NULL end writes each in place and keeps the NULL end, by the standard's definition",
+            query: "SELECT (current_date, NULL) OVERLAPS (DATE '2001-01-01', DATE '2001-01-02') AS r FROM input",
+            expected_sql: &[
+                "((least(current_date, NULL) > least(DATE '2001-01-01', DATE '2001-01-02') AND NOT (least(current_date, NULL) >= greatest(DATE '2001-01-01', DATE '2001-01-02') AND CASE WHEN current_date > NULL THEN current_date WHEN current_date <= NULL THEN NULL END >= greatest(",
+            ],
+            expected_types: &[PostgresType::Boolean],
+        },
+        ConvertTestCase {
+            description: "OVERLAPS of a computed end and a NULL end binds the ends once and keeps the NULL end typed",
+            query: "SELECT (DATE '2001-01-01' + x1, NULL) OVERLAPS (DATE '2001-01-01', DATE '2001-01-02') AS r FROM input",
+            expected_sql: &[
+                "'e1': CAST(NULL AS DATE), 's2': DATE '2001-01-01', 'e2': DATE '2001-01-02'}], lambda period_ends: ((least(period_ends['s1'], period_ends['e1']) > least(period_ends['s2'], period_ends['e2'])",
+                "CASE WHEN period_ends['s1'] > period_ends['e1'] THEN period_ends['s1'] WHEN period_ends['s1'] <= period_ends['e1'] THEN period_ends['e1'] END",
+            ],
+            expected_types: &[PostgresType::Boolean],
+        },
+        ConvertTestCase {
+            description: "OVERLAPS of a period given by its length adds the length to its start",
+            query: "SELECT (TIMESTAMP '2001-02-16 00:00:00', INTERVAL '100 days') OVERLAPS (TIMESTAMP '2001-10-30 00:00:00', TIMESTAMP '2002-10-30 00:00:00') AS r FROM input",
+            expected_sql: &[
+                "SELECT list_transform([{'s1': TIMESTAMP '2001-02-16 00:00:00', 'e1': (CASE WHEN ",
+                "'s2': TIMESTAMP '2001-10-30 00:00:00', 'e2': TIMESTAMP '2002-10-30 00:00:00'}], lambda period_ends: ((least(period_ends['s1'], period_ends['e1']) > least(period_ends['s2'], period_ends['e2']) AND NOT (",
+                ")[1] AS \"r\"",
+            ],
+            expected_types: &[PostgresType::Boolean],
+        },
+        ConvertTestCase {
             description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
             query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
             expected_sql: &[
@@ -676,6 +711,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "to_timestamp of an integer and a template, which PostgreSQL has no overload for",
             query: "SELECT to_timestamp(x1, 'YYYY') AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "OVERLAPS of a date and a timestamp, which no rule resolves",
+            query: "SELECT (DATE '2001-01-01', TIMESTAMP '2001-01-02 00:00:00') OVERLAPS (DATE '2001-01-01', DATE '2001-01-03') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "OVERLAPS of a length after a date, which PostgreSQL first reads as a zoned timestamp",
+            query: "SELECT (DATE '2001-01-01', INTERVAL '1 day') OVERLAPS (DATE '2001-01-01', DATE '2001-01-03') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
             description: "current_setting of a setting DuckDB writes differently",

@@ -97,6 +97,15 @@ forms = ["pg.expressions.datetime.op-star"]
 constructs = ["syntax:datetime_slash"]
 forms = ["pg.expressions.datetime.op-slash"]
 
+# OVERLAPS: the reader keys its length form where a period's second value is an interval.
+[[link]]
+constructs = ["node:overlaps", "spelling:overlaps"]
+forms = ["pg.expressions.datetime.overlaps"]
+
+[[link]]
+constructs = ["node:overlaps", "spelling:overlaps_length"]
+forms = ["pg.expressions.datetime.overlaps-length"]
+
 # Array and JSON operators. `||`, `-`, `@>`, `<@` and `@@` are spelled alike for other types, so the
 # reader keys them by an operand's type (syntax:array_*, syntax:json_*), and a refusal of one names that key.
 [[link]]

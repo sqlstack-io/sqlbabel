@@ -253,6 +253,30 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &["spelling:row_distinct"],
         },
         PostgresSpellingsTestCase {
+            description: "OVERLAPS keys its length form where a period's second value is an interval column, an INTERVAL string or a cast to interval",
+            sql: "SELECT (a, n) OVERLAPS (b, c), (a, INTERVAL '1 day') OVERLAPS (b, c), (a, b) OVERLAPS (c, '1 day'::interval) FROM t",
+            columns: &[
+                ("a", "timestamp"),
+                ("b", "timestamp"),
+                ("c", "timestamp"),
+                ("n", "interval"),
+            ],
+            expected_keys: &["spelling:overlaps_length"],
+            expected_absent_keys: &["spelling:overlaps"],
+        },
+        PostgresSpellingsTestCase {
+            description: "OVERLAPS of two ends in each period keys its two-ends form, a timestamp column being no length",
+            sql: "SELECT (a, b) OVERLAPS (c, a + n) FROM t",
+            columns: &[
+                ("a", "timestamp"),
+                ("b", "timestamp"),
+                ("c", "timestamp"),
+                ("n", "interval"),
+            ],
+            expected_keys: &["spelling:overlaps"],
+            expected_absent_keys: &["spelling:overlaps_length"],
+        },
+        PostgresSpellingsTestCase {
             description: "a call's parenthesis and a single parenthesised value are no row, and EXISTS takes no scalar subquery",
             sql: "SELECT greatest(x, y) = least(x, y), (x) = (y), EXISTS (SELECT 1 FROM u) FROM t",
             columns: &[],
