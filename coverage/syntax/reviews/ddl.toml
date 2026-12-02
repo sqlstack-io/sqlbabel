@@ -5559,3 +5559,126 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 "sf.ddl.create-task.create-or-alter-task" = "7dd07c6b425f9863a616d7cae41233f83004baf3a72a4bc71e8ac93765c5b495"
 "sf.ddl.create-task.define-task" = "5e03ac8008710722eb6109bfdeffda1d7c0aadae9e258ee2c01955226e7c4b5d"
 "sf.ddl.desc-openflow-runtime" = "3a69bb63cda571453897d19368e4cce9a48165c84714ee6627de3247a0ea7fe6"
+
+[[review]]
+id = "ddl-074"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-dynamic-table.set-unset-comment",
+  "sf.ddl.alter-task-graph.set",
+  "sf.ddl.create-hybrid-table.table-as",
+  "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams",
+  "sf.ddl.create-task.create-task-as",
+  "sf.ddl.create-warehouse.create-or-alter-warehouse",
+  "sf.ddl.desc-procedure",
+  "sf.ddl.show-replication-databases",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.set-unset-comment" = "a872a3ac38ce61039cd7de365676d2c03343c44f43201c8595a8daae512fe8c1"
+"sf.ddl.alter-task-graph.set" = "e60839a8ee61d2e5924a07e36ef00cf63591302652b9cc74013cec64c37dc526"
+"sf.ddl.create-hybrid-table.table-as" = "c8c183a49562650a87e865b9dff0d5f8cad9a9ed0542ae016dfc2350153fb2d7"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "187c9a17c071de7ea981bdd126e9542bd5cb563245b1a359980006bc31924080"
+"sf.ddl.create-task.create-task-as" = "2dcb654c61ea6bb11f9e8c4938a56c3e01ee3a3920d63c1aa7b6cbfe4e9ce285"
+"sf.ddl.create-warehouse.create-or-alter-warehouse" = "6885060f95114f43a61c768e248b740c3b41e8941be1f5d9c605e6df1d3f7361"
+"sf.ddl.desc-procedure" = "0f777434307df30590dbe0f8f27fcdff21ea3540ac9bea83f49c7888f3218193"
+"sf.ddl.show-replication-databases" = "5081a35dd1b34debe72321d9d036bbf1fc5b8dd30b6e3e1e76e5284a5a89e828"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.set-unset-comment" = "a2db867cf03a8d7fa9a455bad4ffbb8b95aeabb9d294dbd92b8a235035548c88"
+"sf.ddl.alter-task-graph.set" = "df24e5884852d0a5f276e39dd099284f846338ca6a943e3c8155811662984b9f"
+"sf.ddl.create-hybrid-table.table-as" = "9bd310152736b6ece38b62a2b5d1bd14a20e310a718de51ad3fbb958307612b8"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "5e16976fd169fc50cf47fb35fed2c6ffb124249d0f0a55d88901aac1bccb86ff"
+"sf.ddl.create-task.create-task-as" = "2720ef84da37da594cea9fa3f4b6949f7fad32e4ae3696ae17558a30a69a18a6"
+"sf.ddl.create-warehouse.create-or-alter-warehouse" = "0ba11ebdf6b3f0fb41505a56c8fe4ae39e1862837552f3f5aaa2fee2237726c2"
+"sf.ddl.desc-procedure" = "f9c06274ab2bf2d1bf7ac5c9849d4e7b775370cd59416e35bf78efd4721c21bb"
+"sf.ddl.show-replication-databases" = "2b5d9a95c96036c097687cff87ad4ffe12a1ad0166fee180cd449182478f34af"
+
+[[review]]
+id = "ddl-075"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.constraintaction",
+]
+note = "(d) o014 'ALTER TABLE v1 RENAME CONSTRAINT v1 TO v1' -> actions:[{Raw:{sql:'RENAME CONSTRAINT v1 TO v1'}}]; o134 TO \"v1 Q\" -> Raw '...TO v1 Q' (quotes lost); o024 'ADD REFERENCES v1' -> AddColumn name REFERENCES type v1. Also (a), stricter reading: docs have { clusteringAction | ... }"
+
+[review.fingerprints]
+"sf.ddl.alter-table.constraintaction" = "8596d574bc439be3f26521b40880f88f8e515bc4baac8706cb3cac885a516a0f"
+
+[review.definitions]
+"sf.ddl.alter-table.constraintaction" = "e37720bd527213df809df4e433eb049e3b059f29fa874812483903509aec84d0"
+
+[[review]]
+id = "ddl-076"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-view.unset",
+]
+note = "(b), stricter reading: o046 interaction_all_options has one case, ALTER VIEW IF EXISTS v1 UNSET SECURE COMMENT ;, a syntax_error; the page resets each view property individually, so no case combines the options under the page's rule, and CONTACT is left out."
+
+[review.fingerprints]
+"sf.ddl.alter-view.unset" = "c64aca8a3646083a8893c2009128a4553067eae19d766c03be8ac65fdeb71857"
+
+[review.definitions]
+"sf.ddl.alter-view.unset" = "4b503fa28e2303a5b142803e54b21b65933e76b5a20d765f0da92ab046c925fc"
+
+[[review]]
+id = "ddl-077"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-backup-set.backup-set-for-table",
+]
+note = "(a) docs Syntax now reads FOR [ DYNAMIC ] [ ICEBERG ] TABLE <table_name>; catalogue grammar has FOR [ DYNAMIC ] TABLE, missing [ ICEBERG ]. Also (d): DYNAMIC lands only in raw string source:\"FOR DYNAMIC TABLE\" (o009), not its own flag."
+
+[review.fingerprints]
+"sf.ddl.create-backup-set.backup-set-for-table" = "e998a735bb0204e5ab407088126d7238dfec8701aa0f8838600e5e62b9fd4a5b"
+
+[review.definitions]
+"sf.ddl.create-backup-set.backup-set-for-table" = "afb53a3b226aabc70a756653dd335bb279e124fa39b23761d9380be0f5958fe3"
+
+[[review]]
+id = "ddl-078"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table-constraint.create-table",
+]
+note = "(b): o379 interaction_all_options has only k61991e487d83, a syntax_error that fills [ , ... ] with 'm'; receipts refuse VALIDATE after UNIQUE (o550) and NOVALIDATE after PRIMARY KEY or FOREIGN KEY, not UNIQUE with NOVALIDATE or PRIMARY KEY with VALIDATE, so none shows every combination refused."
+
+[review.fingerprints]
+"sf.ddl.create-table-constraint.create-table" = "83207e63c6257279eeb835e5d7ff41588c7bd88cc95e11aaa66d8b031ec543c8"
+
+[review.definitions]
+"sf.ddl.create-table-constraint.create-table" = "5be6b42750a93bbe73f447249b403699bed3c07982fc4557bd874879c775055d"
+
+[[review]]
+id = "ddl-079"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.desc-function",
+]
+note = "d (stricter reading): o019 DESC FUNCTION v1 ( ) ; and o020 DESCRIBE FUNCTION v1 ( ) ; give identical trees (describe, kind FUNCTION, no keyword field), so the DESC/DESCRIBE spelling written is lost; TEMP/TEMPORARY is kept elsewhere. Approve is defensible."
+
+[review.fingerprints]
+"sf.ddl.desc-function" = "b042dfc753a5012e248729e163a0f2488165d60ad139b250b906a8e0ce33961c"
+
+[review.definitions]
+"sf.ddl.desc-function" = "16208aef6e8808d05f3dcee5d9da26c52bdc28d4b06c4319cb4794c5f50abd51"

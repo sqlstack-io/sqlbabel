@@ -152,6 +152,8 @@ pub enum ScriptingStatement {
     Await(ScriptingAwait),
     Cancel(ScriptingName),
     Null(ScriptingNull),
+    /// Snowflake: an empty statement, a `;` written after another member's own `;`.
+    Empty(ScriptingEmpty),
     Raise(ScriptingRaise),
     Return(ScriptingReturn),
     /// Databricks: a cursor, handler or condition declared among the body's statements.
@@ -406,6 +408,14 @@ pub enum ScriptingAwaitTarget {
 /// The no-op `NULL;` statement, distinct from a NULL value.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ScriptingNull {
+    #[serde(default, skip_serializing_if = "SourceSpan::is_absent")]
+    #[ast(skip)]
+    pub span: SourceSpan,
+}
+
+/// An empty statement: a `;` with no statement before it, as in `NULL ; ;`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ScriptingEmpty {
     #[serde(default, skip_serializing_if = "SourceSpan::is_absent")]
     #[ast(skip)]
     pub span: SourceSpan,

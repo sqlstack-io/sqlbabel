@@ -439,6 +439,16 @@ impl Parser {
             self.current += 2;
             return self.parse_table_argument_type();
         }
+        if self.applies_snowflake_context_rules()
+            && self.check(TokenType::QuotedIdentifier)
+            && !self.check_next(TokenType::Dot)
+            && !self.check_next(TokenType::LParen)
+        {
+            let quoted = self.expect_identifier_or_keyword()?;
+            return Ok(DataType::Custom {
+                name: format!("\"{quoted}\""),
+            });
+        }
         let mut raw_name = self.expect_identifier_or_keyword()?;
         while self.match_token(TokenType::Dot) {
             let part = self.expect_identifier_or_keyword()?;
@@ -862,9 +872,11 @@ impl Parser {
                 parenthesized_length: false,
             })
         } else {
+            let mut empty_length = false;
             let length = if self.match_token(TokenType::LParen) {
                 if self.check(TokenType::RParen) {
                     self.skip();
+                    empty_length = self.applies_snowflake_context_rules();
                     None
                 } else {
                     let n = self.expect_number()? as u32;
@@ -889,7 +901,10 @@ impl Parser {
                     },
                 });
             }
-            Ok(DataType::Char { length })
+            Ok(DataType::Char {
+                length,
+                empty_length,
+            })
         }
     }
 

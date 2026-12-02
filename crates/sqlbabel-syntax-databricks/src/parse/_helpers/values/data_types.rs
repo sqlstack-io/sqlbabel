@@ -113,7 +113,10 @@ impl Parser<'_> {
             "STRING" => DataType::String { length: None },
             "CHARACTER" | "CHAR" => {
                 let length: Option<u32> = self.optional_length()?;
-                DataType::Char { length }
+                DataType::Char {
+                    length,
+                    empty_length: false,
+                }
             }
             "VARCHAR" => {
                 let length: Option<u32> = self.optional_length()?;

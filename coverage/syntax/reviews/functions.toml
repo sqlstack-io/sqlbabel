@@ -11542,3 +11542,37 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 
 [review.definitions]
 "sf.functions.reduce" = "68306ae5a31e3a9021b7d8ac13a04a8adb35e30a4b680a52ed81f9766d8150d5"
+
+[[review]]
+id = "functions-125"
+family = "functions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.accumulate",
+]
+note = "(b) no valid case: o014 positive and o015-o019 use untyped lambdas '( ) -> 0', '( s , x ) -> s + x'; receipt syntax_error, SQLBabel stops at col 31. Missing cases o002-o010, o013 are confounded by the same lambdas. Stricter reading taken."
+
+[review.fingerprints]
+"sf.functions.accumulate" = "b59d47fbecd159d3aeb4976351be8ce44a667372cf04d90daa3d92a5ea9ba54e"
+
+[review.definitions]
+"sf.functions.accumulate" = "4ca1439efdd23bf3d5914501e063d9c4711a09aba367458e8e5974b47bfaf74c"
+
+[[review]]
+id = "functions-126"
+family = "functions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.minhash.minhash-expr-over",
+]
+note = "(b) stricter reading: o033 (valid <expr1>) has one case, SELECT MINHASH ( v1 , DISTINCT 1 , 1 ) OVER ( PARTITION BY 1 ), and it fails on DISTINCT (see o030), not on <expr1>. Its valid fill is never accepted within o033 (o032 does accept PARTITION BY 1)."
+
+[review.fingerprints]
+"sf.functions.minhash.minhash-expr-over" = "eb471a75681064ff71c0682ff4e318df94667fc6bac92e735b61840073bc1dec"
+
+[review.definitions]
+"sf.functions.minhash.minhash-expr-over" = "b2f59bac21f38bb9abe60c89cbac3b87bda55bb94b2fe268027f569cd84dafdc"

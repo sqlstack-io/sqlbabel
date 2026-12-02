@@ -306,3 +306,64 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.scripting.let.let" = "20a52cc8089c3ebfd217683c12cf53a682176362a6945fb5c05742e59271ac27"
 "sf.scripting.let.let-default.variable-assignment-syntax" = "613907a139ae4de0c43d0a86f6459b102f55ddeab18bec46c7b8305f716f78e7"
 "sf.scripting.return" = "e37499675e520a680eb2b5a6547eb4989a94f9fd9f9391ded6b95e8da4948311"
+
+[[review]]
+id = "scripting-011"
+family = "scripting"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.scripting.begin",
+  "sf.scripting.case.end",
+  "sf.scripting.case.end.syntax",
+  "sf.scripting.for.do-end-for",
+  "sf.scripting.for.to-do-loop-end",
+  "sf.scripting.if",
+  "sf.scripting.loop",
+  "sf.scripting.null",
+  "sf.scripting.repeat",
+  "sf.scripting.while",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.scripting.begin" = "0fa7ec4d5d6eafe06e33c94174a628005d52b4113e2f53cefdc3a557448152e9"
+"sf.scripting.case.end" = "6dbdd017e1c62c134dd3f9207f0102ba6c800eb9760067c06bc88e6dfc0bb6a1"
+"sf.scripting.case.end.syntax" = "240d3983ab5b92e7d12b96ef7164dbb6c7c310e078c0811c57f37a6982f871d9"
+"sf.scripting.for.do-end-for" = "dc3d1ac2a0feea4f6beb80d1207cc041509188ec4c8bd16bf453da5f6c06009d"
+"sf.scripting.for.to-do-loop-end" = "f4340064fc2ebaef83f2487b8b49967b87bcf9fd2f8a2eef5288804c7f8864e4"
+"sf.scripting.if" = "1f9f775159887501f38b66014d8f5f7ae457714da5243e421a0b6296a418dff5"
+"sf.scripting.loop" = "bacbaa4be29234650bed1524cb50e71f20e630e5a1b850c4804d6c063519d968"
+"sf.scripting.null" = "ea08f4b91a4ac5da2f3b822620e455c7fa08be0815a2c63149e89da18b9fc9c5"
+"sf.scripting.repeat" = "4bc4feecad39e04514f09f0fb762e875af933138b5b58cbd80b5d6b2c3ef821b"
+"sf.scripting.while" = "b46c69221ab16baf390fc3397e58542f3c3a62b9727c92b8a91cde50731b37a8"
+
+[review.definitions]
+"sf.scripting.begin" = "811a9c92af3ab88ff10f9f64bc32e427e36042476a471d93c75358914deab6d6"
+"sf.scripting.case.end" = "602a8e3f9cb54bfc089839c366e72ef32830d468a8a49e34dd20c176bb8df09a"
+"sf.scripting.case.end.syntax" = "c9bd6d230496124d0d2772b653e4eb1733e28891f36f6d77e38abfd4ace9acc3"
+"sf.scripting.for.do-end-for" = "afd1b20783bd71e96a1755d5a18c8f01714b5c705d50a69c3f8d0dd1a3aa65d4"
+"sf.scripting.for.to-do-loop-end" = "86c38ce3d99f063eedfef4a6b35776bb8d57999e06da8a4e37860b0e53147e75"
+"sf.scripting.if" = "7a97646ae733a12617b75071d09caf455cc6e22b467d4f89b7c9d25977f8af10"
+"sf.scripting.loop" = "d609d59057bb9bb34dc62fac510fb8c837016db9878ae742e087d714006f3b3d"
+"sf.scripting.null" = "2d028cc450df08e03f2e87b49c99d87d4910dbdc12cb1bc43c12c17331660e73"
+"sf.scripting.repeat" = "ad2e09704b416311e8475d2ace17c1da78da39b13d895ab7cbbc3ac00b9adb00"
+"sf.scripting.while" = "e9b1ac629253d7f0f3ded871f613fd0e1f8c2ecf7dff87e522aa5514a8900d89"
+
+[[review]]
+id = "scripting-012"
+family = "scripting"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.scripting.exception",
+]
+note = "(b), stricter reading: the #2 obligations name the WHEN OTHER body, but o029, o054, o055 and o057 write no WHEN OTHER handler, so they only extend the first handler's statement list; a bare literal or empty statement in the WHEN OTHER body is never tested."
+
+[review.fingerprints]
+"sf.scripting.exception" = "0a1345b8711a5dca03f9aafcf2d677bb0f4661a17bf218730bc92cf483c06e23"
+
+[review.definitions]
+"sf.scripting.exception" = "8626de1629c95864778951b5beefa50e0f329f7964830bd306c2ded7843578ca"

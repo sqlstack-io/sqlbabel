@@ -1727,7 +1727,10 @@ impl Parser {
                 length: None,
                 parenthesized_length: false,
             },
-            "CHAR" => DataType::Char { length: None },
+            "CHAR" => DataType::Char {
+                length: None,
+                empty_length: false,
+            },
             "TEXT" | "STRING" => DataType::Text,
             "BOOLEAN" | "BOOL" => DataType::Boolean,
             "BINARY" => DataType::Binary { length: None },

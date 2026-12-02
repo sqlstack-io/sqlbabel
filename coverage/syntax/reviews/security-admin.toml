@@ -4135,3 +4135,240 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 "sf.security_admin.create-snapshot-policy" = "4c34c3c6956bfe30e4863c53b68df1d7cecef5da4d373ba1526440c893ccdc20"
 "sf.security_admin.create-user" = "22cb37715949b488f438e79735d1ff6d21663f1adb5b75bdc71828ab6acffe3f"
 "sf.security_admin.desc-maintenance-policy" = "13bd864bda12afe7dd6749e4fbc0226af54ff4855303bbeb0895c0fec9599678"
+
+[[review]]
+id = "security-admin-040"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-feature-policy.set",
+  "sf.security_admin.alter-packages-policy.set",
+  "sf.security_admin.create-api-integration.artifact-repository-api-api-allowed-prefixes-enabled-true",
+  "sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway",
+  "sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes",
+  "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type",
+  "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server",
+  "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type",
+  "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository",
+  "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true",
+  "sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled",
+  "sf.security_admin.create-catalog-integration-delta-sharing",
+  "sf.security_admin.create-catalog-integration-object-storage",
+  "sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication",
+  "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth",
+  "sf.security_admin.create-catalog-integration-rest",
+  "sf.security_admin.create-external-access-integration",
+  "sf.security_admin.create-notification-integration-email",
+  "sf.security_admin.create-notification-integration-multi-queue",
+  "sf.security_admin.create-notification-integration-queue-inbound-azure",
+  "sf.security_admin.create-notification-integration-queue-inbound-gcp",
+  "sf.security_admin.create-notification-integration-queue-outbound-aws",
+  "sf.security_admin.create-notification-integration-queue-outbound-azure",
+  "sf.security_admin.create-notification-integration-queue-outbound-gcp",
+  "sf.security_admin.create-packages-policy",
+  "sf.security_admin.create-share.create-or-alter-share",
+  "sf.security_admin.create-share.create-share",
+  "sf.security_admin.create-share.define-share",
+  "sf.security_admin.create-storage-integration",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.alter-feature-policy.set" = "b267c7c915bbbb977b2865b4e2c29f376b08479891daa4b85397c21e7dc6371d"
+"sf.security_admin.alter-packages-policy.set" = "ad91208216319ac2f42d57ff770cf5944caa1fbb98315d35fae0d4f62fe44407"
+"sf.security_admin.create-api-integration.artifact-repository-api-api-allowed-prefixes-enabled-true" = "d1144eceaa997efce52e8dc615840a14378fd7f7f9d54adbdcc74e60040dfb79"
+"sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway" = "8a80fc516d2374f3ad4c3ce30af9783422efd1fa2d3dce8c421a3ecd1be751b1"
+"sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes" = "af3964d65447108bdbc2f1d050bcc8090ef1304dc195b4bd0bac3d271cad95e0"
+"sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type" = "15d00851b8ed15280df839213bf8e165403b7effbedf91d5be0d6f2fab538532"
+"sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server" = "edfcabf6cc75677ad9350869e5d5a07a725865f84273d84fe7e78c939228c0d1"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type" = "deb18e0c0286c6704bf0c31596509aaf53aa006203e8c46359657aae72d8843f"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository" = "594d15bb35d3595b7ab379e18ac53944ec0b6aaeaa2d02f33de56777385997b2"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true" = "93737da5c0c3d653f27b7cfb286c7f8a95f92ef07ed14e2e1450f82d9ff636dc"
+"sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled" = "6846bafd8c8e1182e0dd5b9c88f0f62c24aa156b98b71e44438039fd153b0442"
+"sf.security_admin.create-catalog-integration-delta-sharing" = "4f6437eb167252590688bb9320a018b02a3019def07218c7f913741bd34c89c9"
+"sf.security_admin.create-catalog-integration-object-storage" = "3182dcd951b1a9e4e53c7d4564f9ccb431515f8b2514e37d11fa4a1c0230e505"
+"sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication" = "531184786dfb668f9655bf357e931c8716f9086dacc905ce6f840edc87611bc2"
+"sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth" = "9c5dd80a9f0e57f99eb6440044f813efa26c5d97206f4d4c336946d0d3fb5d84"
+"sf.security_admin.create-catalog-integration-rest" = "e5989fde257d86f31cf33a825f95667c6e629da7e03aa907867df5706e0892f1"
+"sf.security_admin.create-external-access-integration" = "2b63f170c45d1484892761a6b68b37340a99c7bbafce9ea16cf800efe06fb355"
+"sf.security_admin.create-notification-integration-email" = "9cda12ce62aa6260a93716fd6f4adb53db9e38e86f57974a79c866bcc8728459"
+"sf.security_admin.create-notification-integration-multi-queue" = "ecb00927259da3b8d54f87d01c2e353cac1d9f7c0ba01388f31c8ce79c010dcb"
+"sf.security_admin.create-notification-integration-queue-inbound-azure" = "343ec002e08a7c78ed32c8a14ffcbe1d9d30d53a50372ce2c8642b897bdc1119"
+"sf.security_admin.create-notification-integration-queue-inbound-gcp" = "bcdb2d050a02b0ac495df743f76857a8e427f73534495d42b00846f5977c1ef9"
+"sf.security_admin.create-notification-integration-queue-outbound-aws" = "eb0624c4829e16f553a4821a84dc09c9b59cea24e2d23147e5c9967f43abcad2"
+"sf.security_admin.create-notification-integration-queue-outbound-azure" = "deecdf794192390940c74460c15743cdb0aa36e54172b8b0b50e752a4c83c265"
+"sf.security_admin.create-notification-integration-queue-outbound-gcp" = "699828d376e2cae950e2fcea9e056680c6ae8b8ef3ae25d87d391bcfb0cd70ad"
+"sf.security_admin.create-packages-policy" = "f4e36993d9242f051240e978d9098e91007f12b22d96a235bb4a24ad26396556"
+"sf.security_admin.create-share.create-or-alter-share" = "7cdb2327e74c904e7bbbf4be34e80a8f14aed6aef34575ce01926b9fcfcae3f3"
+"sf.security_admin.create-share.create-share" = "9fd136065185ab7ef408c139d529d542b84844b22725652ec7ae3c054dc28661"
+"sf.security_admin.create-share.define-share" = "2be457288143e24e7b5356c344c9e02645a644a949093f8d6913c99bce346843"
+"sf.security_admin.create-storage-integration" = "befc9b3cefb9d108886f04f16244a8d7c888aaedfafe1f9ed4b782a837bf937c"
+
+[review.definitions]
+"sf.security_admin.alter-feature-policy.set" = "9d4fa619478b66b240f1a916382f2e27a7da7de83de217e724acb81a57d18347"
+"sf.security_admin.alter-packages-policy.set" = "86cf13f39828164a84ddeb965e62b85804b08b7a9ebba1e13a8effc7dfb1f3de"
+"sf.security_admin.create-api-integration.artifact-repository-api-api-allowed-prefixes-enabled-true" = "1e78f657621edb71872e21e4cc8013385b81c8ae643877800a9ecbbd8f9dbaa9"
+"sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway" = "b0944819a9bdedc8883cf076c132cba1c3fdf3310c0d7e1db5e5cac93e2f1a24"
+"sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes" = "70097f29ca83a4dca788b827f7a3bae7d662bdcf6cef8e23f9b2172c63b757f6"
+"sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type" = "9f3a9de2c0a823a5e13023fd4578f663b53609e729c76ac8913a0a1e44fbd251"
+"sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server" = "ce747fc8ca8ba62a034f27042e201dcf826d05cd9401f28082ab10f6825e88b4"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type" = "7a2b06812c0f97d12055c1a558e0aac7ebab6a1e84db212ec110bc1437aba643"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository" = "8d6670ee908d358a8e1994dc668c920e17cff366a23b036118ee4fe423f5e489"
+"sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true" = "f7336d75d1886b553ecddb10c26442c03f7dd468b9f4b14d7151b2a0b7cffdf3"
+"sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled" = "f200c96aaabf61205e9270d49612f109dda25748a16ace82f7cddbd3c569bf13"
+"sf.security_admin.create-catalog-integration-delta-sharing" = "c12096402a14b915ff44be8eeeaf6dd88ae159012ecfa199d68154a555b19bed"
+"sf.security_admin.create-catalog-integration-object-storage" = "1806edb8d351dcd0b5768628637d29aecd0286ac8bcc390b647bcda92c38a9c3"
+"sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication" = "794f7d248d22880fa8aeac4853d9c4329ee2541a2d76455c4987bda8289c2840"
+"sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth" = "7cdebff52b1a70ddb5288d36394bf5c4d316e97fab7fefbad35ab805b5b983d1"
+"sf.security_admin.create-catalog-integration-rest" = "f30d27bf731161ac1c28085119833be16b107d63ac7f4ad8b047d1048069a420"
+"sf.security_admin.create-external-access-integration" = "f822c1a0f1cd438fbdfc5a7d82a55181e3086796addc3d4384ee6f1752b615fb"
+"sf.security_admin.create-notification-integration-email" = "dd3d5e4cba5e7fd70524f31896d291f90475ea117be447935be8b30c0786d8a2"
+"sf.security_admin.create-notification-integration-multi-queue" = "3c3629825dee80a497b2d8f78a89d3c3932022a7414d4dc9dd299c6cbccf9300"
+"sf.security_admin.create-notification-integration-queue-inbound-azure" = "bef1621662b5d4e229af0be343d13aab01b2eb979d81c242d9760c5d4b9f58b8"
+"sf.security_admin.create-notification-integration-queue-inbound-gcp" = "901477ccb5dd8ffbb3e0f8f486ce08ef1777b26db7280c3c77082df14779a625"
+"sf.security_admin.create-notification-integration-queue-outbound-aws" = "1c4f22361b2b73164c00a24bfbce705c044416cad05e3d53e0d9126a337fc1a9"
+"sf.security_admin.create-notification-integration-queue-outbound-azure" = "71e4eb7b4aeafad12e317e1eeecb3fccaee8ba19fef11aba32425978adc34b90"
+"sf.security_admin.create-notification-integration-queue-outbound-gcp" = "c56d19a60a82093bc7e08c79a4b623d0e7c298dfab17a8ac4863f99e9213e025"
+"sf.security_admin.create-packages-policy" = "5e7cb33fec8e52882fb204c6554a817318f0296ebcc6f29ffc89f056c025f80c"
+"sf.security_admin.create-share.create-or-alter-share" = "a1383ccd9cf8a68a10ef845d8a36cbd97a53ab4d03b2d340842a0b4b15cee23f"
+"sf.security_admin.create-share.create-share" = "7b054fe521066fd630aa4d2ec99a0084ff7f431bb6a7cd53593ecf40b109fce0"
+"sf.security_admin.create-share.define-share" = "c8ab3878d4b6ee059e26ee0d3f1d591ef72d0e766dd203bd10feeafa2aef04d6"
+"sf.security_admin.create-storage-integration" = "ce0c79c57356f8fe78fd13193862a26faf6fb16eb6fe08ee76a567aaa20e89cb"
+
+[[review]]
+id = "security-admin-041"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-authentication-policy.unset",
+]
+note = "b (stricter reading): o032 option_present [ IF EXISTS ] has one case, ALTER AUTHENTICATION POLICY IF EXISTS v1 UNSET AUTHENTICATION_METHODS CLIENT_TYPES ... COMMENT ;, a syntax_error from the comma-less list, so no accepted case shows IF EXISTS or if_exists:true."
+
+[review.fingerprints]
+"sf.security_admin.alter-authentication-policy.unset" = "0d5cc35d070795d8955a567d02d2e98e00aee6d8382ea5b1350392b686d29c55"
+
+[review.definitions]
+"sf.security_admin.alter-authentication-policy.unset" = "15f7eaeec68382ac50841fa3988ddb7988bcd15ed4bf5bd97ed826c97295893f"
+
+[[review]]
+id = "security-admin-042"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-notification-integration-webhooks.set",
+]
+note = "(d) o032 ALTER INTEGRATION v1 SET WEBHOOK_HEADERS = ( m1 = 'm' ) gives property_e_q left {\"table\":{\"name\":{\"name\":\"M1\",\"quoted\":false}}}: the written m1 is case-folded, unlike every other m1 in these trees. Stricter reading; the fold may be harmless for an unquoted name."
+
+[review.fingerprints]
+"sf.security_admin.alter-notification-integration-webhooks.set" = "04cd978097114deb0cd09ec473013bfe1335dff0c538dd3901850e8d3745e2ac"
+
+[review.definitions]
+"sf.security_admin.alter-notification-integration-webhooks.set" = "63a545e95119408123feb8339c741ddd804251d3bed10f8252e985c07c8e7cf4"
+
+[[review]]
+id = "security-admin-043"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-session-policy.unset",
+]
+note = "(b), stricter reading: o030 [ IF EXISTS ] and o039 interaction_all_options have only the comma-less all-items case, a syntax_error, so no accepted case shows IF EXISTS."
+
+[review.fingerprints]
+"sf.security_admin.alter-session-policy.unset" = "9a6940e15f3683a0aa710e723714a4a5ade2e767f333d37e5351206f6ee52895"
+
+[review.definitions]
+"sf.security_admin.alter-session-policy.unset" = "b6ec42ecb7ab0638ea6e2aef279bc2e5fe12b484e3754524b53642a090dcb121"
+
+[[review]]
+id = "security-admin-044"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-share.add-remove-accounts",
+]
+note = "(b) stricter reading: the only case for o026 (FALSE branch) is ALTER SHARE v1 REMOVE ACCOUNTS = o1.a1 SHARE_RESTRICTIONS = FALSE (syntax_error/rejected). FALSE is never tried with ADD, so no accepted statement shows the branch. The other criteria hold."
+
+[review.fingerprints]
+"sf.security_admin.alter-share.add-remove-accounts" = "556e2c6f42de3884b2efd6b828807839ceb6aec3de60b6bbd986136f35e7db80"
+
+[review.definitions]
+"sf.security_admin.alter-share.add-remove-accounts" = "0e39e84788aaa85f7f1254af283dc5b5fa3af6e4810f253faf4f73585565427e"
+
+[[review]]
+id = "security-admin-045"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-authentication-policy.define-authentication-policy",
+]
+note = "(d) the comma separating CLIENT_POLICY entries becomes a value: o076/o027 'CLIENT_POLICY = ( GO_DRIVER = (...) , GO_DRIVER = (...) )' -> tuple expressions [property_e_q, {var:{this:','}}, property_e_q], an invented element absent when the comma is dropped (o094)"
+
+[review.fingerprints]
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "0abde8124125be6e9892771180b3524dc6878b9354850da5f3b8f232cb4f4f1b"
+
+[review.definitions]
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "9b4f82a145021e244acd9ec97dbca28db9e6fbdef4a0a815680c220ff7840402"
+
+[[review]]
+id = "security-admin-046"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-catalog-integration-glue",
+]
+note = "(a) The catalogue grammar has GLUE_AWS_ROLE_ARN / GLUE_CATALOG_ID / [ GLUE_REGION ] and [IF NOT EXISTS]. The live Syntax block has CATALOG_NAMESPACE before REST_CONFIG = ( CATALOG_API_TYPE ... ) and REST_AUTHENTICATION = ( TYPE = SIGV4 SIGV4_IAM_ROLE ... ), and none of the GLUE_* parameters."
+
+[review.fingerprints]
+"sf.security_admin.create-catalog-integration-glue" = "582e2eaaf927802c0b1bdeb6d00eca37fe5c450994b5dff619dff3183a108e56"
+
+[review.definitions]
+"sf.security_admin.create-catalog-integration-glue" = "13e98c583043b37d10358d984201d639d19f8804d31bf7e792e4689a25ef135e"
+
+[[review]]
+id = "security-admin-047"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-notification-integration-webhooks",
+]
+note = "(d) WEBHOOK_HEADERS = ( 'm' = 'm' , 'm' = 'm' ) (o002/o032/o057/o061) parses to tuple [property_e_q, {\"var\":{\"this\":\",\"}}, property_e_q]: the comma becomes an invented third list item, so the header list is misrepresented."
+
+[review.fingerprints]
+"sf.security_admin.create-notification-integration-webhooks" = "ca67fa00de810dabac1ac895e1714850bcd1203ff498cbd33f9ecc0f55dc9d2e"
+
+[review.definitions]
+"sf.security_admin.create-notification-integration-webhooks" = "1f10afd0e9255d12467369550035e02c2e0e39b85224e33e595ddbb17eb05dc6"
+
+[[review]]
+id = "security-admin-048"
+family = "security_admin"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-security-integration-oauth-snowflake.oauth-redirect-uri",
+]
+note = "(a) docs Syntax line is OAUTH_REDIRECT_URI = '<uri>' -- Required when OAUTH_CLIENT=LOOKER; catalogue drops the comment, making the clause look always required (o099/o100 accept it omitted). Stricter reading; cases and trees otherwise pass."
+
+[review.fingerprints]
+"sf.security_admin.create-security-integration-oauth-snowflake.oauth-redirect-uri" = "1b429056d87ba0f80217f18e3a3464a06f43d1db600071afe5a5b512fd754e4f"
+
+[review.definitions]
+"sf.security_admin.create-security-integration-oauth-snowflake.oauth-redirect-uri" = "a4ffb384dce48bda227f9d151537de7ff6e7126a712e768fa5d31036df0b4524"
