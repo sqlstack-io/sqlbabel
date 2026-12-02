@@ -1072,7 +1072,10 @@ fn grouping(
         .group_by
         .as_ref()
         .is_some_and(|group| group.all == Some(true) && group.expressions.is_empty());
-    if !aggregate_query || group_all {
+    if !aggregate_query
+        || group_all
+        || dialect_rules(level.context.profile).reports_group_position(node)
+    {
         return Vec::new();
     }
     let groups: Vec<&Expression> = group_keys(select, aliases, level);

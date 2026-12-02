@@ -1,7 +1,7 @@
 //! PostgreSQL 18.6's refusals that need no schema: receipts refused, neighbours it accepts.
 
-use crate::postgres::profile::tests::helpers::postgres_rule_codes;
-use crate::postgres::profile::tests::test_types::RefusalTestCase;
+use crate::postgres::profile::tests::helpers::{postgres_rule_codes, postgres_rule_findings};
+use crate::postgres::profile::tests::test_types::{RefusalTestCase, RuleMessageTestCase};
 
 #[test]
 fn given_a_statement_postgres_18_6_refuses_without_a_schema_when_checking_then_its_rule_is_found() {
@@ -225,6 +225,11 @@ fn given_a_statement_postgres_18_6_refuses_without_a_schema_when_checking_then_i
 #[test]
 fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found() {
     let test_cases = [
+        RefusalTestCase {
+            description: "a polymorphic argument of a quoted SQL body",
+            sql: "CREATE FUNCTION f9 ( x anyelement ) RETURNS INT LANGUAGE sql AS 'SELECT 1'",
+            expected_code: None,
+        },
         RefusalTestCase {
             description: "a RETURN body implies LANGUAGE sql",
             sql: "CREATE FUNCTION t1 ( ) RETURNS INT RETURN 1",
@@ -525,6 +530,55 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
         assert_eq!(
             postgres_rule_codes(test_case.sql),
             test_case.expected_code.into_iter().collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_postgres_18_6_refuses_when_checking_then_the_message_gives_its_reason() {
+    let test_cases: [RuleMessageTestCase; 5] = [
+        RuleMessageTestCase {
+            description: "pg18: partition key column 2 has pseudo-type unknown",
+            sql: "CREATE TABLE t9 ( a int ) PARTITION BY HASH ( a , ( 'x' ) )",
+            expected_findings: &[("E272", "Partition key column 2 has the pseudo-type unknown")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: the first constant key decides, here cannot use constant expression as partition key",
+            sql: "CREATE TABLE t9 ( a int ) PARTITION BY RANGE ( ( 1 ) , ( 'x' ) )",
+            expected_findings: &[("E272", "A constant expression cannot be a partition key")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: NULL is unknown, so partition key column 1 has pseudo-type unknown",
+            sql: "CREATE TABLE t9 ( a int ) PARTITION BY RANGE ( ( NULL ) )",
+            expected_findings: &[("E272", "Partition key column 1 has the pseudo-type unknown")],
+        },
+        RuleMessageTestCase {
+            description: "pg18: SQL function with unquoted function body cannot have polymorphic arguments, reported alone",
+            sql: "CREATE FUNCTION f9 ( x anyenum ) RETURNS anyenum LANGUAGE sql RETURN NULL :: anyenum",
+            expected_findings: &[(
+                "E282",
+                "An SQL function with an unquoted body cannot have polymorphic arguments",
+            )],
+        },
+        RuleMessageTestCase {
+            description: "pg18: cannot cast type unknown to anyenum",
+            sql: "SELECT NULL :: anyenum",
+            expected_findings: &[(
+                "E282",
+                "Type unknown cannot be cast to the pseudo-type anyenum",
+            )],
+        },
+    ];
+    for test_case in test_cases {
+        let found: Vec<(&str, String)> = postgres_rule_findings(test_case.sql);
+        let found: Vec<(&str, &str)> = found
+            .iter()
+            .map(|(code, message)| (*code, message.as_str()))
+            .collect();
+        assert_eq!(
+            found, test_case.expected_findings,
             "{}",
             test_case.description
         );

@@ -103,6 +103,15 @@ fn given_a_query_when_resolving_its_names_then_unknown_ambiguous_and_unqualifiab
             ],
         },
         QueryFindingsTestCase {
+            description: "a GROUP BY position past the select list leaves the column ungrouped in the shared check",
+            sql: "SELECT amount FROM orders GROUP BY 2",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                7,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "a projection does not read its own alias; ungrouped amount comes first",
             sql: "SELECT MAX(qty) AS qty, amount + total AS total, total FROM orders",
             expected_findings: &[

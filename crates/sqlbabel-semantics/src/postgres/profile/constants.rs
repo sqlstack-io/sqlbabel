@@ -7,6 +7,21 @@ pub(crate) const POSTGRES_SYSTEM_COLUMNS: [&str; 6] =
 /// The pseudo-types PostgreSQL 18.6 refuses NULL a cast to (receipts: anyenum, internal).
 pub(crate) const NULL_REFUSING_PSEUDO_TYPES: [&str; 2] = ["anyenum", "internal"];
 
+/// The polymorphic pseudo-types, which an SQL routine with an unquoted body cannot take as input (IsPolymorphicType, functioncmds.c).
+pub(crate) const POLYMORPHIC_TYPES: [&str; 11] = [
+    "anyelement",
+    "anyarray",
+    "anynonarray",
+    "anyenum",
+    "anyrange",
+    "anymultirange",
+    "anycompatible",
+    "anycompatiblearray",
+    "anycompatiblenonarray",
+    "anycompatiblerange",
+    "anycompatiblemultirange",
+];
+
 /// VACUUM's options in PostgreSQL 18.6 (vacuum.c).
 pub(crate) const VACUUM_OPTIONS: &[&str] = &[
     "analyze",

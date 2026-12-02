@@ -177,6 +177,25 @@ fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_pos
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "a GROUP BY position past the select list, reported before the ungrouped column (18.6: 42P10)",
+            sql: "SELECT quantity FROM orders GROUP BY 2",
+            expected_findings: &[("E281", "GROUP BY position is not in the select list", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a GROUP BY position past the select list beside an ungrouped column, the position reported alone (18.6: 42P10)",
+            sql: "SELECT quantity, status FROM orders GROUP BY 1, 3",
+            expected_findings: &[("E281", "GROUP BY position is not in the select list", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a GROUP BY position in the select list leaves another column ungrouped (18.6: 42803)",
+            sql: "SELECT quantity, status FROM orders GROUP BY 1",
+            expected_findings: &[(
+                "E230",
+                "Column must be grouped or used in an aggregate function",
+                17,
+            )],
+        },
+        QueryFindingsTestCase {
             description: "an output name in HAVING is neither known nor grouped (18.6: 42703)",
             sql: "SELECT quantity AS q FROM orders GROUP BY quantity HAVING q > 1",
             expected_findings: &[

@@ -7,13 +7,13 @@ use sqlbabel_syntax::expressions::schema_objects::models::{
 };
 use sqlbabel_syntax::{DataType, Expression};
 
-use crate::lineage::constants::SCOPE_PHASE;
+use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::rules::{bare, finding, resolved, select_width, var_is};
 use crate::postgres::profile::constants::{
     ANALYZE_OPTIONS, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS, COMPOSITE_SOURCE,
-    PUBLICATION_LIST_ACTIONS, PUBLICATION_PARAMETERS, REINDEX_OPTIONS, SET_ACTION,
-    SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA, VACUUM_OPTIONS,
+    POLYMORPHIC_TYPES, PUBLICATION_LIST_ACTIONS, PUBLICATION_PARAMETERS, REINDEX_OPTIONS,
+    SET_ACTION, SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA, VACUUM_OPTIONS,
 };
 
 /// A parameter's mode as PostgreSQL reads it: IN when none is written.
@@ -156,6 +156,9 @@ fn function_rules(
             node,
         )];
     }
+    if polymorphic_sql_body(&create.parameters, create.body.as_ref()) {
+        return vec![polymorphic_body_finding(node)];
+    }
     body_rule(create.body.as_ref(), node).into_iter().collect()
 }
 
@@ -174,7 +177,44 @@ fn procedure_rules(
     if !found.is_empty() {
         return found;
     }
+    if polymorphic_sql_body(&create.parameters, create.body.as_ref()) {
+        return vec![polymorphic_body_finding(node)];
+    }
     body_rule(create.body.as_ref(), node).into_iter().collect()
+}
+
+/// Whether a routine with an unquoted SQL body takes a polymorphic input, which PostgreSQL refuses before it reads the body (functioncmds.c).
+fn polymorphic_sql_body(parameters: &[FunctionParameter], body: Option<&FunctionBody>) -> bool {
+    matches!(
+        body,
+        Some(FunctionBody::Return(_) | FunctionBody::Statements(_))
+    ) && parameters.iter().any(|parameter| {
+        !matches!(parameter.mode, Some(ParameterMode::Out))
+            && matches!(&parameter.data_type, DataType::Custom { name, .. }
+                if POLYMORPHIC_TYPES.contains(&name.to_ascii_lowercase().as_str()))
+    })
+}
+
+/// Whether `statement` creates a routine PostgreSQL refuses before reading its body, so no rule reads the body.
+pub(crate) fn refused_before_body(statement: &Expression) -> bool {
+    match statement {
+        Expression::CreateFunction(create) => {
+            polymorphic_sql_body(&create.parameters, create.body.as_ref())
+        }
+        Expression::CreateProcedure(create) => {
+            polymorphic_sql_body(&create.parameters, create.body.as_ref())
+        }
+        _ => false,
+    }
+}
+
+/// The refusal of a polymorphic input to a routine with an unquoted SQL body.
+fn polymorphic_body_finding(node: &Expression) -> NameFinding {
+    finding(
+        ("E282", TYPE_PHASE),
+        "An SQL function with an unquoted body cannot have polymorphic arguments".to_owned(),
+        node,
+    )
 }
 
 fn parameter(parameter: &FunctionParameter) -> (Option<&Identifier>, Mode) {
@@ -430,49 +470,62 @@ fn column_count_rule(names: usize, query: &Expression, node: &Expression) -> Vec
     }
 }
 
-/// Whether a partition key is a parenthesized constant.
-fn is_constant_key(key: &Expression) -> bool {
+/// PostgreSQL's refusal of a partition key, the key at `column` counting from 1, that is a parenthesized constant: an untyped string or NULL has the pseudo-type unknown, which PostgreSQL reports first; any other constant is refused as a constant.
+fn constant_key_problem(column: usize, key: &Expression) -> Option<String> {
+    let Expression::Paren(paren) = key else {
+        return None;
+    };
+    match bare(&paren.this) {
+        Expression::Null(_) => {}
+        Expression::Literal(literal)
+            if matches!(
+                literal.as_ref(),
+                Literal::String(_) | Literal::EscapeString(_) | Literal::DollarString(_)
+            ) => {}
+        Expression::Literal(_) | Expression::Boolean(_) => {
+            return Some("A constant expression cannot be a partition key".to_owned());
+        }
+        _ => return None,
+    }
+    Some(format!(
+        "Partition key column {column} has the pseudo-type unknown"
+    ))
+}
+
+/// The refusal of a key of a PARTITION BY list, the key at `column` counting from 1, written with its collation or operator class.
+fn key_problem(column: usize, key: &Expression) -> Option<String> {
     match key {
-        Expression::Paren(paren) => matches!(
-            bare(&paren.this),
-            Expression::Literal(_) | Expression::Boolean(_) | Expression::Null(_)
-        ),
-        _ => false,
+        Expression::Tuple(key) => key
+            .expressions
+            .iter()
+            .find_map(|part| constant_key_problem(column, part)),
+        _ => None,
     }
 }
 
-/// Whether a PARTITION BY key list holds a constant key.
-fn key_list_is_constant(keys: &Expression) -> bool {
-    match keys {
-        Expression::Tuple(keys) => keys.expressions.iter().any(is_constant_key),
-        _ => false,
-    }
-}
-
-/// Whether a table property is PARTITION BY with a constant key.
-fn partitions_by_constant(property: &Expression) -> bool {
+/// The refusal of a table property that is PARTITION BY with a constant key: its first such key's, as PostgreSQL checks the keys in order.
+fn partition_problem(property: &Expression) -> Option<String> {
     match property {
         Expression::Tuple(tuple) => match tuple.expressions.split_first() {
-            Some((word, keys)) if var_is(word, "PARTITION BY") => {
-                keys.iter().any(key_list_is_constant)
-            }
-            _ => false,
+            Some((word, keys)) if var_is(word, "PARTITION BY") => keys
+                .iter()
+                .filter(|key| matches!(key, Expression::Tuple(_)))
+                .enumerate()
+                .find_map(|(at, key)| key_problem(at + 1, key)),
+            _ => None,
         },
-        _ => false,
+        _ => None,
     }
 }
 
 /// PARTITION BY a key expression that is a constant.
 fn partition_key_rule(properties: &[Expression], node: &Expression) -> Vec<NameFinding> {
-    let partitioned_by_constant: bool = properties.iter().any(partitions_by_constant);
-    match partitioned_by_constant {
-        true => vec![finding(
-            ("E272", SCOPE_PHASE),
-            "A constant expression cannot be a partition key".to_owned(),
-            node,
-        )],
-        false => Vec::new(),
-    }
+    properties
+        .iter()
+        .find_map(partition_problem)
+        .map(|problem| finding(("E272", SCOPE_PHASE), problem, node))
+        .into_iter()
+        .collect()
 }
 
 /// The written name of an option tuple `( name [ value ] )`, lower-cased.

@@ -13,7 +13,7 @@ use crate::lineage::models::{Lineage, LineageContext, NameFinding};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
 use crate::postgres::profile::_helpers::names::postgres_name;
-use crate::postgres::profile::_helpers::rules::statement_rules;
+use crate::postgres::profile::_helpers::rules::{out_of_range_group_keys, statement_rules};
 use crate::postgres::profile::_helpers::typing::{
     called, postgres_cast_spelling, postgres_literal_type, postgres_merge_converts,
     postgres_set_type, postgres_type, window_function,
@@ -270,5 +270,10 @@ impl DialectRules for PostgresRules {
         context: LineageContext<'_>,
     ) -> Vec<NameFinding> {
         statement_rules(statement, context)
+    }
+
+    /// A SELECT whose GROUP BY names a position outside its select list, which E281 refuses.
+    fn reports_group_position(&self, node: &Expression) -> bool {
+        matches!(node, Expression::Select(select) if !out_of_range_group_keys(select, node).is_empty())
     }
 }

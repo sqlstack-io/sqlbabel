@@ -8,7 +8,7 @@ use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
-use crate::postgres::profile::_helpers::definitions::definition_rules;
+use crate::postgres::profile::_helpers::definitions::{definition_rules, refused_before_body};
 use crate::postgres::profile::constants::{ALL_COLUMNS, FORMAT_JSON, LARGEST_POSITION};
 
 /// The type family of a literal or of a cast to a built-in type, as far as the rules need it.
@@ -45,6 +45,9 @@ pub(crate) fn statement_rules(
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
     let mut found: Vec<NameFinding> = definition_rules(statement, context);
+    if refused_before_body(statement) {
+        return found;
+    }
     found.extend(statement_scope_rules(statement, context));
     let place = Place {
         rule_action: matches!(statement, Expression::CreateObject(create) if create.kind == "RULE"),
@@ -316,14 +319,12 @@ fn select_rules(
         windows.push(name);
     }
     if let Some(width) = select_width(node) {
-        for key in select.group_by.iter().flat_map(|group| &group.expressions) {
-            if position(key).is_some_and(|at| at == 0 || at > width) {
-                found.push(finding(
-                    ("E281", SCOPE_PHASE),
-                    "GROUP BY position is not in the select list".to_owned(),
-                    node,
-                ));
-            }
+        for _ in out_of_range_group_keys(select, node) {
+            found.push(finding(
+                ("E281", SCOPE_PHASE),
+                "GROUP BY position is not in the select list".to_owned(),
+                node,
+            ));
         }
         for key in select.order_by.iter().flat_map(|order| &order.expressions) {
             if let Expression::WithOperator(written) = &key.this
@@ -338,6 +339,22 @@ fn select_rules(
         }
     }
     found
+}
+
+/// The GROUP BY keys of the SELECT `node` naming a position outside its select list, each an E281 refusal, which PostgreSQL reports before a column the query does not group.
+pub(crate) fn out_of_range_group_keys<'a>(
+    select: &'a Select,
+    node: &Expression,
+) -> Vec<&'a Expression> {
+    let Some(width) = select_width(node) else {
+        return Vec::new();
+    };
+    select
+        .group_by
+        .iter()
+        .flat_map(|group| &group.expressions)
+        .filter(|key| position(key).is_some_and(|at| at == 0 || at > width))
+        .collect()
 }
 
 /// The select-list position an integer key names.
@@ -644,7 +661,7 @@ fn pseudo_type_rule(operand: &Expression, to: &DataType, node: &Expression) -> V
         {
             vec![finding(
                 ("E282", TYPE_PHASE),
-                format!("NULL cannot be cast to the pseudo-type {name}"),
+                format!("Type unknown cannot be cast to the pseudo-type {name}"),
                 node,
             )]
         }

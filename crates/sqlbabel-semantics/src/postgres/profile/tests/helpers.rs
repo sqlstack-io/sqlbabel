@@ -196,6 +196,14 @@ pub(crate) fn native_postgres_statement(sql: &str) -> Expression {
 
 /// The codes of the errors `sql` meets with no schema, warnings left out.
 pub(crate) fn postgres_rule_codes(sql: &str) -> Vec<&'static str> {
+    postgres_rule_findings(sql)
+        .into_iter()
+        .map(|(code, _)| code)
+        .collect()
+}
+
+/// The code and message of each rule finding in `sql`, parsed by the native PostgreSQL parser.
+pub(crate) fn postgres_rule_findings(sql: &str) -> Vec<(&'static str, String)> {
     let schema: TypedShopSchema = TypedShopSchema::default();
     let context = LineageContext {
         profile: &POSTGRES,
@@ -207,7 +215,7 @@ pub(crate) fn postgres_rule_codes(sql: &str) -> Vec<&'static str> {
         context,
     )
     .into_iter()
-    .map(|finding| finding.code)
-    .filter(|code| code.starts_with('E'))
+    .filter(|finding| finding.code.starts_with('E'))
+    .map(|finding| (finding.code, finding.message))
     .collect()
 }
