@@ -11,10 +11,6 @@ use crate::postgres::conversion::_helpers::support::tree::{
 /// What statement `node` leaves as the session's last nextval: `Undefined` where it advances no sequence, `Known` where it advances one exactly once per row it writes, and `Unknown` where a nextval may run zero times, runs inside a routine or a prepared statement, or advances more than one sequence.
 pub(crate) fn advanced(node: &Value, catalog: &Catalog) -> LastSequence {
     let calls: Vec<Option<String>> = nextval_calls(node);
-    let routine = catalog
-        .routines
-        .iter()
-        .any(|routine| calls_function(node, &routine.name));
     let (mut sequences, certain): (Vec<String>, usize) =
         match node_kind(node).map(|(kind, payload)| (kind, payload.as_object())) {
             Some((_, None)) => return LastSequence::Unknown,
@@ -28,7 +24,8 @@ pub(crate) fn advanced(node: &Value, catalog: &Catalog) -> LastSequence {
             Some(("execute", _)) => return LastSequence::Unknown,
             _ => (Vec::new(), 0),
         };
-    if routine || calls.len() != certain || calls.iter().any(Option::is_none) {
+    if advances_unseen(node, catalog) || calls.len() != certain || calls.iter().any(Option::is_none)
+    {
         return LastSequence::Unknown;
     }
     sequences.extend(calls.into_iter().flatten());
@@ -38,6 +35,39 @@ pub(crate) fn advanced(node: &Value, catalog: &Catalog) -> LastSequence {
         [] => LastSequence::Undefined,
         [sequence] => LastSequence::Known(sequence.clone()),
         _ => LastSequence::Unknown,
+    }
+}
+
+/// Whether `node` may advance a sequence it does not show: it calls a routine of the script, or reads a view whose query may advance one.
+pub(crate) fn advances_unseen(node: &Value, catalog: &Catalog) -> bool {
+    catalog
+        .routines
+        .iter()
+        .any(|routine| calls_function(node, &routine.name))
+        || catalog
+            .relations
+            .iter()
+            .any(|relation| relation.advancing && reads(node, &relation.name))
+}
+
+/// Whether a view's `query` may advance a sequence when read.
+pub(crate) fn advancing_view(query: &Value, catalog: &Catalog) -> bool {
+    !nextval_calls(query).is_empty() || advances_unseen(query, catalog)
+}
+
+/// Whether `node` names a table called like relation `name` anywhere within it, by its name without schema, so in doubt it does.
+fn reads(node: &Value, name: &str) -> bool {
+    let short = name.rsplit('.').next().unwrap_or(name);
+    match node {
+        Value::Object(fields) => {
+            fields
+                .get("table")
+                .and_then(|table| table.get("name"))
+                .is_some_and(|read| identifier(read).is_ok_and(|read| read == short))
+                || fields.values().any(|child| reads(child, name))
+        }
+        Value::Array(items) => items.iter().any(|item| reads(item, name)),
+        _ => false,
     }
 }
 
@@ -190,8 +220,7 @@ fn serial_defaults(insert: &Payload, catalog: &Catalog) -> Option<Vec<String>> {
     if relation.serials.is_empty() {
         return Some(Vec::new());
     }
-    let short = table.rsplit('.').next().unwrap_or(&table);
-    let sequence = |column: &String| format!("{short}_{column}_seq");
+    let sequence = |(_, sequence): &(String, String)| sequence.clone();
     if flag(insert, "default_values") {
         return Some(relation.serials.iter().map(sequence).collect());
     }
@@ -208,7 +237,7 @@ fn serial_defaults(insert: &Payload, catalog: &Catalog) -> Option<Vec<String>> {
         && relation
             .serials
             .iter()
-            .all(|serial| !named.contains(serial))
+            .all(|(serial, _)| !named.contains(serial))
     {
         true => Some(relation.serials.iter().map(sequence).collect()),
         false => None,

@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     row_site, written_name, written_object,
 };
 use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
+use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
@@ -58,7 +59,7 @@ pub(crate) fn create_table(
         return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
     }
     let mut columns: Columns = Vec::new();
-    let mut serials: Vec<String> = Vec::new();
+    let mut serials: Vec<(String, String)> = Vec::new();
     let mut written: Vec<String> = Vec::new();
     let mut constrained: Vec<(bool, Vec<String>)> = Vec::new();
     let mut not_null: Vec<String> = Vec::new();
@@ -67,7 +68,9 @@ pub(crate) fn create_table(
         let (definition, (column_name, data_type), constraints) =
             column_definition(column, (&name, true), (catalog, log))?;
         if catalog.serial_sequences.len() > sequences {
-            serials.push(column_name.clone());
+            if let Some(sequence) = catalog.serial_sequences.last() {
+                serials.push((column_name.clone(), sequence.clone()));
+            }
         }
         for constraint in constraints {
             if constraint != UNIQUE_KEY {
@@ -113,9 +116,9 @@ pub(crate) fn create_table(
         columns,
         view: false,
         serials,
-        commented: false,
         keys: constrained,
         not_null,
+        ..Relation::default()
     })?;
     Ok(format!(
         "CREATE TABLE {if_not_exists}{} ({})",
@@ -155,12 +158,12 @@ pub(crate) fn create_view(
         }
         catalog.relations.retain(|relation| relation.name != name);
     }
+    let advancing = advancing_view(field(view, "query"), catalog);
     catalog.add(Relation {
         name: name.clone(),
         columns,
         view: true,
-        serials: Vec::new(),
-        commented: false,
+        advancing,
         ..Relation::default()
     })?;
     let replace = match or_replace {
@@ -365,6 +368,7 @@ pub(crate) fn alter(
             let named = relation
                 .serials
                 .iter_mut()
+                .map(|(column, _)| column)
                 .chain(&mut relation.not_null)
                 .chain(relation.keys.iter_mut().flat_map(|(_, keys)| keys));
             for column in named.filter(|column| **column == old) {
@@ -644,7 +648,7 @@ fn column_change(
                     format!("`{column}` is no column of `{name}`"),
                 ));
             };
-            if relation.serials.contains(&column) {
+            if relation.serials.iter().any(|(serial, _)| *serial == column) {
                 return Err(refused(
                     "drop_column",
                     "PostgreSQL drops the sequence a serial column owns, which DuckDB keeps"
@@ -689,10 +693,8 @@ fn column_change(
                     constant_default(value, entry.1, log)?.replacen("DEFAULT", "SET DEFAULT", 1)
                 }
                 ("DROP DEFAULT", []) => "DROP DEFAULT".to_owned(),
-                ("SET NOT NULL", []) => {
-                    relation.not_null.push(column.clone());
-                    "SET NOT NULL".to_owned()
-                }
+                // Not recorded as NOT NULL: PostgreSQL rejects it where a row holds NULL, which the script does not show.
+                ("SET NOT NULL", []) => "SET NOT NULL".to_owned(),
                 ("DROP NOT NULL", []) if !keyed.contains(&true) => {
                     relation.not_null.retain(|known| *known != column);
                     "DROP NOT NULL".to_owned()

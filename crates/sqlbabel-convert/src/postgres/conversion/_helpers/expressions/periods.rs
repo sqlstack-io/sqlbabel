@@ -11,8 +11,8 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::postgres::conversion::constants::{
-    DATETIME_RULE, LENGTH_START_TYPES, NULL_SQL, OVERLAPS_TYPES, PERIOD_ENDS, PERIOD_FIELDS,
-    TYPED_DATETIME_STARTS,
+    CLOCK_CALLS, DATETIME_RULE, LENGTH_START_TYPES, NULL_SQL, OVERLAPS_TYPES, PERIOD_ENDS,
+    PERIOD_FIELDS, TYPED_DATETIME_STARTS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -151,7 +151,9 @@ fn typed_literal(sql: &str) -> bool {
     })
 }
 
-/// Whether `sql` is short enough to repeat: a typed literal, or a column, NULL or number written without spaces or parentheses.
+/// Whether `sql` is short enough to repeat: a typed literal, a clock call, or a column, NULL or number written without spaces or parentheses.
 fn plain(sql: &str) -> bool {
-    typed_literal(sql) || !sql.contains([' ', '('])
+    typed_literal(sql)
+        || CLOCK_CALLS.iter().any(|(_, call)| *call == sql)
+        || !sql.contains([' ', '('])
 }

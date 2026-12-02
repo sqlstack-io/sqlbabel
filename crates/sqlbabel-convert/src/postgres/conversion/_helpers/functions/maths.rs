@@ -393,7 +393,8 @@ pub(crate) fn size_pretty(value: &Emitted) -> Option<Emitted> {
             PostgresType::Text,
         ));
     }
-    if !matches!(value.data_type, PostgresType::BigInt | PostgresType::Null) {
+    // An untyped NULL fits both overloads, which PostgreSQL rejects as not unique.
+    if value.data_type != PostgresType::BigInt {
         return None;
     }
     let written = match &value.literal {
@@ -447,7 +448,7 @@ enum SizeBytes {
     BigintOverflow,
 }
 
-/// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; the number is `numeric` at any precision, which a 38-digit decimal cannot hold, so a column is refused.
+/// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; the number is `numeric` at any scale, which no fixed DuckDB decimal type holds, so a column is refused until a rule reads it digit by digit.
 pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let raise = |message: String| {
         typed(
@@ -466,8 +467,8 @@ pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Ref
         _ => {
             return Err(outside_function(
                 "pg_size_bytes",
-                "PostgreSQL reads the size's number as numeric at any precision, which DuckDB's \
-                 38-digit decimal cannot hold, so only a literal size converts"
+                "no rule yet converts a size held in a column, whose number PostgreSQL reads as \
+                 numeric at a scale no fixed DuckDB decimal type holds; a literal size folds"
                     .to_owned(),
             ));
         }
@@ -706,6 +707,10 @@ pub(crate) fn width_bucket(args: &[Emitted]) -> Option<Emitted> {
         }
     };
     let past = match &n {
+        Bucket::Constant(constant) if *constant == i64::from(i32::MAX) => format!(
+            "CAST(error({}) AS INTEGER)",
+            quoted_text(INTEGER_OVERFLOW_ERROR)
+        ),
         Bucket::Constant(constant) => (constant + 1).to_string(),
         Bucket::Column(n) => format!(
             "CASE WHEN {n} = {} THEN CAST(error({}) AS INTEGER) ELSE {n} + 1 END",

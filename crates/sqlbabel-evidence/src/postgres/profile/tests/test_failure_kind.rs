@@ -71,6 +71,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "json_to_record of a value with no column definition list is a rejected argument",
+            sqlstate: "0A000",
+            message: "could not determine row type for result of json_to_record",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "another unsupported feature has no kind",
             sqlstate: "0A000",
             message: "cannot use RETURNING with views",

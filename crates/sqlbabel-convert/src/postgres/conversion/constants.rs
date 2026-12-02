@@ -215,6 +215,8 @@ pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
     "trunc",
 ];
 /// The JSON functions returning `record`, whose row type PostgreSQL determines only from a column definition list in FROM, so it rejects them anywhere else.
+/// What PostgreSQL's `json_to_record` and `jsonb_to_record` raise, before the function's name, for a value that is not NULL when no column definition list gives the row type (SQLSTATE 0A000).
+pub const ROW_TYPE_ERROR: &str = "could not determine row type for result of";
 pub const RECORD_FUNCTIONS: &[&str] = &[
     "json_to_record",
     "json_to_recordset",
@@ -1614,8 +1616,14 @@ pub const NULL_SQL: &str = "NULL";
 pub const PERIOD_ENDS: &str = "period_ends";
 /// How a typed date or time literal starts in DuckDB SQL, followed by its quoted text.
 pub const TYPED_DATETIME_STARTS: [&str; 4] = ["DATE '", "TIMESTAMP '", "TIMESTAMPTZ '", "TIME '"];
-/// DuckDB's keyword for the transaction's start as a timestamp in the session's zone, which `localtime(p)` rounds.
-pub const LOCAL_TIMESTAMP: &str = "localtimestamp";
+/// Each SQL clock keyword and the DuckDB call reading the same value, the transaction's start: written as a call because DuckDB binds a bare keyword to a column or select-list alias of that name first.
+pub const CLOCK_CALLS: [(&str, &str); 5] = [
+    ("current_date", "current_date()"),
+    ("current_timestamp", "get_current_timestamp()"),
+    ("localtimestamp", "current_localtimestamp()"),
+    ("localtime", "current_localtime()"),
+    ("current_time", "get_current_time()"),
+];
 /// The fewest digits of the year a timestamp text gives before its first `-`.
 pub const YEAR_DIGITS: usize = 4;
 /// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.

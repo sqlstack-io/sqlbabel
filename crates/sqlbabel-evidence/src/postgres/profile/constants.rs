@@ -106,6 +106,10 @@ pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("encoding conversion from", ErrorKind::InvalidArgument),
+    (
+        "could not determine row type for result of",
+        ErrorKind::InvalidArgument,
+    ),
 ];
 /// The kinds of the SQLSTATEs a conversion may meet.
 pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[

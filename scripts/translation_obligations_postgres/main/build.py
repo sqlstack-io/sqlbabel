@@ -17,6 +17,7 @@ from scripts.translation_obligations_postgres.constants import (
     DEFAULT_CATALOGUE,
     DEFAULT_DECLARED,
     DEFAULT_OUT,
+    DEFAULT_REVIEW,
 )
 from scripts.translation_obligations_postgres.types import Entry
 
@@ -41,6 +42,7 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
+    parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
@@ -48,7 +50,7 @@ def run_build(argv: list[str] | None = None) -> int:
     families: dict[str, list[Entry]] = family_entries(
         cases=arguments.cases,
         live=live_forms(catalogue=arguments.catalogue),
-        set_aside=set_aside_statements(declared=arguments.declared),
+        set_aside=set_aside_statements(declared=arguments.declared, review=arguments.review),
     )
     texts: dict[Path, str] = {
         arguments.out / f"{family}.toml": family_text(family=family, entries=entries)

@@ -20,13 +20,45 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "the clock values written without parentheses read the transaction's start, each typed as PostgreSQL types it",
             query: "SELECT current_date AS a, current_timestamp AS b, localtimestamp AS c, localtime AS d FROM input",
             expected_sql: &[
-                "SELECT current_date AS \"a\", current_timestamp AS \"b\", localtimestamp AS \"c\", localtime AS \"d\"",
+                "SELECT current_date() AS \"a\", get_current_timestamp() AS \"b\", current_localtimestamp() AS \"c\", current_localtime() AS \"d\"",
             ],
             expected_types: &[
                 PostgresType::Date,
                 PostgresType::Timestamptz,
                 PostgresType::Timestamp,
                 PostgresType::Time,
+            ],
+        },
+        ConvertTestCase {
+            description: "width_bucket of the largest integer count raises where the operand reaches the upper bound, as count + 1 overflows",
+            query: "SELECT width_bucket(x1, 0, 10, 2147483647) AS a FROM input",
+            expected_sql: &["CAST(error('integer out of range') AS INTEGER)"],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
+            query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
+            expected_sql: &[
+                "CASE WHEN (\"x1\" > 0) IS NOT NULL THEN current_setting('timezone') END AS \"a\"",
+                "CAST(NULL AS VARCHAR) AS \"b\"",
+                "current_setting('timezone') AS \"c\"",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "json_to_record and jsonb_to_record are NULL for NULL, folded for a NULL literal, and raise PostgreSQL's error for any other value",
+            query: "SELECT json_to_record(CAST(s AS json)) AS a, jsonb_to_record(CAST(s AS jsonb)) AS b, json_to_record(NULL) AS c, json_to_record(CAST('{\"a\": 1}' AS json)) AS d FROM input",
+            expected_sql: &[
+                "(CASE WHEN '{\"a\": 1}' IS NOT NULL THEN CAST(error('argument rejected: could not determine row type for result of json_to_record') AS VARCHAR) END) AS \"d\"",
+                " IS NOT NULL THEN CAST(error('argument rejected: could not determine row type for result of json_to_record') AS VARCHAR) END)",
+                " IS NOT NULL THEN CAST(error('argument rejected: could not determine row type for result of jsonb_to_record') AS VARCHAR) END)",
+                "CAST(NULL AS VARCHAR) AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Record,
+                PostgresType::Record,
+                PostgresType::Record,
+                PostgresType::Record,
             ],
         },
         ConvertTestCase {
@@ -69,7 +101,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "OVERLAPS of a plain end and a NULL end writes each in place and keeps the NULL end, by the standard's definition",
             query: "SELECT (current_date, NULL) OVERLAPS (DATE '2001-01-01', DATE '2001-01-02') AS r FROM input",
             expected_sql: &[
-                "((least(current_date, NULL) > least(DATE '2001-01-01', DATE '2001-01-02') AND NOT (least(current_date, NULL) >= greatest(DATE '2001-01-01', DATE '2001-01-02') AND CASE WHEN current_date > NULL THEN current_date WHEN current_date <= NULL THEN NULL END >= greatest(",
+                "((least(current_date(), NULL) > least(DATE '2001-01-01', DATE '2001-01-02') AND NOT (least(current_date(), NULL) >= greatest(DATE '2001-01-01', DATE '2001-01-02') AND CASE WHEN current_date() > NULL THEN current_date() WHEN current_date() <= NULL THEN NULL END >= greatest(",
             ],
             expected_types: &[PostgresType::Boolean],
         },
@@ -173,9 +205,9 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
             query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
             expected_sql: &[
-                "CASE WHEN CAST(time_bucket(INTERVAL '1000000 microseconds', localtimestamp + INTERVAL '500000 microseconds') AS DATE) > current_date THEN TIME '24:00:00' ELSE CAST(time_bucket(INTERVAL '1000000 microseconds', localtimestamp + INTERVAL '500000 microseconds') AS TIME) END AS \"a\"",
-                "localtime AS \"b\"",
-                "localtime AS \"c\"",
+                "CASE WHEN CAST(time_bucket(INTERVAL '1000000 microseconds', current_localtimestamp() + INTERVAL '500000 microseconds') AS DATE) > current_date() THEN TIME '24:00:00' ELSE CAST(time_bucket(INTERVAL '1000000 microseconds', current_localtimestamp() + INTERVAL '500000 microseconds') AS TIME) END AS \"a\"",
+                "current_localtime() AS \"b\"",
+                "current_localtime() AS \"c\"",
             ],
             expected_types: &[PostgresType::Time, PostgresType::Time, PostgresType::Time],
         },
@@ -239,9 +271,9 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "a clock value of a precision rounds half up to it, six digits left as they are",
             query: "SELECT current_timestamp(0) AS a, localtimestamp(3) AS b, current_timestamp(6) AS c FROM input",
             expected_sql: &[
-                "time_bucket(INTERVAL '1000000 microseconds', current_timestamp + INTERVAL '500000 microseconds') AS \"a\"",
-                "time_bucket(INTERVAL '1000 microseconds', localtimestamp + INTERVAL '500 microseconds') AS \"b\"",
-                "current_timestamp AS \"c\"",
+                "time_bucket(INTERVAL '1000000 microseconds', get_current_timestamp() + INTERVAL '500000 microseconds') AS \"a\"",
+                "time_bucket(INTERVAL '1000 microseconds', current_localtimestamp() + INTERVAL '500 microseconds') AS \"b\"",
+                "get_current_timestamp() AS \"c\"",
             ],
             expected_types: &[
                 PostgresType::Timestamptz,
@@ -294,7 +326,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             query: "SELECT age(TIMESTAMP 'infinity', TIMESTAMP '2024-01-01 00:00') AS a, age(TIMESTAMPTZ '2024-01-01 00:00+00') AS b FROM input",
             expected_sql: &[
                 "(CASE WHEN isinf(TIMESTAMP 'infinity') THEN CAST(error('no rule holds the infinite interval age gives an infinite timestamp') AS INTERVAL) ELSE age(",
-                "age(CAST(current_date AS TIMESTAMPTZ), ",
+                "age(CAST(current_date() AS TIMESTAMPTZ), ",
             ],
             expected_types: &[PostgresType::Interval, PostgresType::Interval],
         },
@@ -603,7 +635,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "extract and date_part of a time with time zone's zone fields read its offset as DuckDB's extract of the same field",
             query: "SELECT extract(TIMEZONE_HOUR FROM current_time) AS a, date_part('timezone', '10:00:00+05:30'::timetz) AS b FROM input",
             expected_sql: &[
-                "CAST(extract(timezone_hour FROM current_time) AS DECIMAL(18, 0))",
+                "CAST(extract(timezone_hour FROM get_current_time()) AS DECIMAL(18, 0))",
                 "CAST(extract(timezone FROM CAST('10:00:00+05:30' AS TIMETZ)) AS DOUBLE) AS \"b\"",
             ],
             expected_types: &[
@@ -621,7 +653,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_sql: &[
                 "CAST(CAST('10:00:00+05:30' AS TIMETZ) AS VARCHAR) AS \"a\"",
                 "CAST(CAST('24:00:00+00' AS TIMETZ) AS VARCHAR) AS \"b\"",
-                "CAST(current_time AS VARCHAR) AS \"c\"",
+                "CAST(get_current_time() AS VARCHAR) AS \"c\"",
             ],
             expected_types: &[
                 PostgresType::Timetz,
@@ -929,6 +961,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "json_to_record of jsonb, which PostgreSQL has no overload for",
+            query: "SELECT json_to_record(CAST(s AS jsonb)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
             description: "corr of a text column, which PostgreSQL casts to no double precision",
             query: "SELECT corr(s, d) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
@@ -961,11 +998,6 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "grouping in WHERE, which PostgreSQL rejects",
             query: "SELECT x1 AS r FROM input WHERE grouping(x1) = 0 GROUP BY x1",
-            expected_category: RefusalCategory::TypeCondition,
-        },
-        CategoryTestCase {
-            description: "json_to_record in a select list, whose row type PostgreSQL cannot determine there",
-            query: "SELECT json_to_record(CAST('{\"a\": 1}' AS json)) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
         },
     ];

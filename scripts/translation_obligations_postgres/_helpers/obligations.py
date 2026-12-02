@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from collections import Counter, defaultdict
@@ -10,13 +11,14 @@ from typing import Any
 
 from scripts.translation_obligations_postgres.constants import (
     CASES_PREFIX,
-    DECLARED_GROUPS,
+    DECLARED_SUBJECT,
     HEADER,
     KINDS,
     LIVE_STATUS,
     NO_INPUT,
     READING,
     READINGS,
+    REFUSED_SUBJECT,
     TRANSLATION_DIR,
 )
 from scripts.translation_obligations_postgres.types import Case, Entry
@@ -32,13 +34,33 @@ def live_forms(*, catalogue: Path) -> set[str]:
     return forms
 
 
-def set_aside_statements(*, declared: Path) -> set[str]:
-    """The statements the declared-refusal groups list, set aside once signed."""
-    groups: dict[str, Any] = tomllib.loads(declared.read_text()) if declared.exists() else {}
+def _subject(*, kind: str, group: dict[str, Any]) -> tuple[str, str]:
+    """A declared group's sign-off subject and SHA-256, as the coverage checker computes them."""
+    if kind == "declared":
+        text: str = "\n".join([group["divergence"], group["reason"], *group["statements"]])
+        subject: str = f"{DECLARED_SUBJECT}{group['id']}"
+    else:
+        text = f"convert-refusal:{group['refusal']}\n{group['construct']}\n{group['reason']}"
+        text += "".join(f"\nreceipt {receipt}" for receipt in group["receipts"])
+        text += "".join(f"\n{statement}" for statement in group["statements"])
+        subject = f"{REFUSED_SUBJECT}{group['id']}"
+    return subject, hashlib.sha256(text.encode()).hexdigest()
+
+
+def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
+    """The statements the signed declared-refusal groups list, which they set aside."""
+    if not declared.exists():
+        return set()
+    signoffs: set[tuple[str, str]] = {
+        (str(row["subject"]), str(row["sha256"]))
+        for row in tomllib.loads(review.read_text()).get("signoff", [])
+    }
+    groups: dict[str, Any] = tomllib.loads(declared.read_text())
     return {
         f"{CASES_PREFIX}/{statement}"
-        for kind in DECLARED_GROUPS
+        for kind in ("declared", "refused")
         for group in groups.get(kind, [])
+        if _subject(kind=kind, group=group) in signoffs
         for statement in group["statements"]
     }
 

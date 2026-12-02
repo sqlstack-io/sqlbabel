@@ -21,12 +21,15 @@ pub(crate) struct Relation {
     pub(crate) name: String,
     pub(crate) columns: Columns,
     pub(crate) view: bool,
-    pub(crate) serials: Vec<String>,
+    /// Its serial columns, each with the sequence it was created with, which PostgreSQL keeps through a rename of the column or table.
+    pub(crate) serials: Vec<(String, String)>,
+    /// For a view, whether reading it may advance a sequence: its query calls nextval or a routine, or reads such a view.
+    pub(crate) advancing: bool,
     /// Whether a comment is set on it or a column of it, which DuckDB's CREATE OR REPLACE VIEW drops and PostgreSQL keeps.
     pub(crate) commented: bool,
     /// Its UNIQUE and PRIMARY KEY constraints: whether each is the primary key, and its columns in order.
     pub(crate) keys: Vec<(bool, Vec<String>)>,
-    /// The columns known NOT NULL.
+    /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key.
     pub(crate) not_null: Vec<String>,
 }
 

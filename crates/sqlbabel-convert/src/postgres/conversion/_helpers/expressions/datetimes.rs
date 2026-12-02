@@ -13,20 +13,21 @@ use crate::postgres::conversion::_helpers::support::tree::{
     outside_function, outside_syntax, refused_function,
 };
 use crate::postgres::conversion::constants::{
-    CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS, DATE_FIELD_ERROR,
-    DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR, DAYS_PER_MONTH,
-    DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
-    EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE,
-    INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS,
-    ISO_INTERVAL_TEXT, LAST_YEAR_BC, LOCAL_TIMESTAMP, MAKE_INTERVAL_FIELDS, MAKE_TIMESTAMPTZ,
-    MAX_OFFSET_HOURS, MAX_TIMESTAMP_PRECISION, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR,
-    MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, NEVER_IN_RANGE, OFFSET_TEXT, ORIGIN_RANGE_ERROR,
-    PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT,
-    PLAIN_TIMESTAMPTZ_TEXT, POSTGRES_EPOCH_SECONDS, POSTGRES_EPOCH_TEXT, SECONDS_FIELD,
-    SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
-    TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR,
-    UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE, YEAR_DIGITS, ZONE_NAME_TEXT,
+    CLOCK_CALLS, CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS,
+    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR,
+    DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
+    EPOCH_SECONDS_RANGE, EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR,
+    INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR,
+    INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS,
+    MAKE_TIMESTAMPTZ, MAX_OFFSET_HOURS, MAX_TIMESTAMP_PRECISION, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS,
+    MINUTES_PER_HOUR, MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, NEVER_IN_RANGE, OFFSET_TEXT,
+    ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT,
+    PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT, POSTGRES_EPOCH_SECONDS, POSTGRES_EPOCH_TEXT,
+    SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR, TIME_FIELD_ERROR,
+    TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR,
+    UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE, YEAR_DIGITS,
+    ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -1012,7 +1013,10 @@ fn age(args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
     let _rule = site.log.rule(DATETIME_RULE);
     let call = match values.as_slice() {
         [(b, _)] if to == T::Timestamp => format!("age({b})"),
-        [(b, _)] => format!("age(CAST(current_date AS TIMESTAMPTZ), {b})"),
+        [(b, _)] => format!(
+            "age(CAST({} AS TIMESTAMPTZ), {b})",
+            clock_call("current_date")
+        ),
         [(a, _), (b, _)] => format!("age({a}, {b})"),
         _ => return None,
     };
@@ -1043,7 +1047,7 @@ fn finite_literal(sql: &str, to: PostgresType) -> bool {
         })
 }
 
-/// `current_date`, `current_timestamp`, `localtimestamp`, `localtime` or `current_time` written without parentheses, or `now()`, `transaction_timestamp()` or `statement_timestamp()`: the start of the transaction in the session's zone, as DuckDB's keywords of the same names and its `now()` read it. `statement_timestamp()` is the statement's start, the same instant while each statement commits alone; an effect statement inside an explicit transaction that calls it is refused before it reaches here.
+/// `current_date`, `current_timestamp`, `localtimestamp`, `localtime` or `current_time` written without parentheses, or `now()`, `transaction_timestamp()` or `statement_timestamp()`: the start of the transaction in the session's zone, as the DuckDB calls in `CLOCK_CALLS` and its `now()` read it. `statement_timestamp()` is the statement's start, the same instant while each statement commits alone; an effect statement inside an explicit transaction that calls it is refused before it reaches here.
 pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
     let data_type = match name {
         "current_date" => PostgresType::Date,
@@ -1063,7 +1067,15 @@ pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal
         }
     };
     let _rule = site.log.rule(DATETIME_RULE);
-    Ok(typed(name.to_owned(), data_type))
+    Ok(typed(clock_call(name).to_owned(), data_type))
+}
+
+/// The DuckDB call that reads clock keyword `name`.
+fn clock_call(name: &str) -> &'static str {
+    CLOCK_CALLS
+        .iter()
+        .find(|(keyword, _)| *keyword == name)
+        .map_or("now()", |(_, call)| call)
 }
 
 /// `current_timestamp(p)`, `localtimestamp(p)`, `localtime(p)` or `current_time(p)`: the transaction's start rounded to `p` fractional-second digits as PostgreSQL's typmod rounding does, half up, since the clock reads after PostgreSQL's 2000 epoch. A time of day rounded past midnight is PostgreSQL's 24:00:00, where the rounded timestamp has reached the next day; `current_time(p)` is that time of day with the session zone's offset `current_time` carries. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
@@ -1092,24 +1104,26 @@ pub(crate) fn rounded_clock_value(
     let _rule = site.log.rule(DATETIME_RULE);
     if let PostgresType::Time | PostgresType::Timetz = data_type {
         let stamp = rounded_timestamp(
-            LOCAL_TIMESTAMP,
+            clock_call("localtimestamp"),
             (PostgresType::Timestamp, digits),
             Some(true),
         );
         let time = format!(
-            "CASE WHEN CAST({stamp} AS DATE) > current_date THEN TIME '24:00:00' ELSE CAST({stamp} AS TIME) END"
+            "CASE WHEN CAST({stamp} AS DATE) > {} THEN TIME '24:00:00' ELSE CAST({stamp} AS TIME) END",
+            clock_call("current_date")
         );
         let sql = match (digits, data_type) {
-            (MAX_TIMESTAMP_PRECISION, _) => name.to_owned(),
+            (MAX_TIMESTAMP_PRECISION, _) => clock_call(name).to_owned(),
             (_, PostgresType::Time) => time,
             _ => format!(
-                "CAST(CAST({time} AS VARCHAR) || regexp_extract(CAST(current_time AS VARCHAR), '{OFFSET_TEXT}') AS TIMETZ)"
+                "CAST(CAST({time} AS VARCHAR) || regexp_extract(CAST({} AS VARCHAR), '{OFFSET_TEXT}') AS TIMETZ)",
+                clock_call("current_time")
             ),
         };
         return Ok(typed(sql, data_type));
     }
     Ok(typed(
-        rounded_timestamp(name, (data_type, digits), Some(true)),
+        rounded_timestamp(clock_call(name), (data_type, digits), Some(true)),
         data_type,
     ))
 }

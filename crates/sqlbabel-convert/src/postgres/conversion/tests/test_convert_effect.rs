@@ -462,6 +462,37 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule names an unaliased result column",
         },
         EffectTestCase {
+            description: "lastval after a serial default reads the sequence the column was created with, which a rename of the column keeps",
+            setup: &["CREATE TABLE q (id serial, v integer)"],
+            statements: &[
+                "ALTER TABLE q RENAME COLUMN id TO k",
+                "INSERT INTO q (v) VALUES (5)",
+                "SELECT lastval() AS r",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"q\" RENAME COLUMN \"id\" TO \"k\"",
+                "INSERT INTO \"q\" (\"v\") VALUES (5)",
+                "SELECT currval('q_id_seq') AS \"r\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "lastval after reading a view that calls nextval is refused",
+            setup: &[
+                "CREATE SEQUENCE s",
+                "CREATE SEQUENCE t",
+                "CREATE TABLE k (id bigint)",
+                "CREATE VIEW v AS SELECT nextval('t') AS n",
+            ],
+            statements: &[
+                "INSERT INTO k VALUES (nextval('s'))",
+                "SELECT * FROM v",
+                "SELECT lastval() AS r",
+            ],
+            expected_statements: &[],
+            expected_refusal: "does not show",
+        },
+        EffectTestCase {
             description: "lastval before any nextval is refused",
             setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
             statements: &["INSERT INTO u VALUES (lastval())"],
@@ -800,12 +831,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "a primary key taking over an index on a column that may hold NULL is refused, as DuckDB fails after dropping the index",
-            setup: &[
-                "CREATE TABLE t (a integer)",
+            description: "a primary key taking over an index on a column that may hold NULL is refused, as DuckDB fails after dropping the index, even after a SET NOT NULL PostgreSQL may have rejected",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a SET NOT NULL",
                 "CREATE UNIQUE INDEX i ON t (a)",
+                "ALTER TABLE t ADD PRIMARY KEY USING INDEX i",
             ],
-            statements: &["ALTER TABLE t ADD PRIMARY KEY USING INDEX i"],
             expected_statements: &[],
             expected_refusal: "may hold NULL",
         },

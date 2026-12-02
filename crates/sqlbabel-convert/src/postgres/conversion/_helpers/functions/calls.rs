@@ -1,6 +1,7 @@
 //! Function calls: the scalar functions DuckDB computes as PostgreSQL does, and function-style casts.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::provenance::models::ShapeArgument;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -39,9 +40,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
     CLIENT_ENCODING, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE, GROUPING_FUNCTION,
-    NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS,
-    SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING,
-    TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS,
+    ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE,
+    TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -268,13 +269,20 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             }
             [setting, missing]
                 if zone_setting(setting)
-                    && matches!(missing.data_type, PostgresType::Boolean) =>
+                    && matches!(
+                        missing.data_type,
+                        PostgresType::Boolean | PostgresType::Null
+                    ) =>
             {
+                // The function is strict: a NULL missing_ok gives NULL.
                 let _rule = site.log.rule(SAME_FUNCTION_RULE);
-                Ok(typed(
-                    format!("current_setting('{TIME_ZONE_SETTING}')"),
-                    PostgresType::Text,
-                ))
+                let zone = format!("current_setting('{TIME_ZONE_SETTING}')");
+                let sql = match (missing.data_type, missing.sql.as_str()) {
+                    (PostgresType::Null, _) => "CAST(NULL AS VARCHAR)".to_owned(),
+                    (_, "TRUE" | "FALSE") => zone,
+                    (_, value) => format!("CASE WHEN {value} IS NOT NULL THEN {zone} END"),
+                };
+                Ok(typed(sql, PostgresType::Text))
             }
             _ => Err(refused_function(
                 &name,
@@ -307,6 +315,9 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "pg_client_encoding" if args.is_empty() => {
             let _rule = site.log.rule(SAME_FUNCTION_RULE);
             Ok(typed(format!("'{CLIENT_ENCODING}'"), PostgresType::Name))
+        }
+        "json_to_record" | "jsonb_to_record" if untyped_record(&name, args) => {
+            Ok(untyped_record_call(&name, args, site))
         }
         name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
             name,
@@ -795,4 +806,32 @@ fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )),
     }
+}
+
+/// Whether `name` is called on one value of its own JSON type, or NULL, which PostgreSQL resolves without a column definition list.
+fn untyped_record(name: &str, args: &[Emitted]) -> bool {
+    match (name, args) {
+        ("json_to_record", [value]) => {
+            matches!(
+                value.data_type,
+                PostgresType::Json | PostgresType::JsonText | PostgresType::Null
+            )
+        }
+        ("jsonb_to_record", [value]) => {
+            matches!(value.data_type, PostgresType::Jsonb | PostgresType::Null)
+        }
+        _ => false,
+    }
+}
+
+/// `json_to_record(value)` or `jsonb_to_record(value)` with no column definition list: a strict call, so NULL for NULL, and for any other value PostgreSQL's error, as it can name no row type, folded to NULL for NULL.
+fn untyped_record_call(name: &str, args: &[Emitted], site: Site<'_>) -> Emitted {
+    let _rule = site.log.rule(JSON_RULE);
+    let raise = format!("CAST(error('{ARGUMENT_REJECTED}: {ROW_TYPE_ERROR} {name}') AS VARCHAR)");
+    let sql = match args {
+        [value] if value.data_type == PostgresType::Null => "CAST(NULL AS VARCHAR)".to_owned(),
+        [value] => format!("(CASE WHEN {} IS NOT NULL THEN {raise} END)", value.sql),
+        _ => raise,
+    };
+    typed(sql, PostgresType::Record)
 }

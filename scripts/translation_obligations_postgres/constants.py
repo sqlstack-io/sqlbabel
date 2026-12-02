@@ -7,7 +7,9 @@ from pathlib import Path
 DEFAULT_CATALOGUE: Path = Path("coverage/syntax-postgres/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-postgres/obligations")
 DEFAULT_DECLARED: Path = Path("coverage/translation-postgres/declared-refusals.toml")
-DECLARED_GROUPS: tuple[str, ...] = ("declared", "refused")
+DEFAULT_REVIEW: Path = Path("coverage/translation-postgres/reviews/results.toml")
+DECLARED_SUBJECT: str = "declared-refusal:"
+REFUSED_SUBJECT: str = "declared-convert-refusal:"
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"
@@ -38,6 +40,6 @@ HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
     "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
     "# one case. Written by scripts/build_translation_obligations_postgres.py from the\n"
-    "# published cases' tags; boundary cases and the statements a declared-refusal group sets\n"
-    "# aside are uncited. See README.md.\n"
+    "# published cases' tags; boundary cases and the statements a signed declared-refusal group\n"
+    "# sets aside are uncited. See README.md.\n"
 )

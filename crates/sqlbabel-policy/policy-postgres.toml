@@ -154,6 +154,11 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of a one-dimensional text[], elements quoted and escaped as array_out does, which the conversion writes."
 
 [[comparator.type_equality]]
+snowflake = "RECORD"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a record. The conversion gives a record only where json_to_record or jsonb_to_record of NULL is NULL; every other value raises."
+
+[[comparator.type_equality]]
 snowflake = "_NAME"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of a one-dimensional name[], such as {pg_catalog,public}, which the conversion writes."
