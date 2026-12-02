@@ -20,9 +20,9 @@ use crate::postgres::conversion::_helpers::support::typing::{
     CastTarget, as_numeric, cast_target, refused_cast, same_cast, timestamp_precision,
 };
 use crate::postgres::conversion::constants::{
-    CAST_RULE, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, EMPTY_BITS_CONSTRUCT, EMPTY_BITS_DIVERGENCE,
-    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS, NUMBER_LITERAL, REAL_ZERO,
-    ZERO_DIGITS,
+    CAST_RULE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, EMPTY_BITS_CONSTRUCT,
+    EMPTY_BITS_DIVERGENCE, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS, NUMBER_LITERAL,
+    REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -254,7 +254,10 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             data_type,
         ));
     }
-    let target = cast_target(field(cast, "to"))?;
+    let target = match unpadded_length(field(cast, "to"), field(cast, "this")) {
+        Some(length) => CastTarget::Exact(PostgresType::Bpchar { length }),
+        None => cast_target(field(cast, "to"))?,
+    };
     if let Some(text) = written_number(field(cast, "this")) {
         let _literal = site.log.rule(LITERAL_RULE);
         let _rule = site.log.rule(CAST_RULE);
@@ -291,6 +294,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         )
     })
+}
+
+/// The length of a string literal typed `character` without a length, as `N'...'` and `char '...'` write it: PostgreSQL keeps it unpadded, as `character(n)` of the literal's own length holds it.
+fn unpadded_length(to: &Value, this: &Value) -> Option<u32> {
+    let unlimited = to.get("data_type")?.as_str()? == CHARACTER_TYPE
+        && to.get("length").is_none_or(Value::is_null);
+    let (kind, literal) = node_kind(this)?;
+    let string = kind == "literal" && literal.get("literal_type")?.as_str()? == STRING_LITERAL;
+    let text = literal.get("value")?.as_str()?;
+    (unlimited && string).then(|| u32::try_from(text.chars().count()).ok())?
 }
 
 /// The text of a decimal number literal as written, with the sign a unary minus gives it.
