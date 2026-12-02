@@ -424,7 +424,7 @@ impl Parser {
         let mut properties: Vec<ObjectProperty> = Vec::new();
         loop {
             if !properties.is_empty() {
-                self.match_token(TokenType::Comma);
+                self.match_property_comma(&mut properties);
             }
             let name = self.parse_simple_name()?;
             self.expect_token(TokenType::Eq)?;
@@ -525,7 +525,7 @@ impl Parser {
                     self.current += 3;
                     let value = Expression::Identifier(Identifier::new("ALL"));
                     let mut properties = vec![property("VISIBILITY", None, Some(value))];
-                    self.match_token(TokenType::Comma);
+                    self.match_property_comma(&mut properties);
                     if !self.is_statement_end_at(0) {
                         properties.extend(self.parse_organization_set()?);
                     }
@@ -611,7 +611,7 @@ impl Parser {
                 self.parse_object_value()?
             };
             properties.push(parameter_property(&name, Some(value)));
-            self.match_token(TokenType::Comma);
+            self.match_property_comma(&mut properties);
             if self.is_at_end() || self.check(TokenType::Semicolon) {
                 return Ok(properties);
             }

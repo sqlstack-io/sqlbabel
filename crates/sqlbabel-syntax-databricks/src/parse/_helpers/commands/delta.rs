@@ -162,6 +162,7 @@ impl Parser<'_> {
                     keyword_span: Default::default(),
                     comma_spans: Default::default(),
                     expressions: vec![location],
+                    trailing_comma: false,
                 });
                 subquery(Expression::Select(Box::new(select)), None, false)
             }

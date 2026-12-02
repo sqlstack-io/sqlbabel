@@ -203,6 +203,7 @@ impl Parser<'_> {
             keyword_span,
             comma_spans,
             expressions: items,
+            trailing_comma: false,
         });
         select.joins = joins;
         select.lateral_views = self.lateral_views()?;

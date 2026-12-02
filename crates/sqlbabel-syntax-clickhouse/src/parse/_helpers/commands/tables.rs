@@ -121,6 +121,7 @@ impl Parser<'_> {
             keyword_span: Default::default(),
             comma_spans,
             expressions: sources,
+            trailing_comma: false,
         });
         select.joins = joins;
         Ok(select)

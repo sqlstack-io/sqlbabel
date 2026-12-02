@@ -551,6 +551,7 @@ impl Parser {
         let keyword_span = self.keyword_before(1, TokenType::From);
         let mut expressions: Vec<Expression> = Vec::new();
         let mut comma_spans = SeparatorSpans::default();
+        let mut trailing_comma = false;
 
         loop {
             let pre_table_comments = if !self.is_at_end() {
@@ -584,29 +585,8 @@ impl Parser {
             }
             comma_spans.0.extend(self.token_range(self.current - 1).0);
 
-            let is_unpivot_boundary = self.check(TokenType::Unpivot);
-            if self.is_at_end()
-                || is_unpivot_boundary
-                || matches!(
-                    self.peek().token_type,
-                    TokenType::Where
-                        | TokenType::GroupBy
-                        | TokenType::Having
-                        | TokenType::Order
-                        | TokenType::Limit
-                        | TokenType::Offset
-                        | TokenType::Union
-                        | TokenType::Intersect
-                        | TokenType::Except
-                        | TokenType::Semicolon
-                        | TokenType::RParen
-                        | TokenType::Window
-                        | TokenType::Qualify
-                        | TokenType::Distribute
-                        | TokenType::Cluster
-                        | TokenType::Pivot
-                )
-            {
+            if self.at_from_list_end() {
+                trailing_comma = self.is_snowflake();
                 break;
             }
         }
@@ -615,6 +595,7 @@ impl Parser {
             keyword_span,
             comma_spans,
             expressions,
+            trailing_comma,
         })
     }
 

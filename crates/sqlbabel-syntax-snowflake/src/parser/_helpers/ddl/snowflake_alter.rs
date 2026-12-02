@@ -377,7 +377,10 @@ impl Parser {
                 };
                 properties.push(parameter_property(&name, value));
             }
-            let comma = self.match_token(TokenType::Comma);
+            let comma = match set {
+                true => self.match_property_comma(&mut properties),
+                false => self.match_token(TokenType::Comma),
+            };
             let end = self.is_at_end() || self.check(TokenType::Semicolon);
             if comma && end {
                 return Err(self.parse_error("Expected a property after the comma"));
@@ -816,7 +819,7 @@ impl Parser {
                 self.parse_object_value()?
             };
             properties.push(parameter_property(&name, Some(value)));
-            let comma = self.match_token(TokenType::Comma);
+            let comma = self.match_property_comma(&mut properties);
             if self.is_at_end() || self.check(TokenType::Semicolon) {
                 if comma {
                     return Err(self.parse_error("Expected a property after the comma"));

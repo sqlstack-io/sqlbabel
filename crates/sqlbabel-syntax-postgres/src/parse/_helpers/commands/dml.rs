@@ -352,6 +352,7 @@ impl Parser<'_> {
                 keyword_span: Default::default(),
                 comma_spans,
                 expressions: items,
+                trailing_comma: false,
             });
             node.from_joins = joins;
         }

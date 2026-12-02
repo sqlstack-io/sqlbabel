@@ -100,3 +100,46 @@ fn given_converting_statements_when_collecting_refusals_elsewhere_then_their_sql
         );
     }
 }
+
+#[test]
+fn given_a_list_holding_a_written_comma_when_converting_then_its_node_is_refused_whole() {
+    // A Snowflake MERGE VALUES list or CREATE property value list keeps a written comma as a "," element; no
+    // translation reads these lists yet, so one that starts to must handle that element before this changes.
+    let test_cases = [
+        CollectedRefusalsTestCase {
+            description: "a MERGE INSERT VALUES list with a comma before its first value",
+            sql: "MERGE INTO customers USING orders ON customers.customer_id = orders.customer_id \
+                  WHEN NOT MATCHED THEN INSERT VALUES ( , 1 )",
+            expected_summary: CollectedSummary {
+                constructs: vec!["node:merge".to_owned()],
+                possibly_incomplete: true,
+            },
+        },
+        CollectedRefusalsTestCase {
+            description: "an EXTERNAL VOLUME storage location with a comma between two pairs",
+            sql: "CREATE EXTERNAL VOLUME v1 \
+                  STORAGE_LOCATIONS = ( ( NAME = 'a' , STORAGE_PROVIDER = 'S3' ) )",
+            expected_summary: CollectedSummary {
+                constructs: vec!["node:create_object".to_owned()],
+                possibly_incomplete: true,
+            },
+        },
+        CollectedRefusalsTestCase {
+            description: "an authentication policy CLIENT_POLICY with a comma between two pairs",
+            sql: "CREATE AUTHENTICATION POLICY p1 CLIENT_POLICY = \
+                  ( SNOWFLAKE_UI = ( MINIMUM_VERSION = '1' , MAXIMUM_VERSION = '2' ) )",
+            expected_summary: CollectedSummary {
+                constructs: vec!["node:create_object".to_owned()],
+                possibly_incomplete: true,
+            },
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            collected_summary(test_case.sql),
+            test_case.expected_summary,
+            "{}",
+            test_case.description
+        );
+    }
+}

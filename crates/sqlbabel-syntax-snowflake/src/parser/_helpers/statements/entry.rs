@@ -1790,6 +1790,7 @@ impl Parser {
         };
 
         let mut joins = self.parse_joins()?;
+        let from = from.map(|from| self.with_joined_trailing_comma(from));
         if self.is_snowflake() && from.is_none() && !joins.is_empty() {
             return Err(self.parse_error("Expected FROM before JOIN"));
         }

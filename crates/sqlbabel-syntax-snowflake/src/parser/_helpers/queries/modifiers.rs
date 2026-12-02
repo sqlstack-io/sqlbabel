@@ -1264,6 +1264,7 @@ impl Parser {
             if self.match_token(TokenType::From) {
                 let from_clause = self.parse_from()?;
                 let from_joins = self.parse_joins()?;
+                let from_clause = self.with_joined_trailing_comma(from_clause);
                 (true, Some(from_clause), from_joins)
             } else {
                 (false, None, Vec::new())
@@ -1282,9 +1283,12 @@ impl Parser {
         let (from_clause, from_joins) = if from_before_set {
             (early_from_clause, early_from_joins)
         } else if self.match_token(TokenType::From) {
-            let from_clause = Some(self.parse_from()?);
+            let from_clause = self.parse_from()?;
             let from_joins = self.parse_joins()?;
-            (from_clause, from_joins)
+            (
+                Some(self.with_joined_trailing_comma(from_clause)),
+                from_joins,
+            )
         } else {
             (None, Vec::new())
         };
