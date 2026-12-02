@@ -85,6 +85,16 @@ fn base_family(base: &str) -> Family {
     }
 }
 
+/// Whether `expression` is a bit string: a `B'...'` literal or a cast to `bit` or `varbit`, which share the binary family with bytea.
+pub(crate) fn bit_string(expression: &Expression) -> bool {
+    match expression {
+        Expression::Paren(paren) => bit_string(&paren.this),
+        Expression::Literal(literal) => matches!(literal.as_ref(), Literal::BitString(_)),
+        Expression::Cast(cast) => matches!(cast.to, DataType::Bit { .. } | DataType::VarBit { .. }),
+        _ => false,
+    }
+}
+
 /// The family of a written type, a parsed DECIMAL numeric whatever its scale.
 pub(crate) fn data_type_family(data_type: &DataType) -> Family {
     match data_type {

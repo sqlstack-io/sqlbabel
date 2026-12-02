@@ -6,8 +6,9 @@ use sqlbabel_syntax::ExpressionWalk;
 use crate::lineage::_helpers::checks::coercion::{
     comparable, invalid_literal_for, literal_coerces, predicate, temporal_function_argument,
 };
+use crate::lineage::_helpers::checks::families::bit_string;
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
-use crate::lineage::constants::TYPE_PHASE;
+use crate::lineage::constants::{BIT_SUBSTRING, TYPE_PHASE};
 use crate::lineage::main::call::call;
 use crate::lineage::main::string_literal::string_literal;
 use crate::lineage::models::Engine;
@@ -32,7 +33,7 @@ pub(crate) enum Accepts {
     Sequence,
     Temporal,
     Boolean,
-    /// PostgreSQL bytea: a binary value or a string literal it reads as one.
+    /// PostgreSQL bytea: a binary value other than a bit string, or a string literal it reads as one.
     Binary,
     /// PostgreSQL's date or timestamp, or a string literal it reads as one.
     Instant,
@@ -143,21 +144,23 @@ fn argument_types(engine: Engine, name: &str) -> Option<&'static [Accepts]> {
     })
 }
 
-/// PostgreSQL's signature where it differs: bytea string functions, `date_add`, `regexp_replace` from a start.
+/// PostgreSQL's signature where it differs, by the called and the `written` name: bytea string functions, of which a bit string calls only `substring`, `date_add`, `regexp_replace` from a start.
 fn postgres_argument_types(
-    name: &str,
+    (name, written): (&str, &str),
     arguments: &[&Expression],
     family: &dyn Fn(&Expression) -> Family,
 ) -> Option<&'static [Accepts]> {
-    use Accepts::{Binary, Instant, Interval, String, Whole};
+    use Accepts::{Binary, Instant, Interval, Sequence, String, Whole};
     let binary: bool = arguments
         .iter()
-        .any(|argument| family(argument) == Family::Binary);
+        .any(|argument| family(argument) == Family::Binary && !bit_string(argument));
+    let bits: bool = arguments.first().is_some_and(|first| bit_string(first));
     let fourth: Family = arguments
         .get(3)
         .map_or(Family::Unknown, |fourth| family(fourth));
     match name {
         "ltrim" | "rtrim" | "trim" if binary => Some(&[Binary, Binary]),
+        "substring" if bits && written == BIT_SUBSTRING => Some(&[Sequence, Whole, Whole]),
         "substring" | "substr" if binary => Some(&[Binary, Whole, Whole]),
         "dateadd" => Some(&[Instant, Interval, String]),
         "regexp_replace" if fourth == Family::Integer => {
@@ -242,7 +245,7 @@ pub(crate) fn check_call(
         ));
     }
     let postgres: Option<&'static [Accepts]> = match engine {
-        Engine::Postgres => postgres_argument_types(&name, &arguments, family),
+        Engine::Postgres => postgres_argument_types((&name, &arity_name), &arguments, family),
         _ => None,
     };
     let Some(accepted) = postgres.or_else(|| argument_types(engine, &name)) else {
@@ -342,7 +345,9 @@ fn argument_findings(
         Accepts::Sequence => matches!(family, Family::String | Family::Binary | Family::Array),
         Accepts::Temporal => temporal_function_argument(name, engine, (argument, family)),
         Accepts::Boolean => predicate(engine, family),
-        Accepts::Binary => family == Family::Binary || string_literal(argument),
+        Accepts::Binary => {
+            (family == Family::Binary && !bit_string(argument)) || string_literal(argument)
+        }
         Accepts::Instant => {
             matches!(family, Family::Date | Family::Timestamp)
                 || literal_coerces(engine, argument, Family::Timestamp)

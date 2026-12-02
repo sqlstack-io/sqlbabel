@@ -12,7 +12,7 @@ use crate::lineage::_helpers::checks::coercion::{
     literal_reads_as, predicate, runtime_comparison, runtime_equality, temporal_argument,
     temporal_function_argument, temporal_literal_arithmetic,
 };
-use crate::lineage::_helpers::checks::families::{data_type_family, expression_family};
+use crate::lineage::_helpers::checks::families::{bit_string, data_type_family, expression_family};
 use crate::lineage::_helpers::checks::issues::{issue, type_location};
 use crate::lineage::_helpers::checks::relational::{
     in_subquery_findings, range_frame_findings, recursive_findings, row_comparison_findings,
@@ -1000,7 +1000,12 @@ fn generic_function(
         "abs" | "sqrt" | "cbrt" | "ln" | "exp" => &[(0, NUMERIC)],
         "round" | "floor" | "ceil" | "ceiling" | "power" | "pow" => &[(0, NUMERIC), (1, NUMERIC)],
         "length" | "char_length" | "character_length" => &[(0, STRING_OR_BINARY)],
-        "reverse" if level.engine() == Engine::Postgres => &[(0, STRING_OR_BINARY)],
+        "reverse"
+            if level.engine() == Engine::Postgres
+                && !function.args.first().is_some_and(bit_string) =>
+        {
+            &[(0, STRING_OR_BINARY)]
+        }
         "upper" | "lower" | "trim" | "ltrim" | "rtrim" | "reverse" => &[(0, STRING)],
         "substring" | "substr" => &[(0, STRING), (1, NUMERIC), (2, NUMERIC)],
         "replace" => &[(0, STRING), (1, STRING), (2, STRING)],
@@ -1050,7 +1055,9 @@ fn typed_function_checks(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<Nam
     const STRING: &str = "a string argument";
     const STRING_OR_BINARY: &str = "a string or binary argument";
     let arguments: Vec<TypedArgument<'_>> = match node {
-        Expression::Reverse(function) if level.engine() == Engine::Postgres => {
+        Expression::Reverse(function)
+            if level.engine() == Engine::Postgres && !bit_string(&function.this) =>
+        {
             vec![typed(
                 ("string_function", 0),
                 &function.this,

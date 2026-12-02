@@ -353,9 +353,16 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             expected_findings: &[],
         },
         QueryFindingsTestCase {
-            description: "ROW ( ... ) IN a sub-select of another width (18.6: 42601)",
+            description: "ROW ( ... ) IN a sub-select of another width, which the rule E254 also refuses (18.6: 42601)",
             sql: "SELECT ( ROW ( 1 , 2 ) IN ( SELECT 1 , 2 , 3 ) )",
-            expected_findings: &[("E216", "IN subquery returns 3 columns, expected 2", 0)],
+            expected_findings: &[
+                (
+                    "E254",
+                    "Row of 2 values compared with a sub-select of 3 columns",
+                    0,
+                ),
+                ("E216", "IN subquery returns 3 columns, expected 2", 0),
+            ],
         },
         QueryFindingsTestCase {
             description: "ROW ( ... ) compared with a sub-select of its width (18.6: accepted)",
@@ -380,12 +387,26 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
         QueryFindingsTestCase {
             description: "a row compared equal with a sub-select of another width (18.6: 42601)",
             sql: "SELECT ( 1 , 2 ) = ( SELECT 1 , 2 , 3 )",
-            expected_findings: &[("E216", "Row comparison has different column counts", 0)],
+            expected_findings: &[
+                (
+                    "E254",
+                    "Row of 2 values compared with a sub-select of 3 columns",
+                    0,
+                ),
+                ("E216", "Row comparison has different column counts", 0),
+            ],
         },
         QueryFindingsTestCase {
             description: "ROW ( ... ) compared with a sub-select of another width (18.6: 42601)",
             sql: "SELECT ( ROW ( 1 , 2 ) < ( SELECT 1 , 2 , 3 ) )",
-            expected_findings: &[("E216", "Row comparison has different column counts", 0)],
+            expected_findings: &[
+                (
+                    "E254",
+                    "Row of 2 values compared with a sub-select of 3 columns",
+                    0,
+                ),
+                ("E216", "Row comparison has different column counts", 0),
+            ],
         },
         QueryFindingsTestCase {
             description: "a number compared with a sub-select of two columns (18.6: 42601)",
@@ -396,6 +417,29 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             description: "bytea trims, substr and reverse, a literal read as bytea (18.6: accepted)",
             sql: "SELECT LTRIM ( BYTEA 'ab' , BYTEA 'ab' ) , RTRIM ( 'ab' , BYTEA 'ab' ) , \
                   SUBSTR ( BYTEA 'ab' , 1 , 1 ) , REVERSE ( BYTEA 'ab' )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "substr and reverse of a bit string, which only bytea and text have (18.6: 42883)",
+            sql: "SELECT SUBSTR ( B'101' , 1 , 2 ) , REVERSE ( CAST ( '101' AS BIT ( 3 ) ) )",
+            expected_findings: &[
+                (
+                    "E213",
+                    "Function 'substring' argument 1 expects String, found binary",
+                    0,
+                ),
+                (
+                    "E213",
+                    "Function 'reverse' argument 1 expects a string argument, found binary",
+                    0,
+                ),
+            ],
+        },
+        QueryFindingsTestCase {
+            description: "the bit string functions, SUBSTRING written with FROM and FOR or with commas (18.6: accepted)",
+            sql: "SELECT LENGTH ( B'101' ) , BIT_LENGTH ( B'101' ) , OCTET_LENGTH ( B'101' ) , \
+                  SUBSTRING ( B'101' FROM 1 FOR 2 ) , SUBSTRING ( B'101' , 1 , 2 ) , POSITION ( B'1' IN B'101' ) , \
+                  OVERLAY ( B'101' PLACING B'0' FROM 1 ) , GET_BIT ( B'101' , 1 )",
             expected_findings: &[],
         },
         QueryFindingsTestCase {

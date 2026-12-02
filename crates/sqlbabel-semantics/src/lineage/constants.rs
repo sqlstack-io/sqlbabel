@@ -327,3 +327,5 @@ pub(crate) const RUNTIME_WARNING: &str = "W216";
 
 /// PostgreSQL's `ROW ( ... )` row constructor, as the parser names its call.
 pub(crate) const ROW_CONSTRUCTOR: &str = "ROW";
+/// PostgreSQL's `substring`, which, unlike `substr`, also takes a bit string.
+pub(crate) const BIT_SUBSTRING: &str = "substring";
