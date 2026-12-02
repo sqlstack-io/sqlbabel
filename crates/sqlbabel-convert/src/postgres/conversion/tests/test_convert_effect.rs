@@ -378,6 +378,22 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "setval to a literal number, with and without is_called, is DuckDB's setval",
+            setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (setval('s', 5)), (setval('s', 10, false))"],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES (setval('s', 5)), (setval('s', 10, FALSE))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "setval to 0 is refused, where the sequence's bounds raise an error no kind maps in DuckDB",
+            setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (setval('s', 0))"],
+            expected_statements: &[],
+            expected_refusal: "a literal number from 1",
+        },
+        EffectTestCase {
             description: "nextval of a mixed-case name is refused, as regclass folds it",
             setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
             statements: &["INSERT INTO u VALUES (nextval('S'))"],

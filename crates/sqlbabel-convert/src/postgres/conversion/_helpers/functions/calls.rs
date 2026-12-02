@@ -33,13 +33,13 @@ use crate::postgres::conversion::_helpers::functions::maths::{
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside_function, refused_function, understood,
+    digits_value, field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, CLIENT_ENCODING,
-    GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE, TYPE_OF_RULE,
-    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
+    CLIENT_ENCODING, GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
+    RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE,
+    TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -174,7 +174,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "uuid_extract_timestamp" => uuid_timestamp(args, site),
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
-        "nextval" | "currval" => sequence_value(&name, args, site),
+        "nextval" | "currval" | "setval" => sequence_value(&name, args, site),
         "random" => random(args, site),
         "current_timestamp" | "localtimestamp" if args.len() == 1 => {
             rounded_clock_value(&name, args, site)
@@ -591,15 +591,33 @@ fn variadic_null_count(name: &str, array: &Emitted) -> Result<Emitted, Refusal> 
 /// `nextval('s')` and `currval('s')` of a sequence named by a lower-case literal, which PostgreSQL's `regclass` and DuckDB both read as the sequence `s`; a bigint either way.
 fn sequence_value(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(SEQUENCE_RULE);
-    match args {
-        [value] if value.literal.as_ref().is_some_and(plain_sequence) => Ok(typed(
-            format!("{name}({})", value.sql),
+    let named = |value: &Emitted| value.literal.as_ref().is_some_and(plain_sequence);
+    let within = |value: &Emitted| match &value.literal {
+        Some(Literal::Number(digits)) => digits_value(digits).is_some_and(|value| value >= 1),
+        _ => false,
+    };
+    let called = |value: &Emitted| {
+        value.data_type == PostgresType::Boolean
+            && BOOLEAN_CONSTANTS.contains(&value.sql.to_ascii_lowercase().as_str())
+    };
+    match (name, args) {
+        ("nextval" | "currval", [sequence]) if named(sequence) => Ok(typed(
+            format!("{name}({})", sequence.sql),
             PostgresType::BigInt,
         )),
+        ("setval", [sequence, value] | [sequence, value, _])
+            if named(sequence) && within(value) && args.get(2).is_none_or(called) =>
+        {
+            let sql: Vec<&str> = args.iter().map(|value| value.sql.as_str()).collect();
+            Ok(typed(
+                format!("setval({})", sql.join(", ")),
+                PostgresType::BigInt,
+            ))
+        }
         _ => Err(outside_function(
             name,
             format!(
-                "no rule converts {name} of anything but a sequence named by a lower-case literal"
+                "no rule converts {name} of anything but a sequence named by a lower-case literal, set to a literal number from 1 and a literal boolean"
             ),
         )),
     }

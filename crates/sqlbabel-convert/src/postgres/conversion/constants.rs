@@ -1360,6 +1360,8 @@ pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "IND
 pub const TYPE_KIND: &str = "TYPE";
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The boolean constants as the converter writes them, lower-cased.
+pub const BOOLEAN_CONSTANTS: &[&str] = &["true", "false"];
 /// The kind a `DROP INDEX` names.
 pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
