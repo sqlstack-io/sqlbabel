@@ -702,6 +702,20 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('numeric_infinity: ",
         },
         DivergenceTestCase {
+            description: "pg_size_bytes of a column may hold a size with an exponent, which the digit-by-digit reading raises on",
+            query: "SELECT pg_size_bytes(s) AS r FROM input",
+            divergence: "size_exponent",
+            expected_constructs: Some(&["fn:PG_SIZE_BYTES"]),
+            expected_sql: "error('size_exponent: ' || size_text)",
+        },
+        DivergenceTestCase {
+            description: "pg_size_bytes of a literal with an exponent folds and needs no guard",
+            query: "SELECT pg_size_bytes('1e3 kB') AS r FROM input",
+            divergence: "size_exponent",
+            expected_constructs: None,
+            expected_sql: "SELECT CAST(1024000 AS BIGINT)",
+        },
+        DivergenceTestCase {
             description: "extract of a timestamp's hour is finite for an infinite timestamp and needs no guard",
             query: "SELECT extract(hour FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
             divergence: "numeric_infinity",
@@ -884,11 +898,6 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "a numeric(38, 38) cast to text, which no wider DuckDB decimal holds to write its leading zero",
             query: "SELECT CAST(CAST(x1 AS numeric(38, 38)) AS text) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
-        },
-        CategoryTestCase {
-            description: "pg_size_bytes of a column, whose number PostgreSQL reads at a precision no DuckDB decimal holds",
-            query: "SELECT pg_size_bytes(s) AS r FROM input",
-            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "a sub-select's aggregate of an enclosing query's column under HAVING, which PostgreSQL computes in that query and no rule reads",

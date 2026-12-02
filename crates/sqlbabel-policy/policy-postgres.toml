@@ -214,6 +214,14 @@ failure = "loud"
 reason = "PostgreSQL's extract gives a numeric infinity for the year, decade, century, millennium, isoyear and epoch of an infinite timestamp. No DuckDB DECIMAL holds an infinity, so the converted SQL raises for an infinite timestamp. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: numeric_infinity: *"]
 
+[divergences.size_exponent]
+constructs = ["fn:PG_SIZE_BYTES"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL's pg_size_bytes reads a size written with an exponent, such as '1e3 kB', through its numeric input, which shifts the decimal point by up to a billion places. The converted SQL of a size held in a column reads sizes without an exponent exactly, digit by digit, and raises for one with an exponent rather than shift its digits at run time. The failure is loud, never a wrong value; a literal size folds exactly, exponent included."
+native_errors = ["Invalid Input Error: size_exponent: *"]
+
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
