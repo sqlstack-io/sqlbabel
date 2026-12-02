@@ -16,6 +16,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
+use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -591,6 +592,10 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
         ("pg_size_bytes", [value]) => return size_bytes(value, site),
+        ("pg_input_is_valid", [value, type_name]) => {
+            let _rule = site.log.rule(CAST_RULE);
+            input_is_valid(value, type_name)
+        }
         ("pg_size_pretty", [value]) => size_pretty(value),
         ("width_bucket", [_, _, _, _]) => width_bucket(args),
         _ => {

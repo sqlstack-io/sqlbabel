@@ -189,6 +189,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Interval; 2],
         },
         ConvertTestCase {
+            description: "pg_input_is_valid of literal integer text folds: in range, past the range, or with a character integer input never reads",
+            query: "SELECT pg_input_is_valid(' 0x1F ', 'smallint') AS a, pg_input_is_valid('40000', 'smallint') AS b, pg_input_is_valid('12.5', 'integer') AS c FROM input",
+            expected_sql: &["true AS \"a\"", "false AS \"b\"", "false AS \"c\""],
+            expected_types: &[PostgresType::Boolean; 3],
+        },
+        ConvertTestCase {
             description: "pg_size_bytes of a literal folds exactly at any precision, its three errors included",
             query: "SELECT pg_size_bytes('0.49999999999999999999999 B') AS a, pg_size_bytes(' 1.5 MB ') AS b, pg_size_bytes('1 XB') AS c, pg_size_bytes('1e 3') AS d, pg_size_bytes('8192 PB') AS e FROM input",
             expected_sql: &[
