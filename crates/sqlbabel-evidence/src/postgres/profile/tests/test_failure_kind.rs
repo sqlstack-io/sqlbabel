@@ -109,6 +109,7 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
     ];
     for test_case in test_cases {
         let failure = RecordedFailure {
+            environment: None,
             errno: None,
             sqlstate: Some(test_case.sqlstate.to_owned()),
             message: Some(test_case.message.to_owned()),

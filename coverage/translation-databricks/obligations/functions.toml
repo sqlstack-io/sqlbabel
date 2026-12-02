@@ -24032,6 +24032,83 @@ required = true
 id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
 kind = "type_combination"
+target = "STRING"
+note = "A NULL literal on the left of a cast that rejects its text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t001_null_left_cast"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t002"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal on the left of an overflowing sum. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t002_null_left_overflow"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t003"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "A NULL literal beside a cast that rejects its text, on rows of a join. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t003_join_cast"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t004"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal beside an overflowing sum, on rows of a join. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t004_join_overflow"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t005"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal beside an overflowing sum, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t006"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal on the left of a cast that rejects its text, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t007"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal beside a cast that rejects its text, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t008"
+form = "db.functions.plussign"
+kind = "type_combination"
 target = "INT"
 note = "An INT sum that overflows, read from the input rows, next to a NULL literal. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -24040,7 +24117,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n001_overf
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t002"
+id = "db.functions.plussign.t009"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "STRING"
@@ -24051,7 +24128,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n002_malfo
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t003"
+id = "db.functions.plussign.t010"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24062,7 +24139,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n003_divid
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t004"
+id = "db.functions.plussign.t011"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24073,7 +24150,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n004_overf
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t005"
+id = "db.functions.plussign.t012"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT, INT"
@@ -24084,7 +24161,7 @@ cases = ["cases/translation/functions/plussign.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t006"
+id = "db.functions.plussign.t013"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "DATE, INT"
@@ -24095,7 +24172,7 @@ cases = ["cases/translation/functions/plussign.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t007"
+id = "db.functions.plussign.t014"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "TIMESTAMP, INT"
@@ -24106,7 +24183,7 @@ cases = ["cases/translation/functions/plussign.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t008"
+id = "db.functions.plussign.t015"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INTERVAL DAY, INT"
@@ -24117,7 +24194,7 @@ cases = ["cases/translation/functions/plussign.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t009"
+id = "db.functions.plussign.t016"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24128,7 +24205,7 @@ cases = ["cases/translation/functions/plussign.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t010"
+id = "db.functions.plussign.t017"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24139,7 +24216,7 @@ cases = ["cases/translation/functions/plussign.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t011"
+id = "db.functions.plussign.t018"
 form = "db.functions.plussign"
 kind = "error_parity"
 target = "STRING, INT"
@@ -26342,6 +26419,17 @@ required = true
 id = "db.functions.repeat.t001"
 form = "db.functions.repeat"
 kind = "type_combination"
+target = "INT"
+note = "REPEAT of a NULL literal an overflowing number of times. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.null-first.hand.toml#t001_null_first"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t002"
+form = "db.functions.repeat"
+kind = "type_combination"
 target = "STRING, INT"
 note = "repeat with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -26350,7 +26438,7 @@ cases = ["cases/translation/functions/repeat.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t002"
+id = "db.functions.repeat.t003"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "STRING, BIGINT"
@@ -26361,7 +26449,7 @@ cases = ["cases/translation/functions/repeat.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t003"
+id = "db.functions.repeat.t004"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "STRING, SMALLINT"
@@ -26372,7 +26460,7 @@ cases = ["cases/translation/functions/repeat.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t004"
+id = "db.functions.repeat.t005"
 form = "db.functions.repeat"
 kind = "null_argument"
 target = "STRING, INT"
@@ -26383,7 +26471,7 @@ cases = ["cases/translation/functions/repeat.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t005"
+id = "db.functions.repeat.t006"
 form = "db.functions.repeat"
 kind = "null_argument"
 target = "STRING, INT"
@@ -26394,7 +26482,7 @@ cases = ["cases/translation/functions/repeat.toml#t005_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t006"
+id = "db.functions.repeat.t007"
 form = "db.functions.repeat"
 kind = "error_parity"
 target = "ARRAY<INT>, INT"

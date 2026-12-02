@@ -250,6 +250,22 @@ pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
     "ARRAY",
     "translation/functions/vector-norm.toml#t003_boundary_1",
 )];
+/// The operators and functions whose recorded cases show Databricks returning NULL, as DuckDB does, for a NULL literal as the first operand beside one that can raise, on rows a block reads: Databricks evaluates the NULL first and never the other operand. Each with such a case.
+pub const NULL_FIRST_RECORDED: &[(&str, &str)] = &[
+    (
+        "add",
+        "translation/functions/plussign.null-operand-left-join.hand.toml#t001_null_left_cast",
+    ),
+    (
+        "REPEAT",
+        "translation/functions/repeat.null-first.hand.toml#t001_null_first",
+    ),
+];
+/// The operators whose recorded cases show Databricks folding a NULL literal operand away, as DuckDB does, on rows of a join or of a table an effect case stores, before it evaluates the other operand. Each with such a case.
+pub const NULL_FOLDED_RECORDED: &[(&str, &str)] = &[(
+    "add",
+    "translation/functions/plussign.null-operand-left-join.hand.toml#t004_join_overflow",
+)];
 /// The parse tree's name for the TIMESTAMP type, which reads the session's time zone.
 pub const TIMESTAMP_TYPE_NODE: &str = "timestamp";
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
@@ -431,8 +447,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
+/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, URL_DECODE's invalid UTF-8, or an epoch count beyond DuckDB's timestamps.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 16] = [
     ("SIN", "sin_last_place"),
     ("COS", "cos_last_place"),
     ("ASIN", "asin_last_place"),
@@ -445,6 +461,10 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
     ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
+    ("TIMESTAMP_SECONDS", "epoch_count_range"),
+    ("TIMESTAMP_MILLIS", "epoch_count_range"),
+    ("PARSE_TIMESTAMP", "epoch_count_range"),
+    ("TRY_PARSE_TIMESTAMP", "epoch_count_range"),
 ];
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
@@ -810,10 +830,10 @@ pub const FLOAT_OVERFLOW: &str = "3.4028235677973366e38";
 /// The error a DOUBLE beyond FLOAT's range raises when cast to FLOAT.
 pub const FLOAT_RANGE_ERROR: &str =
     "no rule narrows a DOUBLE just beyond FLOAT's range as Databricks does";
-/// The seconds from the epoch within which a BIGINT, DECIMAL or DOUBLE count converts: about 31,000 years, well inside both engines' timestamps.
-pub const EPOCH_SECONDS_BOUND: i64 = 1_000_000_000_000;
-/// The error an epoch count beyond the bound raises; Databricks reaches further, and saturates DOUBLE seconds.
-pub const EPOCH_RANGE_ERROR: &str = "no rule reads an epoch count beyond 31,000 years from 1970";
+/// The seconds from the epoch within which a BIGINT, DECIMAL or DOUBLE count converts: DuckDB's earliest timestamp, 290309-12-22 BC, about 292,000 years before 1970, and as far after, so the count in microseconds is a timestamp in both engines.
+pub const EPOCH_SECONDS_BOUND: i64 = 9_223_372_022_400;
+/// The error an epoch count beyond the bound raises, tagged with its divergence; Databricks reaches further, and saturates DOUBLE seconds. It holds no quote, as it is written inside a SQL string.
+pub const EPOCH_RANGE_ERROR: &str = "epoch_count_range: an epoch count beyond the timestamps DuckDB holds, about 292,000 years from 1970, which Databricks reads further";
 /// The most fraction digits a DECIMAL count of seconds may have: microseconds, which Databricks keeps exactly.
 pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.

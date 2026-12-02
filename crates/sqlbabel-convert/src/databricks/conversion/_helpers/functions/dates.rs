@@ -1,6 +1,7 @@
 //! Date and timestamp functions: fields such as DAY and HOUR, and arithmetic in whole days and months.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -395,10 +396,11 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
         return Some(timestamp(format!("CAST({x} AS BIGINT) * {unit}")));
     }
     let bound = EPOCH_SECONDS_BOUND * (MICROS_PER_SECOND / unit);
+    let epoch_raise = raised(EPOCH_RANGE_ERROR);
     let bounded = |test: String, micros: String| {
         timestamp(format!(
             "(CASE WHEN {x} IS NULL THEN NULL WHEN {test} THEN {micros} \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS BIGINT) END)"
+             ELSE {epoch_raise} END)"
         ))
     };
     match count.data_type {
@@ -417,7 +419,7 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
         DatabricksType::Double if unit == MICROS_PER_SECOND => Some(timestamp(format!(
             "(CASE WHEN {x} IS NULL OR isnan({x}) OR isinf({x}) THEN NULL \
              WHEN abs({x}) < {bound} THEN CAST(trunc({x} * {unit}) AS BIGINT) \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS BIGINT) END)"
+             ELSE {epoch_raise} END)"
         ))),
         _ => None,
     }
@@ -916,8 +918,9 @@ fn parse_timestamp(values: &[Emitted], try_read: bool) -> Option<Emitted> {
         format!(
             "(CASE WHEN {x} IS NULL THEN CAST(NULL AS TIMESTAMPTZ) WHEN {x} < 0 THEN {} \
              WHEN {x} <= {EPOCH_SECONDS_BOUND} THEN CAST(make_timestamp({micros}) AS TIMESTAMPTZ) \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS TIMESTAMPTZ) END)",
-            failed(NEGATIVE_EPOCH_ERROR)
+             ELSE {epoch_raise} END)",
+            failed(NEGATIVE_EPOCH_ERROR),
+            epoch_raise = raised(EPOCH_RANGE_ERROR)
         ),
         DatabricksType::Timestamp,
     ))

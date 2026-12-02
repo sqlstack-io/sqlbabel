@@ -1,7 +1,7 @@
 use crate::verify::tests::helpers::{
     TAMPERED_CANONICAL, TAMPERED_CASE, TAMPERED_TYPING, arrow_edited, defaults_with, errored,
-    pinned_value_changed, recorded_before_pinning, round_trip, round_trip_converted,
-    round_trip_with_defaults, untouched, value_changed, values_dropped,
+    errored_by_environment, pinned_value_changed, recorded_before_pinning, round_trip,
+    round_trip_converted, round_trip_with_defaults, untouched, value_changed, values_dropped,
 };
 use crate::verify::tests::test_types::{
     ClaimedTypeTestCase, ClaimingTypesForTests, RoundTrip, RoundTripTestCase, SessionTestCase,
@@ -55,6 +55,70 @@ fn given_duckdb_stand_in_results_when_verifying_then_only_untampered_results_pas
                     "passed".to_owned(),
                     "typed".to_owned(),
                     "passed".to_owned(),
+                ],
+            },
+        },
+        RoundTripTestCase {
+            description: "a case recorded as the case's own warehouse error, where DuckDB returns rows, fails",
+            tampered: TAMPERED_CASE,
+            tampering: errored,
+            expected_round_trip: RoundTrip {
+                pending_before: 5,
+                pending_after: 0,
+                unproven_sessions: 0,
+                verdicts: vec![
+                    "failed".to_owned(),
+                    "passed".to_owned(),
+                    "typed".to_owned(),
+                    "passed".to_owned(),
+                ],
+            },
+        },
+        RoundTripTestCase {
+            description: "a case recorded as an error answering its environment is unproven, neither passing nor failing",
+            tampered: TAMPERED_CASE,
+            tampering: errored_by_environment,
+            expected_round_trip: RoundTrip {
+                pending_before: 5,
+                pending_after: 0,
+                unproven_sessions: 0,
+                verdicts: vec![
+                    "unproven".to_owned(),
+                    "passed".to_owned(),
+                    "typed".to_owned(),
+                    "passed".to_owned(),
+                ],
+            },
+        },
+        RoundTripTestCase {
+            description: "a typing case recorded as an error answering its environment is unproven, not failed",
+            tampered: TAMPERED_TYPING,
+            tampering: errored_by_environment,
+            expected_round_trip: RoundTrip {
+                pending_before: 5,
+                pending_after: 0,
+                unproven_sessions: 0,
+                verdicts: vec![
+                    "passed".to_owned(),
+                    "passed".to_owned(),
+                    "unproven".to_owned(),
+                    "passed".to_owned(),
+                ],
+            },
+        },
+        RoundTripTestCase {
+            description: "an equivalence whose canonical spelling recorded an error answering its environment is unproven",
+            tampered: TAMPERED_CANONICAL,
+            tampering: errored_by_environment,
+            expected_round_trip: RoundTrip {
+                pending_before: 5,
+                pending_after: 0,
+                unproven_sessions: 0,
+                verdicts: vec![
+                    "passed".to_owned(),
+                    "passed".to_owned(),
+                    "typed".to_owned(),
+                    "unproven".to_owned(),
                 ],
             },
         },

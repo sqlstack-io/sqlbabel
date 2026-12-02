@@ -152,6 +152,7 @@ pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure
         ));
     }
     Ok(RecordedFailure {
+        environment: None,
         errno: None,
         sqlstate: Some(state.clone()),
         message: Some(error.message.clone()),

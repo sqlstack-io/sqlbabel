@@ -440,6 +440,13 @@ pub(crate) struct SetChainTestCase {
     pub(crate) expected_depth: i64,
 }
 
+/// An epoch count run on DuckDB: its typed value, or `Err(true)` where its guard raises.
+pub(crate) struct EpochCountTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_value: Result<&'static str, bool>,
+}
+
 /// A statement whose converted SQL returns one text value on DuckDB.
 pub(crate) struct ChainValueTestCase {
     pub(crate) description: &'static str,

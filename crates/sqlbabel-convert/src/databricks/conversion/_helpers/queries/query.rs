@@ -46,6 +46,8 @@ struct Table {
     reads_values: bool,
     /// Whether a query defines it, so a column of it may read an expression: a common table no fixture defines, or a view.
     derived: bool,
+    /// Whether it is a table an effect case stores, not a view, a common table or the fixture.
+    stored: bool,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -70,6 +72,7 @@ pub(crate) fn defined_query(
             columns: columns.clone(),
             reads_values: true,
             derived: *view,
+            stored: !*view,
         })
         .collect();
     query(node, log, &outer, false)
@@ -595,6 +598,7 @@ fn common_tables(
                     columns,
                     reads_values: reads_rows(body, &visible),
                     derived: true,
+                    stored: false,
                 }
             }
         };
@@ -706,6 +710,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         columns,
         reads_values: true,
         derived: false,
+        stored: false,
     })
 }
 
@@ -860,11 +865,20 @@ fn from(
                 .map(|join| field(join, "this")),
         )
         .any(|source| derived_source(source, tables));
+    let folds_null = !rest.is_empty() || stored_source(first, tables);
     let (scope, sql) = joined(
         source(first, tables, log)?,
         rest,
         &views,
-        (log, reads_values, derived),
+        (
+            log,
+            Scope {
+                reads_values,
+                derived,
+                folds_null,
+                ..Scope::default()
+            },
+        ),
     )?;
     Ok((scope, Some(sql)))
 }
@@ -883,6 +897,20 @@ fn derived_source(node: &Value, tables: &[Table]) -> bool {
         },
         _ => false,
     }
+}
+
+/// Whether the relation `node` is a table an effect case stores, read by name.
+fn stored_source(node: &Value, tables: &[Table]) -> bool {
+    let Some(("table", table)) = node_kind(node) else {
+        return false;
+    };
+    identifier(table.get("name").unwrap_or(&Value::Null)).is_ok_and(|name| {
+        tables
+            .iter()
+            .rev()
+            .find(|table| table.name.eq_ignore_ascii_case(&name))
+            .is_some_and(|table| table.stored)
+    })
 }
 
 /// One relation of `FROM`: a common table by name, or an aliased subquery. A PIVOT converts only when every aggregate is a number or BOOLEAN, the only case where Databricks pivots in two phases and gives NULL for a value a group has no rows of; otherwise each aggregate returns its own result for no rows, such as 0 or [].

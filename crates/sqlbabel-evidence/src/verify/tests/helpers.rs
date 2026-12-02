@@ -259,6 +259,7 @@ pub(crate) fn errored(results: &Path, hash: &str) {
     metadata.columns = Vec::new();
     metadata.row_count = None;
     metadata.error = Some(RecordedFailure {
+        environment: None,
         errno: Some(100_071),
         sqlstate: Some("22000".to_owned()),
         message: None,
@@ -268,6 +269,22 @@ pub(crate) fn errored(results: &Path, hash: &str) {
         serde_json::to_string_pretty(&metadata).expect("metadata serialises"),
     )
     .expect("metadata written");
+}
+
+/// Records, in place of the result, an error answering the recording's environment rather than the case.
+pub(crate) fn errored_by_environment(results: &Path, hash: &str) {
+    errored(results, hash);
+    [results.join(format!("{hash}.arrow"))]
+        .into_iter()
+        .filter(|arrow| arrow.exists())
+        .for_each(|arrow| std::fs::remove_file(arrow).expect("Arrow file removed"));
+    edit_metadata(results, hash, |metadata| {
+        metadata.arrow_sha256 = None;
+        metadata.error.iter_mut().for_each(|error| {
+            error.environment =
+                Some("the warehouse has not enabled a feature the case uses".to_owned());
+        });
+    });
 }
 
 /// Records a pinned parameter with another effective value than the profile pins.
@@ -526,6 +543,7 @@ pub(crate) fn compile_error_judgement_for(
         clock: None,
     };
     let recorded = RecordedFailure {
+        environment: None,
         errno: Some(1003),
         sqlstate: Some(sqlstate.to_owned()),
         message: None,
@@ -751,6 +769,7 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
                 affected_rows: None,
                 command: None,
                 error: Some(RecordedFailure {
+                    environment: None,
                     errno: None,
                     sqlstate: Some(STAND_IN_SQLSTATE.to_owned()),
                     message: Some(error.clone()),
