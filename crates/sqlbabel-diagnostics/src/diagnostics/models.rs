@@ -82,6 +82,19 @@ pub struct CodeEntry {
     pub example: &'static str,
 }
 
+/// The registered code a dialect reports one of its rules' findings under, from dialect_rules.toml.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DialectRuleCode {
+    /// The dialect, such as `postgres`.
+    pub dialect: &'static str,
+    /// The finding code the rule issues, such as `E201`.
+    pub rule: &'static str,
+    /// Text one of which a finding's message must hold to be reported; empty for every finding.
+    pub messages: &'static [&'static str],
+    /// The registered code, `SBL` and four digits.
+    pub code: &'static str,
+}
+
 /// Where a diagnostic points, in characters of the source; lines and columns are one-based.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DiagnosticSpan {

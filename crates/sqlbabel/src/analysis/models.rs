@@ -21,6 +21,8 @@ use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_format::FormatDialect;
 use sqlbabel_policy::policy::constants::QUOTED_IDENTIFIERS_IGNORE_CASE;
 use sqlbabel_policy::policy::models::{EvidenceDialect, SessionValue};
+use sqlbabel_semantics::lineage::models::SchemaColumn;
+use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
@@ -256,6 +258,25 @@ pub struct PythonSignature {
     pub volatility: String,
     /// `called` with None for a NULL argument, or `returns_null` without a call.
     pub null_input: String,
+}
+
+/// A dialect whose own rules `check` and `convert` report before any schema or conversion.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleDialect {
+    /// PostgreSQL 18.
+    Postgres,
+    /// SQLite.
+    Sqlite,
+}
+
+/// A schema of no relations, which the dialect rules never read.
+#[derive(Debug)]
+pub(crate) struct NoSchema;
+
+impl LineageSchema for NoSchema {
+    fn columns(&self, _relation: &str) -> Option<&[SchemaColumn]> {
+        None
+    }
 }
 
 /// A dialect SQLBabel converts from. Every entry point takes it as a parameter.

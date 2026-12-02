@@ -38,7 +38,7 @@ sqlbabel-blocks = { workspace = true, features = ["engine"] }
 sqlbabel-format = { workspace = true, features = ["duckdb"] }
 sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
 sqlbabel-policy = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
-sqlbabel-semantics = { workspace = true, features = ["snowflake"] }
+sqlbabel-semantics = { workspace = true, features = ["postgres", "snowflake", "sqlite"] }
 sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 sqlbabel-syntax-snowflake.workspace = true

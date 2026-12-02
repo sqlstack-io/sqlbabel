@@ -1,5 +1,6 @@
 //! `sqlbabel convert`, `check`, `explain` and `run`: DuckDB SQL for Snowflake SQL, its problems, its codes, and its rows.
 
+use clap::ValueEnum;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
@@ -31,19 +32,22 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::analysis::main::check_dialect_source::check_dialect_source;
 use crate::analysis::main::check_source::check_source;
+use crate::analysis::main::dialect_rejections::dialect_rejections;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
+use crate::analysis::models::RuleDialect;
 use crate::cli::_helpers::project::{
     dialect_choices, project_choices, refused_uses, unconfirmed_assumptions,
 };
 use crate::cli::models::{
-    CheckArguments, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal, ConvertReport,
-    DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse, OutputArguments,
-    OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
+    CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
+    ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
+    OutputArguments, OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
 };
 use crate::run::main::run_query::run_query;
 use crate::run::models::RunInputs;
@@ -621,19 +625,33 @@ pub(crate) fn check_command(
 ) -> ExitCode {
     let _ = writeln!(stderr, "sqlbabel check: checking…");
     let path = arguments.path.as_deref();
-    let (sql, diagnostics) = match read_sql(path).and_then(|sql| {
-        check_source(&sql, arguments.parse.max_call_depth).map(|found| (sql, found))
-    }) {
-        Ok(checked) => checked,
-        Err(error) => {
-            let _ = writeln!(
-                stderr,
-                "sqlbabel check: {}failed{}: {error}",
-                palette.error, palette.reset
-            );
-            return ExitCode::from(2);
-        }
+    let checked = |sql: &str| match arguments.dialect {
+        CheckDialect::Snowflake => check_source(sql, arguments.parse.max_call_depth),
+        CheckDialect::Postgres => check_dialect_source(sql, RuleDialect::Postgres),
+        CheckDialect::Sqlite => check_dialect_source(sql, RuleDialect::Sqlite),
+        CheckDialect::Databricks
+        | CheckDialect::Duckdb
+        | CheckDialect::Clickhouse
+        | CheckDialect::Bigquery => Err(format!(
+            "check has no rules for {} yet; it checks snowflake, postgres and sqlite",
+            arguments
+                .dialect
+                .to_possible_value()
+                .map_or_else(String::new, |value| value.get_name().to_owned())
+        )),
     };
+    let (sql, diagnostics) =
+        match read_sql(path).and_then(|sql| checked(&sql).map(|found| (sql, found))) {
+            Ok(checked) => checked,
+            Err(error) => {
+                let _ = writeln!(
+                    stderr,
+                    "sqlbabel check: {}failed{}: {error}",
+                    palette.error, palette.reset
+                );
+                return ExitCode::from(2);
+            }
+        };
     let report = CheckReport {
         ok: diagnostics.is_empty(),
         diagnostics,
@@ -933,6 +951,20 @@ fn dialect_report(
         || !arguments.verified_overrides.is_empty();
     if snowflake_options {
         return Err(reporting.options_error.to_owned());
+    }
+    if let Some(dialect) = reporting.rules
+        && let Ok(rejections) = dialect_rejections(sql, dialect)
+        && !rejections.is_empty()
+    {
+        return Ok(ConvertReport {
+            profile: reporting.profile.to_owned(),
+            refusals: rejections
+                .iter()
+                .zip(diagnose(&rejections, sql))
+                .map(convert_refusal)
+                .collect(),
+            ..empty_report()
+        });
     }
     let policy = (reporting.policy)();
     let choices = dialect_choices(
