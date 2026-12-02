@@ -448,11 +448,18 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "an unaliased call selected alone is refused, as PostgreSQL names its column after the function",
+            description: "an unaliased call selected alone is named after its function, as PostgreSQL names it",
             setup: &["CREATE SEQUENCE s"],
             statements: &["SELECT setval('s', 42)"],
+            expected_statements: &["SELECT setval('s', 42) AS \"setval\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an unaliased call of a qualified function is refused",
+            setup: &["CREATE SEQUENCE s"],
+            statements: &["SELECT pg_catalog.setval('s', 42)"],
             expected_statements: &[],
-            expected_refusal: "no rule names an unaliased result column that is no column",
+            expected_refusal: "no rule names an unaliased result column",
         },
         EffectTestCase {
             description: "lastval before any nextval is refused",
@@ -593,6 +600,35 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["BEGIN", "SET TimeZone = 'Asia/Tokyo'", "ROLLBACK"],
             expected_statements: &[],
             expected_refusal: "goes back on ROLLBACK",
+        },
+        EffectTestCase {
+            description: "INSERT ... RETURNING of the table's own bigint column converts",
+            setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (nextval('a')), (nextval('a')) RETURNING v"],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES (nextval('a')), (nextval('a')) RETURNING \"v\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an unaliased lastval() is named lastval, as PostgreSQL names a call by its function",
+            setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
+            statements: &[
+                "INSERT INTO u VALUES (nextval('a')) RETURNING v",
+                "SELECT lastval()",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES (nextval('a')) RETURNING \"v\"",
+                "SELECT currval('a') AS \"lastval\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "INSERT ... RETURNING of an expression is refused",
+            setup: &["CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (1) RETURNING v + 1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts RETURNING of anything but",
         },
         EffectTestCase {
             description: "a SELECT reading the case's table converts as a query",

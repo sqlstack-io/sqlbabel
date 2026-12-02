@@ -88,7 +88,10 @@ fn replaced(node: &Value, sequence: &str) -> Value {
             Value::Object(
                 fields
                     .iter()
-                    .map(|(key, child)| (key.clone(), replaced(child, sequence)))
+                    .map(|(key, child)| match key.as_str() {
+                        "select" => (key.clone(), replaced(&named_lastvals(child), sequence)),
+                        _ => (key.clone(), replaced(child, sequence)),
+                    })
                     .collect(),
             )
         }
@@ -223,4 +226,27 @@ fn writes_serials(payload: &Payload, catalog: &Catalog) -> bool {
             Err(_) => false,
         }
     })
+}
+
+/// A SELECT's payload with each unaliased `lastval()` it projects aliased `lastval`, the column name PostgreSQL gives it, which reading it as `currval` would change.
+fn named_lastvals(select: &Value) -> Value {
+    let Some(items) = select.get("expressions").and_then(Value::as_array) else {
+        return select.clone();
+    };
+    let named: Vec<Value> = items
+        .iter()
+        .map(
+            |item| match item.get("function").and_then(Value::as_object) {
+                Some(function) if named(function, "lastval") => json!({
+                    "alias": { "this": item, "alias": { "name": "lastval", "quoted": false } }
+                }),
+                _ => item.clone(),
+            },
+        )
+        .collect();
+    let mut select = select.clone();
+    if let Some(fields) = select.as_object_mut() {
+        fields.insert("expressions".to_owned(), Value::Array(named));
+    }
+    select
 }

@@ -22,6 +22,15 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
+/// The column types an INSERT's `RETURNING` converts, which DuckDB returns as the stored value PostgreSQL returns.
+const RETURNED_TYPES: &[PostgresType] = &[
+    PostgresType::Boolean,
+    PostgresType::SmallInt,
+    PostgresType::Integer,
+    PostgresType::BigInt,
+    PostgresType::Text,
+];
+
 /// `INSERT INTO table [(columns)] VALUES ... | query`, each value stored as written.
 pub(crate) fn insert(
     payload: &Value,
@@ -30,7 +39,14 @@ pub(crate) fn insert(
     let insert = understood(
         payload,
         "insert",
-        &["table", "columns", "values", "query", "default_values"],
+        &[
+            "table",
+            "columns",
+            "values",
+            "query",
+            "default_values",
+            "returning",
+        ],
     )?;
     let _rule = log.rule(DML_RULE);
     let name = object_name(field(insert, "table"))?;
@@ -77,8 +93,9 @@ pub(crate) fn insert(
         ),
     };
     let head = format!("INSERT INTO {}{columns}", written_name(&name));
+    let returning = returned_columns(list(insert, "returning"), &relation)?;
     if flag(insert, "default_values") {
-        return Ok(format!("{head} DEFAULT VALUES"));
+        return Ok(format!("{head} DEFAULT VALUES{returning}"));
     }
     if !field(insert, "query").is_null() {
         let (sql, selected) = query(field(insert, "query"), (catalog, log))?;
@@ -91,7 +108,7 @@ pub(crate) fn insert(
         for ((_, from), (_, to)) in selected.iter().zip(&targets) {
             assignable(&typed(*from), *to)?;
         }
-        return Ok(format!("{head} {sql}"));
+        return Ok(format!("{head} {sql}{returning}"));
     }
     let empty = Scope::default();
     let mut rows: Vec<String> = Vec::new();
@@ -115,8 +132,38 @@ pub(crate) fn insert(
     }
     match rows.is_empty() {
         true => Err(refused("insert", "the INSERT has no rows".to_owned())),
-        false => Ok(format!("{head} VALUES {}", rows.join(", "))),
+        false => Ok(format!("{head} VALUES {}{returning}", rows.join(", "))),
     }
+}
+
+/// ` RETURNING` of the inserted table's own columns, each of a type DuckDB returns as PostgreSQL does; empty for no `RETURNING`, a refusal for anything else returned.
+fn returned_columns(items: &[Value], relation: &Relation) -> Result<String, Refusal> {
+    if items.is_empty() {
+        return Ok(String::new());
+    }
+    let mut written: Vec<String> = Vec::new();
+    for item in items {
+        let column = match node_kind(item) {
+            Some(("column", column)) => understood(column, "column", &["name"])
+                .and_then(|column| identifier(field(column, "name")))
+                .ok(),
+            _ => None,
+        };
+        let returned = column.and_then(|column| {
+            relation
+                .columns
+                .iter()
+                .find(|(name, data_type)| *name == column && RETURNED_TYPES.contains(data_type))
+        });
+        let Some((name, _)) = returned else {
+            return Err(refused(
+                "returning",
+                "no rule converts RETURNING of anything but the inserted table's integer, text and boolean columns".to_owned(),
+            ));
+        };
+        written.push(quoted(name));
+    }
+    Ok(format!(" RETURNING {}", written.join(", ")))
 }
 
 /// A value of `data_type` that is no literal.

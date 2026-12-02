@@ -625,8 +625,15 @@ fn aggregates_in(node: &Value) -> bool {
     }
 }
 
-/// A projection item's result columns: an aliased expression, a column, or `*`.
+/// A projection item's result columns: an aliased expression, a column, a function call named as PostgreSQL names it, or `*`.
 fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let unnamed = || {
+        refused(
+            "select",
+            "no rule names an unaliased result column that is no column or unqualified function call"
+                .to_owned(),
+        )
+    };
     let named = match node_kind(item) {
         Some(("alias", payload)) => {
             let alias = understood(payload, "alias", &["this", "alias"])?;
@@ -659,12 +666,11 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             let name = identifier(field(column, "name"))?;
             vec![(name, expression(item, site)?)]
         }
-        _ => {
-            return Err(refused(
-                "select",
-                "no rule names an unaliased result column that is no column".to_owned(),
-            ));
+        Some(("function", call)) => {
+            let name = called_name(call).ok_or_else(unnamed)?;
+            vec![(name, expression(item, site)?)]
         }
+        _ => return Err(unnamed()),
     };
     if let Some((name, _)) = named
         .iter()
@@ -884,5 +890,16 @@ fn group_key(key: &str, scope: &Scope) -> String {
             .find(|(column, _)| column == name)
             .map_or_else(|| quoted(name), |(_, emitted)| emitted.sql.clone()),
         None => key.to_owned(),
+    }
+}
+
+/// The column name PostgreSQL gives an unaliased call of an unqualified function: its name, folded to lower case unless quoted; `None` for a qualified name.
+fn called_name(call: &Value) -> Option<String> {
+    let name = call.get("name").and_then(Value::as_str)?;
+    let quoted = call.get("quoted").and_then(Value::as_bool) == Some(true);
+    match (name.contains('.'), quoted) {
+        (true, _) => None,
+        (false, true) => Some(name.to_owned()),
+        (false, false) => Some(name.to_ascii_lowercase()),
     }
 }
