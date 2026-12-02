@@ -5483,6 +5483,7 @@
     "pg.expressions.sql-syntax-lexical.type-string.t001": "met",
     "pg.expressions.sql-syntax-lexical.type-string.t002": "met",
     "pg.expressions.sql-syntax-lexical.type-string.t003": "met",
+    "pg.expressions.sql-syntax-lexical.type-string.t004": "met",
     "pg.expressions.sql-syntax-lexical.unicode-identifier.t001": "met",
     "pg.expressions.sql-syntax-lexical.unicode-identifier.t002": "met",
     "pg.expressions.sql-syntax-lexical.unicode-string.t001": "met",

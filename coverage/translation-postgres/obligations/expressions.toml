@@ -7499,6 +7499,17 @@ id = "pg.expressions.sql-syntax-lexical.type-string.t003"
 form = "pg.expressions.sql-syntax-lexical.type-string"
 kind = "type_combination"
 target = "no input"
+note = "N'...' compared with a string or another N'...' of another length: PostgreSQL resolves the string to character with no length, which neither pads nor truncates it, and compares both without trailing spaces. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-syntax-lexical.type-string.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-syntax-lexical.type-string.t004"
+form = "pg.expressions.sql-syntax-lexical.type-string"
+kind = "type_combination"
+target = "no input"
 note = "The type-string literal form."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
