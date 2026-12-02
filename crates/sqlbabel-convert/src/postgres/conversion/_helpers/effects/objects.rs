@@ -17,9 +17,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY,
-    PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX,
-    VIEW_KIND, WIDENED_TYPES,
+    BTREE_METHOD, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL,
+    PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY,
+    USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -371,6 +371,7 @@ pub(crate) fn alter(
                 .map(|(keyword, rest)| (keyword.as_str(), *rest))
             {
                 let (sql, relation, indexes) = add_constraint(constraint, (&name, &head), catalog)?;
+                drop(log.rule(CONSTRAINT_RULE));
                 *catalog.relation_mut(&name)? = relation;
                 catalog.indexes = indexes;
                 return Ok(sql);

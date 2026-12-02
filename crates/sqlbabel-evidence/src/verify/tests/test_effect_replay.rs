@@ -1,8 +1,10 @@
 use crate::verify::tests::helpers::{
-    TAMPERED_ADD_COLUMN, TAMPERED_INSERT, TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip,
-    receipt_count_changed, receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
-    receipt_returned_changed, receipt_returned_dropped, receipt_setup_edited,
-    receipt_shows_no_change, receipt_statements_edited, untouched,
+    DUPLICATE_KEY, NOT_A_NUMBER, TAMPERED_ADD_COLUMN, TAMPERED_INSERT, TAMPERED_RETURNING,
+    TWO_ERRORS, effect_round_trip, receipt_count_changed, receipt_errors_foreign_key_violation,
+    receipt_errors_unique_violation, receipt_parameters_edited, receipt_probe_dropped,
+    receipt_probes_edited, receipt_raised_unique_violation, receipt_returned_changed,
+    receipt_returned_dropped, receipt_setup_edited, receipt_shows_no_change,
+    receipt_statements_edited, untouched,
 };
 use crate::verify::tests::test_types::EffectTestCase;
 
@@ -172,6 +174,73 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
             "{}: a case declaring no change whose statement changes the state fails: {}",
             test_case.description,
             declared.2
+        );
+    }
+}
+
+#[test]
+fn given_postgres_constraint_errors_when_verifying_then_none_matches_without_a_duckdb_error_of_its_kind()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "a recorded duplicate key where DuckDB completes the statement fails",
+            tampered: TAMPERED_INSERT,
+            tampering: receipt_raised_unique_violation,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "the source engine raised an error, but DuckDB completed it",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a recorded duplicate key where DuckDB raises a Conversion Error differs in kind",
+            tampered: NOT_A_NUMBER,
+            tampering: receipt_errors_unique_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "kind_mismatch",
+        },
+        EffectTestCase {
+            description: "a recorded foreign key violation, which no kind maps, is unknown beside DuckDB's Constraint Error",
+            tampered: DUPLICATE_KEY,
+            tampering: receipt_errors_foreign_key_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "unknown_snowflake_error",
+        },
+        EffectTestCase {
+            description: "a recorded duplicate key beside DuckDB's Constraint Error reaches the kind, which no test rule declares",
+            tampered: DUPLICATE_KEY,
+            tampering: receipt_errors_unique_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "undeclared",
+        },
+    ];
+    for test_case in test_cases {
+        let verdicts = effect_round_trip(
+            (test_case.tampering, test_case.tampered),
+            test_case.dropping,
+        );
+        let (_, verdict, reason, error_check) = verdicts
+            .iter()
+            .find(|(reference, _, _, _)| reference == test_case.tampered)
+            .expect("the tampered case is judged");
+        assert_eq!(
+            (
+                verdict.as_str(),
+                reason.contains(test_case.expected_reason),
+                error_check.as_str()
+            ),
+            (
+                test_case.expected_verdict,
+                true,
+                test_case.expected_error_check
+            ),
+            "{}: {reason}",
+            test_case.description
         );
     }
 }

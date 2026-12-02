@@ -18,7 +18,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    DML_RULE, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
+    CONSTRAINT_RULE, DML_RULE, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -35,6 +35,9 @@ pub(crate) fn insert(
     let _rule = log.rule(DML_RULE);
     let name = object_name(field(insert, "table"))?;
     let relation: Relation = catalog.relation(&name)?.clone();
+    if !relation.keys.is_empty() || !relation.not_null.is_empty() {
+        drop(log.rule(CONSTRAINT_RULE));
+    }
     if relation.view {
         return Err(refused(
             "insert",

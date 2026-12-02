@@ -1231,8 +1231,14 @@ const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// A row a UNIQUE, PRIMARY KEY or NOT NULL constraint refuses, SQLSTATE 23505 or 23502.
+const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
+    kind: ErrorKind::ConstraintViolation,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as PostgreSQL does; PostgreSQL errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
+    (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
     (ARITHMETIC_RULE, &[OVERFLOW]),
     (FLOAT_ARITHMETIC_RULE, &[OVERFLOW, DIVISION]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
@@ -1268,6 +1274,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const DDL_RULE: &str = "rule.postgres.ddl";
 /// Inserting, updating, deleting and truncating rows, and `SELECT INTO`.
 pub const DML_RULE: &str = "rule.postgres.dml";
+/// Writing rows to a table holding a UNIQUE, PRIMARY KEY or NOT NULL constraint, or adding a key to one, both engines refusing a row that breaks it.
+pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
