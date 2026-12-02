@@ -359,12 +359,25 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                 .map(|sql| typed(sql, T::Double))
                 .ok_or_else(no_such)
         }
+        (
+            "corr" | "covar_pop" | "covar_samp" | "regr_sxx" | "regr_syy" | "regr_sxy"
+            | "regr_slope" | "regr_intercept" | "regr_r2",
+            [y, x],
+        ) if [y, x].iter().any(|value| !reads_as_double(value)) => Err(no_such()),
         _ if PLAIN_AGGREGATES.contains(&name.as_str()) => Err(no_such()),
         _ => Err(refused_function(
             &name,
             format!("no rule converts the aggregate {name}"),
         )),
     }
+}
+
+/// Whether PostgreSQL casts `value` to `double precision` for a statistic of two values: a number, NULL, or a string literal of unknown type; for anything else it has no such function.
+fn reads_as_double(value: &Emitted) -> bool {
+    value.data_type.is_float()
+        || value.data_type.is_exact()
+        || value.data_type == PostgresType::Null
+        || matches!(value.literal, Some(Literal::Text(_)))
 }
 
 /// Whether PostgreSQL reads values of `data_type` as `double precision` for the float aggregates.

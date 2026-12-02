@@ -908,6 +908,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "corr of a text column, which PostgreSQL casts to no double precision",
+            query: "SELECT corr(s, d) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "corr of a string literal, which PostgreSQL reads as a double precision",
+            query: "SELECT corr('2', d) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "current_schemas of an integer, which PostgreSQL has no overload for",
             query: "SELECT current_schemas(x1) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
