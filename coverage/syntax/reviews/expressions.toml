@@ -717,3 +717,35 @@ note = "d: precision folded into raw unit strings. o013 kfe087e513847 CAST(NULL 
 
 [review.definitions]
 "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier" = "8d95861f0b073d8e25b9a5540b8dff9cf948df676ee78e4443eebb9c649cc4d4"
+
+[[review]]
+id = "expressions-029"
+family = "expressions"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.expressions.data-types-datetime.interval",
+  "sf.expressions.data-types-ipaddress",
+  "sf.expressions.data-types-semistructured.colon-subscript-dot",
+  "sf.expressions.data-types-semistructured.subscript-dot",
+  "sf.expressions.data-types-uuid",
+  "sf.expressions.operators-comparison.equal",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.expressions.data-types-datetime.interval" = "c8e3624e78c7f276a353b569f1ec6d02e59bd5eedb7cdd33f16a72ffd9cec6a5"
+"sf.expressions.data-types-ipaddress" = "73e86c661d00e4c12b3b61c755e3a8099ead1362e8582b6273be5b57ad984348"
+"sf.expressions.data-types-semistructured.colon-subscript-dot" = "f7b30780860fe07772d6e798407dddd077e2c61d4c0a8cc30470dc33886e7bb6"
+"sf.expressions.data-types-semistructured.subscript-dot" = "12c6f091525df0c8478891e77e78ece0f670b67acb232b7208dd281dd9092eef"
+"sf.expressions.data-types-uuid" = "b7afb6e6fd71d7a185ee5cc66aab583e7221b29faa6a8fd03ca4f7839aefe506"
+"sf.expressions.operators-comparison.equal" = "11f9ea8ae3d2a58fb5877fb684e35c68495889a1fd7839a0e59ca914a6451520"
+
+[review.definitions]
+"sf.expressions.data-types-datetime.interval" = "85da599dbb735d691ce7bc6ec6e5cb8fbce95556583b6414fcba6fcbe976eb11"
+"sf.expressions.data-types-ipaddress" = "ae120379e2b691caa6b82f133201a4ab9c877701053ed1f84d35bf4eca0e3d72"
+"sf.expressions.data-types-semistructured.colon-subscript-dot" = "c3113c9b8367bc8b16cbe71f5918543e9990e49e9d1257babe4f55c929fe12dc"
+"sf.expressions.data-types-semistructured.subscript-dot" = "1cd6f4b4636b28c6a672a9d44a032f667c853fbf88ae2b397d197fb319b62443"
+"sf.expressions.data-types-uuid" = "9868be57e2edd81174a24208d9ed12c4befc18672efd10c5449c44d46590abe3"
+"sf.expressions.operators-comparison.equal" = "93c86183f05636c4d5fb723d7d2dca67c01352c68adece891085cec341cf7572"

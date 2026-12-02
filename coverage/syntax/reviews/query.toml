@@ -518,3 +518,68 @@ note = "(d), stricter reading: o025/o027/o028/o029/o031 kb55521a9520e 'SELECT v1
 
 [review.definitions]
 "sf.query.select.select.selecting-specific-columns" = "0540f182eadf51cf744299ecc1d5878fdac705bc932cb9d9b219f8e106ed9143"
+
+[[review]]
+id = "query-024"
+family = "query"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.query.constructs",
+  "sf.query.into",
+  "sf.query.limit.limit",
+  "sf.query.match-recognize.match-recognize-pattern-define-as",
+  "sf.query.operators-query.except",
+  "sf.query.operators-query.intersect",
+  "sf.query.operators-query.intersect-minus-except-union",
+  "sf.query.operators-query.minus",
+  "sf.query.operators-query.union",
+  "sf.query.order-by.orderitem",
+  "sf.query.pivot",
+  "sf.query.qualify.qualify",
+  "sf.query.semantic-view",
+  "sf.query.top-n",
+  "sf.query.unpivot",
+  "sf.query.where",
+  "sf.query.with.select.syntax",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.query.constructs" = "b26a7dc0c5a21779c4abf6f139c1ecbf1e93adc3660605bcffeea2209a0a5b95"
+"sf.query.into" = "1e4b29873c8c554b7e39cad400ac1953ada528fb3debfa59e197bb633534e39b"
+"sf.query.limit.limit" = "180dfd6fc0f275f629a86bbbd2228d1c14155c0a260f8fd1511f49163552e0ed"
+"sf.query.match-recognize.match-recognize-pattern-define-as" = "7691f5a00e7ddbd793ab9fe6cde44d5240668009f922c6cc1fac5ceb730fe3c7"
+"sf.query.operators-query.except" = "bbb072c7e6692ce1ee3cac47f1562995c857dd3dd3c6424972e735ca84141ca9"
+"sf.query.operators-query.intersect" = "b36b14d1001fdd3950484b25935da4c6e2f801fd2ebabacf2df8959e7c9146ed"
+"sf.query.operators-query.intersect-minus-except-union" = "401543b1b47214a40069ea327e5b298e30d91445fcf83baefa1aeebffe619a59"
+"sf.query.operators-query.minus" = "a9b3311c659c4301060bb76424c673f4271bfeaeded931be101d84d27704959f"
+"sf.query.operators-query.union" = "8e2cf434be7c1ba7e03882f72c986689ba359d0a7719d640076bb30fbb843808"
+"sf.query.order-by.orderitem" = "e6b13c943d66908cf1e16fdacc6db956f539ce1fe42c04de41bad970343417b7"
+"sf.query.pivot" = "feacb608c2a4e640ee3c0d4e05c7e927323120a0c6ce089cac32a9b80a2b6207"
+"sf.query.qualify.qualify" = "6b0461d1e1f6d444ceb6eaa5b9bb62c18ccb91c25e3100d72c9cbd128be81065"
+"sf.query.semantic-view" = "8ad1529cfe0c5f9bbf521dc458e4c4447ad3038724378b1f5d1450f2bd396e7c"
+"sf.query.top-n" = "ee2940fa99335ef5c72132083d86c978b64d1cff433dcfe0ccc271a814593ffd"
+"sf.query.unpivot" = "985a3fd4578b797341b6619991712d1b74dafe19e258a84c7f576c429df3cb3e"
+"sf.query.where" = "4e08c2941c71dea6db9b30c62aef1ee4456d6757d68a5cc383c089605bc9e62c"
+"sf.query.with.select.syntax" = "c8a990b97093fe33e9d02631fc1656f836eb2d50bdd79ef9cb67595305896ee7"
+
+[review.definitions]
+"sf.query.constructs" = "d6e620fa99bdb49e3c1bb920962be16d1d2f0ed29c16c4579b92a194e8394861"
+"sf.query.into" = "fb64ebcad49a27bdc5a3859aa1a6fa29c6cd5dd58e4893e5695a20a0af249fac"
+"sf.query.limit.limit" = "cfa85edfe48701b0d0d35dde35ce6c78c77f7c499244deb2d4b35d15a2f5d0c5"
+"sf.query.match-recognize.match-recognize-pattern-define-as" = "08a8bb437ed725a2cbbf04cac7635422712a4037072906381eafd136887e97f8"
+"sf.query.operators-query.except" = "240a8cd3e52ce123128e97e4616ee0b9408f4e9661d1f915d9fe26684e5a7591"
+"sf.query.operators-query.intersect" = "d4615fd480e4a408caacaaa4f73a9a04118c5ff0c143d93bb37f4e15d73ff6b0"
+"sf.query.operators-query.intersect-minus-except-union" = "37d9fcc31922f5007601acc3e1d3ba1c2ccab6a6ef1da4697e6535d625bb0615"
+"sf.query.operators-query.minus" = "0c97fd582180ce27828a439ea454ba28063ccdd84215a6c30a0a53ad6d18cdbd"
+"sf.query.operators-query.union" = "e6741f212c59383731520f18ce880bd6de06fbc6a8baa21979d746dd25a89225"
+"sf.query.order-by.orderitem" = "8cf1c7a380d9bf67a38e1858b6e4ebb8057007edb5da0721be847e560ed225ac"
+"sf.query.pivot" = "261a8a130cb6cca5086ccc420fb26449eef2c7be69e80afc1aae1166441ab609"
+"sf.query.qualify.qualify" = "12696a11ef8768d25352d219562a53aea260d9b1bca0fab3b712049c27bd62f8"
+"sf.query.semantic-view" = "406cf5840e43efe33a65eed9d68f195e708a0d9761d27de6f69072c9aa089be9"
+"sf.query.top-n" = "9a5caea5ba2b6e6509697c7ba314fa902ef9975c54a5d38e9401be70a87b1837"
+"sf.query.unpivot" = "aeb866aa5c0d6b37a7e94a910d5c590fb66861c73b27340f62a19728a0f6ab0b"
+"sf.query.where" = "d394ebb68d8ce1354110f3958b0949edf9437ae68ec50cbc1b4548d8cc573ced"
+"sf.query.with.select.syntax" = "bf8a51d9fa6dcfb3219e50e285126bb3a25985352d688e86885971d113b2cfac"

@@ -309,3 +309,23 @@ note = "d (stricter reading): o010/o015 k897019a75e12 'SHOW PARAMETERS FOR ACCOU
 
 [review.definitions]
 "sf.transaction_session.show-parameters" = "36c9bbaa5ad15a257be3a7d9f7c81aec9e63ba562ceab0d1857a196c2f3514f6"
+
+[[review]]
+id = "transaction-session-017"
+family = "transaction_session"
+parser_tree = "f2f193f2e9e5b7397b1d4e1f2ba91c25035efa13"
+reviewed_utc = "2026-12-02T06:13:21Z"
+verdict = "approved"
+forms = [
+  "sf.transaction_session.alter-session.set-sessionparams",
+  "sf.transaction_session.begin.begin",
+]
+note = "Approved at its last review with the same catalogue grammar; the obligations added since, which record lenient spellings and stray, property and FROM-item commas, were read under review brief version 1 with their cases, Snowflake receipts and the parse trees of the parser at 1c67d6331; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.transaction_session.alter-session.set-sessionparams" = "5d480fa12e5798fa3eb604dd9dde1da56059c9cbeec1e0599767f170c3d513d9"
+"sf.transaction_session.begin.begin" = "733af4845c0a3d9b5bbf9077e3908c8ed6fea23c29f8b2c4404da58338696f1d"
+
+[review.definitions]
+"sf.transaction_session.alter-session.set-sessionparams" = "88275badce0644acbafd4f0946ded41d39ad0e7d9f437b5f526b2df6fa9345d4"
+"sf.transaction_session.begin.begin" = "ee38637882c49f7d0e7c47b643d6318df44e138e108a777fafa44fe7ba3c070d"
