@@ -13,7 +13,9 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::functions::routine_calls::{impure, returned};
-use crate::postgres::conversion::_helpers::support::scope::{Generic, Pseudo, Routine, Scope};
+use crate::postgres::conversion::_helpers::support::scope::{
+    Columns, Generic, Pseudo, Routine, Scope,
+};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, refused_syntax, understood,
 };
@@ -521,10 +523,8 @@ fn option_word(option: &Value) -> Option<&str> {
 }
 
 /// The parameters, each named, `IN` and of a type DuckDB holds as PostgreSQL does; names distinct, as PostgreSQL requires.
-fn parameters(
-    nodes: &[Value],
-) -> Result<(Vec<(String, PostgresType)>, Vec<Option<Pseudo>>), Refusal> {
-    let mut parameters: Vec<(String, PostgresType)> = Vec::new();
+fn parameters(nodes: &[Value]) -> Result<(Columns, Vec<Option<Pseudo>>), Refusal> {
+    let mut parameters: Columns = Vec::new();
     let mut kinds: Vec<Option<Pseudo>> = Vec::new();
     for node in nodes {
         let parameter = understood(node, "parameter", &["name", "data_type", "mode"])?;
