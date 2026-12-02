@@ -1,8 +1,8 @@
 # Translation obligations of family functions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases and the statements a declared-refusal group sets
-# aside are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
 
 [[obligation]]
 id = "pg.functions.admin.current-setting.t001"
@@ -16,6 +16,17 @@ cases = ["cases/translation/functions/admin.current-setting.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "pg.functions.admin.current-setting.t002"
+form = "pg.functions.admin.current-setting"
+kind = "null_argument"
+target = "boolean"
+note = "current_setting of the zone with a missing_ok column is NULL where missing_ok is NULL, as the function is strict. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.current-setting.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.functions.admin.pg-size-bytes.t001"
 form = "pg.functions.admin.pg-size-bytes"
 kind = "type_combination"
@@ -24,6 +35,17 @@ note = "pg_size_bytes of literal sizes: each unit and the alias B in mixed case,
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/admin.pg-size-bytes.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.pg-size-bytes.t002"
+form = "pg.functions.admin.pg-size-bytes"
+kind = "null_argument"
+target = "text"
+note = "pg_size_bytes of a column: the counterexample 0.49999999999999999999999 B, which PostgreSQL reads exactly as numeric and rounds to 0 while a 38-digit decimal rounds it to 0.5 and then 1. Convert refuses a column argument. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.pg-size-bytes.hand.toml#h005"]
 required = true
 
 [[obligation]]
@@ -8237,6 +8259,28 @@ id = "pg.functions.json.json-to-record.t001"
 form = "pg.functions.json.json-to-record"
 kind = "type_combination"
 target = "json"
+note = "json_to_record over rows that are all NULL gives a NULL record per row, as a strict call never asks for the row type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t002"
+form = "pg.functions.json.json-to-record"
+kind = "error_parity"
+target = "json"
+note = "json_to_record over NULL rows and one object raises could not determine row type at the object, whatever order the rows come in. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t003"
+form = "pg.functions.json.json-to-record"
+kind = "type_combination"
+target = "json"
 note = "json_to_record with arguments of type json."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -8244,7 +8288,7 @@ cases = ["cases/translation/functions/json.json-to-record.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-to-record.t002"
+id = "pg.functions.json.json-to-record.t004"
 form = "pg.functions.json.json-to-record"
 kind = "null_argument"
 target = "json"
@@ -8255,7 +8299,7 @@ cases = ["cases/translation/functions/json.json-to-record.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-to-record.t003"
+id = "pg.functions.json.json-to-record.t005"
 form = "pg.functions.json.json-to-record"
 kind = "error_parity"
 target = "integer"
@@ -9667,6 +9711,28 @@ id = "pg.functions.json.jsonb-to-record.t001"
 form = "pg.functions.json.jsonb-to-record"
 kind = "type_combination"
 target = "jsonb"
+note = "jsonb_to_record over rows that are all NULL gives a NULL record per row, as a strict call never asks for the row type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t002"
+form = "pg.functions.json.jsonb-to-record"
+kind = "error_parity"
+target = "jsonb"
+note = "jsonb_to_record over NULL rows and one object raises could not determine row type at the object, whatever order the rows come in. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t003"
+form = "pg.functions.json.jsonb-to-record"
+kind = "type_combination"
+target = "jsonb"
 note = "jsonb_to_record with arguments of type jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -9674,7 +9740,7 @@ cases = ["cases/translation/functions/json.jsonb-to-record.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-to-record.t002"
+id = "pg.functions.json.jsonb-to-record.t004"
 form = "pg.functions.json.jsonb-to-record"
 kind = "null_argument"
 target = "jsonb"
@@ -9685,7 +9751,7 @@ cases = ["cases/translation/functions/json.jsonb-to-record.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-to-record.t003"
+id = "pg.functions.json.jsonb-to-record.t005"
 form = "pg.functions.json.jsonb-to-record"
 kind = "error_parity"
 target = "integer"
@@ -11975,6 +12041,28 @@ required = true
 [[obligation]]
 id = "pg.functions.math.width-bucket.t004"
 form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "integer"
+note = "width_bucket with the largest integer count raises integer out of range for an operand at the upper bound, as count + 1 overflows. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t005"
+form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "numeric(6,2)"
+note = "width_bucket of a numeric over descending bounds with the largest integer count raises integer out of range past the lower bound. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t006"
+form = "pg.functions.math.width-bucket"
 kind = "type_combination"
 target = "numeric, numeric, numeric, integer"
 note = "width_bucket with arguments of type numeric, numeric, numeric, @count."
@@ -11984,7 +12072,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t005"
+id = "pg.functions.math.width-bucket.t007"
 form = "pg.functions.math.width-bucket"
 kind = "type_combination"
 target = "double precision, double precision, double precision, integer"
@@ -11995,7 +12083,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t006"
+id = "pg.functions.math.width-bucket.t008"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -12006,7 +12094,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t007"
+id = "pg.functions.math.width-bucket.t009"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -12017,7 +12105,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t004_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t008"
+id = "pg.functions.math.width-bucket.t010"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -12028,7 +12116,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t005_null_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t009"
+id = "pg.functions.math.width-bucket.t011"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -12039,7 +12127,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t006_null_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t010"
+id = "pg.functions.math.width-bucket.t012"
 form = "pg.functions.math.width-bucket"
 kind = "error_parity"
 target = "text, numeric, numeric, integer"
