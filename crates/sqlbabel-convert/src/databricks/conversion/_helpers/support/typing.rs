@@ -231,7 +231,9 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (T::Decimal { precision, .. }, T::Double) => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
         (from, T::Decimal { .. } | T::Float) if from.is_integral() => true,
         (T::Int | T::BigInt | T::SmallInt | T::TinyInt, T::String) => true,
-        (T::Decimal { scale, .. }, T::String) => scale <= DECIMAL_PLAIN_SCALE,
+        (T::Decimal { precision, scale }, T::String) => {
+            scale <= DECIMAL_PLAIN_SCALE && precision > scale
+        }
         (from, T::Boolean) if from.is_integral() => true,
         (T::Decimal { .. }, T::Decimal { .. }) | (T::Float, T::Double) => true,
         (T::Date, T::Timestamp | T::TimestampNtz) => true,

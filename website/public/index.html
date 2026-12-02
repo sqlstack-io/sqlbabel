@@ -93,15 +93,15 @@
 							<div class="step-text">
 								<span class="num">01 · Check</span>
 								<h3>Catch what the warehouse would reject</h3>
-								<p>Finds the syntax the warehouse would reject, with no schema needed. Each error has a code, the exact span and a fix.</p>
+								<p>No schema needed. Each error has a code, the exact span and a fix.</p>
 								<p class="more"><a href="/docs/cli/check/">How checking works →</a></p>
 							</div>
 <pre class="terminal" data-example="intersect"><span class="cmd">sqlbabel check query.sql</span>
 <span class="bad">error[SBL0201]</span>: Snowflake does not support INTERSECT, EXCEPT or MINUS with ALL
- --&gt; query.sql:1:29
+ --&gt; query.sql:1:18
   |
-1 | SELECT order_id FROM orders INTERSECT ALL SELECT order_id FROM orders
-  |                             <span class="bad">^^^^^^^^^^^^^</span> Snowflake does not support INTERSECT with ALL
+1 | SELECT id FROM a INTERSECT ALL SELECT id FROM b
+  |                  <span class="bad">^^^^^^^^^^^^^</span> Snowflake does not support INTERSECT with ALL
   |
   <span class="dim">= help:</span> drop ALL to compare distinct rows; only UNION accepts ALL in Snowflake
 sqlbabel check: found 1 problem</pre>
@@ -123,7 +123,7 @@ SELECT order_id, total / 3 AS third FROM orders
     <span class="kw">CAST</span>(
         <span class="kw">CAST</span>(
             (
-                (<span class="kw">CAST</span>(<span class="kw">CAST</span>(<span class="id">"ORDERS"</span>.<span class="id">"TOTAL"</span> <span class="kw">AS</span> <span class="id">DECIMAL</span>(<span class="num">38</span>, <span class="num">2</span>)) * <span class="num">100000000</span> <span class="kw">AS</span> <span class="id">HUGEINT</span>) * <span class="num">10</span>) // <span class="num">3</span>
+                (<span class="kw">CAST</span>(<span class="kw">CAST</span>(<span class="id">"ORDERS"</span>.<span class="id">"TOTAL"</span> <span class="kw">AS</span> <span class="id">DECIMAL</span>(<span class="num">38</span>, <span class="num">2</span>)) * <span class="dim">…</span> * <span class="num">10</span>) // <span class="num">3</span>
             ) <span class="kw">AS</span> <span class="id">DECIMAL</span>(<span class="num">38</span>, <span class="num">0</span>)
         )
         * <span class="num">0.000000001</span> <span class="kw">AS</span> <span class="id">DECIMAL</span>(<span class="num">18</span>, <span class="num">8</span>)
@@ -157,7 +157,7 @@ sqlbabel convert: refused, 1 refusal</pre>
 							<div class="step-text">
 								<span class="num">04 · Decide what to accept</span>
 								<h3>Known differences are your call</h3>
-								<p>Some warehouse behaviour has no exact match in DuckDB, like <code>HASH</code>. Each known difference says when it's fine and when it gives a wrong result. You refuse it, allow it or replace it with your own SQL.</p>
+								<p>Some behaviour, like <code>HASH</code>, has no exact match in DuckDB. Refuse it, allow it or replace it with your own SQL.</p>
 								<p class="more"><a href="/docs/policy/">Refuse, allow or replace →</a></p>
 							</div>
 <pre class="terminal" data-example="hash-policy preamble=sqlbabel.toml"><span class="cm"># sqlbabel.toml</span>
@@ -178,7 +178,7 @@ FROM "ORDERS"
 							<div class="step-text">
 								<span class="num">05 · Measure a project</span>
 								<h3>See what a whole project needs</h3>
-								<p>Point it at a folder of compiled SQL, such as dbt's target/compiled. It shows a diagnostic for each file that doesn't convert, and how many do. It exits 1 when any file is blocked, so CI can track it.</p>
+								<p>Point it at compiled SQL, such as dbt's target/compiled, to see which files convert and what blocks the rest.</p>
 								<p class="more"><a href="/docs/cli/census/">Run a census →</a></p>
 							</div>
 <pre class="terminal" data-example="census"><span class="cmd">sqlbabel census models --no-config --chain-models</span>
@@ -201,7 +201,7 @@ Blocked: 2 files, 2 causes (SBL0002 SOUNDEX, SBL0002 WEEKISO)
 							<div class="step-text">
 								<span class="num">06 · Use it from Python</span>
 								<h3>The same engine, as a library</h3>
-								<p>The same engine as the CLI, with typed results and diagnostics.</p>
+								<p>Check and convert from Python, with typed results and diagnostics.</p>
 								<p class="more"><a href="/docs/python/">Python API →</a></p>
 							</div>
 <pre class="terminal" data-example="no-inputs python"><span class="kw">import</span> sqlbabel
@@ -224,7 +224,7 @@ conversion.converted          <span class="cm"># True</span></pre>
 				<div class="wrap">
 					<div class="section-head">
 						<h2>Measured against the real engine</h2>
-						<p>Every number comes from SQL run on real Snowflake, the first dialect SQLBabel fully supports. <a href="/docs/coverage/">How we measure →</a></p>
+						<p>Measured on real Snowflake, the first dialect SQLBabel fully supports. <a href="/docs/coverage/">How we measure →</a></p>
 					</div>
 					<div class="grid">
 						<div class="item">
@@ -254,12 +254,12 @@ conversion.converted          <span class="cm"># True</span></pre>
 					<div>
 						<h2>Start in a minute</h2>
 						<p class="lede">
-							Install it with pip, then check a file or convert it with your tables declared in sources/*.yml.
+							Install it with pip, then check or convert a file.
 						</p>
 						<ul>
-							<li>Warehouse SQL to DuckDB, for running it against small fixtures locally or in CI.</li>
+							<li>Run warehouse SQL on DuckDB against small fixtures, locally or in CI.</li>
 							<li>No account, server or warehouse connection needed.</li>
-							<li>One binary for the command line, and a Python package with the same engine.</li>
+							<li>A command line and a Python package, on the same engine.</li>
 							<li>Free and open source, Apache-2.0.</li>
 						</ul>
 					</div>
@@ -276,7 +276,7 @@ SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"
 			<section class="closing">
 				<div class="wrap">
 					<h2>Try it on your own SQL</h2>
-					<p>Try it in the playground, or read the docs for the command line, Python and every diagnostic.</p>
+					<p>Paste a query and watch it parse, translate and run in your browser.</p>
 					<div class="actions">
 						<a class="button primary" href="/playground/">Try the playground</a>
 						<a class="button" href="/docs/">Read the docs</a>

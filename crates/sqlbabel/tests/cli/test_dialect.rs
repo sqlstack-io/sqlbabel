@@ -784,3 +784,38 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
         );
     }
 }
+
+#[test]
+fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_running_then_duckdb_keeps_the_leading_zero()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "CAST to STRING of a positive DECIMAL(2,2)",
+            sql: "SELECT CAST(CAST(0.5 AS DECIMAL(2,2)) AS STRING) AS r",
+            expected_value: "Text(\"0.50\")",
+        },
+        ChainValueTestCase {
+            description: "CAST to STRING of a negative DECIMAL(3,3)",
+            sql: "SELECT CAST(CAST(-0.5 AS DECIMAL(3,3)) AS STRING) AS r",
+            expected_value: "Text(\"-0.500\")",
+        },
+        ChainValueTestCase {
+            description: "|| with a DECIMAL(2,2)",
+            sql: "SELECT 'x' || CAST(0.5 AS DECIMAL(2,2)) AS r",
+            expected_value: "Text(\"x0.50\")",
+        },
+        ChainValueTestCase {
+            description: "CONCAT_WS with a negative DECIMAL(3,3)",
+            sql: "SELECT concat_ws('-', 'x', CAST(-0.5 AS DECIMAL(3,3))) AS r",
+            expected_value: "Text(\"x--0.500\")",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}

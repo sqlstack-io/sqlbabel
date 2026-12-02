@@ -319,6 +319,7 @@
     "conversion/to_varchar.toml#float_to_text": 929,
     "conversion/to_varchar.toml#integer_to_text": 421,
     "conversion/to_varchar.toml#number_to_text": 445,
+    "conversion/to_varchar.toml#scale_equal_to_precision_to_text": 719,
     "conversion/to_varchar.toml#timestamp_to_text": 741,
     "conversion/to_varchar.toml#varchar_length_too_short": 320,
     "conversion/try_cast_numbers.toml#try_cast_integer_to_integer": 411,

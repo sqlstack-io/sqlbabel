@@ -1129,6 +1129,11 @@ fn number_text(
             "the number format '{written}', which no recording shows"
         ))
     })?;
+    if fraction >= MAX_PRECISION {
+        return Err(refuse(format!(
+            "the number format '{written}', whose {fraction} fraction digits DuckDB writes without the leading zero; there is no wider DECIMAL"
+        )));
+    }
     let carry = u8::from(scale > fraction);
     let needed = (precision - scale).saturating_add(carry);
     if needed > whole {

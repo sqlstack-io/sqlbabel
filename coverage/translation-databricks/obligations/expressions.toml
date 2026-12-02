@@ -170,6 +170,17 @@ cases = ["cases/translation/expressions/decimal-type.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.decimal-type.t002"
+form = "db.expressions.decimal-type"
+kind = "type_combination"
+target = "DECIMAL(2,2), DECIMAL(3,3)"
+note = "DECIMAL(2,2) and DECIMAL(3,3) as STRING through CAST, || and CONCAT_WS keep the leading zero. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/decimal-type.scale-equals-precision.hand.toml#t001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.decimal-type.bd.t001"
 form = "db.expressions.decimal-type.bd"
 kind = "type_combination"

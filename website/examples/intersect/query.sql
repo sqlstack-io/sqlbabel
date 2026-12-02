@@ -1,1 +1,1 @@
-SELECT order_id FROM orders INTERSECT ALL SELECT order_id FROM orders
+SELECT id FROM a INTERSECT ALL SELECT id FROM b
