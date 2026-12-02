@@ -11,8 +11,13 @@ from scripts.translation_obligations_postgres._helpers.obligations import (
     family_entries,
     family_text,
     live_forms,
+    set_aside_statements,
 )
-from scripts.translation_obligations_postgres.constants import DEFAULT_CATALOGUE, DEFAULT_OUT
+from scripts.translation_obligations_postgres.constants import (
+    DEFAULT_CATALOGUE,
+    DEFAULT_DECLARED,
+    DEFAULT_OUT,
+)
 from scripts.translation_obligations_postgres.types import Entry
 
 
@@ -35,12 +40,15 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--cases", type=Path, required=True, help="the published cases' root")
     parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
     families: dict[str, list[Entry]] = family_entries(
-        cases=arguments.cases, live=live_forms(catalogue=arguments.catalogue)
+        cases=arguments.cases,
+        live=live_forms(catalogue=arguments.catalogue),
+        set_aside=set_aside_statements(declared=arguments.declared),
     )
     texts: dict[Path, str] = {
         arguments.out / f"{family}.toml": family_text(family=family, entries=entries)

@@ -1,7 +1,8 @@
 # Translation obligations of family query: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a declared-refusal group sets
+# aside are uncited. See README.md.
 
 [[obligation]]
 id = "pg.query.queries-table-expressions.join-on.t001"
@@ -78,6 +79,28 @@ note = "A RIGHT join USING two columns, grouped by the merged key. Hand-written.
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-using.t004"
+form = "pg.query.queries-table-expressions.join-using"
+kind = "type_combination"
+target = "integer, text"
+note = "A FULL join USING x1 named j: j.x1 is the merged x1, whichever side is not NULL, beside a.x1 and b.x1. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.query.queries-table-expressions.join-using.t005"
+form = "pg.query.queries-table-expressions.join-using"
+kind = "error_parity"
+target = "integer, text"
+note = "A USING join's alias offers only the columns it joins on: PostgreSQL rejects j.x2 (42703). Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/queries-table-expressions.join-using.hand.toml#h005"]
 required = true
 
 [[obligation]]

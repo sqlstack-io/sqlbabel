@@ -211,6 +211,13 @@ forms = ["pg.expressions.sql-expressions.row-constructor"]
 constructs = ["spelling:row_comparison"]
 forms = ["pg.expressions.comparisons.row-comparison"]
 
+# A shell: comparing two whole-row references writes no construct of its own beside the comparison,
+# so record comparison takes credit only from its own hand cases.
+[[link]]
+constructs = ["node:eq"]
+forms = ["pg.expressions.comparisons.record-comparison"]
+shell = true
+
 [[link]]
 constructs = ["spelling:row_distinct"]
 forms = ["pg.expressions.comparisons.row-is-distinct-from"]
@@ -797,6 +804,10 @@ reason = "Column references, aliases, names, NULL, parentheses, literals, a unar
 constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
 
+[[no_form]]
+constructs = ["cast:MOOD"]
+reason = "A cast to mood, the enum type the enum function cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS ENUM links by its spelling and the enum functions by their names."
+
 # An array type in a cast belongs to the array type form, and VARIADIC to the form of the function it is passed to.
 [[link]]
 constructs = ["cast:ARRAY"]
@@ -1080,6 +1091,11 @@ forms = ["pg.query.queries-table-expressions.join-on"]
 [[link]]
 constructs = ["clause:join_using"]
 forms = ["pg.query.queries-table-expressions.join-using"]
+
+# USING ( ... ) AS <join_using_alias> is written only in SELECT's from_item grammar.
+[[link]]
+constructs = ["clause:join_using_alias"]
+forms = ["pg.query.select.select"]
 
 [[link]]
 constructs = ["join:natural"]
@@ -1438,6 +1454,13 @@ forms = ["pg.ddl.alter-view.rename-to-column"]
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_constraint"]
 forms = ["pg.ddl.alter-table.add-not-valid"]
+
+# A shell: ADD ... USING INDEX writes no construct of its own beside a plain ADD of a constraint,
+# so the USING INDEX form takes credit only from its own hand cases.
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint"]
+forms = ["pg.ddl.alter-table.add"]
+shell = true
 
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_column"]

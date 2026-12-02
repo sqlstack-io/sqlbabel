@@ -34,3 +34,17 @@ receipts = [
 statements = [
   "translation/functions/admin.pg-size-bytes.hand.toml#h005",
 ]
+
+[[refused]]
+id = "alter-table-add-check-foreign-key"
+refusal = "SBL0002"
+construct = "node:alter_table"
+reason = "ALTER TABLE ADD of a table constraint converts for UNIQUE and PRIMARY KEY, which DuckDB adds; CHECK and FOREIGN KEY it does not (\"No support for adding CHECK constraints with ALTER TABLE\", and the same for FOREIGN_KEY), so convert refuses them. Standing in for either means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+receipts = [
+  "translation/ddl/alter-table.add-not-valid.hand.toml#h003",
+  "translation/ddl/alter-table.add-not-valid.hand.toml#h004",
+]
+statements = [
+  "translation/ddl/alter-table.add-not-valid.hand.toml#h003",
+  "translation/ddl/alter-table.add-not-valid.hand.toml#h004",
+]

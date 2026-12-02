@@ -1,7 +1,8 @@
 # Translation obligations of family expressions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a declared-refusal group sets
+# aside are uncited. See README.md.
 
 [[obligation]]
 id = "pg.expressions.array.op-amp-amp.t001"
@@ -2215,6 +2216,17 @@ cases = ["cases/translation/expressions/comparisons.not-in-list.toml#t009_wrong_
 required = true
 
 [[obligation]]
+id = "pg.expressions.comparisons.record-comparison.t001"
+form = "pg.expressions.comparisons.record-comparison"
+kind = "type_combination"
+target = "integer, text, double precision"
+note = "Whole rows of two relations compare as records, field by field: two NULL fields are equal and a NULL follows every value, so the result is never NULL; NaN equals NaN and follows every number, -0 equals 0, and text orders bytewise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.record-comparison.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.comparisons.row-comparison.t001"
 form = "pg.expressions.comparisons.row-comparison"
 kind = "type_combination"
@@ -2435,7 +2447,29 @@ cases = ["cases/translation/expressions/datatype-character.name.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-datetime.interval-fields.t001"
+form = "pg.expressions.datatype-datetime.interval-fields"
+kind = "type_combination"
+target = "interval"
+note = "An interval cast to each field qualifier drops the parts below its lowest field toward zero, without carrying: mixed signs, 25 hours and 14 months. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-fields.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-datetime.interval-literal-fields.t001"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "type_combination"
+target = "no input"
+note = "A bare integer under a field qualifier counts the qualifier's lowest field. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t002"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
 kind = "type_combination"
 target = "integer"
@@ -2446,7 +2480,7 @@ cases = ["cases/translation/expressions/datatype-datetime.interval-literal-field
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype-datetime.interval-literal-fields.t002"
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t003"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
 kind = "type_combination"
 target = "text"
@@ -2457,7 +2491,7 @@ cases = ["cases/translation/expressions/datatype-datetime.interval-literal-field
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype-datetime.interval-literal-fields.t003"
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t004"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
 kind = "null_argument"
 target = "integer"
@@ -2468,7 +2502,7 @@ cases = ["cases/translation/expressions/datatype-datetime.interval-literal-field
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype-datetime.interval-literal-fields.t004"
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t005"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
 kind = "error_parity"
 target = "text"
@@ -3043,6 +3077,17 @@ required = true
 id = "pg.expressions.datatype.numeric.t001"
 form = "pg.expressions.datatype.numeric"
 kind = "type_combination"
+target = "numeric(2, 2), numeric(3, 3)"
+note = "numeric(2, 2) and numeric(3, 3) columns cast to text, positive, negative, zero and NULL: PostgreSQL writes the leading zero, which DuckDB drops for a decimal whose digits all follow the point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.numeric.t002"
+form = "pg.expressions.datatype.numeric"
+kind = "type_combination"
 target = "text"
 note = "Text cast to numeric."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -3051,7 +3096,7 @@ cases = ["cases/translation/expressions/datatype.numeric.toml#t001_cast_text"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.numeric.t002"
+id = "pg.expressions.datatype.numeric.t003"
 form = "pg.expressions.datatype.numeric"
 kind = "null_argument"
 target = "text"
@@ -3062,7 +3107,7 @@ cases = ["cases/translation/expressions/datatype.numeric.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.numeric.t003"
+id = "pg.expressions.datatype.numeric.t004"
 form = "pg.expressions.datatype.numeric"
 kind = "error_parity"
 target = "text"
@@ -3219,6 +3264,61 @@ required = true
 id = "pg.expressions.datatype.time-with-time-zone.t001"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "type_combination"
+target = "integer"
+note = "Text cast to time with time zone keeps the time and the offset as written, in every spelling with an offset: a short clock, a fraction, an offset in seconds, the end of the day, a negative zero offset and the widest offset; NULL stays NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t002"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
+target = "integer"
+note = "A time with time zone cast to time keeps the clock and drops the offset, and cast to text writes both; pg_typeof names the type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t003"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
+target = "integer"
+note = "Times with time zone compare by their instant without wrapping at midnight, then by offset, so equal instants at other offsets are neither equal nor unordered; NULL compares to NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t004"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
+target = "integer"
+note = "ORDER BY a time with time zone sorts by instant then offset, NULL last. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t005"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
+target = "integer"
+note = "extract and date_part of the zone fields of a time with time zone read its offset in seconds, hours and minutes, each signed as the offset, seconds included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t006"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
 target = "text"
 note = "Text cast to time without time zone."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -3227,7 +3327,7 @@ cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t001_c
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.time-with-time-zone.t002"
+id = "pg.expressions.datatype.time-with-time-zone.t007"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "null_argument"
 target = "text"
@@ -3774,6 +3874,39 @@ note = "op-star with a text value where the page documents interval."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.op-star.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.overlaps.t001"
+form = "pg.expressions.datetime.overlaps"
+kind = "type_combination"
+target = "date, date, date, date"
+note = "OVERLAPS of date periods: overlapping, touching at an end, ends given in reverse, equal starts, and NULL ends that leave it NULL or not. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.overlaps.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.overlaps.t002"
+form = "pg.expressions.datetime.overlaps"
+kind = "null_argument"
+target = "integer"
+note = "OVERLAPS of timestamp literals and of a computed end beside a NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.overlaps.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.overlaps-length.t001"
+form = "pg.expressions.datetime.overlaps-length"
+kind = "type_combination"
+target = "timestamp, interval, timestamp, interval"
+note = "OVERLAPS of periods given by a start and a length: positive, negative and zero lengths, and NULL ones. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.overlaps-length.hand.toml#h001"]
 required = true
 
 [[obligation]]
