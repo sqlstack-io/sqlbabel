@@ -3116,6 +3116,8 @@
     "translation/query/queries-table-expressions.join-using.hand.toml#h001": "matching",
     "translation/query/queries-table-expressions.join-using.hand.toml#h002": "matching",
     "translation/query/queries-table-expressions.join-using.hand.toml#h003": "matching",
+    "translation/query/queries-table-expressions.join-using.hand.toml#h004": "matching",
+    "translation/query/queries-table-expressions.join-using.hand.toml#h005": "matching_rejection",
     "translation/query/queries-table-expressions.natural-join.hand.toml#h001": "matching",
     "translation/query/queries-table-expressions.natural-join.hand.toml#h002": "matching",
     "translation/query/queries-table-expressions.natural-join.hand.toml#h003": "matching",
