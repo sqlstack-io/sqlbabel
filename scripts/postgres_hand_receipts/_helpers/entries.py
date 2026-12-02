@@ -7,7 +7,13 @@ import tomllib
 from pathlib import Path
 
 from scripts.grammar_obligations._helpers.cases import canonical, digest
-from scripts.postgres_hand_receipts.constants import CAPTURE, CASE_PREFIX, ID_PATTERN, SETUP
+from scripts.postgres_hand_receipts.constants import (
+    CAPTURE,
+    CASE_PREFIX,
+    ID_PATTERN,
+    LINE_BREAK,
+    SETUP,
+)
 from scripts.postgres_receipts.types import Row
 from scripts.syntax_obligations_postgres.constants import SESSION
 
@@ -23,7 +29,7 @@ def read_entries(text: str) -> tuple[list[Row], list[str]]:
             problems.append(f"hand statement {identifier!r}: needs a distinct lower-case slug id")
         seen.add(identifier)
         reason: str = str(entry.get("reason", ""))
-        if not reason.strip() or "\n" in reason:
+        if not reason.strip() or LINE_BREAK in reason:
             problems.append(f"hand statement {identifier}: needs a one-line reason")
         if not str(entry.get("sql", "")).strip():
             problems.append(f"hand statement {identifier}: needs SQL")
@@ -53,7 +59,7 @@ def cases_text(entries: list[Row]) -> str:
     return "".join(f"{canonical(case)}\n" for case in cases)
 
 
-def signed(list_text: str, review: Path) -> bool:
+def signed(*, list_text: str, review: Path) -> bool:
     """Whether a reviewer signed off the list as it reads now."""
     if not review.exists():
         return False

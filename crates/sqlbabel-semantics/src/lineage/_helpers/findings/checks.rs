@@ -236,8 +236,7 @@ fn qualified_finding(
     ))
 }
 
-/// Whether an unaliased function item goes by `alias`: by its name without the WITH ORDINALITY the
-/// parser appends to it, whole or without its schema, as `pg_catalog.unnest(...)` goes by `unnest`.
+/// Whether an unaliased function item goes by `alias`, with or without its schema and WITH ORDINALITY.
 fn function_item_named(name: &str, alias: &str, context: LineageContext<'_>) -> bool {
     let name: &str = match name.len().checked_sub(WITH_ORDINALITY_SUFFIX.len()) {
         Some(end)

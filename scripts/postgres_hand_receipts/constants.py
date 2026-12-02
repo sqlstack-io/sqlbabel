@@ -28,6 +28,7 @@ IMAGE_SHA256: str = IMAGE_DIGEST.removeprefix("sha256:")
 DECIDED_PHASES: frozenset[str] = frozenset(
     {ACCEPTED, SYNTAX_ERROR, SEMANTIC_ERROR, RUNTIME_ERROR, UNSUPPORTED_FEATURE}
 )
+LINE_BREAK: str = "\n"
 ID_PATTERN: re.Pattern[str] = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 CHECK_ARGUMENTS: tuple[str, ...] = ("check", "--dialect", "postgres")
 CHECK_TIMEOUT_SECONDS: int = 60

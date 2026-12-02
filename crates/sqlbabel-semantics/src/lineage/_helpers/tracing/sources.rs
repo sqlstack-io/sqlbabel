@@ -239,14 +239,7 @@ fn using_alias_source(
     let columns: Vec<ScopedColumn> = join
         .using
         .iter()
-        .filter_map(|name| {
-            let wanted: String = key(name, context);
-            merged
-                .iter()
-                .rev()
-                .find(|merged| context.profile.same_identifier(&merged.column.key, &wanted))
-                .map(|merged| merged.column.clone())
-        })
+        .filter_map(|name| merged_column(&key(name, context), merged, context))
         .collect();
     ScopeSource {
         key: Some(key(alias, context)),
@@ -255,6 +248,19 @@ fn using_alias_source(
             ..ResolvedQuery::default()
         },
     }
+}
+
+/// The last merged USING column named `wanted`.
+fn merged_column(
+    wanted: &str,
+    merged: &[MergedKey],
+    context: LineageContext<'_>,
+) -> Option<ScopedColumn> {
+    merged
+        .iter()
+        .rev()
+        .find(|merged| context.profile.same_identifier(&merged.column.key, wanted))
+        .map(|merged| merged.column.clone())
 }
 
 /// Whether two ranges of sources share one.

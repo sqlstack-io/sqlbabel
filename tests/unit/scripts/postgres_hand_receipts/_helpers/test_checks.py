@@ -1,91 +1,80 @@
+import hashlib
 from pathlib import Path
 
 import pytest
 
 from scripts.postgres_hand_receipts._helpers.checks import receipt_problems, scan
-from scripts.postgres_hand_receipts._helpers.entries import hand_case, read_entries, signed
-from scripts.postgres_hand_receipts.constants import IMAGE_SHA256
-from scripts.postgres_receipts.types import Row
+from scripts.postgres_hand_receipts._helpers.entries import read_entries, signed
 from tests.unit.scripts.postgres_hand_receipts._helpers._test_types import (
     EntryTestCase,
     ReceiptProblemTestCase,
     ScanTestCase,
+    SignedTestCase,
+)
+from tests.unit.scripts.postgres_hand_receipts._helpers.helpers import (
+    CASE,
+    CASE_ID,
+    recorded,
+    recorded_without_outcome,
 )
 
-ENTRY: Row = {"id": "join-using-alias", "reason": "why", "sql": "SELECT 1"}
-CASE: Row = hand_case(ENTRY)
-CASE_ID: str = str(CASE["case_id"])
-
-
-def recorded(**changes: object) -> Row:
-    """A receipt of CASE as the 18.6 recorder writes it, with `changes` applied."""
-    receipt: Row = {
-        "case_id": CASE_ID,
-        "sql_sha256": CASE["sql_sha256"],
-        "setup_sha256": CASE["setup_sha256"],
-        "session_sha256": CASE["session_sha256"],
-        "capture_method": CASE["capture"],
-        "engine": "postgres",
-        "engine_version": "18.6",
-        "engine_image_sha256": IMAGE_SHA256,
-        "phase": "accepted",
-        "outcome": "accepted",
-    }
-    receipt.update(changes)
-    return {key: value for key, value in receipt.items() if value is not None}
-
-
-def test_given_a_receipt_of_the_listed_case_on_18_6_when_checking_then_it_has_no_problem() -> None:
-    assert receipt_problems([CASE], {CASE_ID: recorded()}) == []
+LIST_TEXT: str = '[[statement]]\nid = "a"\n'
 
 
 @pytest.mark.parametrize(
     "test_case",
     [
         ReceiptProblemTestCase(
+            description="a receipt of the listed case on 18.6",
+            receipts={CASE_ID: recorded()},
+            expected_problems=[],
+        ),
+        ReceiptProblemTestCase(
             description="no receipt at all",
             receipts={},
-            expected_problem="no receipt",
+            expected_problems=[f"{CASE_ID}: no receipt; record it on PostgreSQL 18.6"],
         ),
         ReceiptProblemTestCase(
             description="a receipt of other SQL",
             receipts={CASE_ID: recorded(sql_sha256="0" * 64)},
-            expected_problem="other SQL",
+            expected_problems=[
+                f"{CASE_ID}: the receipt records other SQL, setup, session or capture"
+            ],
         ),
         ReceiptProblemTestCase(
             description="a receipt recorded on another version",
             receipts={CASE_ID: recorded(engine_version="17.2")},
-            expected_problem="not recorded on PostgreSQL 18.6",
+            expected_problems=[f"{CASE_ID}: not recorded on PostgreSQL 18.6"],
         ),
         ReceiptProblemTestCase(
             description="a receipt recorded on another image",
             receipts={CASE_ID: recorded(engine_image_sha256="1" * 64)},
-            expected_problem="pinned image",
+            expected_problems=[f"{CASE_ID}: not recorded on the pinned image"],
         ),
         ReceiptProblemTestCase(
             description="a receipt with no decided phase",
             receipts={CASE_ID: recorded(phase="undecided")},
-            expected_problem="records no result",
+            expected_problems=[f"{CASE_ID}: the receipt records no result"],
         ),
         ReceiptProblemTestCase(
             description="a receipt with no outcome",
-            receipts={CASE_ID: recorded(outcome=None)},
-            expected_problem="records no result",
+            receipts={CASE_ID: recorded_without_outcome()},
+            expected_problems=[f"{CASE_ID}: the receipt records no result"],
         ),
         ReceiptProblemTestCase(
             description="a receipt no listed statement asks for",
             receipts={CASE_ID: recorded(), "pg.hand.other": recorded(case_id="pg.hand.other")},
-            expected_problem="pg.hand.other: a receipt no listed statement asks for",
+            expected_problems=["pg.hand.other: a receipt no listed statement asks for"],
         ),
     ],
     ids=lambda case: case.description,
 )
-def test_given_a_receipt_without_an_18_6_result_of_its_case_when_checking_then_it_is_a_problem(
+def test_given_a_receipt_when_checking_then_only_one_without_an_18_6_result_of_its_case_is_a_problem(
     test_case: ReceiptProblemTestCase,
 ) -> None:
-    problems: list[str] = receipt_problems([CASE], test_case.receipts)
+    problems: list[str] = receipt_problems(cases=[CASE], receipts=test_case.receipts)
 
-    assert any(test_case.expected_problem in problem for problem in problems), problems
+    assert problems == test_case.expected_problems
 
 
 @pytest.mark.parametrize(
@@ -95,35 +84,35 @@ def test_given_a_receipt_without_an_18_6_result_of_its_case_when_checking_then_i
             description="an accepted statement check accepts",
             phase="accepted",
             exit_code=0,
-            expected_problem="",
+            expected_problems=[],
             expected_figures={"accepted": (1, 0)},
         ),
         ScanTestCase(
             description="an accepted statement check refuses",
             phase="accepted",
             exit_code=1,
-            expected_problem="accepted it, but check refuses it",
+            expected_problems=[f"{CASE_ID}: PostgreSQL 18.6 accepted it, but check refuses it"],
             expected_figures={"accepted": (1, 1)},
         ),
         ScanTestCase(
             description="a rejected statement check refuses",
             phase="semantic_error",
             exit_code=1,
-            expected_problem="",
+            expected_problems=[],
             expected_figures={"semantic_error": (1, 1)},
         ),
         ScanTestCase(
             description="a rejected statement check misses",
             phase="semantic_error",
             exit_code=0,
-            expected_problem="",
+            expected_problems=[],
             expected_figures={"semantic_error": (1, 0)},
         ),
         ScanTestCase(
             description="check exits with neither verdict",
             phase="semantic_error",
             exit_code=2,
-            expected_problem="check exited 2",
+            expected_problems=[f"{CASE_ID}: check exited 2"],
             expected_figures={"semantic_error": (1, 0)},
         ),
     ],
@@ -133,14 +122,13 @@ def test_given_check_s_exit_code_when_scanning_then_only_a_refused_accepted_stat
     test_case: ScanTestCase,
 ) -> None:
     problems, figures = scan(
-        [CASE], {CASE_ID: recorded(phase=test_case.phase)}, lambda _sql: test_case.exit_code
+        cases=[CASE],
+        receipts={CASE_ID: recorded(phase=test_case.phase)},
+        check=lambda _sql: test_case.exit_code,
     )
 
     assert figures == test_case.expected_figures
-    assert [problem for problem in problems if test_case.expected_problem in problem] == (
-        problems if test_case.expected_problem else []
-    )
-    assert bool(problems) == bool(test_case.expected_problem)
+    assert problems == test_case.expected_problems
 
 
 @pytest.mark.parametrize(
@@ -177,14 +165,38 @@ def test_given_a_malformed_list_entry_when_reading_then_it_is_a_problem(
     assert any(test_case.expected_problem in problem for problem in problems), problems
 
 
-def test_given_a_sign_off_of_an_earlier_list_when_reading_then_the_list_is_not_signed(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        SignedTestCase(
+            description="a sign-off of the list as it reads",
+            review_text=(
+                '[[signoff]]\nsha256 = "' + hashlib.sha256(LIST_TEXT.encode()).hexdigest() + '"\n'
+            ),
+            read_name="review.toml",
+            expected_signed=True,
+        ),
+        SignedTestCase(
+            description="a sign-off of an earlier list",
+            review_text='[[signoff]]\nsha256 = "' + "0" * 64 + '"\n',
+            read_name="review.toml",
+            expected_signed=False,
+        ),
+        SignedTestCase(
+            description="no sign-off file",
+            review_text='[[signoff]]\nsha256 = "' + "0" * 64 + '"\n',
+            read_name="missing.toml",
+            expected_signed=False,
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_a_sign_off_when_reading_then_only_one_of_the_list_as_it_reads_signs_it(
+    test_case: SignedTestCase, tmp_path: Path
 ) -> None:
-    review: Path = tmp_path / "review.toml"
-    review.write_text(
-        '[[signoff]]\nsha256 = "' + "0" * 64 + '"\nreviewed_utc = "2026-12-02T10:00:00Z"\n',
-        encoding="utf-8",
-    )
+    (tmp_path / "review.toml").write_text(test_case.review_text, encoding="utf-8")
 
-    assert not signed('[[statement]]\nid = "a"\n', review)
-    assert not signed('[[statement]]\nid = "a"\n', tmp_path / "missing.toml")
+    assert (
+        signed(list_text=LIST_TEXT, review=tmp_path / test_case.read_name)
+        == test_case.expected_signed
+    )

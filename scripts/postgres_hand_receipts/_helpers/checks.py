@@ -19,16 +19,16 @@ from scripts.postgres_receipts.types import Row
 
 def receipts_by_case(directory: Path) -> dict[str, Row]:
     """The receipts of the directory's JSON-lines files, by case id; none when it does not exist."""
-    rows: list[Row] = [
-        json.loads(line)
-        for path in sorted(directory.glob("*.jsonl"))
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
-    return {str(row["case_id"]): row for row in rows}
+    receipts: dict[str, Row] = {}
+    for path in sorted(directory.glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row: Row = json.loads(line)
+                receipts[str(row["case_id"])] = row
+    return receipts
 
 
-def receipt_problems(cases: list[Row], receipts: dict[str, Row]) -> list[str]:
+def receipt_problems(*, cases: list[Row], receipts: dict[str, Row]) -> list[str]:
     """A problem per case lacking an 18.6 result of its own inputs, and per unlisted receipt."""
     problems: list[str] = []
     listed: set[str] = set()
@@ -55,14 +55,12 @@ def receipt_problems(cases: list[Row], receipts: dict[str, Row]) -> list[str]:
 
 
 def scan(
+    *,
     cases: list[Row],
     receipts: dict[str, Row],
     check: Callable[[str], int],
 ) -> tuple[list[str], dict[str, tuple[int, int]]]:
-    """`check` on each case's SQL: a problem where it refuses what 18.6 accepted or exits otherwise.
-
-    Also, per phase, how many receipts there are and how many `check` refuses.
-    """
+    """Per-phase counts of `check` refusals, and a problem per refused accepted or odd exit."""
     problems: list[str] = []
     figures: dict[str, tuple[int, int]] = {}
     for case in cases:
