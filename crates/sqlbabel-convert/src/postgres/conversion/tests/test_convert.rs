@@ -130,6 +130,15 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
         },
         ConvertTestCase {
+            description: "width_bucket over constant bounds and count folds every check but the operand's NaN and the range's width",
+            query: "SELECT width_bucket(d, 0, 10, 4) AS a, width_bucket(x1, 10, 0, 4) AS b FROM input",
+            expected_sql: &[
+                "(CASE WHEN \"d\" IS NULL THEN NULL WHEN isnan(\"d\") THEN CAST(error('argument rejected: operand, lower bound, and upper bound cannot be NaN') AS INTEGER) ELSE CASE WHEN \"d\" < CAST(0.0 AS DOUBLE) THEN 0 WHEN \"d\" >= CAST(10.0 AS DOUBLE) THEN 5 ELSE least(CAST(floor(4 * (\"d\" / CAST(10.0 AS DOUBLE))) AS INTEGER), 3) + 1 END END) AS \"a\"",
+                "ELSE least(CAST(floor(4 * ((CAST(10.0 AS DOUBLE) - CAST(\"x1\" AS DOUBLE)) / CAST(10.0 AS DOUBLE))) AS INTEGER), 3) + 1 END END) AS \"b\"",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
             description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
             query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
             expected_sql: &[

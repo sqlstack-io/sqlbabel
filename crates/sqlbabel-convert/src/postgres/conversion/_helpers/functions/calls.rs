@@ -28,7 +28,7 @@ use crate::postgres::conversion::_helpers::expressions::strings::{
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_pretty, sqrt,
+    degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_pretty, sqrt, width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -569,6 +569,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
         ("pg_size_pretty", [value]) => size_pretty(value),
+        ("width_bucket", [_, _, _, _]) => width_bucket(args),
         _ => {
             return Err(refused_function(
                 name,

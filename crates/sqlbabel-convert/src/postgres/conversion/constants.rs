@@ -1509,6 +1509,14 @@ pub const LENGTH_START_TYPES: [PostgresType; 3] = [
     PostgresType::Timestamptz,
     PostgresType::Time,
 ];
+/// PostgreSQL's message for a `width_bucket` count below 1.
+pub const BUCKET_COUNT_ERROR: &str = "count must be greater than zero";
+/// PostgreSQL's message for a NaN `width_bucket` operand or bound.
+pub const BUCKET_NAN_ERROR: &str = "operand, lower bound, and upper bound cannot be NaN";
+/// PostgreSQL's message for an infinite `width_bucket` bound.
+pub const BUCKET_FINITE_ERROR: &str = "lower and upper bounds must be finite";
+/// PostgreSQL's message for equal `width_bucket` bounds.
+pub const BUCKET_EQUAL_ERROR: &str = "lower bound cannot equal upper bound";
 /// The bytes `pg_size_pretty` writes as bytes while they stay strictly within, either way.
 pub const BYTES_LIMIT: i64 = 10 * 1024;
 /// The size `pg_size_pretty` writes in a half-rounded unit while it stays strictly within, either way.

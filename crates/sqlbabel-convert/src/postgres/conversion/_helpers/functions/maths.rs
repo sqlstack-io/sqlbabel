@@ -2,16 +2,19 @@
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, integer, quoted_text, typed, typed_number,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, float_arithmetic, float_literal,
 };
+use crate::postgres::conversion::_helpers::expressions::strings::literal_integer;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::typing::{as_numeric, wider_integer};
 use crate::postgres::conversion::constants::{
-    BYTES_LIMIT, DOUBLE_ZERO, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
+    BUCKET_COUNT_ERROR, BUCKET_EQUAL_ERROR, BUCKET_FINITE_ERROR, BUCKET_NAN_ERROR, BYTES_LIMIT,
+    DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
     NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR, NUMERIC_OVERFLOW_ERROR, RADIANS_PER_DEGREE,
     ROUNDED_LIMIT, SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
 };
@@ -224,21 +227,6 @@ pub(crate) fn div(left: &Emitted, right: &Emitted) -> Option<Emitted> {
     {
         return None;
     }
-    let factor = format!("1{}", "0".repeat(usize::from(scale)));
-    let folded = |value: &Emitted| match &value.literal {
-        Some(Literal::Number(text)) => unscaled(&Decimal::parse(text)?, usize::from(scale)),
-        _ => None,
-    };
-    let scaled = |value: &Emitted| match value.data_type {
-        _ if let Some(whole) = folded(value) => whole.to_string(),
-        PostgresType::Null => "CAST(NULL AS HUGEINT)".to_owned(),
-        PostgresType::Numeric { scale: own, .. } if own > 0 => format!(
-            "CAST(CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {own})) * {factor} AS HUGEINT)",
-            value.sql
-        ),
-        _ if scale == 0 => format!("CAST({} AS HUGEINT)", value.sql),
-        _ => format!("(CAST({} AS HUGEINT) * {factor})", value.sql),
-    };
     let data_type = PostgresType::Numeric {
         precision,
         scale: 0,
@@ -247,12 +235,35 @@ pub(crate) fn div(left: &Emitted, right: &Emitted) -> Option<Emitted> {
     Some(typed(
         format!(
             "CAST(({} // {}) AS {})",
-            scaled(left),
-            scaled(right),
+            whole(left, scale),
+            whole(right, scale),
             data_type.duckdb_name()
         ),
         data_type,
     ))
+}
+
+/// An exact number's literal as a whole number at `scale` digits, `None` for any other value.
+fn whole_constant(value: &Emitted, scale: u8) -> Option<i128> {
+    match &value.literal {
+        Some(Literal::Number(text)) => unscaled(&Decimal::parse(text)?, usize::from(scale)),
+        _ => None,
+    }
+}
+
+/// An exact number as a whole HUGEINT at `scale` digits: a literal folded, a `numeric` scaled at its own scale, an integer multiplied.
+fn whole(value: &Emitted, scale: u8) -> String {
+    let factor = format!("1{}", "0".repeat(usize::from(scale)));
+    match value.data_type {
+        _ if let Some(whole) = whole_constant(value, scale) => whole.to_string(),
+        PostgresType::Null => "CAST(NULL AS HUGEINT)".to_owned(),
+        PostgresType::Numeric { scale: own, .. } if own > 0 => format!(
+            "CAST(CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {own})) * {factor} AS HUGEINT)",
+            value.sql
+        ),
+        _ if scale == 0 => format!("CAST({} AS HUGEINT)", value.sql),
+        _ => format!("(CAST({} AS HUGEINT) * {factor})", value.sql),
+    }
 }
 
 /// The digits a `gcd` has at most, those of the wider argument, or an `lcm`, those of both.
@@ -404,4 +415,242 @@ fn pretty_size(bytes: i64) -> String {
     }
     let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
     format!("{} {unit}", rounded(bytes / (1_i64 << shift)))
+}
+
+/// `width_bucket(operand, low, high, count)` of numbers, as PostgreSQL's `width_bucket_float8` and `width_bucket_numeric`: 0 before the first bound, `count + 1` at or past the second, between them `count` times the operand's share of the range, truncated, plus 1. The `double precision` overload, which a float or only integers pick, clamps that share's bucket to `count` and halves every value where the range overflows; the `numeric` one divides exactly. A NULL gives NULL; a count below 1, a NaN, an infinite bound and equal bounds raise. Constants fold the checks and the range.
+pub(crate) fn width_bucket(args: &[Emitted]) -> Option<Emitted> {
+    let [operand, low, high, count] = args else {
+        return None;
+    };
+    let values = [operand, low, high];
+    let number = |value: &&Emitted| {
+        value.data_type.is_exact()
+            || value.data_type.is_float()
+            || value.data_type == PostgresType::Null
+    };
+    let counted = matches!(
+        count.data_type,
+        PostgresType::SmallInt | PostgresType::Integer | PostgresType::Null
+    );
+    if !counted || !values.iter().all(number) {
+        return None;
+    }
+    let n = match literal_integer(count) {
+        Some(below) if below < 1 => return None,
+        Some(constant) => Bucket::Constant(constant),
+        None => {
+            let Ok(n) = coerced(count, PostgresType::Integer, "function") else {
+                return None;
+            };
+            Bucket::Column(n)
+        }
+    };
+    let float = values.iter().any(|value| value.data_type.is_float())
+        || !values.iter().any(|value| value.data_type.is_numeric());
+    let (mut checks, ends) = match float {
+        true => float_ends(values)?,
+        false => numeric_ends(values, &n)?,
+    };
+    if let Bucket::Column(n) = &n {
+        checks.insert(0, (format!("{n} <= 0"), rejected(BUCKET_COUNT_ERROR)));
+    }
+    let [x, b1, b2] = &ends;
+    let ascending = match (b1.constant, b2.constant) {
+        (Some(first), Some(second)) if first == second => return None,
+        (Some(first), Some(second)) => Some(first < second),
+        _ => {
+            checks.push((
+                format!("{} = {}", b1.sql, b2.sql),
+                rejected(BUCKET_EQUAL_ERROR),
+            ));
+            None
+        }
+    };
+    let past = match &n {
+        Bucket::Constant(constant) => (constant + 1).to_string(),
+        Bucket::Column(n) => format!(
+            "CASE WHEN {n} = {} THEN CAST(error({}) AS INTEGER) ELSE {n} + 1 END",
+            i32::MAX,
+            quoted_text(INTEGER_OVERFLOW_ERROR)
+        ),
+    };
+    let arm = |ascending: bool| {
+        let (before, after) = match ascending {
+            true => ("<", ">="),
+            false => (">", "<="),
+        };
+        let inside = match float {
+            true => float_bucket(&ends, &n),
+            false => numeric_bucket(&ends, &n),
+        };
+        format!(
+            "CASE WHEN {x} {before} {b1} THEN 0 WHEN {x} {after} {b2} THEN {past} ELSE {inside} END",
+            x = x.sql,
+            b1 = b1.sql,
+            b2 = b2.sql
+        )
+    };
+    let body = match ascending {
+        Some(ascending) => arm(ascending),
+        None => format!(
+            "CASE WHEN {} < {} THEN {} ELSE {} END",
+            b1.sql,
+            b2.sql,
+            arm(true),
+            arm(false)
+        ),
+    };
+    Some(typed(
+        guarded(args, &checks, &body, "INTEGER"),
+        PostgresType::Integer,
+    ))
+}
+
+/// A count or other argument of `width_bucket`: a constant folded, or the SQL reading it.
+enum Bucket<T> {
+    Constant(T),
+    Column(String),
+}
+
+/// The checks a `width_bucket` overload adds, each a condition and its message, and its operand and bounds.
+type BucketEnds = (Vec<(String, String)>, [End; 3]);
+
+/// A whole number as the double comparing it, as exactly as a double holds it.
+fn whole_float(whole: i128) -> f64 {
+    whole as f64
+}
+
+/// An operand or bound of `width_bucket` in the overload's DuckDB type, with its value when it is a constant.
+struct End {
+    sql: String,
+    constant: Option<f64>,
+}
+
+/// The `double precision` overload's operand and bounds, and the checks a NaN or an infinite bound raises on; `None` for a constant PostgreSQL raises on.
+fn float_ends(values: [&Emitted; 3]) -> Option<BucketEnds> {
+    let mut checks: Vec<(String, String)> = Vec::new();
+    let mut nan: Vec<String> = Vec::new();
+    let mut ends: Vec<End> = Vec::new();
+    for (index, value) in values.into_iter().enumerate() {
+        let sql = as_double(value)?.sql;
+        let constant = match &value.literal {
+            Some(Literal::Number(text)) => {
+                let Ok(read) = text.parse::<f64>() else {
+                    return None;
+                };
+                Some(read)
+            }
+            Some(Literal::Float(bits)) => Some(f64::from_bits(*bits)),
+            _ => None,
+        };
+        match constant {
+            Some(constant) if constant.is_nan() || (index > 0 && constant.is_infinite()) => {
+                return None;
+            }
+            None if value.data_type.is_float() => nan.push(format!("isnan({sql})")),
+            _ => {}
+        }
+        ends.push(End { sql, constant });
+    }
+    if !nan.is_empty() {
+        checks.push((nan.join(" OR "), rejected(BUCKET_NAN_ERROR)));
+    }
+    let infinite: Vec<String> = values[1..]
+        .iter()
+        .zip(&ends[1..])
+        .filter(|(value, end)| value.data_type.is_float() && end.constant.is_none())
+        .map(|(_, end)| format!("isinf({})", end.sql))
+        .collect();
+    if !infinite.is_empty() {
+        checks.push((infinite.join(" OR "), rejected(BUCKET_FINITE_ERROR)));
+    }
+    let mut ends = ends.into_iter();
+    let (Some(x), Some(b1), Some(b2)) = (ends.next(), ends.next(), ends.next()) else {
+        return None;
+    };
+    Some((checks, [x, b1, b2]))
+}
+
+/// The `numeric` overload's operand and bounds as whole HUGEINTs at their widest scale; `None` where a difference times the count could pass HUGEINT, which PostgreSQL's numeric holds.
+fn numeric_ends(values: [&Emitted; 3], n: &Bucket<i64>) -> Option<BucketEnds> {
+    let digits: Vec<(u8, u8)> = values
+        .iter()
+        .filter(|value| value.data_type != PostgresType::Null)
+        .map(|value| as_numeric(value.data_type))
+        .collect::<Option<_>>()?;
+    let scale = digits.iter().map(|(_, scale)| *scale).max().unwrap_or(0);
+    let integral = digits
+        .iter()
+        .map(|(precision, own)| precision - own)
+        .max()
+        .unwrap_or(1);
+    let fits = digits
+        .iter()
+        .all(|(precision, _)| precision + scale <= MAX_DECIMAL_PRECISION);
+    let most = match n {
+        Bucket::Constant(constant) => *constant as f64,
+        Bucket::Column(_) => f64::from(i32::MAX),
+    };
+    let bound = 2.0 * 10_f64.powi(i32::from(integral + scale)) * most;
+    if !fits || bound >= i128::MAX as f64 {
+        return None;
+    }
+    let ends = values.map(|value| End {
+        sql: whole(value, scale),
+        constant: whole_constant(value, scale).map(whole_float),
+    });
+    Some((Vec::new(), ends))
+}
+
+/// The `double precision` bucket inside the range: `count` times the operand's share, truncated, at most `count`, plus 1; the values halved where the range overflows.
+fn float_bucket([x, b1, b2]: &[End; 3], n: &Bucket<i64>) -> String {
+    let share = match (b1.constant, b2.constant) {
+        (Some(first), Some(second)) if (second - first).is_finite() => {
+            let from = match first == DOUBLE_ZERO {
+                true => x.sql.clone(),
+                false => format!("({} - {})", x.sql, b1.sql),
+            };
+            let width = double_constant(second - first).sql;
+            match first < second {
+                true => format!("{from} / {width}"),
+                false => format!(
+                    "({} - {}) / {}",
+                    b1.sql,
+                    x.sql,
+                    double_constant(first - second).sql
+                ),
+            }
+        }
+        (Some(first), Some(second)) => format!(
+            "({} / 2 - {}) / {}",
+            x.sql,
+            double_constant(first / 2.0).sql,
+            double_constant(second / 2.0 - first / 2.0).sql
+        ),
+        _ => format!(
+            "CASE WHEN isinf({b2} - {b1}) THEN ({x} / 2 - {b1} / 2) / ({b2} / 2 - {b1} / 2) ELSE ({x} - {b1}) / ({b2} - {b1}) END",
+            x = x.sql,
+            b1 = b1.sql,
+            b2 = b2.sql
+        ),
+    };
+    let (n, last) = match n {
+        Bucket::Constant(constant) => (constant.to_string(), (constant - 1).to_string()),
+        Bucket::Column(n) => (n.clone(), format!("{n} - 1")),
+    };
+    format!("least(CAST(floor({n} * ({share})) AS INTEGER), {last}) + 1")
+}
+
+/// The `numeric` bucket inside the range: the operand's distance from the first bound times `count`, divided exactly by the range toward zero, plus 1.
+fn numeric_bucket([x, b1, b2]: &[End; 3], n: &Bucket<i64>) -> String {
+    let n = match n {
+        Bucket::Constant(constant) => constant.to_string(),
+        Bucket::Column(n) => n.clone(),
+    };
+    format!(
+        "CAST(({x} - {b1}) * {n} // ({b2} - {b1}) + 1 AS INTEGER)",
+        x = x.sql,
+        b1 = b1.sql,
+        b2 = b2.sql
+    )
 }
