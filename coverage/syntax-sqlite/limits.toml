@@ -3086,3 +3086,70 @@ note = "== in a trigger's UPDATE SET assigns as = does: the row the trigger upda
 anchor = "doc.syntax.create-trigger-stmt / Syntax"
 sql = "CREATE TABLE t9 ( c1 ) ; CREATE TABLE t8 ( c1 ) ; INSERT INTO t8 VALUES ( 1 ) ; CREATE TRIGGER r9 AFTER INSERT ON t9 BEGIN UPDATE t8 SET c1 == 2 ; END ; INSERT INTO t9 VALUES ( 0 ) ; SELECT json ( iif ( ( SELECT c1 FROM t8 ) == 2 , '1' , 'x' ) )"
 context = "raw"
+
+# An undefined window where SQLite never compiles the query that names it: SQLite refuses an undefined
+# window only when it compiles the call, so these pass, and the controls beside them fail as semantic errors.
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "a sub-select beside AND 0, which sqlite3ExprAnd replaces with 0 before it is compiled: its undefined window is never resolved"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "SELECT 0 AND ( SELECT count ( * ) OVER w9 FROM t1 )"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "a CTE no query reads, whose body is never compiled: its undefined window is never resolved"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "WITH x AS ( SELECT count ( * ) OVER w9 FROM t1 ) SELECT 1"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "a CTE read only by a CTE no query reads: neither body is compiled"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "WITH x AS ( SELECT count ( * ) OVER w9 AS y FROM t1 ) , z AS ( SELECT * FROM x ) SELECT 1"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "control: OR 0 is not folded, so the sub-select is compiled and its undefined window refused"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "SELECT 0 OR ( SELECT count ( * ) OVER w9 FROM t1 )"
+expect = "accept"
+stage = "semantic"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "control: -0 is not the integer literal sqlite3ExprAnd folds, so the sub-select is compiled and its undefined window refused"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "SELECT -0 AND ( SELECT count ( * ) OVER w9 FROM t1 )"
+expect = "accept"
+stage = "semantic"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "control: a CTE the query reads through another CTE is compiled, and its undefined window refused"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "WITH x AS ( SELECT count ( * ) OVER w9 AS y FROM t1 ) , z AS ( SELECT * FROM x ) SELECT 1 FROM z"
+expect = "accept"
+stage = "semantic"
+context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "control: a side of AND 0 that calls a function is not folded, so the sub-select is compiled and its undefined window refused"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) )"
+expect = "accept"
+stage = "semantic"
+context = "raw"
