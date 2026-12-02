@@ -909,6 +909,13 @@ pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.
 pub const UTC_ZONE: &str = "UTC";
+/// The area of zones PostgreSQL's SHOW writes as set and the session probe reads on DuckDB as `UTC`.
+pub const ETC_ZONE_AREA: &str = "Etc/";
+/// The function setting a session setting from a query.
+pub const SETTING_FUNCTION: &str = "set_config";
+/// Why a zone change inside a transaction is refused.
+pub const ZONE_IN_TRANSACTION: &str =
+    "a zone changed inside a transaction goes back on ROLLBACK in PostgreSQL and stays in DuckDB";
 /// PostgreSQL's timestamp epoch, 2000-01-01 00:00:00 UTC: rounding to a precision takes a value exactly on the half away from it, up after it and down before it.
 pub const POSTGRES_EPOCH_TEXT: &str = "2000-01-01 00:00:00";
 /// The first and last years whose every timestamp, in any zone, lies on one side of PostgreSQL's epoch: before it up to the first, after it from the last.

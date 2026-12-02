@@ -7,17 +7,17 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
 use crate::postgres::conversion::_helpers::effects::objects::{
-    alter, comment, create_object, create_table, create_view, drop_object,
+    alter, comment, create_object, create_table, create_view, drop_object, query,
 };
 use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
     delete, execute, insert, merge, prepare, select_into, truncate, update,
 };
 use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_lastval};
-use crate::postgres::conversion::_helpers::effects::session::utility;
+use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, STATEMENT_CLOCK_FUNCTION,
+    LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -110,6 +110,13 @@ fn converted(
         "merge" => merge(payload, (catalog, log)),
         "select" if !payload.get("into").is_none_or(Value::is_null) => {
             select_into(payload, (catalog, log))
+        }
+        "select" => {
+            let _rule = log.rule(SESSION_RULE);
+            match time_zone_select(payload, catalog) {
+                Some(converted) => converted,
+                None => query(node, (catalog, log)).map(|(sql, _)| sql),
+            }
         }
         "prepare" => prepare(payload, (catalog, log), converted),
         "execute" => execute(payload, (catalog, log)),

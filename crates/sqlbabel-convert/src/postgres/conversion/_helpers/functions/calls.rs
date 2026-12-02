@@ -175,6 +175,10 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" | "setval" => sequence_value(&name, args, site),
+        "set_config" => Err(refused_function(
+            &name,
+            "set_config changes a session setting, which converts only as an effect statement SELECT set_config('TimeZone', zone, false) alone".to_owned(),
+        )),
         "lastval" => Err(refused_function(
             &name,
             "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),

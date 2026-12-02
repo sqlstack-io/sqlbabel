@@ -11,8 +11,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, RESET_ALL, SESSION_RULE, SET_STATEMENT_SYNTAX, SKIPPED_VARIABLE,
-    TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
+    CLIENT_ENCODING_SETTING, ETC_ZONE_AREA, RESET_ALL, SESSION_RULE, SET_STATEMENT_SYNTAX,
+    SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE,
+    UTF8_ENCODING_NAMES, ZONE_IN_TRANSACTION,
 };
 
 /// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT, RELEASE, SET, RESET or SHOW of the time zone, SET of the client encoding, DISCARD, or DEALLOCATE.
@@ -29,7 +30,7 @@ pub(crate) fn utility(
         }
         ("COMMIT", []) => catalog.end(true).map(|()| "COMMIT".to_owned()),
         ("ROLLBACK", []) => catalog.end(false).map(|()| "ROLLBACK".to_owned()),
-        ("SET", [operand]) => setting(operand),
+        ("SET", [operand]) => setting(operand, catalog),
         ("SAVEPOINT" | "RELEASE", [name]) => {
             let (sql, savepoints) = savepoint(kind, name, catalog)?;
             catalog.savepoints = savepoints;
@@ -64,7 +65,7 @@ fn show(name: &Value) -> Result<String, Refusal> {
 }
 
 /// `SET TimeZone = 'Area/Place'`, or `RESET TimeZone` as a SET of the UTC zone the PostgreSQL profile pins as the server's default, which PostgreSQL returns to where DuckDB's RESET would read the machine's own zone; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
-fn setting(operand: &Value) -> Result<String, Refusal> {
+fn setting(operand: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
     if verb == RESET_ALL {
         return Err(refused_syntax(
@@ -83,6 +84,12 @@ fn setting(operand: &Value) -> Result<String, Refusal> {
         return Err(refused_syntax(
             SET_STATEMENT_SYNTAX,
             format!("no rule converts the setting `{name}`"),
+        ));
+    }
+    if catalog.before_transaction.is_some() {
+        return Err(refused_syntax(
+            SET_STATEMENT_SYNTAX,
+            ZONE_IN_TRANSACTION.to_owned(),
         ));
     }
     match (verb.as_str(), &rest[1..]) {
@@ -104,6 +111,73 @@ fn setting(operand: &Value) -> Result<String, Refusal> {
             format!("no rule converts this {verb}"),
         )),
     }
+}
+
+/// `SELECT set_config('TimeZone', 'zone', false) [AS name]` alone, as a SET of the zone and a SELECT of the name PostgreSQL returns: `UTC` for any case of `utc`, else a region's name as written, which PostgreSQL returns unchanged; `None` where the statement selects no lone call to it, so a query converts it, where a call nested in it is refused; the call with a `FROM` or another clause is refused. A local setting, an `Etc/` zone, which the session probe reads back as PostgreSQL does not, and a call inside a transaction, whose ROLLBACK PostgreSQL undoes and DuckDB keeps, are refused.
+pub(crate) fn time_zone_select(
+    select: &Value,
+    catalog: &Catalog,
+) -> Option<Result<String, Refusal>> {
+    let [item] = select
+        .as_object()
+        .map_or(&[][..], |select| list(select, "expressions"))
+    else {
+        return None;
+    };
+    let (call, alias) = match node_kind(item) {
+        Some(("alias", alias)) => (alias.get("this")?, alias.get("alias")),
+        _ => (item, None),
+    };
+    let Some(("function", function)) = node_kind(call) else {
+        return None;
+    };
+    let named = function.get("name").and_then(Value::as_str) == Some(SETTING_FUNCTION)
+        && function.get("quoted").and_then(Value::as_bool) != Some(true);
+    if !named {
+        return None;
+    }
+    if let Err(refusal) = understood(select, "select", &["expressions"]) {
+        return Some(Err(refusal));
+    }
+    let column = match alias.map(identifier) {
+        Some(Ok(column)) => column,
+        Some(Err(refusal)) => return Some(Err(refusal)),
+        None => SETTING_FUNCTION.to_owned(),
+    };
+    let refusal = |why: String| Some(Err(refused("set_config", why)));
+    let args = function
+        .get("args")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    let [setting, value, local] = args else {
+        return refusal("set_config takes a setting, a value and whether it is local".to_owned());
+    };
+    if !literal_text(setting).is_some_and(|text| text.eq_ignore_ascii_case(TIME_ZONE_SETTING)) {
+        return refusal(
+            "no rule converts set_config of a setting other than a literal TimeZone".to_owned(),
+        );
+    }
+    if local
+        .get("boolean")
+        .and_then(|boolean| boolean.get("value"))
+        != Some(&Value::Bool(false))
+    {
+        return refusal("a local or unwritten is_local sets the zone only until the transaction ends, which DuckDB's SET LOCAL does not implement".to_owned());
+    }
+    if catalog.before_transaction.is_some() {
+        return refusal(ZONE_IN_TRANSACTION.to_owned());
+    }
+    let zone = match literal_text(value) {
+        Some(zone) if zone.eq_ignore_ascii_case(UTC_ZONE) => UTC_ZONE,
+        Some(zone) if zone_name(zone) && !zone.starts_with(ETC_ZONE_AREA) => zone,
+        _ => {
+            return refusal("the zone is no literal UTC or region name PostgreSQL and DuckDB read alike and PostgreSQL returns as written".to_owned());
+        }
+    };
+    Some(Ok(format!(
+        "SET TimeZone = '{zone}'; SELECT '{zone}' AS {}",
+        quoted(&column)
+    )))
 }
 
 /// Whether `zone` is a region's name both engines read alike, as `ZONE_NAME_TEXT` matches it: `Area/Place`, the area a capital then lower-case letters, each place a capital then letters and underscores.
