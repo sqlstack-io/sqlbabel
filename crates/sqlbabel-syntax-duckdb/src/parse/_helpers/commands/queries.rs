@@ -682,7 +682,7 @@ impl Parser<'_> {
         }
         self.expect_kw("ONLY")?;
         Ok(Fetch {
-            direction,
+            direction: Some(direction),
             count,
             percent: false,
             rows: true,

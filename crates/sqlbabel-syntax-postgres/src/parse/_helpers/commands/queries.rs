@@ -659,7 +659,7 @@ impl Parser<'_> {
             }
         };
         Ok(Fetch {
-            direction,
+            direction: Some(direction),
             count,
             percent: false,
             rows,

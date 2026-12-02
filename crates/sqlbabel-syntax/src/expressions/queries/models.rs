@@ -1399,8 +1399,8 @@ pub struct Top {
 /// FETCH FIRST/NEXT clause (SQL standard)
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Fetch {
-    /// FIRST or NEXT
-    pub direction: String,
+    /// FIRST or NEXT; `None` when the clause writes neither
+    pub direction: Option<String>,
     /// Count expression (optional)
     pub count: Option<Expression>,
     /// PERCENT modifier

@@ -90,8 +90,9 @@ pub(crate) fn sqlserver_cast_spelling(data_type: &DataType) -> Option<Option<Str
         DataType::Double { .. } => Some(Some(FLOAT.to_owned())),
         DataType::Char {
             length: Some(length),
+            ..
         } => Some(Some(format!("CHAR({length})"))),
-        DataType::Char { length: None } => Some(Some(format!("CHAR({CAST_CHAR_LENGTH})"))),
+        DataType::Char { length: None, .. } => Some(Some(format!("CHAR({CAST_CHAR_LENGTH})"))),
         _ => None,
     }
 }

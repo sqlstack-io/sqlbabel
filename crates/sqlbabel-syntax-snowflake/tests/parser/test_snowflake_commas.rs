@@ -11,6 +11,36 @@ use crate::test_types::{AcceptanceTestCase, ProjectionTestCase};
 fn given_statement_end_and_clause_commas_when_parsing_then_acceptance_matches_snowflake() {
     let test_cases = [
         AcceptanceTestCase {
+            description: "Snowflake refuses a comma ending a derived table's column list (recorded errno 1003)",
+            sql: "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 , 2 ) , ( 4 , 8 ) ) AS v ( a , b ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 , 2 ) , ( 4 , 8 ) ) AS v ( a , b , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses a comma after a derived table's only column alias (recorded errno 1003)",
+            sql: "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses a comma ending a table's column aliases (recorded errno 1003)",
+            sql: "SELECT 1 FROM t1 AS v1 ( v1 , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake parses a table's column aliases without the comma (recorded errno 2003, t1 does not exist)",
+            sql: "SELECT 1 FROM t1 AS v1 ( v1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "DuckDB reads a comma ending a table's column aliases, so only Snowflake refuses it",
+            sql: "SELECT 1 FROM t1 AS v1 ( v1 , ) ;",
+            dialect: Dialect::DuckDB,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
             description: "Snowflake refuses it (recorded errno 1003)",
             sql: "CREATE MAINTENANCE POLICY v1 SCHEDULE = m1 , ;",
             dialect: Dialect::Snowflake,
@@ -63,6 +93,18 @@ fn given_statement_end_and_clause_commas_when_parsing_then_acceptance_matches_sn
             sql: "CREATE OR ALTER BACKUP POLICY v1 WITH RETENTION LOCK , EXPIRE_AFTER_DAYS = 0 COMMENT = 'm' ;",
             dialect: Dialect::Snowflake,
             expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "Snowflake refuses it (recorded errno 1003)",
+            sql: "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON , COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without the comma parses, as Snowflake accepted it",
+            sql: "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
         },
         AcceptanceTestCase {
             description: "Snowflake refuses it (recorded errno 1003)",

@@ -1393,7 +1393,7 @@ impl Parser {
                 _ => "DECIMAL".to_string(),
             },
             DataType::Oracle { oracle_type } => self.oracle_data_type_to_string(oracle_type),
-            DataType::Char { length } => {
+            DataType::Char { length, .. } => {
                 if let Some(n) = length {
                     format!("CHAR({})", n)
                 } else {

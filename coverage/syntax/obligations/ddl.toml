@@ -57693,6 +57693,13 @@ anchor = "doc.sql.alter-online-feature-table / Syntax"
 note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
+id = "sf.ddl.alter-online-feature-table.table-set.o033"
+kind = "positive"
+required = true
+anchor = "doc.sql.alter-online-feature-table / Syntax"
+note = "the online feature table SET form without IF EXISTS"
+
+[[obligation]]
 id = "sf.ddl.alter-online-feature-table.table-set-comment.o001"
 kind = "positive"
 required = true
@@ -58894,6 +58901,13 @@ anchor = "doc.sql.alter-openflow-connector / Metadata and stage/Git sync"
 note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
+id = "sf.ddl.alter-openflow-connector.set.o025"
+kind = "positive"
+required = true
+anchor = "doc.sql.alter-openflow-connector / Syntax"
+note = "the Openflow connector SET form without IF EXISTS"
+
+[[obligation]]
 id = "sf.ddl.alter-openflow-connector.set-default-version-first-last.o001"
 kind = "positive"
 required = true
@@ -59595,6 +59609,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-openflow-deployment / Syntax"
 note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
+id = "sf.ddl.alter-openflow-deployment.set.o033"
+kind = "positive"
+required = true
+anchor = "doc.sql.alter-openflow-deployment / Syntax"
+note = "the Openflow deployment SET form without IF EXISTS"
 
 [[obligation]]
 id = "sf.ddl.alter-openflow-deployment.terminate.o001"
@@ -60945,6 +60966,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-openflow-runtime / Syntax"
 note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
+id = "sf.ddl.alter-openflow-runtime.set.o071"
+kind = "positive"
+required = true
+anchor = "doc.sql.alter-openflow-runtime / Syntax"
+note = "the Openflow runtime SET form without IF EXISTS"
 
 [[obligation]]
 id = "sf.ddl.alter-openflow-runtime.suspend.o001"
@@ -98148,11 +98176,11 @@ anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
 note = "omit <name>, observed"
 
 [[obligation]]
-id = "sf.ddl.alter-task-graph.set.o029"
+id = "sf.ddl.alter-task-graph.set.o030"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 
 [[obligation]]
 id = "sf.ddl.alter-task-graph.set-contact.o001"
@@ -252785,6 +252813,27 @@ anchor = "doc.sql.create-stage / Syntax"
 note = "a comma before the ) that closes a property list"
 
 [[obligation]]
+id = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams.o530"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-stage / Syntax"
+note = "a comma between two FILE_FORMAT options"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams.o531"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-stage / Syntax"
+note = "a comma between two FILE_FORMAT options, one a string"
+
+[[obligation]]
+id = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams.o532"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-stage / Syntax"
+note = "a comma between two DIRECTORY options"
+
+[[obligation]]
 id = "sf.ddl.create-stage.define-stage.o001"
 kind = "positive"
 required = true
@@ -286292,11 +286341,11 @@ anchor = "doc.sql.create-task / Syntax"
 note = "a comma before AS"
 
 [[obligation]]
-id = "sf.ddl.create-task.create-task-as.o307"
+id = "sf.ddl.create-task.create-task-as.o308"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-task / Syntax"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 
 [[obligation]]
 id = "sf.ddl.create-task.create-task-clone.o001"

@@ -208,7 +208,7 @@ impl<'sql> Parser<'sql> {
         Ok((
             Some(offset),
             Some(Fetch {
-                direction,
+                direction: Some(direction),
                 count: Some(count),
                 percent: false,
                 rows: true,

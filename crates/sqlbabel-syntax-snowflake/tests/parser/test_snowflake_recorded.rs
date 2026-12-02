@@ -1,8 +1,9 @@
 use serde_json::json;
 
+use sqlbabel_syntax::CallMode;
 use sqlbabel_syntax::Dialect;
 
-use crate::helpers::{accepted, snowflake_kind, statement_at};
+use crate::helpers::{accepted, snowflake_kind, statement_at, statements};
 use crate::test_types::{AcceptanceTestCase, ProjectionTestCase, SnowflakeVerdictTestCase};
 
 #[test]
@@ -827,6 +828,72 @@ fn given_recorded_snowflake_cases_when_parsing_then_acceptance_matches_snowflake
 #[test]
 fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_element() {
     let test_cases = [
+        ProjectionTestCase {
+            description: "CHAR with empty parentheses keeps the parentheses (recorded success)",
+            sql: "SELECT CAST ( 1 AS CHAR ( ) ) ;",
+            pointer: "/0/select/expressions/0/cast/to/empty_length",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "CHAR without parentheses records no empty length",
+            sql: "SELECT CAST ( 1 AS CHAR ) ;",
+            pointer: "/0/select/expressions/0/cast/to/empty_length",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a quoted type name stays a quoted custom type (recorded success)",
+            sql: "SELECT CAST ( 1 AS \"INT\" ) ;",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_value: json!({"data_type": "custom", "name": "\"INT\""}),
+        },
+        ProjectionTestCase {
+            description: "a quoted type name with parameters still parses as the built-in type it names",
+            sql: "CREATE TABLE t1 ( c1 \"VARCHAR\" ( 10 ) ) ;",
+            pointer: "/0/create_table/columns/0/data_type/data_type",
+            expected_value: json!("var_char"),
+        },
+        ProjectionTestCase {
+            description: "an unquoted type name stays the built-in type",
+            sql: "SELECT CAST ( 1 AS INT ) ;",
+            pointer: "/0/select/expressions/0/cast/to/data_type",
+            expected_value: json!("int"),
+        },
+        ProjectionTestCase {
+            description: "an empty statement after a scripting member stays in the body (recorded success)",
+            sql: "BEGIN NULL ; ; END ;",
+            pointer: "/0/scripting_block/body/1",
+            expected_value: json!({"empty": {}}),
+        },
+        ProjectionTestCase {
+            description: "a scripting member without an empty statement has no second member",
+            sql: "BEGIN NULL ; END ;",
+            pointer: "/0/scripting_block/body/1",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a FETCH without FIRST or NEXT keeps no direction (recorded success)",
+            sql: "SELECT 1 FROM t1 FETCH 1 ;",
+            pointer: "/0/select/fetch/direction",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a FETCH FIRST keeps its direction (recorded success)",
+            sql: "SELECT 1 FROM t1 FETCH FIRST 1 ;",
+            pointer: "/0/select/fetch/direction",
+            expected_value: json!("FIRST"),
+        },
+        ProjectionTestCase {
+            description: "ALTER DYNAMIC TABLE SET keeps a quoted property name's quoting (recorded success)",
+            sql: "ALTER DYNAMIC TABLE v1 SET \"COMMENT\" = m1 ;",
+            pointer: "/0/alter_object/properties/0/quoted",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "ALTER DYNAMIC TABLE SET keeps an unquoted property name unquoted",
+            sql: "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 ;",
+            pointer: "/0/alter_object/properties/0/quoted",
+            expected_value: json!(null),
+        },
         ProjectionTestCase {
             description: "BEGIN NAME keeps the name's quoting",
             sql: "BEGIN NAME \"v1 Q\"",
@@ -1886,6 +1953,36 @@ fn given_stray_and_dropped_commas_when_parsing_then_acceptance_matches_snowflake
         assert_eq!(
             accepted(test_case.sql, test_case.dialect),
             test_case.expected_accepted,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_char_with_empty_parentheses_in_duckdb_when_parsing_then_the_tree_records_no_empty_length()
+{
+    let test_cases = [
+        ProjectionTestCase {
+            description: "DuckDB mode reads CHAR ( ) as CHAR",
+            sql: "SELECT CAST ( 1 AS CHAR ( ) ) ;",
+            pointer: "/0/select/expressions/0/cast/to/data_type",
+            expected_value: json!("char"),
+        },
+        ProjectionTestCase {
+            description: "DuckDB mode records no empty length, which only Snowflake trees keep",
+            sql: "SELECT CAST ( 1 AS CHAR ( ) ) ;",
+            pointer: "/0/select/expressions/0/cast/to/empty_length",
+            expected_value: json!(null),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            statements(test_case.sql, Dialect::DuckDB, CallMode::Faithful)
+                .pointer(test_case.pointer)
+                .cloned()
+                .unwrap_or_default(),
+            test_case.expected_value,
             "{}",
             test_case.description
         );

@@ -1809,6 +1809,34 @@ anchor = "doc.constructs / Syntax"
 note = "a comma after the last FROM item, at the end of a subquery; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
 
 [[obligation]]
+id = "sf.query.constructs.o079"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after a derived table's last column alias; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o080"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after a derived table's last column alias of two; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+
+[[obligation]]
+id = "sf.query.constructs.o081"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after a table's last column alias"
+
+[[obligation]]
+id = "sf.query.constructs.o082"
+kind = "positive"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a table's column aliases, the control for the comma after the last one"
+
+[[obligation]]
 id = "sf.query.for-update.o001"
 kind = "positive"
 required = true
@@ -4345,11 +4373,11 @@ anchor = "doc.constructs.group-by-rollup / Syntax"
 note = "a string literal in place of <position>, observed"
 
 [[obligation]]
-id = "sf.query.group-by-rollup.o085"
+id = "sf.query.group-by-rollup.o086"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.constructs.group-by-rollup / Syntax"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma before ROLLUP dropped"
 
 [[obligation]]
 id = "sf.query.group-by.all.o001"
