@@ -222,6 +222,14 @@ failure = "loud"
 reason = "PostgreSQL's pg_size_bytes reads a size written with an exponent, such as '1e3 kB', through its numeric input, which shifts the decimal point by up to a billion places. The converted SQL of a size held in a column reads sizes without an exponent exactly, digit by digit, and raises for one with an exponent rather than shift its digits at run time. The failure is loud, never a wrong value; a literal size folds exactly, exponent included."
 native_errors = ["Invalid Input Error: size_exponent: *"]
 
+[divergences.infinite_interval]
+constructs = ["syntax:datetime_star"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL 17 and later hold infinite intervals: an interval times an infinite double is +infinity or -infinity by the signs, and a zero interval times one raises interval out of range. DuckDB's INTERVAL holds no infinity, so the converted SQL raises for an infinite factor held in a column. The failure is loud, never a wrong value; a literal infinite factor is refused."
+native_errors = ["Invalid Input Error: infinite_interval: *"]
+
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
@@ -247,7 +255,7 @@ reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, a
 native_errors = ["Invalid Input Error: window_row_order: *"]
 
 [divergences.aggregate_row_order]
-constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT"]
+constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:PERCENTILE_CONT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -285,3 +293,4 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.var-samp.toml#t003_types_3" = "float_sum_order"
 "translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"
 "translation/functions/datetime.extract.toml#t006_boundary_2" = "numeric_infinity"
+"translation/expressions/datetime.op-star.toml#t007_boundary_4" = "infinite_interval"

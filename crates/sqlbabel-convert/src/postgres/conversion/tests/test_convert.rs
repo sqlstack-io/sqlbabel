@@ -710,6 +710,20 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('numeric_infinity: ",
         },
         DivergenceTestCase {
+            description: "an interval times a double column may meet an infinite factor, whose infinite interval DuckDB cannot hold",
+            query: "SELECT INTERVAL '1 day' * d AS r FROM input",
+            divergence: "infinite_interval",
+            expected_constructs: Some(&["syntax:datetime_star"]),
+            expected_sql: "WHEN isinf(\"d\") THEN CAST(error('infinite_interval: ",
+        },
+        DivergenceTestCase {
+            description: "percentile_cont of intervals equal as PostgreSQL orders them but not in their parts follows an order neither engine fixes",
+            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY INTERVAL '1 day' * x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:PERCENTILE_CONT"]),
+            expected_sql: "THEN CAST(error('aggregate_row_order: ",
+        },
+        DivergenceTestCase {
             description: "pg_size_bytes of a column may hold a size with an exponent, which the digit-by-digit reading raises on",
             query: "SELECT pg_size_bytes(s) AS r FROM input",
             divergence: "size_exponent",
@@ -938,11 +952,6 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "percentile_cont of an interval, which PostgreSQL has and no rule converts",
-            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY interval '1 day') AS r FROM input",
-            expected_category: RefusalCategory::MissingRule,
-        },
-        CategoryTestCase {
             description: "array_append of an integer array and a numeric, which PostgreSQL resolves to a numeric array",
             query: "SELECT array_append(ARRAY[x1], 2.5) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
@@ -1087,11 +1096,6 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "interval text giving the hours twice, once by its clock",
             query: "SELECT INTERVAL '1 hour 00:30:00' AS r FROM input",
-            expected_refused: true,
-        },
-        RefuseTestCase {
-            description: "an interval times a double column, which may be infinite and make an infinite interval",
-            query: "SELECT INTERVAL '1 day' * d AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

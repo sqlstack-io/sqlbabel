@@ -14,12 +14,14 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
 };
+use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interval;
 use crate::postgres::conversion::constants::{
-    AGGREGATE_RULE, COLLECTED_AGGREGATES, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
+    AGGREGATE_ORDER_DIVERGENCE, AGGREGATE_ORDER_ERROR, AGGREGATE_RULE, COLLECTED_AGGREGATES,
+    DAYS_PER_MONTH, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
     MAX_DECIMAL_PRECISION, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG,
     UNREAD_SQUARES_ERROR,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
 /// The value a hypothetical-set aggregate ranks, a literal or NULL, among the group's `key` in its order.
 struct Hypothetical<'a> {
@@ -612,10 +614,18 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 "percentile_cont" if float_input(key.data_type) => {
                     Ok(typed(continuous(&sorted(&double(&key)), &f), T::Double))
                 }
-                "percentile_cont" if key.data_type == T::Interval => Err(refused_function(
-                    &name,
-                    "no rule converts percentile_cont of INTERVAL".to_owned(),
-                )),
+                "percentile_cont" if key.data_type == T::Interval => {
+                    site.log
+                        .divergence(AGGREGATE_ORDER_DIVERGENCE, "fn:PERCENTILE_CONT");
+                    let kept = match rows.filter {
+                        Some(filter) => format!("({filter}) AND {} IS NOT NULL", key.sql),
+                        None => format!("{} IS NOT NULL", key.sql),
+                    };
+                    Ok(typed(
+                        interval_continuous(&key.sql, &kept, direction, &f),
+                        T::Interval,
+                    ))
+                }
                 _ => Err(outside_function(
                     &name,
                     format!("PostgreSQL has no {name} of {}", key.data_type.name()),
@@ -673,6 +683,35 @@ fn discrete(sorted: &str, f: &str) -> String {
     format!(
         "list_transform([{sorted}], lambda percentile_values: \
          percentile_values[greatest(CAST(ceil({f} * len(percentile_values)) AS BIGINT), 1)])[1]"
+    )
+}
+
+/// PostgreSQL's `percentile_cont` of the intervals `x` in the rows `kept`, sorted in `direction` by PostgreSQL's interval order, a month as 30 days: `lo + (hi − lo) × f'` by `interval_mi`, `interval_mul` and `interval_pl`. Intervals equal in that order but not in their months, days and time take an order neither engine fixes, so they raise the row-order divergence.
+fn interval_continuous(x: &str, kept: &str, direction: &str, f: &str) -> String {
+    let (months, days, micros) = (
+        format!("(datepart('year', {x}) * 12 + datepart('month', {x}))"),
+        format!("datepart('day', {x})"),
+        format!(
+            "(datepart('hour', {x}) * {MICROS_PER_HOUR} + datepart('minute', {x}) * {MICROS_PER_MINUTE} + datepart('microseconds', {x}))"
+        ),
+    );
+    let position = format!("{f} * (len(percentile_values) - 1)");
+    let at = |round: &str| format!("percentile_values[CAST({round}({position}) AS BIGINT) + 1]['v']");
+    let (lo, hi) = (at("floor"), at("ceil"));
+    let month_micros = DAYS_PER_MONTH * MICROS_PER_DAY;
+    let scaled = scaled_interval(
+        &format!("({hi} - {lo})"),
+        &format!("({position} - floor({position}))"),
+        Scaling::Times,
+    );
+    format!(
+        "list_transform([list_sort(list({{'k': CAST({months} AS HUGEINT) * {month_micros} + CAST({days} AS HUGEINT) * {MICROS_PER_DAY} + {micros}, \
+         'm': {months}, 'd': {days}, 't': {micros}, 'v': {x}}}) FILTER (WHERE {kept}), '{direction}')], lambda percentile_values: \
+         CASE WHEN len(percentile_values) = 0 THEN NULL \
+         WHEN len(list_distinct(list_transform(percentile_values, lambda e: [e['m'], e['d'], e['t']]))) \
+         > len(list_distinct(list_transform(percentile_values, lambda e: e['k']))) \
+         THEN CAST(error('{AGGREGATE_ORDER_DIVERGENCE}: {AGGREGATE_ORDER_ERROR}') AS INTERVAL) \
+         WHEN floor({position}) = ceil({position}) THEN {lo} ELSE {lo} + {scaled} END)[1]"
     )
 }
 

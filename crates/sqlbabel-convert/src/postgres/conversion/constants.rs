@@ -879,6 +879,13 @@ pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
 pub const INFINITE_FIELD_ERROR: &str = "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
 /// The construct the numeric-infinity divergence is relied on for.
 pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
+/// The divergence `interval * float8` of a float column relies on: an infinite factor, of which PostgreSQL makes an infinite interval, or raises for a zero interval, and DuckDB holds none.
+pub const INFINITE_INTERVAL_DIVERGENCE: &str = "infinite_interval";
+/// The construct the infinite-interval divergence is relied on for: `*` beside an interval.
+pub const INFINITE_INTERVAL_CONSTRUCT: &str = "syntax:datetime_star";
+/// What the guard of an infinite factor raises after its divergence's tag.
+pub const INFINITE_FACTOR_ERROR: &str =
+    "PostgreSQL makes an infinite interval of an infinite factor, which no DuckDB interval holds";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
 pub const INFINITE_AGE_ERROR: &str =
     "no rule holds the infinite interval age gives an infinite timestamp";

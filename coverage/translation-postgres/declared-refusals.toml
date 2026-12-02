@@ -19,6 +19,14 @@ statements = [
   "translation/functions/datetime.extract.toml#t006_boundary_2",
 ]
 
+[[declared]]
+id = "infinite-interval"
+divergence = "infinite_interval"
+reason = "DuckDB holds no infinite interval. PostgreSQL makes an infinite interval of an interval times an infinite double; no DuckDB INTERVAL holds an infinity, so the converted SQL raises rather than return another value."
+statements = [
+  "translation/expressions/datetime.op-star.toml#t007_boundary_4",
+]
+
 [[refused]]
 id = "alter-table-add-check-foreign-key"
 refusal = "SBL0002"
