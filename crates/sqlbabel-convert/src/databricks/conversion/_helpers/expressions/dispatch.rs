@@ -18,6 +18,7 @@ use crate::databricks::conversion::_helpers::functions::calls::{call, within_gro
 use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
+use crate::databricks::conversion::_helpers::queries::grouping::{aggregates, holds};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
@@ -25,7 +26,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE,
     NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS,
-    NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, STRUCT_RULE,
+    NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, OWN_OPERATOR_KINDS, STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -131,9 +132,13 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
     })
 }
 
-/// Whether a recorded case shows Databricks returning NULL, as DuckDB does, for this NULL literal beside an operand that can raise, on rows a block reads and no column of which may read an expression a query defines: an operator or function of NULL_FIRST_RECORDED whose first operand is the NULL, or an operator of NULL_FOLDED_RECORDED on rows of a join or a stored table.
+/// Whether a recorded case shows Databricks returning NULL, as DuckDB does, for this NULL literal beside an operand that can raise, on rows a block reads and no column of which may read an expression a query defines: an operator or function of NULL_FIRST_RECORDED whose first operand is the NULL, or an operator of NULL_FOLDED_RECORDED on rows of a join or a stored table. An operand another operator computes, an aggregate, a window or a subquery, is no row-level operand any case records.
 fn null_recorded_alike(kind: &str, payload: &Value, scope: &Scope) -> bool {
-    if scope.derived || scope.relations.is_empty() {
+    if scope.derived
+        || scope.relations.is_empty()
+        || aggregates(payload)
+        || holds(payload, OWN_OPERATOR_KINDS)
+    {
         return false;
     }
     let recorded = |list: &[(&str, &str)], name: &str| {

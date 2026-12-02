@@ -1,7 +1,7 @@
 use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
 use crate::test_types::{
     ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    RunErrorTestCase, ScriptTestCase,
+    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase,
 };
 
 #[test]
@@ -433,6 +433,34 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "--strict converts TIMESTAMP_SECONDS of an INT, which stays inside the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS INT) AS x) SELECT timestamp_seconds(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses TIMESTAMP_SECONDS of a BIGINT, which raises beyond the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS BIGINT) AS x) SELECT timestamp_seconds(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`epoch_count_range`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts PARSE_TIMESTAMP of text, which never reaches the epoch bound",
+            sql: "WITH input AS (SELECT CAST('2024-01-01' AS STRING) AS x) SELECT parse_timestamp(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses PARSE_TIMESTAMP of a BIGINT, which raises beyond the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS BIGINT) AS x) SELECT parse_timestamp(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`epoch_count_range`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
             sql: "SELECT current_timezone() AS r",
             flags: &["--dialect", "databricks"],
@@ -816,6 +844,65 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
             databricks_column(test_case.sql).as_deref(),
             Ok(test_case.expected_value),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_duckdb_raises_as_databricks_does()
+ {
+    let test_cases = [
+        JvmLimitTestCase {
+            description: "SPACE of INT's maximum, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT space(n) AS r FROM input",
+            expected_raise: true,
+        },
+        JvmLimitTestCase {
+            description: "LPAD to INT's maximum, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
+            expected_raise: true,
+        },
+        JvmLimitTestCase {
+            description: "RPAD to one past the JVM's limit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT rpad('Spark SQL', n, ' ') AS r FROM input",
+            expected_raise: true,
+        },
+        JvmLimitTestCase {
+            description: "LPAD with an empty pad cuts the text and allocates nothing",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n, '') AS r FROM input",
+            expected_raise: false,
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER of INT's maximum places, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483647 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: true,
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER with places whose pattern just fits writes 340 of them",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483619 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: false,
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER with one place more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483620 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: true,
+        },
+    ];
+    for test_case in test_cases {
+        let outcome = databricks_column(test_case.sql);
+        assert_eq!(
+            outcome
+                .as_ref()
+                .is_err_and(|error| error
+                    .contains("the string would hold more bytes than the JVM allocates")),
+            test_case.expected_raise,
+            "{}: {outcome:?}",
+            test_case.description
+        );
+        assert!(
+            test_case.expected_raise || outcome.is_ok(),
+            "{}: {outcome:?}",
             test_case.description
         );
     }

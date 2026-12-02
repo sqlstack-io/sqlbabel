@@ -7,8 +7,9 @@ use crate::databricks::conversion::_helpers::expressions::literals::{
 };
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE,
-    JAVA_FRACTION_DIGITS, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION, NUMBER_FORMAT_MISMATCH_ERROR,
+    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_PATTERN_LENGTH,
+    FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE, JAVA_FRACTION_DIGITS, JVM_ARRAY_ERROR,
+    JVM_ARRAY_LIMIT, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION, NUMBER_FORMAT_MISMATCH_ERROR,
     NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE, TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR,
     UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
 };
@@ -37,7 +38,7 @@ pub(crate) fn number_format_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `FORMAT_NUMBER(x, d)` of an integer or DECIMAL and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`; an integer writes at most 340 places, as Java's DecimalFormat does for a `long`. A DOUBLE is left out: Databricks writes the digits of Java's `Double.toString`, which for some values, such as 1e23 as 9.999999999999999E22, are not the shortest digits DuckDB writes.
+/// `FORMAT_NUMBER(x, d)` of an integer or DECIMAL and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`; an integer writes at most 340 places, as Java's DecimalFormat does for a `long`, and places whose pattern is longer than the JVM allocates raise. A DOUBLE is left out: Databricks writes the digits of Java's `Double.toString`, which for some values, such as 1e23 as 9.999999999999999E22, are not the shortest digits DuckDB writes.
 fn format_number(values: &[Emitted]) -> Option<Emitted> {
     let [value, places] = values else {
         return None;
@@ -76,7 +77,12 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
         _ => return None,
     };
     Some(typed(
-        format!("(CASE WHEN {x} IS NULL OR {d} IS NULL OR {d} < 0 THEN NULL ELSE {text} END)"),
+        format!(
+            "(CASE WHEN {x} IS NULL OR {d} IS NULL OR {d} < 0 THEN NULL \
+             WHEN {d} > {} THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
+             ELSE {text} END)",
+            JVM_ARRAY_LIMIT - FORMAT_NUMBER_PATTERN_LENGTH
+        ),
         DatabricksType::String,
     ))
 }

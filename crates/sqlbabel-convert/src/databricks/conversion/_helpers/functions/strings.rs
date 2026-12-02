@@ -1,6 +1,7 @@
 //! String functions, with Databricks's handling of empty, NULL and out-of-range arguments written out.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -20,11 +21,11 @@ use crate::databricks::conversion::constants::{
     ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CAPITAL_DOTTED_I, CASE_MAPPING_ERROR,
     CHARACTER_KIND_ERROR, CHR_MODULUS, COMBINING_DOT, DEFAULT_COLLATION, DEFAULT_MASKS,
     DEFAULT_PAD, DOTTED_SPLIT_ERROR, FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR,
-    JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT,
-    LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE, LOWERED_CHARACTERS, MASKED_KINDS,
-    NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
-    SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
-    UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
+    JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT,
+    KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE,
+    LOWERED_CHARACTERS, MASKED_KINDS, NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME,
+    SOUNDEX_CODES, SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE,
+    UNTITLED_CHARACTERS, UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -359,7 +360,7 @@ fn overlay(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad; a BINARY `s` without `pad` takes zero bytes.
+/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad, raising for a padded `n` longer than the JVM allocates; a BINARY `s` without `pad` takes zero bytes.
 fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     if let [bytes, length] = values
         && bytes.data_type == DatabricksType::Binary
@@ -380,7 +381,9 @@ fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     Some(typed(
         format!(
             "CASE WHEN {s} IS NULL OR {n} IS NULL OR {pad} IS NULL THEN NULL WHEN {n} <= 0 THEN '' \
-             WHEN {pad} = '' THEN left({s}, {n}) ELSE {function}({s}, {n}, {pad}) END",
+             WHEN {pad} = '' THEN left({s}, {n}) \
+             WHEN {n} > {JVM_ARRAY_LIMIT} THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
+             ELSE {function}({s}, {n}, {pad}) END",
             s = text.sql,
             n = length.sql
         ),
@@ -401,13 +404,18 @@ fn padded_bytes(bytes: &Emitted, length: &Emitted, function: &str) -> Option<Emi
     ))
 }
 
-/// `SPACE(n)`: `n` spaces, '' for zero or less, as `repeat` gives.
+/// `SPACE(n)`: `n` spaces, '' for zero or less, as `repeat` gives; more spaces than the JVM allocates raise.
 fn space(values: &[Emitted]) -> Option<Emitted> {
     let [count] = values else { return None };
     let count = &int_count(count)?;
     small_integer(count.data_type).then(|| {
         typed(
-            format!("repeat({DEFAULT_PAD}, {})", count.sql),
+            format!(
+                "CASE WHEN {n} > {JVM_ARRAY_LIMIT} \
+                 THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
+                 ELSE repeat({DEFAULT_PAD}, {n}) END",
+                n = count.sql
+            ),
             DatabricksType::String,
         )
     })
