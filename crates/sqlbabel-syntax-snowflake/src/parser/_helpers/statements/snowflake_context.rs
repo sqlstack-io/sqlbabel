@@ -8,6 +8,27 @@ use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::types::Result;
 
 impl Parser {
+    /// Refuses a comma Snowflake's parser refuses in the statement from `start`: one before AS, or one that ends the statement where no list's grammar admits a trailing comma.
+    pub(crate) fn refuse_snowflake_stray_commas(&self, start: usize) -> Result<()> {
+        use sqlbabel_syntax::tokens::models::TokenType;
+        if !self.applies_snowflake_context_rules() || self.current <= start {
+            return Ok(());
+        }
+        let tokens = &self.tokens[start..self.current];
+        if tokens.windows(2).any(|pair| {
+            pair[0].token_type == TokenType::Comma && pair[1].token_type == TokenType::As
+        }) {
+            return Err(self.parse_error("Expected an item after the comma, before AS"));
+        }
+        let last = self.current - 1;
+        if self.tokens[last].token_type == TokenType::Comma
+            && !self.admitted_trailing_commas.contains(&last)
+        {
+            return Err(self.parse_error("Expected an item after the comma"));
+        }
+        Ok(())
+    }
+
     /// `clause`, when its list just ended at a comma.
     pub(crate) fn list_trailing_comma(&self, clause: &str) -> Option<String> {
         (self.previous().token_type == sqlbabel_syntax::tokens::models::TokenType::Comma)

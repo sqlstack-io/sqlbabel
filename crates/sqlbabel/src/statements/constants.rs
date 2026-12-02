@@ -11,7 +11,7 @@ pub const UNCODED: &str = "uncoded";
 /// The prefix of a project function's refusal reason, before its name.
 pub const FUNCTION_REASON_PREFIX: &str = "function ";
 /// Every refusal category, matched against the start of a refusal reason.
-pub const CATEGORIES: [RefusalCategory; 8] = [
+pub const CATEGORIES: [RefusalCategory; 9] = [
     RefusalCategory::MissingRule,
     RefusalCategory::NotExpressible,
     RefusalCategory::ParseFidelity,
@@ -19,6 +19,7 @@ pub const CATEGORIES: [RefusalCategory; 8] = [
     RefusalCategory::UnresolvedName,
     RefusalCategory::ConversionBudget,
     RefusalCategory::SnowflakeRejects,
+    RefusalCategory::SourceRejects,
     RefusalCategory::DivergenceRefused,
 ];
 /// The join hints Databricks's join-hint form names, each naming a relation of the join.

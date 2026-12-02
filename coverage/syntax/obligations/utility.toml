@@ -13322,3 +13322,10 @@ id = "sf.utility.explain.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required { TABULAR | JSON | TEXT } in [ USING { TABULAR | JSON | TEXT } ]"
+
+[[obligation]]
+id = "sf.utility.explain.o011"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.explain / Syntax"
+note = "the option keyword TABULAR written as a string literal"

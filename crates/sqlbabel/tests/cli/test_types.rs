@@ -276,6 +276,13 @@ pub(crate) struct CheckCommandTestCase {
     pub(crate) expected_stderr_mention: &'static str,
 }
 
+/// A dialect whose rule examples in dialect_rules.toml `check` must each report under their code.
+pub(crate) struct RuleExampleTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: &'static str,
+    pub(crate) expected_examples: usize,
+}
+
 pub(crate) struct CallDepthCommandTestCase {
     pub(crate) description: &'static str,
     pub(crate) arguments: &'static [&'static str],

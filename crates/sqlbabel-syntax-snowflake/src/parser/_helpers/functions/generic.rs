@@ -1587,6 +1587,9 @@ impl Parser {
         }
 
         self.refuse_snowflake_interval_name(value.as_ref())?;
+        if self.is_snowflake() && self.check(TokenType::String) {
+            return Err(self.parse_error("Expected a date part after the interval, not a string"));
+        }
         let unit = self.try_parse_interval_unit()?;
 
         let is_generic = self.config.dialect.is_none()

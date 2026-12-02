@@ -53783,6 +53783,13 @@ anchor = "doc.functions.reduce / Syntax"
 note = "the lambda without its required ->"
 
 [[obligation]]
+id = "sf.functions.reduce.o013"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.functions.reduce / Syntax"
+note = "a comma after the last lambda parameter"
+
+[[obligation]]
 id = "sf.functions.regexp.o001"
 kind = "positive"
 required = true

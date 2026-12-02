@@ -1363,6 +1363,13 @@ anchor = "doc.sql.alter-session / Syntax"
 note = "several parameters separated by commas (observed: the grammar separates them by blanks)"
 
 [[obligation]]
+id = "sf.transaction_session.alter-session.set-sessionparams.o213"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-session / Syntax"
+note = "== in a session parameter assignment"
+
+[[obligation]]
 id = "sf.transaction_session.alter-session.unset.o001"
 kind = "positive"
 required = true
@@ -1549,6 +1556,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.transaction_session.begin.begin.o014"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.begin / Syntax"
+note = "NAME dropped from BEGIN WORK NAME"
 
 [[obligation]]
 id = "sf.transaction_session.begin.start-transaction.o001"

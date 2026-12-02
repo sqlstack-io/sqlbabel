@@ -62,7 +62,7 @@ impl Parser {
             );
         }
 
-        if overwrite {
+        if overwrite && !self.is_snowflake() {
             self.match_token(TokenType::Into);
             self.match_token(TokenType::Table);
         } else {

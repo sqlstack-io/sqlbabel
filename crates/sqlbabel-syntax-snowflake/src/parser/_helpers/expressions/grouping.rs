@@ -619,6 +619,9 @@ impl Parser {
             return Ok(table);
         }
         let Some(Expression::Identifier(alias)) = self.parse_id_var()? else {
+            if explicit_as && self.is_snowflake() {
+                return Err(self.parse_error("Expected an alias after AS"));
+            }
             return Ok(table);
         };
         Ok(Expression::Alias(Box::new(Alias {
@@ -1050,6 +1053,9 @@ impl Parser {
                         },
                     )));
                 } else {
+                    if self.check(TokenType::Comma) && self.applies_snowflake_context_rules() {
+                        return Err(self.parse_error("Expected an assignment before the comma"));
+                    }
                     let mut assignments: Vec<Expression> = Vec::new();
                     loop {
                         if self.check(TokenType::String)

@@ -186,7 +186,9 @@ fn code_of(category: RefusalCategory, refused: &[String]) -> &'static str {
         RefusalCategory::NotExpressible => NOT_EXPRESSIBLE,
         RefusalCategory::ConversionBudget => CONVERSION_BUDGET,
         RefusalCategory::DivergenceRefused => DIVERGENCE_REFUSED,
-        RefusalCategory::SnowflakeRejects => rejection_code(refused),
+        RefusalCategory::SnowflakeRejects | RefusalCategory::SourceRejects => {
+            rejection_code(refused)
+        }
     }
 }
 
