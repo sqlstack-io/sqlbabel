@@ -4345,11 +4345,11 @@ anchor = "doc.constructs.group-by-rollup / Syntax"
 note = "a string literal in place of <position>, observed"
 
 [[obligation]]
-id = "sf.query.group-by-rollup.o085"
+id = "sf.query.group-by-rollup.o086"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.constructs.group-by-rollup / Syntax"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma before ROLLUP dropped"
 
 [[obligation]]
 id = "sf.query.group-by.all.o001"

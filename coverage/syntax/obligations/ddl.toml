@@ -98148,11 +98148,11 @@ anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
 note = "omit <name>, observed"
 
 [[obligation]]
-id = "sf.ddl.alter-task-graph.set.o029"
+id = "sf.ddl.alter-task-graph.set.o030"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 
 [[obligation]]
 id = "sf.ddl.alter-task-graph.set-contact.o001"
@@ -286292,11 +286292,11 @@ anchor = "doc.sql.create-task / Syntax"
 note = "a comma before AS"
 
 [[obligation]]
-id = "sf.ddl.create-task.create-task-as.o307"
+id = "sf.ddl.create-task.create-task-as.o308"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-task / Syntax"
-note = "a comma between two properties; the page does not allow one"
+note = "the comma between two properties dropped"
 
 [[obligation]]
 id = "sf.ddl.create-task.create-task-clone.o001"
