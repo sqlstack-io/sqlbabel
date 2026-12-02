@@ -9938,7 +9938,7 @@ cases = ["cases/translation/functions/format-number.int.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t005"
+id = "db.functions.format-number.t019"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, INT"
@@ -9949,7 +9949,7 @@ cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t001_bel
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t006"
+id = "db.functions.format-number.t020"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, INT"
@@ -9960,7 +9960,7 @@ cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t002_abo
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t007"
+id = "db.functions.format-number.t005"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE, INT"
@@ -9971,7 +9971,7 @@ cases = ["cases/translation/functions/format-number.negative-scale.np.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t008"
+id = "db.functions.format-number.t006"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE"
@@ -9982,7 +9982,7 @@ cases = ["cases/translation/functions/format-number.non-finite.pa.hand.toml#p001
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t009"
+id = "db.functions.format-number.t007"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE"
@@ -9993,7 +9993,7 @@ cases = ["cases/translation/functions/format-number.non-finite.pa.hand.toml#p002
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t010"
+id = "db.functions.format-number.t008"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE"
@@ -10004,7 +10004,7 @@ cases = ["cases/translation/functions/format-number.non-finite.pa.hand.toml#p003
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t011"
+id = "db.functions.format-number.t009"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE, INT"
@@ -10015,7 +10015,7 @@ cases = ["cases/translation/functions/format-number.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t012"
+id = "db.functions.format-number.t010"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, INT"
@@ -10026,7 +10026,7 @@ cases = ["cases/translation/functions/format-number.places.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t013"
+id = "db.functions.format-number.t011"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, INT"
@@ -10037,7 +10037,7 @@ cases = ["cases/translation/functions/format-number.places.pa.hand.toml#p002"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t014"
+id = "db.functions.format-number.t012"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, INT"
@@ -10048,7 +10048,7 @@ cases = ["cases/translation/functions/format-number.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t015"
+id = "db.functions.format-number.t013"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DECIMAL(10,2), INT"
@@ -10059,7 +10059,7 @@ cases = ["cases/translation/functions/format-number.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t016"
+id = "db.functions.format-number.t014"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "DOUBLE, INT"
@@ -10070,7 +10070,7 @@ cases = ["cases/translation/functions/format-number.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t017"
+id = "db.functions.format-number.t015"
 form = "db.functions.format-number"
 kind = "type_combination"
 target = "INT, BIGINT"
@@ -10081,7 +10081,7 @@ cases = ["cases/translation/functions/format-number.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t018"
+id = "db.functions.format-number.t016"
 form = "db.functions.format-number"
 kind = "null_argument"
 target = "INT, INT"
@@ -10092,7 +10092,7 @@ cases = ["cases/translation/functions/format-number.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t019"
+id = "db.functions.format-number.t017"
 form = "db.functions.format-number"
 kind = "null_argument"
 target = "INT, INT"
@@ -10103,7 +10103,7 @@ cases = ["cases/translation/functions/format-number.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-number.t020"
+id = "db.functions.format-number.t018"
 form = "db.functions.format-number"
 kind = "error_parity"
 target = "STRING, INT"
@@ -19277,7 +19277,7 @@ cases = ["cases/translation/functions/lower.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t001"
+id = "db.functions.lpad.t008"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
@@ -19288,7 +19288,7 @@ cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit"
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t002"
+id = "db.functions.lpad.t009"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
@@ -19299,7 +19299,7 @@ cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t003"
+id = "db.functions.lpad.t010"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
@@ -19310,7 +19310,7 @@ cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t003_multibyte_be
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t004"
+id = "db.functions.lpad.t011"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
@@ -19321,7 +19321,7 @@ cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t004_multibyte_ab
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t005"
+id = "db.functions.lpad.t012"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "INT"
@@ -19332,7 +19332,7 @@ cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t005_multibyte_pa
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t006"
+id = "db.functions.lpad.t001"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "STRING, INT"
@@ -19343,7 +19343,7 @@ cases = ["cases/translation/functions/lpad.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t007"
+id = "db.functions.lpad.t002"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "BINARY, INT"
@@ -19354,7 +19354,7 @@ cases = ["cases/translation/functions/lpad.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t008"
+id = "db.functions.lpad.t003"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "STRING, STRING"
@@ -19365,7 +19365,7 @@ cases = ["cases/translation/functions/lpad.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t009"
+id = "db.functions.lpad.t004"
 form = "db.functions.lpad"
 kind = "type_combination"
 target = "STRING, BIGINT"
@@ -19376,7 +19376,7 @@ cases = ["cases/translation/functions/lpad.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t010"
+id = "db.functions.lpad.t005"
 form = "db.functions.lpad"
 kind = "null_argument"
 target = "STRING, INT"
@@ -19387,7 +19387,7 @@ cases = ["cases/translation/functions/lpad.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t011"
+id = "db.functions.lpad.t006"
 form = "db.functions.lpad"
 kind = "null_argument"
 target = "STRING, INT"
@@ -19398,7 +19398,7 @@ cases = ["cases/translation/functions/lpad.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.lpad.t012"
+id = "db.functions.lpad.t007"
 form = "db.functions.lpad"
 kind = "error_parity"
 target = "ARRAY<INT>, INT"
@@ -24106,7 +24106,7 @@ cases = ["cases/translation/functions/pipesign.syntax.syntax.toml#t007_wrong_kin
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t001"
+id = "db.functions.plussign.t012"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24117,7 +24117,7 @@ cases = ["cases/translation/functions/plussign.null-operand-aggregate.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t002"
+id = "db.functions.plussign.t013"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24128,7 +24128,7 @@ cases = ["cases/translation/functions/plussign.null-operand-aggregate.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t003"
+id = "db.functions.plussign.t014"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "STRING"
@@ -24139,7 +24139,7 @@ cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t004"
+id = "db.functions.plussign.t015"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24150,7 +24150,7 @@ cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t005"
+id = "db.functions.plussign.t016"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "STRING"
@@ -24161,7 +24161,7 @@ cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t006"
+id = "db.functions.plussign.t017"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24172,7 +24172,7 @@ cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t007"
+id = "db.functions.plussign.t018"
 form = "db.functions.plussign"
 kind = "effect"
 target = "no input"
@@ -24183,7 +24183,7 @@ cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e001
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t008"
+id = "db.functions.plussign.t019"
 form = "db.functions.plussign"
 kind = "effect"
 target = "no input"
@@ -24194,7 +24194,7 @@ cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e002
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t009"
+id = "db.functions.plussign.t020"
 form = "db.functions.plussign"
 kind = "effect"
 target = "no input"
@@ -24205,7 +24205,7 @@ cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e003
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t010"
+id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24216,7 +24216,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n001_overf
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t011"
+id = "db.functions.plussign.t002"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "STRING"
@@ -24227,7 +24227,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n002_malfo
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t012"
+id = "db.functions.plussign.t003"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24238,7 +24238,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n003_divid
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t013"
+id = "db.functions.plussign.t004"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT"
@@ -24249,7 +24249,7 @@ cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n004_overf
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t014"
+id = "db.functions.plussign.t005"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INT, INT"
@@ -24260,7 +24260,7 @@ cases = ["cases/translation/functions/plussign.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t015"
+id = "db.functions.plussign.t006"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "DATE, INT"
@@ -24271,7 +24271,7 @@ cases = ["cases/translation/functions/plussign.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t016"
+id = "db.functions.plussign.t007"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "TIMESTAMP, INT"
@@ -24282,7 +24282,7 @@ cases = ["cases/translation/functions/plussign.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t017"
+id = "db.functions.plussign.t008"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INTERVAL DAY, INT"
@@ -24293,7 +24293,7 @@ cases = ["cases/translation/functions/plussign.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t018"
+id = "db.functions.plussign.t009"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24304,7 +24304,7 @@ cases = ["cases/translation/functions/plussign.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t019"
+id = "db.functions.plussign.t010"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24315,7 +24315,7 @@ cases = ["cases/translation/functions/plussign.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t020"
+id = "db.functions.plussign.t011"
 form = "db.functions.plussign"
 kind = "error_parity"
 target = "STRING, INT"
@@ -26515,7 +26515,7 @@ cases = ["cases/translation/functions/regr-syy.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t001"
+id = "db.functions.repeat.t007"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26526,7 +26526,7 @@ cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t001_below_limi
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t002"
+id = "db.functions.repeat.t008"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26537,7 +26537,7 @@ cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t002_above_limi
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t003"
+id = "db.functions.repeat.t009"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26548,7 +26548,7 @@ cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t003_multibyte_
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t004"
+id = "db.functions.repeat.t010"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26559,7 +26559,7 @@ cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t004_multibyte_
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t005"
+id = "db.functions.repeat.t011"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26570,7 +26570,7 @@ cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t005_multibyte_
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t006"
+id = "db.functions.repeat.t012"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "INT"
@@ -26581,7 +26581,7 @@ cases = ["cases/translation/functions/repeat.null-first.hand.toml#t001_null_firs
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t007"
+id = "db.functions.repeat.t001"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "STRING, INT"
@@ -26592,7 +26592,7 @@ cases = ["cases/translation/functions/repeat.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t008"
+id = "db.functions.repeat.t002"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "STRING, BIGINT"
@@ -26603,7 +26603,7 @@ cases = ["cases/translation/functions/repeat.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t009"
+id = "db.functions.repeat.t003"
 form = "db.functions.repeat"
 kind = "type_combination"
 target = "STRING, SMALLINT"
@@ -26614,7 +26614,7 @@ cases = ["cases/translation/functions/repeat.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t010"
+id = "db.functions.repeat.t004"
 form = "db.functions.repeat"
 kind = "null_argument"
 target = "STRING, INT"
@@ -26625,7 +26625,7 @@ cases = ["cases/translation/functions/repeat.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t011"
+id = "db.functions.repeat.t005"
 form = "db.functions.repeat"
 kind = "null_argument"
 target = "STRING, INT"
@@ -26636,7 +26636,7 @@ cases = ["cases/translation/functions/repeat.toml#t005_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.repeat.t012"
+id = "db.functions.repeat.t006"
 form = "db.functions.repeat"
 kind = "error_parity"
 target = "ARRAY<INT>, INT"
@@ -27065,7 +27065,7 @@ cases = ["cases/translation/functions/row-number.pd3.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t001"
+id = "db.functions.rpad.t008"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "INT"
@@ -27076,7 +27076,7 @@ cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t001_below_limit"
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t002"
+id = "db.functions.rpad.t009"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "INT"
@@ -27087,7 +27087,7 @@ cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t002_above_limit"
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t003"
+id = "db.functions.rpad.t010"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "INT"
@@ -27098,7 +27098,7 @@ cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t003_multibyte_be
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t004"
+id = "db.functions.rpad.t011"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "INT"
@@ -27109,7 +27109,7 @@ cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t004_multibyte_ab
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t005"
+id = "db.functions.rpad.t001"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "STRING, INT"
@@ -27120,7 +27120,7 @@ cases = ["cases/translation/functions/rpad.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t006"
+id = "db.functions.rpad.t002"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "BINARY, INT"
@@ -27131,7 +27131,7 @@ cases = ["cases/translation/functions/rpad.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t007"
+id = "db.functions.rpad.t003"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "STRING, BIGINT"
@@ -27142,7 +27142,7 @@ cases = ["cases/translation/functions/rpad.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t008"
+id = "db.functions.rpad.t004"
 form = "db.functions.rpad"
 kind = "type_combination"
 target = "STRING, SMALLINT"
@@ -27153,7 +27153,7 @@ cases = ["cases/translation/functions/rpad.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t009"
+id = "db.functions.rpad.t005"
 form = "db.functions.rpad"
 kind = "null_argument"
 target = "STRING, INT"
@@ -27164,7 +27164,7 @@ cases = ["cases/translation/functions/rpad.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t010"
+id = "db.functions.rpad.t006"
 form = "db.functions.rpad"
 kind = "null_argument"
 target = "STRING, INT"
@@ -27175,7 +27175,7 @@ cases = ["cases/translation/functions/rpad.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.rpad.t011"
+id = "db.functions.rpad.t007"
 form = "db.functions.rpad"
 kind = "error_parity"
 target = "ARRAY<INT>, INT"
@@ -29034,7 +29034,7 @@ cases = ["cases/translation/functions/soundex.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "db.functions.space.t001"
+id = "db.functions.space.t006"
 form = "db.functions.space"
 kind = "type_combination"
 target = "INT"
@@ -29045,7 +29045,7 @@ cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t001_below_limit
 required = true
 
 [[obligation]]
-id = "db.functions.space.t002"
+id = "db.functions.space.t007"
 form = "db.functions.space"
 kind = "type_combination"
 target = "INT"
@@ -29056,7 +29056,7 @@ cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t002_above_limit
 required = true
 
 [[obligation]]
-id = "db.functions.space.t003"
+id = "db.functions.space.t001"
 form = "db.functions.space"
 kind = "type_combination"
 target = "INT"
@@ -29067,7 +29067,7 @@ cases = ["cases/translation/functions/space.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.space.t004"
+id = "db.functions.space.t002"
 form = "db.functions.space"
 kind = "type_combination"
 target = "BIGINT"
@@ -29078,7 +29078,7 @@ cases = ["cases/translation/functions/space.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.space.t005"
+id = "db.functions.space.t003"
 form = "db.functions.space"
 kind = "type_combination"
 target = "SMALLINT"
@@ -29089,7 +29089,7 @@ cases = ["cases/translation/functions/space.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.space.t006"
+id = "db.functions.space.t004"
 form = "db.functions.space"
 kind = "null_argument"
 target = "INT"
@@ -29100,7 +29100,7 @@ cases = ["cases/translation/functions/space.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.space.t007"
+id = "db.functions.space.t005"
 form = "db.functions.space"
 kind = "error_parity"
 target = "STRING"
