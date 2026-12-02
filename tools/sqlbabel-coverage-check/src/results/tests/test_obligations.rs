@@ -14,14 +14,12 @@ use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
     declared_signoff, declared_state, iff_obligation, measure_declared, measure_linked,
-    measure_obligations,
-    measure_tolerant, obligation, statement, tree,
+    measure_obligations, measure_tolerant, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
-    ObligationDiffTestCase,
-    ObligationLoadTestCase, ObligationStateTestCase, ObligationsCliTestCase,
-    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
+    ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
+    ObligationsCliTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
