@@ -102,7 +102,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             }
             Some(typed(quoted_text(&name), PostgresType::Name))
         }
-        CastTarget::Exact(to @ PostgresType::Bpchar { length }) => {
+        CastTarget::Exact(to @ PostgresType::Bpchar { length, .. }) => {
             let Ok(count) = usize::try_from(length) else {
                 return None;
             };
@@ -428,7 +428,7 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             ),
             PostgresType::Name,
         )),
-        CastTarget::Exact(to @ PostgresType::Bpchar { length }) => {
+        CastTarget::Exact(to @ PostgresType::Bpchar { length, .. }) => {
             Some(typed(padded_sql(x, length), to))
         }
         CastTarget::Exact(PostgresType::Uuid) => Some(typed(

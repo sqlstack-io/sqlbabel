@@ -242,7 +242,8 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             let result = match value.data_type {
                 data_type if data_type.is_exact() => data_type,
                 T::Text | T::Varchar | T::Name => T::Text,
-                data_type @ (T::Bpchar { .. } | T::Date | T::IntegerArray) => data_type,
+                data_type @ T::Bpchar { .. } => data_type.passed_through(),
+                data_type @ (T::Date | T::IntegerArray) => data_type,
                 T::Real | T::Double => {
                     return Err(refused_function(
                         &name,

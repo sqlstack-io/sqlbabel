@@ -7,6 +7,10 @@ pub(crate) const POSTGRES_SYSTEM_COLUMNS: [&str; 6] =
 /// The pseudo-types PostgreSQL 18.6 refuses NULL a cast to (receipts: anyenum, internal).
 pub(crate) const NULL_REFUSING_PSEUDO_TYPES: [&str; 2] = ["anyenum", "internal"];
 
+/// The GROUP BY clauses the parser writes as unquoted calls of these names, whose arguments are grouping keys.
+pub(crate) const GROUPING_SET_CLAUSES: [&str; 3] = ["ROLLUP", "CUBE", "GROUPING SETS"];
+/// The schema of PostgreSQL's built-in types, which a type name may name.
+pub(crate) const CATALOG_SCHEMA: &str = "pg_catalog";
 /// The polymorphic pseudo-types, which an SQL routine with an unquoted body cannot take as input (IsPolymorphicType, functioncmds.c).
 pub(crate) const POLYMORPHIC_TYPES: [&str; 11] = [
     "anyelement",

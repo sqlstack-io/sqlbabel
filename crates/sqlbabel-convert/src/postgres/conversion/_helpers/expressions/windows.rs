@@ -192,19 +192,19 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             Emitted {
                 sql: format!("{name}({}){spec}", sql.join(", ")),
                 literal: None,
-                ..input.clone()
+                data_type: input.data_type.passed_through(),
             }
         }
         ("first_value" | "last_value", [input]) => Emitted {
             sql: format!("{name}({}){written}", input.sql),
             literal: None,
-            ..input.clone()
+            data_type: input.data_type.passed_through(),
         },
         ("nth_value", [input, position]) => match literal_integer(position) {
             Some(count) if (1..=i64::from(i32::MAX)).contains(&count) => Emitted {
                 sql: format!("nth_value({}, {count}){written}", input.sql),
                 literal: None,
-                ..input.clone()
+                data_type: input.data_type.passed_through(),
             },
             Some(count) if (i64::from(i32::MIN)..=0).contains(&count) => {
                 return Ok(Emitted {

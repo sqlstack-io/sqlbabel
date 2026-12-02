@@ -587,6 +587,11 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     Ok(typed(sql, common))
 }
 
+/// Whether any of the `lengths` of N'...' constants differs from `length`.
+fn other_length(lengths: &[usize], length: usize) -> bool {
+    lengths.iter().any(|each| *each != length)
+}
+
 /// The type PostgreSQL resolves values to, as for `CASE`, `IN` and `COALESCE`: their one category's widest type.
 pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType, Refusal> {
     let typed_values: Vec<PostgresType> = values
@@ -600,6 +605,29 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
     let untyped_text = values
         .iter()
         .any(|value| matches!(value.literal, Some(Literal::Text(_))));
+    let unpadded: Vec<usize> = values
+        .iter()
+        .filter_map(|value| match &value.literal {
+            Some(Literal::Unpadded(text)) => Some(text.chars().count()),
+            _ => None,
+        })
+        .collect();
+    if !unpadded.is_empty()
+        && values.iter().any(|value| match &value.literal {
+            Some(Literal::Text(text)) => {
+                text.ends_with(' ') || other_length(&unpadded, text.chars().count())
+            }
+            Some(Literal::Unpadded(text)) => text.ends_with(' '),
+            _ => false,
+        })
+    {
+        return Err(refused(
+            kind,
+            "no rule resolves a string beside N'...' to PostgreSQL's character type with no \
+             length, which neither pads nor truncates it and orders it without trailing spaces"
+                .to_owned(),
+        ));
+    }
     if typed_values.is_empty() {
         return match untyped_text {
             true => Ok(PostgresType::Text),
@@ -780,8 +808,28 @@ pub(crate) fn comparable(
         return Err(real_refusal(kind));
     }
     json_compared(kind, &[left, right])?;
+    if let Some(constants) = unpadded_constants(left, right) {
+        return Ok(constants);
+    }
     let common = common_type(kind, &[left.clone(), right.clone()])?;
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Two string constants, one of them `N'...'`, as PostgreSQL compares them as `character`: each without its trailing spaces, whatever its length.
+fn unpadded_constants(left: &Emitted, right: &Emitted) -> Option<(String, String)> {
+    let trimmed = |value: &Emitted| match &value.literal {
+        Some(Literal::Unpadded(text) | Literal::Text(text)) => {
+            Some(quoted_text(text.trim_end_matches(' ')))
+        }
+        _ => None,
+    };
+    match [left, right]
+        .iter()
+        .any(|value| matches!(value.literal, Some(Literal::Unpadded(_))))
+    {
+        true => Some((trimmed(left)?, trimmed(right)?)),
+        false => None,
+    }
 }
 
 /// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.

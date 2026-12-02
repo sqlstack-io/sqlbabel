@@ -61,6 +61,8 @@ pub enum PostgresType {
     Bpchar {
         /// The length every value is padded to.
         length: u32,
+        /// Whether the type carries that length, as `character(n)` does; a character constant such as `N'ab'` is `bpchar` with none, though its value keeps the length it is written with.
+        declared: bool,
     },
     /// `integer[]`, one-dimensional with lower bound 1, as a DuckDB `INTEGER[]`.
     IntegerArray,
@@ -129,7 +131,11 @@ impl PostgresType {
             Self::RegType => "REGTYPE".to_owned(),
             Self::Bytea => "BYTEA".to_owned(),
             Self::Name => "NAME".to_owned(),
-            Self::Bpchar { length } => format!("BPCHAR({length})"),
+            Self::Bpchar {
+                length,
+                declared: true,
+            } => format!("BPCHAR({length})"),
+            Self::Bpchar { .. } => "BPCHAR".to_owned(),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::TextArray => "_TEXT".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
@@ -206,6 +212,17 @@ impl PostgresType {
     /// Whether the type is `numeric`.
     pub fn is_numeric(self) -> bool {
         matches!(self, Self::Numeric { .. })
+    }
+
+    /// The type a function passing its argument's type through returns: PostgreSQL drops a `character(n)` length there.
+    pub fn passed_through(self) -> Self {
+        match self {
+            Self::Bpchar { length, .. } => Self::Bpchar {
+                length,
+                declared: false,
+            },
+            other => other,
+        }
     }
 
     /// Whether the type is an exact number: an integer or a `numeric`.
@@ -285,6 +302,8 @@ pub(crate) enum Literal {
     Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
+    /// A string typed `character` with no length, as `N'...'` writes it: PostgreSQL's unrestricted `bpchar`, which neither pads nor truncates another value it meets.
+    Unpadded(String),
 }
 
 /// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.
