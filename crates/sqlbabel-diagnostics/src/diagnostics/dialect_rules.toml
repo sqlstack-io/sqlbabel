@@ -1,6 +1,7 @@
 # The rules the PostgreSQL and SQLite profiles check without a schema, each with its registered code.
 # `rule` is the finding code the rule issues in crates/sqlbabel-semantics/src/<dialect>/, or a shared
-# rule from lineage/ that the dialect rejects wherever it fires without a schema, and
+# rule from lineage/ that the dialect rejects wherever it fires without a schema; `messages`, when
+# given, keeps only the shared findings whose message holds one of them, and
 # `example` a statement the engine rejects with that rule. `make dialect-rule-codes` writes each
 # entry into the registry in constants.rs and codes.lock; its check fails when a rule has no entry
 # here, an entry names no rule, or the registry differs from what this file gives.
@@ -369,10 +370,11 @@ example = "CREATE DATABASE shop IS_TEMPLATE = sometimes"
 rule = "E201"
 dialect = "postgres"
 code = "SBL0337"
-name = "postgres_unknown_column"
-title = "Column or ORDER BY position does not exist"
-help = "name a column a FROM item or the select list gives, or an ORDER BY position within the select list"
-explanation = "PostgreSQL rejects a column no FROM item gives (SQLSTATE 42703), a JOIN USING column missing from either side (42703), a set operation's ORDER BY naming no output column (42703), and an ORDER BY position past the select list (42P10)."
+name = "postgres_order_by_or_using_column"
+title = "ORDER BY or USING names no output column"
+help = "order by a position within the select list or an output column, and join USING a column both sides have"
+explanation = "PostgreSQL rejects an ORDER BY position past the select list (SQLSTATE 42P10), a set operation's ORDER BY naming no output column (42703), and a JOIN USING column missing from either side (42703). An unknown unqualified column is left to a schema, since PostgreSQL reads a FROM item's name as its whole row."
+messages = ["ORDER BY position is outside the output column range", "Set-operation ORDER BY references a non-output column", "must exist on both sides"]
 example = "SELECT 1 AS a ORDER BY 2"
 
 [[rules]]
@@ -396,19 +398,9 @@ explanation = "PostgreSQL rejects an arithmetic or unary operator applied to typ
 example = "SELECT - true"
 
 [[rules]]
-rule = "E213"
-dialect = "postgres"
-code = "SBL0340"
-name = "postgres_argument_type_mismatch"
-title = "Function or expression argument has the wrong type"
-help = "cast the argument to a type the function takes, or give every branch one type"
-explanation = "PostgreSQL rejects a function argument of a type no overload takes, such as upper(integer) (SQLSTATE 42883), and COALESCE, CASE or similar branches whose types cannot be matched (42804)."
-example = "SELECT upper(1)"
-
-[[rules]]
 rule = "E215"
 dialect = "postgres"
-code = "SBL0341"
+code = "SBL0340"
 name = "postgres_set_operation_types"
 title = "Set operation column types cannot be matched"
 help = "cast the column to one type in every branch"
@@ -418,7 +410,7 @@ example = "SELECT 1 UNION SELECT 'a'::text"
 [[rules]]
 rule = "E216"
 dialect = "postgres"
-code = "SBL0342"
+code = "SBL0341"
 name = "postgres_column_count_mismatch"
 title = "Column counts do not match"
 help = "give each side the same number of columns"
@@ -428,7 +420,7 @@ example = "SELECT 1 UNION SELECT 1, 2"
 [[rules]]
 rule = "E217"
 dialect = "postgres"
-code = "SBL0343"
+code = "SBL0342"
 name = "postgres_comparison_type_mismatch"
 title = "Comparison operator does not exist for these types"
 help = "cast one side to the other's type"
@@ -438,7 +430,7 @@ example = "SELECT 1 = 'a'::text"
 [[rules]]
 rule = "E218"
 dialect = "postgres"
-code = "SBL0344"
+code = "SBL0343"
 name = "postgres_invalid_cast"
 title = "Value cannot be cast to this type"
 help = "cast through a type both sides accept, or write a literal of the target type"
@@ -448,7 +440,7 @@ example = "SELECT CAST(true AS timestamp)"
 [[rules]]
 rule = "E221"
 dialect = "postgres"
-code = "SBL0345"
+code = "SBL0344"
 name = "postgres_ambiguous_column"
 title = "Column reference is ambiguous"
 help = "qualify the column with its table or alias"
@@ -456,19 +448,9 @@ explanation = "PostgreSQL rejects an unqualified column that more than one FROM 
 example = "SELECT a FROM (SELECT 1 AS a) AS t, (SELECT 2 AS a) AS u"
 
 [[rules]]
-rule = "E222"
-dialect = "postgres"
-code = "SBL0346"
-name = "postgres_unknown_qualifier"
-title = "Column qualifier names no FROM item"
-help = "qualify the column with a table or alias the FROM clause names"
-explanation = "PostgreSQL rejects a column qualified by a name no FROM item in scope has (SQLSTATE 42P01)."
-example = "SELECT x.a FROM (SELECT 1 AS a) AS t"
-
-[[rules]]
 rule = "E223"
 dialect = "postgres"
-code = "SBL0347"
+code = "SBL0345"
 name = "postgres_cte_alias_count"
 title = "More column names than the WITH query gives"
 help = "name at most as many columns as the WITH query returns"
@@ -476,29 +458,9 @@ explanation = "PostgreSQL rejects a WITH query whose column list names more colu
 example = "WITH w (a, b) AS (SELECT 1) SELECT * FROM w"
 
 [[rules]]
-rule = "E230"
-dialect = "postgres"
-code = "SBL0348"
-name = "postgres_column_not_grouped"
-title = "Column must be grouped or aggregated"
-help = "add the column to GROUP BY or wrap it in an aggregate"
-explanation = "PostgreSQL rejects a column outside an aggregate that GROUP BY neither lists nor determines (SQLSTATE 42803)."
-example = "SELECT a, b FROM (SELECT 1 AS a, 2 AS b) AS t GROUP BY a"
-
-[[rules]]
-rule = "E231"
-dialect = "postgres"
-code = "SBL0349"
-name = "postgres_misplaced_aggregate"
-title = "Aggregate function is not allowed here"
-help = "move the aggregate to the select list or HAVING"
-explanation = "PostgreSQL rejects an aggregate in WHERE, JOIN ON, GROUP BY or inside another aggregate (SQLSTATE 42803)."
-example = "SELECT sum(a) FROM (SELECT 1 AS a) AS t WHERE sum(a) > 1"
-
-[[rules]]
 rule = "E232"
 dialect = "postgres"
-code = "SBL0350"
+code = "SBL0346"
 name = "postgres_window_misuse"
 title = "Window function or window is misused"
 help = "define the named window in WINDOW, add OVER, or order a RANGE offset frame by a number or date"
@@ -508,12 +470,13 @@ example = "SELECT sum(1) OVER w"
 [[rules]]
 rule = "E233"
 dialect = "postgres"
-code = "SBL0351"
-name = "postgres_duplicate_name"
-title = "Name is specified more than once"
-help = "give each FROM item and WITH query its own name"
-explanation = "PostgreSQL rejects two FROM items with one alias in the same FROM clause, and two WITH queries with one name (SQLSTATE 42712)."
-example = "SELECT 1 FROM (SELECT 1) AS t, (SELECT 2) AS t"
+code = "SBL0347"
+name = "postgres_repeated_cte_name"
+title = "WITH query name is specified more than once"
+help = "give each WITH query its own name"
+explanation = "PostgreSQL rejects two WITH queries with one name in the same WITH clause of a query (SQLSTATE 42712). Two FROM items of one name are left to a schema, since tables of one name in different schemas may share it."
+messages = ["Duplicate CTE name"]
+example = "WITH w AS (SELECT 1), w AS (SELECT 2) SELECT 1"
 
 [[rules]]
 rule = "E240"

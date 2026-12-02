@@ -5,7 +5,9 @@ from __future__ import annotations
 from scripts.dialect_rule_codes.models import DialectRule
 
 
-def dialect_rule(*, rule: str, code: str, name: str, dialect: str = "postgres") -> DialectRule:
+def dialect_rule(
+    *, rule: str, code: str, name: str, dialect: str = "postgres", messages: tuple[str, ...] = ()
+) -> DialectRule:
     """A rule with placeholder text, which the checks under test do not read."""
     return DialectRule(
         rule=rule,
@@ -16,4 +18,5 @@ def dialect_rule(*, rule: str, code: str, name: str, dialect: str = "postgres") 
         help="h",
         explanation="e",
         example="SELECT 1",
+        messages=messages,
     )

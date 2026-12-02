@@ -22,3 +22,12 @@ class LockTextTestCase:
     lock: str
     rules: tuple[DialectRule, ...]
     expected_lock: str
+
+
+@dataclass(frozen=True)
+class MessageProblemsTestCase:
+    """Rules limited by message, the shared rules and checks' text, and what is wrong."""
+
+    description: str
+    rules: tuple[DialectRule, ...]
+    expected_problems: list[str]

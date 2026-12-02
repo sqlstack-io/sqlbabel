@@ -1,15 +1,21 @@
 import pytest
 
-from scripts.dialect_rule_codes._helpers.registry import lock_text, rule_problems
+from scripts.dialect_rule_codes._helpers.registry import (
+    lock_text,
+    message_problems,
+    rule_problems,
+)
 from scripts.dialect_rule_codes.models import DialectRule
 from tests.unit.scripts.dialect_rule_codes._test_types import (
     LockTextTestCase,
+    MessageProblemsTestCase,
     RuleProblemsTestCase,
 )
 from tests.unit.scripts.dialect_rule_codes.helpers import dialect_rule
 
 _WINDOW: DialectRule = dialect_rule(rule="E276", code="SBL0325", name="postgres_window_defined")
 _ARRAY: DialectRule = dialect_rule(rule="E278", code="SBL0327", name="postgres_empty_array")
+_SHARED_TEXT: str = "format!(\"Duplicate CTE name '{}'\", name)"
 _COLUMN: DialectRule = dialect_rule(rule="E201", code="SBL0337", name="postgres_unknown_column")
 
 
@@ -120,3 +126,42 @@ def test_given_an_issued_lock_when_the_rules_are_written_then_only_missing_lines
     test_case: LockTextTestCase,
 ) -> None:
     assert lock_text(lock=test_case.lock, rules=test_case.rules) == test_case.expected_lock
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        MessageProblemsTestCase(
+            description="a shared rule limited to a message its check writes",
+            rules=(
+                dialect_rule(
+                    rule="E201", code="SBL0337", name="n", messages=("Duplicate CTE name",)
+                ),
+            ),
+            expected_problems=[],
+        ),
+        MessageProblemsTestCase(
+            description="a message no shared check writes",
+            rules=(dialect_rule(rule="E201", code="SBL0337", name="n", messages=("Duplicate",)),)
+            + (dialect_rule(rule="E201", code="SBL0338", name="m", messages=("Unknown CTE",)),),
+            expected_problems=[
+                "dialect_rules.toml limits E201 to 'Unknown CTE', which no shared check writes"
+            ],
+        ),
+        MessageProblemsTestCase(
+            description="a dialect rule limited by message",
+            rules=(dialect_rule(rule="E276", code="SBL0325", name="n", messages=("Duplicate",)),),
+            expected_problems=[
+                "dialect_rules.toml limits E276, which is no shared rule, by message"
+            ],
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_rules_limited_by_message_when_checked_then_unwritten_messages_are_named(
+    test_case: MessageProblemsTestCase,
+) -> None:
+    assert (
+        message_problems(rules=test_case.rules, shared={"E201"}, text=_SHARED_TEXT)
+        == test_case.expected_problems
+    )

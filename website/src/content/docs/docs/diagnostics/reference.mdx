@@ -72,21 +72,17 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0334`](#sbl0334) | `postgres_non_boolean_merges` | Only boolean operators can merge join or hash |
 | [`SBL0335`](#sbl0335) | `postgres_invalid_collation_definition` | Invalid collation definition |
 | [`SBL0336`](#sbl0336) | `postgres_option_not_boolean` | Option requires a Boolean value |
-| [`SBL0337`](#sbl0337) | `postgres_unknown_column` | Column or ORDER BY position does not exist |
+| [`SBL0337`](#sbl0337) | `postgres_order_by_or_using_column` | ORDER BY or USING names no output column |
 | [`SBL0338`](#sbl0338) | `postgres_non_boolean_condition` | Condition must be boolean |
 | [`SBL0339`](#sbl0339) | `postgres_operator_type_mismatch` | Operator does not exist for these types |
-| [`SBL0340`](#sbl0340) | `postgres_argument_type_mismatch` | Function or expression argument has the wrong type |
-| [`SBL0341`](#sbl0341) | `postgres_set_operation_types` | Set operation column types cannot be matched |
-| [`SBL0342`](#sbl0342) | `postgres_column_count_mismatch` | Column counts do not match |
-| [`SBL0343`](#sbl0343) | `postgres_comparison_type_mismatch` | Comparison operator does not exist for these types |
-| [`SBL0344`](#sbl0344) | `postgres_invalid_cast` | Value cannot be cast to this type |
-| [`SBL0345`](#sbl0345) | `postgres_ambiguous_column` | Column reference is ambiguous |
-| [`SBL0346`](#sbl0346) | `postgres_unknown_qualifier` | Column qualifier names no FROM item |
-| [`SBL0347`](#sbl0347) | `postgres_cte_alias_count` | More column names than the WITH query gives |
-| [`SBL0348`](#sbl0348) | `postgres_column_not_grouped` | Column must be grouped or aggregated |
-| [`SBL0349`](#sbl0349) | `postgres_misplaced_aggregate` | Aggregate function is not allowed here |
-| [`SBL0350`](#sbl0350) | `postgres_window_misuse` | Window function or window is misused |
-| [`SBL0351`](#sbl0351) | `postgres_duplicate_name` | Name is specified more than once |
+| [`SBL0340`](#sbl0340) | `postgres_set_operation_types` | Set operation column types cannot be matched |
+| [`SBL0341`](#sbl0341) | `postgres_column_count_mismatch` | Column counts do not match |
+| [`SBL0342`](#sbl0342) | `postgres_comparison_type_mismatch` | Comparison operator does not exist for these types |
+| [`SBL0343`](#sbl0343) | `postgres_invalid_cast` | Value cannot be cast to this type |
+| [`SBL0344`](#sbl0344) | `postgres_ambiguous_column` | Column reference is ambiguous |
+| [`SBL0345`](#sbl0345) | `postgres_cte_alias_count` | More column names than the WITH query gives |
+| [`SBL0346`](#sbl0346) | `postgres_window_misuse` | Window function or window is misused |
+| [`SBL0347`](#sbl0347) | `postgres_repeated_cte_name` | WITH query name is specified more than once |
 | [`SBL0401`](#sbl0401) | `sqlite_wrong_argument_count` | Wrong number of arguments to a function |
 | [`SBL0402`](#sbl0402) | `sqlite_star_without_from` | SELECT * reads no table without a FROM clause |
 | [`SBL0403`](#sbl0403) | `sqlite_values_for_columns` | Values do not match the columns |
@@ -937,11 +933,11 @@ echo "CREATE DATABASE shop IS_TEMPLATE = sometimes" | sqlbabel check --dialect p
 
 ### SBL0337
 
-**Column or ORDER BY position does not exist** (`postgres_unknown_column`)
+**ORDER BY or USING names no output column** (`postgres_order_by_or_using_column`)
 
-PostgreSQL rejects a column no FROM item gives (SQLSTATE 42703), a JOIN USING column missing from either side (42703), a set operation's ORDER BY naming no output column (42703), and an ORDER BY position past the select list (42P10).
+PostgreSQL rejects an ORDER BY position past the select list (SQLSTATE 42P10), a set operation's ORDER BY naming no output column (42703), and a JOIN USING column missing from either side (42703). An unknown unqualified column is left to a schema, since PostgreSQL reads a FROM item's name as its whole row.
 
-**Help:** name a column a FROM item or the select list gives, or an ORDER BY position within the select list
+**Help:** order by a position within the select list or an output column, and join USING a column both sides have
 
 **Example:**
 
@@ -979,20 +975,6 @@ echo "SELECT - true" | sqlbabel check --dialect postgres
 
 ### SBL0340
 
-**Function or expression argument has the wrong type** (`postgres_argument_type_mismatch`)
-
-PostgreSQL rejects a function argument of a type no overload takes, such as upper(integer) (SQLSTATE 42883), and COALESCE, CASE or similar branches whose types cannot be matched (42804).
-
-**Help:** cast the argument to a type the function takes, or give every branch one type
-
-**Example:**
-
-```sh
-echo "SELECT upper(1)" | sqlbabel check --dialect postgres
-```
-
-### SBL0341
-
 **Set operation column types cannot be matched** (`postgres_set_operation_types`)
 
 PostgreSQL rejects a UNION, INTERSECT or EXCEPT whose branches give one column types it cannot match, such as integer and text (SQLSTATE 42804).
@@ -1005,7 +987,7 @@ PostgreSQL rejects a UNION, INTERSECT or EXCEPT whose branches give one column t
 echo "SELECT 1 UNION SELECT 'a'::text" | sqlbabel check --dialect postgres
 ```
 
-### SBL0342
+### SBL0341
 
 **Column counts do not match** (`postgres_column_count_mismatch`)
 
@@ -1019,7 +1001,7 @@ PostgreSQL rejects set operation branches with different numbers of columns, a s
 echo "SELECT 1 UNION SELECT 1, 2" | sqlbabel check --dialect postgres
 ```
 
-### SBL0343
+### SBL0342
 
 **Comparison operator does not exist for these types** (`postgres_comparison_type_mismatch`)
 
@@ -1033,7 +1015,7 @@ PostgreSQL rejects a comparison, LIKE or BETWEEN between types it has no operato
 echo "SELECT 1 = 'a'::text" | sqlbabel check --dialect postgres
 ```
 
-### SBL0344
+### SBL0343
 
 **Value cannot be cast to this type** (`postgres_invalid_cast`)
 
@@ -1047,7 +1029,7 @@ PostgreSQL rejects a cast between types with no cast, such as boolean to timesta
 echo "SELECT CAST(true AS timestamp)" | sqlbabel check --dialect postgres
 ```
 
-### SBL0345
+### SBL0344
 
 **Column reference is ambiguous** (`postgres_ambiguous_column`)
 
@@ -1061,21 +1043,7 @@ PostgreSQL rejects an unqualified column that more than one FROM item gives (SQL
 echo "SELECT a FROM (SELECT 1 AS a) AS t, (SELECT 2 AS a) AS u" | sqlbabel check --dialect postgres
 ```
 
-### SBL0346
-
-**Column qualifier names no FROM item** (`postgres_unknown_qualifier`)
-
-PostgreSQL rejects a column qualified by a name no FROM item in scope has (SQLSTATE 42P01).
-
-**Help:** qualify the column with a table or alias the FROM clause names
-
-**Example:**
-
-```sh
-echo "SELECT x.a FROM (SELECT 1 AS a) AS t" | sqlbabel check --dialect postgres
-```
-
-### SBL0347
+### SBL0345
 
 **More column names than the WITH query gives** (`postgres_cte_alias_count`)
 
@@ -1089,35 +1057,7 @@ PostgreSQL rejects a WITH query whose column list names more columns than its qu
 echo "WITH w (a, b) AS (SELECT 1) SELECT * FROM w" | sqlbabel check --dialect postgres
 ```
 
-### SBL0348
-
-**Column must be grouped or aggregated** (`postgres_column_not_grouped`)
-
-PostgreSQL rejects a column outside an aggregate that GROUP BY neither lists nor determines (SQLSTATE 42803).
-
-**Help:** add the column to GROUP BY or wrap it in an aggregate
-
-**Example:**
-
-```sh
-echo "SELECT a, b FROM (SELECT 1 AS a, 2 AS b) AS t GROUP BY a" | sqlbabel check --dialect postgres
-```
-
-### SBL0349
-
-**Aggregate function is not allowed here** (`postgres_misplaced_aggregate`)
-
-PostgreSQL rejects an aggregate in WHERE, JOIN ON, GROUP BY or inside another aggregate (SQLSTATE 42803).
-
-**Help:** move the aggregate to the select list or HAVING
-
-**Example:**
-
-```sh
-echo "SELECT sum(a) FROM (SELECT 1 AS a) AS t WHERE sum(a) > 1" | sqlbabel check --dialect postgres
-```
-
-### SBL0350
+### SBL0346
 
 **Window function or window is misused** (`postgres_window_misuse`)
 
@@ -1131,18 +1071,18 @@ PostgreSQL rejects a named window no WINDOW clause defines (SQLSTATE 42704), a w
 echo "SELECT sum(1) OVER w" | sqlbabel check --dialect postgres
 ```
 
-### SBL0351
+### SBL0347
 
-**Name is specified more than once** (`postgres_duplicate_name`)
+**WITH query name is specified more than once** (`postgres_repeated_cte_name`)
 
-PostgreSQL rejects two FROM items with one alias in the same FROM clause, and two WITH queries with one name (SQLSTATE 42712).
+PostgreSQL rejects two WITH queries with one name in the same WITH clause of a query (SQLSTATE 42712). Two FROM items of one name are left to a schema, since tables of one name in different schemas may share it.
 
-**Help:** give each FROM item and WITH query its own name
+**Help:** give each WITH query its own name
 
 **Example:**
 
 ```sh
-echo "SELECT 1 FROM (SELECT 1) AS t, (SELECT 2) AS t" | sqlbabel check --dialect postgres
+echo "WITH w AS (SELECT 1), w AS (SELECT 2) SELECT 1" | sqlbabel check --dialect postgres
 ```
 
 ## SQL SQLite rejects

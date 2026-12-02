@@ -47,7 +47,8 @@ sqlbabel check: found 1 problem
 - With `--dialect postgres`, PostgreSQL SQL that parses but that PostgreSQL 18 rejects by one of
   the rules SQLBabel checks without a schema, such as a WITH name or window defined twice, an
   empty `ARRAY[]` with no cast, an `ORDER BY` position past the select list, or a comparison of
-  types PostgreSQL has no operator for: the `SBL03xx` codes.
+  types PostgreSQL has no operator for: the `SBL03xx` codes. What needs the tables' columns, such
+  as an unknown column or one missing from `GROUP BY`, is not reported.
 - With `--dialect sqlite`, SQLite SQL that SQLite rejects when it prepares it, such as a wrong
   number of arguments to a built-in function or `OVER` after a scalar function: the `SBL04xx`
   codes. The name and type checks shared with other dialects are not reported for SQLite yet,

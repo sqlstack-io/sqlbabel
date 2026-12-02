@@ -62,10 +62,12 @@ pub fn dialect_rejections(
 
 /// The refusal of `finding` under the code `dialect` registers it as, `None` for a finding it registers no code for.
 fn registered_refusal(finding: NameFinding, dialect: &str, lines: &SourceLines) -> Option<Refusal> {
-    let (_, _, code) = DIALECT_RULE_CODES
-        .iter()
-        .find(|(registered, rule, _)| *registered == dialect && *rule == finding.code)?;
-    let entry = CODES.iter().find(|entry| entry.code == *code)?;
+    let registered = DIALECT_RULE_CODES.iter().find(|registered| {
+        registered.dialect == dialect
+            && registered.rule == finding.code
+            && holds_one(registered.messages, &finding.message)
+    })?;
+    let entry = CODES.iter().find(|entry| entry.code == registered.code)?;
     let location = finding
         .span
         .map(|span| lines.source_location(span.start, span.end));
@@ -75,4 +77,9 @@ fn registered_refusal(finding: NameFinding, dialect: &str, lines: &SourceLines) 
         category: RefusalCategory::SourceRejects,
         reason: finding.message,
     })
+}
+
+/// Whether `message` holds one of `messages`, or `messages` is empty and so takes any message.
+fn holds_one(messages: &[&str], message: &str) -> bool {
+    messages.is_empty() || messages.iter().any(|text| message.contains(text))
 }

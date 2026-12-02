@@ -17,3 +17,5 @@ class DialectRule:
     help: str
     explanation: str
     example: str
+    messages: tuple[str, ...] = ()
+    """Text one of which a shared rule's finding message holds to be reported; empty for all."""

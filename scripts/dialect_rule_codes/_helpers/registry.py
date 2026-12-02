@@ -28,13 +28,34 @@ from scripts.dialect_rule_codes.models import DialectRule
 def read_rules(*, path: Path) -> tuple[DialectRule, ...]:
     """Every rule dialect_rules.toml defines, in its order."""
     with path.open("rb") as handle:
-        table: dict[str, list[dict[str, str]]] = tomllib.load(handle)
-    return tuple(DialectRule(**entry) for entry in table["rules"])
+        table: dict[str, list[dict[str, str | list[str]]]] = tomllib.load(handle)
+    return tuple(_rule(entry=entry) for entry in table["rules"])
 
 
 def issued_rules(*, source: Path) -> dict[str, set[str]]:
     """The rule codes each dialect's folder issues outside its tests."""
     return {dialect: _codes(source=source / dialect, pattern=RULE_CODE) for dialect in DIALECTS}
+
+
+def shared_text(*, source: Path) -> str:
+    """The Rust text of the shared lineage checks outside their tests."""
+    return "".join(path.read_text() for path in _sources(source=source / SHARED_DIRECTORY))
+
+
+def message_problems(*, rules: tuple[DialectRule, ...], shared: set[str], text: str) -> list[str]:
+    """Messages on a rule that is no shared rule, or that no shared check writes."""
+    problems: list[str] = []
+    for rule in rules:
+        if rule.messages and rule.rule not in shared:
+            problems.append(
+                f"dialect_rules.toml limits {rule.rule}, which is no shared rule, by message"
+            )
+        problems.extend(
+            f"dialect_rules.toml limits {rule.rule} to {message!r}, which no shared check writes"
+            for message in rule.messages
+            if message not in text
+        )
+    return problems
 
 
 def shared_rules(*, source: Path) -> set[str]:
@@ -78,7 +99,9 @@ def registry_text(*, source: str, rules: tuple[DialectRule, ...]) -> str:
     cut: int = head.index(CODES_END) + 1
     entries: str = "".join(_entry(rule=rule) for rule in rules)
     mapping: str = "".join(
-        f'    ("{rule.dialect}", "{rule.rule}", "{rule.code}"),\n' for rule in rules
+        f'    DialectRuleCode {{ dialect: "{rule.dialect}", rule: "{rule.rule}", '
+        f'messages: &[{_messages(rule=rule)}], code: "{rule.code}" }},\n'
+        for rule in rules
     )
     text: str = head[:cut] + entries + head[cut:] + "\n" + MAP_HEAD + mapping + "];\n"
     formatted: subprocess.CompletedProcess[str] = subprocess.run(
@@ -139,11 +162,30 @@ def _shell_quoted(*, text: str) -> str:
     return text
 
 
+def _rule(*, entry: dict[str, str | list[str]]) -> DialectRule:
+    """The rule one `[[rules]]` table defines."""
+    text: dict[str, str] = {key: value for key, value in entry.items() if isinstance(value, str)}
+    messages: str | list[str] = entry.get("messages", [])
+    return DialectRule(**text, messages=tuple(messages) if isinstance(messages, list) else ())
+
+
+def _messages(*, rule: DialectRule) -> str:
+    """`rule`'s messages as the items of a Rust slice of string literals."""
+    return ", ".join(_literal(text=message) for message in rule.messages)
+
+
+def _sources(*, source: Path) -> list[Path]:
+    """The Rust files under `source`, tests left out."""
+    return [
+        path
+        for path in sorted(source.rglob("*.rs"))
+        if TESTS_DIRECTORY not in path.relative_to(source).parts and path.name != TESTS_MODULE
+    ]
+
+
 def _codes(*, source: Path, pattern: re.Pattern[str]) -> set[str]:
     """The codes `pattern` finds in the Rust files under `source`, tests left out."""
     codes: set[str] = set()
-    for path in sorted(source.rglob("*.rs")):
-        if TESTS_DIRECTORY in path.relative_to(source).parts or path.name == TESTS_MODULE:
-            continue
+    for path in _sources(source=source):
         codes.update(pattern.findall(path.read_text()))
     return codes

@@ -9,10 +9,12 @@ from pathlib import Path
 from scripts.dialect_rule_codes._helpers.registry import (
     issued_rules,
     lock_text,
+    message_problems,
     read_rules,
     registry_text,
     rule_problems,
     shared_rules,
+    shared_text,
 )
 from scripts.dialect_rule_codes.constants import (
     LOCK_FILE,
@@ -35,10 +37,11 @@ def run_dialect_rule_codes(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = parser.parse_args(argv)
     root: Path = arguments.root
     rules: tuple[DialectRule, ...] = read_rules(path=root / RULES_FILE)
+    shared: set[str] = shared_rules(source=root / SEMANTICS_SOURCE)
     problems: list[str] = rule_problems(
-        rules=rules,
-        issued=issued_rules(source=root / SEMANTICS_SOURCE),
-        shared=shared_rules(source=root / SEMANTICS_SOURCE),
+        rules=rules, issued=issued_rules(source=root / SEMANTICS_SOURCE), shared=shared
+    ) + message_problems(
+        rules=rules, shared=shared, text=shared_text(source=root / SEMANTICS_SOURCE)
     )
     registry: Path = root / REGISTRY_FILE
     lock: Path = root / LOCK_FILE

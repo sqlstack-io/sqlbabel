@@ -267,6 +267,20 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "sqlbabel check: done, no problems",
         },
         CheckCommandTestCase {
+            description: "SQL PostgreSQL 18 accepts that the shared checks misread without a schema exits 0",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT p.name FROM p GROUP BY p.id; \
+                  SELECT json_agg(s), count(*) FROM (SELECT 1 a) s GROUP BY s; \
+                  SELECT row_to_json(w), (w).a, w IS NULL FROM (SELECT 1 a) w; \
+                  SELECT * FROM (SELECT 1 a) s1 JOIN (SELECT 1 a) s2 USING (a) AS j WHERE j.a = 1; \
+                  SELECT repeat('a', '3'), lpad('a', '3'), rpad('a', '3'); \
+                  SELECT 1 FROM t1, s9.t1; \
+                  SELECT 1 FROM t1 GROUP BY c1 HAVING EXISTS (SELECT 1 FROM t2 WHERE t2.c1 = sum(t1.c2))",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
             description: "SQLite registers no shared rule: an unknown qualifier in a CTE SQLite never compiles exits 0",
             arguments: &["check", "--dialect", "sqlite"],
             sql: "WITH x AS (SELECT t.a) SELECT 1",
@@ -493,7 +507,7 @@ fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_register
         RuleExampleTestCase {
             description: "every PostgreSQL rule's example",
             dialect: "postgres",
-            expected_examples: 51,
+            expected_examples: 47,
         },
         RuleExampleTestCase {
             description: "every SQLite rule's example",

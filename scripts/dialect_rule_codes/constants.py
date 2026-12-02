@@ -19,8 +19,8 @@ GENERATED_ENTRY: re.Pattern[str] = re.compile(
     r'    CodeEntry \{\n        code: "SBL0[34]\d\d",.*?\n    \},\n', re.S
 )
 MAP_HEAD: str = (
-    "/// Each dialect, a rule it registers and the registered code, from dialect_rules.toml.\n"
-    "pub const DIALECT_RULE_CODES: &[(&str, &str, &str)] = &[\n"
+    "/// The registered code of each rule a dialect reports, from dialect_rules.toml.\n"
+    "pub const DIALECT_RULE_CODES: &[DialectRuleCode] = &[\n"
 )
 CODES_END: str = "\n];\n"
 WIDTH: int = 100
