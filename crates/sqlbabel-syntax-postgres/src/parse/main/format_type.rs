@@ -36,7 +36,7 @@ pub fn format_type(data_type: &DataType) -> Option<String> {
         DataType::Boolean => "boolean".to_owned(),
         DataType::Bit { length } => sized("bit", Some(length.unwrap_or(1))),
         DataType::VarBit { length } => sized("bit varying", *length),
-        DataType::Char { length } => sized("character", Some(length.unwrap_or(1))),
+        DataType::Char { length, .. } => sized("character", Some(length.unwrap_or(1))),
         DataType::VarChar { length, .. } => sized("character varying", *length),
         DataType::Text => "text".to_owned(),
         DataType::Date => "date".to_owned(),

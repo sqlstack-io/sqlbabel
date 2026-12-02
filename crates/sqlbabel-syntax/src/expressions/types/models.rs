@@ -257,8 +257,11 @@ pub enum DataType {
         hana_type: HanaDataType,
     },
 
+    /// CHAR with optional length; `empty_length` records Snowflake's empty parentheses, `CHAR ( )`.
     Char {
         length: Option<u32>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        empty_length: bool,
     },
     /// VARCHAR with optional length; `parenthesized_length` records Hive's `VARCHAR((50))`.
     VarChar {

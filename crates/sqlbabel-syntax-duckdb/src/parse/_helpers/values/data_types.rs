@@ -149,7 +149,10 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
             length,
             parenthesized_length: length.is_some(),
         },
-        "CHAR" | "CHARACTER" | "BPCHAR" | "NCHAR" => DataType::Char { length },
+        "CHAR" | "CHARACTER" | "BPCHAR" | "NCHAR" => DataType::Char {
+            length,
+            empty_length: false,
+        },
         "TEXT" => DataType::Text,
         "STRING" => DataType::String { length },
         "BLOB" | "BYTEA" | "VARBINARY" => DataType::Blob,

@@ -664,7 +664,7 @@ pub(crate) fn postgres_cast_spelling(data_type: &DataType) -> Option<String> {
         DataType::SmallInt { .. } => "SMALLINT".to_owned(),
         DataType::Text => TEXT.to_owned(),
         DataType::VarChar { length: size, .. } => length("VARCHAR", size),
-        DataType::Char { length: size } => length("CHAR", &Some(size.unwrap_or(1))),
+        DataType::Char { length: size, .. } => length("CHAR", &Some(size.unwrap_or(1))),
         DataType::Decimal {
             precision: Some(precision),
             scale,

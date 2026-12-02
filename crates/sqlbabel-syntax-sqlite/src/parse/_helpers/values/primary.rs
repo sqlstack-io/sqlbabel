@@ -91,7 +91,10 @@ fn named_type(name: &str, modifiers: &[u32]) -> Option<DataType> {
             length: first,
             parenthesized_length: first.is_some(),
         },
-        "CHAR" | "CHARACTER" if modifiers.len() <= 1 => DataType::Char { length: first },
+        "CHAR" | "CHARACTER" if modifiers.len() <= 1 => DataType::Char {
+            length: first,
+            empty_length: false,
+        },
         "BLOB" if plain => DataType::Blob,
         "BOOLEAN" if plain => DataType::Boolean,
         "DATE" if plain => DataType::Date,
