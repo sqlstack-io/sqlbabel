@@ -8,7 +8,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
 use crate::postgres::conversion::_helpers::effects::enums::fold_enum_calls;
 use crate::postgres::conversion::_helpers::effects::objects::{
-    alter, comment, create_object, create_table, create_view, drop_object, query,
+    alter, comment, create_object, create_table, create_view, drop_object, returned_query,
 };
 use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
@@ -127,7 +127,7 @@ fn converted(
             let _rule = log.rule(SESSION_RULE);
             match time_zone_select(payload, catalog) {
                 Some(converted) => converted,
-                None => query(node, (catalog, log)).map(|(sql, _)| sql),
+                None => returned_query(node, (catalog, log)),
             }
         }
         "prepare" => prepare(payload, (catalog, log), converted),

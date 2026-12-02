@@ -293,7 +293,7 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
         PostgresType::Time => plain_clock(value, true),
         PostgresType::Timetz => {
             return zoned_clock(value)
-                .map(|text| typed(format!("TIMETZ {}", quoted_text(&text)), to));
+                .map(|text| typed(format!("CAST({} AS TIMETZ)", quoted_text(&text)), to));
         }
         PostgresType::Interval => {
             return interval_parts(value).map(|parts| typed(interval_constant(parts), to));

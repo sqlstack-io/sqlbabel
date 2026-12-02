@@ -38,7 +38,7 @@ fn column(value: &str, count: &str, aggregate: Aggregate<'_>) -> Column {
     }
 }
 
-/// `result` where the group's sums are exact in every order, else the `float_sum_order` raise, as the float sum and average raise: PostgreSQL rounds N, Sx and Sxx at each row it reads, so only whole values below `EXACT_WHOLE_BOUND` in at most two rows or all one value, or a value that is not finite, give one result in every order.
+/// `result` where the group's sums are exact in every order, else the `float_sum_order` raise, as the float sum and average raise: PostgreSQL rounds N, Sx and Sxx at each row it reads, so only one row, or whole values below `EXACT_WHOLE_BOUND` in at most two rows or all one value, or a value that is not finite, give one result in every order.
 fn ordered(order_free: &str, result: &str) -> String {
     let raise = raised(&format!(
         "{FLOAT_SUM_ORDER}: a FLOAT statistic whose value depends on the order of rows"
@@ -61,7 +61,7 @@ pub(crate) fn single(name: &str, value: &str, aggregate: Aggregate<'_>) -> Optio
         _ => return None,
     };
     let order_free = format!(
-        "{} AND ({count} <= 2 OR NOT {} OR {})",
+        "{count} <= 1 OR ({} AND ({count} <= 2 OR NOT {} OR {}))",
         x.exact, x.finite, x.equal
     );
     Some(ordered(&order_free, &result))
@@ -108,7 +108,7 @@ pub(crate) fn paired(name: &str, y: &str, x: &str, aggregate: Aggregate<'_>) -> 
         _ => return None,
     };
     let order_free = format!(
-        "{} AND {} AND ({count} <= 2 OR ((NOT {} OR {}) AND (NOT {} OR {})))",
+        "{count} <= 1 OR ({} AND {} AND ({count} <= 2 OR ((NOT {} OR {}) AND (NOT {} OR {}))))",
         cx.exact, cy.exact, cx.finite, cx.equal, cy.finite, cy.equal
     );
     Some(ordered(&order_free, &result))

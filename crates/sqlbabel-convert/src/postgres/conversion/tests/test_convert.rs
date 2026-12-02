@@ -598,7 +598,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             query: "SELECT extract(TIMEZONE_HOUR FROM current_time) AS a, date_part('timezone', '10:00:00+05:30'::timetz) AS b FROM input",
             expected_sql: &[
                 "CAST(extract(timezone_hour FROM current_time) AS DECIMAL(18, 0))",
-                "CAST(extract(timezone FROM TIMETZ '10:00:00+05:30') AS DOUBLE) AS \"b\"",
+                "CAST(extract(timezone FROM CAST('10:00:00+05:30' AS TIMETZ)) AS DOUBLE) AS \"b\"",
             ],
             expected_types: &[
                 PostgresType::Numeric {
@@ -613,8 +613,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "a time with time zone literal is written in full, which DuckDB reads, a negative zero offset as +00, and returned as its text with the offset",
             query: "SELECT '10:00+05:30'::timetz AS a, '24:00:00-00'::timetz AS b, current_time AS c FROM input",
             expected_sql: &[
-                "CAST(TIMETZ '10:00:00+05:30' AS VARCHAR) AS \"a\"",
-                "CAST(TIMETZ '24:00:00+00' AS VARCHAR) AS \"b\"",
+                "CAST(CAST('10:00:00+05:30' AS TIMETZ) AS VARCHAR) AS \"a\"",
+                "CAST(CAST('24:00:00+00' AS TIMETZ) AS VARCHAR) AS \"b\"",
                 "CAST(current_time AS VARCHAR) AS \"c\"",
             ],
             expected_types: &[

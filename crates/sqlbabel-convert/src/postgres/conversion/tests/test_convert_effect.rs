@@ -436,16 +436,23 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             description: "setval and lastval selected alone return what PostgreSQL returns",
             setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
             statements: &[
-                "SELECT setval('s', 42)",
+                "SELECT setval('s', 42) AS r",
                 "INSERT INTO u VALUES (nextval('s'))",
-                "SELECT lastval()",
+                "SELECT lastval() AS r",
             ],
             expected_statements: &[
-                "SELECT setval('s', 42) AS \"c1\"",
+                "SELECT setval('s', 42) AS \"r\"",
                 "INSERT INTO \"u\" VALUES (nextval('s'))",
-                "SELECT currval('s') AS \"c1\"",
+                "SELECT currval('s') AS \"r\"",
             ],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an unaliased call selected alone is refused, as PostgreSQL names its column after the function",
+            setup: &["CREATE SEQUENCE s"],
+            statements: &["SELECT setval('s', 42)"],
+            expected_statements: &[],
+            expected_refusal: "no rule names an unaliased result column that is no column",
         },
         EffectTestCase {
             description: "lastval before any nextval is refused",
@@ -520,7 +527,9 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             description: "an enum range cast to text[] is the text array of its labels",
             setup: &["CREATE TYPE mood AS ENUM ('sad', 'ok')"],
             statements: &["SELECT enum_range(NULL::mood)::text[] AS r"],
-            expected_statements: &["SELECT CAST(['sad', 'ok'] AS VARCHAR[]) AS \"r\""],
+            expected_statements: &[
+                "SELECT '{' || array_to_string(list_transform(CAST(['sad', 'ok'] AS VARCHAR[]), lambda v: CASE WHEN v IS NULL THEN 'NULL' WHEN v = '' OR lower(v) = 'null' OR regexp_matches(v, '[{}\",\\\\ \\t\\n\\r\\x0B\\f]') THEN '\"' || regexp_replace(v, '([\"\\\\])', '\\\\\\1', 'g') || '\"' ELSE v END), ',') || '}' AS \"r\"",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {

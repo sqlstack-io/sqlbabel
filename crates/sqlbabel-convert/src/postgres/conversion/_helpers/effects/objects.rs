@@ -184,6 +184,17 @@ pub(crate) fn query(
     block(select, log, (&catalog.visible(), &catalog.routines), false)
 }
 
+/// A statement's own query as DuckDB SQL, its result columns written as a query case's are, since an effect case compares the rows it returns as the recording read them.
+pub(crate) fn returned_query(
+    node: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let Some(("select", select)) = node_kind(node) else {
+        return Err(refused("query", "no rule converts this query".to_owned()));
+    };
+    block(select, log, (&catalog.visible(), &catalog.routines), true).map(|(sql, _)| sql)
+}
+
 /// A column definition as DuckDB SQL, the column's name and type, and the `NOT NULL`, `PRIMARY KEY` and `UNIQUE` constraints it declares.
 type ColumnDefinition = (String, (String, PostgresType), Vec<String>);
 
