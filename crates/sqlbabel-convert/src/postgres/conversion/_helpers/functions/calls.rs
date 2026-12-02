@@ -175,6 +175,10 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" | "setval" => sequence_value(&name, args, site),
+        "lastval" => Err(refused_function(
+            &name,
+            "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),
+        )),
         "random" => random(args, site),
         "current_timestamp" | "localtimestamp" if args.len() == 1 => {
             rounded_clock_value(&name, args, site)

@@ -394,6 +394,69 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "a literal number from 1",
         },
         EffectTestCase {
+            description: "lastval after a nextval in VALUES reads that sequence, which setval of another leaves",
+            setup: &[
+                "CREATE SEQUENCE a",
+                "CREATE SEQUENCE b",
+                "CREATE TABLE u (v bigint)",
+            ],
+            statements: &[
+                "INSERT INTO u VALUES (nextval('a'))",
+                "INSERT INTO u VALUES (setval('b', 40))",
+                "INSERT INTO u VALUES (lastval())",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES (nextval('a'))",
+                "INSERT INTO \"u\" VALUES (setval('b', 40))",
+                "INSERT INTO \"u\" VALUES (currval('a'))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "lastval after a serial default reads the serial's sequence, and a ROLLBACK keeps it",
+            setup: &[
+                "CREATE TABLE t (id serial, v integer)",
+                "CREATE TABLE u (v bigint)",
+            ],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO t (v) VALUES (1), (2)",
+                "ROLLBACK",
+                "INSERT INTO u VALUES (lastval())",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO \"t\" (\"v\") VALUES (1), (2)",
+                "ROLLBACK",
+                "INSERT INTO \"u\" VALUES (currval('t_id_seq'))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "lastval before any nextval is refused",
+            setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (lastval())"],
+            expected_statements: &[],
+            expected_refusal: "before any nextval",
+        },
+        EffectTestCase {
+            description: "lastval after a nextval that may run on no row is refused",
+            setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
+            statements: &[
+                "INSERT INTO u SELECT nextval('a') FROM u",
+                "INSERT INTO u VALUES (lastval())",
+            ],
+            expected_statements: &[],
+            expected_refusal: "does not show",
+        },
+        EffectTestCase {
+            description: "lastval in the statement that advances a sequence is refused",
+            setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint, w bigint)"],
+            statements: &["INSERT INTO u VALUES (nextval('a'), lastval())"],
+            expected_statements: &[],
+            expected_refusal: "itself advances a sequence",
+        },
+        EffectTestCase {
             description: "nextval of a mixed-case name is refused, as regclass folds it",
             setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
             statements: &["INSERT INTO u VALUES (nextval('S'))"],

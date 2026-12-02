@@ -30,6 +30,18 @@ pub(crate) struct Relation {
     pub(crate) not_null: Vec<String>,
 }
 
+/// What the script shows of the sequence the session's last nextval advanced.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum LastSequence {
+    /// No statement has advanced a sequence.
+    #[default]
+    Undefined,
+    /// The one sequence the last statement advancing any advanced.
+    Known(String),
+    /// A statement may have advanced a sequence the script does not show, or more than one.
+    Unknown,
+}
+
 /// An index on plain columns the case created, or PostgreSQL made for a constraint: its name, its table, its key columns, whether it is unique, whether a constraint owns it, and whether DuckDB holds it as an index.
 #[derive(Clone, Debug)]
 pub(crate) struct Index {
@@ -54,6 +66,8 @@ pub(crate) struct Catalog {
     pub(crate) routines: Vec<Routine>,
     /// The indexes the case created.
     pub(crate) indexes: Vec<Index>,
+    /// The sequence the session's last nextval advanced, which a ROLLBACK leaves as it is.
+    pub(crate) last_sequence: LastSequence,
     /// The schemas the case created, by name.
     pub(crate) schemas: Vec<String>,
     /// The savepoints set in the open transaction, oldest first.
@@ -148,6 +162,7 @@ impl Catalog {
             self.types = before.types;
             self.routines = before.routines;
             self.schemas = before.schemas;
+            self.indexes = before.indexes;
         }
         Ok(())
     }

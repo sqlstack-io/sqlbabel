@@ -1362,6 +1362,8 @@ pub const TYPE_KIND: &str = "TYPE";
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The boolean constants as the converter writes them, lower-cased.
 pub const BOOLEAN_CONSTANTS: &[&str] = &["true", "false"];
+/// The function returning the session's last nextval, read as `currval` of the sequence the script shows.
+pub const LASTVAL_FUNCTION: &str = "lastval";
 /// The kind a `DROP INDEX` names.
 pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
