@@ -1334,13 +1334,13 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
             expected_construct: "syntax:stmt_alter_function_set_schema",
         },
         EffectRefusalTestCase {
-            description: "a NOT MATCHED INSERT reading the target, which PostgreSQL rejects too, names the MERGE, not the column",
+            description: "a NOT MATCHED INSERT reading a target column by its bare name, which PostgreSQL rejects too, names the MERGE, not the column",
             setup: &[
-                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE t (a integer, b text, c integer)",
                 "CREATE TABLE s (a integer, b text)",
             ],
             statements: &[
-                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT VALUES (d.a, s.b)",
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT (a) VALUES (c)",
             ],
             expected_construct: "node:merge",
         },

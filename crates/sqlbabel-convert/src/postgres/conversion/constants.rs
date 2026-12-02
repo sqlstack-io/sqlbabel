@@ -1286,6 +1286,11 @@ const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
     kind: ErrorKind::ConstraintViolation,
     snowflake: &[],
 };
+/// A statement both engines reject before running it, such as a `MERGE` clause reading the side it cannot see, SQLSTATE 42P01.
+const COMPILATION: FailureMode = FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as PostgreSQL does; PostgreSQL errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
@@ -1303,7 +1308,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
-    (MERGE_RULE, &[ARGUMENT]),
+    (MERGE_RULE, &[ARGUMENT, COMPILATION]),
     (
         DATETIME_RULE,
         &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
@@ -1327,7 +1332,7 @@ pub const DDL_RULE: &str = "rule.postgres.ddl";
 pub const DML_RULE: &str = "rule.postgres.dml";
 /// Writing rows to a table holding a UNIQUE, PRIMARY KEY or NOT NULL constraint, or adding a key to one, both engines refusing a row that breaks it.
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
-/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
+/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";

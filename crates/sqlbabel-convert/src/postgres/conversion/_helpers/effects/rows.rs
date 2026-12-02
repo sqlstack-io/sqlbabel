@@ -318,8 +318,11 @@ pub(crate) fn merge(
         };
         let (head, scope) = match (truth("matched"), truth("source")) {
             (true, _) => ("WHEN MATCHED", both.clone()),
-            (false, false) => ("WHEN NOT MATCHED", sides_scope(&[&source_side])),
-            (false, true) => ("WHEN NOT MATCHED BY SOURCE", sides_scope(&[&target_side])),
+            (false, false) => ("WHEN NOT MATCHED", one_side(&source_side, &target_side)),
+            (false, true) => (
+                "WHEN NOT MATCHED BY SOURCE",
+                one_side(&target_side, &source_side),
+            ),
         };
         let one_sided = |refusal: Refusal| match head {
             "WHEN MATCHED" => refusal,
@@ -411,6 +414,13 @@ fn sides_scope(sides: &[&(String, Columns)]) -> Scope {
             )
         }));
     }
+    scope
+}
+
+/// The scope of a `WHEN NOT MATCHED [BY SOURCE]` clause, which reads `own` side alone: a bare name reads `own`, and a name qualified by the `other` side is written as it stands, which PostgreSQL rejects with SQLSTATE 42P01 and DuckDB's binder as a table it cannot find.
+fn one_side(own: &(String, Columns), other: &(String, Columns)) -> Scope {
+    let mut scope = sides_scope(&[own]);
+    scope.joined.push(other.clone());
     scope
 }
 

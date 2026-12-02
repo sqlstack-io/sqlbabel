@@ -131,6 +131,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "a reference to a relation the clause cannot read is a compilation error",
+            sqlstate: "42P01",
+            message: "invalid reference to FROM-clause entry for table \"d\"",
+            expected_kind: Some(ErrorKind::Compilation),
+        },
+        FailureKindTestCase {
             description: "an unknown SQLSTATE has no kind",
             sqlstate: "42883",
             message: "operator does not exist: text + integer",

@@ -132,6 +132,7 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22001", ErrorKind::StringTooLong),
     ("23505", ErrorKind::ConstraintViolation),
     ("23502", ErrorKind::ConstraintViolation),
+    ("42P01", ErrorKind::Compilation),
 ];
 
 /// The statement kinds an effect case may run, as the PostgreSQL parser names them; any other is refused.
