@@ -618,6 +618,20 @@ unchanged = true
 state = [{ table = "t" }]
 
 [[case]]
+id = "select_rows"
+description = "A SELECT whose rows the case compares, leaving the table as it is."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (1), (3)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["SELECT a FROM t"]
+unchanged = true
+returning = true
+state = [{ table = "t" }]
+
+[[case]]
 id = "duplicate_key"
 description = "A statement DuckDB rejects with a Constraint Error, inserting a key the table holds."
 columns = []
@@ -641,6 +655,8 @@ pub(crate) const TAMPERED_ADD_COLUMN: &str = "translation/dml.toml#add_column";
 pub(crate) const TWO_ERRORS: &str = "translation/dml.toml#two_errors";
 /// The effect case whose one statement DuckDB rejects with a Conversion Error.
 pub(crate) const NOT_A_NUMBER: &str = "translation/dml.toml#not_a_number";
+/// The effect case whose one statement is a SELECT whose rows its receipt records.
+pub(crate) const SELECT_ROWS: &str = "translation/dml.toml#select_rows";
 /// The effect case whose one statement DuckDB rejects with a Constraint Error.
 pub(crate) const DUPLICATE_KEY: &str = "translation/dml.toml#duplicate_key";
 /// The rule the test effect conversion cites, declaring a numeric overflow.
@@ -1373,4 +1389,14 @@ pub(crate) fn clock_members_reason((clock, members): (bool, bool)) -> Option<Str
         .map(|case| serde_json::to_value(&case.verdict).expect("verdict serialises"))
         .find(|verdict| verdict["verdict"] == "failed")
         .and_then(|verdict| verdict["reason"].as_str().map(str::to_owned))
+}
+
+/// The one text value a zone probe returns.
+pub(crate) fn zone(rows: &ResultSet) -> String {
+    let column = rows.batches[0].column(0);
+    let texts = column
+        .as_any()
+        .downcast_ref::<arrow::array::StringArray>()
+        .expect("the zone is text");
+    texts.value(0).to_owned()
 }

@@ -177,6 +177,16 @@ pub(crate) struct EffectTestCase {
     pub(crate) expected_error_check: &'static str,
 }
 
+/// A zone an effect case's statements set, and the zone the next effect case and a query then run on.
+pub(crate) struct SessionIsolationTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    /// The zone the setting case's own probe reads after its statements.
+    pub(crate) expected_own_zone: &'static str,
+    /// The zone a later effect case and a later query read.
+    pub(crate) expected_later_zone: &'static str,
+}
+
 /// A converted query and whether its members query collects each `any_value` call's group, or why not.
 pub(crate) struct MembersQueryTestCase {
     pub(crate) description: &'static str,

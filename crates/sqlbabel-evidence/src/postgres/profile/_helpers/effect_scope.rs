@@ -12,7 +12,8 @@ use crate::postgres::profile::constants::{
     EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PATH_FREE_PROBES,
     PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
     ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
-    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE,
+    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_FUNCTION, SETTING_FUNCTION_SETTINGS,
+    SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -60,9 +61,15 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         let late_discard = (!last && discards_all(tree)).then(|| {
             "discards all session state, which resets the recorder's own settings too, before a later statement".to_owned()
         });
-        if let Some(reason) = statement_problem(tree, &schemas)
+        let compared = effect.returning
+            && effect
+                .statements
+                .iter()
+                .any(|effect_statement| std::ptr::eq(effect_statement, *statement));
+        if let Some(reason) = statement_problem(tree, &schemas, compared)
             .or(late_discard)
             .or(unknown_drop)
+            .or_else(|| setting_text_problem(statement))
             .or_else(|| comment_problem(tree, &schemas))
             .or_else(|| routine_problem(tree, scope))
             .or_else(|| reach_problem(tree, scope))
@@ -215,8 +222,43 @@ fn name_of(name: &Value) -> Option<String> {
         .map(str::to_ascii_lowercase)
 }
 
-/// Why a statement is outside the allow-list, if it is.
-fn statement_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String> {
+/// Why a statement's text calls `set_config` other than on a plain string literal naming an allowed setting, followed by a comma: the parser folds `E''`, `U&''` and dollar-quoted strings into the literal node the call check reads, so the text decides; a comment or a cast there refuses too.
+fn setting_text_problem(statement: &str) -> Option<String> {
+    let lower = statement.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let refusal = Some(format!(
+        "calls `{SETTING_FUNCTION}`, which no effect case may call"
+    ));
+    let mut from = 0;
+    while let Some(found) = lower[from..].find(SETTING_FUNCTION) {
+        let start = from + found;
+        from = start + SETTING_FUNCTION.len();
+        let word = |at: usize| {
+            bytes
+                .get(at)
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_')
+        };
+        if (start > 0 && word(start - 1)) || word(from) {
+            continue;
+        }
+        let rest = lower[from..].trim_start();
+        let Some(rest) = rest.strip_prefix('(') else {
+            return refusal;
+        };
+        let rest = rest.trim_start();
+        let named = SETTING_FUNCTION_SETTINGS
+            .iter()
+            .find_map(|setting| rest.strip_prefix(format!("'{setting}'").as_str()));
+        match named.map(str::trim_start) {
+            Some(after) if after.starts_with(',') => {}
+            _ => return refusal,
+        }
+    }
+    None
+}
+
+/// Why a statement is outside the allow-list, if it is; a SELECT other than SELECT INTO only where the case compares the rows it returns (`compared`), so no query runs unchecked.
+fn statement_problem(tree: &Value, schemas: &BTreeSet<String>, compared: bool) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
     let object = payload
         .get("kind")
@@ -225,7 +267,7 @@ fn statement_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String>
     let allowed = match kind.as_str() {
         UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload, schemas),
         "create_view" => payload.get("materialized") != Some(&Value::Bool(true)),
-        "select" => !payload.get("into").is_none_or(Value::is_null),
+        "select" => compared || !payload.get("into").is_none_or(Value::is_null),
         "create_function" => true,
         kind if EFFECT_STATEMENTS.contains(&kind) => true,
         kind => EFFECT_OBJECTS
@@ -398,8 +440,23 @@ fn call_problem(call: &Value, scope: Reach<'_>) -> Option<String> {
     if scope.routines.contains(&name) {
         return None;
     }
+    let refused_call = || Some(format!("calls `{name}`, which no effect case may call"));
     if !EFFECT_FUNCTIONS.contains(&name.as_str()) {
-        return Some(format!("calls `{name}`, which no effect case may call"));
+        return refused_call();
+    }
+    if name == SETTING_FUNCTION {
+        let setting = call
+            .get("args")
+            .and_then(|args| args.get(0))
+            .and_then(|arg| arg.get("literal"))
+            .filter(|literal| literal.get("literal_type").and_then(Value::as_str) == Some("string"))
+            .and_then(|literal| literal.get("value"))
+            .and_then(Value::as_str)
+            .map(str::to_ascii_lowercase);
+        return match setting {
+            Some(setting) if SETTING_FUNCTION_SETTINGS.contains(&setting.as_str()) => None,
+            _ => refused_call(),
+        };
     }
     if !SEQUENCE_FUNCTIONS.contains(&name.as_str()) {
         return None;
@@ -580,7 +637,7 @@ fn body_statement_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
     let kind = match (plain, discards_all(tree)) {
         (true, _) => None,
         (false, true) => Some("discards all session state".to_owned()),
-        (false, false) => statement_problem(tree, scope.schemas),
+        (false, false) => statement_problem(tree, scope.schemas, false),
     };
     kind.or_else(|| routine_problem(tree, scope))
         .or_else(|| reach_problem(tree, scope))

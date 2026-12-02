@@ -196,11 +196,29 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, and `setseed` and `random`, which touch only the session's own generator; any other may run SQL text or reach objects by a name in a string.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, and `set_config` of the time zone alone, which changes only the session's own zone; any other may run SQL text or reach objects by a name in a string, and `set_config` of any other setting, such as the search path, changes how names resolve.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
-    "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
-    "mod", "setseed", "random",
+    "nextval",
+    "currval",
+    "abs",
+    "lower",
+    "upper",
+    "length",
+    "concat",
+    "substr",
+    "round",
+    "trunc",
+    "mod",
+    "setseed",
+    "random",
+    "setval",
+    "lastval",
+    "set_config",
 ];
+/// The function changing a setting from a query, which an effect case may call only on the setting below, named by a plain string literal as its first argument.
+pub const SETTING_FUNCTION: &str = "set_config";
+/// The settings an effect case may change with `set_config`: the time zone, which only its own session reads.
+pub const SETTING_FUNCTION_SETTINGS: &[&str] = &["timezone"];
 /// The language of the functions an effect case may create: SQL, whose body this check reads; any other runs code it cannot.
 pub const ROUTINE_LANGUAGE: &str = "sql";
 /// The options a function an effect case creates may set: its language, body, NULL-input behaviour and volatility; never a setting, a security context or another language's parts.
@@ -229,8 +247,8 @@ pub const ROUTINE_RENAME_ACTION: &str = "RENAME";
 pub const ROUTINE_SCHEMA_ACTION: &str = "SET SCHEMA";
 /// The actions `ALTER FUNCTION` may take on a function the case created: a new name, or a schema the case creates.
 pub const ROUTINE_ACTIONS: &[&str] = &[ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION];
-/// The sequence functions, whose first argument names a sequence in a string.
-pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
+/// The sequence functions, whose first argument names a sequence in a string, which must be a literal naming one the case may create: `nextval`, `currval`, and `setval`, which moves only that sequence.
+pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval", "setval"];
 /// Schemas every database has, which an effect case never counts as its own: `public` and the information schema; `pg_` schemas start [`CATALOGUE_TABLE_START`].
 pub const BUILT_IN_SCHEMAS: &[&str] = &["public", "information_schema"];
 /// How the catalogue's own tables start, which an unqualified name reaches through `pg_catalog`.
