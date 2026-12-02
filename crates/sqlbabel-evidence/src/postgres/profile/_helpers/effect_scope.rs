@@ -7,13 +7,14 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
-    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, CLIENT_ENCODING_SETTING,
-    COLUMN_KIND, DISCARD_ALL, DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS,
-    EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PATH_FREE_PROBES,
-    PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
-    ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
-    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS, SETTING_FUNCTION_SETTINGS,
-    SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE,
+    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CAST_NODE, CATALOGUE_TABLE_START,
+    CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, DISCARD_ALL,
+    DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
+    EFFECT_STATEMENTS, EFFECT_UTILITIES, EQUALITY_NODE, FIELD_FUNCTION, OUTSIDE_ALTERATIONS,
+    PATH_FREE_PROBES, PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS,
+    ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION,
+    SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS, SETTING_FUNCTION_SETTINGS,
+    SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE, ZONE_FIELDS,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -74,6 +75,7 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
                     .iter()
                     .find_map(|call| setting_text_problem(statement, *call))
             })
+            .or_else(|| clock_problem(tree, false))
             .or_else(|| comment_problem(tree, &schemas))
             .or_else(|| routine_problem(tree, scope))
             .or_else(|| reach_problem(tree, scope))
@@ -418,6 +420,62 @@ fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// Why a statement reads the clock where its value could reach a result: a clock reading outside `pg_typeof`, `extract` of a zone field and an equality of two clock readings; `shielded` once inside one of them.
+fn clock_problem(tree: &Value, shielded: bool) -> Option<String> {
+    let fields = match tree {
+        Value::Array(items) => return items.iter().find_map(|item| clock_problem(item, shielded)),
+        Value::Object(fields) => fields,
+        _ => return None,
+    };
+    if let Some(call) = CALL_NODES.iter().find_map(|node| fields.get(*node)) {
+        let name = call_name(call);
+        if CLOCK_FUNCTIONS.contains(&name.as_str()) && !shielded {
+            return Some(format!(
+                "reads `{name}` where its value, which differs between the engines' clocks, could reach a result; only pg_typeof, extract of a zone field or an equality of two clock readings may read it"
+            ));
+        }
+        let zone_field = call
+            .get("args")
+            .and_then(|args| args.get(0))
+            .and_then(|arg| arg.get("literal"))
+            .and_then(|literal| literal.get("value"))
+            .and_then(Value::as_str)
+            .is_some_and(|field| ZONE_FIELDS.contains(&field.to_ascii_lowercase().as_str()));
+        let shields =
+            CLOCK_SHIELDS.contains(&name.as_str()) || (name == FIELD_FUNCTION && zone_field);
+        return clock_problem(call, shielded || shields);
+    }
+    if let Some(equality) = fields.get(EQUALITY_NODE)
+        && ["left", "right"]
+            .iter()
+            .all(|side| equality.get(*side).is_some_and(clock_reading))
+    {
+        return None;
+    }
+    fields
+        .values()
+        .find_map(|field| clock_problem(field, shielded))
+}
+
+/// Whether `tree` is a clock reading, cast any number of times.
+fn clock_reading(tree: &Value) -> bool {
+    if let Some(cast) = tree.get(CAST_NODE) {
+        return cast.get("this").is_some_and(clock_reading);
+    }
+    CALL_NODES
+        .iter()
+        .find_map(|node| tree.get(*node))
+        .is_some_and(|call| CLOCK_FUNCTIONS.contains(&call_name(call).as_str()))
+}
+
+/// A call's function name, lower case.
+fn call_name(call: &Value) -> String {
+    call.get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 /// Why a function call could reach outside the case: a function neither the allow-list names nor the case creates, a qualified function outside the case's schemas, or a sequence function whose sequence is no string literal naming one the case may create.

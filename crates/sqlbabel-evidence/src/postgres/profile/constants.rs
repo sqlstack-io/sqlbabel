@@ -199,7 +199,7 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval",
     "currval",
@@ -222,7 +222,22 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "enum_first",
     "enum_last",
     "enum_range",
+    "current_time",
+    "localtime",
+    "extract",
 ];
+/// The clock readings an effect case may call, which differ between the engines' clocks and so may reach a result only through `CLOCK_SHIELDS`, `extract` of a `ZONE_FIELDS` field, or an equality of two of them.
+pub const CLOCK_FUNCTIONS: &[&str] = &["current_time", "localtime"];
+/// The functions whose result a clock reading in their arguments cannot change: `pg_typeof`, which names its argument's type.
+pub const CLOCK_SHIELDS: &[&str] = &["pg_typeof"];
+/// The function reading a field of a value, which hides a clock reading's time when the field is one of `ZONE_FIELDS`.
+pub const FIELD_FUNCTION: &str = "extract";
+/// The fields of a `time with time zone` that read only its offset, which the session's zone fixes.
+pub const ZONE_FIELDS: &[&str] = &["timezone", "timezone_hour", "timezone_minute"];
+/// The node of an equality, whose two clock readings within one statement are the same instant.
+pub const EQUALITY_NODE: &str = "eq";
+/// The node of a cast, which a clock reading on either side of an equality may carry.
+pub const CAST_NODE: &str = "cast";
 /// The function changing a setting from a query, which an effect case may call only on the setting below, named by a plain string literal as its first argument.
 pub const SETTING_FUNCTION: &str = "set_config";
 /// The function reading a setting from a query, which an effect case may call only as `SETTING_FUNCTION` is called.
