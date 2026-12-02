@@ -89,6 +89,7 @@ pub(crate) fn wrapped(body: Expression) -> Select {
         keyword_span: Default::default(),
         comma_spans: Default::default(),
         expressions: vec![subquery(body, None, false)],
+        trailing_comma: false,
     });
     select
 }
@@ -483,6 +484,7 @@ impl Parser<'_> {
                     keyword_span: Default::default(),
                     comma_spans: Default::default(),
                     expressions: vec![item],
+                    trailing_comma: false,
                 });
                 Ok(Expression::Select(Box::new(select)))
             }

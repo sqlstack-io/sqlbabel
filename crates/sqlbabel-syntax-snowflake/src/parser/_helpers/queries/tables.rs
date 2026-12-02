@@ -1198,17 +1198,21 @@ impl Parser {
         self.expect_token(TokenType::In)?;
 
         if self.match_token(TokenType::LParen) {
+            let mut trailing_comma = false;
             let in_exprs = if self.match_text_seq(&["ANY"]) {
                 self.expect_snowflake_order_by()?;
                 let order = self.parse_order()?;
+                let trailing_comma = self.previous().token_type == TokenType::Comma;
                 vec![Expression::PivotAny(Box::new(PivotAny {
                     this: order.map(Box::new),
+                    trailing_comma,
                 }))]
             } else {
                 let mut vals: Vec<Expression> = Vec::new();
                 loop {
                     if self.check(TokenType::RParen) {
                         self.refuse_snowflake_empty_pivot_list(&vals)?;
+                        trailing_comma = self.is_snowflake() && !vals.is_empty();
                         break;
                     }
                     if let Some(val) = self.parse_select_or_expression()? {
@@ -1251,6 +1255,7 @@ impl Parser {
                 unnest: None,
                 is_field: false,
                 span: SourceSpan::default(),
+                trailing_comma,
             })))
         } else {
             let field_id = self.parse_id_var()?.unwrap_or(Expression::Null(Null));
@@ -1264,6 +1269,7 @@ impl Parser {
                 unnest: None,
                 is_field: true,
                 span: SourceSpan::default(),
+                trailing_comma: false,
             })))
         }
     }

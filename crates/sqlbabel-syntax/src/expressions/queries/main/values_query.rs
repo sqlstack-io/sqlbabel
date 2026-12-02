@@ -34,6 +34,7 @@ pub fn values_query(values: Expression) -> Select {
             ctes_outside: false,
             windows: None,
         }))],
+        trailing_comma: false,
     });
     select
 }

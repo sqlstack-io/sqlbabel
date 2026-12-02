@@ -278,7 +278,7 @@ impl Parser {
                     .peek_nth(1)
                     .is_some_and(|token| token.token_type != TokenType::Semicolon)
             {
-                self.skip();
+                self.match_property_comma(&mut properties);
             }
         }
         Ok(Some(Expression::CreateObject(Box::new(CreateObject {

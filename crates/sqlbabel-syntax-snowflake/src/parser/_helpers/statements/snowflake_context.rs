@@ -1,11 +1,19 @@
 //! Snowflake's statement-context rules.
 
 use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
+use crate::parser::constants::WRITTEN_COMMA;
 use crate::parser::models::Parser;
+use sqlbabel_syntax::expressions::statements::models::Var;
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::types::Result;
 
 impl Parser {
+    /// `clause`, when its list just ended at a comma.
+    pub(crate) fn list_trailing_comma(&self, clause: &str) -> Option<String> {
+        (self.previous().token_type == sqlbabel_syntax::tokens::models::TokenType::Comma)
+            .then(|| clause.to_string())
+    }
+
     /// Whether Snowflake's statement-context rules apply: in SQLBabel's own faithful modes only.
     pub(crate) fn applies_snowflake_context_rules(&self) -> bool {
         self.config.dialect == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
@@ -22,6 +30,19 @@ impl Parser {
             true => Err(self.parse_error("Expected a lambda parameter after the comma")),
             false => Ok(()),
         }
+    }
+
+    /// Matches a comma after the last of `properties`; Snowflake reads one there, so that property keeps it as written.
+    pub(crate) fn match_property_comma(
+        &mut self,
+        properties: &mut [sqlbabel_syntax::expressions::schema_objects::models::ObjectProperty],
+    ) -> bool {
+        use sqlbabel_syntax::tokens::models::TokenType;
+        let comma = self.match_token(TokenType::Comma);
+        if let (true, Some(last)) = (comma, properties.last_mut()) {
+            last.comma = true;
+        }
+        comma
     }
 
     /// Matches an optional comma before a sequence option and returns whether the statement ends; Snowflake refuses a comma with no option before it (`after_option` false) or after it.
@@ -136,4 +157,11 @@ impl Parser {
             _ => Ok(()),
         }
     }
+}
+
+/// A comma Snowflake reads where its list has no item for it, kept as written as its own list element.
+pub(crate) fn written_comma() -> Expression {
+    Expression::Var(Box::new(Var {
+        this: WRITTEN_COMMA.to_string(),
+    }))
 }

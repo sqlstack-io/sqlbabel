@@ -628,6 +628,7 @@ impl Parser {
                     unnest: Some(Box::new(unnest_expr)),
                     is_field: false,
                     span: SourceSpan::default(),
+                    trailing_comma: false,
                 }))
             } else if self.match_token(TokenType::LParen) {
                 if self.check(TokenType::Select) || self.check(TokenType::With) {
@@ -643,6 +644,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 } else if self.check(TokenType::RParen) {
                     if self.config.dialect
@@ -661,6 +663,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 } else {
                     let expressions =
@@ -676,6 +679,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 }
             } else {
@@ -690,6 +694,7 @@ impl Parser {
                     unnest: None,
                     is_field: true,
                     span: SourceSpan::default(),
+                    trailing_comma: false,
                 }))
             }
         })
@@ -796,6 +801,7 @@ impl Parser {
                     unnest: Some(Box::new(unnest_expr)),
                     is_field: false,
                     span: SourceSpan::default(),
+                    trailing_comma: false,
                 }))
             } else if self.match_token(TokenType::LParen) {
                 if self.check(TokenType::Select) || self.check(TokenType::With) {
@@ -811,6 +817,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 } else if self.check(TokenType::RParen) {
                     if self.config.dialect
@@ -829,6 +836,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 } else {
                     let expressions =
@@ -844,6 +852,7 @@ impl Parser {
                         unnest: None,
                         is_field: false,
                         span: SourceSpan::default(),
+                        trailing_comma: false,
                     }))
                 }
             } else {
@@ -858,6 +867,7 @@ impl Parser {
                     unnest: None,
                     is_field: true,
                     span: SourceSpan::default(),
+                    trailing_comma: false,
                 }))
             }
         })

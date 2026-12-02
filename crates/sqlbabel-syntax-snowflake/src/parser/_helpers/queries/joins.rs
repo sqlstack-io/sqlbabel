@@ -4,6 +4,7 @@ use crate::parser::models::JoinKindParts;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::Alias;
+use sqlbabel_syntax::expressions::queries::models::From;
 use sqlbabel_syntax::expressions::queries::models::Join;
 use sqlbabel_syntax::expressions::queries::models::JoinKind;
 use sqlbabel_syntax::expressions::tree::models::Expression;
@@ -13,6 +14,48 @@ use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::tokens::types::Result;
 
 impl Parser {
+    /// `from`, marked as ending in a comma when its joins stopped at the comma that ends the list, which this consumes; any other comma is left in place.
+    pub(crate) fn with_joined_trailing_comma(&mut self, mut from: From) -> From {
+        if self.is_snowflake() && self.match_token(TokenType::Comma) {
+            if self.at_joined_from_list_end() {
+                from.trailing_comma = true;
+            } else {
+                self.current -= 1;
+            }
+        }
+        from
+    }
+
+    /// Whether a comma after a joined FROM item ends the list here: the list ends and the next word cannot be a joined table's name.
+    pub(crate) fn at_joined_from_list_end(&self) -> bool {
+        self.at_from_list_end() && !self.is_safe_keyword_as_identifier()
+    }
+
+    /// Whether the FROM list ends at the current token, so a comma just before it, after a plain or a joined item, is a trailing comma the list admits.
+    pub(crate) fn at_from_list_end(&self) -> bool {
+        self.is_at_end()
+            || self.check(TokenType::Unpivot)
+            || matches!(
+                self.peek().token_type,
+                TokenType::Where
+                    | TokenType::GroupBy
+                    | TokenType::Having
+                    | TokenType::Order
+                    | TokenType::Limit
+                    | TokenType::Offset
+                    | TokenType::Union
+                    | TokenType::Intersect
+                    | TokenType::Except
+                    | TokenType::Semicolon
+                    | TokenType::RParen
+                    | TokenType::Window
+                    | TokenType::Qualify
+                    | TokenType::Distribute
+                    | TokenType::Cluster
+                    | TokenType::Pivot
+            )
+    }
+
     /// Parses a table expression and its joins, as in `(t1 CROSS JOIN t2)`.
     pub(crate) fn parse_table_expression_with_joins(&mut self) -> Result<(Expression, Vec<Join>)> {
         let left = self.parse_table_expression()?;
@@ -351,7 +394,7 @@ impl Parser {
             || self.check(TokenType::Outer)
     }
 
-    /// Parses a join kind with its keyword flags and hint.
+    /// Parses a join kind with its keyword flags and hint; in Snowflake, a comma that ends the FROM list is left for the list's owner to record or fail on.
     pub(crate) fn try_parse_join_kind(&mut self) -> Option<JoinKindParts> {
         if self.match_token(TokenType::AsOf) {
             if self.match_token(TokenType::Left) {
@@ -508,6 +551,10 @@ impl Parser {
                 hint: None,
             })
         } else if self.match_token(TokenType::Comma) {
+            if self.is_snowflake() && self.at_joined_from_list_end() {
+                self.current -= 1;
+                return None;
+            }
             Some(JoinKindParts {
                 kind: JoinKind::Implicit,
                 needs_join_keyword: false,

@@ -62,6 +62,7 @@ fn selectable(body: Expression) -> Expression {
                 keyword_span: Default::default(),
                 comma_spans: Default::default(),
                 expressions: vec![subquery(body, None, false)],
+                trailing_comma: false,
             });
             Expression::Select(Box::new(select))
         }
@@ -143,6 +144,7 @@ impl Parser<'_> {
                     keyword_span: Default::default(),
                     comma_spans: Default::default(),
                     expressions: vec![relation],
+                    trailing_comma: false,
                 });
                 Ok(Expression::Select(Box::new(select)))
             }
@@ -203,6 +205,7 @@ impl Parser<'_> {
                 keyword_span,
                 comma_spans,
                 expressions: items,
+                trailing_comma: false,
             });
             select.joins = joins;
         }

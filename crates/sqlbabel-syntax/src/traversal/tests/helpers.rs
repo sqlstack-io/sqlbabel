@@ -12,6 +12,7 @@ pub(crate) fn select_from_where() -> Expression {
         keyword_span: Default::default(),
         comma_spans: Default::default(),
         expressions: vec![Expression::Table(Box::new(TableRef::new("t")))],
+        trailing_comma: false,
     });
     select.where_clause = Some(Where {
         this: Expression::column("e"),

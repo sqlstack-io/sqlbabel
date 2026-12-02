@@ -965,6 +965,7 @@ impl<'sql> Parser<'sql> {
                     keyword_span: Default::default(),
                     comma_spans,
                     expressions,
+                    trailing_comma: false,
                 },
                 joins,
             ));
@@ -981,6 +982,7 @@ impl<'sql> Parser<'sql> {
                 keyword_span: Default::default(),
                 comma_spans,
                 expressions,
+                trailing_comma: false,
             },
             Vec::new(),
         ))

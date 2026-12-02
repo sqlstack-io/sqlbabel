@@ -1,5 +1,6 @@
 //! Parser support: tables.
 
+use crate::parser::_helpers::statements::snowflake_context::written_comma;
 use crate::parser::constants::COLUMNS;
 use crate::parser::constants::RETURNING;
 use crate::parser::models::Parser;
@@ -245,6 +246,11 @@ impl Parser {
                             Ok(expr) => expressions.push(expr),
                             Err(_) => {
                                 self.current = saved_pos;
+                                if self.check(TokenType::Comma)
+                                    && self.applies_snowflake_context_rules()
+                                {
+                                    expressions.push(written_comma());
+                                }
                             }
                         }
                     }
