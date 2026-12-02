@@ -90,7 +90,7 @@ impl Parser {
         let word = token
             .text
             .starts_with(|first: char| first.is_ascii_alphabetic() || first == '_');
-        if !word {
+        if !word || token.token_type == TokenType::String {
             return Err(self.parse_error("Expected a pattern variable"));
         }
         let identifier = Identifier::new(token.text.to_string()).with_span(token.span);

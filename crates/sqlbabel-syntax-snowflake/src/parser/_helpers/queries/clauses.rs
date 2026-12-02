@@ -221,6 +221,9 @@ impl Parser {
                             .peek_nth(1)
                             .is_some_and(|t| t.text.eq_ignore_ascii_case("SETS"))
                 {
+                    if self.applies_snowflake_context_rules() {
+                        return Err(self.parse_error("Expected , before the grouping set"));
+                    }
                     continue;
                 }
                 break;

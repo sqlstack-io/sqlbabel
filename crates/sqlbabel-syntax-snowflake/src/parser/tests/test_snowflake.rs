@@ -917,45 +917,42 @@ fn given_a_malformed_alter_session_set_item_when_parsing_then_the_statement_fail
 #[test]
 fn given_an_alter_session_set_item_written_with_two_equals_signs_when_parsing_then_the_parser_returns(
 ) {
-    let refused = Decision::Rejected {
-        by_depth_guard: false,
-    };
     let test_cases = [
         DecisionTestCase {
-            description: "a boolean parameter is refused",
+            description: "a boolean parameter parses, as Snowflake reads == as =",
             dialect: Some(DialectType::Snowflake),
             sql: "ALTER SESSION SET AUTOCOMMIT == TRUE ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
-            description: "a string parameter is refused",
+            description: "a string parameter parses (recorded success)",
             dialect: Some(DialectType::Snowflake),
             sql: "ALTER SESSION SET QUERY_TAG == 'm' ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
-            description: "a second item is refused",
+            description: "a second item parses",
             dialect: Some(DialectType::Snowflake),
             sql: "ALTER SESSION SET QUERY_TAG = 'm' LOCK_TIMEOUT == 10 ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
-            description: "a second item after a comma is refused",
+            description: "a second item after a comma parses",
             dialect: Some(DialectType::Snowflake),
             sql: "ALTER SESSION SET QUERY_TAG = 'm' , LOCK_TIMEOUT == 10 ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
-            description: "the statement inside a scripting block is refused",
+            description: "the statement inside a scripting block parses",
             dialect: Some(DialectType::Snowflake),
             sql: "BEGIN ALTER SESSION SET QUERY_TAG == 'm' ; END ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
-            description: "the statement inside an anonymous procedure's body is refused",
+            description: "the statement inside an anonymous procedure's body parses",
             dialect: Some(DialectType::Snowflake),
             sql: "WITH p1 AS PROCEDURE ( ) RETURNS VARCHAR LANGUAGE SQL AS $$ BEGIN ALTER SESSION SET QUERY_TAG == 'm' ; END $$ CALL p1 ( ) ;",
-            expected_decision: refused,
+            expected_decision: Decision::Parsed,
         },
         DecisionTestCase {
             description: "items separated by a space still parse",

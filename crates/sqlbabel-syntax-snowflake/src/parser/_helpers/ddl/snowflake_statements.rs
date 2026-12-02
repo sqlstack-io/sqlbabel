@@ -52,6 +52,11 @@ impl Parser {
         leading_comments: Vec<String>,
     ) -> Result<Expression> {
         let format = match self.peek_text().to_ascii_uppercase().as_str() {
+            _ if self.check(TokenType::String) => {
+                return Err(
+                    self.parse_error("Expected TABULAR, JSON or TEXT after USING, not a string")
+                );
+            }
             format @ ("TABULAR" | "JSON" | "TEXT") => format.to_owned(),
             _ => return Err(self.parse_error("Expected TABULAR, JSON or TEXT after USING")),
         };

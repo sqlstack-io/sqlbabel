@@ -18,6 +18,7 @@ impl Parser {
     pub(crate) fn with_joined_trailing_comma(&mut self, mut from: From) -> From {
         if self.is_snowflake() && self.match_token(TokenType::Comma) {
             if self.at_joined_from_list_end() {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 from.trailing_comma = true;
             } else {
                 self.current -= 1;

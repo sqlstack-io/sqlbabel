@@ -1284,6 +1284,13 @@ anchor = "doc.data-types-datetime / Data types / Interval data types / Represent
 note = "a string literal in place of <fractional_seconds_precision>, observed"
 
 [[obligation]]
+id = "sf.expressions.data-types-datetime.interval.o115"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-datetime / Data types / Interval data types / Representing interval values / Interval literals"
+note = "the interval date part written as a string literal"
+
+[[obligation]]
 id = "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier.o001"
 kind = "positive"
 required = true
@@ -2370,6 +2377,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.expressions.data-types-ipaddress.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-ipaddress / Specify an IPADDRESS data type"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.expressions.data-types-ipaddress.typed-literal.o001"
 kind = "positive"
 required = true
@@ -3160,6 +3174,13 @@ anchor = "doc.data-types-semistructured / OBJECT / OBJECT constants"
 note = "an OBJECT constant of 2,000 pairs; no documented bound"
 
 [[obligation]]
+id = "sf.expressions.data-types-semistructured.colon-subscript-dot.o016"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-semistructured / OBJECT / OBJECT constants"
+note = "a comma after the last object pair"
+
+[[obligation]]
 id = "sf.expressions.data-types-semistructured.object.o001"
 kind = "positive"
 required = true
@@ -3241,6 +3262,13 @@ kind = "extreme"
 required = true
 anchor = "doc.data-types-semistructured / ARRAY / ARRAY constants"
 note = "an ARRAY constant of 5,000 elements; no documented bound"
+
+[[obligation]]
+id = "sf.expressions.data-types-semistructured.subscript-dot.o013"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-semistructured / ARRAY / ARRAY constants"
+note = "a comma after the last array element"
 
 [[obligation]]
 id = "sf.expressions.data-types-semistructured.variant.o001"
@@ -3713,6 +3741,13 @@ required = true
 target = "<length> in [ ( <length> ) ]"
 anchor = "doc.data-types-text / Data types for text strings / CHAR, CHARACTER, NCHAR"
 note = "omit <length>, observed"
+
+[[obligation]]
+id = "sf.expressions.data-types-text.char.o016"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-text / Data types for text strings / CHAR, CHARACTER, NCHAR"
+note = "empty length parentheses after CHAR"
 
 [[obligation]]
 id = "sf.expressions.data-types-text.dollar-quoted-string-constant.o004"
@@ -4298,6 +4333,13 @@ required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.expressions.data-types-uuid.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-uuid / Specify a UUID data type"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.expressions.data-types-vector.o001"
@@ -5303,6 +5345,13 @@ kind = "operand_type_class"
 required = true
 target = "<b>"
 note = "a valid operand"
+
+[[obligation]]
+id = "sf.expressions.operators-comparison.equal.o006"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.operators-comparison / Syntax table"
+note = "== as the comparison operator"
 
 [[obligation]]
 id = "sf.expressions.operators-comparison.greater.o001"

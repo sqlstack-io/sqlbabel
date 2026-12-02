@@ -211,3 +211,4 @@
 {"case_id":"sf.utility.execute-task-graph.graph.ka06e1413a79b","mark":"settled accept","obligations":["sf.utility.execute-task-graph.graph.o014"],"sql_sha256":"a06e1413a79b3107e7169145e0ef6c7d57f7a97e63b4e8b0034cd5dfc656a4d3"}
 {"case_id":"sf.utility.execute-task.task-retry-graph-run.k7b61e4bf03c2","mark":"settled reject","obligations":["sf.utility.execute-task.task-retry-graph-run.o007"],"sql_sha256":"7b61e4bf03c282deb8118c399b34259b1e6bf3d350a9a3f29bfe91bc81eca791"}
 {"case_id":"sf.utility.execute-task.task.k432e74558ae0","mark":"settled accept","obligations":["sf.utility.execute-task.task.o009"],"sql_sha256":"432e74558ae03a7cd02f4905d601d9c68d4a12291ec2b8392320dc64a593d91e"}
+{"case_id":"sf.utility.explain.k51a77ecb5e8a","mark":"settled reject","obligations":["sf.utility.explain.o011"],"sql_sha256":"51a77ecb5e8abf2d24c5ed111dc040b50da20d06ec81459bae92ad2c75f5d8d8"}
