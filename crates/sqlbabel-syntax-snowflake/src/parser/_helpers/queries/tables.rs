@@ -685,6 +685,9 @@ impl Parser {
                 let mut aliases: Vec<Identifier> = Vec::new();
                 loop {
                     if self.check(TokenType::RParen) {
+                        if !aliases.is_empty() && self.applies_snowflake_context_rules() {
+                            return Err(self.parse_error("Expected a column alias after the comma"));
+                        }
                         break;
                     }
                     if self.is_snowflake_reserved_keyword() {
