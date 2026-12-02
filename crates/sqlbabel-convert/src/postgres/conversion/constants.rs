@@ -1367,6 +1367,22 @@ pub(crate) const PSEUDO_TYPES: [(&str, crate::postgres::conversion::_helpers::su
         ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
     ]
 };
+/// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
+pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
+    (PostgresType::Boolean, "BOOLEAN", "boolean"),
+    (PostgresType::SmallInt, "SMALLINT", "smallint"),
+    (PostgresType::Integer, "INTEGER", "integer"),
+    (PostgresType::BigInt, "BIGINT", "bigint"),
+    (PostgresType::Real, "FLOAT", "real"),
+    (PostgresType::Double, "DOUBLE", "double precision"),
+    (PostgresType::Text, "VARCHAR", "text"),
+    (PostgresType::Date, "DATE", "date"),
+    (PostgresType::Timestamp, "TIMESTAMP", "timestamp without time zone"),
+    (PostgresType::Timestamptz, "TIMESTAMP WITH TIME ZONE", "timestamp with time zone"),
+    (PostgresType::Interval, "INTERVAL", "interval"),
+    (PostgresType::Uuid, "UUID", "uuid"),
+    (PostgresType::Bytea, "BLOB", "bytea"),
+];
 /// The parser's kind of a `FROM` function call with a column definition list.
 pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
 /// The lambda parameter holding a polymorphic function call's arguments, each by its position.

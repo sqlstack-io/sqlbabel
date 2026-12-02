@@ -62,6 +62,8 @@ pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
     /// The enum types the case created in `public`: each name and its labels in order.
     pub(crate) types: Vec<(String, Vec<String>)>,
+    /// The composite types the case created in `public`: each name and its attributes' names and types in order.
+    pub(crate) composites: Vec<(String, Columns)>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
@@ -128,9 +130,15 @@ impl Catalog {
         Ok(())
     }
 
+    /// Whether the case created an enum or composite type called `name`.
+    pub(crate) fn holds_type(&self, name: &str) -> bool {
+        self.types.iter().any(|(existing, _)| existing == name)
+            || self.composites.iter().any(|(existing, _)| existing == name)
+    }
+
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
     pub(crate) fn untyped(&self, name: &str) -> Result<(), Refusal> {
-        match self.types.iter().any(|(existing, _)| existing == name) {
+        match self.holds_type(name) {
             true => Err(refused(
                 "table",
                 format!(
@@ -165,6 +173,7 @@ impl Catalog {
         if !commit {
             self.relations = before.relations;
             self.types = before.types;
+            self.composites = before.composites;
             self.routines = before.routines;
             self.schemas = before.schemas;
             self.indexes = before.indexes;

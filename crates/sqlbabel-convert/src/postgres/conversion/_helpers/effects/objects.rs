@@ -14,11 +14,12 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
+use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL,
+    BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL,
     PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY,
     USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
@@ -39,7 +40,10 @@ pub(crate) fn create_table(
     let name = match &catalog.search_path {
         None => name,
         Some(path) => {
-            if !field(table, "as_select").is_null() || !catalog.types.is_empty() {
+            if !field(table, "as_select").is_null()
+                || !catalog.types.is_empty()
+                || !catalog.composites.is_empty()
+            {
                 return Err(refused(
                     "create_table",
                     "no rule converts CREATE TABLE AS, or a table in a script that created a type, under a changed search path, which PostgreSQL resolves their names by".to_owned(),
@@ -829,6 +833,11 @@ pub(crate) fn create_object(
             catalog.types.push(enum_type);
             Ok(sql)
         }
+        (Some("TYPE"), None) if source == Some("AS") && if_not_exists.is_empty() => {
+            let (sql, composite) = composite_type(field(object, "name"), operands, catalog)?;
+            catalog.composites.push(composite);
+            Ok(sql)
+        }
         (Some("INDEX"), None | Some("UNIQUE")) => {
             let (table, keys) = index(operands, catalog)?;
             if let Ok(index) = object_name(field(object, "name"))
@@ -884,15 +893,7 @@ fn enum_type(
             "no rule converts a type outside the public schema".to_owned(),
         ));
     }
-    if catalog.types.iter().any(|(existing, _)| *existing == name) || catalog.holds_relation(&name)
-    {
-        return Err(refused(
-            "create_object",
-            format!(
-                "PostgreSQL refuses a second type named `{name}` with an error DuckDB does not give"
-            ),
-        ));
-    }
+    unnamed_type(&name, catalog)?;
     let mut written: Vec<String> = Vec::new();
     let mut texts: Vec<String> = Vec::new();
     for label in labels {
@@ -919,6 +920,92 @@ fn enum_type(
         written.join(", ")
     );
     Ok((sql, (name, texts)))
+}
+
+/// Refused where a type or relation is already called `name`, whose type PostgreSQL holds and refuses a second of with an error DuckDB does not give.
+fn unnamed_type(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+    match catalog.holds_type(name) || catalog.holds_relation(name) {
+        true => Err(refused(
+            "create_object",
+            format!(
+                "PostgreSQL refuses a second type named `{name}` with an error DuckDB does not give"
+            ),
+        )),
+        false => Ok(()),
+    }
+}
+
+/// `CREATE TYPE name AS (attribute type, ...)` in `public`, as a DuckDB struct type of the same attributes in order; each attribute name distinct and no longer than PostgreSQL's names, and each type one the types probe reads back from DuckDB as PostgreSQL writes it. Also the type the catalog gains: its name and attributes.
+fn composite_type(
+    name: &Value,
+    attributes: &[Value],
+    catalog: &Catalog,
+) -> Result<(String, (String, Columns)), Refusal> {
+    let name = object_name(name)?;
+    if name.contains('.') {
+        return Err(refused(
+            "create_object",
+            "no rule converts a type outside the public schema".to_owned(),
+        ));
+    }
+    unnamed_type(&name, catalog)?;
+    if attributes.is_empty() {
+        return Err(refused(
+            "create_object",
+            "no rule converts a composite type without attributes, which DuckDB's struct cannot hold"
+                .to_owned(),
+        ));
+    }
+    let mut columns: Columns = Vec::new();
+    for attribute in attributes {
+        let parts = node_kind(attribute)
+            .filter(|(kind, _)| *kind == "tuple")
+            .and_then(|(_, tuple)| tuple.get("expressions"))
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice);
+        let [column, data_type] = parts else {
+            return Err(refused(
+                "create_object",
+                "no rule converts this attribute of a composite type".to_owned(),
+            ));
+        };
+        let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
+        let data_type = match cast_target(node_kind(data_type).map_or(data_type, |(_, payload)| payload))? {
+            CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => data_type,
+            CastTarget::Exact(data_type)
+                if COMPOSITE_ATTRIBUTES.iter().any(|(held, _, _)| *held == data_type) =>
+            {
+                data_type
+            }
+            target => {
+                return Err(refused(
+                    "create_object",
+                    format!(
+                        "no rule holds a composite attribute of {}, which DuckDB's struct would not read back as PostgreSQL writes it",
+                        target.name()
+                    ),
+                ));
+            }
+        };
+        if column.len() > MAX_NAME_BYTES || columns.iter().any(|(existing, _)| *existing == column) {
+            return Err(refused(
+                "create_object",
+                "PostgreSQL refuses a repeated or overlong attribute name with an error DuckDB does not give"
+                    .to_owned(),
+            ));
+        }
+        columns.push((column, data_type));
+    }
+    let fields: Vec<String> = columns
+        .iter()
+        .map(|(column, data_type)| format!("{} {}", quoted(column), data_type.duckdb_name()))
+        .collect();
+    let sql = format!(
+        "CREATE TYPE {} AS STRUCT({})",
+        written_name(&name),
+        fields.join(", ")
+    );
+    Ok((sql, (name, columns)))
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
@@ -1019,6 +1106,7 @@ pub(crate) fn drop_object(
     if kind == TYPE_KIND {
         let (sql, name) = drop_type(object, catalog)?;
         catalog.types.retain(|(existing, _)| *existing != name);
+        catalog.composites.retain(|(existing, _)| *existing != name);
         return Ok(sql);
     }
     let relations = matches!(kind, "TABLE" | "VIEW");
@@ -1091,11 +1179,11 @@ fn drop_type(
         _ => String::new(),
     };
     let if_exists = flag(object, "if_exists");
-    let known = catalog.types.iter().any(|(existing, _)| *existing == name);
+    let known = catalog.holds_type(&name);
     if flag(object, "cascade") || name.is_empty() || name.contains('.') || !(known || if_exists) {
         return Err(refused(
             "drop_object",
-            "no rule drops this type as PostgreSQL does: only an enum type the script created, without CASCADE"
+            "no rule drops this type as PostgreSQL does: only an enum or composite type the script created, without CASCADE"
                 .to_owned(),
         ));
     }

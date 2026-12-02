@@ -5,13 +5,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::written_name;
 use crate::postgres::conversion::_helpers::support::tree::refused;
 use crate::postgres::conversion::constants::{
-    CATALOGUE_PROBE, COMMENTS_PROBE, DEFAULT_SCHEMAS, INDEXES_PROBE, MAX_NAME_BYTES,
+    CATALOGUE_PROBE, COMMENTS_PROBE, COMPOSITE_ATTRIBUTES, DEFAULT_SCHEMAS, INDEXES_PROBE, MAX_NAME_BYTES,
     SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY, TABLES_PROBE, TABLES_QUERY, TIME_ZONE_SETTING,
     TYPES_PROBE,
 };
 use crate::postgres::conversion::models::EffectProbe;
 
-/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes, named enum types, a relation's comments or the time zone.
+/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes, named enum and composite types, a relation's comments or the time zone.
 pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
     match (probe.catalogue.as_deref(), probe.table.as_deref()) {
         (None, Some(table)) if table.split('.').all(plain_name) => Ok(format!(
@@ -54,9 +54,14 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
             "SELECT type_name AS name, 'enum' AS kind, generate_subscripts(labels, 1) AS position, \
              unnest(labels) AS label, '' AS type FROM duckdb_types() \
              WHERE database_name = current_database() AND schema_name = '{}' AND logical_type = 'ENUM' \
-             AND type_name IN ({}) ORDER BY ALL",
+             AND type_name IN ({}){} ORDER BY ALL",
             DEFAULT_SCHEMAS.1,
-            named(probe)?
+            named(probe)?,
+            probe
+                .names
+                .iter()
+                .map(|name| format!(" UNION ALL {}", composite_attributes(name)))
+                .collect::<String>()
         )),
         (Some(SESSION_PROBE), None) if probe.names == [TIME_ZONE_SETTING] => {
             Ok(SESSION_QUERY.to_owned())
@@ -69,6 +74,25 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
             ),
         )),
     }
+}
+
+/// The attributes of the struct type `name` in DuckDB's schema `main`, in order, each type as PostgreSQL's `format_type` writes it: read from the plan DuckDB binds for a cast to the type, which is an error object holding no attributes where the type is missing or no struct, so the probe runs before the case creates it.
+fn composite_attributes(name: &str) -> String {
+    let types: String = COMPOSITE_ATTRIBUTES
+        .iter()
+        .map(|(_, duckdb, postgres)| format!(" WHEN '{duckdb}' THEN '{postgres}'"))
+        .collect();
+    format!(
+        "SELECT '{name}', 'composite', position, attribute->>'first', \
+         CASE attribute->'second'->>'id'{types} \
+         WHEN 'DECIMAL' THEN format('numeric({{}},{{}})', attribute->'second'->'type_info'->>'width', attribute->'second'->'type_info'->>'scale') \
+         ELSE attribute->'second'->>'id' END \
+         FROM (SELECT unnest(attributes) AS attribute, generate_subscripts(attributes, 1) AS position \
+         FROM (SELECT CAST(json_serialize_plan('SELECT CAST(NULL AS {}.{}) AS x') \
+         -> '$.plans[0].expressions[0].return_type.type_info.child_types' AS JSON[]) AS attributes))",
+        DEFAULT_SCHEMAS.1,
+        name
+    )
 }
 
 /// The names a probe reads, as DuckDB string literals.

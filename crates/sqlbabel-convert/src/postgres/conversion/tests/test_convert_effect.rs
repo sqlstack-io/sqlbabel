@@ -54,7 +54,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &[],
             statements: &["DROP TYPE mood"],
             expected_statements: &[],
-            expected_refusal: "only an enum type the script created",
+            expected_refusal: "only an enum or composite type the script created",
         },
         EffectTestCase {
             description: "SET NAMES and SET client_encoding to a name PostgreSQL reads as UTF-8 run nothing",
@@ -174,14 +174,31 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "DROP TYPE mood",
             ],
             expected_statements: &[],
-            expected_refusal: "only an enum type the script created",
+            expected_refusal: "only an enum or composite type the script created",
         },
         EffectTestCase {
-            description: "a composite type, which no probe reads on DuckDB",
+            description: "a composite type is a struct type of the same attributes in order",
             setup: &[],
+            statements: &["CREATE TYPE pt AS (x integer, \"Y\" numeric(10, 2), z text)", "DROP TYPE pt"],
+            expected_statements: &[
+                "CREATE TYPE \"pt\" AS STRUCT(\"x\" INTEGER, \"Y\" DECIMAL(10, 2), \"z\" VARCHAR)",
+                "DROP TYPE \"pt\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a composite attribute of a type DuckDB's struct would not read back as PostgreSQL writes it is refused",
+            setup: &[],
+            statements: &["CREATE TYPE pt AS (x time)"],
+            expected_statements: &[],
+            expected_refusal: "no rule holds a composite attribute",
+        },
+        EffectTestCase {
+            description: "a composite type named like an enum type, which PostgreSQL refuses, is refused",
+            setup: &["CREATE TYPE pt AS ENUM ('a')"],
             statements: &["CREATE TYPE pt AS (x integer)"],
             expected_statements: &[],
-            expected_refusal: "no rule converts CREATE TYPE",
+            expected_refusal: "a second type named `pt`",
         },
         EffectTestCase {
             description: "an update reads the row before it",
