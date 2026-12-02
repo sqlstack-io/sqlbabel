@@ -23,3 +23,11 @@ pub(crate) struct RecordedTextTestCase {
     pub(crate) cells: &'static [&'static str],
     pub(crate) expected_texts: &'static [&'static str],
 }
+
+/// A `time with time zone` column PostgreSQL wrote and the text a replay wrote for it, and whether they match.
+pub(crate) struct ReplayedTimetzTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) replayed: &'static [&'static str],
+    pub(crate) expected_match: bool,
+}

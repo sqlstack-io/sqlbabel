@@ -40,6 +40,8 @@ pub enum PostgresType {
     Timestamptz,
     /// `time without time zone`, which may be the end of the day.
     Time,
+    /// `time with time zone`: a time of day, which may be the end of the day, and its own UTC offset, as DuckDB's TIMETZ holds both.
+    Timetz,
     /// `interval`: months, days and microseconds, as DuckDB's INTERVAL holds them; never infinite here.
     Interval,
     /// `uuid`.
@@ -100,6 +102,7 @@ impl PostgresType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::Timetz => "TIMETZ".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
@@ -147,6 +150,7 @@ impl PostgresType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::Timetz => "TIMETZ".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { varying, length } => {
@@ -178,6 +182,7 @@ impl PostgresType {
             Self::Timestamp => "timestamp without time zone",
             Self::Timestamptz => "timestamp with time zone",
             Self::Time => "time without time zone",
+            Self::Timetz => "time with time zone",
             Self::Interval => "interval",
             Self::Uuid => "uuid",
             Self::Bit { varying: false, .. } => "bit",

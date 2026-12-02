@@ -295,7 +295,9 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),
         )),
         "random" => random(args, site),
-        "current_timestamp" | "localtimestamp" | "localtime" if args.len() == 1 => {
+        "current_timestamp" | "localtimestamp" | "localtime" | "current_time"
+            if args.len() == 1 =>
+        {
             rounded_clock_value(&name, args, site)
         }
         "now" | "transaction_timestamp" | "statement_timestamp" if args.is_empty() => {
@@ -517,6 +519,14 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
                 json_compared(name, &values.iter().collect::<Vec<_>>())?;
             }
             let common = common_type(name, values)?;
+            if common == PostgresType::Timetz && name != "coalesce" {
+                return Err(refused_function(
+                    name,
+                    format!(
+                        "DuckDB's {name} of time with time zone does not pick the value PostgreSQL's ordering of instants then offsets does"
+                    ),
+                ));
+            }
             let sqls: Vec<String> = values
                 .iter()
                 .map(|value| coerced(value, common, name))

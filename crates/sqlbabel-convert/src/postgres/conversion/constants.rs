@@ -906,6 +906,10 @@ pub const CLOCK_MAX_FIELDS: usize = 3;
 pub const MICROSECOND_DIGITS: usize = 6;
 /// The hours of a day, minutes of an hour and seconds of a minute, as a clock's fields count them.
 pub const HOURS_PER_DAY: u32 = 24;
+/// The most hours of a UTC offset PostgreSQL reads, up to 15:59:59.
+pub const MAX_OFFSET_HOURS: u32 = 15;
+/// The UTC offset ending a DuckDB TIMETZ's text, such as `+05:30`.
+pub const OFFSET_TEXT: &str = "[+-][0-9:]+$";
 pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.

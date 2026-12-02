@@ -109,6 +109,11 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text in the postgres style, such as 1 year 2 mons -3 days +04:05:06, which the conversion writes."
 
 [[comparator.type_equality]]
+snowflake = "TIMETZ"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, such as 10:00:00.5+05:30, which DuckDB also writes; the text keeps the offset DuckDB's Arrow output drops, so the time and the offset must both match."
+
+[[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."

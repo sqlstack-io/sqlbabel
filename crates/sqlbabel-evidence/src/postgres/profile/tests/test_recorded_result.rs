@@ -1,9 +1,15 @@
 //! PostgreSQL's text output of dates and times read as the values DuckDB holds.
 
 use arrow::array::AsArray;
+use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
+use sqlbabel_compare::comparison::models::RowOrder;
 
-use crate::postgres::profile::tests::helpers::{held_values, read};
-use crate::postgres::profile::tests::test_types::{RecordedCellsTestCase, RecordedTextTestCase};
+use crate::postgres::profile::tests::helpers::{
+    held_values, postgres_policy, read, recorded, replayed_text,
+};
+use crate::postgres::profile::tests::test_types::{
+    RecordedCellsTestCase, RecordedTextTestCase, ReplayedTimetzTestCase,
+};
 
 #[test]
 fn given_postgres_dates_and_times_when_read_then_they_are_duckdbs_values_or_fail() {
@@ -139,5 +145,46 @@ fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written()
             })
             .unwrap_or_default();
         assert_eq!(texts, test_case.expected_texts, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_postgres_timetz_when_compared_with_duckdbs_text_then_the_time_and_offset_must_both_match()
+ {
+    let test_cases = [
+        ReplayedTimetzTestCase {
+            description: "the same times and offsets match",
+            cells: &["10:00:00.5+05:30", "24:00:00-03:15:07"],
+            replayed: &["10:00:00.5+05:30", "24:00:00-03:15:07"],
+            expected_match: true,
+        },
+        ReplayedTimetzTestCase {
+            description: "the same time at another offset fails",
+            cells: &["10:00:00+02"],
+            replayed: &["10:00:00+03"],
+            expected_match: false,
+        },
+        ReplayedTimetzTestCase {
+            description: "the same instant at another offset fails",
+            cells: &["10:00:00+02"],
+            replayed: &["09:00:00+01"],
+            expected_match: false,
+        },
+    ];
+    let comparator = postgres_policy().comparator;
+    for test_case in test_cases {
+        let recorded = recorded("TIMETZ", test_case.cells).expect("timetz is read as its text");
+        let matched = compare_with_replay(
+            &recorded,
+            &replayed_text(test_case.replayed),
+            RowOrder::Ordered,
+            &comparator,
+        )
+        .is_ok();
+        assert_eq!(
+            matched, test_case.expected_match,
+            "{}",
+            test_case.description
+        );
     }
 }

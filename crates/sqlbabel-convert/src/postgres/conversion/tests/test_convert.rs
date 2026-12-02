@@ -579,6 +579,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_sql: &["(CASE WHEN (json_valid(\"s\") AND NOT regexp_matches("],
             expected_types: &[PostgresType::JsonText],
         },
+        ConvertTestCase {
+            description: "a time with time zone literal is written in full, which DuckDB reads, a negative zero offset as +00, and returned as its text with the offset",
+            query: "SELECT '10:00+05:30'::timetz AS a, '24:00:00-00'::timetz AS b, current_time AS c FROM input",
+            expected_sql: &[
+                "CAST(TIMETZ '10:00:00+05:30' AS VARCHAR) AS \"a\"",
+                "CAST(TIMETZ '24:00:00+00' AS VARCHAR) AS \"b\"",
+                "CAST(current_time AS VARCHAR) AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Timetz,
+                PostgresType::Timetz,
+                PostgresType::Timetz,
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted =
@@ -896,6 +910,21 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
 fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
 {
     let test_cases = [
+        RefuseTestCase {
+            description: "a time with time zone literal without an offset, which PostgreSQL takes from the session's zone on the current date",
+            query: "SELECT '10:00:00'::timetz AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
+            query: "SELECT CAST(s AS timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "greatest of times with time zone, which DuckDB picks by another order than PostgreSQL's",
+            query: "SELECT greatest('05:30:00+10:30'::timetz, '01:30:01+00'::timetz) AS r FROM input",
+            expected_refused: true,
+        },
         RefuseTestCase {
             description: "interval text giving a unit twice, which PostgreSQL rejects",
             query: "SELECT INTERVAL '1 day 1 day' AS r FROM input",

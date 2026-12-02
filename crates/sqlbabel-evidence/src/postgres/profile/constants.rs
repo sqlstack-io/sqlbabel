@@ -9,10 +9,10 @@ pub const NUMERIC_START: &str = "NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, and `void`, what `pg_sleep` returns, as the empty text.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, and `void`, what `pg_sleep` returns, as the empty text.
 pub const TEXT_TYPES: &[&str] = &[
     "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL", "JSON", "JSONB", "_TEXT",
-    "_INT4", "_NAME", "VOID",
+    "_INT4", "_NAME", "VOID", "TIMETZ",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
