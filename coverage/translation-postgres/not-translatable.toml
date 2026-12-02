@@ -3,10 +3,10 @@
 # (reviews/results.toml binds its reason and forms). Every other catalogued PostgreSQL form counts.
 
 [[group]]
-id = "alter-table-add-not-valid"
-reason = "ALTER TABLE ADD ... NOT VALID, which adds a CHECK or FOREIGN KEY constraint without checking the rows already there. DuckDB adds neither constraint with ALTER TABLE (\"No support for adding CHECK constraints with ALTER TABLE\", and the same for FOREIGN_KEY), and its parser rejects NOT VALID, so the statement cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+id = "alter-table-alter"
+reason = "ALTER TABLE ALTER COLUMN ... SET GENERATED, SET a sequence option or RESTART, which changes how an identity column is fed or restarts its sequence. DuckDB has no identity columns, even in CREATE TABLE, and its parser rejects all three clauses, so the statement cannot run in DuckDB."
 forms = [
-  "pg.ddl.alter-table.add-not-valid",
+  "pg.ddl.alter-table.alter",
 ]
 
 [[group]]
