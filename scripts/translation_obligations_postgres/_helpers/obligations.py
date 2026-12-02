@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from collections import Counter, defaultdict
@@ -10,12 +11,14 @@ from typing import Any
 
 from scripts.translation_obligations_postgres.constants import (
     CASES_PREFIX,
+    DECLARED_SUBJECT,
     HEADER,
     KINDS,
     LIVE_STATUS,
     NO_INPUT,
     READING,
     READINGS,
+    REFUSED_SUBJECT,
     TRANSLATION_DIR,
 )
 from scripts.translation_obligations_postgres.types import Case, Entry
@@ -31,14 +34,49 @@ def live_forms(*, catalogue: Path) -> set[str]:
     return forms
 
 
+def _declared_subject(*, group: dict[str, Any]) -> tuple[str, str]:
+    """A [[declared]] group's sign-off subject and SHA-256, computed as the checker does."""
+    text: str = "\n".join([group["divergence"], group["reason"], *group["statements"]])
+    return f"{DECLARED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
+
+
+def _refused_subject(*, group: dict[str, Any]) -> tuple[str, str]:
+    """A [[refused]] group's sign-off subject and SHA-256, computed as the checker does."""
+    text: str = f"convert-refusal:{group['refusal']}\n{group['construct']}\n{group['reason']}"
+    text += "".join(f"\nreceipt {receipt}" for receipt in group["receipts"])
+    text += "".join(f"\n{statement}" for statement in group["statements"])
+    return f"{REFUSED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
+
+
+def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
+    """The statements the signed declared-refusal groups list, which they set aside."""
+    if not declared.exists():
+        return set()
+    signoffs: set[tuple[str, str]] = {
+        (str(row["subject"]), str(row["sha256"]))
+        for row in tomllib.loads(review.read_text()).get("signoff", [])
+    }
+    groups: dict[str, Any] = tomllib.loads(declared.read_text())
+    signed: list[dict[str, Any]] = [
+        group for group in groups.get("declared", []) if _declared_subject(group=group) in signoffs
+    ]
+    signed += [
+        group for group in groups.get("refused", []) if _refused_subject(group=group) in signoffs
+    ]
+    statements: set[str] = set()
+    for group in signed:
+        statements.update(f"{CASES_PREFIX}/{statement}" for statement in group["statements"])
+    return statements
+
+
 def _kind(*, case: Case) -> tuple[str, str] | None:
     """The obligation kind and what it catches for the case's first measured tag."""
     kinds: list[tuple[str, str]] = [KINDS[tag] for tag in case["tags"] if tag in KINDS]
     return kinds[0] if kinds else None
 
 
-def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
-    """Each family's type-combination, NULL, error-parity and effect cases of live forms."""
+def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[str, list[Entry]]:
+    """Each family's measured cases of live forms, leaving out the statements set aside."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
         document: dict[str, Any] = tomllib.loads(path.read_text())
@@ -48,8 +86,9 @@ def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
         reference: str = f"{CASES_PREFIX}/{path.relative_to(cases).as_posix()}"
         for case in document["case"]:
             kind: tuple[str, str] | None = _kind(case=case)
-            if kind is not None:
-                families[path.parent.name].append((form, f"{reference}#{case['id']}", case, kind))
+            cited: str = f"{reference}#{case['id']}"
+            if kind is not None and cited not in set_aside:
+                families[path.parent.name].append((form, cited, case, kind))
     return families
 
 

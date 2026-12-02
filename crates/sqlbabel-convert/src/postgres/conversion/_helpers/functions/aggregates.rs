@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
+use crate::postgres::conversion::_helpers::functions::statistics;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
@@ -319,12 +320,70 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                 }
             }
         }
+        (
+            "var_pop" | "var_samp" | "variance" | "stddev" | "stddev_pop" | "stddev_samp",
+            [value],
+        ) => match value.data_type {
+            T::Double | T::Real => {
+                if distinct {
+                    return Err(float_distinct());
+                }
+                site.log.divergence(
+                    FLOAT_SUM_DIVERGENCE,
+                    &format!("fn:{}", name.to_ascii_uppercase()),
+                );
+                let aggregate =
+                    |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
+                statistics::single(&name, &double(value), &aggregate)
+                    .map(|sql| typed(sql, T::Double))
+                    .ok_or_else(no_such)
+            }
+            data_type if data_type.is_exact() => Err(refused_function(
+                &name,
+                format!(
+                    "no rule reproduces the scale PostgreSQL gives {name} of {}, which depends on the values",
+                    data_type.name()
+                ),
+            )),
+            _ => Err(no_such()),
+        },
+        (
+            "corr" | "covar_pop" | "covar_samp" | "regr_sxx" | "regr_syy" | "regr_sxy"
+            | "regr_slope" | "regr_intercept" | "regr_r2",
+            [y, x],
+        ) if [y, x].iter().all(|value| float_input(value.data_type)) => {
+            if distinct {
+                return Err(float_distinct());
+            }
+            site.log.divergence(
+                FLOAT_SUM_DIVERGENCE,
+                &format!("fn:{}", name.to_ascii_uppercase()),
+            );
+            let aggregate =
+                |function: &str, value: &str| rows.call(function, &[value.to_owned()], "");
+            statistics::paired(&name, &double(y), &double(x), &aggregate)
+                .map(|sql| typed(sql, T::Double))
+                .ok_or_else(no_such)
+        }
+        (
+            "corr" | "covar_pop" | "covar_samp" | "regr_sxx" | "regr_syy" | "regr_sxy"
+            | "regr_slope" | "regr_intercept" | "regr_r2",
+            [y, x],
+        ) if [y, x].iter().any(|value| !reads_as_double(value)) => Err(no_such()),
         _ if PLAIN_AGGREGATES.contains(&name.as_str()) => Err(no_such()),
         _ => Err(refused_function(
             &name,
             format!("no rule converts the aggregate {name}"),
         )),
     }
+}
+
+/// Whether PostgreSQL casts `value` to `double precision` for a statistic of two values: a number, NULL, or a string literal of unknown type; for anything else it has no such function.
+fn reads_as_double(value: &Emitted) -> bool {
+    value.data_type.is_float()
+        || value.data_type.is_exact()
+        || value.data_type == PostgresType::Null
+        || matches!(value.literal, Some(Literal::Text(_)))
 }
 
 /// Whether PostgreSQL reads values of `data_type` as `double precision` for the float aggregates.

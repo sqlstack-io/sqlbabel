@@ -23,3 +23,19 @@ pub(crate) struct RecordedTextTestCase {
     pub(crate) cells: &'static [&'static str],
     pub(crate) expected_texts: &'static [&'static str],
 }
+
+/// A `time with time zone` column PostgreSQL wrote and the text a replay wrote for it, and whether they match.
+pub(crate) struct ReplayedTimetzTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) replayed: &'static [&'static str],
+    pub(crate) expected_match: bool,
+}
+
+/// Cells PostgreSQL wrote as a numeric type, and whether they are held as a decimal rather than as their text.
+pub(crate) struct NumericCellsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) expected_decimal: bool,
+}

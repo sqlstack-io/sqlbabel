@@ -131,6 +131,9 @@ const ANGLE_NOT_EQUALS: &str = "<>";
 /// The words besides type words a type name before a typed string may hold, as `double precision` or `time with time zone`.
 const TYPE_PHRASE_WORDS: &[&str] = &["precision", "with"];
 
+/// The type word of an interval, as a string's type, a cast's target or a column's declared type starts.
+const INTERVAL_WORD: &str = "interval";
+
 /// The type words a typed date or time string is written after, `zone` ending `with time zone`.
 const DATETIME_WORDS: &[&str] = &["date", "time", "timestamp", "timestamptz", "timetz", "zone"];
 
@@ -319,6 +322,7 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     }
     keys.extend(argument_notations(&tokens));
     keys.extend(row_and_subquery_keys(&tokens, sql));
+    keys.extend(overlaps_keys(&tokens, inputs));
     for start in type_starts(&tokens) {
         if let Some(key) = type_key(&tokens, start) {
             keys.insert(key);
@@ -698,6 +702,79 @@ fn opens_query(tokens: &[Token], open: usize) -> bool {
         .get(open)
         .is_some_and(|token| token.kind == TokenKind::Char('('))
         && tokens.get(open + 1).and_then(word) == Some("select")
+}
+
+/// The keys of each `OVERLAPS`: its length form where either period's second value is an interval, a column of that type, an `INTERVAL` string or a cast to it, and its two-ends form otherwise.
+fn overlaps_keys(tokens: &[Token], inputs: &[CaseInput]) -> Vec<&'static str> {
+    let interval_column = |token: &Token| {
+        word(token).is_some_and(|name| {
+            inputs.iter().any(|input| {
+                input.column.name == name
+                    && input
+                        .column
+                        .data_type
+                        .to_ascii_lowercase()
+                        .starts_with(INTERVAL_WORD)
+            })
+        })
+    };
+    let length = |open: usize, close: usize| {
+        let mut depth: usize = 0;
+        let comma = (open + 1..close).find(|index| {
+            match tokens[*index].kind {
+                TokenKind::Char('(') => depth += 1,
+                TokenKind::Char(')') => depth = depth.saturating_sub(1),
+                TokenKind::Char(',') => return depth == 0,
+                _ => {}
+            }
+            false
+        });
+        let Some(second) = comma.map(|comma| &tokens[comma + 1..close]) else {
+            return false;
+        };
+        match second {
+            [only] => interval_column(only),
+            [first, .., cast, last] => {
+                word(first) == Some(INTERVAL_WORD)
+                    || (cast.kind == TokenKind::Typecast && word(last) == Some(INTERVAL_WORD))
+            }
+            [first, ..] => word(first) == Some(INTERVAL_WORD),
+            [] => false,
+        }
+    };
+    let opening = |close: usize| {
+        let mut depth: usize = 0;
+        (0..=close).rev().find(|index| {
+            match tokens[*index].kind {
+                TokenKind::Char(')') => depth += 1,
+                TokenKind::Char('(') => {
+                    depth -= 1;
+                    return depth == 0;
+                }
+                _ => {}
+            }
+            false
+        })
+    };
+    let mut keys: Vec<&'static str> = Vec::new();
+    for (position, token) in tokens.iter().enumerate() {
+        if word(token) != Some("overlaps") {
+            continue;
+        }
+        let left = position
+            .checked_sub(1)
+            .and_then(|close| opening(close).map(|open| (open, close)));
+        let right = closing(tokens, position + 1).map(|close| (position + 1, close));
+        let lengths = [left, right]
+            .into_iter()
+            .flatten()
+            .any(|(open, close)| length(open, close));
+        keys.push(match lengths {
+            true => "overlaps_length",
+            false => "overlaps",
+        });
+    }
+    keys
 }
 
 /// Whether the parenthesised group whose `(` is at `open` is a row: `ROW` before it, or a comma at its top level, and no call name before it.

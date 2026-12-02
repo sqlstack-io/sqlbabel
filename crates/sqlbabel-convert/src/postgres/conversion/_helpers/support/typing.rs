@@ -152,7 +152,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             _ => exact(PostgresType::Timestamp),
         },
         "time" => match field(payload, "timezone").as_bool() {
-            Some(true) => Err(refusal("no rule maps time with time zone to DuckDB")),
+            Some(true) => exact(PostgresType::Timetz),
             _ => exact(PostgresType::Time),
         },
         "interval" if !field(payload, "unit").is_null() => Err(refusal(
@@ -228,14 +228,19 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Text => "text",
             PostgresType::Varchar => "var_char",
             PostgresType::RegType => "regtype",
-            PostgresType::Bytea | PostgresType::Name | PostgresType::Void => "custom",
+            PostgresType::Bytea
+            | PostgresType::Name
+            | PostgresType::Void
+            | PostgresType::Record => "custom",
             PostgresType::Bpchar { .. } => "char",
-            PostgresType::IntegerArray | PostgresType::TextArray => "array",
+            PostgresType::IntegerArray | PostgresType::TextArray | PostgresType::NameArray => {
+                "array"
+            }
             PostgresType::Json | PostgresType::JsonText => "json",
             PostgresType::Jsonb => "json_b",
             PostgresType::Date => "date",
             PostgresType::Timestamp | PostgresType::Timestamptz => "timestamp",
-            PostgresType::Time => "time",
+            PostgresType::Time | PostgresType::Timetz => "time",
             PostgresType::Interval => "interval",
             PostgresType::Uuid => "uuid",
             PostgresType::Bit { varying: true, .. } => "var_bit",
@@ -266,6 +271,7 @@ pub(crate) fn same_cast(from: PostgresType, to: PostgresType) -> bool {
         (from, T::Name) if from.is_integral() => true,
         (T::Numeric { declared: true, .. } | T::Boolean | T::Date | T::Uuid, T::Text) => true,
         (T::Integer, T::Boolean) | (T::Boolean, T::Integer) => true,
+        (T::Timetz, T::Time | T::Text) => true,
         (T::IntegerArray, T::TextArray) => true,
         _ => false,
     }

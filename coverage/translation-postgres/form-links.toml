@@ -97,6 +97,15 @@ forms = ["pg.expressions.datetime.op-star"]
 constructs = ["syntax:datetime_slash"]
 forms = ["pg.expressions.datetime.op-slash"]
 
+# OVERLAPS: the reader keys its length form where a period's second value is an interval.
+[[link]]
+constructs = ["node:overlaps", "spelling:overlaps"]
+forms = ["pg.expressions.datetime.overlaps"]
+
+[[link]]
+constructs = ["node:overlaps", "spelling:overlaps_length"]
+forms = ["pg.expressions.datetime.overlaps-length"]
+
 # Array and JSON operators. `||`, `-`, `@>`, `<@` and `@@` are spelled alike for other types, so the
 # reader keys them by an operand's type (syntax:array_*, syntax:json_*), and a refusal of one names that key.
 [[link]]
@@ -201,6 +210,13 @@ forms = ["pg.expressions.sql-expressions.row-constructor"]
 [[link]]
 constructs = ["spelling:row_comparison"]
 forms = ["pg.expressions.comparisons.row-comparison"]
+
+# A shell: comparing two whole-row references writes no construct of its own beside the comparison,
+# so record comparison takes credit only from its own hand cases.
+[[link]]
+constructs = ["node:eq"]
+forms = ["pg.expressions.comparisons.record-comparison"]
+shell = true
 
 [[link]]
 constructs = ["spelling:row_distinct"]
@@ -787,6 +803,10 @@ reason = "Column references, aliases, names, NULL, parentheses, literals, a unar
 [[no_form]]
 constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
+
+[[no_form]]
+constructs = ["cast:MOOD"]
+reason = "A cast to mood, the enum type the enum function cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS ENUM links by its spelling and the enum functions by their names."
 
 # An array type in a cast belongs to the array type form, and VARIADIC to the form of the function it is passed to.
 [[link]]
@@ -1435,6 +1455,13 @@ forms = ["pg.ddl.alter-view.rename-to-column"]
 constructs = ["spelling:stmt_alter_table_add_constraint"]
 forms = ["pg.ddl.alter-table.add-not-valid"]
 
+# A shell: ADD ... USING INDEX writes no construct of its own beside a plain ADD of a constraint,
+# so the USING INDEX form takes credit only from its own hand cases.
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint"]
+forms = ["pg.ddl.alter-table.add"]
+shell = true
+
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_column"]
 forms = ["pg.ddl.alter-table.add-column-not-collate"]
@@ -1515,9 +1542,57 @@ forms = ["pg.ddl.alter-table.alter-add-generated-as"]
 constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
 reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, CREATE FUNCTION with a string, RETURN or BEGIN ATOMIC body, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
 
-[[no_form]]
-constructs = ["fn:ADD2", "fn:C1", "fn:C2", "fn:CAT", "fn:F", "fn:G", "fn:R1", "fn:S1", "fn:SAME", "fn:SC.F", "fn:SC2.F", "fn:SEVEN"]
-reason = "Calls of the SQL functions the function cases create, by the names those cases give them; no built-in has these names. A call checks the CREATE FUNCTION, ALTER or DROP its case links by statement key (spelling:stmt_*). A case calling a function by another name fails the measure until it is listed here."
+# Calls of the SQL functions the function cases create, by the names those cases give them; no built-in
+# has these names. Each is the documented function call form, name(argument, ...), of a function no
+# function form catalogues; the CREATE FUNCTION, ALTER or DROP links by statement key (spelling:stmt_*).
+# A case calling a function by another name fails the measure until it is linked here.
+[[link]]
+constructs = ["fn:ADD2"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:C1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:C2"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CAT"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:G"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:R1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:S1"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SAME"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SC.F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SC2.F"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:SEVEN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]
@@ -1532,15 +1607,31 @@ constructs = ["spelling:positional_column"]
 reason = "A $n parameter is the positional-parameter form, which links by node:parameter."
 
 # These cases aggregate rows in no stated order, so PostgreSQL's recorded answer is one of several it may
-# give. Each is recorded and raises aggregate_row_order; an ordered case of the same form stands in for it.
+# give. Each is recorded and raises aggregate_row_order, or float_sum_order where PostgreSQL's float sums
+# depend on the order it adds rows; a case of the same form whose answer every order agrees on stands in for it.
 [[uncredited]]
 reason = "unspecified_row_order"
 cases = [
   "translation/functions/aggregate.any-value.toml#t001_types_1",
+  "translation/functions/aggregate.corr.toml#t001_types_1",
+  "translation/functions/aggregate.covar-pop.toml#t001_types_1",
+  "translation/functions/aggregate.covar-samp.toml#t001_types_1",
   "translation/functions/aggregate.json-agg-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-unique-strict.toml#t001_types_1",
   "translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1",
   "translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1",
+  "translation/functions/aggregate.regr-intercept.toml#t001_types_1",
+  "translation/functions/aggregate.regr-r2.toml#t001_types_1",
+  "translation/functions/aggregate.regr-slope.toml#t001_types_1",
+  "translation/functions/aggregate.regr-sxx.toml#t001_types_1",
+  "translation/functions/aggregate.regr-sxy.toml#t001_types_1",
+  "translation/functions/aggregate.regr-syy.toml#t001_types_1",
+  "translation/functions/aggregate.stddev-pop.toml#t003_types_3",
+  "translation/functions/aggregate.stddev-samp.toml#t003_types_3",
+  "translation/functions/aggregate.stddev.toml#t003_types_3",
   "translation/functions/aggregate.string-agg.toml#t001_types_1",
+  "translation/functions/aggregate.var-pop.toml#t003_types_3",
+  "translation/functions/aggregate.var-samp.toml#t003_types_3",
+  "translation/functions/aggregate.variance.toml#t003_types_3",
 ]

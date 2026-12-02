@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::files::{
-    cited_forms, declared_sha256, group_sha256, shell_forms, signed, subjects,
+    cited_forms, convert_refusal_sha256, declared_sha256, group_sha256, shell_forms, signed,
+    subjects,
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
@@ -12,8 +13,8 @@ use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
-    DECLARED_REFUSAL_SUBJECT, DIVERGENCE_CODE_PREFIX, NOT_TRANSLATABLE_SUBJECT,
-    OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DIVERGENCE_CODE_PREFIX,
+    NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
     FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
@@ -71,6 +72,56 @@ pub(crate) fn accepted_statements<'a>(
     }
     match problems.is_empty() {
         true => Ok(accepted),
+        false => Err(problems),
+    }
+}
+
+/// The statements of every signed-off declared convert-refusal group, each of which convert must have refused with exactly its group's code and construct where the source's result is recorded, beside receipts each with a recorded source result; or a problem for each that is not.
+pub(crate) fn convert_refused_statements<'a>(
+    files: &'a ResultsFiles,
+    statements: &[RecordedStatement],
+) -> Result<BTreeSet<&'a str>, Vec<String>> {
+    let outcomes: BTreeMap<&str, &RecordedStatement> = statements
+        .iter()
+        .map(|statement| (statement.reference.as_str(), statement))
+        .collect();
+    let mut refused: BTreeSet<&str> = BTreeSet::new();
+    let mut problems: Vec<String> = Vec::new();
+    for group in &files.declared_refusals.refused {
+        let subject = format!("{DECLARED_CONVERT_REFUSAL_SUBJECT}{}", group.id);
+        if !signed(&files.review, &subject, &convert_refusal_sha256(group)) {
+            continue;
+        }
+        for receipt in &group.receipts {
+            let recorded = outcomes
+                .get(receipt.as_str())
+                .is_some_and(|statement| statement.outcome.recorded());
+            if !recorded {
+                problems.push(format!(
+                    "declared convert refusal {}: receipt {receipt} is no statement with a recorded source result",
+                    group.id
+                ));
+            }
+        }
+        for reference in &group.statements {
+            let exact = outcomes.get(reference.as_str()).is_some_and(|statement| {
+                statement.outcome == StatementOutcome::Refused
+                    && statement.codes == [group.refusal.clone()]
+                    && statement.refused == [group.construct.clone()]
+            });
+            match exact {
+                true => {
+                    refused.insert(reference);
+                }
+                false => problems.push(format!(
+                    "declared convert refusal {}: {reference} is no recorded statement convert refused with {} on {} alone",
+                    group.id, group.refusal, group.construct
+                )),
+            }
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(refused),
         false => Err(problems),
     }
 }
@@ -358,6 +409,7 @@ pub(crate) fn assemble(
         uncited_cases: uncited_cases(&files.obligations, statements),
         retired_obligations: files.retired.clone(),
         declared_refusals: accepted.into_iter().map(str::to_owned).collect(),
+        declared_convert_refusals: BTreeSet::new(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

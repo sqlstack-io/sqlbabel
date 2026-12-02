@@ -603,6 +603,46 @@ tags = ["effect", "type-combination"]
 statements = ["INSERT INTO t VALUES (99999999999)", "INSERT INTO t VALUES ('x')"]
 unchanged = true
 state = [{ table = "t" }]
+
+[[case]]
+id = "not_a_number"
+description = "A statement DuckDB rejects as text no integer reads."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES ('x')"]
+unchanged = true
+state = [{ table = "t" }]
+
+[[case]]
+id = "select_rows"
+description = "A SELECT whose rows the case compares, leaving the table as it is."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (1), (3)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["SELECT a FROM t"]
+unchanged = true
+returning = true
+state = [{ table = "t" }]
+
+[[case]]
+id = "duplicate_key"
+description = "A statement DuckDB rejects with a Constraint Error, inserting a key the table holds."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer PRIMARY KEY)", "INSERT INTO t VALUES (1)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (1)"]
+unchanged = true
+state = [{ table = "t" }]
 "#;
 
 /// The effect case whose receipt the effect tamperings alter.
@@ -613,6 +653,12 @@ pub(crate) const TAMPERED_RETURNING: &str = "translation/dml.toml#returning";
 pub(crate) const TAMPERED_ADD_COLUMN: &str = "translation/dml.toml#add_column";
 /// The effect case whose two statements raise: a numeric overflow, then text that is no integer.
 pub(crate) const TWO_ERRORS: &str = "translation/dml.toml#two_errors";
+/// The effect case whose one statement DuckDB rejects with a Conversion Error.
+pub(crate) const NOT_A_NUMBER: &str = "translation/dml.toml#not_a_number";
+/// The effect case whose one statement is a SELECT whose rows its receipt records.
+pub(crate) const SELECT_ROWS: &str = "translation/dml.toml#select_rows";
+/// The effect case whose one statement DuckDB rejects with a Constraint Error.
+pub(crate) const DUPLICATE_KEY: &str = "translation/dml.toml#duplicate_key";
 /// The rule the test effect conversion cites, declaring a numeric overflow.
 pub(crate) const EFFECT_TEST_RULE: &str = "test.effect";
 /// The SQLSTATE the stand-in recorder gives every statement that raises: PostgreSQL's numeric overflow.
@@ -819,6 +865,48 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
         serde_json::to_string_pretty(&metadata).expect("metadata serialises"),
     )
     .expect("metadata written");
+}
+
+/// Records PostgreSQL's duplicate-key SQLSTATE as the first statement's error, where it completed.
+pub(crate) fn receipt_raised_unique_violation(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0] = StatementOutcome {
+            outcome: StatementResult::Error,
+            affected_rows: None,
+            command: None,
+            error: Some(RecordedFailure {
+                errno: None,
+                sqlstate: Some("23505".to_owned()),
+                message: Some(
+                    "duplicate key value violates unique constraint \"t_pkey\"".to_owned(),
+                ),
+            }),
+            returned: None,
+        };
+    });
+}
+
+/// Gives every recorded error PostgreSQL's duplicate-key SQLSTATE.
+pub(crate) fn receipt_errors_unique_violation(results: &Path, hash: &str) {
+    receipt_errors_as(results, hash, "23505");
+}
+
+/// Gives every recorded error PostgreSQL's foreign-key SQLSTATE, which no kind maps.
+pub(crate) fn receipt_errors_foreign_key_violation(results: &Path, hash: &str) {
+    receipt_errors_as(results, hash, "23503");
+}
+
+/// Gives every recorded error `sqlstate`.
+fn receipt_errors_as(results: &Path, hash: &str, sqlstate: &str) {
+    edit_receipt(results, hash, |receipt| {
+        for error in receipt
+            .outcomes
+            .iter_mut()
+            .filter_map(|outcome| outcome.error.as_mut())
+        {
+            error.sqlstate = Some(sqlstate.to_owned());
+        }
+    });
 }
 
 /// Changes `hash`'s receipt with `change`.
@@ -1301,4 +1389,14 @@ pub(crate) fn clock_members_reason((clock, members): (bool, bool)) -> Option<Str
         .map(|case| serde_json::to_value(&case.verdict).expect("verdict serialises"))
         .find(|verdict| verdict["verdict"] == "failed")
         .and_then(|verdict| verdict["reason"].as_str().map(str::to_owned))
+}
+
+/// The one text value a zone probe returns.
+pub(crate) fn zone(rows: &ResultSet) -> String {
+    let column = rows.batches[0].column(0);
+    let texts = column
+        .as_any()
+        .downcast_ref::<arrow::array::StringArray>()
+        .expect("the zone is text");
+    texts.value(0).to_owned()
 }

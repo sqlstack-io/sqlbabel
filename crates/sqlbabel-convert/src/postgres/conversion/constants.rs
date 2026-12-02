@@ -143,6 +143,8 @@ pub const FLOAT_SUM_DIVERGENCE: &str = "float_sum_order";
 /// The error `avg` and `regr_avgx`/`regr_avgy` of doubles raise where PostgreSQL's running sums of squares, which they also keep, may overflow.
 pub const UNREAD_SQUARES_ERROR: &str =
     "no rule reads doubles whose sums of squares may overflow, where PostgreSQL raises";
+/// Below this magnitude, 2^24, a whole double's square and the sums and differences the float statistics keep over two such rows are exact.
+pub const EXACT_WHOLE_BOUND: &str = "16777216";
 /// The largest finite magnitude times the row count below which PostgreSQL's sums of squares cannot overflow (each term at most (2mn)², the sum 8nm²).
 pub const SQUARES_BOUND: &str = "1e153";
 /// The node kind of an aggregate call.
@@ -193,6 +195,8 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
+/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included.
+pub const SIZE_BYTES_RULE: &str = "rule.postgres.size_bytes";
 /// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
 pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
     "degrees",
@@ -632,6 +636,7 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "unistr",
     "quote_ident",
     "parse_ident",
+    "to_ascii",
 ];
 /// The functions only `bytea` has, or whose `bytea` form is the only one besides a bit string's.
 pub const BYTEA_FUNCTIONS: &[&str] = &[
@@ -643,7 +648,13 @@ pub const BYTEA_FUNCTIONS: &[&str] = &[
     "decode",
     "bit_count",
     "sha256",
+    "crc32",
+    "crc32c",
 ];
+/// The reflected polynomial of CRC-32 (ISO-HDLC), 0xEDB88320, which crc32 divides by.
+pub const CRC32_POLYNOMIAL: &str = "3988292384";
+/// The reflected polynomial of CRC-32C (Castagnoli), 0x82F63B78, which crc32c divides by.
+pub const CRC32C_POLYNOMIAL: &str = "2197175160";
 /// The functions converting between text and an encoding's bytes.
 pub const ENCODING_FUNCTIONS: &[&str] = &["convert_from", "convert_to", "convert"];
 /// The names PostgreSQL reads as UTF8 once case and everything but letters and digits are dropped.
@@ -822,6 +833,12 @@ pub const SPECIAL_UNITS: &[(DateUnit, &[&str])] = &[
 ];
 /// Interval tokens PostgreSQL reads as units no rule converts: the time zone's.
 pub const UNREAD_DELTA_UNITS: &[&str] = &["timezone", "timezone_h", "timezone_m"];
+/// The zone fields of a `time with time zone` by the tokens PostgreSQL reads them as, and DuckDB's names for them, which give the same seconds, hours and minutes of its offset.
+pub const TIME_ZONE_FIELDS: &[(&str, &str)] = &[
+    ("timezone", "timezone"),
+    ("timezone_h", "timezone_hour"),
+    ("timezone_m", "timezone_minute"),
+];
 /// Date tokens PostgreSQL reads as units or reserved words no rule converts: the Julian day and the special values.
 pub const UNREAD_SPECIAL_UNITS: &[&str] = &[
     "j",
@@ -842,9 +859,12 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
-/// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
-pub const INFINITE_FIELD_ERROR: &str =
-    "no rule holds the numeric infinity extract gives an infinite timestamp";
+/// The divergence `extract` of a rising field relies on: an infinite timestamp's field is a numeric infinity, which DuckDB's DECIMAL cannot hold.
+pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
+/// What the guard `extract` of a rising field raises for an infinite timestamp says after its divergence's tag.
+pub const INFINITE_FIELD_ERROR: &str = "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
+/// The construct the numeric-infinity divergence is relied on for.
+pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
 pub const INFINITE_AGE_ERROR: &str =
     "no rule holds the infinite interval age gives an infinite timestamp";
@@ -897,10 +917,21 @@ pub const CLOCK_MAX_FIELDS: usize = 3;
 pub const MICROSECOND_DIGITS: usize = 6;
 /// The hours of a day, minutes of an hour and seconds of a minute, as a clock's fields count them.
 pub const HOURS_PER_DAY: u32 = 24;
+/// The most hours of a UTC offset PostgreSQL reads, up to 15:59:59.
+pub const MAX_OFFSET_HOURS: u32 = 15;
+/// The UTC offset ending a DuckDB TIMETZ's text, such as `+05:30`.
+pub const OFFSET_TEXT: &str = "[+-][0-9:]+$";
 pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.
 pub const UTC_ZONE: &str = "UTC";
+/// The area of zones PostgreSQL's SHOW writes as set and the session probe reads on DuckDB as `UTC`.
+pub const ETC_ZONE_AREA: &str = "Etc/";
+/// The function setting a session setting from a query.
+pub const SETTING_FUNCTION: &str = "set_config";
+/// Why a zone change inside a transaction is refused.
+pub const ZONE_IN_TRANSACTION: &str =
+    "a zone changed inside a transaction goes back on ROLLBACK in PostgreSQL and stays in DuckDB";
 /// PostgreSQL's timestamp epoch, 2000-01-01 00:00:00 UTC: rounding to a precision takes a value exactly on the half away from it, up after it and down before it.
 pub const POSTGRES_EPOCH_TEXT: &str = "2000-01-01 00:00:00";
 /// The first and last years whose every timestamp, in any zone, lies on one side of PostgreSQL's epoch: before it up to the first, after it from the last.
@@ -1104,6 +1135,31 @@ pub const UNREAD_BYTEA_ERROR: &str = "no rule reads this text as PostgreSQL read
 pub const UNREAD_ESCAPE_ERROR: &str = "no rule writes these bytes in escape format";
 /// The error `unistr` of a column raises for a backslash, whose escapes no rule decodes.
 pub const UNREAD_UNISTR_ERROR: &str = "no rule decodes the escapes of this text";
+/// The error `to_ascii` raises without an encoding, the database's own being UTF8, a feature PostgreSQL's SQLSTATE 0A000 says it lacks.
+pub const ASCII_ENCODING_ERROR: &str = "encoding conversion from UTF8 to ASCII not supported";
+/// The encodings `to_ascii` converts from: the names PostgreSQL reads once it lowercases them and drops all but letters and digits, the code, and the character each byte from 128 up becomes.
+pub const ASCII_TABLES: &[(&[&str], i64, &str)] = &[
+    (
+        &["latin1", "iso88591"],
+        8,
+        "                                  cL Y  \"Ca  -R     'u .,      ?AAAAAAACEEEEIIII NOOOOOxOUUUUYTBaaaaaaaceeeeiiii nooooo/ouuuuyty",
+    ),
+    (
+        &["latin2", "iso88592"],
+        9,
+        "                                 A L LS \"SSTZ-ZZ a,l'ls ,sstz\"zzRAAAALCCCEEEEIIDDNNOOOOxRUUUUYTBraaaalccceeeeiiddnnoooo/ruuuuyt.",
+    ),
+    (
+        &["latin9", "iso885915"],
+        16,
+        "                                  cL YS sCa  -R     Zu .z   EeY?AAAAAAACEEEEIIII NOOOOOxOUUUUYTBaaaaaaaceeeeiiii nooooo/ouuuuyty",
+    ),
+    (
+        &["win1250", "windows1250"],
+        29,
+        "  ' \"    %S<STZZ `'\"\".--  s>stzz   L A  \"CS  -RZ  ,l'u .,as L\"lzRAAAALCCCEEEEIIDDNNOOOOxRUUUUYTBraaaalccceeeeiiddnnoooo/ruuuuyt ",
+    ),
+];
 /// The digits of a zero decimal.
 pub const ZERO_DIGITS: &str = "0";
 /// The digits of one, the only dimension of the arrays the rules hold.
@@ -1225,13 +1281,20 @@ const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// A row a UNIQUE, PRIMARY KEY or NOT NULL constraint refuses, SQLSTATE 23505 or 23502.
+const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
+    kind: ErrorKind::ConstraintViolation,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as PostgreSQL does; PostgreSQL errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
+    (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
     (ARITHMETIC_RULE, &[OVERFLOW]),
     (FLOAT_ARITHMETIC_RULE, &[OVERFLOW, DIVISION]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
+    (SIZE_BYTES_RULE, &[ARGUMENT, NUMBER_TEXT, OVERFLOW]),
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
@@ -1262,6 +1325,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const DDL_RULE: &str = "rule.postgres.ddl";
 /// Inserting, updating, deleting and truncating rows, and `SELECT INTO`.
 pub const DML_RULE: &str = "rule.postgres.dml";
+/// Writing rows to a table holding a UNIQUE, PRIMARY KEY or NOT NULL constraint, or adding a key to one, both engines refusing a row that breaks it.
+pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
@@ -1346,8 +1411,32 @@ pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "IND
 pub const TYPE_KIND: &str = "TYPE";
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The boolean constants as the converter writes them, lower-cased.
+pub const BOOLEAN_CONSTANTS: &[&str] = &["true", "false"];
+/// The function returning the session's last nextval, read as `currval` of the sequence the script shows.
+pub const LASTVAL_FUNCTION: &str = "lastval";
+/// The kind a `DROP INDEX` names.
+pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The name the parser gives a call of the GROUPING keyword, in capitals, apart from a user function named grouping.
+pub const GROUPING_FUNCTION: &str = "GROUPING";
+/// The enum functions, which convert only cast to text or text[] over an enum type an effect script created.
+pub const ENUM_FUNCTIONS: [&str; 3] = ["enum_first", "enum_last", "enum_range"];
+/// The parser's name of the `text` type.
+pub const TEXT_TYPE: &str = "text";
+/// The parser's name of a type a script created.
+pub const CUSTOM_TYPE: &str = "custom";
+/// The element text `array_out` quotes so it is not read as a NULL element.
+pub const NULL_ELEMENT: &str = "null";
+/// The characters `array_out` quotes an element for: braces, a quote, the delimiter, a backslash and white space.
+pub const ARRAY_SPECIAL_CHARACTERS: [char; 11] = [
+    '{', '}', '"', ',', '\\', ' ', '\t', '\n', '\r', '\x0B', '\x0C',
+];
+/// The functions that read the session's search path, which the PostgreSQL profile leaves at `"$user", public`.
+pub const SCHEMA_PATH_FUNCTIONS: [&str; 2] = ["current_schema", "current_schemas"];
+/// The schema `current_schema` names under the profile's search path, the first that exists: no schema is named after the session user.
+pub const CURRENT_SCHEMA: &str = "public";
 /// The column `SHOW TimeZone` returns, named as PostgreSQL names the setting, which DuckDB's `current_setting` reads under the same name.
 pub const TIME_ZONE_COLUMN: &str = "TimeZone";
 /// A probe of catalogue facts, named when its kind has no DuckDB reading.
@@ -1378,6 +1467,12 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
      ELSE current_setting('TimeZone') END AS value";
 /// The column constraint naming a table's primary key, which a table declares at most once.
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
+/// The column constraint and table constraint making its columns unique.
+pub const UNIQUE_KEY: &str = "UNIQUE";
+/// The clause of a table constraint taking over an existing unique index.
+pub const USING_INDEX: &str = "USING INDEX";
+/// The column constraint refusing NULL.
+pub const NOT_NULL: &str = "NOT NULL";
 /// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
 pub const ARGUMENT_CONSTRUCT: &str = "argument";
 /// The `+` and `-` of date and time operands PostgreSQL 18 resolves, as `(kind, left, right)` by the recording's type names, implicit casts included; any other pair of them it rejects.
@@ -1443,6 +1538,96 @@ pub const MAKE_TIMESTAMPTZ: &str = "make_timestamptz";
 pub const NEVER_IN_RANGE: &str = "FALSE";
 /// The most fractional-second digits a PostgreSQL timestamp or clock value keeps.
 pub const MAX_TIMESTAMP_PRECISION: u32 = 6;
+/// The types PostgreSQL's OVERLAPS takes, every end of one of them.
+pub const OVERLAPS_TYPES: [PostgresType; 4] = [
+    PostgresType::Date,
+    PostgresType::Timestamp,
+    PostgresType::Timestamptz,
+    PostgresType::Time,
+];
+/// The start types an OVERLAPS period given by its length takes, as PostgreSQL's SQL overloads add the length to them.
+pub const LENGTH_START_TYPES: [PostgresType; 3] = [
+    PostgresType::Timestamp,
+    PostgresType::Timestamptz,
+    PostgresType::Time,
+];
+/// PostgreSQL's message for a `width_bucket` count below 1.
+pub const BUCKET_COUNT_ERROR: &str = "count must be greater than zero";
+/// PostgreSQL's message for a NaN `width_bucket` operand or bound.
+pub const BUCKET_NAN_ERROR: &str = "operand, lower bound, and upper bound cannot be NaN";
+/// PostgreSQL's message for an infinite `width_bucket` bound.
+pub const BUCKET_FINITE_ERROR: &str = "lower and upper bounds must be finite";
+/// PostgreSQL's message for equal `width_bucket` bounds.
+pub const BUCKET_EQUAL_ERROR: &str = "lower bound cannot equal upper bound";
+/// The bytes `pg_size_pretty` writes as bytes while they stay strictly within, either way.
+pub const BYTES_LIMIT: i64 = 10 * 1024;
+/// The size `pg_size_pretty` writes in a half-rounded unit while it stays strictly within, either way.
+pub const ROUNDED_LIMIT: i64 = 20 * 1024 - 1;
+/// `pg_size_pretty`'s half-rounded units, each with the bit shift that divides bytes into twice its size.
+pub const SIZE_UNITS: [(&str, u32); 5] =
+    [("kB", 9), ("MB", 19), ("GB", 29), ("TB", 39), ("PB", 49)];
+/// The units `pg_size_bytes` reads, case-insensitively, each with the bit shift that multiplies its number into bytes.
+pub const SIZE_BYTES_UNITS: [(&str, u32); 7] = [
+    ("bytes", 0),
+    ("B", 0),
+    ("kB", 10),
+    ("MB", 20),
+    ("GB", 30),
+    ("TB", 40),
+    ("PB", 50),
+];
+/// PostgreSQL's message for a `pg_size_bytes` text with no number or no known unit (SQLSTATE 22023).
+pub const INVALID_SIZE_ERROR: &str = "invalid size";
+/// PostgreSQL's message for a `pg_size_bytes` number its `numeric` input does not read (SQLSTATE 22P02).
+pub const NUMERIC_TEXT_ERROR: &str = "invalid input syntax for type numeric";
+/// The error a `bigint` result too large raises, as PostgreSQL's message reads; DuckDB's kinds read it as an overflow.
+pub const BIGINT_OVERFLOW_ERROR: &str = "bigint out of range";
+/// The largest exponent PostgreSQL's `numeric` input reads; a larger one overflows (SQLSTATE 22003).
+pub const MAX_NUMERIC_EXPONENT: i64 = 1_073_741_823;
+/// The most decimal places either way a `pg_size_bytes` literal folds at; PostgreSQL's `numeric` input holds more, so a literal beyond is refused rather than guessed.
+pub const MAX_FOLDED_SIZE_SCALE: i64 = 1000;
+/// The fields an interval qualifier names, from the largest.
+pub const INTERVAL_FIELDS: [&str; 6] = ["year", "month", "day", "hour", "minute", "second"];
+/// The interval qualifiers PostgreSQL takes, as their first and last fields: one field, or a range.
+pub const INTERVAL_FIELD_RANGES: [(&str, &str); 13] = [
+    ("year", "year"),
+    ("month", "month"),
+    ("day", "day"),
+    ("hour", "hour"),
+    ("minute", "minute"),
+    ("second", "second"),
+    ("year", "month"),
+    ("day", "hour"),
+    ("day", "minute"),
+    ("day", "second"),
+    ("hour", "minute"),
+    ("hour", "second"),
+    ("minute", "second"),
+];
+/// How the parser names an interval of a precision and no fields, as `interval(2)`, before the digits.
+pub const INTERVAL_PRECISION_START: &str = "interval(";
+/// The fields an OVERLAPS binds its four ends to once, when one is too long to repeat: each period's start and end.
+pub const PERIOD_FIELDS: [&str; 4] = ["s1", "e1", "s2", "e2"];
+/// A bare NULL as converted SQL writes it, untyped.
+pub const NULL_SQL: &str = "NULL";
+/// The lambda parameter holding those fields.
+pub const PERIOD_ENDS: &str = "period_ends";
+/// How a typed date or time literal starts in DuckDB SQL, followed by its quoted text.
+pub const TYPED_DATETIME_STARTS: [&str; 4] = ["DATE '", "TIMESTAMP '", "TIMESTAMPTZ '", "TIME '"];
+/// What PostgreSQL's `json_to_record` and `jsonb_to_record` raise, before the function's name, for a value that is not NULL when no column definition list gives the row type (SQLSTATE 0A000).
+pub const ROW_TYPE_ERROR: &str = "could not determine row type for result of";
+/// The most digits a bigint's whole part holds: 10^19 is past it whatever the unit multiplies.
+pub const BIGINT_WHOLE_DIGITS: i64 = 19;
+/// The one of coalesce, greatest and least that picks no value by ordering.
+pub const COALESCE: &str = "coalesce";
+/// Each SQL clock keyword and the DuckDB call reading the same value, the transaction's start: written as a call because DuckDB binds a bare keyword to a column or select-list alias of that name first.
+pub const CLOCK_CALLS: [(&str, &str); 5] = [
+    ("current_date", "current_date()"),
+    ("current_timestamp", "get_current_timestamp()"),
+    ("localtimestamp", "current_localtimestamp()"),
+    ("localtime", "current_localtime()"),
+    ("current_time", "get_current_time()"),
+];
 /// The fewest digits of the year a timestamp text gives before its first `-`.
 pub const YEAR_DIGITS: usize = 4;
 /// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.

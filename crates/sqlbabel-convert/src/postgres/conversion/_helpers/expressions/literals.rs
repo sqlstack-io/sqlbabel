@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_literal, cast_bits, may_be_empty_bits,
 };
@@ -11,6 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
+use crate::postgres::conversion::_helpers::expressions::qualifiers::qualified_interval;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -234,6 +236,9 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
 /// `CAST(x AS T)` and `x::T`: folded for a literal, performed when DuckDB converts the value alike.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
+    if let Some(converted) = qualified_interval(cast, site) {
+        return converted;
+    }
     if let Some((data_type, digits)) = timestamp_precision(field(cast, "to")) {
         let source = expression(field(cast, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
@@ -350,6 +355,16 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
     }
     match (&source.literal, source.data_type) {
         (Some(Literal::Bits(_)), _) => None,
+        (Some(Literal::Labels(labels)), _) => match target {
+            CastTarget::Exact(PostgresType::Text) => {
+                Some(typed(quoted_text(&labels_text(labels)), PostgresType::Text))
+            }
+            CastTarget::Exact(PostgresType::TextArray) => Some(Emitted {
+                data_type: PostgresType::TextArray,
+                ..source.clone()
+            }),
+            _ => None,
+        },
         (Some(Literal::Number(text)), from) => folded_number(text, from, target),
         (Some(Literal::Text(value)), _) => text_value(value, target),
         (_, PostgresType::Null) => Some(match target {
@@ -380,6 +395,9 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                 literal: None,
                 ..source.clone()
             }),
+            CastTarget::Exact(PostgresType::Text) if same_cast(from, PostgresType::Text) => {
+                Some(typed(varchar_sql(&source.sql, from)?, PostgresType::Text))
+            }
             CastTarget::Exact(to) if same_cast(from, to) => Some(typed(
                 format!("CAST({} AS {})", source.sql, to.duckdb_name()),
                 to,
@@ -648,6 +666,21 @@ pub(crate) fn real_constant(value: f32) -> Emitted {
         sql: format!("CAST('{shown}' AS FLOAT)"),
         data_type: PostgresType::Real,
         literal: Some(Literal::Float(f64::from(value).to_bits())),
+    }
+}
+
+/// `sql` of type `from` cast to VARCHAR as PostgreSQL writes it as text. DuckDB writes a decimal whose digits all follow the point without the leading zero, `.50` where PostgreSQL writes `0.50`, so such a decimal widens by one digit first; at 38 digits it cannot, and `None` refuses it.
+pub(crate) fn varchar_sql(sql: &str, from: PostgresType) -> Option<String> {
+    match from {
+        PostgresType::Numeric {
+            precision, scale, ..
+        } if precision == scale => (precision < MAX_DECIMAL_PRECISION).then(|| {
+            format!(
+                "CAST(CAST({sql} AS DECIMAL({}, {scale})) AS VARCHAR)",
+                precision + 1
+            )
+        }),
+        _ => Some(format!("CAST({sql} AS VARCHAR)")),
     }
 }
 

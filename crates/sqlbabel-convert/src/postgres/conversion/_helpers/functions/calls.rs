@@ -1,6 +1,7 @@
 //! Function calls: the scalar functions DuckDB computes as PostgreSQL does, and function-style casts.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::provenance::models::ShapeArgument;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -28,18 +29,21 @@ use crate::postgres::conversion::_helpers::expressions::strings::{
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, div, factorial, gcd_lcm, radians, rounding, sign, sqrt,
+    degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_bytes, size_pretty, sqrt,
+    width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside_function, refused_function, understood,
+    digits_value, field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, CLIENT_ENCODING,
-    GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE, TYPE_OF_RULE,
-    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
+    CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
+    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
+    RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR,
+    SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
+    WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -82,6 +86,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ));
         }
     }
+    if name == GROUPING_FUNCTION {
+        return grouping(list(call, "args"), site);
+    }
     if let Some(converted) = json_function(&name, list(call, "args"), site) {
         return converted;
     }
@@ -105,6 +112,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             .leave(Some(shape_argument(argument)), (index, Some(index)));
     }
     let converted = match flag(call, "no_parens") {
+        true if name == SCHEMA_PATH_FUNCTIONS[0] => known_function(&name, &args, site),
         true => clock_value(&name, site),
         false => known_function(&name, &args, site),
     };
@@ -115,6 +123,79 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     site.log
         .leave(argument, (std::ptr::from_ref(payload) as usize, None));
     converted
+}
+
+/// Whether `setting` is the literal name of the TimeZone setting, in any case, as PostgreSQL matches setting names.
+fn zone_setting(setting: &Emitted) -> bool {
+    matches!(&setting.literal, Some(Literal::Text(name)) if name.eq_ignore_ascii_case(TIME_ZONE_SETTING))
+}
+
+/// `current_schemas(implicit)` as the schemas of the profile's search path, `"$user", public`, of which only public exists, after pg_catalog when `implicit` is true: folded for a literal, NULL for NULL, as the function is strict.
+fn current_schemas(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [implicit] = args else {
+        return Err(outside_function(
+            "current_schemas",
+            "PostgreSQL's current_schemas takes one boolean".to_owned(),
+        ));
+    };
+    if !matches!(
+        implicit.data_type,
+        PostgresType::Boolean | PostgresType::Null
+    ) {
+        return Err(outside_function(
+            "current_schemas",
+            format!(
+                "PostgreSQL has no current_schemas of {}",
+                implicit.data_type.name()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    let with = schemas(&["pg_catalog", CURRENT_SCHEMA]);
+    let without = schemas(&[CURRENT_SCHEMA]);
+    Ok(match implicit.sql.as_str() {
+        "TRUE" => with,
+        "FALSE" => without,
+        value => typed(
+            format!(
+                "CASE {value} WHEN TRUE THEN {} WHEN FALSE THEN {} END",
+                with.sql, without.sql
+            ),
+            PostgresType::NameArray,
+        ),
+    })
+}
+
+/// The search path's `names` as a `name[]` constant, folded so its text is written once.
+fn schemas(names: &[&str]) -> Emitted {
+    let quoted: Vec<String> = names.iter().map(|name| quoted_text(name)).collect();
+    Emitted {
+        literal: Some(Literal::Labels(
+            names.iter().map(|name| (*name).to_owned()).collect(),
+        )),
+        ..typed(format!("[{}]", quoted.join(", ")), PostgresType::NameArray)
+    }
+}
+
+/// `grouping(key, ...)` where the select list, `HAVING` or `ORDER BY` of a block reads it, under a plain `GROUP BY`, as no rule converts `ROLLUP`, `CUBE` or `GROUPING SETS`: every row groups by every key, so the value is PostgreSQL's integer 0. An argument other than a column the block groups by, and a call elsewhere, are refused, as PostgreSQL rejects them.
+fn grouping(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates || site.scope.groups.is_none() || args.is_empty() {
+        return Err(outside_function(
+            "grouping",
+            "PostgreSQL rejects GROUPING outside the select list, HAVING or ORDER BY of a block that groups by its arguments".to_owned(),
+        ));
+    }
+    for argument in args {
+        if !matches!(node_kind(argument), Some(("column", _))) {
+            return Err(outside_function(
+                "grouping",
+                "PostgreSQL rejects a GROUPING argument other than an expression the block groups by, and no rule converts a GROUP BY key other than a column".to_owned(),
+            ));
+        }
+        expression(argument, site)?;
+    }
+    let _rule = site.log.rule(GROUP_RULE);
+    Ok(typed("0".to_owned(), PostgresType::Integer))
 }
 
 /// A converted argument as a shape records it: its type's name without a length or precision, and whether it is a literal.
@@ -174,9 +255,57 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "uuid_extract_timestamp" => uuid_timestamp(args, site),
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
-        "nextval" | "currval" => sequence_value(&name, args, site),
+        "current_schema" if args.is_empty() => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            Ok(typed(quoted_text(CURRENT_SCHEMA), PostgresType::Name))
+        }
+        "current_schemas" => current_schemas(args, site),
+        "current_setting" => match args {
+            [setting] if zone_setting(setting) => {
+                let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                Ok(typed(
+                    format!("current_setting('{TIME_ZONE_SETTING}')"),
+                    PostgresType::Text,
+                ))
+            }
+            [setting, missing]
+                if zone_setting(setting)
+                    && matches!(
+                        missing.data_type,
+                        PostgresType::Boolean | PostgresType::Null
+                    ) =>
+            {
+                let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                let zone = format!("current_setting('{TIME_ZONE_SETTING}')");
+                let sql = match (missing.data_type, missing.sql.as_str()) {
+                    (PostgresType::Null, _) => "CAST(NULL AS VARCHAR)".to_owned(),
+                    (_, "TRUE" | "FALSE") => zone,
+                    (_, value) => format!("CASE WHEN {value} IS NOT NULL THEN {zone} END"),
+                };
+                Ok(typed(sql, PostgresType::Text))
+            }
+            _ => Err(refused_function(
+                &name,
+                "no rule converts current_setting of a setting other than a literal TimeZone, whose value both engines write alike".to_owned(),
+            )),
+        },
+        "nextval" | "currval" | "setval" => sequence_value(&name, args, site),
+        "set_config" => Err(refused_function(
+            &name,
+            "set_config changes a session setting, which converts only as an effect statement SELECT set_config('TimeZone', zone, false) alone".to_owned(),
+        )),
+        "enum_first" | "enum_last" | "enum_range" => Err(refused_function(
+            &name,
+            format!("{name} converts only cast to text, or for a range to text[], over an enum type the script created"),
+        )),
+        "lastval" => Err(refused_function(
+            &name,
+            "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),
+        )),
         "random" => random(args, site),
-        "current_timestamp" | "localtimestamp" if args.len() == 1 => {
+        "current_timestamp" | "localtimestamp" | "localtime" | "current_time"
+            if args.len() == 1 =>
+        {
             rounded_clock_value(&name, args, site)
         }
         "now" | "transaction_timestamp" | "statement_timestamp" if args.is_empty() => {
@@ -186,6 +315,9 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "pg_client_encoding" if args.is_empty() => {
             let _rule = site.log.rule(SAME_FUNCTION_RULE);
             Ok(typed(format!("'{CLIENT_ENCODING}'"), PostgresType::Name))
+        }
+        "json_to_record" | "jsonb_to_record" if untyped_record(&name, args) => {
+            Ok(untyped_record_call(&name, args, site))
         }
         name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
             name,
@@ -398,6 +530,14 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
                 json_compared(name, &values.iter().collect::<Vec<_>>())?;
             }
             let common = common_type(name, values)?;
+            if common == PostgresType::Timetz && name != COALESCE {
+                return Err(refused_function(
+                    name,
+                    format!(
+                        "DuckDB's {name} of time with time zone does not pick the value PostgreSQL's ordering of instants then offsets does"
+                    ),
+                ));
+            }
             let sqls: Vec<String> = values
                 .iter()
                 .map(|value| coerced(value, common, name))
@@ -450,6 +590,9 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
         ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
+        ("pg_size_bytes", [value]) => return size_bytes(value, site),
+        ("pg_size_pretty", [value]) => size_pretty(value),
+        ("width_bucket", [_, _, _, _]) => width_bucket(args),
         _ => {
             return Err(refused_function(
                 name,
@@ -591,15 +734,33 @@ fn variadic_null_count(name: &str, array: &Emitted) -> Result<Emitted, Refusal> 
 /// `nextval('s')` and `currval('s')` of a sequence named by a lower-case literal, which PostgreSQL's `regclass` and DuckDB both read as the sequence `s`; a bigint either way.
 fn sequence_value(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(SEQUENCE_RULE);
-    match args {
-        [value] if value.literal.as_ref().is_some_and(plain_sequence) => Ok(typed(
-            format!("{name}({})", value.sql),
+    let named = |value: &Emitted| value.literal.as_ref().is_some_and(plain_sequence);
+    let within = |value: &Emitted| match &value.literal {
+        Some(Literal::Number(digits)) => digits_value(digits).is_some_and(|value| value >= 1),
+        _ => false,
+    };
+    let called = |value: &Emitted| {
+        value.data_type == PostgresType::Boolean
+            && BOOLEAN_CONSTANTS.contains(&value.sql.to_ascii_lowercase().as_str())
+    };
+    match (name, args) {
+        ("nextval" | "currval", [sequence]) if named(sequence) => Ok(typed(
+            format!("{name}({})", sequence.sql),
             PostgresType::BigInt,
         )),
+        ("setval", [sequence, value] | [sequence, value, _])
+            if named(sequence) && within(value) && args.get(2).is_none_or(called) =>
+        {
+            let sql: Vec<&str> = args.iter().map(|value| value.sql.as_str()).collect();
+            Ok(typed(
+                format!("setval({})", sql.join(", ")),
+                PostgresType::BigInt,
+            ))
+        }
         _ => Err(outside_function(
             name,
             format!(
-                "no rule converts {name} of anything but a sequence named by a lower-case literal"
+                "no rule converts {name} of anything but a sequence named by a lower-case literal, set to a literal number from 1 and a literal boolean"
             ),
         )),
     }
@@ -645,4 +806,32 @@ fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )),
     }
+}
+
+/// Whether `name` is called on one value of its own JSON type, or NULL, which PostgreSQL resolves without a column definition list.
+fn untyped_record(name: &str, args: &[Emitted]) -> bool {
+    match (name, args) {
+        ("json_to_record", [value]) => {
+            matches!(
+                value.data_type,
+                PostgresType::Json | PostgresType::JsonText | PostgresType::Null
+            )
+        }
+        ("jsonb_to_record", [value]) => {
+            matches!(value.data_type, PostgresType::Jsonb | PostgresType::Null)
+        }
+        _ => false,
+    }
+}
+
+/// `json_to_record(value)` or `jsonb_to_record(value)` with no column definition list: a strict call, so NULL for NULL, and for any other value PostgreSQL's error, as it can name no row type, folded to NULL for NULL.
+fn untyped_record_call(name: &str, args: &[Emitted], site: Site<'_>) -> Emitted {
+    let _rule = site.log.rule(JSON_RULE);
+    let raise = format!("CAST(error('{ARGUMENT_REJECTED}: {ROW_TYPE_ERROR} {name}') AS VARCHAR)");
+    let sql = match args {
+        [value] if value.data_type == PostgresType::Null => "CAST(NULL AS VARCHAR)".to_owned(),
+        [value] => format!("(CASE WHEN {} IS NOT NULL THEN {raise} END)", value.sql),
+        _ => raise,
+    };
+    typed(sql, PostgresType::Record)
 }

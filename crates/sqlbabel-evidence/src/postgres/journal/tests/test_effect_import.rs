@@ -104,6 +104,21 @@ fn given_postgres_errors_when_recorded_then_only_the_case_s_own_classes_are_outc
             expected_recorded: Some("22012"),
         },
         RecordedFailureTestCase {
+            description: "a duplicate key's 23505, which the case's rows and keys alone raise, records",
+            sqlstate: "23505",
+            expected_recorded: Some("23505"),
+        },
+        RecordedFailureTestCase {
+            description: "a NULL in a NOT NULL column's 23502 records",
+            sqlstate: "23502",
+            expected_recorded: Some("23502"),
+        },
+        RecordedFailureTestCase {
+            description: "a foreign key's 23503, which the profile reads as no kind, stays no outcome",
+            sqlstate: "23503",
+            expected_recorded: None,
+        },
+        RecordedFailureTestCase {
             description: "an aborted transaction's 25P02 stays no outcome",
             sqlstate: "25P02",
             expected_recorded: None,

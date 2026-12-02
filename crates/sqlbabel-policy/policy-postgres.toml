@@ -109,6 +109,11 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text in the postgres style, such as 1 year 2 mons -3 days +04:05:06, which the conversion writes."
 
 [[comparator.type_equality]]
+snowflake = "TIMETZ"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, such as 10:00:00.5+05:30, which DuckDB also writes; the text keeps the offset DuckDB's Arrow output drops, so the time and the offset must both match."
+
+[[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."
@@ -149,6 +154,16 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of a one-dimensional text[], elements quoted and escaped as array_out does, which the conversion writes."
 
 [[comparator.type_equality]]
+snowflake = "RECORD"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a record. The conversion gives a record only where json_to_record or jsonb_to_record of NULL is NULL; every other value raises."
+
+[[comparator.type_equality]]
+snowflake = "_NAME"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a one-dimensional name[], such as {pg_catalog,public}, which the conversion writes."
+
+[[comparator.type_equality]]
 snowflake = "JSON"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of json, the input as written, which the conversion keeps or writes."
@@ -164,7 +179,7 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of void, empty for a value, which the conversion writes after DuckDB's call returns."
 
 [session_profiles.pg-default-v1]
-description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
+description = "PostgreSQL defaults in a UTF8 database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
 
 # A case sets no parameter, so its hash names only its SQL.
@@ -181,6 +196,7 @@ INTERVALSTYLE = "postgres"
 EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
+SERVER_ENCODING = "UTF8"
 
 [divergences.empty_bit_string]
 constructs = ["cast:VARBIT"]
@@ -189,6 +205,14 @@ default = "allow"
 failure = "loud"
 reason = "PostgreSQL reads empty text cast to bit varying, or to bit without a length, as a bit string of zero bits. DuckDB's BIT holds at least one bit, so the converted SQL raises for empty text, and conversion refuses an empty bit string literal. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: empty_bit_string: *"]
+
+[divergences.numeric_infinity]
+constructs = ["fn:EXTRACT"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL's extract gives a numeric infinity for the year, decade, century, millennium, isoyear and epoch of an infinite timestamp. No DuckDB DECIMAL holds an infinity, so the converted SQL raises for an infinite timestamp. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: numeric_infinity: *"]
 
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
@@ -199,11 +223,11 @@ description = "Per-form effect obligations: each DDL, DML, transaction, session 
 required = ["effect"]
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:CORR", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:REGR_SXX", "fn:REGR_SYY", "fn:REGR_SXY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT", "fn:REGR_R2"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "PostgreSQL adds a group's double precision values in the order it reads them, which a parallel plan changes and DuckDB need not share. The converted SQL sums only where every order of addition gives one value: at most two values, whole multiples of one power of two with a small enough total, or one value dominating the rest; and raises otherwise. The failure is loud, never a wrong value."
+reason = "PostgreSQL adds a group's double precision values, and for its statistics their running sums of squared deviations, in the order it reads them, which a parallel plan changes and DuckDB need not share. The converted SQL sums only where every order of addition gives one value: at most two values, whole multiples of one power of two with a small enough total, or one value dominating the rest; the statistics only where every finite value is whole and below 2^24 and there are at most two rows or every finite value is the same. It raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: float_sum_order: *"]
 
 [divergences.window_row_order]
@@ -227,7 +251,7 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."
 
 # Generated cases recorded before conversion guarded row order: their rows hold different values with no
-# ORDER BY, so PostgreSQL's result follows an order neither engine fixes. The evidence is append-only, so
+# ORDER BY, so PostgreSQL's result follows an order neither engine fixes, for the float statistics the order it adds them in. The evidence is append-only, so
 # the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/aggregate.any-value.toml#t001_types_1" = "aggregate_row_order"
@@ -237,3 +261,19 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1" = "aggregate_row_order"
 "translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1" = "aggregate_row_order"
 "translation/functions/aggregate.string-agg.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.corr.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.covar-pop.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.covar-samp.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-intercept.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-r2.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-slope.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-sxx.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-sxy.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.regr-syy.toml#t001_types_1" = "float_sum_order"
+"translation/functions/aggregate.stddev-pop.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.stddev-samp.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.stddev.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.var-pop.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.var-samp.toml#t003_types_3" = "float_sum_order"
+"translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"
+"translation/functions/datetime.extract.toml#t006_boundary_2" = "numeric_infinity"

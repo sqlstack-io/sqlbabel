@@ -71,6 +71,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "json_to_record of a value with no column definition list is a rejected argument",
+            sqlstate: "0A000",
+            message: "could not determine row type for result of json_to_record",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "another unsupported feature has no kind",
             sqlstate: "0A000",
             message: "cannot use RETURNING with views",
@@ -99,6 +105,30 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             sqlstate: "22003",
             message: "integer out of range",
             expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "a duplicate key is a constraint violation",
+            sqlstate: "23505",
+            message: "duplicate key value violates unique constraint \"k\"",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a NULL in a NOT NULL column is a constraint violation",
+            sqlstate: "23502",
+            message: "null value in column \"a\" of relation \"t\" violates not-null constraint",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a foreign key violation, which no receipt has needed, has no kind",
+            sqlstate: "23503",
+            message: "insert or update on table \"t\" violates foreign key constraint \"t_a_fkey\"",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a CHECK violation, which no receipt has needed, has no kind",
+            sqlstate: "23514",
+            message: "new row for relation \"t\" violates check constraint \"t_a_check\"",
+            expected_kind: None,
         },
         FailureKindTestCase {
             description: "an unknown SQLSTATE has no kind",

@@ -194,7 +194,9 @@ fn joined(
             .into_iter()
             .filter(|(name, _)| !using.contains(name)),
     );
-    Ok((sql, add(scope, item, row)?))
+    let mut scope = add(scope, item, row)?;
+    scope.outer |= !matches!(kind.words, "JOIN" | CROSS_JOIN_WORDS);
+    Ok((sql, scope))
 }
 
 /// DuckDB's words for the join kind `kind`; the kinds PostgreSQL has no syntax for are refused.

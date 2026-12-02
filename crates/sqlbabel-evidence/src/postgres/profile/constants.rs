@@ -9,10 +9,10 @@ pub const NUMERIC_START: &str = "NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, and `void`, what `pg_sleep` returns, as the empty text.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, `record` as its parenthesised fields, and `void`, what `pg_sleep` returns, as the empty text.
 pub const TEXT_TYPES: &[&str] = &[
     "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL", "JSON", "JSONB", "_TEXT",
-    "_INT4", "VOID",
+    "_INT4", "_NAME", "VOID", "TIMETZ", "RECORD",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
@@ -100,10 +100,17 @@ pub const DATETIME_RANGE_KINDS: &[(&str, ErrorKind)] = &[
 /// The SQLSTATE of a feature PostgreSQL does not support, whose kind depends on the message.
 pub const UNSUPPORTED_SQLSTATE: &str = "0A000";
 /// The kinds of an unsupported feature by how the message starts: an argument value a function rejects as it runs.
-pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[(
-    "timestamps cannot be binned into intervals containing months or years",
-    ErrorKind::InvalidArgument,
-)];
+pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[
+    (
+        "timestamps cannot be binned into intervals containing months or years",
+        ErrorKind::InvalidArgument,
+    ),
+    ("encoding conversion from", ErrorKind::InvalidArgument),
+    (
+        "could not determine row type for result of",
+        ErrorKind::InvalidArgument,
+    ),
+];
 /// The kinds of the SQLSTATEs a conversion may meet.
 pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22012", ErrorKind::DivisionByZero),
@@ -123,6 +130,8 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22004", ErrorKind::InvalidArgument),
     ("22030", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
+    ("23505", ErrorKind::ConstraintViolation),
+    ("23502", ErrorKind::ConstraintViolation),
 ];
 
 /// The statement kinds an effect case may run, as the PostgreSQL parser names them; any other is refused.
@@ -194,11 +203,54 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, and `setseed` and `random`, which touch only the session's own generator; any other may run SQL text or reach objects by a name in a string.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
-    "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
-    "mod", "setseed", "random",
+    "nextval",
+    "currval",
+    "abs",
+    "lower",
+    "upper",
+    "length",
+    "concat",
+    "substr",
+    "round",
+    "trunc",
+    "mod",
+    "setseed",
+    "random",
+    "setval",
+    "lastval",
+    "set_config",
+    "current_setting",
+    "pg_typeof",
+    "enum_first",
+    "enum_last",
+    "enum_range",
+    "current_time",
+    "localtime",
+    "extract",
 ];
+/// The clock readings an effect case may call, which differ between the engines' clocks and so may reach a result only through `CLOCK_SHIELDS`, `extract` of a `ZONE_FIELDS` field, or an equality of two of them.
+pub const CLOCK_FUNCTIONS: &[&str] = &["current_time", "localtime"];
+/// The functions whose result a clock reading in their arguments cannot change: `pg_typeof`, which names its argument's type.
+pub const CLOCK_SHIELDS: &[&str] = &["pg_typeof"];
+/// The function reading a field of a value, which hides a clock reading's time when the field is one of `ZONE_FIELDS`.
+pub const FIELD_FUNCTION: &str = "extract";
+/// The fields of a `time with time zone` that read only its offset, which the session's zone fixes.
+pub const ZONE_FIELDS: &[&str] = &["timezone", "timezone_hour", "timezone_minute"];
+/// The node of an equality, whose two clock readings within one statement are the same instant.
+pub const EQUALITY_NODE: &str = "eq";
+/// The node of a cast, which a clock reading on either side of an equality may carry.
+pub const CAST_NODE: &str = "cast";
+/// The function changing a setting from a query, which an effect case may call only on the setting below, named by a plain string literal as its first argument.
+pub const SETTING_FUNCTION: &str = "set_config";
+/// The function reading a setting from a query, which an effect case may call only as `SETTING_FUNCTION` is called.
+pub const SETTING_READER: &str = "current_setting";
+/// Each setting function and what may follow its setting's literal in the statement's text: `set_config`'s value after a comma, `current_setting`'s closing parenthesis or `missing_ok` after a comma.
+pub const SETTING_CALLS: &[(&str, &[char])] =
+    &[(SETTING_FUNCTION, &[',']), (SETTING_READER, &[',', ')'])];
+/// The settings an effect case may change with `set_config`: the time zone, which only its own session reads.
+pub const SETTING_FUNCTION_SETTINGS: &[&str] = &["timezone"];
 /// The language of the functions an effect case may create: SQL, whose body this check reads; any other runs code it cannot.
 pub const ROUTINE_LANGUAGE: &str = "sql";
 /// The options a function an effect case creates may set: its language, body, NULL-input behaviour and volatility; never a setting, a security context or another language's parts.
@@ -227,8 +279,8 @@ pub const ROUTINE_RENAME_ACTION: &str = "RENAME";
 pub const ROUTINE_SCHEMA_ACTION: &str = "SET SCHEMA";
 /// The actions `ALTER FUNCTION` may take on a function the case created: a new name, or a schema the case creates.
 pub const ROUTINE_ACTIONS: &[&str] = &[ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION];
-/// The sequence functions, whose first argument names a sequence in a string.
-pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
+/// The sequence functions, whose first argument names a sequence in a string, which must be a literal naming one the case may create: `nextval`, `currval`, and `setval`, which moves only that sequence.
+pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval", "setval"];
 /// Schemas every database has, which an effect case never counts as its own: `public` and the information schema; `pg_` schemas start [`CATALOGUE_TABLE_START`].
 pub const BUILT_IN_SCHEMAS: &[&str] = &["public", "information_schema"];
 /// How the catalogue's own tables start, which an unqualified name reaches through `pg_catalog`.

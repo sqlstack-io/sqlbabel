@@ -1,7 +1,8 @@
 # Translation obligations of family query: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
 
 [[obligation]]
 id = "pg.query.queries-table-expressions.join-on.t001"

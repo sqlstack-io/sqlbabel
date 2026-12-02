@@ -16,27 +16,61 @@ use crate::postgres::conversion::constants::{
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// A table or view the case defined: its name as `schema.name` or `name`, its columns, its serial columns, each owning the sequence it draws from, and whether it holds a comment.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Relation {
     pub(crate) name: String,
     pub(crate) columns: Columns,
     pub(crate) view: bool,
-    pub(crate) serials: Vec<String>,
+    /// Its serial columns, each with the sequence it was created with, which PostgreSQL keeps through a rename of the column or table.
+    pub(crate) serials: Vec<(String, String)>,
+    /// For a view, whether reading it may advance a sequence: its query calls nextval or a routine, or reads such a view.
+    pub(crate) advancing: bool,
     /// Whether a comment is set on it or a column of it, which DuckDB's CREATE OR REPLACE VIEW drops and PostgreSQL keeps.
     pub(crate) commented: bool,
+    /// Its UNIQUE and PRIMARY KEY constraints: whether each is the primary key, and its columns in order.
+    pub(crate) keys: Vec<(bool, Vec<String>)>,
+    /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key; never by a SET NOT NULL, which PostgreSQL rejects where a row holds NULL the script does not show.
+    pub(crate) not_null: Vec<String>,
+}
+
+/// What the script shows of the sequence the session's last nextval advanced.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum LastSequence {
+    /// No statement has advanced a sequence.
+    #[default]
+    Undefined,
+    /// The one sequence the last statement advancing any advanced.
+    Known(String),
+    /// A statement may have advanced a sequence the script does not show, or more than one.
+    Unknown,
+}
+
+/// An index on plain columns the case created, or PostgreSQL made for a constraint: its name, its table, its key columns, whether it is unique, whether a constraint owns it, and whether DuckDB holds it as an index.
+#[derive(Clone, Debug)]
+pub(crate) struct Index {
+    pub(crate) name: String,
+    pub(crate) table: String,
+    pub(crate) keys: Vec<String>,
+    pub(crate) unique: bool,
+    pub(crate) constraint: bool,
+    pub(crate) held: bool,
 }
 
 /// The relations, sequences, schemas and prepared statements an effect case's setup and statements defined, and whether a transaction is open.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
-    /// The enum types the case created in `public`, by name.
-    pub(crate) types: Vec<String>,
+    /// The enum types the case created in `public`: each name and its labels in order.
+    pub(crate) types: Vec<(String, Vec<String>)>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
     /// The SQL functions the case created, as DuckDB macros.
     pub(crate) routines: Vec<Routine>,
+    /// The indexes the case created.
+    pub(crate) indexes: Vec<Index>,
+    /// The sequence the session's last nextval advanced, which a ROLLBACK leaves as it is.
+    pub(crate) last_sequence: LastSequence,
     /// The schemas the case created, by name.
     pub(crate) schemas: Vec<String>,
     /// The savepoints set in the open transaction, oldest first.
@@ -94,7 +128,7 @@ impl Catalog {
 
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
     pub(crate) fn untyped(&self, name: &str) -> Result<(), Refusal> {
-        match self.types.iter().any(|existing| existing == name) {
+        match self.types.iter().any(|(existing, _)| existing == name) {
             true => Err(refused(
                 "table",
                 format!(
@@ -131,6 +165,7 @@ impl Catalog {
             self.types = before.types;
             self.routines = before.routines;
             self.schemas = before.schemas;
+            self.indexes = before.indexes;
         }
         Ok(())
     }
@@ -160,7 +195,24 @@ impl Catalog {
             self.relation(name)?;
         }
         self.relations.retain(|relation| relation.name != name);
+        self.indexes.retain(|index| index.table != name);
         Ok(())
+    }
+
+    /// Refuses where an index other than `except` depends on table `name`, which DuckDB then refuses to alter and PostgreSQL alters.
+    pub(crate) fn unindexed(&self, name: &str, except: Option<&str>) -> Result<(), Refusal> {
+        match self
+            .indexes
+            .iter()
+            .any(|index| index.held && index.table == name && Some(index.name.as_str()) != except)
+        {
+            true => Err(refused(
+                "alter_table",
+                "an index depends on the table, which DuckDB then refuses to alter and PostgreSQL alters"
+                    .to_owned(),
+            )),
+            false => Ok(()),
+        }
     }
 
     /// Refuses, for the reason `why`, where a view other than relation `name` exists, which may read it.

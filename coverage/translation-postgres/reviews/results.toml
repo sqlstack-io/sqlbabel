@@ -1,6 +1,6 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the fourteen not-translatable groups and the
-# declared-refusal group are signed.
+# in form-links.toml and the function links are unreviewed; the thirty not-translatable groups, the two
+# declared-refusal groups and the declared convert-refusal group are signed.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"
@@ -91,3 +91,111 @@ subject = "not-translatable:savepoints"
 sha256 = "161eca4f5ee650b2f733fd83af4d8d122b2dead78e2711f14dd8a628875d23d7"
 scope = "full"
 reviewed_utc = "2026-11-30T22:43:30Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter"
+sha256 = "9302eb40a883afccf1f265aa7c0e26b9403fe37d6a5cb1182dde4b3b090cd666"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-add-generated-as"
+sha256 = "779ced2b35d75bfacbbc641ccd36b0c6bfd7a9cde3e06b436db33d2a1a595a2e"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-constraint-deferrable"
+sha256 = "4fa8fb7a094e77d9b1a38a537aab578a1c71f8ecb8b36ffeaa281f36382a1d5d"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-constraint-inherit"
+sha256 = "5b188497bac45eb99aa362d52195ab6f9b1ddc7458eedd79453450bc049e7e74"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-drop-expression"
+sha256 = "7ec6e3ae1d67d58213d297f748fee3c9ab3ebf7e2944a7b6e57f214abefbfefa"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-drop-identity"
+sha256 = "543bbade3312dd26de5f9d6dee614469c18de0473610be60c9467216ef533928"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-alter-set-expression-as"
+sha256 = "3db4b1ac4853f53da7b292153e4b9ddc71583d6c578d7480f2642b2b7f547a98"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-drop-constraint"
+sha256 = "f277e7f9d502eeb4bad95a23a0125a5cdf5254a5b86c963d5949661e35aee8b4"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-rename-constraint-to"
+sha256 = "87c7c7753a1ec30522d26081211f95adeab08799d8e81e3ca1666a385d2962ec"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:alter-table-validate-constraint"
+sha256 = "982d857e506693ca2831963655ae4cf0b6e12d5c78ff8cab97434844952556a8"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:erf"
+sha256 = "9b675d1ba2c7a49623d272bca49630d3c5616e312a7bc213146161ec8c93102a"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:erfc"
+sha256 = "16e25f122ed26614cd5735425b13aa8c27aaef22c0181265c8b0df6ab4d661fb"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:sha224"
+sha256 = "b020f13e74edc03b8c1fdd4bd22210a9cc7a85b57fb8f8b8378948ff23981b21"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:sha384"
+sha256 = "196edfa7e031afea279a964ba24b5b8934c993441bc990328d1fa7ca0608e5e0"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:sha512"
+sha256 = "6b4589f7a51a6acf8b4c81d13b8373770492213c5f27773f4876d4dc0a4d86dd"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:unicode-assigned"
+sha256 = "4460d25679d9a8e814dfecf1abd3770b1188dc2ae217e7073da8d7cd5cd55165"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "declared-refusal:numeric-infinity"
+sha256 = "94573b01d2559fc40ad4248bf14300ef048ee31158b7f1c4dd08b0576e7e9126"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:alter-table-add-check-foreign-key"
+sha256 = "d04a876c9e851cd95bf6733e2c0dc52954e5eb2b2a4fe2817544a6857ac1b089"
+scope = "full"
+reviewed_utc = "2026-12-02T15:51:42Z"

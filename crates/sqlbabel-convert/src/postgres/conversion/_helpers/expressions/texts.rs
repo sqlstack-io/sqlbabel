@@ -78,6 +78,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             | PostgresType::Timestamp
             | PostgresType::Timestamptz
             | PostgresType::Time
+            | PostgresType::Timetz
             | PostgresType::Interval),
         ) => datetime_literal(trimmed, to),
         CastTarget::Exact(PostgresType::Uuid) => uuid_text(value).map(|uuid| {

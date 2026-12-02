@@ -1,7 +1,118 @@
 # Translation obligations of family functions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "pg.functions.admin.current-setting.t001"
+form = "pg.functions.admin.current-setting"
+kind = "type_combination"
+target = "no input"
+note = "current_setting of the zone, in either case and with missing_ok. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.current-setting.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.current-setting.t002"
+form = "pg.functions.admin.current-setting"
+kind = "null_argument"
+target = "boolean"
+note = "current_setting of the zone with a missing_ok column is NULL where missing_ok is NULL, as the function is strict. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.current-setting.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.pg-size-bytes.t001"
+form = "pg.functions.admin.pg-size-bytes"
+kind = "type_combination"
+target = "no input"
+note = "pg_size_bytes of literal sizes: each unit and the alias B in mixed case, spaces around and inside, a sign, a fraction rounded half away from zero, an exponent and an e that starts no exponent's digits, and the bigint extremes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.pg-size-bytes.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.pg-size-bytes.t002"
+form = "pg.functions.admin.pg-size-bytes"
+kind = "null_argument"
+target = "text"
+note = "pg_size_bytes of a column: the counterexample 0.49999999999999999999999 B, which PostgreSQL reads exactly as numeric and rounds to 0 while a 38-digit decimal rounds it to 0.5 and then 1. Convert refuses a column argument. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.pg-size-bytes.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.pg-size-pretty.t001"
+form = "pg.functions.admin.pg-size-pretty"
+kind = "type_combination"
+target = "bigint"
+note = "pg_size_pretty of bigint sizes at each unit's limit, either sign, the extremes and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.pg-size-pretty.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.pg-size-pretty.t002"
+form = "pg.functions.admin.pg-size-pretty"
+kind = "null_argument"
+target = "numeric(38, 2)"
+note = "pg_size_pretty of numeric(38, 2) sizes: bytes written at the column's scale either side of the bytes limit, the walk on the whole part at each unit's limit, either sign, past bigint and NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/admin.pg-size-pretty.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.set-config.t001"
+form = "pg.functions.admin.set-config"
+kind = "effect"
+target = "no input"
+note = "set_config of timezone to utc in lower case sets the zone and returns UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/admin.set-config.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.set-config.t002"
+form = "pg.functions.admin.set-config"
+kind = "effect"
+target = "no input"
+note = "set_config of TimeZone to a region returns the name as written, under an alias. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/admin.set-config.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.set-config.t003"
+form = "pg.functions.admin.set-config"
+kind = "effect"
+target = "no input"
+note = "A second set_config replaces the zone the first set. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/admin.set-config.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.admin.set-config.t004"
+form = "pg.functions.admin.set-config"
+kind = "effect"
+target = "no input"
+note = "current_setting reads back the zone set_config set. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/admin.set-config.hand.toml#h004"]
+required = true
 
 [[obligation]]
 id = "pg.functions.aggregate.any-value.t001"
@@ -426,6 +537,28 @@ id = "pg.functions.aggregate.corr.t001"
 form = "pg.functions.aggregate.corr"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "corr over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t002"
+form = "pg.functions.aggregate.corr"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "corr over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t003"
+form = "pg.functions.aggregate.corr"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "corr with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -433,7 +566,7 @@ cases = ["cases/translation/functions/aggregate.corr.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.corr.t002"
+id = "pg.functions.aggregate.corr.t004"
 form = "pg.functions.aggregate.corr"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -444,7 +577,7 @@ cases = ["cases/translation/functions/aggregate.corr.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.corr.t003"
+id = "pg.functions.aggregate.corr.t005"
 form = "pg.functions.aggregate.corr"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -455,7 +588,7 @@ cases = ["cases/translation/functions/aggregate.corr.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.corr.t004"
+id = "pg.functions.aggregate.corr.t006"
 form = "pg.functions.aggregate.corr"
 kind = "error_parity"
 target = "text, double precision"
@@ -503,6 +636,28 @@ id = "pg.functions.aggregate.covar-pop.t001"
 form = "pg.functions.aggregate.covar-pop"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "covar_pop over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t002"
+form = "pg.functions.aggregate.covar-pop"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "covar_pop over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t003"
+form = "pg.functions.aggregate.covar-pop"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "covar_pop with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -510,7 +665,7 @@ cases = ["cases/translation/functions/aggregate.covar-pop.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-pop.t002"
+id = "pg.functions.aggregate.covar-pop.t004"
 form = "pg.functions.aggregate.covar-pop"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -521,7 +676,7 @@ cases = ["cases/translation/functions/aggregate.covar-pop.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-pop.t003"
+id = "pg.functions.aggregate.covar-pop.t005"
 form = "pg.functions.aggregate.covar-pop"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -532,7 +687,7 @@ cases = ["cases/translation/functions/aggregate.covar-pop.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-pop.t004"
+id = "pg.functions.aggregate.covar-pop.t006"
 form = "pg.functions.aggregate.covar-pop"
 kind = "error_parity"
 target = "text, double precision"
@@ -547,6 +702,28 @@ id = "pg.functions.aggregate.covar-samp.t001"
 form = "pg.functions.aggregate.covar-samp"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "covar_samp over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t002"
+form = "pg.functions.aggregate.covar-samp"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "covar_samp over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t003"
+form = "pg.functions.aggregate.covar-samp"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "covar_samp with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -554,7 +731,7 @@ cases = ["cases/translation/functions/aggregate.covar-samp.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-samp.t002"
+id = "pg.functions.aggregate.covar-samp.t004"
 form = "pg.functions.aggregate.covar-samp"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -565,7 +742,7 @@ cases = ["cases/translation/functions/aggregate.covar-samp.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-samp.t003"
+id = "pg.functions.aggregate.covar-samp.t005"
 form = "pg.functions.aggregate.covar-samp"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -576,7 +753,7 @@ cases = ["cases/translation/functions/aggregate.covar-samp.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.covar-samp.t004"
+id = "pg.functions.aggregate.covar-samp.t006"
 form = "pg.functions.aggregate.covar-samp"
 kind = "error_parity"
 target = "text, double precision"
@@ -683,6 +860,17 @@ note = "every with a date value where the page documents boolean."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.every.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.grouping.t001"
+form = "pg.functions.aggregate.grouping"
+kind = "type_combination"
+target = "integer, text"
+note = "grouping under a plain GROUP BY is 0 for every grouped column, in the select list and in HAVING. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.grouping.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1669,6 +1857,28 @@ id = "pg.functions.aggregate.regr-intercept.t001"
 form = "pg.functions.aggregate.regr-intercept"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_intercept over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t002"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_intercept over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t003"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_intercept with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1676,7 +1886,7 @@ cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t001_types_1
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-intercept.t002"
+id = "pg.functions.aggregate.regr-intercept.t004"
 form = "pg.functions.aggregate.regr-intercept"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1687,7 +1897,7 @@ cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t002_null_1"
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-intercept.t003"
+id = "pg.functions.aggregate.regr-intercept.t005"
 form = "pg.functions.aggregate.regr-intercept"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1698,7 +1908,7 @@ cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t003_null_2"
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-intercept.t004"
+id = "pg.functions.aggregate.regr-intercept.t006"
 form = "pg.functions.aggregate.regr-intercept"
 kind = "error_parity"
 target = "text, double precision"
@@ -1713,6 +1923,28 @@ id = "pg.functions.aggregate.regr-r2.t001"
 form = "pg.functions.aggregate.regr-r2"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_r2 over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t002"
+form = "pg.functions.aggregate.regr-r2"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_r2 over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t003"
+form = "pg.functions.aggregate.regr-r2"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_r2 with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1720,7 +1952,7 @@ cases = ["cases/translation/functions/aggregate.regr-r2.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-r2.t002"
+id = "pg.functions.aggregate.regr-r2.t004"
 form = "pg.functions.aggregate.regr-r2"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1731,7 +1963,7 @@ cases = ["cases/translation/functions/aggregate.regr-r2.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-r2.t003"
+id = "pg.functions.aggregate.regr-r2.t005"
 form = "pg.functions.aggregate.regr-r2"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1742,7 +1974,7 @@ cases = ["cases/translation/functions/aggregate.regr-r2.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-r2.t004"
+id = "pg.functions.aggregate.regr-r2.t006"
 form = "pg.functions.aggregate.regr-r2"
 kind = "error_parity"
 target = "text, double precision"
@@ -1757,6 +1989,28 @@ id = "pg.functions.aggregate.regr-slope.t001"
 form = "pg.functions.aggregate.regr-slope"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_slope over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t002"
+form = "pg.functions.aggregate.regr-slope"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_slope over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t003"
+form = "pg.functions.aggregate.regr-slope"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_slope with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1764,7 +2018,7 @@ cases = ["cases/translation/functions/aggregate.regr-slope.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-slope.t002"
+id = "pg.functions.aggregate.regr-slope.t004"
 form = "pg.functions.aggregate.regr-slope"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1775,7 +2029,7 @@ cases = ["cases/translation/functions/aggregate.regr-slope.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-slope.t003"
+id = "pg.functions.aggregate.regr-slope.t005"
 form = "pg.functions.aggregate.regr-slope"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1786,7 +2040,7 @@ cases = ["cases/translation/functions/aggregate.regr-slope.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-slope.t004"
+id = "pg.functions.aggregate.regr-slope.t006"
 form = "pg.functions.aggregate.regr-slope"
 kind = "error_parity"
 target = "text, double precision"
@@ -1801,6 +2055,28 @@ id = "pg.functions.aggregate.regr-sxx.t001"
 form = "pg.functions.aggregate.regr-sxx"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_sxx over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t002"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_sxx over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t003"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_sxx with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1808,7 +2084,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxx.t002"
+id = "pg.functions.aggregate.regr-sxx.t004"
 form = "pg.functions.aggregate.regr-sxx"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1819,7 +2095,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxx.t003"
+id = "pg.functions.aggregate.regr-sxx.t005"
 form = "pg.functions.aggregate.regr-sxx"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1830,7 +2106,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxx.t004"
+id = "pg.functions.aggregate.regr-sxx.t006"
 form = "pg.functions.aggregate.regr-sxx"
 kind = "error_parity"
 target = "text, double precision"
@@ -1845,6 +2121,28 @@ id = "pg.functions.aggregate.regr-sxy.t001"
 form = "pg.functions.aggregate.regr-sxy"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_sxy over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t002"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_sxy over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t003"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_sxy with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1852,7 +2150,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxy.t002"
+id = "pg.functions.aggregate.regr-sxy.t004"
 form = "pg.functions.aggregate.regr-sxy"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1863,7 +2161,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxy.t003"
+id = "pg.functions.aggregate.regr-sxy.t005"
 form = "pg.functions.aggregate.regr-sxy"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1874,7 +2172,7 @@ cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-sxy.t004"
+id = "pg.functions.aggregate.regr-sxy.t006"
 form = "pg.functions.aggregate.regr-sxy"
 kind = "error_parity"
 target = "text, double precision"
@@ -1889,6 +2187,28 @@ id = "pg.functions.aggregate.regr-syy.t001"
 form = "pg.functions.aggregate.regr-syy"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "regr_syy over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t002"
+form = "pg.functions.aggregate.regr-syy"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_syy over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t003"
+form = "pg.functions.aggregate.regr-syy"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "regr_syy with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1896,7 +2216,7 @@ cases = ["cases/translation/functions/aggregate.regr-syy.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-syy.t002"
+id = "pg.functions.aggregate.regr-syy.t004"
 form = "pg.functions.aggregate.regr-syy"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1907,7 +2227,7 @@ cases = ["cases/translation/functions/aggregate.regr-syy.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-syy.t003"
+id = "pg.functions.aggregate.regr-syy.t005"
 form = "pg.functions.aggregate.regr-syy"
 kind = "null_argument"
 target = "double precision, double precision"
@@ -1918,7 +2238,7 @@ cases = ["cases/translation/functions/aggregate.regr-syy.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.regr-syy.t004"
+id = "pg.functions.aggregate.regr-syy.t006"
 form = "pg.functions.aggregate.regr-syy"
 kind = "error_parity"
 target = "text, double precision"
@@ -1932,6 +2252,28 @@ required = true
 id = "pg.functions.aggregate.stddev.t001"
 form = "pg.functions.aggregate.stddev"
 kind = "type_combination"
+target = "double precision"
+note = "stddev over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t002"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
+target = "double precision"
+note = "stddev over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t003"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
 target = "integer"
 note = "stddev with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -1940,7 +2282,7 @@ cases = ["cases/translation/functions/aggregate.stddev.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev.t002"
+id = "pg.functions.aggregate.stddev.t004"
 form = "pg.functions.aggregate.stddev"
 kind = "type_combination"
 target = "numeric"
@@ -1951,7 +2293,7 @@ cases = ["cases/translation/functions/aggregate.stddev.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev.t003"
+id = "pg.functions.aggregate.stddev.t005"
 form = "pg.functions.aggregate.stddev"
 kind = "type_combination"
 target = "double precision"
@@ -1962,7 +2304,7 @@ cases = ["cases/translation/functions/aggregate.stddev.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev.t004"
+id = "pg.functions.aggregate.stddev.t006"
 form = "pg.functions.aggregate.stddev"
 kind = "type_combination"
 target = "bigint"
@@ -1973,7 +2315,7 @@ cases = ["cases/translation/functions/aggregate.stddev.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev.t005"
+id = "pg.functions.aggregate.stddev.t007"
 form = "pg.functions.aggregate.stddev"
 kind = "null_argument"
 target = "integer"
@@ -1984,7 +2326,7 @@ cases = ["cases/translation/functions/aggregate.stddev.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev.t006"
+id = "pg.functions.aggregate.stddev.t008"
 form = "pg.functions.aggregate.stddev"
 kind = "error_parity"
 target = "text"
@@ -1998,6 +2340,28 @@ required = true
 id = "pg.functions.aggregate.stddev-pop.t001"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "type_combination"
+target = "double precision"
+note = "stddev_pop over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t002"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
+target = "double precision"
+note = "stddev_pop over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t003"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
 target = "integer"
 note = "stddev_pop with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -2006,7 +2370,7 @@ cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-pop.t002"
+id = "pg.functions.aggregate.stddev-pop.t004"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "type_combination"
 target = "numeric"
@@ -2017,7 +2381,7 @@ cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-pop.t003"
+id = "pg.functions.aggregate.stddev-pop.t005"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "type_combination"
 target = "double precision"
@@ -2028,7 +2392,7 @@ cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-pop.t004"
+id = "pg.functions.aggregate.stddev-pop.t006"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "type_combination"
 target = "bigint"
@@ -2039,7 +2403,7 @@ cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-pop.t005"
+id = "pg.functions.aggregate.stddev-pop.t007"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "null_argument"
 target = "integer"
@@ -2050,7 +2414,7 @@ cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-pop.t006"
+id = "pg.functions.aggregate.stddev-pop.t008"
 form = "pg.functions.aggregate.stddev-pop"
 kind = "error_parity"
 target = "text"
@@ -2064,6 +2428,28 @@ required = true
 id = "pg.functions.aggregate.stddev-samp.t001"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "type_combination"
+target = "double precision"
+note = "stddev_samp over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t002"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
+target = "double precision"
+note = "stddev_samp over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t003"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
 target = "integer"
 note = "stddev_samp with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -2072,7 +2458,7 @@ cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-samp.t002"
+id = "pg.functions.aggregate.stddev-samp.t004"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "type_combination"
 target = "numeric"
@@ -2083,7 +2469,7 @@ cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-samp.t003"
+id = "pg.functions.aggregate.stddev-samp.t005"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "type_combination"
 target = "double precision"
@@ -2094,7 +2480,7 @@ cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-samp.t004"
+id = "pg.functions.aggregate.stddev-samp.t006"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "type_combination"
 target = "bigint"
@@ -2105,7 +2491,7 @@ cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-samp.t005"
+id = "pg.functions.aggregate.stddev-samp.t007"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "null_argument"
 target = "integer"
@@ -2116,7 +2502,7 @@ cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.stddev-samp.t006"
+id = "pg.functions.aggregate.stddev-samp.t008"
 form = "pg.functions.aggregate.stddev-samp"
 kind = "error_parity"
 target = "text"
@@ -2295,6 +2681,28 @@ required = true
 id = "pg.functions.aggregate.var-pop.t001"
 form = "pg.functions.aggregate.var-pop"
 kind = "type_combination"
+target = "double precision"
+note = "var_pop over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t002"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
+target = "double precision"
+note = "var_pop over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t003"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
 target = "integer"
 note = "var_pop with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -2303,7 +2711,7 @@ cases = ["cases/translation/functions/aggregate.var-pop.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-pop.t002"
+id = "pg.functions.aggregate.var-pop.t004"
 form = "pg.functions.aggregate.var-pop"
 kind = "type_combination"
 target = "numeric"
@@ -2314,7 +2722,7 @@ cases = ["cases/translation/functions/aggregate.var-pop.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-pop.t003"
+id = "pg.functions.aggregate.var-pop.t005"
 form = "pg.functions.aggregate.var-pop"
 kind = "type_combination"
 target = "double precision"
@@ -2325,7 +2733,7 @@ cases = ["cases/translation/functions/aggregate.var-pop.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-pop.t004"
+id = "pg.functions.aggregate.var-pop.t006"
 form = "pg.functions.aggregate.var-pop"
 kind = "type_combination"
 target = "bigint"
@@ -2336,7 +2744,7 @@ cases = ["cases/translation/functions/aggregate.var-pop.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-pop.t005"
+id = "pg.functions.aggregate.var-pop.t007"
 form = "pg.functions.aggregate.var-pop"
 kind = "null_argument"
 target = "integer"
@@ -2347,7 +2755,7 @@ cases = ["cases/translation/functions/aggregate.var-pop.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-pop.t006"
+id = "pg.functions.aggregate.var-pop.t008"
 form = "pg.functions.aggregate.var-pop"
 kind = "error_parity"
 target = "text"
@@ -2361,6 +2769,28 @@ required = true
 id = "pg.functions.aggregate.var-samp.t001"
 form = "pg.functions.aggregate.var-samp"
 kind = "type_combination"
+target = "double precision"
+note = "var_samp over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t002"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
+target = "double precision"
+note = "var_samp over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t003"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
 target = "integer"
 note = "var_samp with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -2369,7 +2799,7 @@ cases = ["cases/translation/functions/aggregate.var-samp.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-samp.t002"
+id = "pg.functions.aggregate.var-samp.t004"
 form = "pg.functions.aggregate.var-samp"
 kind = "type_combination"
 target = "numeric"
@@ -2380,7 +2810,7 @@ cases = ["cases/translation/functions/aggregate.var-samp.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-samp.t003"
+id = "pg.functions.aggregate.var-samp.t005"
 form = "pg.functions.aggregate.var-samp"
 kind = "type_combination"
 target = "double precision"
@@ -2391,7 +2821,7 @@ cases = ["cases/translation/functions/aggregate.var-samp.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-samp.t004"
+id = "pg.functions.aggregate.var-samp.t006"
 form = "pg.functions.aggregate.var-samp"
 kind = "type_combination"
 target = "bigint"
@@ -2402,7 +2832,7 @@ cases = ["cases/translation/functions/aggregate.var-samp.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-samp.t005"
+id = "pg.functions.aggregate.var-samp.t007"
 form = "pg.functions.aggregate.var-samp"
 kind = "null_argument"
 target = "integer"
@@ -2413,7 +2843,7 @@ cases = ["cases/translation/functions/aggregate.var-samp.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.var-samp.t006"
+id = "pg.functions.aggregate.var-samp.t008"
 form = "pg.functions.aggregate.var-samp"
 kind = "error_parity"
 target = "text"
@@ -2427,6 +2857,28 @@ required = true
 id = "pg.functions.aggregate.variance.t001"
 form = "pg.functions.aggregate.variance"
 kind = "type_combination"
+target = "double precision"
+note = "variance over two rows of whole doubles, whose running sums PostgreSQL keeps exactly in either order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t002"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
+target = "double precision"
+note = "variance over three rows of one whole double, whose running sums of squares stay zero in every order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t003"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
 target = "integer"
 note = "variance with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -2435,7 +2887,7 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.variance.t002"
+id = "pg.functions.aggregate.variance.t004"
 form = "pg.functions.aggregate.variance"
 kind = "type_combination"
 target = "numeric"
@@ -2446,7 +2898,7 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.variance.t003"
+id = "pg.functions.aggregate.variance.t005"
 form = "pg.functions.aggregate.variance"
 kind = "type_combination"
 target = "double precision"
@@ -2457,7 +2909,7 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.variance.t004"
+id = "pg.functions.aggregate.variance.t006"
 form = "pg.functions.aggregate.variance"
 kind = "type_combination"
 target = "bigint"
@@ -2468,7 +2920,7 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.variance.t005"
+id = "pg.functions.aggregate.variance.t007"
 form = "pg.functions.aggregate.variance"
 kind = "null_argument"
 target = "integer"
@@ -2479,7 +2931,7 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.variance.t006"
+id = "pg.functions.aggregate.variance.t008"
 form = "pg.functions.aggregate.variance"
 kind = "error_parity"
 target = "text"
@@ -5240,6 +5692,50 @@ cases = ["cases/translation/functions/datetime.current-date-noparens.hand.toml#h
 required = true
 
 [[obligation]]
+id = "pg.functions.datetime.current-time.t001"
+form = "pg.functions.datetime.current-time"
+kind = "type_combination"
+target = "integer"
+note = "current_time(0), current_time(3) and current_time(6) round the time of day as localtime(p) does and keep the session's UTC offset of 0 seconds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.current-time.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-time.t002"
+form = "pg.functions.datetime.current-time"
+kind = "effect"
+target = "no input"
+note = "In a session zone of Asia/Kolkata, current_time(0) carries the offset +05:30 and its clock is localtime(0)'s. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/datetime.current-time.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-time-noparens.t001"
+form = "pg.functions.datetime.current-time-noparens"
+kind = "type_combination"
+target = "integer"
+note = "current_time without parentheses is the transaction's start as a time of day with the session's UTC offset of 0 seconds, typed time with time zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.current-time-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.current-time-noparens.t002"
+form = "pg.functions.datetime.current-time-noparens"
+kind = "effect"
+target = "no input"
+note = "In a session zone of Asia/Kolkata, current_time carries the offset +05:30, 19800 seconds, 5 hours and 30 minutes, and its clock is localtime's. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/datetime.current-time-noparens.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.functions.datetime.current-timestamp.t001"
 form = "pg.functions.datetime.current-timestamp"
 kind = "type_combination"
@@ -5886,6 +6382,28 @@ note = "justify_interval with a text value where the page documents interval."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/datetime.justify-interval.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.localtime.t001"
+form = "pg.functions.datetime.localtime"
+kind = "type_combination"
+target = "integer"
+note = "localtime(0), localtime(3) and localtime(6) round the transaction's start as a time of day to whole seconds, milliseconds and microseconds, between the readings rounded outwards. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtime.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.localtime.t002"
+form = "pg.functions.datetime.localtime"
+kind = "type_combination"
+target = "integer"
+note = "localtime without parentheses keeps microseconds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtime.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -6560,6 +7078,61 @@ cases = ["cases/translation/functions/datetime.transaction-timestamp.hand.toml#h
 required = true
 
 [[obligation]]
+id = "pg.functions.enum.enum-first.t001"
+form = "pg.functions.enum.enum-first"
+kind = "effect"
+target = "no input"
+note = "enum_first of NULL and of a label cast to the type is its first label, cast to text. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/enum.enum-first.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.enum.enum-last.t001"
+form = "pg.functions.enum.enum-last"
+kind = "effect"
+target = "no input"
+note = "enum_last of NULL and of a label cast to the type is its last label, cast to text. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/enum.enum-last.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.enum.enum-range.t001"
+form = "pg.functions.enum.enum-range"
+kind = "effect"
+target = "no input"
+note = "enum_range of the whole type, cast to text, quotes the label with a space and the empty label. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/enum.enum-range.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.enum.enum-range.t002"
+form = "pg.functions.enum.enum-range"
+kind = "effect"
+target = "no input"
+note = "enum_range with bounds: an open upper bound, an open lower bound, both bounds and a reversed pair. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/enum.enum-range.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.enum.enum-range.t003"
+form = "pg.functions.enum.enum-range"
+kind = "effect"
+target = "no input"
+note = "enum_range cast to text[] keeps the labels as array elements. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/enum.enum-range.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.functions.formatting.to-char.t001"
 form = "pg.functions.formatting.to-char"
 kind = "type_combination"
@@ -6766,6 +7339,39 @@ note = "to_timestamp with a integer[] value where the page documents text."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/formatting.to-timestamp.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.current-schema.t001"
+form = "pg.functions.info.current-schema"
+kind = "type_combination"
+target = "integer"
+note = "current_schema() is the first schema on the default search path. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.current-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.current-schema-noparens.t001"
+form = "pg.functions.info.current-schema-noparens"
+kind = "type_combination"
+target = "no input"
+note = "current_schema written without parentheses. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.current-schema-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.current-schemas.t001"
+form = "pg.functions.info.current-schemas"
+kind = "type_combination"
+target = "no input"
+note = "current_schemas with and without the implicit schemas, on the default search path. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.current-schemas.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -7653,6 +8259,28 @@ id = "pg.functions.json.json-to-record.t001"
 form = "pg.functions.json.json-to-record"
 kind = "type_combination"
 target = "json"
+note = "json_to_record over rows that are all NULL gives a NULL record per row, as a strict call never asks for the row type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t002"
+form = "pg.functions.json.json-to-record"
+kind = "error_parity"
+target = "json"
+note = "json_to_record over NULL rows and one object raises could not determine row type at the object, whatever order the rows come in. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t003"
+form = "pg.functions.json.json-to-record"
+kind = "type_combination"
+target = "json"
 note = "json_to_record with arguments of type json."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -7660,7 +8288,7 @@ cases = ["cases/translation/functions/json.json-to-record.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-to-record.t002"
+id = "pg.functions.json.json-to-record.t004"
 form = "pg.functions.json.json-to-record"
 kind = "null_argument"
 target = "json"
@@ -7671,7 +8299,7 @@ cases = ["cases/translation/functions/json.json-to-record.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-to-record.t003"
+id = "pg.functions.json.json-to-record.t005"
 form = "pg.functions.json.json-to-record"
 kind = "error_parity"
 target = "integer"
@@ -9083,6 +9711,28 @@ id = "pg.functions.json.jsonb-to-record.t001"
 form = "pg.functions.json.jsonb-to-record"
 kind = "type_combination"
 target = "jsonb"
+note = "jsonb_to_record over rows that are all NULL gives a NULL record per row, as a strict call never asks for the row type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t002"
+form = "pg.functions.json.jsonb-to-record"
+kind = "error_parity"
+target = "jsonb"
+note = "jsonb_to_record over NULL rows and one object raises could not determine row type at the object, whatever order the rows come in. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t003"
+form = "pg.functions.json.jsonb-to-record"
+kind = "type_combination"
+target = "jsonb"
 note = "jsonb_to_record with arguments of type jsonb."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -9090,7 +9740,7 @@ cases = ["cases/translation/functions/json.jsonb-to-record.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-to-record.t002"
+id = "pg.functions.json.jsonb-to-record.t004"
 form = "pg.functions.json.jsonb-to-record"
 kind = "null_argument"
 target = "jsonb"
@@ -9101,7 +9751,7 @@ cases = ["cases/translation/functions/json.jsonb-to-record.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-to-record.t003"
+id = "pg.functions.json.jsonb-to-record.t005"
 form = "pg.functions.json.jsonb-to-record"
 kind = "error_parity"
 target = "integer"
@@ -11359,6 +12009,61 @@ required = true
 id = "pg.functions.math.width-bucket.t001"
 form = "pg.functions.math.width-bucket"
 kind = "type_combination"
+target = "double precision, double precision, double precision, integer"
+note = "width_bucket of doubles over ascending and descending bounds: before, at and past each bound, an infinite operand, a share rounding to the last bucket, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t002"
+form = "pg.functions.math.width-bucket"
+kind = "null_argument"
+target = "numeric(10,3), numeric(10,3), numeric(10,3), integer"
+note = "width_bucket of numerics divides exactly, so 1 of 49 buckets over 0 to 49 is bucket 2, where the double overload gives 1. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t003"
+form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "double precision"
+note = "width_bucket raises for a NaN operand, as PostgreSQL does. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t004"
+form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "integer"
+note = "width_bucket with the largest integer count raises integer out of range for an operand at the upper bound, as count + 1 overflows. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t005"
+form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "numeric(6,2)"
+note = "width_bucket of a numeric over descending bounds with the largest integer count raises integer out of range past the lower bound. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t006"
+form = "pg.functions.math.width-bucket"
+kind = "type_combination"
 target = "numeric, numeric, numeric, integer"
 note = "width_bucket with arguments of type numeric, numeric, numeric, @count."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -11367,7 +12072,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t002"
+id = "pg.functions.math.width-bucket.t007"
 form = "pg.functions.math.width-bucket"
 kind = "type_combination"
 target = "double precision, double precision, double precision, integer"
@@ -11378,7 +12083,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t003"
+id = "pg.functions.math.width-bucket.t008"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -11389,7 +12094,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t004"
+id = "pg.functions.math.width-bucket.t009"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -11400,7 +12105,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t004_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t005"
+id = "pg.functions.math.width-bucket.t010"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -11411,7 +12116,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t005_null_3"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t006"
+id = "pg.functions.math.width-bucket.t011"
 form = "pg.functions.math.width-bucket"
 kind = "null_argument"
 target = "numeric, numeric, numeric, integer"
@@ -11422,7 +12127,7 @@ cases = ["cases/translation/functions/math.width-bucket.toml#t006_null_4"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.width-bucket.t007"
+id = "pg.functions.math.width-bucket.t012"
 form = "pg.functions.math.width-bucket"
 kind = "error_parity"
 target = "text, numeric, numeric, integer"
@@ -11444,6 +12149,39 @@ cases = ["cases/translation/functions/sequence.currval.toml#e001"]
 required = true
 
 [[obligation]]
+id = "pg.functions.sequence.lastval.t001"
+form = "pg.functions.sequence.lastval"
+kind = "effect"
+target = "no input"
+note = "lastval reads the sequence the last nextval advanced, which setval of another leaves. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.lastval.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.lastval.t002"
+form = "pg.functions.sequence.lastval"
+kind = "effect"
+target = "no input"
+note = "lastval after a serial default reads the serial's sequence, which a ROLLBACK does not undo. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.lastval.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.lastval.t003"
+form = "pg.functions.sequence.lastval"
+kind = "effect"
+target = "no input"
+note = "lastval selected alone returns the last value nextval gave. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.lastval.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.functions.sequence.nextval.t001"
 form = "pg.functions.sequence.nextval"
 kind = "effect"
@@ -11452,6 +12190,39 @@ note = "nextval advances a sequence."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/functions/sequence.nextval.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.setval.t001"
+form = "pg.functions.sequence.setval"
+kind = "effect"
+target = "no input"
+note = "setval returns the value it sets, and the sequence reads it as called, so the next value follows it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.setval.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.setval.t002"
+form = "pg.functions.sequence.setval"
+kind = "effect"
+target = "no input"
+note = "setval with is_called false returns the value and leaves the sequence not yet called, so the next value is the value itself. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.setval.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.setval.t003"
+form = "pg.functions.sequence.setval"
+kind = "effect"
+target = "no input"
+note = "nextval after setval continues from the value set. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.setval.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -13626,6 +14397,39 @@ id = "pg.functions.string.to-ascii.t001"
 form = "pg.functions.string.to-ascii"
 kind = "type_combination"
 target = "text"
+note = "to_ascii from each encoding it has a table for, by name and by code, over UTF-8 text whose every byte from 128 up becomes that table's character: Latin letters, a euro sign, an emoji, empty text and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-ascii.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.to-ascii.t002"
+form = "pg.functions.string.to-ascii"
+kind = "null_argument"
+target = "character(6)"
+note = "to_ascii of literal text in LATIN1 and WIN1250, and of a character(n) column, whose trailing spaces text drops. Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-ascii.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.to-ascii.t003"
+form = "pg.functions.string.to-ascii"
+kind = "error_parity"
+target = "text"
+note = "to_ascii without an encoding raises in a UTF8 database, as PostgreSQL has no conversion from UTF8 to ASCII. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-ascii.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.to-ascii.t004"
+form = "pg.functions.string.to-ascii"
+kind = "type_combination"
+target = "text"
 note = "to_ascii with arguments of type text."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -13633,7 +14437,7 @@ cases = ["cases/translation/functions/string.to-ascii.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.string.to-ascii.t002"
+id = "pg.functions.string.to-ascii.t005"
 form = "pg.functions.string.to-ascii"
 kind = "null_argument"
 target = "text"
@@ -13644,7 +14448,7 @@ cases = ["cases/translation/functions/string.to-ascii.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.string.to-ascii.t003"
+id = "pg.functions.string.to-ascii.t006"
 form = "pg.functions.string.to-ascii"
 kind = "error_parity"
 target = "integer[]"

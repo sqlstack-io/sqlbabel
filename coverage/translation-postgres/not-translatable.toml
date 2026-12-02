@@ -3,6 +3,76 @@
 # (reviews/results.toml binds its reason and forms). Every other catalogued PostgreSQL form counts.
 
 [[group]]
+id = "alter-table-alter"
+reason = "ALTER TABLE ALTER COLUMN ... SET GENERATED, SET a sequence option or RESTART, which changes how an identity column is fed or restarts its sequence. DuckDB has no identity columns, even in CREATE TABLE, and its parser rejects all three clauses, so the statement cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-table.alter",
+]
+
+[[group]]
+id = "alter-table-alter-add-generated-as"
+reason = "ALTER TABLE ALTER COLUMN ... ADD GENERATED AS IDENTITY, which makes a column an identity column fed by its own sequence. DuckDB has no identity columns, even in CREATE TABLE, and its parser rejects the clause, so the statement cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-table.alter-add-generated-as",
+]
+
+[[group]]
+id = "alter-table-alter-constraint-deferrable"
+reason = "ALTER TABLE ALTER CONSTRAINT ... DEFERRABLE, INITIALLY DEFERRED or IMMEDIATE, ENFORCED or NOT ENFORCED, which changes when or whether a constraint is checked. DuckDB checks every constraint at once and always, has no deferrable constraints even in CREATE TABLE, and its parser rejects ALTER CONSTRAINT, so the statement and the deferred checking it sets up cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-table.alter-constraint-deferrable-not-initially-deferred-immediate-enforced",
+]
+
+[[group]]
+id = "alter-table-alter-constraint-inherit"
+reason = "ALTER TABLE ALTER CONSTRAINT ... INHERIT or NO INHERIT, which decides whether a constraint passes to child tables. DuckDB has no table inheritance, and its parser rejects ALTER CONSTRAINT, so the statement cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-table.alter-constraint-inherit-no",
+]
+
+[[group]]
+id = "alter-table-alter-drop-expression"
+reason = "ALTER TABLE ALTER COLUMN ... DROP EXPRESSION, which turns a generated column into a plain one holding its current values. DuckDB cannot alter a generated column, and its parser rejects the clause, so the statement cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-table.alter-drop-expression",
+]
+
+[[group]]
+id = "alter-table-alter-drop-identity"
+reason = "ALTER TABLE ALTER COLUMN ... DROP IDENTITY, which removes a column's identity sequence. DuckDB has no identity columns, and its parser rejects the clause, so the statement cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-table.alter-drop-identity",
+]
+
+[[group]]
+id = "alter-table-alter-set-expression-as"
+reason = "ALTER TABLE ALTER COLUMN ... SET EXPRESSION AS, which gives a generated column a new expression and recomputes every row. DuckDB cannot alter a generated column, and its parser rejects the clause, so the statement cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-table.alter-set-expression-as",
+]
+
+[[group]]
+id = "alter-table-drop-constraint"
+reason = "ALTER TABLE DROP CONSTRAINT. DuckDB does not implement it (\"No support for that ALTER TABLE option yet!\"), so the statement, and the rows it would let in afterwards, cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-table.drop-constraint",
+]
+
+[[group]]
+id = "alter-table-rename-constraint-to"
+reason = "ALTER TABLE RENAME CONSTRAINT. DuckDB's parser rejects it, and DuckDB has no way to name or rename a constraint after the table is created, so the statement cannot run in DuckDB. Standing in for it means dropping and recreating the table, which needs its full definition, its rows and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-table.rename-constraint-to",
+]
+
+[[group]]
+id = "alter-table-validate-constraint"
+reason = "ALTER TABLE VALIDATE CONSTRAINT, which checks the existing rows against a constraint added NOT VALID. DuckDB has no NOT VALID constraints to validate, and its parser rejects the statement, so it cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-table.validate-constraint",
+]
+
+[[group]]
 id = "catalogue-and-server-state"
 reason = "Administration, replication, WAL and recovery, advisory locks, object sizes and privilege checks, the regrole, regconfig and regdictionary types and to_regrole, which name roles and text search objects a script cannot define here, the functions that look objects up by OID or name, the current snapshot and transaction IDs, the catalogue's object definitions and the comments on shared objects, the visibility checks of conversions, operator classes and families, statistics objects and text search objects, which a script cannot define here, the server's build and version information, SHOW ALL, which lists every server setting with its description, the pseudo-types only C-language, trigger and event-trigger functions use, and the event-trigger and trigger functions. They read or change a PostgreSQL server's own catalogue, processes, storage, build or settings from inside a query, which DuckDB does not have, so their values cannot match. The pg_get_*def functions would need PostgreSQL's deparser reproduced exactly."
 forms = [
@@ -221,6 +291,20 @@ forms = [
   "pg.functions.trigger.tsvector-update-trigger",
   "pg.functions.trigger.tsvector-update-trigger-column",
   "pg.transaction_session.show.all",
+]
+
+[[group]]
+id = "erf"
+reason = "DuckDB 2.0 has no erf. PostgreSQL returns the C library's erf of a double; DuckDB SQL could only approximate it with a series or rational function of its own, which rounds differently from the library at some arguments and is long, so its value cannot match."
+forms = [
+  "pg.functions.math.erf",
+]
+
+[[group]]
+id = "erfc"
+reason = "DuckDB 2.0 has no erfc, and 1 - erf loses the small values erfc keeps for large arguments. PostgreSQL returns the C library's erfc of a double; DuckDB SQL could only approximate it with a series or rational function of its own, which rounds differently from the library at some arguments and is long, so its value cannot match."
+forms = [
+  "pg.functions.math.erfc",
 ]
 
 [[group]]
@@ -614,6 +698,27 @@ forms = [
 ]
 
 [[group]]
+id = "sha224"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha224 runs SHA-256's compression function from its own initial values, which DuckDB's sha256 does not take, and keeps 28 bytes of the result. Spelling out 64 rounds of 32-bit rotations, additions and logical functions per 64-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha224",
+]
+
+[[group]]
+id = "sha384"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha384 runs SHA-512's compression function on 64-bit words from its own initial values and keeps 48 bytes of the result. Spelling out 80 rounds of 64-bit rotations, additions and logical functions per 128-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha384",
+]
+
+[[group]]
+id = "sha512"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha512 runs SHA-512's compression function on 64-bit words. Spelling out 80 rounds of 64-bit rotations, additions and logical functions per 128-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha512",
+]
+
+[[group]]
 id = "text-search"
 reason = "Text search configurations, dictionaries, parsers and templates, and the functions that run them: to_tsvector, json_to_tsvector, jsonb_to_tsvector, to_tsquery, plainto_tsquery, phraseto_tsquery, websearch_to_tsquery, ts_debug, ts_parse, ts_lexize, ts_token_type, ts_headline, ts_stat and get_current_ts_config. They run PostgreSQL's text search parser, dictionaries and stemmers; DuckDB's full-text search extension is a different model and is not bundled, so their values cannot match."
 forms = [
@@ -655,6 +760,13 @@ forms = [
   "pg.functions.textsearch.ts-stat",
   "pg.functions.textsearch.ts-token-type",
   "pg.functions.textsearch.websearch-to-tsquery",
+]
+
+[[group]]
+id = "unicode-assigned"
+reason = "unicode_assigned reads PostgreSQL's Unicode 16.0 table of assigned code points, over seven hundred ranges (707 runs in Unicode 15.1, before 16.0 added blocks). DuckDB 2.0 has no Unicode general category data, and the table written into the converted SQL would be far past readable, so its value cannot be computed in DuckDB."
+forms = [
+  "pg.functions.string.unicode-assigned",
 ]
 
 [[group]]

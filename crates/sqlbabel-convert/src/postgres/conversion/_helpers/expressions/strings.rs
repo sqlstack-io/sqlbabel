@@ -11,9 +11,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, outside, outside_function, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, BIGINT_BITS_MASK, C_COLLATIONS, CHARACTER_LIMIT_ERROR,
-    CHARACTER_NUMBER_ERROR, DOTTED_IDENTIFIERS, FIELD_POSITION_ERROR, FIRST_SURROGATE,
-    FORMAT_ARGUMENTS_ERROR, IDENTIFIER_WORD, INITCAP_WORDS, INTEGER_BITS_MASK,
+    ASCII_ENCODING_ERROR, ASCII_LOWER, ASCII_TABLES, ASCII_UPPER, BIGINT_BITS_MASK, C_COLLATIONS,
+    CHARACTER_LIMIT_ERROR, CHARACTER_NUMBER_ERROR, DOTTED_IDENTIFIERS, FIELD_POSITION_ERROR,
+    FIRST_SURROGATE, FORMAT_ARGUMENTS_ERROR, IDENTIFIER_WORD, INITCAP_WORDS, INTEGER_BITS_MASK,
     INTEGER_OVERFLOW_ERROR, INVALID_IDENTIFIER_ERROR, LAST_SURROGATE, LENGTH_LIMIT_ERROR,
     MAX_CODE_POINT, MAX_PADDED_LENGTH, MAX_REPEATED_BYTES, NEGATIVE_SUBSTRING_ERROR, NFC_FORM,
     PLAIN_IDENTIFIER, QUOTED_KEYWORDS, SCANNER_SPACES, STRING_FUNCTION_RULE, STRING_FUNCTIONS,
@@ -292,8 +292,60 @@ fn string_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
             name,
             "no rule converts parse_ident's strict argument".to_owned(),
         )),
+        ("to_ascii", [x]) if is_text_like(x) => text(match x.data_type {
+            T::Null => "CAST(NULL AS VARCHAR)".to_owned(),
+            _ => format!(
+                "(CASE WHEN {} IS NOT NULL THEN CAST(error({}) AS VARCHAR) END)",
+                s[0],
+                rejected(ASCII_ENCODING_ERROR)
+            ),
+        }),
+        ("to_ascii", [x, encoding]) if is_text_like(x) => to_ascii(x, &s[0], encoding),
         _ => Err(wrong(name, args)),
     }
+}
+
+/// An encoding's name as PostgreSQL looks it up: lower case, without anything but letters and digits.
+fn encoding_name(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|letter| letter.to_ascii_lowercase())
+        .collect()
+}
+
+/// `to_ascii` from a literal encoding it has a table for, each byte from 128 up becoming that table's character; a literal string folds.
+fn to_ascii(x: &Emitted, sql: &str, encoding: &Emitted) -> Result<Emitted, Refusal> {
+    let name: Option<String> = literal_text(encoding).map(encoding_name);
+    let code = literal_integer(encoding);
+    let Some((_, _, table)) = ASCII_TABLES.iter().find(|(names, number, _)| {
+        name.as_deref().is_some_and(|name| names.contains(&name)) || code == Some(*number)
+    }) else {
+        return Err(refused_function(
+            "to_ascii",
+            "no rule converts to_ascii from an encoding other than a literal LATIN1, LATIN2, LATIN9 or WIN1250".to_owned(),
+        ));
+    };
+    if let Some(value) = literal_text(x) {
+        let ascii: String = value
+            .bytes()
+            .map(|byte| match byte {
+                0..128 => char::from(byte),
+                _ => char::from(table.as_bytes()[usize::from(byte - 128)]),
+            })
+            .collect();
+        return Ok(Emitted {
+            sql: quoted_text(&ascii),
+            data_type: PostgresType::Text,
+            literal: Some(Literal::Text(ascii)),
+        });
+    }
+    Ok(typed(
+        format!(
+            "array_to_string(list_transform(regexp_extract_all(hex({sql}), '..'), lambda byte: CASE WHEN byte < '80' THEN chr(CAST('0x' || byte AS INTEGER)) ELSE substr({}, CAST('0x' || byte AS INTEGER) - 127, 1) END), '')",
+            quoted_text(table)
+        ),
+        PostgresType::Text,
+    ))
 }
 
 /// `text` as `quote_ident` shows it: as it is when a plain identifier and no quoted keyword, else in double quotes with each double quote doubled.

@@ -5,18 +5,21 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
-use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
+use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
+use crate::postgres::conversion::_helpers::effects::enums::fold_enum_calls;
 use crate::postgres::conversion::_helpers::effects::objects::{
-    alter, comment, create_object, create_table, create_view, drop_object,
+    alter, comment, create_object, create_table, create_view, drop_object, returned_query,
 };
 use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
     delete, execute, insert, merge, prepare, select_into, truncate, update,
 };
-use crate::postgres::conversion::_helpers::effects::session::utility;
+use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_lastval};
+use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, STATEMENT_CLOCK_FUNCTION,
+    ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS,
+    SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -43,7 +46,26 @@ pub(crate) fn effect_statement(
             ),
         ));
     }
-    converted(&node, (catalog, log))
+    if !catalog.schemas.is_empty() && SCHEMA_PATH_FUNCTIONS.iter().any(|name| calls(&node, name)) {
+        return Err(refused(
+            "statement",
+            "no rule converts current_schema or current_schemas in a script that created a schema, which PostgreSQL's search path puts first when the session user has its name".to_owned(),
+        ));
+    }
+    let advancing = advanced(&node, catalog);
+    let node = match calls(&node, LASTVAL_FUNCTION) {
+        true => read_lastval(&node, catalog, &advancing)?,
+        false => node,
+    };
+    let node = match ENUM_FUNCTIONS.iter().any(|name| calls(&node, name)) {
+        true => fold_enum_calls(&node, catalog)?,
+        false => node,
+    };
+    let sql = converted(&node, (catalog, log))?;
+    if advancing != LastSequence::Undefined {
+        catalog.last_sequence = advancing;
+    }
+    Ok(sql)
 }
 
 /// Whether `tree` is a utility statement of one of `kinds`, such as `ROLLBACK TO` a savepoint or `BEGIN`; a tree that does not serialise is none, as its own conversion refuses it.
@@ -100,6 +122,13 @@ fn converted(
         "merge" => merge(payload, (catalog, log)),
         "select" if !payload.get("into").is_none_or(Value::is_null) => {
             select_into(payload, (catalog, log))
+        }
+        "select" => {
+            let _rule = log.rule(SESSION_RULE);
+            match time_zone_select(payload, catalog) {
+                Some(converted) => converted,
+                None => returned_query(node, (catalog, log)),
+            }
         }
         "prepare" => prepare(payload, (catalog, log), converted),
         "execute" => execute(payload, (catalog, log)),

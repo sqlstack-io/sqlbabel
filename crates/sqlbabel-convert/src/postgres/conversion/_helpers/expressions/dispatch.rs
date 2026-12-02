@@ -21,6 +21,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     unknown_test,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar};
+use crate::postgres::conversion::_helpers::expressions::periods::overlaps;
 use crate::postgres::conversion::_helpers::expressions::spellings::plain_spelling;
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
 use crate::postgres::conversion::_helpers::expressions::windows::window;
@@ -87,6 +88,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "is_true" | "is_false" => truth_test(kind, payload, site),
         "is" => unknown_test(payload, site),
         "between" => between(payload, site),
+        "overlaps" => overlaps(payload, site),
         "in" => in_list(payload, site),
         "case" => case(payload, site),
         "operator" => operator(payload, site),

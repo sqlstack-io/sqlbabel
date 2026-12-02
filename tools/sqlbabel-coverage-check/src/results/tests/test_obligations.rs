@@ -9,14 +9,15 @@ use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::main::diff_results::diff_results;
 use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
-    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, copy_folder, count_if_cases,
-    declared, declared_signoff, declared_state, iff_obligation, measure_linked,
-    measure_obligations, measure_tolerant, obligation, statement, tree,
+    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
+    convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
+    declared_signoff, declared_state, iff_obligation, measure_linked, measure_obligations,
+    measure_tolerant, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
-    CitedFormTestCase, DeclaredRefusalTestCase, ObligationDiffTestCase, ObligationLoadTestCase,
-    ObligationStateTestCase, ObligationsCliTestCase, ResultsArgumentsTestCase,
-    ResultsRootsTestCase, ShellLinkTestCase,
+    CitedFormTestCase, ConvertRefusalTestCase, DeclaredRefusalTestCase, ObligationDiffTestCase,
+    ObligationLoadTestCase, ObligationStateTestCase, ObligationsCliTestCase,
+    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -934,6 +935,153 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
         assert_eq!(
             measured.as_ref().ok().copied(),
             test_case.expected_state,
+            "{}: {measured:?}",
+            test_case.description
+        );
+        assert!(
+            measured
+                .err()
+                .unwrap_or_default()
+                .contains(test_case.expected_problem),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_declared_convert_refusals_when_measuring_then_only_signed_exact_refusals_with_recorded_receipts_are_set_aside()
+ {
+    use StatementOutcome::{DeclaredDivergence, Matching, Refused, UnrecordedRefused};
+    const CODE: &str = "SBL0003";
+    const KEY: &str = "fn:COUNT_IF";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    let group = |statements: &[&str], receipts: &[&str]| {
+        (
+            convert_refused((CODE, KEY), receipts, statements),
+            convert_refused_signoff((CODE, KEY), receipts, statements),
+        )
+    };
+    let (declared, review) = group(&[DIVERGED], &[RECEIPT]);
+    let with_receipt = |outcome, code, construct| {
+        vec![
+            (DIVERGED, outcome, code, construct),
+            (RECEIPT, Matching, "", ""),
+        ]
+    };
+    let test_cases = [
+        ConvertRefusalTestCase {
+            description: "a signed group listing the exact refusal: matching with declared refusals, counted apart and never as matching",
+            statements: with_receipt(Refused, CODE, KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: Some((ResultState::MatchingWithDeclaredRefusals, 0, 1, 0, 1)),
+            expected_problem: "",
+        },
+        ConvertRefusalTestCase {
+            description: "a group no reviewer signed sets nothing aside",
+            statements: with_receipt(Refused, CODE, KEY),
+            declared: declared.clone(),
+            review: String::new(),
+            expected: Some((ResultState::Refused, 0, 0, 0, 0)),
+            expected_problem: "",
+        },
+        ConvertRefusalTestCase {
+            description: "a sign-off of other receipts is stale and sets nothing aside",
+            statements: with_receipt(Refused, CODE, KEY),
+            declared: declared.clone(),
+            review: group(&[DIVERGED], &[COUNT_IF_CASE]).1,
+            expected: Some((ResultState::Refused, 0, 0, 0, 0)),
+            expected_problem: "",
+        },
+        ConvertRefusalTestCase {
+            description: "the listed statement was refused with another code",
+            statements: with_receipt(Refused, "SBL0002", KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "convert refused with SBL0003 on fn:COUNT_IF alone",
+        },
+        ConvertRefusalTestCase {
+            description: "the listed statement was refused on another construct",
+            statements: with_receipt(Refused, CODE, "fn:IFF"),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "convert refused with SBL0003 on fn:COUNT_IF alone",
+        },
+        ConvertRefusalTestCase {
+            description: "the listed statement is not refused: it converts and matches",
+            statements: with_receipt(Matching, CODE, KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "convert refused with",
+        },
+        ConvertRefusalTestCase {
+            description: "the listed statement raised a divergence in DuckDB rather than being refused",
+            statements: with_receipt(DeclaredDivergence, CODE, KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "convert refused with",
+        },
+        ConvertRefusalTestCase {
+            description: "the listed statement has no recorded source result",
+            statements: with_receipt(UnrecordedRefused, CODE, KEY),
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "convert refused with",
+        },
+        ConvertRefusalTestCase {
+            description: "the counterexample receipt is not recorded",
+            statements: vec![(DIVERGED, Refused, CODE, KEY)],
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "receipt translation/functions/count-if.toml#t070 is no statement with a recorded source result",
+        },
+        ConvertRefusalTestCase {
+            description: "the counterexample receipt has no recorded source result",
+            statements: vec![
+                (DIVERGED, Refused, CODE, KEY),
+                (RECEIPT, UnrecordedRefused, CODE, KEY),
+            ],
+            declared: declared.clone(),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "is no statement with a recorded source result",
+        },
+        ConvertRefusalTestCase {
+            description: "a group with no receipts",
+            statements: with_receipt(Refused, CODE, KEY),
+            declared: group(&[DIVERGED], &[]).0,
+            review: group(&[DIVERGED], &[]).1,
+            expected: None,
+            expected_problem: "needs a refusal code, a construct, a reason, receipts and statements",
+        },
+        ConvertRefusalTestCase {
+            description: "a statement in a divergence group too",
+            statements: with_receipt(Refused, CODE, KEY),
+            declared: format!(
+                "{}{declared}",
+                crate::results::tests::helpers::declared(DIVERGENCE, &[DIVERGED])
+            ),
+            review: review.clone(),
+            expected: None,
+            expected_problem: "is also in overflow",
+        },
+    ];
+    for test_case in test_cases {
+        let measured = convert_refused_state(
+            &test_case.statements,
+            (&test_case.declared, &test_case.review),
+        );
+
+        assert_eq!(
+            measured.as_ref().ok().copied(),
+            test_case.expected,
             "{}: {measured:?}",
             test_case.description
         );

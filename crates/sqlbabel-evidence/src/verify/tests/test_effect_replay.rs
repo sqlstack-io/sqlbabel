@@ -1,10 +1,15 @@
+use crate::replay::main::replay_effect::replay_effect;
+use crate::replay::main::replay_on_engine::replay_on_engine;
+use crate::replay::models::ReplaySettings;
 use crate::verify::tests::helpers::{
-    TAMPERED_ADD_COLUMN, TAMPERED_INSERT, TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip,
-    receipt_count_changed, receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
-    receipt_returned_changed, receipt_returned_dropped, receipt_setup_edited,
-    receipt_shows_no_change, receipt_statements_edited, untouched,
+    DUPLICATE_KEY, NOT_A_NUMBER, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
+    TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
+    receipt_errors_foreign_key_violation, receipt_errors_unique_violation,
+    receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
+    receipt_raised_unique_violation, receipt_returned_changed, receipt_returned_dropped,
+    receipt_setup_edited, receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
-use crate::verify::tests::test_types::EffectTestCase;
+use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
 
 #[test]
 fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_matches_passes() {
@@ -30,6 +35,24 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
         EffectTestCase {
             description: "returned rows that differ fail, though the table effect matches",
             tampered: TAMPERED_RETURNING,
+            tampering: receipt_returned_changed,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "statement 1: the rows it returned",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a SELECT whose rows match the receipt passes",
+            tampered: SELECT_ROWS,
+            tampering: untouched,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a SELECT whose rows differ from the receipt fails",
+            tampered: SELECT_ROWS,
             tampering: receipt_returned_changed,
             dropping: false,
             expected_verdict: "failed",
@@ -172,6 +195,117 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
             "{}: a case declaring no change whose statement changes the state fails: {}",
             test_case.description,
             declared.2
+        );
+    }
+}
+
+#[test]
+fn given_postgres_constraint_errors_when_verifying_then_none_matches_without_a_duckdb_error_of_its_kind()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "a recorded duplicate key where DuckDB completes the statement fails",
+            tampered: TAMPERED_INSERT,
+            tampering: receipt_raised_unique_violation,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "the source engine raised an error, but DuckDB completed it",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a recorded duplicate key where DuckDB raises a Conversion Error differs in kind",
+            tampered: NOT_A_NUMBER,
+            tampering: receipt_errors_unique_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "kind_mismatch",
+        },
+        EffectTestCase {
+            description: "a recorded foreign key violation, which no kind maps, is unknown beside DuckDB's Constraint Error",
+            tampered: DUPLICATE_KEY,
+            tampering: receipt_errors_foreign_key_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "unknown_snowflake_error",
+        },
+        EffectTestCase {
+            description: "a recorded duplicate key beside DuckDB's Constraint Error reaches the kind, which no test rule declares",
+            tampered: DUPLICATE_KEY,
+            tampering: receipt_errors_unique_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "undeclared",
+        },
+    ];
+    for test_case in test_cases {
+        let verdicts = effect_round_trip(
+            (test_case.tampering, test_case.tampered),
+            test_case.dropping,
+        );
+        let (_, verdict, reason, error_check) = verdicts
+            .iter()
+            .find(|(reference, _, _, _)| reference == test_case.tampered)
+            .expect("the tampered case is judged");
+        assert_eq!(
+            (
+                verdict.as_str(),
+                reason.contains(test_case.expected_reason),
+                error_check.as_str()
+            ),
+            (
+                test_case.expected_verdict,
+                true,
+                test_case.expected_error_check
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_effect_case_setting_the_zone_when_replaying_then_later_cases_and_queries_keep_the_default()
+ {
+    let test_cases = [
+        SessionIsolationTestCase {
+            description: "a zone SET in one effect case reaches neither the next effect case nor a query",
+            statements: &["SET TimeZone = 'America/New_York'"],
+            expected_own_zone: "America/New_York",
+            expected_later_zone: "UTC",
+        },
+        SessionIsolationTestCase {
+            description: "a SET followed by a SELECT, as set_config converts, reaches neither either",
+            statements: &["SET TimeZone = 'Asia/Tokyo'; SELECT 'Asia/Tokyo' AS set_config"],
+            expected_own_zone: "Asia/Tokyo",
+            expected_later_zone: "UTC",
+        },
+    ];
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
+    };
+    let probe = ["SELECT current_setting('TimeZone') AS zone".to_owned()];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|statement| (*statement).to_owned())
+            .collect();
+        let own = replay_effect((&[], &statements, &probe), &settings).expect("the case replays");
+        let later = replay_effect((&[], &[], &probe), &settings).expect("the next case replays");
+        let query = replay_on_engine((&[], &probe[0]), None, &settings).expect("the query runs");
+        assert_eq!(
+            (zone(&own.after[0]), zone(&later.after[0]), zone(&query)),
+            (
+                test_case.expected_own_zone.to_owned(),
+                test_case.expected_later_zone.to_owned(),
+                test_case.expected_later_zone.to_owned()
+            ),
+            "{}",
+            test_case.description
         );
     }
 }

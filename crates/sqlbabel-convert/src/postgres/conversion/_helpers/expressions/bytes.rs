@@ -13,9 +13,10 @@ use crate::postgres::conversion::_helpers::support::tree::{outside, refused_func
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BASE64_DATA_ERROR, BASE64_LINE, BASE64_TEXT_CHARACTERS, BYTE_INDEX_ERROR, BYTEA_FUNCTIONS,
-    BYTEA_RULE, ENCODING_ERROR, HEX_DATA_ERROR, HEX_TEXT_CHARACTERS, NEGATIVE_SUBSTRING_ERROR,
-    NEW_BIT_ERROR, PLAIN_BASE64_TEXT, PLAIN_HEX_TEXT, SHARED_BYTEA_FUNCTIONS, UNESCAPED_BYTES,
-    UNREAD_DECODE_ERROR, UNREAD_ESCAPE_ERROR,
+    BYTEA_RULE, CRC32_POLYNOMIAL, CRC32C_POLYNOMIAL, ENCODING_ERROR, HEX_DATA_ERROR,
+    HEX_TEXT_CHARACTERS, NEGATIVE_SUBSTRING_ERROR, NEW_BIT_ERROR, PLAIN_BASE64_TEXT,
+    PLAIN_HEX_TEXT, SHARED_BYTEA_FUNCTIONS, UNESCAPED_BYTES, UNREAD_DECODE_ERROR,
+    UNREAD_ESCAPE_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -150,6 +151,8 @@ fn bytea_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
         )),
         ("md5", [_], Some([x])) => Ok(typed(format!("md5({x})"), T::Text)),
         ("sha256", [_], Some([x])) => blob(format!("unhex(sha256({x}))")),
+        ("crc32", [_], Some([x])) => Ok(typed(crc(x, CRC32_POLYNOMIAL), T::BigInt)),
+        ("crc32c", [_], Some([x])) => Ok(typed(crc(x, CRC32C_POLYNOMIAL), T::BigInt)),
         ("reverse", [_], Some([x])) => blob(format!(
             "unhex(array_to_string(list_reverse(regexp_extract_all(hex({x}), '..')), ''))"
         )),
@@ -288,6 +291,17 @@ fn out_of_bytes(index: &str, length: &str, value: &Emitted) -> String {
 /// The byte of `x` at `index`, counted from 0, as an integer read from its two hex digits.
 fn byte_at(x: &str, index: &str) -> String {
     format!("CAST('0x' || substr(hex({x}), 2 * {index} + 1, 2) AS INTEGER)")
+}
+
+/// The reflected 32-bit CRC of `x`'s bytes with `polynomial`, one bit at a time, as PostgreSQL's crc32 and crc32c compute it.
+fn crc(x: &str, polynomial: &str) -> String {
+    format!(
+        "CAST(xor(list_reduce(list_transform(range(octet_length({x})), lambda crc_index: {}), \
+         lambda crc_value, crc_byte: list_reduce(range(8), lambda crc_bits, crc_step: \
+         CASE WHEN crc_bits & 1 = 1 THEN xor(crc_bits >> 1, {polynomial}) ELSE crc_bits >> 1 END, \
+         xor(crc_value, crc_byte)), 4294967295), 4294967295) AS BIGINT)",
+        byte_at(x, "crc_index")
+    )
 }
 
 /// `x` with its byte at `index` replaced by the low 8 bits of `value`.

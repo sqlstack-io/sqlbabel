@@ -1,7 +1,8 @@
 # Translation obligations of family ddl: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_postgres.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
 
 [[obligation]]
 id = "pg.ddl.alter-function.called-on-null-input.t001"
@@ -114,6 +115,50 @@ cases = ["cases/translation/ddl/alter-sequence.rename-to.toml#e001"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-table.add.t001"
+form = "pg.ddl.alter-table.add"
+kind = "effect"
+target = "no input"
+note = "ADD UNIQUE USING INDEX takes over a unique index under its own name; NULL keys stay allowed. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.t002"
+form = "pg.ddl.alter-table.add"
+kind = "effect"
+target = "no input"
+note = "ADD CONSTRAINT k PRIMARY KEY USING INDEX renames the index to the constraint's name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.t003"
+form = "pg.ddl.alter-table.add"
+kind = "effect"
+target = "no input"
+note = "After ADD UNIQUE USING INDEX, a duplicate key fails, and the index is still there and still refuses it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.t004"
+form = "pg.ddl.alter-table.add"
+kind = "effect"
+target = "no input"
+note = "After ADD CONSTRAINT k PRIMARY KEY USING INDEX, a duplicate key fails, and the index, renamed k, still refuses it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-table.add-column-not-collate.t001"
 form = "pg.ddl.alter-table.add-column-not-collate"
 kind = "effect"
@@ -133,6 +178,28 @@ note = "ADD COLUMN without a default fills the existing rows with NULL."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-table.add-column-not-collate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t001"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD CONSTRAINT ... UNIQUE on a column whose rows are distinct. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t002"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD PRIMARY KEY on two columns, one declared nullable, whose rows hold no NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h002"]
 required = true
 
 [[obligation]]

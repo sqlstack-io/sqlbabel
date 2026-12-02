@@ -20,7 +20,8 @@ use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 use crate::postgres::journal::constants::{
     CLOCK_TYPE_STARTS, FAILED, IMPORTER, MICROSECOND_DIGITS, POSTGRES_CONNECTOR,
-    POSTGRES_RECORDABLE_SQLSTATE_CLASSES, SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
+    POSTGRES_RECORDABLE_SQLSTATE_CLASSES, POSTGRES_RECORDABLE_SQLSTATES, SQLSTATE_CLASS_LENGTH,
+    SQLSTATE_LENGTH, SUCCEEDED,
 };
 use crate::postgres::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
@@ -137,14 +138,15 @@ pub(crate) fn clock_precision(column: &JournalColumn) -> Option<u8> {
 /// `error` as a recorded failure, or why it is no case outcome: an error a session or the server's state could cause.
 pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
     let state = &error.sqlstate;
-    let recordable = state.len() == SQLSTATE_LENGTH
-        && [
-            RECORDABLE_SQLSTATE_CLASSES,
-            POSTGRES_RECORDABLE_SQLSTATE_CLASSES,
-        ]
-        .concat()
-        .contains(&&state[..SQLSTATE_CLASS_LENGTH])
-        && !SESSION_DEPENDENT_SQLSTATES.contains(&state.as_str());
+    let recordable = POSTGRES_RECORDABLE_SQLSTATES.contains(&state.as_str())
+        || (state.len() == SQLSTATE_LENGTH
+            && [
+                RECORDABLE_SQLSTATE_CLASSES,
+                POSTGRES_RECORDABLE_SQLSTATE_CLASSES,
+            ]
+            .concat()
+            .contains(&&state[..SQLSTATE_CLASS_LENGTH])
+            && !SESSION_DEPENDENT_SQLSTATES.contains(&state.as_str()));
     if !recordable {
         return Err(format!(
             "PostgreSQL error (SQLSTATE {state}) is not a case outcome: {}",

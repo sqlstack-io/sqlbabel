@@ -40,6 +40,10 @@ pub enum PostgresType {
     Timestamptz,
     /// `time without time zone`, which may be the end of the day.
     Time,
+    /// `time with time zone`: a time of day, which may be the end of the day, and its own UTC offset, as DuckDB's TIMETZ holds both.
+    Timetz,
+    /// `record` that `json_to_record` or `jsonb_to_record` gives without a column definition list: only ever NULL here, written as PostgreSQL's text.
+    Record,
     /// `interval`: months, days and microseconds, as DuckDB's INTERVAL holds them; never infinite here.
     Interval,
     /// `uuid`.
@@ -68,6 +72,8 @@ pub enum PostgresType {
     IntegerArray,
     /// `text[]`, one-dimensional with lower bound 1, as a DuckDB `VARCHAR[]`.
     TextArray,
+    /// `name[]`, what `current_schemas` returns, as a DuckDB `VARCHAR[]`; no rule takes it where `text[]` goes.
+    NameArray,
     /// `json` DuckDB's JSON holds as written: no space between tokens, no duplicate keys, integers of up to 18 digits, and strings escaped as DuckDB escapes them, without the controls whose escapes it spells in capitals.
     Json,
     /// `json` read or built at run time, shown as written; no rule reads into it.
@@ -98,13 +104,15 @@ impl PostgresType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::Timetz => "TIMETZ".to_owned(),
+            Self::Record => "VARCHAR".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
             Self::Bytea => "BLOB".to_owned(),
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
-            Self::TextArray => "VARCHAR[]".to_owned(),
+            Self::TextArray | Self::NameArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
             Self::JsonText | Self::Void => "VARCHAR".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
@@ -138,12 +146,15 @@ impl PostgresType {
             Self::Bpchar { .. } => "BPCHAR".to_owned(),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::TextArray => "_TEXT".to_owned(),
+            Self::NameArray => "_NAME".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
             Self::Jsonb => "JSONB".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::Timetz => "TIMETZ".to_owned(),
+            Self::Record => "RECORD".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { varying, length } => {
@@ -175,6 +186,8 @@ impl PostgresType {
             Self::Timestamp => "timestamp without time zone",
             Self::Timestamptz => "timestamp with time zone",
             Self::Time => "time without time zone",
+            Self::Timetz => "time with time zone",
+            Self::Record => "record",
             Self::Interval => "interval",
             Self::Uuid => "uuid",
             Self::Bit { varying: false, .. } => "bit",
@@ -186,6 +199,7 @@ impl PostgresType {
             Self::Bpchar { .. } => "character",
             Self::IntegerArray => "integer[]",
             Self::TextArray => "text[]",
+            Self::NameArray => "name[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",
             Self::Void => "void",
@@ -302,6 +316,8 @@ pub(crate) enum Literal {
     Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
+    /// An array of text constants folded at convert time, such as the search path's schemas, so its text is written once.
+    Labels(Vec<String>),
     /// A string typed `character` with no length, as `N'...'` writes it: PostgreSQL's unrestricted `bpchar`, which neither pads nor truncates another value it meets.
     Unpadded(String),
 }
