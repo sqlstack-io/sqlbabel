@@ -46,8 +46,9 @@ pip install sqlbabel
 # Convert your first query
 echo "SELECT 1 AS total" | sqlbabel convert --no-config
 
-# Check a SQL file
+# Check a SQL file, Snowflake by default, or PostgreSQL or SQLite
 sqlbabel check query.sql
+sqlbabel check --dialect postgres query.sql
 
 # Convert a query using the tables in sources/*.yml
 sqlbabel convert query.sql

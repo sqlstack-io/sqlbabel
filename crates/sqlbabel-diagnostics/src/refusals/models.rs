@@ -26,6 +26,8 @@ pub enum RefusalCategory {
     ConversionBudget,
     /// Snowflake parses the statement but rejects it, so there is nothing to convert.
     SnowflakeRejects,
+    /// The source dialect parses the statement but rejects it by one of its registered rules.
+    SourceRejects,
     /// The conversion needs a known difference that isn't allowed in this mode.
     DivergenceRefused,
 }
@@ -41,6 +43,7 @@ impl RefusalCategory {
             Self::UnresolvedName => "unresolved name",
             Self::ConversionBudget => "conversion budget exceeded",
             Self::SnowflakeRejects => "rejected by Snowflake",
+            Self::SourceRejects => "rejected by the source dialect",
             Self::DivergenceRefused => "a known difference that isn't allowed",
         }
     }

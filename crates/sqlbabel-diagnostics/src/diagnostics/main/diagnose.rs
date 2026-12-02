@@ -73,7 +73,12 @@ pub fn diagnose(refusals: &[Refusal], source: &str) -> Vec<Diagnostic> {
         if let Some(construct) = refusal
             .construct
             .as_ref()
-            .filter(|_| refusal.category != RefusalCategory::SnowflakeRejects)
+            .filter(|_| {
+                !matches!(
+                    refusal.category,
+                    RefusalCategory::SnowflakeRejects | RefusalCategory::SourceRejects
+                )
+            })
             .filter(|_| code == MISSING_RULE || refusal.category != RefusalCategory::MissingRule)
         {
             let plain = construct.plain_name();
@@ -105,7 +110,7 @@ fn code_and_label(refusal: &Refusal) -> (&'static str, String) {
         RefusalCategory::NotExpressible => NOT_EXPRESSIBLE,
         RefusalCategory::ConversionBudget => CONVERSION_BUDGET,
         RefusalCategory::DivergenceRefused => DIVERGENCE_REFUSED,
-        RefusalCategory::SnowflakeRejects => refusal
+        RefusalCategory::SnowflakeRejects | RefusalCategory::SourceRejects => refusal
             .construct
             .as_ref()
             .and_then(|construct| code_entry(&construct.name))
