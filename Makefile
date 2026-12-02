@@ -254,8 +254,8 @@ dialect-validate: gate-build
 # Fails on a PostgreSQL hand receipt that is missing or not recorded on the pinned 18.6 image, and,
 # once hand-receipts-review.toml signs off the list, on a statement 18.6 accepted that
 # `sqlbabel check --dialect postgres` refuses. The hand receipts count toward no form or figure.
-check-postgres-hand-receipts: gate-build
-	uv run python -m scripts.check_postgres_hand_receipts check \
+check-postgres-hand-receipts: gate-build python-module
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_postgres_hand_receipts check \
 	  --evidence $(call syntax_evidence_dir,postgres) --binary $(GATE_DIR)/sqlbabel
 
 # Where the generated referee cases live: the evidence once it is pinned, referee/ until then. The
