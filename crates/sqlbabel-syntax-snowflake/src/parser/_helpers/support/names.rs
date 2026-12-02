@@ -1014,7 +1014,6 @@ impl Parser {
             return Ok(None);
         }
 
-        // Snowflake reads `==` after a session parameter as `=`.
         if !self.match_texts(&["=", "TO", ":="])
             && !(self.is_snowflake() && self.match_texts(&["=="]))
         {

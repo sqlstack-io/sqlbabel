@@ -446,7 +446,6 @@ impl Parser {
         &mut self,
         mut function: CreateFunction,
     ) -> Result<CreateFunction> {
-        // Snowflake refuses RUNTIME_VERSION without `=`, as it does for a procedure.
         if self.is_snowflake() {
             self.expect_token(TokenType::Eq)?;
         } else {
