@@ -414,6 +414,16 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             expected_absent_keys: &["spelling:type_serial", "spelling:stmt_create_view"],
         },
         EffectSpellingsTestCase {
+            description: "a function's signature keys its pseudo-types, a string body's words and a table's columns do not",
+            sql: "CREATE OR REPLACE FUNCTION f(x anyelement, y anycompatiblearray) RETURNS void LANGUAGE sql AS 'SELECT record';\nCREATE TABLE record (void integer)",
+            expected_keys: &[
+                "spelling:type_anyelement",
+                "spelling:type_anycompatiblearray",
+                "spelling:type_void",
+            ],
+            expected_absent_keys: &["spelling:type_record", "spelling:type_anyarray"],
+        },
+        EffectSpellingsTestCase {
             description: "a BEGIN ATOMIC body's statements and its END stay in the CREATE, even after a CASE ... END",
             sql: "CREATE FUNCTION f(a int) RETURNS int BEGIN ATOMIC SELECT CASE WHEN a > 0 THEN a END; END;\nCREATE FUNCTION g() RETURNS int BEGIN ATOMIC END;\nDROP FUNCTION g",
             expected_keys: &[

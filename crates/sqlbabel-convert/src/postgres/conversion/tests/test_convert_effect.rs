@@ -271,6 +271,58 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "untyped literal or NULL",
         },
         EffectTestCase {
+            description: "a polymorphic function keeps its declared result type, cast as PostgreSQL's assignment does",
+            setup: &[
+                "CREATE FUNCTION f(x anyelement, y anyelement) RETURNS boolean LANGUAGE sql AS 'SELECT x = y'",
+                "CREATE TABLE t (b boolean)",
+            ],
+            statements: &["INSERT INTO t SELECT f(3, 4)"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT list_transform([{'a1': 3, 'a2': 4}], lambda routine_arguments: (routine_arguments['a1'] = routine_arguments['a2']))[1] AS \"c1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a void function evaluates its body, so its errors still raise, and returns NULL",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION v(a integer) RETURNS void LANGUAGE sql AS 'SELECT 10 / a'",
+                "SELECT v(2) AS r",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"v\"(\"a\" INTEGER) AS CAST(list_filter([(10 // \"a\")], lambda x: false)[1] AS VARCHAR)",
+                "SELECT \"v\"(2) AS \"r\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a function returning record is a table macro, read in FROM with its column definition list and each column cast as PostgreSQL's assignment does",
+            setup: &["CREATE TABLE t (x integer, y bigint)"],
+            statements: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql STRICT AS 'SELECT a, a + 1'",
+                "INSERT INTO t SELECT * FROM r(1) AS d(x integer, y bigint)",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"r\"(\"a\" INTEGER) AS TABLE SELECT CASE WHEN \"a\" IS NULL THEN NULL ELSE \"a\" END AS \"c1\", CASE WHEN \"a\" IS NULL THEN NULL ELSE (\"a\" + 1) END AS \"c2\"",
+                "INSERT INTO \"t\" SELECT \"x\" AS \"x\", \"y\" AS \"y\" FROM (SELECT \"c1\" AS \"x\", CAST(\"c2\" AS BIGINT) AS \"y\" FROM \"r\"(1)) AS \"d\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column definition list of another width than the body's, which PostgreSQL rejects, is refused",
+            setup: &["CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'"],
+            statements: &["SELECT * FROM r(1) AS d(x integer)"],
+            expected_statements: &[],
+            expected_refusal: "return type mismatch",
+        },
+        EffectTestCase {
+            description: "a record value outside FROM, which PostgreSQL writes as its parenthesised fields, is refused",
+            setup: &["CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'"],
+            statements: &["SELECT r(1)"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a record value",
+        },
+        EffectTestCase {
             description: "SET SCHEMA puts a table created after it in that schema, until RESET returns to public",
             setup: &["CREATE SCHEMA sc"],
             statements: &[

@@ -8,11 +8,10 @@ use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_b
 use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::postgres_builtin_function;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, assignable, object_name, row_site, written_name,
+    Catalog, object_name, row_site, written_name,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
-use crate::postgres::conversion::_helpers::expressions::operators::coerced;
-use crate::postgres::conversion::_helpers::functions::routine_calls::impure;
+use crate::postgres::conversion::_helpers::functions::routine_calls::{impure, returned};
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::support::scope::{Generic, Pseudo, Routine, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -23,7 +22,7 @@ use crate::postgres::conversion::constants::{
     EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PSEUDO_TYPES, PUBLIC_SCHEMA, RETURN_NODE,
     ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
 };
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `CREATE [OR REPLACE] FUNCTION` of a SQL function whose body is one result expression, as a typed DuckDB macro; `OR REPLACE` only of a function with the same parameters and result, where PostgreSQL replaces its body.
 pub(crate) fn create_function(
@@ -49,7 +48,7 @@ pub(crate) fn create_function(
     let name = object_name(field(created, "name"))?;
     let strict = options(created)?;
     let (parameters, kinds) = parameters(list(created, "parameters"))?;
-    let (returns, returned) = match field(created, "return_type") {
+    let (returns, returned_pseudo) = match field(created, "return_type") {
         Value::Null => {
             return Err(refused(
                 "create_function",
@@ -58,6 +57,10 @@ pub(crate) fn create_function(
         }
         data_type => match pseudo(data_type) {
             Some(kind) => (PostgresType::Null, Some(kind)),
+            None if named_type(data_type, PostgresType::Void) => (PostgresType::Void, None),
+            None if named_type(data_type, PostgresType::Record) => {
+                return create_record((name, parameters, strict), created, (catalog, log));
+            }
             None => (signature_type(data_type)?, None),
         },
     };
@@ -70,13 +73,13 @@ pub(crate) fn create_function(
             ),
         ));
     }
-    if returned.is_some() || kinds.iter().any(Option::is_some) {
+    if returned_pseudo.is_some() || kinds.iter().any(Option::is_some) {
         return create_generic(
-            (name, parameters, strict),
+            (name, parameters, returns, strict),
             Generic {
                 body,
                 parameters: kinds,
-                returns: returned,
+                returns: returned_pseudo,
             },
             created,
             catalog,
@@ -87,11 +90,7 @@ pub(crate) fn create_function(
         ..Scope::default()
     };
     let value = expression(&body, row_site(&scope, log))?;
-    assignable(&value, returns)?;
-    let result = match value.data_type {
-        PostgresType::Null => format!("CAST(NULL AS {})", returns.duckdb_name()),
-        _ => coerced(&value, returns, "create_function")?,
-    };
+    let result = returned(&value, returns, "create_function")?;
     let evaluated: Vec<bool> = parameters
         .iter()
         .map(|(parameter, _)| reads(&body, parameter))
@@ -104,6 +103,7 @@ pub(crate) fn create_function(
         strict,
         evaluated,
         generic: None,
+        record: None,
     };
     let replaced = catalog
         .routines
@@ -173,8 +173,7 @@ pub(crate) fn drop_routine(
             "drop while a view exists: PostgreSQL refuses to drop a function a view calls, which DuckDB's view does not record",
         ),
     )?;
-    let sql = format!("DROP MACRO {}", written_name(&catalog.routines[index].name));
-    Ok((sql, index))
+    Ok((drop_macro(&catalog.routines[index]), index))
 }
 
 /// `ALTER FUNCTION | ROUTINE name [(argument types)]` of a function the script created: `RENAME TO`, `SET SCHEMA` into `public` or a schema the script created, or its NULL-input behaviour; DuckDB has no `ALTER MACRO`, so each creates the macro again. Also the index of the routine it alters and the routine it becomes.
@@ -266,8 +265,8 @@ pub(crate) fn alter_routine(
         ..routine
     };
     let sql = format!(
-        "DROP MACRO {}; {}",
-        written_name(&catalog.routines[index].name),
+        "{}; {}",
+        drop_macro(&catalog.routines[index]),
         macro_sql(&moved, false)
     );
     Ok((sql, (index, moved)))
@@ -280,20 +279,27 @@ fn macro_sql(routine: &Routine, replace: bool) -> String {
         .iter()
         .map(|(name, data_type)| format!("{} {}", quoted(name), data_type.duckdb_name()))
         .collect();
-    let body = match (routine.strict, routine.parameters.is_empty()) {
+    let guarded = |result: &str| match (routine.strict, routine.parameters.is_empty()) {
         (true, false) => {
             let nulls: Vec<String> = routine
                 .parameters
                 .iter()
                 .map(|(name, _)| format!("{} IS NULL", quoted(name)))
                 .collect();
-            format!(
-                "CASE WHEN {} THEN NULL ELSE {} END",
-                nulls.join(" OR "),
-                routine.result
-            )
+            format!("CASE WHEN {} THEN NULL ELSE {result} END", nulls.join(" OR "))
         }
-        _ => routine.result.clone(),
+        _ => result.to_owned(),
+    };
+    let body = match &routine.record {
+        None => guarded(&routine.result),
+        Some(columns) => {
+            let columns: Vec<String> = columns
+                .iter()
+                .enumerate()
+                .map(|(index, column)| format!("{} AS {}", guarded(&column.sql), record_column(index)))
+                .collect();
+            format!("TABLE SELECT {}", columns.join(", "))
+        }
     };
     format!(
         "CREATE {}MACRO {}({}) AS {body}",
@@ -301,6 +307,78 @@ fn macro_sql(routine: &Routine, replace: bool) -> String {
         written_name(&routine.name),
         parameters.join(", ")
     )
+}
+
+/// The statement dropping the macro holding `routine`: a table macro for a function returning `record`.
+fn drop_macro(routine: &Routine) -> String {
+    let table = ["", "TABLE "][usize::from(routine.record.is_some())];
+    format!("DROP MACRO {table}{}", written_name(&routine.name))
+}
+
+/// The name of a `record` function's table macro column `index`, counted from 0.
+pub(crate) fn record_column(index: usize) -> String {
+    quoted(&format!("c{}", index + 1))
+}
+
+/// `CREATE FUNCTION ... RETURNS record` of a SQL function whose body selects one or more expressions without FROM, as a DuckDB table macro of one row; a call reads it only in `FROM` with a column definition list, which PostgreSQL requires. `OR REPLACE` is refused, since a call already converted holds the columns' types.
+fn create_record(
+    (name, parameters, strict): (String, Vec<(String, PostgresType)>, bool),
+    created: &Map<String, Value>,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    if created.get("or_replace") == Some(&Value::Bool(true)) {
+        return Err(refused(
+            "create_function",
+            "no rule converts CREATE OR REPLACE of a function returning record".to_owned(),
+        ));
+    }
+    let body = body_columns(field(created, "body"))?;
+    for column in &body {
+        if let Some(reason) = impure(column) {
+            return Err(refused(
+                "create_function",
+                format!(
+                    "the body {reason}, so its result could change with more than its arguments, as its declared volatility may not allow"
+                ),
+            ));
+        }
+    }
+    let scope = Scope {
+        columns: parameters.clone(),
+        ..Scope::default()
+    };
+    let mut columns: Vec<Emitted> = Vec::new();
+    for column in &body {
+        let value = expression(column, row_site(&scope, log))?;
+        if !STORED_TYPES.contains(&value.data_type) {
+            return Err(refused(
+                "create_function",
+                format!(
+                    "no rule converts a record column of {}",
+                    value.data_type.name()
+                ),
+            ));
+        }
+        columns.push(value);
+    }
+    let evaluated: Vec<bool> = parameters
+        .iter()
+        .map(|(parameter, _)| body.iter().any(|column| reads(column, parameter)))
+        .collect();
+    free_name(&name, catalog)?;
+    let routine = Routine {
+        name,
+        parameters,
+        returns: PostgresType::Record,
+        result: String::new(),
+        strict,
+        evaluated,
+        generic: None,
+        record: Some(columns),
+    };
+    let sql = macro_sql(&routine, false);
+    catalog.routines.push(routine);
+    Ok(sql)
 }
 
 /// Refuses a name a call could reach another function by: one `pg_catalog` holds, which PostgreSQL resolves first, one DuckDB holds, which the macro would hide from every later call, one a function of the script already has in any case, which DuckDB folds, or one in a schema the script did not create.
@@ -477,7 +555,7 @@ fn parameters(nodes: &[Value]) -> Result<(Vec<(String, PostgresType)>, Vec<Optio
 
 /// `CREATE FUNCTION` of a polymorphic SQL function: the catalog keeps its body, which each call converts inline with the types its arguments resolve, so the statement itself has nothing to run. Refused where the result's pseudo-type has no parameter of its family to resolve it, which PostgreSQL rejects, and for `OR REPLACE`, whose earlier calls a view may hold.
 fn create_generic(
-    (name, parameters, strict): (String, Vec<(String, PostgresType)>, bool),
+    (name, parameters, returns, strict): (String, Vec<(String, PostgresType)>, PostgresType, bool),
     generic: Generic,
     created: &Map<String, Value>,
     catalog: &mut Catalog,
@@ -509,11 +587,12 @@ fn create_generic(
     catalog.routines.push(Routine {
         name,
         parameters,
-        returns: PostgresType::Null,
+        returns,
         result: String::new(),
         strict,
         evaluated,
         generic: Some(generic),
+        record: None,
     });
     Ok(skipped("CREATE FUNCTION"))
 }
@@ -528,6 +607,16 @@ fn pseudo(node: &Value) -> Option<Pseudo> {
         .iter()
         .find(|(pseudo, _)| pseudo.eq_ignore_ascii_case(name))
         .map(|(_, kind)| *kind)
+}
+
+/// Whether a result type names `named`, a pseudo-type the parser reads as a custom type: `void`, whose function evaluates its body and returns NULL, or `record`.
+fn named_type(node: &Value, named: PostgresType) -> bool {
+    node.get("data_type").and_then(Value::as_str) == Some("custom")
+        && node
+            .get("name")
+            .and_then(Value::as_str)
+            .zip(named.regtype())
+            .is_some_and(|(name, named)| name.eq_ignore_ascii_case(named))
 }
 
 /// A parameter or result type DuckDB holds, orders and returns as PostgreSQL does.
@@ -546,19 +635,30 @@ fn signature_type(node: &Value) -> Result<PostgresType, Refusal> {
 
 /// The one expression a SQL body returns: `RETURN expression`, a string holding `SELECT expression`, or `BEGIN ATOMIC` holding one such `SELECT` or `RETURN`.
 fn body_expression(body: &Value) -> Result<Value, Refusal> {
-    let refusal = || {
-        refused(
-            "create_function",
-            "no rule converts a body other than one result expression: RETURN, or a lone SELECT without FROM".to_owned(),
-        )
-    };
+    match body_columns(body)?.as_slice() {
+        [expression] => Ok(expression.clone()),
+        _ => Err(body_refusal()),
+    }
+}
+
+/// Why a body is refused: it is no `RETURN` or lone `SELECT` without FROM.
+fn body_refusal() -> Refusal {
+    refused(
+        "create_function",
+        "no rule converts a body other than one result expression: RETURN, or a lone SELECT without FROM".to_owned(),
+    )
+}
+
+/// The expressions a SQL body returns: `RETURN expression`, a string holding a `SELECT` of expressions without FROM, or `BEGIN ATOMIC` holding one such `SELECT` or `RETURN`.
+fn body_columns(body: &Value) -> Result<Vec<Value>, Refusal> {
+    let refusal = body_refusal;
     let body = body.as_object().ok_or_else(refusal)?;
     let statement = match (
         body.get("Return"),
         body.get("StringLiteral"),
         body.get("Statements"),
     ) {
-        (Some(expression), _, _) => return Ok(expression.clone()),
+        (Some(expression), _, _) => return Ok(vec![expression.clone()]),
         (_, Some(Value::String(text)), _) => {
             let parsed = parse(text).map_err(|_| refusal())?;
             match (parsed.gaps.is_empty(), parsed.statements.as_slice()) {
@@ -573,16 +673,20 @@ fn body_expression(body: &Value) -> Result<Value, Refusal> {
         _ => return Err(refusal()),
     };
     match node_kind(&statement) {
-        Some((RETURN_NODE, expression)) => Ok(expression.clone()),
+        Some((RETURN_NODE, expression)) => Ok(vec![expression.clone()]),
         Some(("select", select)) => {
             let select = understood(select, "select", &["expressions"]).map_err(|_| refusal())?;
-            match list(select, "expressions") {
-                [item] => Ok(match node_kind(item) {
-                    Some(("alias", alias)) => alias.get("this").cloned().ok_or_else(refusal)?,
-                    _ => item.clone(),
-                }),
-                _ => Err(refusal()),
+            let items = list(select, "expressions");
+            if items.is_empty() {
+                return Err(refusal());
             }
+            items
+                .iter()
+                .map(|item| match node_kind(item) {
+                    Some(("alias", alias)) => alias.get("this").cloned().ok_or_else(refusal),
+                    _ => Ok(item.clone()),
+                })
+                .collect()
         }
         _ => Err(refusal()),
     }

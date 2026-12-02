@@ -97,6 +97,8 @@ pub(crate) struct Routine {
     pub(crate) evaluated: Vec<bool>,
     /// For a polymorphic function, its body and pseudo-types: each call is converted inline, so no macro holds it; `None` for a function of declared types.
     pub(crate) generic: Option<Generic>,
+    /// For a function returning `record`, each column its body selects, as DuckDB SQL with its type: a table macro holds them, read only in `FROM` with a column definition list; `None` for any other function.
+    pub(crate) record: Option<Vec<Emitted>>,
 }
 
 impl Routine {

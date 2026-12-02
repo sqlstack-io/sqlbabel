@@ -29,7 +29,31 @@ pub(crate) fn routine_call(payload: &Value, site: Site<'_>) -> Option<Result<Emi
         .routines
         .iter()
         .find(|routine| routine.name == name)?;
+    if routine.record.is_some() {
+        return Some(Err(refused_function(
+            name,
+            "no rule converts a record value, which PostgreSQL writes as its parenthesised fields; a call in FROM with a column definition list converts".to_owned(),
+        )));
+    }
     Some(converted_call(payload, routine, site))
+}
+
+/// A call in `FROM` of a function of the script returning `record`: DuckDB's call of its table macro, and the macro's columns; `None` where the call names no such function.
+pub(crate) fn record_call<'a>(
+    payload: &Value,
+    site: Site<'a>,
+) -> Option<Result<(String, &'a [Emitted]), Refusal>> {
+    let name = payload.get("name").and_then(Value::as_str)?;
+    let name = name
+        .strip_prefix(&format!("{PUBLIC_SCHEMA}."))
+        .unwrap_or(name);
+    let routine = site
+        .scope
+        .routines
+        .iter()
+        .find(|routine| routine.name == name)?;
+    let columns = routine.record.as_deref()?;
+    Some(converted_call(payload, routine, site).map(|call| (call.sql, columns)))
 }
 
 /// The call of `routine`: each argument converted to its parameter's type as PostgreSQL's implicit casts allow.
@@ -271,11 +295,7 @@ fn inlined(
         })
         .collect();
     let value = expression(&generic.body, row_site(&scope, site.log))?;
-    assignable(&value, returns)?;
-    let body = match value.data_type {
-        PostgresType::Null => format!("CAST(NULL AS {})", returns.duckdb_name()),
-        _ => coerced(&value, returns, "function")?,
-    };
+    let body = returned(&value, returns, "function")?;
     let body = match routine.strict {
         false => body,
         true => {
@@ -298,6 +318,21 @@ fn inlined(
         data_type: returns,
         literal: None,
     })
+}
+
+/// A SQL function body's `value` as its declared result: cast as PostgreSQL's assignment does, or, for `void`, evaluated and dropped, so its errors still raise, leaving NULL. The void value is the empty filter of a list holding the body, which DuckDB evaluates where it folds a NULL-valued `CASE` away.
+pub(crate) fn returned(value: &Emitted, returns: PostgresType, syntax: &str) -> Result<String, Refusal> {
+    match (returns, value.data_type) {
+        (PostgresType::Void, _) => Ok(format!(
+            "CAST(list_filter([{}], lambda x: false)[1] AS VARCHAR)",
+            value.sql
+        )),
+        (_, PostgresType::Null) => Ok(format!("CAST(NULL AS {})", returns.duckdb_name())),
+        _ => {
+            assignable(value, returns)?;
+            coerced(value, returns, syntax)
+        }
+    }
 }
 
 /// Whether `node` holds a NULL constant, which lets DuckDB fold an operator over it to NULL without evaluating the other operand, so a macro may skip every other argument.

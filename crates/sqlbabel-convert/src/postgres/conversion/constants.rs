@@ -1367,6 +1367,8 @@ pub(crate) const PSEUDO_TYPES: [(&str, crate::postgres::conversion::_helpers::su
         ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
     ]
 };
+/// The parser's kind of a `FROM` function call with a column definition list.
+pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
 /// The lambda parameter holding a polymorphic function call's arguments, each by its position.
 pub const ROUTINE_ARGUMENTS: &str = "routine_arguments";
 /// The function naming the action a `MERGE` row took, which DuckDB reads as a column of its `RETURNING`.

@@ -1167,6 +1167,58 @@ constructs = ["spelling:type_bigserial"]
 forms = ["pg.expressions.datatype.bigserial"]
 
 [[link]]
+constructs = ["spelling:type_anyelement"]
+forms = ["pg.expressions.datatype-pseudo.anyelement"]
+
+[[link]]
+constructs = ["spelling:type_anyarray"]
+forms = ["pg.expressions.datatype-pseudo.anyarray"]
+
+[[link]]
+constructs = ["spelling:type_anynonarray"]
+forms = ["pg.expressions.datatype-pseudo.anynonarray"]
+
+[[link]]
+constructs = ["spelling:type_anyenum"]
+forms = ["pg.expressions.datatype-pseudo.anyenum"]
+
+[[link]]
+constructs = ["spelling:type_anyrange"]
+forms = ["pg.expressions.datatype-pseudo.anyrange"]
+
+[[link]]
+constructs = ["spelling:type_anymultirange"]
+forms = ["pg.expressions.datatype-pseudo.anymultirange"]
+
+[[link]]
+constructs = ["spelling:type_anycompatible"]
+forms = ["pg.expressions.datatype-pseudo.anycompatible"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblearray"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblearray"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblenonarray"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblenonarray"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblerange"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblerange"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblemultirange"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblemultirange"]
+
+[[link]]
+constructs = ["spelling:type_record"]
+forms = ["pg.expressions.datatype-pseudo.record"]
+
+[[link]]
+constructs = ["spelling:type_void"]
+forms = ["pg.expressions.datatype-pseudo.void"]
+
+[[link]]
 constructs = ["spelling:type_smallserial"]
 forms = ["pg.expressions.datatype.smallserial"]
 
