@@ -3861,3 +3861,53 @@ note = "b: alternatives o002/o003/o004 (accountParams/objectParams/sessionParams
 
 [review.definitions]
 "sf.security_admin.alter-organization-account.set" = "24f55c119c16d7f0615abdc8d01d934f67f2ed9258c4fa21bf3040f9f0245ba5"
+
+[[review]]
+id = "security-admin-038"
+family = "security_admin"
+parser_tree = "5c6c39b98c4839402506e6906951b65fa38efa92"
+reviewed_utc = "2026-12-02T00:09:28Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-notification-integration-email.set",
+  "sf.security_admin.alter-notification-integration-multi-queue.set-active",
+  "sf.security_admin.alter-notification-integration-queue-inbound-gcp.set",
+  "sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn",
+  "sf.security_admin.alter-notification-integration-queue-outbound-azure.set",
+  "sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name",
+  "sf.security_admin.alter-snapshot-policy.set",
+  "sf.security_admin.create-authentication-policy.create-authentication-policy",
+  "sf.security_admin.create-authentication-policy.create-or-alter-authentication",
+  "sf.security_admin.create-authentication-policy.define-authentication-policy",
+  "sf.security_admin.create-managed-account",
+  "sf.security_admin.create-notification-integration-webhooks",
+]
+note = "Approved at its last review with the same definition, obligations and cases; the cases whose parse trees changed with the parser at 77eeb4438, which keeps the commas Snowflake reads in the tree, were read again under review brief version 1, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.alter-notification-integration-email.set" = "7a37a56deb0918f2c4644200197f012431496a56a4d3efa0ba0bc21d2f6658d2"
+"sf.security_admin.alter-notification-integration-multi-queue.set-active" = "e0d8dbcb78cb4fa44d78bd7f3b456ad98df42d0bc9a61e5d5155aff59f20f5d8"
+"sf.security_admin.alter-notification-integration-queue-inbound-gcp.set" = "f107f9a5cc54d68b6b80ec0a8f49f58184fac7b64cf829f93ff8bf43de42470b"
+"sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn" = "6292250aca7cc54edd0ff7c5ca3ef52421c5c08cb5ae53600e5599905430b2e8"
+"sf.security_admin.alter-notification-integration-queue-outbound-azure.set" = "8005fc3b4095d88907c0dd4a0b3bd3200a3aa13dec26c34229b1e709e3bfba5f"
+"sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name" = "b098a98b259804d04677572500181cfc10bacd20f1d350dfd0f805e28f9a547b"
+"sf.security_admin.alter-snapshot-policy.set" = "7802241ce4dffdfae88966274c0390acd75881b86e5d0d4b8a1fcfb5c1f74721"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "3a940e54f54c7915afa6d66879d91bbd300ea3c137bd454591a2d662c4fd3bdb"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "43196a02f1d51d8ebeafaf85b5d56658908b23ac70eda2b678e944d06c3c82ae"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "cb4e15be7e8755c53795274f13bd58ccf59c75de07f0101aee4b32cb5b72262b"
+"sf.security_admin.create-managed-account" = "f87757bc34654c863dbb3295787b2565164b7bd5696aaad657c184e0a1bde800"
+"sf.security_admin.create-notification-integration-webhooks" = "b589fd046b106b76b7dee0814c295057a4b1e8fc999a02eb491497f151e92218"
+
+[review.definitions]
+"sf.security_admin.alter-notification-integration-email.set" = "5689dd6e0ecd803044abcdcf53d9d8cb48afc3181556d377e5e67ce416b0c5a7"
+"sf.security_admin.alter-notification-integration-multi-queue.set-active" = "f2dd1523deddf47834d89b620b1414ad133749d18fcccd70ca16171160ef27c5"
+"sf.security_admin.alter-notification-integration-queue-inbound-gcp.set" = "058d090c89799f808e6dc72c8ae575125b814941e9e62dec6f8221783bf40f94"
+"sf.security_admin.alter-notification-integration-queue-outbound-aws.set-aws-sns-topic-arn-aws-sns-role-arn" = "ddcce0ceaff9c536bcb6da8591b3a3af2ff14b26938e6188f4eee282a30db9a3"
+"sf.security_admin.alter-notification-integration-queue-outbound-azure.set" = "bb4589c0229472fa5e9662078e5e70edfa4b6611609d68c7a667ff9de02dc70f"
+"sf.security_admin.alter-notification-integration-queue-outbound-gcp.set-gcp-pubsub-subscription-name" = "ccd0a82fa38a7c7e39ae5cb236fb8f60a8a177c872966b11cb73d4c35f0624c5"
+"sf.security_admin.alter-snapshot-policy.set" = "9fec885e66b0aec88dec2b9a255e7e5626e3bd634bb3253dc765d46cb58db102"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "3f60a8bdf3e0a766e7e7e989a2ff814c9c2b8964059e6d8d471448762addc73d"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "214304f25a3160716bda3ed14a5f85639890010d331f24a4c212edc8b802ae6f"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "98788161812d78bfd572af137bcda3762dafbfc8f517441bf5faaaabebd7d003"
+"sf.security_admin.create-managed-account" = "a239680a4b89a9ad472ac28869d56345a4c9e75a4de84535ad3b08d9316c13d6"
+"sf.security_admin.create-notification-integration-webhooks" = "ac4a73f272f9711c1ba7652b8c3bc6f096195570562adc5b3e6ad2e598286995"

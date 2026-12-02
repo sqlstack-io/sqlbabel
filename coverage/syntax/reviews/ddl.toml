@@ -5357,3 +5357,44 @@ note = "(b)/(c): every valid <objectPrivilege> fill is v1, which is not a privil
 
 [review.definitions]
 "sf.ddl.show-warehouses" = "8c9d5afea1aea88b24c91ea92697eaa59c13f4ee6bc0a1fc7d875c663f1326a9"
+
+[[review]]
+id = "ddl-072"
+family = "ddl"
+parser_tree = "5c6c39b98c4839402506e6906951b65fa38efa92"
+reviewed_utc = "2026-12-02T00:09:28Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-application.set",
+  "sf.ddl.alter-pipe.set",
+  "sf.ddl.alter-task-graph.set",
+  "sf.ddl.alter-task.set",
+  "sf.ddl.create-streamlit.create-streamlit",
+  "sf.ddl.create-streamlit.define-streamlit",
+  "sf.ddl.create-task.create-or-alter-task",
+  "sf.ddl.create-task.create-task-as",
+  "sf.ddl.create-task.define-task",
+]
+note = "Approved at its last review with the same definition, obligations and cases; the cases whose parse trees changed with the parser at 77eeb4438, which keeps the commas Snowflake reads in the tree, were read again under review brief version 1, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.alter-application.set" = "bae0bc2d7d71f3c5504331e73d9c2bd93a44f4604b8a9942e2fb1afe3cc7f58b"
+"sf.ddl.alter-pipe.set" = "0e0bc6afe9d988307a34912aaf0cc37aef72ccd9c640de542c79720b94db9f79"
+"sf.ddl.alter-task-graph.set" = "09b5a2529e7e370ba4bbab1bb2c0093a3f03331896c597c2adc8ae514ee0881b"
+"sf.ddl.alter-task.set" = "a470420fd318b654f3affd4013d4ede91681b0d2a417ba5e02c2dbd26c962024"
+"sf.ddl.create-streamlit.create-streamlit" = "6465367502c63b7f92d84dae9209740527e4bc1981de2dcddd992b692eb515fe"
+"sf.ddl.create-streamlit.define-streamlit" = "5a86bec04ca9314cda6b78acdd07ebb41b9d1ce4eb69e915166dcab9e6cf0de9"
+"sf.ddl.create-task.create-or-alter-task" = "d60e14b53ff3123e34d96eeff97cac3d24790e6db5751d874a07df34e574b796"
+"sf.ddl.create-task.create-task-as" = "4323aff53518a8fa20010a84dd8b4323791cbdb15f204a84b20823c510bcabb6"
+"sf.ddl.create-task.define-task" = "af7a999be0099c9260253518361ab61f289b30da9c0c7e6b2a751da71c2983c8"
+
+[review.definitions]
+"sf.ddl.alter-application.set" = "65c45c9ec289665bfae2c031e489d31fac59509db78fd82e6e761651ffb29162"
+"sf.ddl.alter-pipe.set" = "fbc4501e985f2ad9edc083629f11559b8e658d58d9ba654def8444dcee1b9091"
+"sf.ddl.alter-task-graph.set" = "087ce5fb94d79211beb63afd620b924dc08048395537120ef7d6ccfbf6c09a58"
+"sf.ddl.alter-task.set" = "31b70975fde8afa7258214193f47e14fb58331c97f729e3b0c670bd7145ccd2a"
+"sf.ddl.create-streamlit.create-streamlit" = "1dc0a603e8ea7a7c7113ccbebbe0fbb308a2ac7be7305e74e56754fbc6d32b27"
+"sf.ddl.create-streamlit.define-streamlit" = "e0cc75a886f2d0f5cc8ea1328b4d762e201e74dbba12a8627a4d3cf45a0a919f"
+"sf.ddl.create-task.create-or-alter-task" = "a390baf1b1a4694644cd309ed723d987af101e4f1812f31f956b6539323cd8bb"
+"sf.ddl.create-task.create-task-as" = "179711f26038f73a2a2d49d3e6c537d51065da020348872c4a9cdf0fa0e56f7e"
+"sf.ddl.create-task.define-task" = "32501f7731baebdbf3a874101576e21e97900b892c33779ab80597a8a2454346"
