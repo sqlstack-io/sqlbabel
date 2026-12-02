@@ -23,9 +23,9 @@ use crate::databricks::conversion::constants::{
     CHARACTER_KIND_ERROR, CHR_MODULUS, COMBINING_DOT, DEFAULT_COLLATION, DEFAULT_MASKS,
     DEFAULT_PAD, DOTTED_SPLIT_ERROR, FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR,
     JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT,
-    KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE,
-    LOWERED_CHARACTERS, LPAD_SAFE_LENGTH, LPAD_WINDOW_ERROR, LPAD_WINDOW_LIMIT, MASKED_KINDS,
-    NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
+    JVM_LENGTH_OVERFLOW_ERROR, KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LATIN_LOWER_I,
+    LOW_SURROGATE, LOWERED_CHARACTERS, LPAD_SAFE_LENGTH, LPAD_WINDOW_ERROR, LPAD_WINDOW_LIMIT,
+    MASKED_KINDS, NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
     SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
     UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
@@ -362,7 +362,7 @@ fn overlay(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad, raising for a padded `n` longer than the JVM allocates, and for LPAD already past LPAD_WINDOW_LIMIT; a BINARY `s` without `pad` takes zero bytes.
+/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad, raising where the padded string has more bytes than the JVM allocates, and for LPAD already past LPAD_WINDOW_LIMIT; a BINARY `s` without `pad` takes zero bytes.
 fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     if let [bytes, length] = values
         && bytes.data_type == DatabricksType::Binary
@@ -380,22 +380,25 @@ fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     if text.data_type != DatabricksType::String || !small_integer(length.data_type) {
         return None;
     }
-    let window = match function {
+    let (s, n) = (&text.sql, &length.sql);
+    let bytes = format!(
+        "(strlen({s}) + strlen({pad}) * (({n} - length({s})) // length({pad})) \
+         + strlen(left({pad}, CAST(({n} - length({s})) % length({pad}) AS INTEGER))))"
+    );
+    let value = format!("{function}({s}, {n}, {pad})");
+    let value = match function {
         "lpad" => format!(
-            "WHEN {} > {LPAD_WINDOW_LIMIT} THEN CAST({} AS VARCHAR) ",
-            length.sql,
+            "(CASE WHEN {bytes} > {LPAD_WINDOW_LIMIT} THEN CAST({} AS VARCHAR) ELSE {value} END)",
             raised(LPAD_WINDOW_ERROR)
         ),
-        _ => String::new(),
+        _ => value,
     };
     Some(typed(
         format!(
             "CASE WHEN {s} IS NULL OR {n} IS NULL OR {pad} IS NULL THEN NULL WHEN {n} <= 0 THEN '' \
-             WHEN {pad} = '' THEN left({s}, {n}) \
-             WHEN {n} > {JVM_ARRAY_LIMIT} THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
-             {window}ELSE {function}({s}, {n}, {pad}) END",
-            s = text.sql,
-            n = length.sql
+             WHEN {pad} = '' OR {n} <= length({s}) THEN left({s}, {n}) \
+             ELSE {} END",
+            jvm_bounded(&bytes, &value),
         ),
         DatabricksType::String,
     ))
@@ -428,17 +431,25 @@ fn padded_bytes(bytes: &Emitted, length: &Emitted, function: &str) -> Option<Emi
     ))
 }
 
+/// `value` unless the string it builds would have more bytes than `bytes`, a BIGINT, allows: past INT's range Spark's exact length arithmetic raises an overflow, and past the JVM's limit the allocation is rejected.
+pub(crate) fn jvm_bounded(bytes: &str, value: &str) -> String {
+    format!(
+        "(CASE WHEN {bytes} > {int_max} THEN CAST(error('{JVM_LENGTH_OVERFLOW_ERROR}') AS VARCHAR) \
+         WHEN {bytes} > {JVM_ARRAY_LIMIT} THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
+         ELSE {value} END)",
+        int_max = i32::MAX
+    )
+}
+
 /// `SPACE(n)`: `n` spaces, '' for zero or less, as `repeat` gives; more spaces than the JVM allocates raise.
 fn space(values: &[Emitted]) -> Option<Emitted> {
     let [count] = values else { return None };
     let count = &int_count(count)?;
     small_integer(count.data_type).then(|| {
         typed(
-            format!(
-                "CASE WHEN {n} > {JVM_ARRAY_LIMIT} \
-                 THEN CAST(error('{ARGUMENT_REJECTED}: {JVM_ARRAY_ERROR}') AS VARCHAR) \
-                 ELSE repeat({DEFAULT_PAD}, {n}) END",
-                n = count.sql
+            jvm_bounded(
+                &format!("CAST({} AS BIGINT)", count.sql),
+                &format!("repeat({DEFAULT_PAD}, {})", count.sql),
             ),
             DatabricksType::String,
         )

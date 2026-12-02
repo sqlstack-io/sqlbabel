@@ -475,6 +475,13 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
+            description: "a Databricks function's type condition helps without a Snowflake cast",
+            sql: "WITH input AS (SELECT * FROM VALUES (array(1)) AS input(x)) SELECT upper(x) AS r FROM input",
+            flags: &["--dialect", "databricks"],
+            mention: "help: the label names the operand types this function covers; cast the operand to one of them where that keeps the statement's meaning\n",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
             sql: "SELECT current_timezone() AS r",
             flags: &["--dialect", "databricks"],
@@ -867,6 +874,7 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
 fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_duckdb_raises_as_databricks_does()
  {
     const VM_LIMIT: &str = "the string would hold more bytes than the JVM allocates";
+    const INT_OVERFLOW: &str = "the length in bytes of the string is out of range of INT";
     const LPAD_WINDOW: &str =
         "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit";
     let test_cases = [
@@ -886,8 +894,13 @@ fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_du
             expected_raise: Some(VM_LIMIT),
         },
         JvmLimitTestCase {
-            description: "LPAD to 2^31-8 characters, which Databricks returned for this text, raises in the window it fails in for others",
+            description: "LPAD to 2^31-8 bytes, which Databricks returned for this text, raises in the window it fails in for others",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483640 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
+            expected_raise: Some(LPAD_WINDOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with a two-byte pad to 2^31-15 bytes, recorded failing below the JVM's limit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741817 AS INT)) AS input(n)) SELECT lpad('x', n, '\u{e9}') AS r FROM input",
             expected_raise: Some(LPAD_WINDOW),
         },
         JvmLimitTestCase {
@@ -910,6 +923,41 @@ fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_du
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483620 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
             expected_raise: Some(VM_LIMIT),
         },
+        JvmLimitTestCase {
+            description: "RPAD with a two-byte pad to one character past the JVM's limit in bytes, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT rpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with a two-byte pad to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1100000000 AS INT)) AS input(n)) SELECT lpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD of text longer than its length cuts it, whatever the pad",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2 AS INT)) AS input(n)) SELECT lpad('Spark', n, '\u{e9}') AS r FROM input",
+            expected_raise: None,
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of one byte one past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT repeat('a', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes two bytes past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741823 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT once returns the text, as Spark does without allocating",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(n)) SELECT repeat('ab', n) AS r FROM input",
+            expected_raise: None,
+        },
     ];
     for test_case in test_cases {
         let outcome = databricks_column(test_case.sql);
@@ -917,7 +965,7 @@ fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_du
             outcome
                 .as_ref()
                 .err()
-                .and_then(|error| [VM_LIMIT, LPAD_WINDOW]
+                .and_then(|error| [VM_LIMIT, INT_OVERFLOW, LPAD_WINDOW]
                     .into_iter()
                     .find(|message| error.contains(message))),
             test_case.expected_raise,

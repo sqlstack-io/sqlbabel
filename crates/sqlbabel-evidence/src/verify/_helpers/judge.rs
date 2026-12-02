@@ -524,7 +524,8 @@ fn divergence_verdict(
         },
         (None, _) => Verdict::Failed {
             reason: format!(
-                "the case expects divergence `{divergence}`, but Snowflake raised an error"
+                "the case expects divergence `{divergence}`, but {} raised an error",
+                stored.metadata.source_dialect.title()
             ),
         },
         (Some(_), replayed) => match replayed_verdict(case, (stored, replayed), comparator, raises)
@@ -632,7 +633,8 @@ fn replayed_verdict(
         (None, Err(_)) => Verdict::Passed,
         (None, Ok(_)) => Verdict::Failed {
             reason: format!(
-                "Snowflake raised error {}, but DuckDB returned rows",
+                "{} raised error {}, but DuckDB returned rows",
+                stored.metadata.source_dialect.title(),
                 stored.metadata.error.as_ref().map_or_else(
                     || "unknown".to_owned(),
                     |error| format!(
