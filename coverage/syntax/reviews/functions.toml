@@ -11576,3 +11576,20 @@ note = "(b) stricter reading: o033 (valid <expr1>) has one case, SELECT MINHASH 
 
 [review.definitions]
 "sf.functions.minhash.minhash-expr-over" = "b2f59bac21f38bb9abe60c89cbac3b87bda55bb94b2fe268027f569cd84dafdc"
+
+[[review]]
+id = "functions-127"
+family = "functions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "approved"
+forms = [
+  "sf.functions.minhash.minhash",
+]
+note = "For the `MINHASH( <k> , [ DISTINCT ] expr+ )` production every all-options combination must contain DISTINCT after `<k> ,`. Snowflake refuses it: k1a041d021156 (`SELECT MINHASH ( v1 , DISTINCT 1 , 1 )`, syntax_error 1003) differs only by DISTINCT from kca8642be2c52 (`SELECT MINHASH ( v1 , 1 , 1 )`, semantic_error 904). The page documents no other placement of DISTINCT."
+
+[review.fingerprints]
+"sf.functions.minhash.minhash" = "bae17d675917c98ffd99ae127150a1d2034250a5e029f1504559ccee1543d141"
+
+[review.definitions]
+"sf.functions.minhash.minhash" = "b81b60e3d2eb6900109ee1818a9451f04c7543d9c43d462235c2e2c65829faf2"

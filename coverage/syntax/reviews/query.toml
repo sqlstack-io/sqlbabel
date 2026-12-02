@@ -660,3 +660,20 @@ note = "(b) o048 required_operand_missing '... in [ , ( ... ) ]' (list continued
 
 [review.definitions]
 "sf.query.values" = "8347c38f1618c1414e00d5a75e81b3821fd7671f110ac0fb94799b8068bdf0cb"
+
+[[review]]
+id = "query-029"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.connect-by",
+]
+note = "Alias and variant sweep: the continuation is refused in all three spellings (kfca4d0122195, kf4ac1afd4e11, ka8b526f0097d), but only after a first expression with PRIOR on the left. The page lets PRIOR stand on either side, and CONNECT BY v1 = PRIOR v1 , PRIOR v1 = v1 (or , v1 = PRIOR v1) has no receipt; the AND form of that shape parses (k8ac8e2bb7498). Needs those cases. First-pass proof: Every all-options combination must contain the continuation , [ PRIOR ] c3 = [ PRIOR ] c4. Snowflake refuses it in every placement of PRIOR the page allows (exactly one PRIOR per expression). With PRIOR on the left, kfca4d0122195 is a syntax error, while k843bac3e8486 (without the continuation) parses. With PRIOR on the right, kf4ac1afd4e11 is refused; without PRIOR, ka8b526f0097d is refused. The LEVEL option parses (k2fc3522b2829). All-options case k3f7547accc6e is refused."
+
+[review.fingerprints]
+"sf.query.connect-by" = "bc1d88de4b2f24726f9731529b9748958eb01ca2563a44013c2487ce49eb973b"
+
+[review.definitions]
+"sf.query.connect-by" = "696209fbbbb60295bebbe534ecb2cd75690b29470bde4db1c74ba3e349707932"
