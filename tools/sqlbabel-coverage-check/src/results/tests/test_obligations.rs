@@ -1064,7 +1064,10 @@ fn given_declared_convert_refusals_when_measuring_then_only_signed_exact_refusal
         ConvertRefusalTestCase {
             description: "a statement in a divergence group too",
             statements: with_receipt(Refused, CODE, KEY),
-            declared: format!("{}{declared}", declared(DIVERGENCE, &[DIVERGED])),
+            declared: format!(
+                "{}{declared}",
+                crate::results::tests::helpers::declared(DIVERGENCE, &[DIVERGED])
+            ),
             review: review.clone(),
             expected: None,
             expected_problem: "is also in overflow",
