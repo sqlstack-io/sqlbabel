@@ -58,6 +58,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Text, PostgresType::TextArray],
         },
         ConvertTestCase {
+            description: "localtime(p) rounds the transaction's start half up to p digits, and to 24:00:00 where that passes midnight",
+            query: "SELECT localtime(0) AS a, localtime(6) AS b, localtime AS c FROM input",
+            expected_sql: &[
+                "CASE WHEN CAST(time_bucket(INTERVAL '1000000 microseconds', localtimestamp + INTERVAL '500000 microseconds') AS DATE) > current_date THEN TIME '24:00:00' ELSE CAST(time_bucket(INTERVAL '1000000 microseconds', localtimestamp + INTERVAL '500000 microseconds') AS TIME) END AS \"a\"",
+                "localtime AS \"b\"",
+                "localtime AS \"c\"",
+            ],
+            expected_types: &[PostgresType::Time, PostgresType::Time, PostgresType::Time],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone, in any case and with missing_ok, reads DuckDB's TimeZone",
             query: "SELECT current_setting('TimeZone') AS a, current_setting('timezone', true) AS b FROM input",
             expected_sql: &[

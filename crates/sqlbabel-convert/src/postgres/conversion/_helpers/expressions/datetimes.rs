@@ -18,7 +18,7 @@ use crate::postgres::conversion::constants::{
     DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
     EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE,
     INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS,
-    ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MAKE_TIMESTAMPTZ,
+    ISO_INTERVAL_TEXT, LAST_YEAR_BC, LOCAL_TIMESTAMP, MAKE_INTERVAL_FIELDS, MAKE_TIMESTAMPTZ,
     MAX_TIMESTAMP_PRECISION, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND,
     MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR, MONTH_STRIDE_ERROR,
     NAN_TIMESTAMP_ERROR, NEVER_IN_RANGE, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT,
@@ -1021,7 +1021,7 @@ pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal
     Ok(typed(name.to_owned(), data_type))
 }
 
-/// `current_timestamp(p)` or `localtimestamp(p)`: the transaction's start rounded to `p` fractional-second digits as PostgreSQL's typmod rounding does, half up, since the clock reads after PostgreSQL's 2000 epoch. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
+/// `current_timestamp(p)`, `localtimestamp(p)` or `localtime(p)`: the transaction's start rounded to `p` fractional-second digits as PostgreSQL's typmod rounding does, half up, since the clock reads after PostgreSQL's 2000 epoch. A time of day rounded past midnight is PostgreSQL's 24:00:00, where the rounded timestamp has reached the next day. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
 pub(crate) fn rounded_clock_value(
     name: &str,
     args: &[Emitted],
@@ -1029,6 +1029,7 @@ pub(crate) fn rounded_clock_value(
 ) -> Result<Emitted, Refusal> {
     let data_type = match name {
         "current_timestamp" => PostgresType::Timestamptz,
+        "localtime" => PostgresType::Time,
         _ => PostgresType::Timestamp,
     };
     let digits = match args {
@@ -1043,6 +1044,20 @@ pub(crate) fn rounded_clock_value(
         ));
     };
     let _rule = site.log.rule(DATETIME_RULE);
+    if data_type == PostgresType::Time {
+        let stamp = rounded_timestamp(
+            LOCAL_TIMESTAMP,
+            (PostgresType::Timestamp, digits),
+            Some(true),
+        );
+        let sql = match digits {
+            MAX_TIMESTAMP_PRECISION => name.to_owned(),
+            _ => format!(
+                "CASE WHEN CAST({stamp} AS DATE) > current_date THEN TIME '24:00:00' ELSE CAST({stamp} AS TIME) END"
+            ),
+        };
+        return Ok(typed(sql, data_type));
+    }
     Ok(typed(
         rounded_timestamp(name, (data_type, digits), Some(true)),
         data_type,

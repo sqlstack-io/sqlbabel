@@ -1496,6 +1496,8 @@ pub const MAKE_TIMESTAMPTZ: &str = "make_timestamptz";
 pub const NEVER_IN_RANGE: &str = "FALSE";
 /// The most fractional-second digits a PostgreSQL timestamp or clock value keeps.
 pub const MAX_TIMESTAMP_PRECISION: u32 = 6;
+/// DuckDB's keyword for the transaction's start as a timestamp in the session's zone, which `localtime(p)` rounds.
+pub const LOCAL_TIMESTAMP: &str = "localtimestamp";
 /// The fewest digits of the year a timestamp text gives before its first `-`.
 pub const YEAR_DIGITS: usize = 4;
 /// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.

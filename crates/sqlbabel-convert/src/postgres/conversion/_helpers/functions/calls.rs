@@ -294,7 +294,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             "lastval reads the sequence the session's last nextval advanced, which only an effect script's earlier statements show".to_owned(),
         )),
         "random" => random(args, site),
-        "current_timestamp" | "localtimestamp" if args.len() == 1 => {
+        "current_timestamp" | "localtimestamp" | "localtime" if args.len() == 1 => {
             rounded_clock_value(&name, args, site)
         }
         "now" | "transaction_timestamp" | "statement_timestamp" if args.is_empty() => {
