@@ -849,6 +849,21 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             expected_refused: true,
         },
         RefuseTestCase {
+            description: "NULLIF of N'...' ending in a space, whose result PostgreSQL keeps with its spaces",
+            query: "SELECT NULLIF(N'a ', 'ab') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "GREATEST of N'...' ending in a space, which PostgreSQL orders without it",
+            query: "SELECT GREATEST(N'a ', E'a\\t') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "LEAST of a string ending in a space beside N'...'",
+            query: "SELECT LEAST(N'ab', 'a ') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
             description: "N'a' IN a list of longer strings",
             query: "SELECT N'a' IN ('abc') AS r FROM input",
             expected_refused: true,

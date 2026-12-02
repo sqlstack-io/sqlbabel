@@ -607,14 +607,22 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
             _ => None,
         })
         .collect();
-    if values.iter().any(|value| {
-        matches!(&value.literal, Some(Literal::Text(text))
-            if unpadded.iter().any(|length| *length != text.chars().count()))
-    }) {
+    if !unpadded.is_empty()
+        && values.iter().any(|value| match &value.literal {
+            Some(Literal::Text(text)) => {
+                text.ends_with(' ')
+                    || unpadded
+                        .iter()
+                        .any(|length| *length != text.chars().count())
+            }
+            Some(Literal::Unpadded(text)) => text.ends_with(' '),
+            _ => false,
+        })
+    {
         return Err(refused(
             kind,
             "no rule resolves a string beside N'...' to PostgreSQL's character type with no \
-             length, which neither pads nor truncates it"
+             length, which neither pads nor truncates it and orders it without trailing spaces"
                 .to_owned(),
         ));
     }
