@@ -100,6 +100,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
         snowflake: snowflake.to_owned(),
         duckdb: duckdb.to_owned(),
         reason: "test".to_owned(),
+        wider: Vec::new(),
     };
     ComparatorPolicy {
         column_names: ColumnNameMatching::CaseInsensitive,

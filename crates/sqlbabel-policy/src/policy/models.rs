@@ -169,6 +169,9 @@ pub struct TypeEquality {
     pub duckdb: String,
     /// Why the two types hold the same values.
     pub reason: String,
+    /// Parameters, named on both sides, that the DuckDB type may hold larger than the recorded type binds, such as a decimal scale wider than the widest recorded value's; none by default, where every parameter is equal.
+    #[serde(default)]
+    pub wider: Vec<String>,
 }
 
 /// Session settings for recording and replay.
