@@ -1,0 +1,7 @@
+# The reviewer's sign-off of hand-receipts.toml: the SHA-256 of the list as it read at the reviewed
+# revision. The hand receipts feed the rule scans only while one sign-off matches the list as it reads.
+
+[[signoff]]
+sha256 = "85307c47179298c7e112e6e12952a910d2d735800b83441a8fdbc2a28439bda2"
+reviewer = "dialect parity review"
+revision = "11105ddba"

@@ -32,6 +32,8 @@ pub(crate) struct Scope {
     pub(crate) row: Vec<(String, Emitted)>,
     /// For a block reading joined relations, the names of its merged `USING` columns, which only a bare name reads.
     pub(crate) merged: Vec<String>,
+    /// Each `USING` join's own alias, `a JOIN b USING (k) AS j`, with the merged columns it offers and nothing else.
+    pub(crate) join_aliases: Vec<(String, Vec<(String, Emitted)>)>,
     /// Whether the block is the statement's own, with no enclosing query whose columns a name could read.
     pub(crate) top: bool,
     /// Whether an outer join of the block may null-extend a relation, whose whole row PostgreSQL then reads as NULL.
@@ -77,6 +79,14 @@ impl Scope {
         }
     }
 
+    /// The merged columns a `USING` join's alias `qualifier` offers, `None` when no join has that alias.
+    pub(crate) fn join_alias(&self, qualifier: &str) -> Option<&[(String, Emitted)]> {
+        self.join_aliases
+            .iter()
+            .find(|(alias, _)| alias == qualifier)
+            .map(|(_, columns)| columns.as_slice())
+    }
+
     /// The column `name` of the joined relation `qualifier`, compared exactly.
     pub(crate) fn qualified(
         &self,
@@ -94,8 +104,18 @@ impl Scope {
         })
     }
 
-    /// Which column of a joined block `qualifier.name` or a bare `name` reads, as `GROUP BY` compares them: a merged column by its name, any other by its DuckDB SQL; `None` when it reads none or several.
+    /// Which column of a joined block `qualifier.name` or a bare `name` reads, as `GROUP BY` compares them: a merged column by its name, a join alias's column as the merged column while it holds the same value, any other by its DuckDB SQL; `None` when it reads none or several.
     pub(crate) fn identity(&self, qualifier: Option<&str>, name: &str) -> Option<String> {
+        if let Some(columns) = qualifier.and_then(|qualifier| self.join_alias(qualifier)) {
+            let (_, aliased) = columns.iter().find(|(column, _)| column == name)?;
+            let current = self.row.iter().find(|(column, _)| column == name);
+            return Some(
+                match current.is_some_and(|(_, merged)| merged.sql == aliased.sql) {
+                    true => format!("{MERGED_KEY}{name}"),
+                    false => aliased.sql.clone(),
+                },
+            );
+        }
         match qualifier {
             Some(qualifier) => self
                 .qualified(qualifier, name)

@@ -479,6 +479,16 @@ messages = ["Duplicate CTE name"]
 example = "WITH w AS (SELECT 1), w AS (SELECT 2) SELECT 1"
 
 [[rules]]
+rule = "E222"
+dialect = "postgres"
+code = "SBL0348"
+name = "postgres_missing_from_item"
+title = "Missing FROM-clause entry"
+help = "qualify the column with a FROM item's name, or its alias when it has one"
+explanation = "PostgreSQL rejects a column qualified by a name that no FROM item in scope carries, its own query's or an enclosing one's (SQLSTATE 42P01). A qualifier names a FROM item, by its alias when it has one, never a column."
+example = "SELECT o.id FROM (VALUES (1)) AS t(id)"
+
+[[rules]]
 rule = "E240"
 dialect = "sqlite"
 code = "SBL0401"

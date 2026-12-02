@@ -161,6 +161,7 @@ pub(crate) fn empty_scope<'a>(
         traced: RefCell::default(),
         shared: None,
         starts: Vec::new(),
+        join_aliases: Vec::new(),
     }
 }
 
@@ -551,6 +552,7 @@ fn level_scope_and_rows<'a>(
         merged,
         rows,
         starts,
+        join_aliases,
     } = match outer {
         None => reused_items(std::ptr::from_ref(select) as usize, ctes, || {
             from_sources(select, ctes, None, context)
@@ -561,6 +563,7 @@ fn level_scope_and_rows<'a>(
         sources,
         merged,
         starts,
+        join_aliases,
         ..empty_scope(ctes, outer)
     };
     scope.windows = named_windows(select.windows.iter().flatten(), &scope, context);

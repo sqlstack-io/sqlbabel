@@ -191,7 +191,7 @@ impl DialectRules for PostgresRules {
     }
 
     fn qualifiers_name_items_by_name(&self) -> bool {
-        false
+        true
     }
 
     fn window_only_functions(&self) -> &'static [&'static str] {
