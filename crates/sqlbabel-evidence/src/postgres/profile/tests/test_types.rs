@@ -31,3 +31,11 @@ pub(crate) struct ReplayedTimetzTestCase {
     pub(crate) replayed: &'static [&'static str],
     pub(crate) expected_match: bool,
 }
+
+/// Cells PostgreSQL wrote as a numeric type, and whether they are held as a decimal rather than as their text.
+pub(crate) struct NumericCellsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) expected_decimal: bool,
+}

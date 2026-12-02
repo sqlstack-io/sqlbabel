@@ -74,7 +74,9 @@ pub(crate) fn text_result(
     let mut kinds: Vec<Cells> = Vec::with_capacity(columns.len());
     for (index, column) in columns.iter().enumerate() {
         let mut kind = cells(&column.type_name).map_err(invalid)?;
-        if kind == Cells::Numeric(None) {
+        if matches!(kind, Cells::Numeric(_)) && !decimal_cells(rows, index) {
+            kind = Cells::Text;
+        } else if kind == Cells::Numeric(None) {
             kind = Cells::Numeric(Some((MAX_DECIMAL_DIGITS, widest_scale(rows, index))));
         }
         kinds.push(kind);
@@ -168,6 +170,27 @@ fn cells(type_text: &str) -> Result<Cells, String> {
         return Ok(Cells::Text);
     }
     Err(format!("unknown PostgreSQL type {type_text}"))
+}
+
+/// Whether every value of column `index` is a decimal of at most 38 significant digits, which a 38-digit decimal holds; a `NUMERIC` column holding `NaN`, an infinity or a wider value is kept as PostgreSQL's text, which no DuckDB decimal is.
+fn decimal_cells(rows: &ResultSet, index: usize) -> bool {
+    rows.batches.iter().all(|batch| {
+        batch
+            .column(index)
+            .as_string_opt::<i32>()
+            .is_none_or(|texts| texts.iter().flatten().all(held_decimal))
+    })
+}
+
+/// Whether `text` is a plain decimal, such as `-0012.50`, of at most 38 digits after its leading zeros.
+fn held_decimal(text: &str) -> bool {
+    let unsigned = text.strip_prefix('-').unwrap_or(text);
+    let (whole, fraction) = unsigned.split_once(DECIMAL_POINT).unwrap_or((unsigned, ""));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    (digits(whole) || digits(fraction))
+        && (whole.is_empty() || digits(whole))
+        && (fraction.is_empty() || digits(fraction))
+        && whole.trim_start_matches('0').len() + fraction.len() <= usize::from(MAX_DECIMAL_DIGITS)
 }
 
 /// The most fraction digits any value of column `index` has.

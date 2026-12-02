@@ -1,6 +1,7 @@
 //! PostgreSQL's text output of dates and times read as the values DuckDB holds.
 
 use arrow::array::AsArray;
+use arrow::datatypes::DataType;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_compare::comparison::models::RowOrder;
 
@@ -8,7 +9,7 @@ use crate::postgres::profile::tests::helpers::{
     held_values, postgres_policy, read, recorded, replayed_text,
 };
 use crate::postgres::profile::tests::test_types::{
-    RecordedCellsTestCase, RecordedTextTestCase, ReplayedTimetzTestCase,
+    NumericCellsTestCase, RecordedCellsTestCase, RecordedTextTestCase, ReplayedTimetzTestCase,
 };
 
 #[test]
@@ -127,6 +128,30 @@ fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written()
             expected_texts: &["{1,2,3}", "[0:1]={7,8}"],
         },
         RecordedTextTestCase {
+            description: "a numeric column holding NaN and the infinities keeps every value as written, the plain ones too",
+            type_name: "NUMERIC",
+            cells: &["NaN", "1.50", "Infinity", "-Infinity"],
+            expected_texts: &["NaN", "1.50", "Infinity", "-Infinity"],
+        },
+        RecordedTextTestCase {
+            description: "a numeric value of 39 significant digits keeps its column as written",
+            type_name: "NUMERIC",
+            cells: &["123456789012345678901234567890.123456789", "0.5"],
+            expected_texts: &["123456789012345678901234567890.123456789", "0.5"],
+        },
+        RecordedTextTestCase {
+            description: "a constrained numeric holding NaN keeps its column as written",
+            type_name: "NUMERIC(10,2)",
+            cells: &["NaN", "-3.25"],
+            expected_texts: &["NaN", "-3.25"],
+        },
+        RecordedTextTestCase {
+            description: "a record keeps its parenthesised fields",
+            type_name: "RECORD",
+            cells: &["(1,\"a b\")", "(,)"],
+            expected_texts: &["(1,\"a b\")", "(,)"],
+        },
+        RecordedTextTestCase {
             description: "void, what pg_sleep returns, is the empty text",
             type_name: "VOID",
             cells: &[""],
@@ -183,6 +208,49 @@ fn given_a_postgres_timetz_when_compared_with_duckdbs_text_then_the_time_and_off
         .is_ok();
         assert_eq!(
             matched, test_case.expected_match,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_postgres_numerics_when_read_then_only_values_a_38_digit_decimal_holds_are_decimals() {
+    let test_cases = [
+        NumericCellsTestCase {
+            description: "38 significant digits, leading zeros and a sign stay a decimal",
+            type_name: "NUMERIC",
+            cells: &[
+                "12345678901234567890.123456789012345678",
+                "-0012.50",
+                "0.000",
+            ],
+            expected_decimal: true,
+        },
+        NumericCellsTestCase {
+            description: "a constrained numeric of plain values stays a decimal",
+            type_name: "NUMERIC(10,2)",
+            cells: &["-3.25", "12345678.90"],
+            expected_decimal: true,
+        },
+        NumericCellsTestCase {
+            description: "NaN keeps the column as text",
+            type_name: "NUMERIC",
+            cells: &["1", "NaN"],
+            expected_decimal: false,
+        },
+        NumericCellsTestCase {
+            description: "a 39th digit after the leading zeros keeps the column as text",
+            type_name: "NUMERIC",
+            cells: &["0.000000000000000000000000000000000000001"],
+            expected_decimal: false,
+        },
+    ];
+    for test_case in test_cases {
+        let array = read(test_case.type_name, test_case.cells).expect("a numeric column is read");
+        assert_eq!(
+            matches!(array.data_type(), DataType::Decimal128(..)),
+            test_case.expected_decimal,
             "{}",
             test_case.description
         );
