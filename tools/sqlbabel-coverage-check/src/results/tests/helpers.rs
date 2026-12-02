@@ -385,6 +385,85 @@ pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String 
     )
 }
 
+/// The reason of the fixture's declared convert-refusal group.
+const CONVERT_REFUSAL_REASON: &str = "no exact DuckDB form reads a column at any precision";
+
+/// The declared convert-refusal group `refusing`, refusing `code` on `construct`, citing `receipts` and listing `statements`.
+pub(crate) fn convert_refused(
+    (code, construct): (&str, &str),
+    receipts: &[&str],
+    statements: &[&str],
+) -> String {
+    let quoted = |references: &[&str]| {
+        references
+            .iter()
+            .map(|reference| format!("\"{reference}\""))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    format!(
+        "[[refused]]\nid = \"refusing\"\nrefusal = \"{code}\"\nconstruct = \"{construct}\"\n\
+         reason = \"{CONVERT_REFUSAL_REASON}\"\nreceipts = [{}]\nstatements = [{}]\n",
+        quoted(receipts),
+        quoted(statements)
+    )
+}
+
+/// A reviewer's sign-off of the group `convert_refused` writes, its hash spelled out here rather than taken from the checker.
+pub(crate) fn convert_refused_signoff(
+    (code, construct): (&str, &str),
+    receipts: &[&str],
+    statements: &[&str],
+) -> String {
+    let receipts: String = receipts
+        .iter()
+        .map(|receipt| format!("\nreceipt {receipt}"))
+        .collect();
+    format!(
+        "[[signoff]]\nsubject = \"declared-convert-refusal:refusing\"\nsha256 = \"{}\"\n\
+         scope = \"full\"\nreviewed_utc = \"2026-12-02T10:00:00Z\"\n",
+        sha256(&format!(
+            "convert-refusal:{code}\n{construct}\n{CONVERT_REFUSAL_REASON}{receipts}\n{}",
+            statements.join("\n")
+        ))
+    )
+}
+
+/// COUNT_IF's state, the matching and matching-with-declared-refusals form counts, and the statements set aside by divergence and by convert-refusal groups, measured with its cited matching case and each of `extra`'s references, outcomes, codes and refused constructs; or the problems joined by lines.
+pub(crate) fn convert_refused_state(
+    extra: &[(&str, StatementOutcome, &str, &str)],
+    files: (&str, &str),
+) -> Result<(ResultState, usize, usize, usize, usize), String> {
+    let statements: Vec<RecordedStatement> = std::iter::once(statement(
+        COUNT_IF_CASE,
+        StatementOutcome::Matching,
+        &["fn:COUNT_IF"],
+    ))
+    .chain(
+        extra
+            .iter()
+            .map(|(reference, outcome, code, construct)| RecordedStatement {
+                codes: vec![(*code).to_owned()],
+                refused: vec![(*construct).to_owned()],
+                ..statement(reference, *outcome, &["fn:COUNT_IF"])
+            }),
+    )
+    .collect();
+    let report = measure_declared(statements, files).map_err(|problems| problems.join("\n"))?;
+    let form = report
+        .form_results
+        .iter()
+        .find(|form| form.id == "sf.functions.count-if")
+        .expect("COUNT_IF's form is measured");
+    Ok((
+        form.state,
+        report.forms.matching,
+        report.forms.matching_with_declared_refusals,
+        report.declared_refusals.len(),
+        report.declared_convert_refusals.len(),
+    ))
+}
+
 /// COUNT_IF's cited matching case, then each of `extra`'s references, outcomes and codes.
 fn declared_statements(extra: &[(&str, StatementOutcome, Vec<String>)]) -> Vec<RecordedStatement> {
     std::iter::once(statement(

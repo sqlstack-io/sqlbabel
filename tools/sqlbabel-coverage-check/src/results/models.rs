@@ -233,6 +233,9 @@ pub struct NotTranslatableGroup {
 pub struct DeclaredRefusalsFile {
     #[serde(default, rename = "declared")]
     pub groups: Vec<DeclaredRefusal>,
+    /// Groups of statements convert refuses, each set aside from part of a form only on a recorded counterexample.
+    #[serde(default, rename = "refused")]
+    pub refused: Vec<DeclaredConvertRefusal>,
 }
 
 /// One group of declared refusals: the divergence each statement raised, why that raise is the right answer, and the statements.
@@ -244,6 +247,23 @@ pub struct DeclaredRefusal {
     /// The divergence id every listed statement's guard raised.
     pub divergence: String,
     pub reason: String,
+    /// Statement references, `<file>#<id>`.
+    pub statements: Vec<String>,
+}
+
+/// One group of statements convert refuses where the source returned rows: an argument kind of a form that no exact DuckDB form reaches, as the source's recorded counterexample shows.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeclaredConvertRefusal {
+    /// A stable slug a reviewer's sign-off names.
+    pub id: String,
+    /// The diagnostic code, such as `SBL0003`, every listed statement was refused with, and no other.
+    pub refusal: String,
+    /// The construct key, such as `fn:PG_SIZE_BYTES`, every listed statement's refusal names, and no other.
+    pub construct: String,
+    pub reason: String,
+    /// The recorded statements the reason cites: the counterexample and the errors no exact form would reproduce, each with a recorded source result.
+    pub receipts: Vec<String>,
     /// Statement references, `<file>#<id>`.
     pub statements: Vec<String>,
 }
@@ -536,6 +556,9 @@ pub struct ResultsReport {
     /// The statements a signed declared-refusal group lists, each raising exactly that group's divergence.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub declared_refusals: BTreeSet<String>,
+    /// The statements a signed declared convert-refusal group lists, each refused with exactly that group's code and construct; strict matching never counts them.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_convert_refusals: BTreeSet<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,

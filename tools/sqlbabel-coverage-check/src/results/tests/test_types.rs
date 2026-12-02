@@ -15,6 +15,18 @@ pub(crate) struct DeclaredRefusalTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// COUNT_IF's statements beside its cited matching case, as reference, outcome, code and refused construct; the declared refusals and sign-offs; and what measuring gives or a fragment of the problem.
+pub(crate) struct ConvertRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: Vec<(&'static str, StatementOutcome, &'static str, &'static str)>,
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    /// COUNT_IF's state, the matching and matching-with-declared-refusals form counts, and the statements set aside by divergence and by convert-refusal groups; `None` when measuring fails.
+    pub(crate) expected: Option<(ResultState, usize, usize, usize, usize)>,
+    /// A fragment of the problem measuring reports, empty when it measures.
+    pub(crate) expected_problem: &'static str,
+}
+
 /// A form's state in the base and head baselines, and whether the change regresses.
 pub(crate) struct FormStateDiffTestCase {
     pub(crate) description: &'static str,

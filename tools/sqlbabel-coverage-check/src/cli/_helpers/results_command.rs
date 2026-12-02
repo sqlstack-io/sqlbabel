@@ -47,17 +47,21 @@ fn percent(part: usize, whole: usize) -> String {
     format!("{}.{}%", tenths / TENTHS, tenths % TENTHS)
 }
 
-/// The clause naming forms matching once signed-off declared refusals are set aside, empty when none do.
-fn declared_clause(count: usize) -> String {
+/// The clause naming forms matching once signed-off declared refusals are set aside, empty when none do; `converting` says some of them convert refuses.
+fn declared_clause(count: usize, converting: bool) -> String {
+    let refusing = match converting {
+        true => " or convert refuses",
+        false => "",
+    };
     match count {
         0 => String::new(),
         count => format!(
-            ", {count} more matching apart from signed-off declared refusals, where DuckDB raises"
+            ", {count} more matching apart from signed-off declared refusals, where DuckDB raises{refusing}"
         ),
     }
 }
 
-fn tally_line(name: &str, tally: &FormTally) -> String {
+fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
     let line = format!(
         "{name}: {} of {} translatable forms match ({}), {} more within 1 unit in the last place; {} \
          syntax only, {} refused, {} with unmet obligations, {} with none declared, {} differ, {} \
@@ -75,11 +79,12 @@ fn tally_line(name: &str, tally: &FormTally) -> String {
         tally.not_translatable,
         tally.catalogued,
     );
-    line + &declared_clause(tally.matching_with_declared_refusals)
+    line + &declared_clause(tally.matching_with_declared_refusals, converting)
 }
 
 fn report_lines(report: &ResultsReport) -> Vec<String> {
     let statements = &report.statements;
+    let converting = !report.declared_convert_refusals.is_empty();
     let mut lines: Vec<String> = vec![
         format!(
             "forms: {} of {} translatable catalogue forms translate to DuckDB with results matching \
@@ -93,7 +98,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.forms.refused,
             report.forms.differs,
             report.forms.unmeasured,
-        ) + &declared_clause(report.forms.matching_with_declared_refusals),
+        ) + &declared_clause(report.forms.matching_with_declared_refusals, converting),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
              {} return rows matching the recordings ({}), {} more within 1 unit in the last place; {} \
@@ -125,7 +130,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.obligations.unmeasured,
             report.uncited_cases.len(),
         ),
-        tally_line("total", &report.forms),
+        tally_line("total", &report.forms, converting),
     ];
     if !report.uncredited_cases.is_empty() {
         lines[0].push_str(&format!(
@@ -143,11 +148,19 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
                 .map(|(case, reason)| format!("uncredited: {case} ({})", reason.name())),
         );
     }
+    if converting {
+        lines.push(format!(
+            "declared refusals: {} statements raise their signed group's divergence in DuckDB, {} \
+             are refused by convert as their signed group declares; strict matching counts neither",
+            report.declared_refusals.len(),
+            report.declared_convert_refusals.len()
+        ));
+    }
     lines.extend(
         report
             .families
             .iter()
-            .map(|(name, tally)| tally_line(name, tally)),
+            .map(|(name, tally)| tally_line(name, tally, converting)),
     );
     lines.push(format!("signed off: {}", report.signed_off.join(", ")));
     lines.push(format!("not signed off: {}", report.unsigned.join(", ")));

@@ -10,13 +10,15 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT,
-    FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE,
-    NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
+    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, DECLARED_CONVERT_REFUSAL_SUBJECT,
+    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
+    FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT,
+    RESULTS_REVIEW_FILE,
 };
 use crate::results::models::{
-    ArgumentTypesFile, DeclaredRefusal, DeclaredRefusalsFile, LinksFile, NotTranslatableFile,
-    NotTranslatableGroup, ResultsFiles, ResultsReviewFile, TranslationObligation,
+    ArgumentTypesFile, DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, LinksFile,
+    NotTranslatableFile, NotTranslatableGroup, ResultsFiles, ResultsReviewFile,
+    TranslationObligation,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -215,6 +217,33 @@ fn check_declared(declared: &DeclaredRefusalsFile) -> Vec<String> {
             }
         }
     }
+    for group in &declared.refused {
+        if !is_slug(&group.id) || !ids.insert(&group.id) {
+            problems.push(format!(
+                "declared convert refusal {}: needs a distinct lower-case slug id",
+                group.id
+            ));
+        }
+        if group.refusal.trim().is_empty()
+            || group.construct.trim().is_empty()
+            || group.reason.trim().is_empty()
+            || group.receipts.is_empty()
+            || group.statements.is_empty()
+        {
+            problems.push(format!(
+                "declared convert refusal {}: needs a refusal code, a construct, a reason, receipts and statements",
+                group.id
+            ));
+        }
+        for statement in &group.statements {
+            if let Some(other) = listed.insert(statement, &group.id) {
+                problems.push(format!(
+                    "declared convert refusal {}: {statement} is also in {other}",
+                    group.id
+                ));
+            }
+        }
+    }
     problems
 }
 
@@ -402,6 +431,23 @@ pub(crate) fn declared_sha256(group: &DeclaredRefusal) -> String {
     content_sha256(text.as_bytes())
 }
 
+/// The SHA-256 a declared convert-refusal group's sign-off binds: its code and construct, its reason, then each receipt and each statement on its own line.
+pub(crate) fn convert_refusal_sha256(group: &DeclaredConvertRefusal) -> String {
+    let mut text: String = format!(
+        "{CONVERT_REFUSAL_HASH_PREFIX}{}\n{}\n{}",
+        group.refusal, group.construct, group.reason
+    );
+    for receipt in &group.receipts {
+        text.push_str("\nreceipt ");
+        text.push_str(receipt);
+    }
+    for statement in &group.statements {
+        text.push('\n');
+        text.push_str(statement);
+    }
+    content_sha256(text.as_bytes())
+}
+
 /// Whether a reviewer signed off `subject` at `sha256`.
 pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) -> bool {
     review
@@ -430,6 +476,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for group in &files.declared_refusals.groups {
         let subject = format!("{DECLARED_REFUSAL_SUBJECT}{}", group.id);
         let current = signed(&files.review, &subject, &declared_sha256(group));
+        subjects.push((subject, current));
+    }
+    for group in &files.declared_refusals.refused {
+        let subject = format!("{DECLARED_CONVERT_REFUSAL_SUBJECT}{}", group.id);
+        let current = signed(&files.review, &subject, &convert_refusal_sha256(group));
         subjects.push((subject, current));
     }
     subjects
