@@ -281,6 +281,67 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "sqlbabel check: done, no problems",
         },
         CheckCommandTestCase {
+            description: "qualifiers PostgreSQL 18 reads as FROM items, aliases, schemas, LATERAL, correlated and USING join aliases, exit 0",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT o.id FROM orders AS o; \
+                  SELECT orders.id FROM public.orders; \
+                  SELECT public.orders.id FROM orders; \
+                  SELECT o.id, l.k FROM orders AS o, LATERAL (SELECT o.id AS k) AS l; \
+                  SELECT (SELECT o.id) FROM orders AS o; \
+                  SELECT 1 FROM orders AS o WHERE EXISTS (SELECT 1 FROM returns AS r WHERE r.id = o.id); \
+                  SELECT g.g FROM generate_series(1, 2) AS g; \
+                  SELECT generate_series.generate_series FROM generate_series(1, 2); \
+                  SELECT o FROM orders AS o; \
+                  SELECT t.a FROM (SELECT 1 AS a) AS t; \
+                  SELECT j.id FROM (orders AS a JOIN returns AS b USING (id)) AS j; \
+                  SELECT j.id, a.id FROM orders AS a JOIN returns AS b USING (id) AS j; \
+                  SELECT j.id FROM orders AS a JOIN returns AS b USING (id) AS j JOIN orders AS c ON c.id = j.id; \
+                  SELECT 1 FROM orders AS a JOIN returns AS b USING (id) AS j WHERE EXISTS (SELECT j.id)",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a PostgreSQL qualifier naming no FROM item, though the table has such a column, is SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT o.id FROM orders",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
+            description: "a table's name hidden by its alias names no FROM item in PostgreSQL: SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT orders.id FROM orders AS o",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
+            description: "a sub-select's qualifier naming no FROM item of its own query or an enclosing one is SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT 1 FROM orders AS o WHERE EXISTS (SELECT 1 FROM returns AS r WHERE r.id = q.id)",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
+            description: "a parenthesized join's alias hides its tables' names in PostgreSQL: SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT a.id FROM (orders AS a JOIN returns AS b USING (id)) AS j",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
+            description: "a qualifier beside a USING join's alias that names neither is SBL0348",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT x.id FROM orders AS a JOIN returns AS b USING (id) AS j",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0348]: Missing FROM-clause entry",
+        },
+        CheckCommandTestCase {
             description: "SQLite registers no shared rule: an unknown qualifier in a CTE SQLite never compiles exits 0",
             arguments: &["check", "--dialect", "sqlite"],
             sql: "WITH x AS (SELECT t.a) SELECT 1",
@@ -507,7 +568,7 @@ fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_register
         RuleExampleTestCase {
             description: "every PostgreSQL rule's example",
             dialect: "postgres",
-            expected_examples: 47,
+            expected_examples: 48,
         },
         RuleExampleTestCase {
             description: "every SQLite rule's example",

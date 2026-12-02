@@ -83,6 +83,7 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0345`](#sbl0345) | `postgres_cte_alias_count` | More column names than the WITH query gives |
 | [`SBL0346`](#sbl0346) | `postgres_window_misuse` | Window function or window is misused |
 | [`SBL0347`](#sbl0347) | `postgres_repeated_cte_name` | WITH query name is specified more than once |
+| [`SBL0348`](#sbl0348) | `postgres_missing_from_item` | Missing FROM-clause entry |
 | [`SBL0401`](#sbl0401) | `sqlite_wrong_argument_count` | Wrong number of arguments to a function |
 | [`SBL0402`](#sbl0402) | `sqlite_star_without_from` | SELECT * reads no table without a FROM clause |
 | [`SBL0403`](#sbl0403) | `sqlite_values_for_columns` | Values do not match the columns |
@@ -1083,6 +1084,20 @@ PostgreSQL rejects two WITH queries with one name in the same WITH clause of a q
 
 ```sh
 echo "WITH w AS (SELECT 1), w AS (SELECT 2) SELECT 1" | sqlbabel check --dialect postgres
+```
+
+### SBL0348
+
+**Missing FROM-clause entry** (`postgres_missing_from_item`)
+
+PostgreSQL rejects a column qualified by a name that no FROM item in scope carries, its own query's or an enclosing one's (SQLSTATE 42P01). A qualifier names a FROM item, by its alias when it has one, never a column.
+
+**Help:** qualify the column with a FROM item's name, or its alias when it has one
+
+**Example:**
+
+```sh
+echo "SELECT o.id FROM (VALUES (1)) AS t(id)" | sqlbabel check --dialect postgres
 ```
 
 ## SQL SQLite rejects
