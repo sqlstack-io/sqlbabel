@@ -99,7 +99,7 @@ impl Parser {
                             } else {
                                 self.expect_identifier_with_quoted()?
                             };
-                        self.match_token(TokenType::As);
+                        self.refuse_snowflake_parameter_as()?;
                         let dt = self.parse_data_type()?;
                         (Some(first_ident), dt)
                     }
@@ -118,7 +118,7 @@ impl Parser {
                     {
                         (None, self.identifier_to_datatype(&first_ident.name)?)
                     } else {
-                        self.match_token(TokenType::As);
+                        self.refuse_snowflake_parameter_as()?;
                         let dt = self.parse_data_type()?;
                         (Some(first_ident), dt)
                     }
@@ -137,7 +137,7 @@ impl Parser {
                 {
                     (None, self.identifier_to_datatype(&first_ident.name)?)
                 } else {
-                    self.match_token(TokenType::As);
+                    self.refuse_snowflake_parameter_as()?;
                     if let Some((after_name, text)) = self.match_argument_mode()? {
                         mode = Some(after_name);
                         mode_text = Some(text);
@@ -203,6 +203,14 @@ impl Parser {
         }
         let text = self.advance_text()?.to_ascii_uppercase();
         Ok(Some((mode, text)))
+    }
+
+    /// Skips an `AS` between an argument's name and its type, which Snowflake refuses.
+    fn refuse_snowflake_parameter_as(&mut self) -> Result<()> {
+        if self.match_token(TokenType::As) && self.is_snowflake() {
+            return Err(self.parse_error("Expected the argument's type after its name"));
+        }
+        Ok(())
     }
 
     /// Parses TSQL unparenthesized procedure parameters `@p1 TYPE, @p2 TYPE ... AS`.
