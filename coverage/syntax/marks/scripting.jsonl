@@ -1,4 +1,4 @@
-{"case_id":"sf.scripting.begin.k871ad3c461c5","mark":"settled accept","obligations":["sf.scripting.begin.o025"],"sql_sha256":"871ad3c461c5965328be3cbcd19ad3922fab7f9bc2894d6ea5c5928fb73b194e"}
+{"case_id":"sf.scripting.begin.k871ad3c461c5","mark":"settled accept","obligations":["sf.scripting.begin.o025","sf.scripting.null.o004"],"sql_sha256":"871ad3c461c5965328be3cbcd19ad3922fab7f9bc2894d6ea5c5928fb73b194e"}
 {"case_id":"sf.scripting.case.end.k4db339f64312","mark":"settled accept","obligations":["sf.scripting.case.end.o039"],"sql_sha256":"4db339f6431207299778e2e8072ad2fd6bc87d4bf36a72e7642cc95b7edc2dbb"}
 {"case_id":"sf.scripting.case.end.k7a00d1f67dd9","mark":"settled accept","obligations":["sf.scripting.case.end.o040"],"sql_sha256":"7a00d1f67dd943562ac673e9311e69a04159fc7cec24bfa508fd60702ecce7af"}
 {"case_id":"sf.scripting.case.end.syntax.k779548fde043","mark":"settled accept","obligations":["sf.scripting.case.end.syntax.o036"],"sql_sha256":"779548fde04310aed0c3a73459ecee737a14484232ba3e91fbd67bf5a3336ac6"}
