@@ -580,6 +580,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::JsonText],
         },
         ConvertTestCase {
+            description: "extract and date_part of a time with time zone's zone fields read its offset as DuckDB's extract of the same field",
+            query: "SELECT extract(TIMEZONE_HOUR FROM current_time) AS a, date_part('timezone', '10:00:00+05:30'::timetz) AS b FROM input",
+            expected_sql: &[
+                "CAST(extract(timezone_hour FROM current_time) AS DECIMAL(18, 0))",
+                "CAST(extract(timezone FROM TIMETZ '10:00:00+05:30') AS DOUBLE) AS \"b\"",
+            ],
+            expected_types: &[
+                PostgresType::Numeric {
+                    precision: 18,
+                    scale: 0,
+                    declared: false,
+                },
+                PostgresType::Double,
+            ],
+        },
+        ConvertTestCase {
             description: "a time with time zone literal is written in full, which DuckDB reads, a negative zero offset as +00, and returned as its text with the offset",
             query: "SELECT '10:00+05:30'::timetz AS a, '24:00:00-00'::timetz AS b, current_time AS c FROM input",
             expected_sql: &[
@@ -918,6 +934,16 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
             query: "SELECT CAST(s AS timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "extract of a time field of a time with time zone, which no rule reads",
+            query: "SELECT extract(hour FROM '10:00:00+05:30'::timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "date_trunc of a time with time zone, which no rule truncates",
+            query: "SELECT date_trunc('hour', '10:00:00+05:30'::timetz) AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

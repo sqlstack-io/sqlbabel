@@ -831,6 +831,12 @@ pub const SPECIAL_UNITS: &[(DateUnit, &[&str])] = &[
 ];
 /// Interval tokens PostgreSQL reads as units no rule converts: the time zone's.
 pub const UNREAD_DELTA_UNITS: &[&str] = &["timezone", "timezone_h", "timezone_m"];
+/// The zone fields of a `time with time zone` by the tokens PostgreSQL reads them as, and DuckDB's names for them, which give the same seconds, hours and minutes of its offset.
+pub const TIME_ZONE_FIELDS: &[(&str, &str)] = &[
+    ("timezone", "timezone"),
+    ("timezone_h", "timezone_hour"),
+    ("timezone_m", "timezone_minute"),
+];
 /// Date tokens PostgreSQL reads as units or reserved words no rule converts: the Julian day and the special values.
 pub const UNREAD_SPECIAL_UNITS: &[&str] = &[
     "j",

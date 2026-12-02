@@ -8,8 +8,9 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::outside_function;
 use crate::postgres::conversion::constants::{
     DATETIME_RULE, DELTA_UNITS, INFINITE_FIELD_ERROR, MICROS_PER_HOUR, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS, SPECIAL_UNITS, TIMESTAMP_RANGE_ERROR, UNIT_ERROR,
-    UNIT_TOKEN_LENGTH, UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS, UNREAD_UNIT_ERROR,
+    MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS, SPECIAL_UNITS, TIME_ZONE_FIELDS,
+    TIMESTAMP_RANGE_ERROR, UNIT_ERROR, UNIT_TOKEN_LENGTH, UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS,
+    UNREAD_UNIT_ERROR,
 };
 use crate::postgres::conversion::models::{DateUnit, Emitted, Literal, PostgresType};
 
@@ -55,6 +56,9 @@ pub(crate) fn field_function(
             format!("{name} here takes a unit and a value"),
         )));
     };
+    if value.data_type == PostgresType::Timetz {
+        return Some(zone_field(name, (usage, unit, value), site));
+    }
     let stamp = |at: String| Source::Stamp {
         at,
         value: &value.sql,
@@ -126,6 +130,44 @@ pub(crate) fn field_function(
         }
     };
     Some(Ok(typed(sql, to)))
+}
+
+/// `extract` or `date_part` of a literal zone field of a `time with time zone`: its offset in seconds, hours or minutes, as DuckDB's `extract` of the same field gives it; the time fields and `date_trunc` stay refused.
+fn zone_field(
+    name: &str,
+    (usage, unit, value): (Use, &Emitted, &Emitted),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let field = match (&unit.literal, usage) {
+        (Some(Literal::Text(text)), Use::Part | Use::Extract) => {
+            let lowered = text.to_ascii_lowercase();
+            let key = lowered
+                .get(..UNIT_TOKEN_LENGTH)
+                .unwrap_or(&lowered)
+                .to_owned();
+            TIME_ZONE_FIELDS
+                .iter()
+                .find(|(token, _)| *token == key)
+                .map(|(_, field)| *field)
+        }
+        _ => None,
+    };
+    let Some(field) = field else {
+        return Err(no_rule(name, unit, value));
+    };
+    let _rule = site.log.rule(DATETIME_RULE);
+    let to = match usage {
+        Use::Part => PostgresType::Double,
+        _ => EXTRACTED,
+    };
+    Ok(typed(
+        format!(
+            "CAST(extract({field} FROM {}) AS {})",
+            value.sql,
+            to.duckdb_name()
+        ),
+        to,
+    ))
 }
 
 fn no_rule(name: &str, unit: &Emitted, value: &Emitted) -> Refusal {
