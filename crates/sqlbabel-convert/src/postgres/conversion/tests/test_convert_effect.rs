@@ -433,6 +433,21 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "setval and lastval selected alone return what PostgreSQL returns",
+            setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
+            statements: &[
+                "SELECT setval('s', 42)",
+                "INSERT INTO u VALUES (nextval('s'))",
+                "SELECT lastval()",
+            ],
+            expected_statements: &[
+                "SELECT setval('s', 42) AS \"c1\"",
+                "INSERT INTO \"u\" VALUES (nextval('s'))",
+                "SELECT currval('s') AS \"c1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "lastval before any nextval is refused",
             setup: &["CREATE SEQUENCE a", "CREATE TABLE u (v bigint)"],
             statements: &["INSERT INTO u VALUES (lastval())"],
@@ -467,6 +482,20 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "SET TimeZone = 'UTC'; SELECT 'UTC' AS \"set_config\"",
                 "SET TimeZone = 'America/New_York'; SELECT 'America/New_York' AS \"z\"",
             ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "current_schema in a script that created a schema is refused, as the search path may name it",
+            setup: &["CREATE SCHEMA sc", "CREATE TABLE u (v text)"],
+            statements: &["INSERT INTO u VALUES (CAST(current_schema AS text))"],
+            expected_statements: &[],
+            expected_refusal: "created a schema",
+        },
+        EffectTestCase {
+            description: "current_schema in a script with no schema of its own is public",
+            setup: &["CREATE TABLE u (v text)"],
+            statements: &["INSERT INTO u VALUES (CAST(current_schema AS text))"],
+            expected_statements: &["INSERT INTO \"u\" VALUES (CAST('public' AS VARCHAR))"],
             expected_refusal: "",
         },
         EffectTestCase {

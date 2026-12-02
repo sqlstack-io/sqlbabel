@@ -66,6 +66,8 @@ pub enum PostgresType {
     IntegerArray,
     /// `text[]`, one-dimensional with lower bound 1, as a DuckDB `VARCHAR[]`.
     TextArray,
+    /// `name[]`, what `current_schemas` returns, as a DuckDB `VARCHAR[]`; no rule takes it where `text[]` goes.
+    NameArray,
     /// `json` DuckDB's JSON holds as written: no space between tokens, no duplicate keys, integers of up to 18 digits, and strings escaped as DuckDB escapes them, without the controls whose escapes it spells in capitals.
     Json,
     /// `json` read or built at run time, shown as written; no rule reads into it.
@@ -102,7 +104,7 @@ impl PostgresType {
             Self::Bytea => "BLOB".to_owned(),
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
-            Self::TextArray => "VARCHAR[]".to_owned(),
+            Self::TextArray | Self::NameArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
             Self::JsonText | Self::Void => "VARCHAR".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
@@ -132,6 +134,7 @@ impl PostgresType {
             Self::Bpchar { length } => format!("BPCHAR({length})"),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::TextArray => "_TEXT".to_owned(),
+            Self::NameArray => "_NAME".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
             Self::Jsonb => "JSONB".to_owned(),
             Self::Date => "DATE".to_owned(),
@@ -180,6 +183,7 @@ impl PostgresType {
             Self::Bpchar { .. } => "character",
             Self::IntegerArray => "integer[]",
             Self::TextArray => "text[]",
+            Self::NameArray => "name[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",
             Self::Void => "void",

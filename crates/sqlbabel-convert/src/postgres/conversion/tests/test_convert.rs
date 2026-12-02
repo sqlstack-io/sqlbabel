@@ -30,6 +30,37 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "grouping under a plain GROUP BY is 0 in the select list and HAVING, as every row groups by every key",
+            query: "SELECT x1, grouping(x1, s) AS g FROM input GROUP BY x1, s HAVING grouping(x1) = 0",
+            expected_sql: &["0 AS \"g\"", "HAVING (0 = 0)"],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "the search path's functions are the profile's schemas, as PostgreSQL's types: name and name[]",
+            query: "SELECT current_schema AS a, current_schema() AS b, current_schemas(true) AS c, current_schemas(false) AS d FROM input",
+            expected_sql: &[
+                "'public' AS \"a\"",
+                "'public' AS \"b\"",
+                "['pg_catalog', 'public']",
+                "list_transform(['public'],",
+            ],
+            expected_types: &[
+                PostgresType::Name,
+                PostgresType::Name,
+                PostgresType::NameArray,
+                PostgresType::NameArray,
+            ],
+        },
+        ConvertTestCase {
+            description: "current_setting of the zone, in any case and with missing_ok, reads DuckDB's TimeZone",
+            query: "SELECT current_setting('TimeZone') AS a, current_setting('timezone', true) AS b FROM input",
+            expected_sql: &[
+                "current_setting('timezone') AS \"a\"",
+                "current_setting('timezone') AS \"b\"",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
             description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
             query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
             expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
@@ -628,6 +659,36 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "to_timestamp of an integer and a template, which PostgreSQL has no overload for",
             query: "SELECT to_timestamp(x1, 'YYYY') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "current_setting of a setting DuckDB writes differently",
+            query: "SELECT current_setting('DateStyle') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "current_schemas of an integer, which PostgreSQL has no overload for",
+            query: "SELECT current_schemas(x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a text array function of name[], which no rule converts",
+            query: "SELECT array_to_string(current_schemas(true), ',') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "grouping in a block with no GROUP BY, which PostgreSQL rejects",
+            query: "SELECT count(*) AS c, grouping(x1) AS g FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "grouping of an expression no GROUP BY key is, which PostgreSQL rejects",
+            query: "SELECT x1, grouping(x1 + 1) AS g FROM input GROUP BY x1",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "grouping in WHERE, which PostgreSQL rejects",
+            query: "SELECT x1 AS r FROM input WHERE grouping(x1) = 0 GROUP BY x1",
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {

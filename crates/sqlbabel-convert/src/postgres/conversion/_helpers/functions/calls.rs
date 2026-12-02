@@ -37,8 +37,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
-    CLIENT_ENCODING, GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
-    RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE,
+    CLIENT_ENCODING, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE, GROUPING_FUNCTION,
+    NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS,
+    SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING,
     TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
@@ -82,6 +83,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ));
         }
     }
+    if name == GROUPING_FUNCTION {
+        return grouping(list(call, "args"), site);
+    }
     if let Some(converted) = json_function(&name, list(call, "args"), site) {
         return converted;
     }
@@ -105,6 +109,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             .leave(Some(shape_argument(argument)), (index, Some(index)));
     }
     let converted = match flag(call, "no_parens") {
+        true if name == SCHEMA_PATH_FUNCTIONS[0] => known_function(&name, &args, site),
         true => clock_value(&name, site),
         false => known_function(&name, &args, site),
     };
@@ -115,6 +120,63 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     site.log
         .leave(argument, (std::ptr::from_ref(payload) as usize, None));
     converted
+}
+
+/// Whether `setting` is the literal name of the TimeZone setting, in any case, as PostgreSQL matches setting names.
+fn zone_setting(setting: &Emitted) -> bool {
+    matches!(&setting.literal, Some(Literal::Text(name)) if name.eq_ignore_ascii_case(TIME_ZONE_SETTING))
+}
+
+/// `current_schemas(implicit)` as the schemas of the profile's search path, `"$user", public`, of which only public exists, after pg_catalog when `implicit` is true: folded for a literal, NULL for NULL, as the function is strict.
+fn current_schemas(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [implicit] = args else {
+        return Err(outside_function(
+            "current_schemas",
+            "PostgreSQL's current_schemas takes one boolean".to_owned(),
+        ));
+    };
+    if !matches!(
+        implicit.data_type,
+        PostgresType::Boolean | PostgresType::Null
+    ) {
+        return Err(outside_function(
+            "current_schemas",
+            format!(
+                "PostgreSQL has no current_schemas of {}",
+                implicit.data_type.name()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    let with = format!("['pg_catalog', {}]", quoted_text(CURRENT_SCHEMA));
+    let without = format!("[{}]", quoted_text(CURRENT_SCHEMA));
+    let sql = match implicit.sql.as_str() {
+        "TRUE" => with,
+        "FALSE" => without,
+        value => format!("CASE {value} WHEN TRUE THEN {with} WHEN FALSE THEN {without} END"),
+    };
+    Ok(typed(sql, PostgresType::NameArray))
+}
+
+/// `grouping(key, ...)` where the select list, `HAVING` or `ORDER BY` of a block reads it, under a plain `GROUP BY`, as no rule converts `ROLLUP`, `CUBE` or `GROUPING SETS`: every row groups by every key, so the value is PostgreSQL's integer 0. An argument other than a column the block groups by, and a call elsewhere, are refused, as PostgreSQL rejects them.
+fn grouping(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates || site.scope.groups.is_none() || args.is_empty() {
+        return Err(outside_function(
+            "grouping",
+            "PostgreSQL rejects GROUPING outside the select list, HAVING or ORDER BY of a block that groups by its arguments".to_owned(),
+        ));
+    }
+    for argument in args {
+        if !matches!(node_kind(argument), Some(("column", _))) {
+            return Err(outside_function(
+                "grouping",
+                "PostgreSQL rejects a GROUPING argument other than an expression the block groups by, and no rule converts a GROUP BY key other than a column".to_owned(),
+            ));
+        }
+        expression(argument, site)?;
+    }
+    let _rule = site.log.rule(GROUP_RULE);
+    Ok(typed("0".to_owned(), PostgresType::Integer))
 }
 
 /// A converted argument as a shape records it: its type's name without a length or precision, and whether it is a literal.
@@ -174,6 +236,34 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "uuid_extract_timestamp" => uuid_timestamp(args, site),
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
+        "current_schema" if args.is_empty() => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            Ok(typed(quoted_text(CURRENT_SCHEMA), PostgresType::Name))
+        }
+        "current_schemas" => current_schemas(args, site),
+        "current_setting" => match args {
+            [setting] if zone_setting(setting) => {
+                let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                Ok(typed(
+                    format!("current_setting('{TIME_ZONE_SETTING}')"),
+                    PostgresType::Text,
+                ))
+            }
+            [setting, missing]
+                if zone_setting(setting)
+                    && matches!(missing.data_type, PostgresType::Boolean) =>
+            {
+                let _rule = site.log.rule(SAME_FUNCTION_RULE);
+                Ok(typed(
+                    format!("current_setting('{TIME_ZONE_SETTING}')"),
+                    PostgresType::Text,
+                ))
+            }
+            _ => Err(refused_function(
+                &name,
+                "no rule converts current_setting of a setting other than a literal TimeZone, whose value both engines write alike".to_owned(),
+            )),
+        },
         "nextval" | "currval" | "setval" => sequence_value(&name, args, site),
         "set_config" => Err(refused_function(
             &name,

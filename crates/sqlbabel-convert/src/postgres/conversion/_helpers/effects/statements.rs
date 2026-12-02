@@ -17,7 +17,8 @@ use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_l
 use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
+    LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS, SESSION_RULE,
+    STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -42,6 +43,12 @@ pub(crate) fn effect_statement(
             format!(
                 "no rule converts {STATEMENT_CLOCK_FUNCTION} inside an explicit transaction, or kept by a prepared statement, view or definition of a script that opens one, where PostgreSQL reads each statement's start and DuckDB's now() the transaction's"
             ),
+        ));
+    }
+    if !catalog.schemas.is_empty() && SCHEMA_PATH_FUNCTIONS.iter().any(|name| calls(&node, name)) {
+        return Err(refused(
+            "statement",
+            "no rule converts current_schema or current_schemas in a script that created a schema, which PostgreSQL's search path puts first when the session user has its name".to_owned(),
         ));
     }
     let advancing = advanced(&node, catalog);

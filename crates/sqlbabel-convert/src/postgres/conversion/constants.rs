@@ -1375,6 +1375,12 @@ pub const LASTVAL_FUNCTION: &str = "lastval";
 pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The name the parser gives a call of the GROUPING keyword, in capitals, apart from a user function named grouping.
+pub const GROUPING_FUNCTION: &str = "GROUPING";
+/// The functions that read the session's search path, which the PostgreSQL profile leaves at `"$user", public`.
+pub const SCHEMA_PATH_FUNCTIONS: [&str; 2] = ["current_schema", "current_schemas"];
+/// The schema `current_schema` names under the profile's search path, the first that exists: no schema is named after the session user.
+pub const CURRENT_SCHEMA: &str = "public";
 /// The column `SHOW TimeZone` returns, named as PostgreSQL names the setting, which DuckDB's `current_setting` reads under the same name.
 pub const TIME_ZONE_COLUMN: &str = "TimeZone";
 /// A probe of catalogue facts, named when its kind has no DuckDB reading.

@@ -507,7 +507,7 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
 /// An array as PostgreSQL writes it: `{...}`, NULL elements as `NULL`, a text element quoted when empty, spelled NULL, or holding a brace, quote, comma, backslash or space.
 pub(crate) fn array_text(sql: &str, data_type: PostgresType) -> String {
     let item = match data_type {
-        PostgresType::TextArray => {
+        PostgresType::TextArray | PostgresType::NameArray => {
             "CASE WHEN v IS NULL THEN 'NULL' \
              WHEN v = '' OR lower(v) = 'null' OR regexp_matches(v, '[{}\",\\\\ \\t\\n\\r\\x0B\\f]') \
              THEN '\"' || regexp_replace(v, '([\"\\\\])', '\\\\\\1', 'g') || '\"' ELSE v END"

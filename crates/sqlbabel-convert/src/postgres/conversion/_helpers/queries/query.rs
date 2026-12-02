@@ -264,7 +264,7 @@ fn rendered(emitted: &Emitted) -> String {
             format!("CAST({} AS VARCHAR)", emitted.sql)
         }
         PostgresType::Interval => interval_text(&emitted.sql),
-        PostgresType::IntegerArray | PostgresType::TextArray => {
+        PostgresType::IntegerArray | PostgresType::TextArray | PostgresType::NameArray => {
             array_text(&emitted.sql, emitted.data_type)
         }
         PostgresType::Json => format!("CAST({} AS VARCHAR)", emitted.sql),
