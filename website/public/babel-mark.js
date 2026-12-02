@@ -1,6 +1,7 @@
 // The hero mark: the SQLBabel mark as two dot-shaded discs turning slowly, the yellow one over the
 // ink one, each with a speech bubble's tail on opposite sides. Drawn like the stacks on
-// sqlstack.io. The canvas is decoration only.
+// sqlstack.io. The canvas is decoration only; a click or tap on the mark sends a ripple through its
+// dots.
 (() => {
 	const root = document.querySelector('[data-babel-mark]');
 	if (!root) return;
@@ -46,6 +47,9 @@
 	let dpr = 1;
 	let background = [255, 255, 255];
 	let angle = 0.9;
+	let now = 0;
+	const ripples = [];
+	const RIPPLE_SECONDS = 1.6;
 
 	function readColours() {
 		const style = getComputedStyle(root);
@@ -73,6 +77,11 @@
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.clearRect(0, 0, width, height);
 		const dot = scale / 150;
+		const band = scale * 0.22;
+		const waves = ripples
+			.map((q) => ({ x: q.x, y: q.y, age: (now - q.t) / 1000 }))
+			.filter((q) => q.age < RIPPLE_SECONDS)
+			.map((q) => ({ x: q.x, y: q.y, r: q.age * scale * 2.6, fade: 1 - q.age / RIPPLE_SECONDS }));
 
 		for (let i = LAYERS.length - 1; i >= 0; i -= 1) {
 			const layer = LAYERS[i];
@@ -85,8 +94,23 @@
 					const r = dot * (0.45 + 1.1 * light);
 					ctx.beginPath();
 					for (let p = 0; p < points.length; p += 2) {
-						ctx.moveTo(points[p] + r, points[p + 1]);
-						ctx.arc(points[p], points[p + 1], r, 0, Math.PI * 2);
+						// Dots on a passing ripple swell and are pushed outwards from where the click landed.
+						let x = points[p];
+						let y = points[p + 1];
+						let k = 0;
+						for (const q of waves) {
+							const dx = x - q.x;
+							const dy = y - q.y;
+							const d = Math.hypot(dx, dy) || 1;
+							const push = Math.exp(-(((d - q.r) / band) ** 2)) * q.fade;
+							if (push < 0.01) continue;
+							x += (dx / d) * push * scale * 0.07;
+							y += (dy / d) * push * scale * 0.07;
+							k += push;
+						}
+						const size = r * (1 + 1.3 * Math.min(1, k));
+						ctx.moveTo(x + size, y);
+						ctx.arc(x, y, size, 0, Math.PI * 2);
 					}
 					ctx.globalAlpha = Math.min(1, 0.3 + 0.7 * light);
 					ctx.fillStyle = `rgb(${layer.rgb})`;
@@ -171,18 +195,20 @@
 	let last = 0;
 	let frame = 0;
 	const moving = () => !reduced.matches && onScreen && !document.hidden;
-	function tick(now) {
+	function tick(time) {
 		frame = 0;
-		const elapsed = last ? Math.min(now - last, 100) : 0;
+		const elapsed = last ? Math.min(time - last, 100) : 0;
 		// Thirty frames a second is plenty for a slow turn.
 		if (last && elapsed < 32) {
 			frame = requestAnimationFrame(tick);
 			return;
 		}
-		last = now;
+		last = time;
+		now = time;
+		while (ripples.length && time - ripples[0].t > RIPPLE_SECONDS * 1000) ripples.shift();
 		if (moving()) angle += (elapsed / 1000) * ((Math.PI * 2) / TURN_SECONDS);
 		draw();
-		if (moving()) frame = requestAnimationFrame(tick);
+		if (moving() || ripples.length) frame = requestAnimationFrame(tick);
 		else last = 0;
 	}
 	const wake = () => {
@@ -202,6 +228,14 @@
 		draw();
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 	document.addEventListener('visibilitychange', wake);
+	// The playground window covers the rest of the mark, so only its visible part takes the click.
+	canvas.addEventListener('click', (e) => {
+		if (reduced.matches) return;
+		const box = canvas.getBoundingClientRect();
+		ripples.push({ x: e.clientX - box.left, y: e.clientY - box.top, t: performance.now() });
+		if (ripples.length > 4) ripples.shift();
+		wake();
+	});
 	reduced.addEventListener('change', wake);
 
 	readColours();
