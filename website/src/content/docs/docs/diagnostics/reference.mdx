@@ -36,6 +36,51 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0205`](#sbl0205) | `window_without_over` | A window function needs an OVER clause |
 | [`SBL0206`](#sbl0206) | `double_equals` | Unknown function == |
 | [`SBL0211`](#sbl0211) | `unsupported_type_literal` | Snowflake has no literal of this date-time type |
+| [`SBL0301`](#sbl0301) | `postgres_function_without_language` | No language specified |
+| [`SBL0302`](#sbl0302) | `postgres_function_without_result_type` | Function result type must be specified |
+| [`SBL0303`](#sbl0303) | `postgres_repeated_with_name` | WITH query name is specified more than once |
+| [`SBL0304`](#sbl0304) | `postgres_routine_without_body` | No function body specified |
+| [`SBL0305`](#sbl0305) | `postgres_row_subquery_width` | Row compared with a sub-select of another width |
+| [`SBL0306`](#sbl0306) | `postgres_repeated_parameter_name` | Parameter name is used more than once |
+| [`SBL0307`](#sbl0307) | `postgres_order_by_position_out_of_range` | ORDER BY position is not in the select list |
+| [`SBL0308`](#sbl0308) | `postgres_missing_from_entry` | Missing FROM-clause entry for table |
+| [`SBL0309`](#sbl0309) | `postgres_star_without_from` | SELECT * with no tables specified is not valid |
+| [`SBL0310`](#sbl0310) | `postgres_on_commit_permanent_table` | ON COMMIT can only be used on temporary tables |
+| [`SBL0311`](#sbl0311) | `postgres_locked_relation_not_in_from` | Relation in FOR UPDATE is not in the FROM clause |
+| [`SBL0312`](#sbl0312) | `postgres_cast_to_same_type` | Source data type and target data type are the same |
+| [`SBL0313`](#sbl0313) | `postgres_operator_without_argument_types` | Operator argument types must be specified, the right one at least |
+| [`SBL0314`](#sbl0314) | `postgres_any_all_without_array` | ANY and ALL over a value need an array on the right |
+| [`SBL0315`](#sbl0315) | `postgres_repeated_argument_name` | Argument name is used more than once |
+| [`SBL0316`](#sbl0316) | `postgres_unique_keys_non_string` | WITH UNIQUE KEYS reads only a string argument |
+| [`SBL0317`](#sbl0317) | `postgres_format_json_input` | FORMAT JSON or JSON ENCODING on an input of another type |
+| [`SBL0318`](#sbl0318) | `postgres_too_many_column_names` | More column names are specified than the query has columns |
+| [`SBL0319`](#sbl0319) | `postgres_is_json_input_type` | IS JSON reads only text, bytea, json and jsonb |
+| [`SBL0320`](#sbl0320) | `postgres_collate_non_collatable` | COLLATE applies only to a collatable type |
+| [`SBL0321`](#sbl0321) | `postgres_unrecognized_option` | Unrecognized option |
+| [`SBL0322`](#sbl0322) | `postgres_invalid_partition_key` | Invalid partition key |
+| [`SBL0323`](#sbl0323) | `postgres_repeated_column_name` | Column is specified more than once |
+| [`SBL0324`](#sbl0324) | `postgres_values_lengths_differ` | VALUES lists must all be the same length |
+| [`SBL0325`](#sbl0325) | `postgres_repeated_window_name` | Window is already defined |
+| [`SBL0326`](#sbl0326) | `postgres_repeated_json_table_name` | Duplicate JSON_TABLE column or path name |
+| [`SBL0327`](#sbl0327) | `postgres_untyped_empty_array` | ARRAY[] with no elements needs a cast to an array type |
+| [`SBL0328`](#sbl0328) | `postgres_merge_action_outside_merge` | MERGE_ACTION() can only be used in the RETURNING list of a MERGE |
+| [`SBL0329`](#sbl0329) | `postgres_invalid_xml_attribute` | Invalid XML attribute |
+| [`SBL0330`](#sbl0330) | `postgres_group_by_position_out_of_range` | GROUP BY position is not in the select list |
+| [`SBL0331`](#sbl0331) | `postgres_pseudo_type_misuse` | A polymorphic pseudo-type is used where it has no actual type |
+| [`SBL0332`](#sbl0332) | `postgres_multiple_column_update_source` | The source of a multiple-column UPDATE item must be a sub-select or ROW() |
+| [`SBL0333`](#sbl0333) | `postgres_invalid_aggregate_definition` | Invalid aggregate definition |
+| [`SBL0334`](#sbl0334) | `postgres_non_boolean_merges` | Only boolean operators can merge join or hash |
+| [`SBL0335`](#sbl0335) | `postgres_invalid_collation_definition` | Invalid collation definition |
+| [`SBL0336`](#sbl0336) | `postgres_option_not_boolean` | Option requires a Boolean value |
+| [`SBL0401`](#sbl0401) | `sqlite_wrong_argument_count` | Wrong number of arguments to a function |
+| [`SBL0402`](#sbl0402) | `sqlite_star_without_from` | SELECT * reads no table without a FROM clause |
+| [`SBL0403`](#sbl0403) | `sqlite_values_for_columns` | Values do not match the columns |
+| [`SBL0404`](#sbl0404) | `sqlite_sub_select_width` | Sub-select returns the wrong number of columns |
+| [`SBL0405`](#sbl0405) | `sqlite_update_target_in_from` | The UPDATE target cannot be named again in FROM |
+| [`SBL0406`](#sbl0406) | `sqlite_columns_assigned_values` | Columns assigned a different number of values |
+| [`SBL0407`](#sbl0407) | `sqlite_likelihood_argument` | LIKELIHOOD's second argument must be a floating-point literal from 0.0 to 1.0 |
+| [`SBL0408`](#sbl0408) | `sqlite_scalar_function_over` | A scalar function may not be used as a window function |
+| [`SBL0409`](#sbl0409) | `sqlite_row_value_misused` | A row value cannot be a result column |
 
 ## Conversion
 
@@ -365,4 +410,642 @@ Only DATE, TIME and TIMESTAMP take a string as a typed literal in Snowflake, and
 
 ```sh
 echo "SELECT TIMESTAMP_NTZ(3) '2026-01-02 03:04:05' AS v" | sqlbabel check
+```
+
+## SQL PostgreSQL rejects
+
+SQL that parses but that PostgreSQL 18 rejects, which `check --dialect postgres` finds.
+
+### SBL0301
+
+**No language specified** (`postgres_function_without_language`)
+
+PostgreSQL rejects CREATE FUNCTION or CREATE PROCEDURE with a quoted body and no LANGUAGE clause (SQLSTATE 42P13); only a SQL-standard body, RETURN or BEGIN ATOMIC, implies SQL.
+
+**Help:** add LANGUAGE and the body's language, such as `LANGUAGE sql`
+
+**Example:**
+
+```sh
+echo "CREATE FUNCTION total() RETURNS int AS 'SELECT 1'" | sqlbabel check --dialect postgres
+```
+
+### SBL0302
+
+**Function result type must be specified** (`postgres_function_without_result_type`)
+
+PostgreSQL rejects CREATE FUNCTION with neither RETURNS nor OUT parameters (SQLSTATE 42P13), since nothing says what the function returns.
+
+**Help:** add RETURNS and the result type, or OUT parameters
+
+**Example:**
+
+```sh
+echo "CREATE FUNCTION total() LANGUAGE sql AS 'SELECT 1'" | sqlbabel check --dialect postgres
+```
+
+### SBL0303
+
+**WITH query name is specified more than once** (`postgres_repeated_with_name`)
+
+PostgreSQL rejects a WITH clause that names two common table expressions alike (SQLSTATE 42712), since a reference could not say which one it reads.
+
+**Help:** give each common table expression its own name
+
+**Example:**
+
+```sh
+echo "WITH w AS (SELECT 1), w AS (SELECT 2) DELETE FROM orders" | sqlbabel check --dialect postgres
+```
+
+### SBL0304
+
+**No function body specified** (`postgres_routine_without_body`)
+
+PostgreSQL rejects CREATE FUNCTION or CREATE PROCEDURE with no AS clause and no SQL-standard body (SQLSTATE 42P13).
+
+**Help:** add the body, with AS '...' or a SQL-standard body
+
+**Example:**
+
+```sh
+echo "CREATE PROCEDURE refresh() LANGUAGE plpgsql" | sqlbabel check --dialect postgres
+```
+
+### SBL0305
+
+**Row compared with a sub-select of another width** (`postgres_row_subquery_width`)
+
+PostgreSQL rejects a row compared with a sub-select that returns more or fewer columns than the row has values (SQLSTATE 42601).
+
+**Help:** select as many columns in the sub-select as the row has values
+
+**Example:**
+
+```sh
+echo "SELECT ROW(1, 2) = (SELECT 1)" | sqlbabel check --dialect postgres
+```
+
+### SBL0306
+
+**Parameter name is used more than once** (`postgres_repeated_parameter_name`)
+
+PostgreSQL rejects a function or procedure whose parameters repeat a name (SQLSTATE 42P13).
+
+**Help:** give each parameter its own name
+
+**Example:**
+
+```sh
+echo "CREATE FUNCTION total(a int, a int) RETURNS int LANGUAGE sql RETURN 1" | sqlbabel check --dialect postgres
+```
+
+### SBL0307
+
+**ORDER BY position is not in the select list** (`postgres_order_by_position_out_of_range`)
+
+PostgreSQL reads a number in ORDER BY as a result column's position and rejects one below 1 or past the last result column (SQLSTATE 42P10).
+
+**Help:** order by a position from 1 to the number of result columns, or by an expression
+
+**Example:**
+
+```sh
+echo "SELECT id FROM orders ORDER BY 2 USING <" | sqlbabel check --dialect postgres
+```
+
+### SBL0308
+
+**Missing FROM-clause entry for table** (`postgres_missing_from_entry`)
+
+PostgreSQL rejects a column qualified by a table or alias no FROM clause in scope names (SQLSTATE 42P01), whatever tables exist.
+
+**Help:** qualify the column with a table or alias the FROM clause names
+
+**Example:**
+
+```sh
+echo "SELECT shop.orders.id" | sqlbabel check --dialect postgres
+```
+
+### SBL0309
+
+**SELECT * with no tables specified is not valid** (`postgres_star_without_from`)
+
+PostgreSQL rejects `*` in a SELECT with no FROM clause (SQLSTATE 42601), since there are no columns for it to stand for.
+
+**Help:** add a FROM clause, or name the values to select
+
+**Example:**
+
+```sh
+echo "SELECT *" | sqlbabel check --dialect postgres
+```
+
+### SBL0310
+
+**ON COMMIT can only be used on temporary tables** (`postgres_on_commit_permanent_table`)
+
+PostgreSQL rejects ON COMMIT on a table that is not temporary (SQLSTATE 42P16), since only a temporary table ends with the transaction.
+
+**Help:** create the table as TEMPORARY, or drop the ON COMMIT clause
+
+**Example:**
+
+```sh
+echo "CREATE TABLE totals (id int) ON COMMIT DROP" | sqlbabel check --dialect postgres
+```
+
+### SBL0311
+
+**Relation in FOR UPDATE is not in the FROM clause** (`postgres_locked_relation_not_in_from`)
+
+PostgreSQL rejects a locking clause that names a relation the query's FROM clause does not read (SQLSTATE 42P01).
+
+**Help:** name in FOR UPDATE OF only tables or aliases the FROM clause reads
+
+**Example:**
+
+```sh
+echo "SELECT id FROM orders FOR UPDATE OF returns" | sqlbabel check --dialect postgres
+```
+
+### SBL0312
+
+**Source data type and target data type are the same** (`postgres_cast_to_same_type`)
+
+PostgreSQL rejects CREATE CAST from a type to itself (SQLSTATE 42P17).
+
+**Help:** cast between two different types
+
+**Example:**
+
+```sh
+echo "CREATE CAST (int AS int) WITH INOUT" | sqlbabel check --dialect postgres
+```
+
+### SBL0313
+
+**Operator argument types must be specified, the right one at least** (`postgres_operator_without_argument_types`)
+
+PostgreSQL rejects CREATE OPERATOR with no RIGHTARG (SQLSTATE 42P13), since a prefix or binary operator needs its right argument's type.
+
+**Help:** add RIGHTARG, and LEFTARG for a binary operator
+
+**Example:**
+
+```sh
+echo "CREATE OPERATOR === (FUNCTION = int4eq)" | sqlbabel check --dialect postgres
+```
+
+### SBL0314
+
+**ANY and ALL over a value need an array on the right** (`postgres_any_all_without_array`)
+
+PostgreSQL rejects ANY, SOME or ALL with a parenthesised value that is no array and no sub-select (SQLSTATE 42809).
+
+**Help:** compare with an array, such as `ANY (ARRAY[1, 2])`, or with a sub-select
+
+**Example:**
+
+```sh
+echo "SELECT 1 = ANY (1)" | sqlbabel check --dialect postgres
+```
+
+### SBL0315
+
+**Argument name is used more than once** (`postgres_repeated_argument_name`)
+
+PostgreSQL rejects a call that passes two arguments under one name (SQLSTATE 42601).
+
+**Help:** pass each named argument once
+
+**Example:**
+
+```sh
+echo "SELECT concat_ws(sep => ',', sep => ';')" | sqlbabel check --dialect postgres
+```
+
+### SBL0316
+
+**WITH UNIQUE KEYS reads only a string argument** (`postgres_unique_keys_non_string`)
+
+PostgreSQL checks keys for uniqueness only while it parses JSON text, so JSON() WITH UNIQUE KEYS rejects an argument that is no string (SQLSTATE 42804).
+
+**Help:** pass the JSON as text, or drop WITH UNIQUE KEYS
+
+**Example:**
+
+```sh
+echo "SELECT JSON(1 WITH UNIQUE KEYS)" | sqlbabel check --dialect postgres
+```
+
+### SBL0317
+
+**FORMAT JSON or JSON ENCODING on an input of another type** (`postgres_format_json_input`)
+
+PostgreSQL rejects FORMAT JSON on a value that is neither a string nor bytea, and JSON ENCODING on one that is no bytea (SQLSTATE 42804).
+
+**Help:** drop FORMAT JSON from a value that is no string, and JSON ENCODING from one that is no bytea
+
+**Example:**
+
+```sh
+echo "SELECT JSON_OBJECT('a' VALUE 1 FORMAT JSON)" | sqlbabel check --dialect postgres
+```
+
+### SBL0318
+
+**More column names are specified than the query has columns** (`postgres_too_many_column_names`)
+
+PostgreSQL rejects a view or table definition whose column list names more columns than its query returns (SQLSTATE 42601).
+
+**Help:** name at most as many columns as the query returns
+
+**Example:**
+
+```sh
+echo "CREATE VIEW totals (id, price) AS SELECT id FROM orders" | sqlbabel check --dialect postgres
+```
+
+### SBL0319
+
+**IS JSON reads only text, bytea, json and jsonb** (`postgres_is_json_input_type`)
+
+PostgreSQL rejects the IS JSON predicate on a value of another type, such as a number or a boolean (SQLSTATE 42804).
+
+**Help:** test a string, bytea, json or jsonb value
+
+**Example:**
+
+```sh
+echo "SELECT 1 IS JSON" | sqlbabel check --dialect postgres
+```
+
+### SBL0320
+
+**COLLATE applies only to a collatable type** (`postgres_collate_non_collatable`)
+
+PostgreSQL rejects COLLATE on a value whose type has no collation, such as a number or a boolean (SQLSTATE 42804).
+
+**Help:** apply COLLATE to a string value
+
+**Example:**
+
+```sh
+echo "SELECT 1 COLLATE ucs_basic" | sqlbabel check --dialect postgres
+```
+
+### SBL0321
+
+**Unrecognized option** (`postgres_unrecognized_option`)
+
+PostgreSQL rejects an option a statement such as VACUUM, EXPLAIN or ALTER SUBSCRIPTION does not know (SQLSTATE 42601), whatever value it is given.
+
+**Help:** use an option the statement documents
+
+**Example:**
+
+```sh
+echo "VACUUM (fast) orders" | sqlbabel check --dialect postgres
+```
+
+### SBL0322
+
+**Invalid partition key** (`postgres_invalid_partition_key`)
+
+PostgreSQL rejects a partition key that is a constant expression, or whose type is the pseudo-type unknown, such as an uncast string (SQLSTATE 42P17).
+
+**Help:** partition by a column, or by an expression that reads one
+
+**Example:**
+
+```sh
+echo "CREATE TABLE totals (id int) PARTITION BY RANGE ((1))" | sqlbabel check --dialect postgres
+```
+
+### SBL0323
+
+**Column is specified more than once** (`postgres_repeated_column_name`)
+
+PostgreSQL rejects a composite type or table definition that names a column twice (SQLSTATE 42701).
+
+**Help:** give each column its own name
+
+**Example:**
+
+```sh
+echo "CREATE TYPE pair AS (a int, a int)" | sqlbabel check --dialect postgres
+```
+
+### SBL0324
+
+**VALUES lists must all be the same length** (`postgres_values_lengths_differ`)
+
+PostgreSQL rejects a VALUES list whose rows hold different numbers of values (SQLSTATE 42601).
+
+**Help:** give every row of VALUES as many values as the first
+
+**Example:**
+
+```sh
+echo "VALUES (1, 2), (3)" | sqlbabel check --dialect postgres
+```
+
+### SBL0325
+
+**Window is already defined** (`postgres_repeated_window_name`)
+
+PostgreSQL rejects a WINDOW clause that defines two windows under one name (SQLSTATE 42P20).
+
+**Help:** give each window in the WINDOW clause its own name
+
+**Example:**
+
+```sh
+echo "SELECT 1 WINDOW w AS (), w AS ()" | sqlbabel check --dialect postgres
+```
+
+### SBL0326
+
+**Duplicate JSON_TABLE column or path name** (`postgres_repeated_json_table_name`)
+
+PostgreSQL rejects JSON_TABLE when two of its columns or path names are alike (SQLSTATE 42712).
+
+**Help:** give each JSON_TABLE column and path its own name
+
+**Example:**
+
+```sh
+echo "SELECT * FROM JSON_TABLE('[1]'::jsonb, '\$[*]' COLUMNS (v int PATH '\$', v int PATH '\$'))" | sqlbabel check --dialect postgres
+```
+
+### SBL0327
+
+**ARRAY[] with no elements needs a cast to an array type** (`postgres_untyped_empty_array`)
+
+PostgreSQL cannot tell the element type of an empty ARRAY[] with no cast, and rejects it (SQLSTATE 42P18).
+
+**Help:** cast the empty array, such as `ARRAY[]::int[]`
+
+**Example:**
+
+```sh
+echo "SELECT ARRAY[]" | sqlbabel check --dialect postgres
+```
+
+### SBL0328
+
+**MERGE_ACTION() can only be used in the RETURNING list of a MERGE** (`postgres_merge_action_outside_merge`)
+
+PostgreSQL rejects MERGE_ACTION() anywhere but the RETURNING list of MERGE, the only place it has an action to report (SQLSTATE 42601).
+
+**Help:** call MERGE_ACTION() only in a MERGE statement's RETURNING list
+
+**Example:**
+
+```sh
+echo "SELECT MERGE_ACTION()" | sqlbabel check --dialect postgres
+```
+
+### SBL0329
+
+**Invalid XML attribute** (`postgres_invalid_xml_attribute`)
+
+PostgreSQL rejects an XMLATTRIBUTES value with no AS name unless it is a column reference, which names it, and an element whose attributes repeat a name (SQLSTATE 42601).
+
+**Help:** name each attribute with AS, and give each its own name
+
+**Example:**
+
+```sh
+echo "SELECT XMLELEMENT(NAME e, XMLATTRIBUTES(1))" | sqlbabel check --dialect postgres
+```
+
+### SBL0330
+
+**GROUP BY position is not in the select list** (`postgres_group_by_position_out_of_range`)
+
+PostgreSQL reads a number in GROUP BY, also inside ROLLUP, CUBE and GROUPING SETS, as a result column's position and rejects one below 1 or past the last result column (SQLSTATE 42P10).
+
+**Help:** group by a position from 1 to the number of result columns, or by an expression
+
+**Example:**
+
+```sh
+echo "SELECT id FROM orders GROUP BY 2" | sqlbabel check --dialect postgres
+```
+
+### SBL0331
+
+**A polymorphic pseudo-type is used where it has no actual type** (`postgres_pseudo_type_misuse`)
+
+PostgreSQL rejects a cast of an untyped value to a polymorphic pseudo-type such as anyenum (SQLSTATE 42846), and a SQL function with an unquoted body and polymorphic arguments, since nothing fixes the actual type.
+
+**Help:** cast to a real type, such as `NULL::int`
+
+**Example:**
+
+```sh
+echo "SELECT NULL::anyenum" | sqlbabel check --dialect postgres
+```
+
+### SBL0332
+
+**The source of a multiple-column UPDATE item must be a sub-select or ROW()** (`postgres_multiple_column_update_source`)
+
+PostgreSQL rejects `SET (a, b) = ...` when the right side is neither ROW() nor a sub-select (SQLSTATE 0A000).
+
+**Help:** assign the columns from ROW(...) or a sub-select
+
+**Example:**
+
+```sh
+echo "UPDATE orders SET (id, price) = (1)" | sqlbabel check --dialect postgres
+```
+
+### SBL0333
+
+**Invalid aggregate definition** (`postgres_invalid_aggregate_definition`)
+
+PostgreSQL rejects CREATE AGGREGATE with MSTYPE and no MSFUNC, and with serialization functions on a transition type other than internal (SQLSTATE 42P13).
+
+**Help:** give the moving-aggregate and serialization options the options they need
+
+**Example:**
+
+```sh
+echo "CREATE AGGREGATE total (int) (SFUNC = int4pl, STYPE = int, MSTYPE = int)" | sqlbabel check --dialect postgres
+```
+
+### SBL0334
+
+**Only boolean operators can merge join or hash** (`postgres_non_boolean_merges`)
+
+PostgreSQL rejects MERGES or HASHES on an operator whose result is not boolean, such as `+` (SQLSTATE 42P13).
+
+**Help:** drop MERGES or HASHES from an operator that does not return boolean
+
+**Example:**
+
+```sh
+echo "ALTER OPERATOR + (int, int) SET (MERGES)" | sqlbabel check --dialect postgres
+```
+
+### SBL0335
+
+**Invalid collation definition** (`postgres_invalid_collation_definition`)
+
+PostgreSQL rejects CREATE COLLATION with repeated, conflicting or unknown parameters, an unknown provider, or no locale where the provider needs one (SQLSTATE 42P17).
+
+**Help:** give the collation a provider PostgreSQL knows and the locale that provider needs
+
+**Example:**
+
+```sh
+echo "CREATE COLLATION german (provider = icu)" | sqlbabel check --dialect postgres
+```
+
+### SBL0336
+
+**Option requires a Boolean value** (`postgres_option_not_boolean`)
+
+PostgreSQL rejects a Boolean option, such as CREATE DATABASE's IS_TEMPLATE or ALLOW_CONNECTIONS, set to a value no Boolean spells (SQLSTATE 42601).
+
+**Help:** set the option to true, false, on, off, 1 or 0
+
+**Example:**
+
+```sh
+echo "CREATE DATABASE shop IS_TEMPLATE = sometimes" | sqlbabel check --dialect postgres
+```
+
+## SQL SQLite rejects
+
+SQL that parses but that SQLite rejects, which `check --dialect sqlite` finds.
+
+### SBL0401
+
+**Wrong number of arguments to a function** (`sqlite_wrong_argument_count`)
+
+SQLite rejects a call to a built-in function with a number of arguments it does not take, when it prepares the statement.
+
+**Help:** pass the number of arguments the function takes
+
+**Example:**
+
+```sh
+echo "SELECT abs(1, 2)" | sqlbabel check --dialect sqlite
+```
+
+### SBL0402
+
+**SELECT * reads no table without a FROM clause** (`sqlite_star_without_from`)
+
+SQLite rejects `*` in a SELECT with no FROM clause (no tables specified), since there are no columns for it to stand for.
+
+**Help:** add a FROM clause, or name the values to select
+
+**Example:**
+
+```sh
+echo "SELECT *" | sqlbabel check --dialect sqlite
+```
+
+### SBL0403
+
+**Values do not match the columns** (`sqlite_values_for_columns`)
+
+SQLite rejects an INSERT whose rows hold more or fewer values than its column list names.
+
+**Help:** give each row as many values as the INSERT names columns
+
+**Example:**
+
+```sh
+echo "INSERT INTO orders (id, price) SELECT 1" | sqlbabel check --dialect sqlite
+```
+
+### SBL0404
+
+**Sub-select returns the wrong number of columns** (`sqlite_sub_select_width`)
+
+SQLite rejects a sub-select used as a value, or on the right of IN, whose number of columns differs from what the left side or the expression reads.
+
+**Help:** select as many columns as the comparison or expression reads
+
+**Example:**
+
+```sh
+echo "SELECT 1 IN (SELECT 1, 2)" | sqlbabel check --dialect sqlite
+```
+
+### SBL0405
+
+**The UPDATE target cannot be named again in FROM** (`sqlite_update_target_in_from`)
+
+SQLite rejects UPDATE ... FROM when the FROM clause names the target table or its alias again (target object/alias may not appear in FROM clause).
+
+**Help:** read the target's other rows through an alias of its own, or a sub-select
+
+**Example:**
+
+```sh
+echo "UPDATE orders SET price = 1 FROM orders" | sqlbabel check --dialect sqlite
+```
+
+### SBL0406
+
+**Columns assigned a different number of values** (`sqlite_columns_assigned_values`)
+
+SQLite rejects `SET (a, b) = ...` when the right side gives more or fewer values than the column list names.
+
+**Help:** assign as many values as the column list names
+
+**Example:**
+
+```sh
+echo "UPDATE orders SET (id, price) = (SELECT 1)" | sqlbabel check --dialect sqlite
+```
+
+### SBL0407
+
+**LIKELIHOOD's second argument must be a floating-point literal from 0.0 to 1.0** (`sqlite_likelihood_argument`)
+
+SQLite rejects LIKELIHOOD() whose second argument is not a floating-point constant from 0.0 to 1.0.
+
+**Help:** pass a constant probability, such as `likelihood(x, 0.5)`
+
+**Example:**
+
+```sh
+echo "SELECT likelihood(1, 2)" | sqlbabel check --dialect sqlite
+```
+
+### SBL0408
+
+**A scalar function may not be used as a window function** (`sqlite_scalar_function_over`)
+
+SQLite rejects OVER after a scalar function, which has no rows to aggregate, and after the one-argument-or-more scalar forms of min and max.
+
+**Help:** remove the OVER clause, or call an aggregate or window function
+
+**Example:**
+
+```sh
+echo "SELECT abs(1) OVER ()" | sqlbabel check --dialect sqlite
+```
+
+### SBL0409
+
+**A row value cannot be a result column** (`sqlite_row_value_misused`)
+
+SQLite rejects a row value, such as `(1, 2)`, anywhere but a comparison, IN or an UPDATE assignment (row value misused).
+
+**Help:** select each value in its own column
+
+**Example:**
+
+```sh
+echo "SELECT (1, 2)" | sqlbabel check --dialect sqlite
 ```

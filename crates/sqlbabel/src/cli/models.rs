@@ -6,6 +6,8 @@ use std::process::ExitCode;
 
 use clap::builder::styling::Styles;
 use clap::{Args, ColorChoice, Parser, Subcommand, ValueEnum};
+
+use crate::analysis::models::RuleDialect;
 use serde::{Deserialize, Serialize};
 use sqlbabel_diagnostics::diagnostics::models::Diagnostic;
 
@@ -103,6 +105,9 @@ pub struct CompareArguments {
 pub struct CheckArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
+    /// The dialect the SQL is written in, whose own rules are checked.
+    #[arg(long, value_enum, default_value_t = CheckDialect::Snowflake)]
+    pub dialect: CheckDialect,
     /// How to print the report on standard output.
     #[command(flatten)]
     pub output: OutputArguments,
@@ -502,6 +507,26 @@ pub enum SourceDialect {
     Sqlite,
 }
 
+/// The dialect `check` reads: Snowflake, PostgreSQL and SQLite have rules; the others are named so `check` can say it has none for them yet.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum CheckDialect {
+    /// Snowflake SQL.
+    #[default]
+    Snowflake,
+    /// PostgreSQL 18.
+    Postgres,
+    /// SQLite.
+    Sqlite,
+    /// Databricks SQL, which `check` has no rules for yet.
+    Databricks,
+    /// DuckDB SQL, which `check` has no rules for yet.
+    Duckdb,
+    /// ClickHouse SQL, which `check` has no rules for yet.
+    Clickhouse,
+    /// BigQuery SQL, which `check` has no rules for yet.
+    Bigquery,
+}
+
 /// How a report is printed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum OutputFormat {
@@ -709,6 +734,8 @@ pub(crate) struct DialectChoices {
 pub(crate) struct DialectReporting {
     /// The dialect as `--dialect` names it.
     pub(crate) dialect: &'static str,
+    /// The dialect whose own rules refuse a statement before it is converted, where it has registered ones.
+    pub(crate) rules: Option<RuleDialect>,
     /// The session profile its conversions run under.
     pub(crate) profile: &'static str,
     /// Why it exits 2 with a Snowflake project option.

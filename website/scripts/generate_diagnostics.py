@@ -31,6 +31,16 @@ GROUPS = [
     ("SBL00", "Conversion", "Why a statement was not converted."),
     ("SBL01", "Input limits", "Limits that keep parsing and conversion bounded."),
     ("SBL02", "SQL Snowflake rejects", "SQL that parses but that Snowflake rejects when it runs."),
+    (
+        "SBL03",
+        "SQL PostgreSQL rejects",
+        "SQL that parses but that PostgreSQL 18 rejects, which `check --dialect postgres` finds.",
+    ),
+    (
+        "SBL04",
+        "SQL SQLite rejects",
+        "SQL that parses but that SQLite rejects, which `check --dialect sqlite` finds.",
+    ),
 ]
 
 

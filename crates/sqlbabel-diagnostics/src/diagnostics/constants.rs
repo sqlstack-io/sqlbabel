@@ -421,4 +421,515 @@ pub const CODES: &[CodeEntry] = &[
             TO_TIMESTAMP_NTZ, TO_TIMESTAMP_LTZ, TO_TIMESTAMP_TZ, TO_TIMESTAMP or TO_TIME.",
         example: r#"echo "SELECT TIMESTAMP_NTZ(3) '2026-01-02 03:04:05' AS v" | sqlbabel check"#,
     },
+    CodeEntry {
+        code: "SBL0301",
+        name: "postgres_function_without_language",
+        alias: None,
+        title: "No language specified",
+        help: Some("add LANGUAGE and the body's language, such as `LANGUAGE sql`"),
+        explanation: "PostgreSQL rejects CREATE FUNCTION or CREATE PROCEDURE with a quoted body \
+            and no LANGUAGE clause (SQLSTATE 42P13); only a SQL-standard body, RETURN or BEGIN \
+            ATOMIC, implies SQL.",
+        example: r#"echo "CREATE FUNCTION total() RETURNS int AS 'SELECT 1'" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0302",
+        name: "postgres_function_without_result_type",
+        alias: None,
+        title: "Function result type must be specified",
+        help: Some("add RETURNS and the result type, or OUT parameters"),
+        explanation: "PostgreSQL rejects CREATE FUNCTION with neither RETURNS nor OUT parameters \
+            (SQLSTATE 42P13), since nothing says what the function returns.",
+        example: r#"echo "CREATE FUNCTION total() LANGUAGE sql AS 'SELECT 1'" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0303",
+        name: "postgres_repeated_with_name",
+        alias: None,
+        title: "WITH query name is specified more than once",
+        help: Some("give each common table expression its own name"),
+        explanation: "PostgreSQL rejects a WITH clause that names two common table expressions \
+            alike (SQLSTATE 42712), since a reference could not say which one it reads.",
+        example: r#"echo "WITH w AS (SELECT 1), w AS (SELECT 2) DELETE FROM orders" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0304",
+        name: "postgres_routine_without_body",
+        alias: None,
+        title: "No function body specified",
+        help: Some("add the body, with AS '...' or a SQL-standard body"),
+        explanation: "PostgreSQL rejects CREATE FUNCTION or CREATE PROCEDURE with no AS clause \
+            and no SQL-standard body (SQLSTATE 42P13).",
+        example: r#"echo "CREATE PROCEDURE refresh() LANGUAGE plpgsql" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0305",
+        name: "postgres_row_subquery_width",
+        alias: None,
+        title: "Row compared with a sub-select of another width",
+        help: Some("select as many columns in the sub-select as the row has values"),
+        explanation: "PostgreSQL rejects a row compared with a sub-select that returns more or \
+            fewer columns than the row has values (SQLSTATE 42601).",
+        example: r#"echo "SELECT ROW(1, 2) = (SELECT 1)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0306",
+        name: "postgres_repeated_parameter_name",
+        alias: None,
+        title: "Parameter name is used more than once",
+        help: Some("give each parameter its own name"),
+        explanation: "PostgreSQL rejects a function or procedure whose parameters repeat a name \
+            (SQLSTATE 42P13).",
+        example: r#"echo "CREATE FUNCTION total(a int, a int) RETURNS int LANGUAGE sql RETURN 1" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0307",
+        name: "postgres_order_by_position_out_of_range",
+        alias: None,
+        title: "ORDER BY position is not in the select list",
+        help: Some(
+            "order by a position from 1 to the number of result columns, or by an expression",
+        ),
+        explanation: "PostgreSQL reads a number in ORDER BY as a result column's position and \
+            rejects one below 1 or past the last result column (SQLSTATE 42P10).",
+        example: r#"echo "SELECT id FROM orders ORDER BY 2 USING <" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0308",
+        name: "postgres_missing_from_entry",
+        alias: None,
+        title: "Missing FROM-clause entry for table",
+        help: Some("qualify the column with a table or alias the FROM clause names"),
+        explanation: "PostgreSQL rejects a column qualified by a table or alias no FROM clause in \
+            scope names (SQLSTATE 42P01), whatever tables exist.",
+        example: r#"echo "SELECT shop.orders.id" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0309",
+        name: "postgres_star_without_from",
+        alias: None,
+        title: "SELECT * with no tables specified is not valid",
+        help: Some("add a FROM clause, or name the values to select"),
+        explanation: "PostgreSQL rejects `*` in a SELECT with no FROM clause (SQLSTATE 42601), \
+            since there are no columns for it to stand for.",
+        example: r#"echo "SELECT *" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0310",
+        name: "postgres_on_commit_permanent_table",
+        alias: None,
+        title: "ON COMMIT can only be used on temporary tables",
+        help: Some("create the table as TEMPORARY, or drop the ON COMMIT clause"),
+        explanation: "PostgreSQL rejects ON COMMIT on a table that is not temporary (SQLSTATE \
+            42P16), since only a temporary table ends with the transaction.",
+        example: r#"echo "CREATE TABLE totals (id int) ON COMMIT DROP" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0311",
+        name: "postgres_locked_relation_not_in_from",
+        alias: None,
+        title: "Relation in FOR UPDATE is not in the FROM clause",
+        help: Some("name in FOR UPDATE OF only tables or aliases the FROM clause reads"),
+        explanation: "PostgreSQL rejects a locking clause that names a relation the query's FROM \
+            clause does not read (SQLSTATE 42P01).",
+        example: r#"echo "SELECT id FROM orders FOR UPDATE OF returns" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0312",
+        name: "postgres_cast_to_same_type",
+        alias: None,
+        title: "Source data type and target data type are the same",
+        help: Some("cast between two different types"),
+        explanation: "PostgreSQL rejects CREATE CAST from a type to itself (SQLSTATE 42P17).",
+        example: r#"echo "CREATE CAST (int AS int) WITH INOUT" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0313",
+        name: "postgres_operator_without_argument_types",
+        alias: None,
+        title: "Operator argument types must be specified, the right one at least",
+        help: Some("add RIGHTARG, and LEFTARG for a binary operator"),
+        explanation: "PostgreSQL rejects CREATE OPERATOR with no RIGHTARG (SQLSTATE 42P13), since \
+            a prefix or binary operator needs its right argument's type.",
+        example: r#"echo "CREATE OPERATOR === (FUNCTION = int4eq)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0314",
+        name: "postgres_any_all_without_array",
+        alias: None,
+        title: "ANY and ALL over a value need an array on the right",
+        help: Some("compare with an array, such as `ANY (ARRAY[1, 2])`, or with a sub-select"),
+        explanation: "PostgreSQL rejects ANY, SOME or ALL with a parenthesised value that is no \
+            array and no sub-select (SQLSTATE 42809).",
+        example: r#"echo "SELECT 1 = ANY (1)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0315",
+        name: "postgres_repeated_argument_name",
+        alias: None,
+        title: "Argument name is used more than once",
+        help: Some("pass each named argument once"),
+        explanation: "PostgreSQL rejects a call that passes two arguments under one name \
+            (SQLSTATE 42601).",
+        example: r#"echo "SELECT concat_ws(sep => ',', sep => ';')" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0316",
+        name: "postgres_unique_keys_non_string",
+        alias: None,
+        title: "WITH UNIQUE KEYS reads only a string argument",
+        help: Some("pass the JSON as text, or drop WITH UNIQUE KEYS"),
+        explanation: "PostgreSQL checks keys for uniqueness only while it parses JSON text, so \
+            JSON() WITH UNIQUE KEYS rejects an argument that is no string (SQLSTATE 42804).",
+        example: r#"echo "SELECT JSON(1 WITH UNIQUE KEYS)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0317",
+        name: "postgres_format_json_input",
+        alias: None,
+        title: "FORMAT JSON or JSON ENCODING on an input of another type",
+        help: Some(
+            "drop FORMAT JSON from a value that is no string, and JSON ENCODING from one that is no bytea",
+        ),
+        explanation: "PostgreSQL rejects FORMAT JSON on a value that is neither a string nor \
+            bytea, and JSON ENCODING on one that is no bytea (SQLSTATE 42804).",
+        example: r#"echo "SELECT JSON_OBJECT('a' VALUE 1 FORMAT JSON)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0318",
+        name: "postgres_too_many_column_names",
+        alias: None,
+        title: "More column names are specified than the query has columns",
+        help: Some("name at most as many columns as the query returns"),
+        explanation: "PostgreSQL rejects a view or table definition whose column list names more \
+            columns than its query returns (SQLSTATE 42601).",
+        example: r#"echo "CREATE VIEW totals (id, price) AS SELECT id FROM orders" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0319",
+        name: "postgres_is_json_input_type",
+        alias: None,
+        title: "IS JSON reads only text, bytea, json and jsonb",
+        help: Some("test a string, bytea, json or jsonb value"),
+        explanation: "PostgreSQL rejects the IS JSON predicate on a value of another type, such \
+            as a number or a boolean (SQLSTATE 42804).",
+        example: r#"echo "SELECT 1 IS JSON" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0320",
+        name: "postgres_collate_non_collatable",
+        alias: None,
+        title: "COLLATE applies only to a collatable type",
+        help: Some("apply COLLATE to a string value"),
+        explanation: "PostgreSQL rejects COLLATE on a value whose type has no collation, such as \
+            a number or a boolean (SQLSTATE 42804).",
+        example: r#"echo "SELECT 1 COLLATE ucs_basic" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0321",
+        name: "postgres_unrecognized_option",
+        alias: None,
+        title: "Unrecognized option",
+        help: Some("use an option the statement documents"),
+        explanation: "PostgreSQL rejects an option a statement such as VACUUM, EXPLAIN or ALTER \
+            SUBSCRIPTION does not know (SQLSTATE 42601), whatever value it is given.",
+        example: r#"echo "VACUUM (fast) orders" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0322",
+        name: "postgres_invalid_partition_key",
+        alias: None,
+        title: "Invalid partition key",
+        help: Some("partition by a column, or by an expression that reads one"),
+        explanation: "PostgreSQL rejects a partition key that is a constant expression, or whose \
+            type is the pseudo-type unknown, such as an uncast string (SQLSTATE 42P17).",
+        example: r#"echo "CREATE TABLE totals (id int) PARTITION BY RANGE ((1))" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0323",
+        name: "postgres_repeated_column_name",
+        alias: None,
+        title: "Column is specified more than once",
+        help: Some("give each column its own name"),
+        explanation: "PostgreSQL rejects a composite type or table definition that names a column \
+            twice (SQLSTATE 42701).",
+        example: r#"echo "CREATE TYPE pair AS (a int, a int)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0324",
+        name: "postgres_values_lengths_differ",
+        alias: None,
+        title: "VALUES lists must all be the same length",
+        help: Some("give every row of VALUES as many values as the first"),
+        explanation: "PostgreSQL rejects a VALUES list whose rows hold different numbers of \
+            values (SQLSTATE 42601).",
+        example: r#"echo "VALUES (1, 2), (3)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0325",
+        name: "postgres_repeated_window_name",
+        alias: None,
+        title: "Window is already defined",
+        help: Some("give each window in the WINDOW clause its own name"),
+        explanation: "PostgreSQL rejects a WINDOW clause that defines two windows under one name \
+            (SQLSTATE 42P20).",
+        example: r#"echo "SELECT 1 WINDOW w AS (), w AS ()" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0326",
+        name: "postgres_repeated_json_table_name",
+        alias: None,
+        title: "Duplicate JSON_TABLE column or path name",
+        help: Some("give each JSON_TABLE column and path its own name"),
+        explanation: "PostgreSQL rejects JSON_TABLE when two of its columns or path names are \
+            alike (SQLSTATE 42712).",
+        example: r#"echo "SELECT * FROM JSON_TABLE('[1]'::jsonb, '\$[*]' COLUMNS (v int PATH '\$', v int PATH '\$'))" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0327",
+        name: "postgres_untyped_empty_array",
+        alias: None,
+        title: "ARRAY[] with no elements needs a cast to an array type",
+        help: Some("cast the empty array, such as `ARRAY[]::int[]`"),
+        explanation: "PostgreSQL cannot tell the element type of an empty ARRAY[] with no cast, \
+            and rejects it (SQLSTATE 42P18).",
+        example: r#"echo "SELECT ARRAY[]" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0328",
+        name: "postgres_merge_action_outside_merge",
+        alias: None,
+        title: "MERGE_ACTION() can only be used in the RETURNING list of a MERGE",
+        help: Some("call MERGE_ACTION() only in a MERGE statement's RETURNING list"),
+        explanation: "PostgreSQL rejects MERGE_ACTION() anywhere but the RETURNING list of MERGE, \
+            the only place it has an action to report (SQLSTATE 42601).",
+        example: r#"echo "SELECT MERGE_ACTION()" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0329",
+        name: "postgres_invalid_xml_attribute",
+        alias: None,
+        title: "Invalid XML attribute",
+        help: Some("name each attribute with AS, and give each its own name"),
+        explanation: "PostgreSQL rejects an XMLATTRIBUTES value with no AS name unless it is a \
+            column reference, which names it, and an element whose attributes repeat a name \
+            (SQLSTATE 42601).",
+        example: r#"echo "SELECT XMLELEMENT(NAME e, XMLATTRIBUTES(1))" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0330",
+        name: "postgres_group_by_position_out_of_range",
+        alias: None,
+        title: "GROUP BY position is not in the select list",
+        help: Some(
+            "group by a position from 1 to the number of result columns, or by an expression",
+        ),
+        explanation: "PostgreSQL reads a number in GROUP BY, also inside ROLLUP, CUBE and \
+            GROUPING SETS, as a result column's position and rejects one below 1 or past the last \
+            result column (SQLSTATE 42P10).",
+        example: r#"echo "SELECT id FROM orders GROUP BY 2" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0331",
+        name: "postgres_pseudo_type_misuse",
+        alias: None,
+        title: "A polymorphic pseudo-type is used where it has no actual type",
+        help: Some("cast to a real type, such as `NULL::int`"),
+        explanation: "PostgreSQL rejects a cast of an untyped value to a polymorphic pseudo-type \
+            such as anyenum (SQLSTATE 42846), and a SQL function with an unquoted body and \
+            polymorphic arguments, since nothing fixes the actual type.",
+        example: r#"echo "SELECT NULL::anyenum" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0332",
+        name: "postgres_multiple_column_update_source",
+        alias: None,
+        title: "The source of a multiple-column UPDATE item must be a sub-select or ROW()",
+        help: Some("assign the columns from ROW(...) or a sub-select"),
+        explanation: "PostgreSQL rejects `SET (a, b) = ...` when the right side is neither ROW() \
+            nor a sub-select (SQLSTATE 0A000).",
+        example: r#"echo "UPDATE orders SET (id, price) = (1)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0333",
+        name: "postgres_invalid_aggregate_definition",
+        alias: None,
+        title: "Invalid aggregate definition",
+        help: Some("give the moving-aggregate and serialization options the options they need"),
+        explanation: "PostgreSQL rejects CREATE AGGREGATE with MSTYPE and no MSFUNC, and with \
+            serialization functions on a transition type other than internal (SQLSTATE 42P13).",
+        example: r#"echo "CREATE AGGREGATE total (int) (SFUNC = int4pl, STYPE = int, MSTYPE = int)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0334",
+        name: "postgres_non_boolean_merges",
+        alias: None,
+        title: "Only boolean operators can merge join or hash",
+        help: Some("drop MERGES or HASHES from an operator that does not return boolean"),
+        explanation: "PostgreSQL rejects MERGES or HASHES on an operator whose result is not \
+            boolean, such as `+` (SQLSTATE 42P13).",
+        example: r#"echo "ALTER OPERATOR + (int, int) SET (MERGES)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0335",
+        name: "postgres_invalid_collation_definition",
+        alias: None,
+        title: "Invalid collation definition",
+        help: Some(
+            "give the collation a provider PostgreSQL knows and the locale that provider needs",
+        ),
+        explanation: "PostgreSQL rejects CREATE COLLATION with repeated, conflicting or unknown \
+            parameters, an unknown provider, or no locale where the provider needs one (SQLSTATE \
+            42P17).",
+        example: r#"echo "CREATE COLLATION german (provider = icu)" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0336",
+        name: "postgres_option_not_boolean",
+        alias: None,
+        title: "Option requires a Boolean value",
+        help: Some("set the option to true, false, on, off, 1 or 0"),
+        explanation: "PostgreSQL rejects a Boolean option, such as CREATE DATABASE's IS_TEMPLATE \
+            or ALLOW_CONNECTIONS, set to a value no Boolean spells (SQLSTATE 42601).",
+        example: r#"echo "CREATE DATABASE shop IS_TEMPLATE = sometimes" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
+        code: "SBL0401",
+        name: "sqlite_wrong_argument_count",
+        alias: None,
+        title: "Wrong number of arguments to a function",
+        help: Some("pass the number of arguments the function takes"),
+        explanation: "SQLite rejects a call to a built-in function with a number of arguments it \
+            does not take, when it prepares the statement.",
+        example: r#"echo "SELECT abs(1, 2)" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0402",
+        name: "sqlite_star_without_from",
+        alias: None,
+        title: "SELECT * reads no table without a FROM clause",
+        help: Some("add a FROM clause, or name the values to select"),
+        explanation: "SQLite rejects `*` in a SELECT with no FROM clause (no tables specified), \
+            since there are no columns for it to stand for.",
+        example: r#"echo "SELECT *" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0403",
+        name: "sqlite_values_for_columns",
+        alias: None,
+        title: "Values do not match the columns",
+        help: Some("give each row as many values as the INSERT names columns"),
+        explanation: "SQLite rejects an INSERT whose rows hold more or fewer values than its \
+            column list names.",
+        example: r#"echo "INSERT INTO orders (id, price) SELECT 1" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0404",
+        name: "sqlite_sub_select_width",
+        alias: None,
+        title: "Sub-select returns the wrong number of columns",
+        help: Some("select as many columns as the comparison or expression reads"),
+        explanation: "SQLite rejects a sub-select used as a value, or on the right of IN, whose \
+            number of columns differs from what the left side or the expression reads.",
+        example: r#"echo "SELECT 1 IN (SELECT 1, 2)" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0405",
+        name: "sqlite_update_target_in_from",
+        alias: None,
+        title: "The UPDATE target cannot be named again in FROM",
+        help: Some("read the target's other rows through an alias of its own, or a sub-select"),
+        explanation: "SQLite rejects UPDATE ... FROM when the FROM clause names the target table \
+            or its alias again (target object/alias may not appear in FROM clause).",
+        example: r#"echo "UPDATE orders SET price = 1 FROM orders" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0406",
+        name: "sqlite_columns_assigned_values",
+        alias: None,
+        title: "Columns assigned a different number of values",
+        help: Some("assign as many values as the column list names"),
+        explanation: "SQLite rejects `SET (a, b) = ...` when the right side gives more or fewer \
+            values than the column list names.",
+        example: r#"echo "UPDATE orders SET (id, price) = (SELECT 1)" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0407",
+        name: "sqlite_likelihood_argument",
+        alias: None,
+        title: "LIKELIHOOD's second argument must be a floating-point literal from 0.0 to 1.0",
+        help: Some("pass a constant probability, such as `likelihood(x, 0.5)`"),
+        explanation: "SQLite rejects LIKELIHOOD() whose second argument is not a floating-point \
+            constant from 0.0 to 1.0.",
+        example: r#"echo "SELECT likelihood(1, 2)" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0408",
+        name: "sqlite_scalar_function_over",
+        alias: None,
+        title: "A scalar function may not be used as a window function",
+        help: Some("remove the OVER clause, or call an aggregate or window function"),
+        explanation: "SQLite rejects OVER after a scalar function, which has no rows to \
+            aggregate, and after the one-argument-or-more scalar forms of min and max.",
+        example: r#"echo "SELECT abs(1) OVER ()" | sqlbabel check --dialect sqlite"#,
+    },
+    CodeEntry {
+        code: "SBL0409",
+        name: "sqlite_row_value_misused",
+        alias: None,
+        title: "A row value cannot be a result column",
+        help: Some("select each value in its own column"),
+        explanation: "SQLite rejects a row value, such as `(1, 2)`, anywhere but a comparison, IN \
+            or an UPDATE assignment (row value misused).",
+        example: r#"echo "SELECT (1, 2)" | sqlbabel check --dialect sqlite"#,
+    },
+];
+
+/// Each dialect rule's finding code and its registered code, from dialect_rules.toml.
+pub const DIALECT_RULE_CODES: &[(&str, &str)] = &[
+    ("E250", "SBL0301"),
+    ("E251", "SBL0302"),
+    ("E252", "SBL0303"),
+    ("E253", "SBL0304"),
+    ("E254", "SBL0305"),
+    ("E255", "SBL0306"),
+    ("E256", "SBL0307"),
+    ("E257", "SBL0308"),
+    ("E258", "SBL0309"),
+    ("E259", "SBL0310"),
+    ("E260", "SBL0311"),
+    ("E261", "SBL0312"),
+    ("E262", "SBL0313"),
+    ("E263", "SBL0314"),
+    ("E264", "SBL0315"),
+    ("E265", "SBL0316"),
+    ("E266", "SBL0317"),
+    ("E268", "SBL0318"),
+    ("E269", "SBL0319"),
+    ("E270", "SBL0320"),
+    ("E271", "SBL0321"),
+    ("E272", "SBL0322"),
+    ("E273", "SBL0323"),
+    ("E275", "SBL0324"),
+    ("E276", "SBL0325"),
+    ("E277", "SBL0326"),
+    ("E278", "SBL0327"),
+    ("E279", "SBL0328"),
+    ("E280", "SBL0329"),
+    ("E281", "SBL0330"),
+    ("E282", "SBL0331"),
+    ("E283", "SBL0332"),
+    ("E284", "SBL0333"),
+    ("E285", "SBL0334"),
+    ("E286", "SBL0335"),
+    ("E287", "SBL0336"),
+    ("E240", "SBL0401"),
+    ("E241", "SBL0402"),
+    ("E242", "SBL0403"),
+    ("E243", "SBL0404"),
+    ("E244", "SBL0405"),
+    ("E245", "SBL0406"),
+    ("E246", "SBL0407"),
+    ("E247", "SBL0408"),
+    ("E248", "SBL0409"),
 ];

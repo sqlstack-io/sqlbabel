@@ -1,6 +1,7 @@
 use crate::helpers::{first_refusal_help, run_with_environment, run_with_input};
 use crate::test_types::{
     CallDepthCommandTestCase, CheckCommandTestCase, ColorTestCase, DivergenceHelpTestCase,
+    RuleExampleTestCase,
 };
 
 const PLAIN_CHECK: &str = "sqlbabel check: checking…\n\
@@ -234,6 +235,54 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "Expected a statement, not an expression",
         },
         CheckCommandTestCase {
+            description: "PostgreSQL SQL its own rules accept reports no problems and exits 0",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "WITH w AS (SELECT 1) DELETE FROM orders",
+            expected_exit_code: Some(0),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "sqlbabel check: done, no problems",
+        },
+        CheckCommandTestCase {
+            description: "a PostgreSQL rule is reported by its registered code, at the statement",
+            arguments: &["check", "--dialect", "postgres", "--json"],
+            sql: "SELECT 1 WINDOW w AS (), w AS ()",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "{\n  \"ok\": false,",
+            expected_stderr_mention: "error[SBL0325]: Window is already defined\n --> <stdin>:1:1",
+        },
+        CheckCommandTestCase {
+            description: "Snowflake's rules are not PostgreSQL's: QUALIFY parses no PostgreSQL",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT 1 QUALIFY TRUE",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0001]",
+        },
+        CheckCommandTestCase {
+            description: "a SQLite rule is reported by its registered code",
+            arguments: &["check", "--dialect", "sqlite"],
+            sql: "SELECT abs(1) OVER ()",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0408]",
+        },
+        CheckCommandTestCase {
+            description: "convert --dialect postgres refuses a statement a PostgreSQL rule rejects",
+            arguments: &["convert", "--no-config", "--dialect", "postgres"],
+            sql: "SELECT ARRAY[]",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0327]",
+        },
+        CheckCommandTestCase {
+            description: "a dialect check has no rules for is refused by name and exits 2",
+            arguments: &["check", "--dialect", "databricks"],
+            sql: "SELECT 1",
+            expected_exit_code: Some(2),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "check has no rules for databricks yet",
+        },
+        CheckCommandTestCase {
             description: "input holding no statement cannot be checked and exits 2",
             arguments: &["check", "-"],
             sql: "-- nothing here",
@@ -418,5 +467,63 @@ fn given_uncompiled_dbt_jinja_when_converting_then_the_help_points_to_dbt_compil
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_registered_code_is_reported()
+ {
+    let test_cases = [
+        RuleExampleTestCase {
+            description: "every PostgreSQL rule's example",
+            dialect: "postgres",
+            expected_examples: 36,
+        },
+        RuleExampleTestCase {
+            description: "every SQLite rule's example",
+            dialect: "sqlite",
+            expected_examples: 9,
+        },
+    ];
+    let rules: toml::Table = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-diagnostics/src/diagnostics/dialect_rules.toml"),
+    )
+    .expect("dialect_rules.toml read")
+    .parse()
+    .expect("dialect_rules.toml parsed");
+    let directory = tempfile::tempdir().expect("temporary directory");
+    for test_case in test_cases {
+        let examples: Vec<(&str, &str)> = rules["rules"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|rule| rule["dialect"].as_str() == Some(test_case.dialect))
+            .map(|rule| {
+                (
+                    rule["code"].as_str().unwrap_or_default(),
+                    rule["example"].as_str().unwrap_or_default(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            examples.len(),
+            test_case.expected_examples,
+            "{}",
+            test_case.description
+        );
+        for (code, sql) in examples {
+            let (exit_code, _stdout, stderr) = run_with_input(
+                directory.path(),
+                &["check", "--dialect", test_case.dialect],
+                sql,
+            );
+            assert_eq!(
+                (exit_code, stderr.contains(&format!("error[{code}]"))),
+                (Some(1), true),
+                "{}: {code} {sql}: {stderr}",
+                test_case.description
+            );
+        }
     }
 }
