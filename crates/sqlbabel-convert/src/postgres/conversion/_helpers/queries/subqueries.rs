@@ -12,7 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::queries::query::{block, row_limit};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, quoted, refused, understood,
+    field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, SUBQUERY_COLUMN, SUBQUERY_ROWS_ERROR, SUBQUERY_RULE, SUBQUERY_TABLE,
@@ -226,6 +226,95 @@ pub(crate) fn row_values(node: &Value, site: Site<'_>) -> Option<Result<Vec<Emit
     Some(items.iter().map(|item| expression(item, site)).collect())
 }
 
+/// The columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
+fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
+    let (kind, column) = node_kind(node)?;
+    if kind != "column" || !column.get("table").is_none_or(Value::is_null) {
+        return None;
+    }
+    let name = identifier(column.get("name")?).ok()?;
+    let name = name.as_str();
+    let scope = site.scope;
+    if scope.columns.iter().any(|(column, _)| column == name) {
+        return None;
+    }
+    let (qualifier, columns) = match scope.joined.iter().find(|(relation, _)| relation == name) {
+        Some((relation, columns)) => (Some(relation), columns),
+        None if scope.joined.is_empty() && scope.relation.as_deref() == Some(name) => {
+            (None, &scope.columns)
+        }
+        None => return None,
+    };
+    Some(
+        columns
+            .iter()
+            .map(|(column, data_type)| {
+                let sql = match qualifier {
+                    Some(relation) => format!("{}.{}", quoted(relation), quoted(column)),
+                    None => quoted(column),
+                };
+                typed(sql, *data_type)
+            })
+            .collect(),
+    )
+}
+
+/// Two relations' whole rows compared as PostgreSQL compares records: field by field, two NULL fields equal and a NULL after every value, never unknown, as DuckDB compares the rows `row(...)` builds of them. Refused where a whole row may be NULL, under an outer join, in a block that groups, where a name could read an enclosing query's column, and for fields of other types or of a type no grid showed both engines order alike.
+fn compare_records(
+    kind: &str,
+    (left, right): (&[Emitted], &[Emitted]),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refusal = |reason: &str| Err(refused("column", reason.to_owned()));
+    if !site.scope.top || site.scope.outer || site.scope.groups.is_some() {
+        return refusal(
+            "no rule compares whole rows outside a top-level block reading no outer join and grouping nothing",
+        );
+    }
+    let ordered = |value: &Emitted| {
+        let data_type = value.data_type;
+        data_type.is_exact()
+            || data_type.is_float()
+            || matches!(
+                data_type,
+                PostgresType::Text
+                    | PostgresType::Boolean
+                    | PostgresType::Date
+                    | PostgresType::Timestamp
+                    | PostgresType::Timestamptz
+            )
+    };
+    let same = left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|(a, b)| a.data_type == b.data_type && ordered(a));
+    if !same {
+        return refusal(
+            "no rule compares whole rows other than of the same integer, numeric, float, text, boolean, date or timestamp columns",
+        );
+    }
+    let symbol = match kind {
+        "null_safe_eq" => "IS NOT DISTINCT FROM",
+        "null_safe_neq" => "IS DISTINCT FROM",
+        _ => SYMBOLS
+            .iter()
+            .find(|(name, _)| *name == kind)
+            .map_or("=", |(_, symbol)| *symbol),
+    };
+    let fields = |values: &[Emitted]| {
+        values
+            .iter()
+            .map(|value| value.sql.clone())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    Ok(typed(
+        format!("(row({}) {symbol} row({}))", fields(left), fields(right)),
+        PostgresType::Boolean,
+    ))
+}
+
 /// Two rows compared as PostgreSQL compares them: `=` element by element, `<>` any element, an ordering by the first unequal pair, unknown at a NULL before it.
 fn compare_rows(
     kind: &str,
@@ -285,6 +374,10 @@ pub(crate) fn row_comparison(
 ) -> Option<Result<Emitted, Refusal>> {
     let left_node = payload.get("left")?;
     let right_node = payload.get("right")?;
+    if let (Some(left), Some(right)) = (whole_row(left_node, site), whole_row(right_node, site)) {
+        let _rule = site.log.rule(SUBQUERY_RULE);
+        return Some(compare_records(kind, (&left, &right), site));
+    }
     let left = row_values(left_node, site)?;
     let _rule = site.log.rule(SUBQUERY_RULE);
     let converted = (|| {

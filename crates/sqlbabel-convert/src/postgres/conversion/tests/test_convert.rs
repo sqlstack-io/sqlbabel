@@ -580,6 +580,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::JsonText],
         },
         ConvertTestCase {
+            description: "two relations' whole rows compare as records, field by field in column order, as DuckDB compares the rows row() builds",
+            query: "SELECT i = o AS a, i < o AS b, i IS DISTINCT FROM o AS c FROM input AS i CROSS JOIN input AS o",
+            expected_sql: &[
+                "(row(\"i\".\"ordinal\", \"i\".\"x1\", \"i\".\"s\", \"i\".\"d\") = row(\"o\".\"ordinal\", \"o\".\"x1\", \"o\".\"s\", \"o\".\"d\")) AS \"a\"",
+                "(row(\"i\".\"ordinal\", \"i\".\"x1\", \"i\".\"s\", \"i\".\"d\") < row(",
+                "IS DISTINCT FROM row(",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
             description: "extract and date_part of a time with time zone's zone fields read its offset as DuckDB's extract of the same field",
             query: "SELECT extract(TIMEZONE_HOUR FROM current_time) AS a, date_part('timezone', '10:00:00+05:30'::timetz) AS b FROM input",
             expected_sql: &[
@@ -934,6 +948,16 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
             query: "SELECT CAST(s AS timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a whole row under an outer join, which PostgreSQL reads as NULL where the join null-extends it",
+            query: "SELECT i = o AS r FROM input AS i LEFT JOIN input AS o ON i.x1 = o.x1",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a whole row compared with a row constructor, which PostgreSQL compares as a record, not as rows",
+            query: "SELECT i = ROW(1, -7, 'a', 2.5) AS r FROM input AS i",
             expected_refused: true,
         },
         RefuseTestCase {

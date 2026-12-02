@@ -34,6 +34,8 @@ pub(crate) struct Scope {
     pub(crate) merged: Vec<String>,
     /// Whether the block is the statement's own, with no enclosing query whose columns a name could read.
     pub(crate) top: bool,
+    /// Whether an outer join of the block may null-extend a relation, whose whole row PostgreSQL then reads as NULL.
+    pub(crate) outer: bool,
     /// The SQL functions the script created, which a call may name; empty where none may be called.
     pub(crate) routines: Vec<Routine>,
 }
