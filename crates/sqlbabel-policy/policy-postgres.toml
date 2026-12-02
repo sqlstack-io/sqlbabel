@@ -220,6 +220,14 @@ failure = "loud"
 reason = "PostgreSQL's extract gives a numeric infinity for the year, decade, century, millennium, isoyear and epoch of an infinite timestamp. No DuckDB DECIMAL holds an infinity, so the converted SQL raises for an infinite timestamp. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: numeric_infinity: *"]
 
+[divergences.numeric_digits]
+constructs = ["fn:AVG", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:SQRT", "node:div"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL rounds a numeric quotient, average, variance or square root at a scale it picks for each value, at least 16 significant digits. The converted SQL holds each result exactly as a DuckDB DECIMAL(38,20), so a result needing more than 20 digits after the point or 18 before it raises rather than round again, as does a variance over a million rows or of a value of 10^12 or more in its last digit's units, whose exact sums could pass 128 bits. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: numeric_digits: *"]
+
 [divergences.size_exponent]
 constructs = ["fn:PG_SIZE_BYTES"]
 replay = "warn"

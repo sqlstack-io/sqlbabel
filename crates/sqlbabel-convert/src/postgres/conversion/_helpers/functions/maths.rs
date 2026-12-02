@@ -92,6 +92,7 @@ pub(crate) fn rounding(name: &str, value: &Emitted) -> Option<Emitted> {
                 precision: whole,
                 scale: 0,
                 declared: false,
+                uniform: true,
             };
             Some(typed(
                 format!(
@@ -121,6 +122,7 @@ pub(crate) fn sign(value: &Emitted) -> Option<Emitted> {
                 precision: 1,
                 scale: 0,
                 declared: false,
+                uniform: true,
             };
             Some(typed(
                 format!("CAST(sign({}) AS {})", value.sql, data_type.duckdb_name()),
@@ -204,6 +206,7 @@ pub(crate) fn gcd_lcm(name: &str, left: &Emitted, right: &Emitted) -> Option<Emi
         precision,
         scale,
         declared: false,
+        uniform: false,
     };
     let whole_sql = format!("{name}({}, {})", scaled(left), scaled(right));
     let sql = match scale {
@@ -238,6 +241,7 @@ pub(crate) fn div(left: &Emitted, right: &Emitted) -> Option<Emitted> {
         precision,
         scale: 0,
         declared: false,
+        uniform: false,
     };
     Some(typed(
         format!(
@@ -334,6 +338,7 @@ pub(crate) fn factorial(value: &Emitted) -> Option<Emitted> {
         precision: MAX_DECIMAL_PRECISION,
         scale: 0,
         declared: false,
+        uniform: true,
     };
     let name = data_type.duckdb_name();
     let raise = |message: &str| format!("CAST(error({}) AS {name})", quoted_text(message));

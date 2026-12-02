@@ -736,6 +736,10 @@ pub const FLOAT_OVERFLOW_ERROR: &str = "value out of range: overflow";
 pub const FLOAT_UNDERFLOW_ERROR: &str = "value out of range: underflow";
 /// The error a division by zero raises, which DuckDB's own messages also start with.
 pub const DIVISION_ERROR: &str = "Division by zero";
+/// The digits after the point every exact quotient and root is held at: PostgreSQL keeps 16 significant digits, so a value from 10^-4 up to 10^18 fits DECIMAL(38, 20) at the scale it chooses.
+pub const HELD_SCALE: u8 = 20;
+/// The divergence raised where an exact quotient or root needs more digits than DECIMAL(38, HELD_SCALE) holds.
+pub const NUMERIC_DIGITS_DIVERGENCE: &str = "numeric_digits";
 /// A run of the characters PostgreSQL's input functions skip at either end, C's `isspace`, as an RE2 class.
 pub const INPUT_SPACE: &str = r"[ \t\n\x0B\f\r]*";
 /// Text both engines read as the same integer: a sign and at most 38 significant digits.

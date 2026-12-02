@@ -36,6 +36,7 @@ const EXTRACTED: PostgresType = PostgresType::Numeric {
     precision: 18,
     scale: 0,
     declared: false,
+    uniform: false,
 };
 
 /// `date_part(unit, source)`, `extract(unit from source)` or `date_trunc(unit, source)`.

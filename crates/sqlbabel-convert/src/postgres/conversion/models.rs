@@ -23,6 +23,8 @@ pub enum PostgresType {
         scale: u8,
         /// Whether the type is `numeric(p, s)`, which pads each value to its scale; plain `numeric` keeps each value's own.
         declared: bool,
+        /// Whether every value is known to be held at `scale`, as a literal, a `numeric(p, s)` and an input column whose values share one scale are; PostgreSQL's scale rules read each value's own.
+        uniform: bool,
     },
     /// `real`, a 4-byte float.
     Real,
@@ -130,6 +132,7 @@ impl PostgresType {
                 precision,
                 scale,
                 declared: true,
+                ..
             } => format!("NUMERIC({precision},{scale})"),
             Self::Numeric { .. } => "NUMERIC".to_owned(),
             Self::Real => "FLOAT4".to_owned(),
@@ -236,6 +239,19 @@ impl PostgresType {
                 declared: false,
             },
             other => other,
+        }
+    }
+
+    /// The scale every value is held at: 0 for an integer, a `numeric`'s scale where each value is known to be at it; `None` where values keep scales of their own.
+    pub fn value_scale(self) -> Option<u8> {
+        match self {
+            Self::Numeric {
+                scale,
+                declared,
+                uniform,
+                ..
+            } => (declared || uniform).then_some(scale),
+            other => other.integer_digits().map(|_| 0),
         }
     }
 

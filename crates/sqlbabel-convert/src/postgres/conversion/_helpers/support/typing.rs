@@ -180,6 +180,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
                             precision,
                             scale,
                             declared: true,
+                            uniform: true,
                         })
                     }
                     _ => Err(refusal(
@@ -303,9 +304,11 @@ pub(crate) fn covering_numeric(left: PostgresType, right: PostgresType) -> Optio
     let scale = left_scale.max(right_scale);
     let precision = (left_precision - left_scale).max(right_precision - right_scale) + scale;
     let declared = left == right && matches!(left, PostgresType::Numeric { declared: true, .. });
+    let uniform = left.value_scale() == Some(scale) && right.value_scale() == Some(scale);
     (precision <= MAX_DECIMAL_PRECISION).then_some(PostgresType::Numeric {
         precision,
         scale,
         declared,
+        uniform,
     })
 }

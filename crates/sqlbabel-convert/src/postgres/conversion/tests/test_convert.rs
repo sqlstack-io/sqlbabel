@@ -479,6 +479,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 11,
                 scale: 0,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -489,6 +490,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 1,
                 scale: 1,
                 declared: false,
+                uniform: true,
             }],
         },
         ConvertTestCase {
@@ -499,6 +501,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 12,
                 scale: 2,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -509,6 +512,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 25,
                 scale: 14,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -657,6 +661,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                     precision: 18,
                     scale: 0,
                     declared: false,
+                    uniform: false,
                 },
                 PostgresType::Double,
             ],

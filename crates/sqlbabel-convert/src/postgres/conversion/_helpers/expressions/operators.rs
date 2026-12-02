@@ -85,6 +85,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 precision: whole + scale,
                 scale,
                 declared: false,
+                uniform: false,
             }
         }
         integer => integer,
@@ -99,6 +100,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 },
                 scale,
                 declared: true,
+                uniform: false,
             },
             _ => target,
         };
@@ -158,6 +160,7 @@ pub(crate) fn divide(
                     precision: (whole + scale).max(1),
                     scale,
                     declared: false,
+                    uniform: false,
                 },
             ))
         }
@@ -776,6 +779,7 @@ pub(crate) fn coerced(
                 precision,
                 scale,
                 declared: true,
+                uniform: true,
             }),
             other => CastTarget::Exact(other),
         };

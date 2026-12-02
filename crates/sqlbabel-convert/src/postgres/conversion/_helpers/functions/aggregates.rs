@@ -10,6 +10,9 @@ use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
+use crate::postgres::conversion::_helpers::functions::exact_numerics::{
+    self, HELD, VARIANCE_VALUE_DIGITS, quotient, unscaled,
+};
 use crate::postgres::conversion::_helpers::functions::statistics;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -18,8 +21,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_ORDER_DIVERGENCE, AGGREGATE_ORDER_ERROR, AGGREGATE_RULE, COLLECTED_AGGREGATES,
     DAYS_PER_MONTH, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
-    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES,
-    SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, NUMERIC_DIGITS_DIVERGENCE,
+    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -238,10 +241,22 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     T::Double,
                 ))
             }
+            data_type if let Some(scale) = data_type.value_scale() => {
+                site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:AVG");
+                let sum = rows.call("sum", &[unscaled(&value.sql, scale)], "");
+                let count = rows.call("count", std::slice::from_ref(&value.sql), "");
+                Ok(typed(
+                    format!(
+                        "CASE WHEN {count} = 0 THEN NULL ELSE {} END",
+                        quotient((&sum, scale), (&count, 0))
+                    ),
+                    HELD,
+                ))
+            }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
                 format!(
-                    "no rule reproduces the scale PostgreSQL gives avg of {}, which depends on the values",
+                    "no rule reproduces the scale PostgreSQL gives avg of {}, whose values may each keep a scale of their own",
                     data_type.name()
                 ),
             )),
@@ -340,10 +355,36 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     .map(|sql| typed(sql, T::Double))
                     .ok_or_else(no_such)
             }
+            data_type if let Some(scale) = data_type.value_scale() => {
+                site.log.divergence(
+                    NUMERIC_DIGITS_DIVERGENCE,
+                    &format!("fn:{}", name.to_ascii_uppercase()),
+                );
+                let x = unscaled(&value.sql, scale);
+                let count = rows.call("count", std::slice::from_ref(&value.sql), "");
+                let sum = rows.call("sum", std::slice::from_ref(&x), "");
+                let bound = exact_numerics::ten(&VARIANCE_VALUE_DIGITS.to_string());
+                let squares = rows.call(
+                    "sum",
+                    &[format!("CASE WHEN abs({x}) < {bound} THEN {x} * {x} END")],
+                    "",
+                );
+                let largest = rows.call("max", &[format!("abs({x})")], "");
+                let sample = !name.ends_with("_pop");
+                let root_of = name.starts_with("stddev");
+                Ok(typed(
+                    exact_numerics::variance(
+                        (&count, &sum, &squares, &largest),
+                        scale,
+                        (sample, root_of),
+                    ),
+                    HELD,
+                ))
+            }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
                 format!(
-                    "no rule reproduces the scale PostgreSQL gives {name} of {}, which depends on the values",
+                    "no rule reproduces the scale PostgreSQL gives {name} of {}, whose values may each keep a scale of their own",
                     data_type.name()
                 ),
             )),
@@ -439,6 +480,7 @@ fn sum(
         precision: MAX_DECIMAL_PRECISION,
         scale,
         declared: false,
+        uniform: false,
     };
     Some(Ok(match value.data_type {
         T::SmallInt | T::Integer => typed(format!("CAST({} AS BIGINT)", call()), T::BigInt),
