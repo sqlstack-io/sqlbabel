@@ -419,3 +419,20 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 
 [review.definitions]
 "sf.utility.explain" = "77a5068e1c0adfeaef33f1ec09492aaf1510f50425242efc6c3ff67d9a86e99c"
+
+[[review]]
+id = "utility-021"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.execute-dbt-project.project-2",
+]
+note = "(a) the grammar differs from the Variant syntax block: the page has DBT_VERSION = '<version_number>' (catalogue: 'version_number') and an IMPORTS = ( ... ) clause the catalogue lacks. (b) Every option case (e.g. o082 ARGS) also omits FROM WORKSPACE <name>, so none is accepted."
+
+[review.fingerprints]
+"sf.utility.execute-dbt-project.project-2" = "4150b7657a4f1ab227ba18443fa72a8a1b55940cb79ac380a2a149a239cf50aa"
+
+[review.definitions]
+"sf.utility.execute-dbt-project.project-2" = "50439dbf4ce7fbc676c5e07881fbd4c9e58f5d328d1eeb763c59f2ef8cc7236f"

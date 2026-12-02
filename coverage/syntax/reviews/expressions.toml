@@ -749,3 +749,43 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 "sf.expressions.data-types-semistructured.subscript-dot" = "1cd6f4b4636b28c6a672a9d44a032f667c853fbf88ae2b397d197fb319b62443"
 "sf.expressions.data-types-uuid" = "9868be57e2edd81174a24208d9ed12c4befc18672efd10c5449c44d46590abe3"
 "sf.expressions.operators-comparison.equal" = "93c86183f05636c4d5fb723d7d2dca67c01352c68adece891085cec341cf7572"
+
+[[review]]
+id = "expressions-030"
+family = "expressions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "approved"
+forms = [
+  "sf.expressions.data-types-numeric.int",
+  "sf.expressions.data-types-text.char",
+  "sf.expressions.data-types-user-defined",
+]
+note = "Read in full under review brief version 1 against the documentation page, the obligations, the cases and the parse trees of the parser at 53bb058c4; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.expressions.data-types-numeric.int" = "4fc9e01a0931985ca58168eae2ab38977aa8a3ed6d2a22b457f3d802540b31f8"
+"sf.expressions.data-types-text.char" = "7fcf19558283d212c5967372d8efed1a69555b6be6edcfb6bf99295a830c67fe"
+"sf.expressions.data-types-user-defined" = "ce58013acf2e2c96a348f674d8f4f670043632e6af478137a5ca73a400bfb7ea"
+
+[review.definitions]
+"sf.expressions.data-types-numeric.int" = "8092a4dc2a8c041d120c22515a9e4ca1c25bbb033c0ef28823700e1a2be1be72"
+"sf.expressions.data-types-text.char" = "ed79b389b3b51e960752013baaa3ead5d53580c3eb69d01488012fd1271f8967"
+"sf.expressions.data-types-user-defined" = "7f577456bd86183fb97f4c16c62ce5f69a6ea4823897355db2bea3c8627f7a55"
+
+[[review]]
+id = "expressions-031"
+family = "expressions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T15:35:49Z"
+verdict = "changes_requested"
+forms = [
+  "sf.expressions.data-types-datetime.timestamp-variations",
+]
+note = "(a) stricter reading: no Syntax block; the section prose lists DATETIME as a synonym of TIMESTAMP_NTZ (precision allowed) but the grammar's alternatives omit it, so no alternative obligation covers it. DATETIME only has a separate positive-only form."
+
+[review.fingerprints]
+"sf.expressions.data-types-datetime.timestamp-variations" = "aeda434c76441df7791eb3f5405034d7e8c6a0f919bc78aada1649a535f95639"
+
+[review.definitions]
+"sf.expressions.data-types-datetime.timestamp-variations" = "ef58bb8c72cd47294762d1c0930e7a3caa3b5d05545df7b1a3e0ccb6c231baeb"
