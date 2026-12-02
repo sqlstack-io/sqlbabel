@@ -600,6 +600,24 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
     let untyped_text = values
         .iter()
         .any(|value| matches!(value.literal, Some(Literal::Text(_))));
+    let unpadded: Vec<usize> = values
+        .iter()
+        .filter_map(|value| match &value.literal {
+            Some(Literal::Unpadded(text)) => Some(text.chars().count()),
+            _ => None,
+        })
+        .collect();
+    if values.iter().any(|value| {
+        matches!(&value.literal, Some(Literal::Text(text))
+            if unpadded.iter().any(|length| *length != text.chars().count()))
+    }) {
+        return Err(refused(
+            kind,
+            "no rule resolves a string beside N'...' to PostgreSQL's character type with no \
+             length, which neither pads nor truncates it"
+                .to_owned(),
+        ));
+    }
     if typed_values.is_empty() {
         return match untyped_text {
             true => Ok(PostgresType::Text),
@@ -780,8 +798,28 @@ pub(crate) fn comparable(
         return Err(real_refusal(kind));
     }
     json_compared(kind, &[left, right])?;
+    if let Some(constants) = unpadded_constants(left, right) {
+        return Ok(constants);
+    }
     let common = common_type(kind, &[left.clone(), right.clone()])?;
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Two string constants, one of them `N'...'`, as PostgreSQL compares them as `character`: each without its trailing spaces, whatever its length.
+fn unpadded_constants(left: &Emitted, right: &Emitted) -> Option<(String, String)> {
+    let trimmed = |value: &Emitted| match &value.literal {
+        Some(Literal::Unpadded(text) | Literal::Text(text)) => {
+            Some(quoted_text(text.trim_end_matches(' ')))
+        }
+        _ => None,
+    };
+    match [left, right]
+        .iter()
+        .any(|value| matches!(value.literal, Some(Literal::Unpadded(_))))
+    {
+        true => Some((trimmed(left)?, trimmed(right)?)),
+        false => None,
+    }
 }
 
 /// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.

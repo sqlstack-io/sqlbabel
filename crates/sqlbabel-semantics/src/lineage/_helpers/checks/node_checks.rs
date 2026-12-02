@@ -711,14 +711,12 @@ fn scalar_subqueries(node: &Expression, level: NodeLevel<'_, '_>) -> Vec<NameFin
         .collect()
 }
 
-/// Whether `child` is the sub-select side of a PostgreSQL comparison with a row value.
+/// Whether `child` is the sub-select on the right of a PostgreSQL comparison of a row value with a sub-select; on the left, a sub-select is a scalar one.
 fn compared_with_row(engine: Engine, node: &Expression, child: &Expression) -> bool {
     let (Engine::Postgres, Some(pair)) = (engine, comparison(node)) else {
         return false;
     };
-    [(&pair.left, &pair.right), (&pair.right, &pair.left)]
-        .into_iter()
-        .any(|(side, other)| std::ptr::eq(side, child) && row_width(engine, other).is_some())
+    std::ptr::eq(&pair.right, child) && row_width(engine, &pair.left).is_some()
 }
 
 /// The two sides of a comparison operator.

@@ -30,6 +30,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "N'...' compared with a string compares both without trailing spaces, neither padded nor truncated to the other's length",
+            query: "SELECT N'a' = 'abc' AS a, N'a' < 'abc' AS b, N'ab ' = 'ab' AS c, N'a' = N'abc' AS d FROM input",
+            expected_sql: &[
+                "('a' = 'abc') AS \"a\"",
+                "('a' < 'abc') AS \"b\"",
+                "('ab' = 'ab') AS \"c\"",
+                "('a' = 'abc') AS \"d\"",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
             description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
             query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
             expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
@@ -810,6 +826,31 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "string_agg over a window, which PostgreSQL rejects",
             query: "SELECT string_agg(s, ',') OVER () AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "CASE resolving N'a' and a longer string, which PostgreSQL's unpadded character keeps whole",
+            query: "SELECT CASE WHEN true THEN 'abc' ELSE N'a' END AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "GREATEST of N'a' and a longer string",
+            query: "SELECT GREATEST(N'a', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "NULLIF of N'a' and a longer string",
+            query: "SELECT NULLIF(N'a', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "COALESCE of N'' and a longer string, which must not shorten it to nothing",
+            query: "SELECT COALESCE(N'', 'abc') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "N'a' IN a list of longer strings",
+            query: "SELECT N'a' IN ('abc') AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

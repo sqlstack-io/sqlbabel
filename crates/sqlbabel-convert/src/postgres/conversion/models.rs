@@ -285,6 +285,8 @@ pub(crate) enum Literal {
     Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
+    /// A string typed `character` with no length, as `N'...'` writes it: PostgreSQL's unrestricted `bpchar`, which neither pads nor truncates another value it meets.
+    Unpadded(String),
 }
 
 /// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.

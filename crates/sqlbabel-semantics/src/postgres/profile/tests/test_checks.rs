@@ -409,6 +409,11 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             ],
         },
         QueryFindingsTestCase {
+            description: "a sub-select of two columns on the left of a row, a scalar sub-select (18.6: 42601)",
+            sql: "SELECT ( SELECT 1 , 2 ) = ( 1 , 2 )",
+            expected_findings: &[("E216", "Scalar subquery must return one column", 0)],
+        },
+        QueryFindingsTestCase {
             description: "a number compared with a sub-select of two columns (18.6: 42601)",
             sql: "SELECT ( 1 < ( SELECT 1 , 2 ) )",
             expected_findings: &[("E216", "Scalar subquery must return one column", 0)],

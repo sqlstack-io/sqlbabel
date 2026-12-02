@@ -254,7 +254,8 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             data_type,
         ));
     }
-    let target = match unpadded_length(field(cast, "to"), field(cast, "this")) {
+    let unpadded = unpadded_length(field(cast, "to"), field(cast, "this"));
+    let target = match unpadded {
         Some(length) => CastTarget::Exact(PostgresType::Bpchar { length }),
         None => cast_target(field(cast, "to"))?,
     };
@@ -284,7 +285,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         site.log
             .divergence(EMPTY_BITS_DIVERGENCE, EMPTY_BITS_CONSTRUCT);
     }
-    cast_value(&source, target).ok_or_else(|| {
+    let converted = cast_value(&source, target).ok_or_else(|| {
         refused_cast(
             target,
             format!(
@@ -293,6 +294,13 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 target.name()
             ),
         )
+    })?;
+    Ok(match (unpadded, source.literal) {
+        (Some(_), Some(Literal::Text(value))) => Emitted {
+            literal: Some(Literal::Unpadded(value)),
+            ..converted
+        },
+        _ => converted,
     })
 }
 
