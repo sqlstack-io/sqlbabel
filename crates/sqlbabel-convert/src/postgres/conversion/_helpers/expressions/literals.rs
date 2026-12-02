@@ -300,10 +300,17 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 fn unpadded_length(to: &Value, this: &Value) -> Option<u32> {
     let unlimited = to.get("data_type")?.as_str()? == CHARACTER_TYPE
         && to.get("length").is_none_or(Value::is_null);
-    let (kind, literal) = node_kind(this)?;
-    let string = kind == "literal" && literal.get("literal_type")?.as_str()? == STRING_LITERAL;
-    let text = literal.get("value")?.as_str()?;
-    (unlimited && string).then(|| u32::try_from(text.chars().count()).ok())?
+    match node_kind(this)? {
+        ("literal", literal)
+            if unlimited && literal.get("literal_type")?.as_str()? == STRING_LITERAL =>
+        {
+            let Ok(length) = u32::try_from(literal.get("value")?.as_str()?.chars().count()) else {
+                return None;
+            };
+            Some(length)
+        }
+        _ => None,
+    }
 }
 
 /// The text of a decimal number literal as written, with the sign a unary minus gives it.
