@@ -1355,6 +1355,8 @@ pub const DML_RULE: &str = "rule.postgres.dml";
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
+/// The function naming the action a `MERGE` row took, which DuckDB reads as a column of its `RETURNING`.
+pub const MERGE_ACTION_FUNCTION: &str = "merge_action";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";
 /// `nextval` and `currval` of a sequence the statement names by a literal.

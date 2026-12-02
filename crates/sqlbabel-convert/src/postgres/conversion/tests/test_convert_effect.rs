@@ -231,6 +231,20 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "MERGE RETURNING merge_action() and the target's columns returns DuckDB's merge_action column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &[
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.a, s.b) RETURNING merge_action(), d.a",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON (\"d\".\"a\" = \"s\".\"a\") WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "SET SCHEMA puts a table created after it in that schema, until RESET returns to public",
             setup: &["CREATE SCHEMA sc"],
             statements: &[
