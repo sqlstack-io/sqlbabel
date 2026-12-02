@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from pathlib import Path
 
 from scripts.postgres_hand_receipts.constants import (
     DECIDED_PHASES,
@@ -13,6 +15,17 @@ from scripts.postgres_hand_receipts.constants import (
 )
 from scripts.postgres_receipts.constants import ACCEPTED, ENGINE_VERSION, INPUT_KEYS
 from scripts.postgres_receipts.types import Row
+
+
+def receipts_by_case(directory: Path) -> dict[str, Row]:
+    """The receipts of the directory's JSON-lines files, by case id; none when it does not exist."""
+    rows: list[Row] = [
+        json.loads(line)
+        for path in sorted(directory.glob("*.jsonl"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return {str(row["case_id"]): row for row in rows}
 
 
 def receipt_problems(cases: list[Row], receipts: dict[str, Row]) -> list[str]:

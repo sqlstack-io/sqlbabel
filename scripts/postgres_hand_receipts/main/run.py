@@ -7,7 +7,11 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.postgres_hand_receipts._helpers.checks import receipt_problems, scan
+from scripts.postgres_hand_receipts._helpers.checks import (
+    receipt_problems,
+    receipts_by_case,
+    scan,
+)
 from scripts.postgres_hand_receipts._helpers.entries import (
     cases_text,
     hand_case,
@@ -25,7 +29,6 @@ from scripts.postgres_hand_receipts.constants import (
     RECEIPTS_DIR,
     REVIEW_PATH,
 )
-from scripts.postgres_receipts._helpers.run import by_case
 from scripts.postgres_receipts.types import Row
 
 
@@ -81,9 +84,7 @@ def run_hand_receipts(argv: list[str] | None = None) -> int:
             f"{cases_path}: differs from {LIST_PATH}; write it with `cases` and record it again"
         )
     cases: list[Row] = [hand_case(entry) for entry in entries]
-    receipts: dict[str, Row] = (
-        by_case([hand / RECEIPTS_DIR]) if (hand / RECEIPTS_DIR).exists() else {}
-    )
+    receipts: dict[str, Row] = receipts_by_case(hand / RECEIPTS_DIR)
     problems.extend(receipt_problems(cases, receipts))
     if problems:
         print("\n".join(problems))
