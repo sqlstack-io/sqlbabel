@@ -714,8 +714,8 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "to_ascii of text, which PostgreSQL has and no rule converts",
-            query: "SELECT to_ascii(s) AS r FROM input",
+            description: "unicode_assigned of text, which PostgreSQL has and no rule converts",
+            query: "SELECT unicode_assigned(s) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

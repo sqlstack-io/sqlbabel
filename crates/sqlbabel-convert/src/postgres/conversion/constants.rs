@@ -634,6 +634,7 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "unistr",
     "quote_ident",
     "parse_ident",
+    "to_ascii",
 ];
 /// The functions only `bytea` has, or whose `bytea` form is the only one besides a bit string's.
 pub const BYTEA_FUNCTIONS: &[&str] = &[
@@ -1119,6 +1120,31 @@ pub const UNREAD_BYTEA_ERROR: &str = "no rule reads this text as PostgreSQL read
 pub const UNREAD_ESCAPE_ERROR: &str = "no rule writes these bytes in escape format";
 /// The error `unistr` of a column raises for a backslash, whose escapes no rule decodes.
 pub const UNREAD_UNISTR_ERROR: &str = "no rule decodes the escapes of this text";
+/// The error `to_ascii` raises without an encoding, the database's own being UTF8, a feature PostgreSQL's SQLSTATE 0A000 says it lacks.
+pub const ASCII_ENCODING_ERROR: &str = "encoding conversion from UTF8 to ASCII not supported";
+/// The encodings `to_ascii` converts from: the names PostgreSQL reads once it lowercases them and drops all but letters and digits, the code, and the character each byte from 128 up becomes.
+pub const ASCII_TABLES: &[(&[&str], i64, &str)] = &[
+    (
+        &["latin1", "iso88591"],
+        8,
+        "                                  cL Y  \"Ca  -R     'u .,      ?AAAAAAACEEEEIIII NOOOOOxOUUUUYTBaaaaaaaceeeeiiii nooooo/ouuuuyty",
+    ),
+    (
+        &["latin2", "iso88592"],
+        9,
+        "                                 A L LS \"SSTZ-ZZ a,l'ls ,sstz\"zzRAAAALCCCEEEEIIDDNNOOOOxRUUUUYTBraaaalccceeeeiiddnnoooo/ruuuuyt.",
+    ),
+    (
+        &["latin9", "iso885915"],
+        16,
+        "                                  cL YS sCa  -R     Zu .z   EeY?AAAAAAACEEEEIIII NOOOOOxOUUUUYTBaaaaaaaceeeeiiii nooooo/ouuuuyty",
+    ),
+    (
+        &["win1250", "windows1250"],
+        29,
+        "  ' \"    %S<STZZ `'\"\".--  s>stzz   L A  \"CS  -RZ  ,l'u .,as L\"lzRAAAALCCCEEEEIIDDNNOOOOxRUUUUYTBraaaalccceeeeiiddnnoooo/ruuuuyt ",
+    ),
+];
 /// The digits of a zero decimal.
 pub const ZERO_DIGITS: &str = "0";
 /// The digits of one, the only dimension of the arrays the rules hold.

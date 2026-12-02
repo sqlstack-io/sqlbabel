@@ -159,7 +159,7 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of void, empty for a value, which the conversion writes after DuckDB's call returns."
 
 [session_profiles.pg-default-v1]
-description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
+description = "PostgreSQL defaults in a UTF8 database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
 
 # A case sets no parameter, so its hash names only its SQL.
@@ -176,6 +176,7 @@ INTERVALSTYLE = "postgres"
 EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
+SERVER_ENCODING = "UTF8"
 
 [divergences.empty_bit_string]
 constructs = ["cast:VARBIT"]

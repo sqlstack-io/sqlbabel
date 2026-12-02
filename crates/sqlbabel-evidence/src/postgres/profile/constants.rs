@@ -100,10 +100,13 @@ pub const DATETIME_RANGE_KINDS: &[(&str, ErrorKind)] = &[
 /// The SQLSTATE of a feature PostgreSQL does not support, whose kind depends on the message.
 pub const UNSUPPORTED_SQLSTATE: &str = "0A000";
 /// The kinds of an unsupported feature by how the message starts: an argument value a function rejects as it runs.
-pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[(
-    "timestamps cannot be binned into intervals containing months or years",
-    ErrorKind::InvalidArgument,
-)];
+pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[
+    (
+        "timestamps cannot be binned into intervals containing months or years",
+        ErrorKind::InvalidArgument,
+    ),
+    ("encoding conversion from", ErrorKind::InvalidArgument),
+];
 /// The kinds of the SQLSTATEs a conversion may meet.
 pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22012", ErrorKind::DivisionByZero),
