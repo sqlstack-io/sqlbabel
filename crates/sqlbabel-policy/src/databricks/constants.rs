@@ -231,6 +231,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "epoch_count_range",
+        title: "Epoch counts beyond DuckDB's timestamps raise an error",
+        differs: "Databricks reads an epoch count to the end of its own timestamps, and DuckDB's \
+                  timestamps end sooner: TIMESTAMP_SECONDS(1e13) gives +294247-01-10T04:00:54.775807Z.",
+        details: Some(
+            "Only a count wider than INT can reach the bound. TIMESTAMP_SECONDS, \
+             TIMESTAMP_MILLIS, PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP are affected.",
+        ),
+        fine_when: "The count stays within about 292,000 years of 1970.",
+        wrong_when: "A count beyond about 292,000 years from 1970: DuckDB raises an error where \
+                     Databricks returns a timestamp, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "regex_column_pattern",
         title: "Regular-expression functions raise an error for a column pattern holding a metacharacter",
         differs: "Databricks reads regular expressions with Java's syntax and DuckDB with RE2's, \
