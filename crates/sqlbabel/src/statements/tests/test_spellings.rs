@@ -311,6 +311,20 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "merge_action() in MERGE RETURNING keys its own form, which the tree reads as a bare keyword call",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING merge_action(), t.a",
+            columns: &[],
+            expected_keys: &["spelling:merge_action"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "another bare keyword call in MERGE RETURNING, and a column named merge_action, key no merge_action",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING CURRENT_DATE, current_user, s.merge_action",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:merge_action"],
+        },
+        PostgresSpellingsTestCase {
             description: "a subquery after SELECT DISTINCT is a scalar subquery",
             sql: "SELECT DISTINCT (SELECT max(y) FROM u) FROM t",
             columns: &[],

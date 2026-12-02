@@ -1056,6 +1056,11 @@ forms = ["pg.expressions.ddl-schemas.database-qualified-name"]
 constructs = ["node:merge", "node:returning"]
 forms = ["pg.dml.merge"]
 
+# merge_action(), which the tree reads as a bare keyword call, by the spelling the reader keys for it alone.
+[[link]]
+constructs = ["spelling:merge_action"]
+forms = ["pg.functions.merge-support.merge-action"]
+
 [[link]]
 constructs = ["node:truncate"]
 forms = ["pg.dml.truncate"]
