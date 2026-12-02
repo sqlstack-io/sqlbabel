@@ -30,6 +30,7 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::casts::number_text;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::text_functions::integer_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
@@ -351,7 +352,11 @@ fn emitted_text(
 ) -> Result<String, Refusal> {
     match emitted.data_type {
         SnowflakeType::Varchar | SnowflakeType::Null => Ok(emitted.sql.clone()),
-        SnowflakeType::Number { .. } | SnowflakeType::Boolean | SnowflakeType::Date => {
+        SnowflakeType::Number { .. } => {
+            number_text(&emitted.sql, emitted.data_type, site.context.log)
+                .map_err(|reason| outside_conditions(construct.clone(), reason))
+        }
+        SnowflakeType::Boolean | SnowflakeType::Date => {
             Ok(format!("CAST({} AS VARCHAR)", emitted.sql))
         }
         SnowflakeType::Float => Ok(float_to_text(&emitted.sql, site.context.log)),

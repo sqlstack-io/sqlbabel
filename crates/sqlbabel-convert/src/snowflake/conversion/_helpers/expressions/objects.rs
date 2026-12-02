@@ -13,6 +13,7 @@ use sqlbabel_blocks::variants::main::json_typed_text::json_typed_text;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
 use crate::snowflake::conversion::_helpers::expressions::held::{built, leaves};
@@ -244,10 +245,20 @@ pub(crate) fn as_json(
         SnowflakeType::SemiStructured => Ok(sql),
         SnowflakeType::Null => Ok("CAST(NULL AS JSON)".to_owned()),
         SnowflakeType::Varchar | SnowflakeType::Boolean => Ok(format!("to_json({sql})")),
-        SnowflakeType::Number { scale, .. } if scale > 0 => {
+        SnowflakeType::Number { precision, scale } if scale > 0 => {
+            if precision == scale && precision >= MAX_PRECISION {
+                return Err(outside_conditions(
+                    construct.clone(),
+                    format!(
+                        "{} in a VARIANT: DuckDB writes it without the leading zero Snowflake \
+                         writes, and has no wider DECIMAL to keep it",
+                        emitted.data_type
+                    ),
+                ));
+            }
             diverge(context, JSON_FIDELITY, construct)?;
             context.typed.enter_decimal();
-            Ok(json_decimal(&sql, context.log))
+            Ok(json_decimal(&sql, (precision, scale), context.log))
         }
         SnowflakeType::Number { precision, .. } if precision <= WHOLE_JSON_DIGITS => {
             diverge(context, JSON_FIDELITY, construct)?;

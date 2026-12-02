@@ -36,6 +36,7 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::types::main::zoned_in_utc::zoned_in_utc;
 use sqlbabel_semantics::snowflake::typing::constants::CAST_TARGET;
+use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::constants::STRUCTURED_UNSUPPORTED;
 use sqlbabel_semantics::snowflake::typing::main::cast_target::cast_target;
 use sqlbabel_semantics::snowflake::typing::models::{CastTarget, SnowflakeType};
@@ -502,10 +503,11 @@ fn strict_cast(
 ) -> Result<String, String> {
     let to = target.data_type;
     match (from, to) {
-        (
-            SnowflakeType::Number { .. } | SnowflakeType::Boolean | SnowflakeType::Date,
-            SnowflakeType::Varchar,
-        ) => {
+        (SnowflakeType::Number { .. }, SnowflakeType::Varchar) => {
+            let _rule = cast_rule(CAST_TO_TEXT, log);
+            Ok(bounded(number_text(&operand.sql, from, log)?, target, log))
+        }
+        (SnowflakeType::Boolean | SnowflakeType::Date, SnowflakeType::Varchar) => {
             let _rule = cast_rule(CAST_TO_TEXT, log);
             Ok(bounded(cast(&operand.sql, to, log)?, target, log))
         }
@@ -527,6 +529,32 @@ fn strict_cast(
             Ok(number_to_boolean(&operand.sql, log))
         }
         _ => Err(format!("casting {from} to {to} has no proven conversion")),
+    }
+}
+
+/// A NUMBER as text, a NUMBER(p,p) widened by one whole digit so DuckDB keeps its leading zero.
+pub(crate) fn number_text(
+    sql: &str,
+    from: SnowflakeType,
+    log: &ProvenanceLog,
+) -> Result<String, String> {
+    match from {
+        SnowflakeType::Number { precision, scale }
+            if precision == scale && precision >= MAX_PRECISION =>
+        {
+            Err(format!(
+                "{from} as text: DuckDB writes it without the leading zero Snowflake writes, and has \
+                 no wider DECIMAL to keep it"
+            ))
+        }
+        SnowflakeType::Number { precision, scale } if precision == scale => {
+            let widened = SnowflakeType::Number {
+                precision: precision + 1,
+                scale,
+            };
+            cast(&cast(sql, widened, log)?, SnowflakeType::Varchar, log)
+        }
+        _ => cast(sql, SnowflakeType::Varchar, log),
     }
 }
 
