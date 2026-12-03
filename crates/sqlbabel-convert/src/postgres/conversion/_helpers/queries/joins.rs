@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::effects::routines::record_column;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, coerced};
 use crate::postgres::conversion::_helpers::functions::routine_calls::record_call;
+use crate::postgres::conversion::_helpers::queries::json_table::json_table_source;
 use crate::postgres::conversion::_helpers::queries::query::{block, values_rows};
 use crate::postgres::conversion::_helpers::queries::records::record_source;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
@@ -467,7 +468,7 @@ fn record_item(
     })
 }
 
-/// One `FROM` item: a relation the statement defines, by its name or an alias, an aliased subquery, a JSON record function whose arguments read the items before it in `scope`, or a SQL function of the script returning `record` under a column definition list. `ONLY` changes nothing, since a relation the statement defines has no inheritance children.
+/// One `FROM` item: a relation the statement defines, by its name or an alias, an aliased subquery, a JSON record function or `JSON_TABLE` whose arguments read the items before it in `scope`, or a SQL function of the script returning `record` under a column definition list. `ONLY` changes nothing, since a relation the statement defines has no inheritance children.
 fn item(
     source: &Value,
     scope: &Scope,
@@ -481,7 +482,9 @@ fn item(
         windows: false,
         filter: false,
     };
-    if let Some(record) = record_source(source, site, tables) {
+    if let Some(record) =
+        record_source(source, site, tables).or_else(|| json_table_source(source, site))
+    {
         let (sql, name, columns) = record?;
         return Ok(Item { sql, name, columns });
     }
