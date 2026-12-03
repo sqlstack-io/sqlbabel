@@ -6,15 +6,13 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::postgres::conversion::constants::{NETWORK_RULE, WHOLE_ADDRESS_MASK};
+use crate::postgres::conversion::constants::{COALESCE, NETWORK_RULE, WHOLE_ADDRESS_MASK};
 use crate::postgres::conversion::models::{Address, Emitted, Literal, Net, PostgresType};
 
 /// The error an address operation past the family's addresses raises, as PostgreSQL's message reads it.
 const RESULT_RANGE_ERROR: &str = "result is out of range";
 /// The error text raises where no rule shows how PostgreSQL reads it as a network type.
 const UNREAD_NETWORK_ERROR: &str = "no rule reads this text as PostgreSQL reads a network address";
-/// The error `abbrev` of an IPv6 cidr raises where no rule shows how PostgreSQL abbreviates it.
-const UNWRITTEN_CIDR_ERROR: &str = "no rule abbreviates an IPv6 cidr as PostgreSQL does";
 /// Every bit of a UHUGEINT, from which a family's masks are shifted.
 const ALL_BITS: &str = "~ CAST(0 AS UHUGEINT)";
 /// The bits of an IPv4 and an IPv6 address.
@@ -100,12 +98,15 @@ pub(crate) fn overloads_known(name: &str, own: &[&str]) -> bool {
             && !name.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_'))
 }
 
-/// An operator or function on network values, `None` where no argument is one, so the caller's rules apply.
+/// An operator or function on network values, `None` where no argument is one, or for `coalesce`, which the caller resolves to the arguments' common type, so the caller's rules apply.
 pub(crate) fn network(
     name: &str,
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    if name == COALESCE {
+        return None;
+    }
     let net = |value: &Emitted| match value.data_type {
         PostgresType::Network(net) => Some(net),
         _ => None,
@@ -174,6 +175,10 @@ pub(crate) fn network(
         ("+", [x, n]) | ("+", [n, x]) if address(x) && integer(n) => Some(offset(x, n, false)),
         ("-", [x, n]) if address(x) && integer(n) => Some(offset(x, n, true)),
         ("-", [x, y]) if address(x) && address(y) => {
+            if let (Some(Literal::Address(a)), Some(Literal::Address(b))) = (&x.literal, &y.literal)
+            {
+                return Some(Ok(address_difference(a, b)));
+            }
             let difference = on_addresses(x, y, |a, b| {
                 same_family(
                     a,
@@ -523,6 +528,25 @@ fn offset(x: &Emitted, n: &Emitted, minus: bool) -> Result<Emitted, Refusal> {
     Ok(typed(sql, PostgresType::Network(Net::Inet)))
 }
 
+/// `a - b` of two address constants, folded as inetmi computes it: a bigint, or its error where the families differ or the difference is past a bigint.
+fn address_difference(a: &Address, b: &Address) -> Emitted {
+    let difference = match a.value >= b.value {
+        true => i64::try_from(a.value - b.value).ok(),
+        false => i128::try_from(b.value - a.value)
+            .ok()
+            .and_then(|below| i64::try_from(-below).ok()),
+    };
+    let sql = match (a.v6 == b.v6, difference) {
+        (false, _) => format!(
+            "error({})",
+            rejected("cannot subtract inet values of different sizes")
+        ),
+        (true, Some(difference)) => format!("CAST({difference} AS BIGINT)"),
+        (true, None) => format!("error('{RESULT_RANGE_ERROR}')"),
+    };
+    typed(sql, PostgresType::BigInt)
+}
+
 /// `<<`, `<<=`, `>>`, `>>=` or `&&`: whether one address's network holds the other's, as network_sub and its siblings compare the leading bits; each part names both operands, so a NULL one makes it NULL.
 fn contains(name: &str, x: &Emitted, y: &Emitted) -> Emitted {
     let sql = bind(x, "net_a", |a| {
@@ -621,10 +645,7 @@ enum Suffix {
 fn abbreviated(x: &Emitted) -> Emitted {
     let text = match x.data_type {
         PostgresType::Network(Net::Cidr) => match &x.literal {
-            Some(Literal::Address(a)) => match cidr_abbrev(a) {
-                Some(text) => quoted_text(&text),
-                None => format!("error('{UNWRITTEN_CIDR_ERROR}')"),
-            },
+            Some(Literal::Address(a)) => quoted_text(&cidr_abbrev(a)),
             _ => bind(x, "net_a", |v| {
                 let octets = (0..4)
                     .map(|at| format!("({} >> {}) & 255", v.address, 24 - 8 * at))
@@ -632,9 +653,10 @@ fn abbreviated(x: &Emitted) -> Emitted {
                     .join(", ");
                 format!(
                     "CASE WHEN {family} = 4 THEN if({bits} = 0, '0', array_to_string([{octets}][1:({bits} + 7) // 8], '.')) || '/' || {bits} \
-                     WHEN {bits} = 0 THEN '::/0' WHEN {family} IS NOT NULL THEN error('{UNWRITTEN_CIDR_ERROR}') END",
+                     WHEN {bits} = 0 THEN '::/0' WHEN {family} IS NOT NULL THEN {ipv6} || '/' || {bits} END",
                     family = v.family,
-                    bits = v.bits
+                    bits = v.bits,
+                    ipv6 = ipv6_cidr_abbrev(v)
                 )
             }),
         },
@@ -643,10 +665,10 @@ fn abbreviated(x: &Emitted) -> Emitted {
     typed(text, PostgresType::Text)
 }
 
-/// `abbrev` of a cidr constant: its IPv4 octets up to the mask, `None` for an IPv6 one other than `::/0`.
-fn cidr_abbrev(address: &Address) -> Option<String> {
+/// `abbrev` of a cidr constant as inet_cidr_ntop writes it: IPv4 octets up to the mask, or IPv6 words up to the mask.
+fn cidr_abbrev(address: &Address) -> String {
     if address.v6 {
-        return (address.bits == 0).then(|| "::/0".to_owned());
+        return ipv6_cidr_text(address.value.to_be_bytes(), address.bits);
     }
     let octets = (address.value as u32).to_be_bytes();
     let shown: Vec<String> = octets
@@ -658,7 +680,105 @@ fn cidr_abbrev(address: &Address) -> Option<String> {
         true => "0".to_owned(),
         false => shown.join("."),
     };
-    Some(format!("{body}/{}", address.bits))
+    format!("{body}/{}", address.bits)
+}
+
+/// inet_cidr_ntop_ipv6: the words up to the mask, at least two, the zero run it finds written `::`, and the last words as IPv4 octets where the run is a mapped or compatible prefix. Its run search keeps counting a shorter run across the words that end it, which this keeps.
+fn ipv6_cidr_text(bytes: [u8; IPV6_BYTES], bits: u32) -> String {
+    if bits == 0 {
+        return "::/0".to_owned();
+    }
+    let words = (bits.div_ceil(16) as usize).max(GROUP_BYTES);
+    let word = |p: usize| u32::from(bytes[2 * p]) << 8 | u32::from(bytes[2 * p + 1]);
+    let (mut zero_s, mut zero_l, mut tmp_s, mut tmp_l) = (0, 0, 0, 0);
+    for p in 0..words {
+        if word(p) == 0 {
+            if tmp_l == 0 {
+                tmp_s = p;
+            }
+            tmp_l += 1;
+        } else if tmp_l > 0 && zero_l < tmp_l {
+            (zero_s, zero_l, tmp_l) = (tmp_s, tmp_l, 0);
+        }
+    }
+    if tmp_l > 0 && zero_l < tmp_l {
+        (zero_s, zero_l) = (tmp_s, tmp_l);
+    }
+    let ipv4 = zero_l != words
+        && zero_s == 0
+        && (zero_l == 6
+            || (zero_l == 5 && word(5) == 0xFFFF)
+            || (zero_l == 7 && bytes[14] != 0 && bytes[15] != 1));
+    let mut text = String::new();
+    for p in 0..words {
+        if zero_l != 0 && (zero_s..zero_s + zero_l).contains(&p) {
+            if p == zero_s {
+                text.push(':');
+            }
+            if p == words - 1 {
+                text.push(':');
+            }
+        } else if ipv4 && p > 5 {
+            text.push(if p == 6 { ':' } else { '.' });
+            text.push_str(&bytes[2 * p].to_string());
+            if p != 7 || bits > 120 {
+                text.push('.');
+                text.push_str(&bytes[2 * p + 1].to_string());
+            }
+        } else {
+            if p > 0 {
+                text.push(':');
+            }
+            text.push_str(&format!("{:x}", word(p)));
+        }
+    }
+    format!("{text}/{bits}")
+}
+
+/// `ipv6_cidr_text` of an IPv6 cidr operand with a mask, as DuckDB SQL without the `/bits`: the words found by a reduce that keeps the same run state.
+fn ipv6_cidr_abbrev(v: &Fields) -> String {
+    let words = format!("greatest(({} + 15) // 16, 2)", v.bits);
+    let word = |p: &str| {
+        format!(
+            "CAST(({} >> CAST(112 - 16 * {p} AS UHUGEINT)) & 65535 AS BIGINT)",
+            v.address
+        )
+    };
+    let byte = |at: &str| {
+        format!(
+            "CAST(({} >> CAST(120 - 8 * ({at}) AS UHUGEINT)) & 255 AS BIGINT)",
+            v.address
+        )
+    };
+    let zero = "CAST(0 AS BIGINT)";
+    let run = format!(
+        "list_reduce(list_transform(range({words}), lambda net_p: {w}), lambda net_r, net_w, net_i: CASE \
+         WHEN net_w = 0 THEN {{'zs': net_r.zs, 'zl': net_r.zl, 'ts': if(net_r.tl = 0, net_i - 1, net_r.ts), 'tl': net_r.tl + 1}} \
+         WHEN net_r.tl > 0 AND net_r.zl < net_r.tl THEN {{'zs': net_r.ts, 'zl': net_r.tl, 'ts': net_r.ts, 'tl': {zero}}} \
+         ELSE net_r END, {{'zs': {zero}, 'zl': {zero}, 'ts': {zero}, 'tl': {zero}}})",
+        w = word("net_p")
+    );
+    let best = "if(net_z.tl > 0 AND net_z.zl < net_z.tl, {'s': net_z.ts, 'l': net_z.tl}, {'s': net_z.zs, 'l': net_z.zl})";
+    let ipv4 = format!(
+        "net_b.l <> {words} AND net_b.s = 0 AND (net_b.l = 6 OR (net_b.l = 5 AND {}) OR (net_b.l = 7 AND {} <> 0 AND {} <> 1))",
+        format!("{} = 65535", word("5")),
+        byte("14"),
+        byte("15")
+    );
+    let part = format!(
+        "CASE WHEN net_b.l <> 0 AND net_p >= net_b.s AND net_p < net_b.s + net_b.l \
+         THEN if(net_p = net_b.s, ':', '') || if(net_p = {words} - 1, ':', '') \
+         WHEN {ipv4} AND net_p > 5 THEN if(net_p = 6, ':', '.') || {} || if(net_p <> 7 OR {} > 120, '.' || {}, '') \
+         ELSE if(net_p > 0, ':', '') || format('{{:x}}', {}) END",
+        byte("2 * net_p"),
+        v.bits,
+        byte("2 * net_p + 1"),
+        word("net_p")
+    );
+    format!(
+        "list_transform([{run}], lambda net_z: list_transform([{best}], lambda net_b: \
+         array_to_string(list_transform(range({words}), lambda net_p: {part}), ''))[1])[1]"
+    )
 }
 
 /// The text of the address `x`: its address as inet_net_ntop writes it, then the suffix.

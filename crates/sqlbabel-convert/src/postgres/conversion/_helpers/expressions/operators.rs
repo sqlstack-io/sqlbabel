@@ -726,7 +726,7 @@ fn unknown_target(data_type: PostgresType) -> CastTarget {
     }
 }
 
-/// The one type values resolve to, `varchar` beside `text` as `text`, bit strings of one kind keeping only a length all share; `None` across categories or beyond a DECIMAL.
+/// The one type values resolve to, `varchar` beside `text` as `text`, `cidr` beside `inet` as `inet`, bit strings of one kind keeping only a length all share; `None` across categories or beyond a DECIMAL.
 pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
     let rank = |data_type: PostgresType| match data_type {
         PostgresType::SmallInt => Some(0),
@@ -748,6 +748,19 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
             ) =>
             {
                 PostgresType::Text
+            }
+            _ if matches!(
+                (common, data_type),
+                (
+                    PostgresType::Network(Net::Inet),
+                    PostgresType::Network(Net::Cidr)
+                ) | (
+                    PostgresType::Network(Net::Cidr),
+                    PostgresType::Network(Net::Inet)
+                )
+            ) =>
+            {
+                PostgresType::Network(Net::Inet)
             }
             _ if let (
                 PostgresType::Bit { varying, .. },
@@ -779,7 +792,7 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
     Some(common)
 }
 
-/// `value`'s SQL as `target`, the type it resolves to implicitly, unchanged for varchar to text and for a bit string's length; a refusal where DuckDB converts differently.
+/// `value`'s SQL as `target`, the type it resolves to implicitly, unchanged for varchar to text, for cidr to inet, which share their struct, and for a bit string's length; a refusal where DuckDB converts differently.
 pub(crate) fn coerced(
     value: &Emitted,
     target: PostgresType,
@@ -799,7 +812,10 @@ pub(crate) fn coerced(
     if value.data_type == target || value.data_type == T::Null {
         return Ok(value.sql.clone());
     }
-    if (value.data_type, target) == (T::Varchar, T::Text) {
+    if matches!(
+        (value.data_type, target),
+        (T::Varchar, T::Text) | (T::Network(Net::Cidr), T::Network(Net::Inet))
+    ) {
         return Ok(value.sql.clone());
     }
     if let (
