@@ -318,3 +318,6 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/expressions/datetime.op-star.toml#t007_boundary_4" = "infinite_interval"
 "translation/expressions/datatype.numeric.toml#t002_boundary_1" = "numeric_text"
 "translation/expressions/datatype.numeric.toml#t003_boundary_2" = "numeric_text"
+"translation/expressions/datatype.numeric.hand.toml#h007" = "numeric_text"
+"translation/expressions/datatype.numeric.hand.toml#h008" = "numeric_text"
+"translation/expressions/datatype.numeric.hand.toml#h009" = "numeric_text"

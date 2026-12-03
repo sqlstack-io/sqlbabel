@@ -838,6 +838,14 @@ constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
 
 [[no_form]]
+constructs = ["cast:PR"]
+reason = "A cast to pr, the table whose row type the populate_record cases' setup creates, names that case's table rather than a type form; NULL::pr only hands the functions their row type, and the functions link by their names."
+
+[[no_form]]
+constructs = ["node:ordered"]
+reason = "The ORDER BY of an aggregate's own arguments as the parser reads it in JSON_ARRAYAGG: part of that aggregate's grammar, which links by its name."
+
+[[no_form]]
 constructs = ["cast:MOOD"]
 reason = "A cast to mood, the enum type the enum function cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS ENUM links by its spelling and the enum functions by their names."
 
@@ -1680,6 +1688,14 @@ forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
 constructs = ["fn:SAME"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:LATER"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:LBL"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]

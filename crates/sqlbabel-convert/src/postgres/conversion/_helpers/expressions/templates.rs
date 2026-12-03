@@ -67,6 +67,22 @@ pub(crate) fn template_function(
             ),
         )));
     }
+    // to_date and to_number read only text, which char also casts to; PostgreSQL has neither for another type.
+    let textual = |data_type: PostgresType| {
+        data_type.is_text() || matches!(data_type, PostgresType::Bpchar { .. } | PostgresType::Null)
+    };
+    if matches!(name, "to_date" | TO_NUMBER_FUNCTION)
+        && !(textual(value.data_type) && textual(template.data_type))
+    {
+        return Some(Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {}, {}",
+                value.data_type.name(),
+                template.data_type.name()
+            ),
+        )));
+    }
     if read && template.data_type == PostgresType::Text && template.literal.is_none() {
         return Some(Err(column_template(name)));
     }

@@ -217,7 +217,7 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, the `populate_record` functions, which read only their JSON argument and the row type of their first, a table the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval",
     "currval",
@@ -240,6 +240,11 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "enum_first",
     "enum_last",
     "enum_range",
+    "json_populate_record",
+    "jsonb_populate_record",
+    "json_populate_recordset",
+    "jsonb_populate_recordset",
+    "jsonb_populate_record_valid",
     "current_time",
     "localtime",
     "extract",
