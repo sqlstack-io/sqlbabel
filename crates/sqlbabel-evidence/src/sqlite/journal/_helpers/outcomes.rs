@@ -87,6 +87,7 @@ pub(crate) fn imported(
                 ));
             }
             let failure = RecordedFailure {
+                environment: None,
                 errno: Some(error.code),
                 sqlstate: None,
                 message: Some(error.message.clone()),

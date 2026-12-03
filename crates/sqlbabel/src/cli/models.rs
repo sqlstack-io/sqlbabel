@@ -734,6 +734,8 @@ pub(crate) struct DialectChoices {
 pub(crate) struct DialectReporting {
     /// The dialect as `--dialect` names it.
     pub(crate) dialect: &'static str,
+    /// The dialect's name as its vendor writes it, which refusal help names.
+    pub(crate) title: &'static str,
     /// The dialect whose own rules refuse a statement before it is converted, where it has registered ones.
     pub(crate) rules: Option<RuleDialect>,
     /// The session profile its conversions run under.

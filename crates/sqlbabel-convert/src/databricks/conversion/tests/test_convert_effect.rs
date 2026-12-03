@@ -2,7 +2,9 @@
 
 use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::EffectProbe;
-use crate::databricks::conversion::tests::test_types::{EffectTestCase, ProbeTestCase};
+use crate::databricks::conversion::tests::test_types::{
+    EffectTestCase, ProbeTestCase, ZoneTestCase,
+};
 
 /// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
 const SCRIPT_ZONE: &str = "after the script sets the session time zone to";
@@ -23,6 +25,43 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["INSERT INTO t VALUES (CAST('x' AS INT) + CAST(NULL AS INT))"],
             expected_statements: &[],
             expected_refusal: "a NULL literal beside an operand that can raise",
+        },
+        EffectTestCase {
+            description: "a NULL beside an overflowing sum on rows of a stored table, which Databricks folds to NULL as DuckDB does",
+            setup: &[
+                "CREATE TABLE t (x1 INT, s STRING)",
+                "CREATE TABLE log (r INT)",
+            ],
+            statements: &["INSERT INTO log SELECT (x1 + 1) + CAST(NULL AS INT) AS r FROM t"],
+            expected_statements: &[
+                "INSERT INTO \"log\" SELECT (((\"x1\" + 1)) + CAST(NULL AS INTEGER)) AS \"r\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a NULL beside a cast that rejects its text on rows of a view, whose column may read an expression, is refused",
+            setup: &[
+                "CREATE TABLE t (x1 INT, s STRING)",
+                "CREATE VIEW w AS SELECT CAST(s AS INT) AS v FROM t",
+                "CREATE TABLE log (r INT)",
+            ],
+            statements: &["INSERT INTO log SELECT v + CAST(NULL AS INT) AS r FROM w"],
+            expected_statements: &[],
+            expected_refusal: "a NULL literal beside an operand that can raise",
+        },
+        EffectTestCase {
+            description: "an INT literal at INT's maximum is stored in an INT column, its own type",
+            setup: &["CREATE TABLE t (a INT, b SMALLINT)"],
+            statements: &["INSERT INTO t VALUES (2147483647, 7)"],
+            expected_statements: &["INSERT INTO \"t\" VALUES (2147483647, CAST(7 AS SMALLINT))"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a BIGINT literal just beyond INT's maximum is refused in an INT column",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["INSERT INTO t VALUES (2147483648)"],
+            expected_statements: &[],
+            expected_refusal: "no rule stores a BIGINT in a INT column",
         },
         EffectTestCase {
             description: "an integer literal is stored in a wider integer and in a decimal it fits",
@@ -338,85 +377,6 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "`+02:00` is no zone name",
         },
         EffectTestCase {
-            description: "seconds written as a time after the script sets a zone other than UTC are refused, as Databricks writes them in that zone",
-            setup: &["CREATE TABLE log (z STRING)"],
-            statements: &[
-                "SET TIME ZONE 'Asia/Kolkata'",
-                "INSERT INTO log SELECT from_unixtime(0) AS z",
-            ],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "the hour of an instant after the script sets a zone other than UTC is refused",
-            setup: &["CREATE TABLE log (n INT)"],
-            statements: &[
-                "SET TIME ZONE 'Asia/Kolkata'",
-                "INSERT INTO log SELECT hour(timestamp_seconds(0)) AS n",
-            ],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "the date of an instant after the script sets a zone other than UTC is refused",
-            setup: &["CREATE TABLE log (d DATE)"],
-            statements: &[
-                "SET TIME ZONE 'Asia/Kolkata'",
-                "INSERT INTO log SELECT to_date(timestamp_seconds(-3600)) AS d",
-            ],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "a zone set in the setup holds for the statements",
-            setup: &[
-                "CREATE TABLE log (z STRING)",
-                "SET TIME ZONE 'Asia/Kolkata'",
-            ],
-            statements: &["INSERT INTO log SELECT from_unixtime(0) AS z"],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "a function-style TIMESTAMP cast after the script sets a zone other than UTC is refused, as Databricks reads it in that zone",
-            setup: &["CREATE TABLE flags (b BOOLEAN)"],
-            statements: &[
-                "SET TIME ZONE 'Asia/Kolkata'",
-                "INSERT INTO flags SELECT timestamp(0) = timestamp(DATE '1970-01-01') AS b",
-            ],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "a write relying on a column default after the script sets a zone other than UTC is refused, as Databricks evaluates the default in that zone",
-            setup: &[
-                "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
-            ],
-            statements: &[
-                "SET TIME ZONE 'Asia/Kolkata'",
-                "INSERT INTO log (id) VALUES (1)",
-            ],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "a session variable reset to its default after the script sets a zone other than UTC is refused, as Databricks evaluates the default again in that zone",
-            setup: &["DECLARE VARIABLE v STRING DEFAULT from_unixtime(0)"],
-            statements: &["SET TIME ZONE 'Asia/Kolkata'", "SET VAR v = DEFAULT"],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
-            description: "a session variable set from an instant after the script sets a zone other than UTC is refused",
-            setup: &[
-                "DECLARE VARIABLE v STRING",
-                "SET TIME ZONE 'America/New_York'",
-            ],
-            statements: &["SET VAR v = from_unixtime(0)"],
-            expected_statements: &[],
-            expected_refusal: SCRIPT_ZONE,
-        },
-        EffectTestCase {
             description: "seconds written as a time once the script sets UTC again convert",
             setup: &["CREATE TABLE log (z STRING)"],
             statements: &[
@@ -429,7 +389,8 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "SET TimeZone = 'Etc/UTC'",
                 "INSERT INTO \"log\" SELECT CASE WHEN CAST(0 AS BIGINT) IS NULL THEN NULL \
                  WHEN CAST(0 AS BIGINT) BETWEEN -62135596800 AND 253402300799 \
-                 THEN strftime(make_timestamp(CAST(0 AS BIGINT) * 1000000), '%Y-%m-%d %H:%M:%S') \
+                 AND year((make_timestamp(CAST(0 AS BIGINT) * 1000000) AT TIME ZONE 'UTC')) BETWEEN 1 AND 9999 \
+                 THEN strftime((make_timestamp(CAST(0 AS BIGINT) * 1000000) AT TIME ZONE 'UTC'), '%Y-%m-%d %H:%M:%S') \
                  ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END AS \"z\"",
             ],
             expected_refusal: "",
@@ -524,6 +485,218 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 test_case.expected_refusal.is_empty()
             ),
             "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_zone_the_script_sets_when_converted_then_only_the_recorded_time_reads_convert() {
+    let test_cases = [
+        ZoneTestCase {
+            description: "FROM_UNIXTIME stored after the script sets a zone converts",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT from_unixtime(0) AS z",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "the hour of an instant converts",
+            setup: &["CREATE TABLE log (n INT)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT hour(timestamp_seconds(0)) AS n",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "the date of an instant as text converts",
+            setup: &["CREATE TABLE log (d STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT CAST(to_date(timestamp_seconds(-3600)) AS STRING) AS d",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "a zone set in the setup holds, and the read converts",
+            setup: &[
+                "CREATE TABLE log (z STRING)",
+                "SET TIME ZONE 'Asia/Kolkata'",
+            ],
+            statements: &["INSERT INTO log SELECT from_unixtime(0) AS z"],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "function-style TIMESTAMP of a number and of a DATE literal converts",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT timestamp(0) = timestamp(DATE '1970-01-01') AS b",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP of a DATE literal stays refused where the zone repeats midnight",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO flags SELECT timestamp(DATE '2026-11-01') = timestamp(1793505600) AS b",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP of numbers converts where the zone repeats midnight",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO flags SELECT timestamp(1793505600) = timestamp(1793505600) AS b",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "a column default reading FROM_UNIXTIME converts",
+            setup: &[
+                "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log (id) VALUES (1)",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "a variable reset to a default reading FROM_UNIXTIME converts",
+            setup: &[
+                "CREATE TABLE log (z STRING)",
+                "DECLARE VARIABLE v STRING DEFAULT from_unixtime(0)",
+            ],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "SET VAR v = DEFAULT",
+                "INSERT INTO log SELECT v AS z",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "a variable set from FROM_UNIXTIME in New York converts",
+            setup: &[
+                "CREATE TABLE log (z STRING)",
+                "DECLARE VARIABLE v STRING",
+                "SET TIME ZONE 'America/New_York'",
+            ],
+            statements: &[
+                "SET VAR v = from_unixtime(0)",
+                "INSERT INTO log SELECT v AS z",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "another time read, DATE_FORMAT, stays refused",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT date_format(timestamp_seconds(0), 'HH') AS z",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP_SECONDS read outside HOUR and TO_DATE stays refused",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT timestamp_seconds(0) = timestamp(DATE '1970-01-01') AS b",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "HOUR of an instant read from rows stays refused",
+            setup: &["CREATE TABLE log (n INT)", "CREATE TABLE src (s BIGINT)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT hour(timestamp_seconds(s)) AS n FROM src",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP of a number outside a comparison stays refused",
+            setup: &["CREATE TABLE log (n INT)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT hour(timestamp(0)) AS n",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP of a number compared with == converts",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT timestamp(0) == timestamp(DATE '1970-01-01') AS b",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
+            description: "function-style TIMESTAMP of text stays refused",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT timestamp('1970-01-01') = timestamp(DATE '1970-01-01') AS b",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "a TIMESTAMP literal stays refused",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO flags SELECT TIMESTAMP '1970-01-01 05:30:00' = timestamp(0) AS b",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "a column default reading another time function stays refused",
+            setup: &[
+                "CREATE TABLE log (id INT, z STRING DEFAULT date_format(timestamp_seconds(0), 'HH')) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log (id) VALUES (1)",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "ICU's placeholder zone, which DuckDB reads as UTC, is refused",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Etc/Unknown'",
+                "INSERT INTO log SELECT from_unixtime(0) AS z",
+            ],
+            expected_refusal: Some("no zone Databricks knows"),
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let reason = analyze_effect((&setup, &statements), &[])
+            .err()
+            .map(|refusal| refusal.reason);
+        assert_eq!(
+            reason.as_deref().map(|reason| test_case
+                .expected_refusal
+                .is_some_and(|expected| reason.contains(expected))),
+            test_case.expected_refusal.map(|_| true),
+            "{}: {reason:?}",
             test_case.description
         );
     }

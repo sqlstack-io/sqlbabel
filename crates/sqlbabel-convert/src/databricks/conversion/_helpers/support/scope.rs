@@ -34,6 +34,8 @@ pub(crate) struct Scope {
     pub(crate) reads_values: bool,
     /// Whether a column may read an expression defined elsewhere: of a subquery, a common table no fixture defines, a view, a PIVOT or a set operation. Databricks evaluates that expression where the column is read.
     pub(crate) derived: bool,
+    /// Whether the block reads a join, or a table an effect case stores, by name: Databricks folds a NULL literal operand of `+` away there before it evaluates the other operand.
+    pub(crate) folds_null: bool,
 }
 
 impl Scope {
@@ -51,6 +53,7 @@ impl Scope {
             grouping: None,
             reads_values: false,
             derived: false,
+            folds_null: false,
         }
     }
 

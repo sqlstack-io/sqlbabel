@@ -12,7 +12,36 @@ pub const TEXT_TYPE_STARTS: &[&str] = &[
     "INTERVAL",
     "GEOMETRY",
     "GEOGRAPHY",
+    "FILE",
 ];
+/// How an instant's year starts when Databricks writes it with a sign: a year before 1 or after 9999.
+pub const EXPANDED_YEAR_SIGNS: [char; 2] = ['+', '-'];
+/// The fewest digits of a year Databricks writes after a plus sign: one past 9999.
+pub const PLUS_YEAR_DIGITS: usize = 5;
+/// The fewest digits of a year Databricks writes after a minus sign, before year 1, which Java pads to four.
+pub const MINUS_YEAR_DIGITS: usize = 4;
+/// The most digits of a signed year read, well past any timestamp either engine holds.
+pub const MOST_YEAR_DIGITS: usize = 9;
+/// The days of each month in a year that is not a leap year.
+pub const MONTH_DAYS: [i64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/// The sign Databricks writes before a year after 9999.
+pub const PLUS_YEAR_SIGN: &str = "+";
+/// The sign Databricks writes before a year before 1.
+pub const MINUS_YEAR_SIGN: &str = "-";
+/// February, the month a leap year lengthens, and the last month a March-based year counts in the year before.
+pub const FEBRUARY: i64 = 2;
+/// The last hour, minute and second of a time of day.
+pub const LAST_HOUR: i64 = 23;
+/// The last minute of an hour.
+pub const LAST_MINUTE: i64 = 59;
+/// The last second of a minute; Databricks writes no leap second.
+pub const LAST_SECOND: i64 = 59;
+/// The years of the Gregorian calendar between leap years.
+pub const LEAP_YEARS: i64 = 4;
+/// The years of a century, whose first year is no leap year unless the 400-year cycle's.
+pub const CENTURY_YEARS: i64 = 100;
+/// The years of the Gregorian calendar's cycle, whose first year is a leap year.
+pub const CYCLE_YEARS: i64 = 400;
 /// How Databricks marks a nested field that holds no NULL in the recorded rows, which no conversion claims.
 pub const NOT_NULL_MARKER: &str = " NOT NULL";
 /// How a decimal type starts, before its precision and scale.
@@ -157,7 +186,7 @@ pub const FORMAT_PROPERTY: &str = "file_format_property";
 pub const TABLE_FORMAT: &str = "DELTA";
 /// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
-/// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone`, which reads only the session's time zone; any other may read files, secrets, the caller's identity or the workspace.
+/// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone` and the time functions, which read only their arguments and the session's time zone; any other may read files, secrets, the caller's identity or the workspace.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "abs",
     "lower",
@@ -170,6 +199,11 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "coalesce",
     "array",
     "current_timezone",
+    "from_unixtime",
+    "timestamp_seconds",
+    "timestamp",
+    "hour",
+    "to_date",
 ];
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";

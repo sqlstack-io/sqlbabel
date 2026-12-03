@@ -475,7 +475,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             query: "SELECT parse_timestamp(x1) AS t FROM input",
             expected_sql: &[
                 "WHEN \"x1\" < 0 THEN CAST(error('invalid timestamp field format: a Unix timestamp must not be negative') AS TIMESTAMPTZ)",
-                "THEN CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ)",
+                "THEN (make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AT TIME ZONE 'UTC')",
             ],
             expected_types: &[DatabricksType::Timestamp],
         },
@@ -823,7 +823,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "ELSE substr(list_reduce(list_prepend('', list_filter(list_transform([\"x1\"], lambda element: CAST(element AS VARCHAR))",
                 "lambda joined, element: joined || \"s\" || element), length(\"s\") + 1) END",
-                "THEN strftime(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000), '%Y-%m-%d %H:%M:%S')",
+                "THEN strftime((make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AT TIME ZONE 'UTC'), '%Y-%m-%d %H:%M:%S')",
                 "ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END",
             ],
             expected_types: &[DatabricksType::String, DatabricksType::String],
@@ -1196,7 +1196,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "TIMESTAMP of an INT reads it as epoch seconds, as recorded",
             query: "SELECT timestamp(x1) AS r FROM input",
             expected_sql: &[
-                "CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ) AS \"r\"",
+                "(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AT TIME ZONE 'UTC') AS \"r\"",
             ],
             expected_types: &[DatabricksType::Timestamp],
         },

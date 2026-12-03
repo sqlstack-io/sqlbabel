@@ -112,6 +112,9 @@ fn judge_stored(
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     (converter, failure_modes): (&dyn CaseConverter, &FailureModes),
 ) -> Judged {
+    if let Some(unproven) = environment_verdict(&stored) {
+        return (unproven, None, None);
+    }
     if case.role == CaseRole::Typing {
         return match stored.metadata.outcome {
             RecordedOutcome::Error => (
@@ -521,7 +524,8 @@ fn divergence_verdict(
         },
         (None, _) => Verdict::Failed {
             reason: format!(
-                "the case expects divergence `{divergence}`, but Snowflake raised an error"
+                "the case expects divergence `{divergence}`, but {} raised an error",
+                stored.metadata.source_dialect.title()
             ),
         },
         (Some(_), replayed) => match replayed_verdict(case, (stored, replayed), comparator, raises)
@@ -586,6 +590,9 @@ fn judge_pair(
             };
         }
     };
+    if let Some(unproven) = environment_verdict(&canonical) {
+        return unproven;
+    }
     match (&stored.rows, &canonical.rows) {
         (Some(source), Some(canonical)) => {
             match compare_recordings(source, canonical, case.order) {
@@ -603,6 +610,14 @@ fn judge_pair(
     }
 }
 
+/// Unproven where `result` recorded an error answering the recording's environment rather than the case, which shows nothing about a conversion.
+fn environment_verdict(result: &StoredResult) -> Option<Verdict> {
+    let why = result.metadata.error.as_ref()?.environment.as_deref()?;
+    Some(Verdict::Unproven {
+        reason: format!("the recording answers its environment, not the case: {why}"),
+    })
+}
+
 fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
     let error = result.metadata.error.as_ref()?;
     Some((error.errno, error.sqlstate.clone()))
@@ -618,7 +633,8 @@ fn replayed_verdict(
         (None, Err(_)) => Verdict::Passed,
         (None, Ok(_)) => Verdict::Failed {
             reason: format!(
-                "Snowflake raised error {}, but DuckDB returned rows",
+                "{} raised error {}, but DuckDB returned rows",
+                stored.metadata.source_dialect.title(),
                 stored.metadata.error.as_ref().map_or_else(
                     || "unknown".to_owned(),
                     |error| format!(
