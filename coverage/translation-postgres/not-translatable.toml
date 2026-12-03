@@ -931,19 +931,15 @@ forms = [
 ]
 
 [[group]]
-id = "inheritance-partitions-typed-tables-tablespaces-collations"
-reason = "Table inheritance, declarative partitions, tablespaces and user-defined collations: INHERIT and NO INHERIT, ATTACH and DETACH PARTITION, CREATE TABLE ... PARTITION OF, ALL IN TABLESPACE, and CREATE, ALTER and DROP COLLATION. DuckDB has no inheritance, partitions, tablespaces or user-defined collations; its parser rejects INHERITS, PARTITION, TABLESPACE and COLLATION."
+id = "inheritance-partitions-tablespaces"
+reason = "Table inheritance, declarative partitions and tablespaces: INHERIT and NO INHERIT, ATTACH and DETACH PARTITION, CREATE TABLE ... PARTITION OF, and ALL IN TABLESPACE. DuckDB has no inheritance, partitions or tablespaces; its parser rejects INHERITS, PARTITION and TABLESPACE."
 forms = [
-  "pg.ddl.alter-collation.rename-to",
-  "pg.ddl.alter-collation.set-schema",
   "pg.ddl.alter-table.all-in-tablespace-set",
   "pg.ddl.alter-table.attach-partition",
   "pg.ddl.alter-table.detach-partition",
   "pg.ddl.alter-table.inherit",
   "pg.ddl.alter-table.no-inherit",
-  "pg.ddl.create-collation.from",
   "pg.ddl.create-table.partition-of",
-  "pg.ddl.drop-collation",
 ]
 
 [[group]]
