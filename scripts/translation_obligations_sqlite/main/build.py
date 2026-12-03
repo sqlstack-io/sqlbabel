@@ -7,12 +7,17 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
 from scripts.translation_obligations_sqlite._helpers.obligations import (
     family_entries,
     family_text,
     live_forms,
 )
-from scripts.translation_obligations_sqlite.constants import DEFAULT_CATALOGUE, DEFAULT_OUT
+from scripts.translation_obligations_sqlite.constants import (
+    DEFAULT_CATALOGUE,
+    DEFAULT_OUT,
+    DEFAULT_RETIRED,
+)
 from scripts.translation_obligations_sqlite.types import Entry
 
 
@@ -35,6 +40,7 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--cases", type=Path, required=True, help="the published cases' root")
     parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--retired", type=Path, default=DEFAULT_RETIRED)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
@@ -42,8 +48,13 @@ def run_build(argv: list[str] | None = None) -> int:
     families: dict[str, list[Entry]] = family_entries(
         cases=arguments.cases, live=live_forms(catalogue=arguments.catalogue)
     )
+    retired: set[str] = retired_ids(retired=arguments.retired)
     texts: dict[Path, str] = {
-        arguments.out / f"{family}.toml": family_text(family=family, entries=entries)
+        arguments.out / f"{family}.toml": family_text(
+            family=family,
+            entries=entries,
+            history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
+        )
         for family, entries in sorted(families.items())
     }
     if arguments.check:

@@ -6,6 +6,7 @@ from pathlib import Path
 
 DEFAULT_CATALOGUE: Path = Path("coverage/syntax-sqlite/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-sqlite/obligations")
+DEFAULT_RETIRED: Path = Path("coverage/translation-sqlite/retired-obligations.toml")
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"
