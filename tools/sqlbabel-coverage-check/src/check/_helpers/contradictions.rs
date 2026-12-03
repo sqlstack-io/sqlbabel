@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::check::_helpers::receipts::snowflake_syntax;
 use crate::check::models::{CaseResult, LocalVerdict, SnowflakeSyntax};
-use crate::formats::models::{Receipt, SyntaxCoverage};
+use crate::formats::models::{Phase, Receipt, SyntaxCoverage};
 
 /// Whether the parser's verdict contradicts what Snowflake's parser did with the same statement.
 fn contradicts(snowflake: SnowflakeSyntax, local: &LocalVerdict) -> bool {
@@ -14,12 +14,12 @@ fn contradicts(snowflake: SnowflakeSyntax, local: &LocalVerdict) -> bool {
     }
 }
 
-/// The receipt case ids the parser contradicts by SQL, setup and session, and those without SQL.
+/// Receipt ids the parser contradicts, those without SQL, and syntax errors without their case.
 pub(crate) fn receipt_contradictions(
     coverage: &SyntaxCoverage,
     cases: &BTreeMap<&str, CaseResult>,
     parse: &dyn Fn(&str) -> LocalVerdict,
-) -> (BTreeSet<String>, BTreeSet<String>) {
+) -> (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>) {
     let mut statements: BTreeMap<(&str, &str, &str), Vec<&Receipt>> = BTreeMap::new();
     for receipt in &coverage.receipts {
         statements
@@ -43,6 +43,19 @@ pub(crate) fn receipt_contradictions(
         .collect();
     let mut contradicted: BTreeSet<String> = BTreeSet::new();
     let mut unjudged: BTreeSet<String> = BTreeSet::new();
+    let case_ids: BTreeSet<&str> = coverage
+        .cases
+        .values()
+        .flatten()
+        .map(|case| case.case_id.as_str())
+        .collect();
+    let orphaned_refusals: BTreeSet<String> = coverage
+        .receipts
+        .iter()
+        .filter(|receipt| receipt.measure.is_none() && receipt.phase == Phase::SyntaxError)
+        .filter(|receipt| !case_ids.contains(receipt.case_id.as_str()))
+        .map(|receipt| receipt.case_id.clone())
+        .collect();
     for ((sql_sha256, _, _), receipts) in &statements {
         let Some(snowflake) = snowflake_syntax(receipts) else {
             continue;
@@ -60,5 +73,5 @@ pub(crate) fn receipt_contradictions(
             contradicted.extend(receipts.iter().map(|receipt| receipt.case_id.clone()));
         }
     }
-    (contradicted, unjudged)
+    (contradicted, unjudged, orphaned_refusals)
 }

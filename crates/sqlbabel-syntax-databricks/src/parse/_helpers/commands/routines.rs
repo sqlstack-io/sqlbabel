@@ -202,7 +202,9 @@ impl Parser<'_> {
                 node.return_type = Some(self.data_type()?);
             }
         }
-        node = self.routine_characteristics(node)?;
+        let mut foreign_only: Option<(&'static str, usize)> = None;
+        node = self.routine_characteristics(node, &mut foreign_only)?;
+        let returns: usize = self.offset();
         if self.eat_kw("RETURN") {
             let body: Expression = match self.starts_query_at(0) {
                 true => self.query()?,
@@ -242,12 +244,60 @@ impl Parser<'_> {
                 tag: None,
             });
         }
-        node = self.routine_characteristics(node)?;
+        node = self.routine_characteristics(node, &mut foreign_only)?;
+        self.sql_function_check(&node, foreign_only, returns)?;
         Ok(Expression::CreateFunction(Box::new(node)))
     }
 
-    /// `routineCharacteristics`, with Databricks' own, such as `ENVIRONMENT` and `SECRETS`.
-    fn routine_characteristics(&mut self, mut node: CreateFunction) -> Parsing<CreateFunction> {
+    /// Refuses a `RETURN` body in another language, and a Python-only clause on a SQL function.
+    fn sql_function_check(
+        &self,
+        node: &CreateFunction,
+        foreign_only: Option<(&'static str, usize)>,
+        returns: usize,
+    ) -> Parsing<()> {
+        if !matches!(node.body, Some(FunctionBody::Return(_))) {
+            return Ok(());
+        }
+        let language: Option<&str> = node.language.as_deref();
+        let named: Option<&str> = match language {
+            Some("PYTHON") => Some("Python"),
+            Some(SCALA_LANGUAGE) => Some("Scala"),
+            Some("JAVA") => Some("Java"),
+            _ => None,
+        };
+        if let Some(named) = named {
+            return Err(self.error_with(
+                &format!(
+                    "Operation not allowed: Cannot return a SQL function for {named} user defined \
+                     functions."
+                ),
+                returns,
+                true,
+            ));
+        }
+        match (
+            language.is_none_or(|language| language == SQL_LANGUAGE),
+            foreign_only,
+        ) {
+            (true, Some((clause, at))) => Err(self.error_with(
+                &format!(
+                    "Operation not allowed: {clause} clause is not supported for SQL user defined \
+                     functions."
+                ),
+                at,
+                true,
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    /// `routineCharacteristics` and Databricks' own; `foreign_only` keeps the first non-SQL clause.
+    fn routine_characteristics(
+        &mut self,
+        mut node: CreateFunction,
+        foreign_only: &mut Option<(&'static str, usize)>,
+    ) -> Parsing<CreateFunction> {
         loop {
             let start: usize = self.offset();
             if self.eat_kw("LANGUAGE") {
@@ -277,6 +327,7 @@ impl Parser<'_> {
                 node.options
                     .push(property("DEFAULT COLLATION", Expression::Identifier(name)));
             } else if self.eat_kws(&["PARAMETER", "STYLE"]) {
+                foreign_only.get_or_insert(("PARAMETER STYLE", start));
                 node.parameter_style = Some(self.ident()?.name.to_ascii_uppercase());
             } else if self.eat_kw("SPECIFIC") {
                 let name: Identifier = self.ident()?;
@@ -296,6 +347,7 @@ impl Parser<'_> {
                 self.at += 1;
                 node.environment = self.property_list()?;
             } else if self.kw("CREDENTIALS") && self.char_at(1, '(') {
+                foreign_only.get_or_insert(("CREDENTIALS", start));
                 self.at += 1;
                 self.parenthesized(|parser| {
                     parser.multipart_identifier()?;
@@ -308,6 +360,7 @@ impl Parser<'_> {
                 })?;
                 self.gap("function_credentials", start);
             } else if self.kw("SECRETS") && self.char_at(1, '(') {
+                foreign_only.get_or_insert(("SECRETS", start));
                 self.at += 1;
                 self.parenthesized(|parser| parser.multipart_identifier())?;
                 self.gap("function_secrets", start);

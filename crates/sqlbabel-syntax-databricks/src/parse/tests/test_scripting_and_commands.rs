@@ -372,6 +372,41 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "an interval text with more fields than DAY TO HOUR reads is refused",
+            sql: "SELECT ( INTERVAL '1 02:03:04' DAY TO HOUR )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an interval text with more fields than DAY TO MINUTE reads is refused",
+            sql: "SELECT ( INTERVAL '1 02:03:04' DAY TO MINUTE )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an interval text without the day DAY TO SECOND reads is refused",
+            sql: "SELECT ( INTERVAL '02:03:04' DAY TO SECOND )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an interval text that fits DAY TO SECOND, with a sign and a fraction, parses",
+            sql: "SELECT ( INTERVAL '-1 02:03:04.5' DAY TO SECOND )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "an interval text that fits HOUR TO MINUTE parses",
+            sql: "SELECT ( INTERVAL '02:03' HOUR TO MINUTE )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "an interval text that fits YEAR TO MONTH parses",
+            sql: "SELECT ( INTERVAL '1-2' YEAR TO MONTH )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "an interval text without the month YEAR TO MONTH reads is refused",
+            sql: "SELECT ( INTERVAL '1' YEAR TO MONTH )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a refresh policy names its mode",
             sql: "CREATE MATERIALIZED VIEW mv1 REFRESH POLICY INCREMENTAL STRICT AS SELECT 1",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
@@ -635,6 +670,76 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             description: "CREATE TABLE LIKE takes STORED AS before its row format",
             sql: "CREATE TABLE t4 LIKE t3 STORED AS TEXTFILE ROW FORMAT DELIMITED",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a procedure refuses LANGUAGE written twice",
+            sql: "CREATE PROCEDURE p1 ( ) LANGUAGE SQL SQL SECURITY INVOKER LANGUAGE SQL AS BEGIN SELECT 1; END",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a procedure refuses SQL SECURITY written twice",
+            sql: "CREATE PROCEDURE p1 ( ) LANGUAGE SQL SQL SECURITY INVOKER SQL SECURITY DEFINER AS BEGIN SELECT 1; END",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a procedure takes each characteristic once, and a parameter's COMMENT is not one",
+            sql: "CREATE PROCEDURE p1 ( x INT COMMENT 'a' ) LANGUAGE SQL SQL SECURITY INVOKER COMMENT 'b' AS BEGIN SELECT 1; END",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a Python function refuses a RETURN body",
+            sql: "CREATE FUNCTION f1 ( ) LANGUAGE PYTHON RETURN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a Scala function refuses a RETURN body",
+            sql: "CREATE FUNCTION f1 ( ) LANGUAGE SCALA RETURN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a SQL function refuses CREDENTIALS",
+            sql: "CREATE FUNCTION f1 ( ) CREDENTIALS ( c1 ) RETURN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a SQL function refuses SECRETS",
+            sql: "CREATE FUNCTION f1 ( ) LANGUAGE SQL SECRETS ( a . b . c ) RETURN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a SQL function refuses PARAMETER STYLE",
+            sql: "CREATE FUNCTION f1 ( ) PARAMETER STYLE PANDAS RETURN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an INT identity column is refused",
+            sql: "CREATE TABLE t3 ( c1 INT GENERATED ALWAYS AS IDENTITY )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a SMALLINT identity column is refused",
+            sql: "CREATE TABLE t3 ( c1 SMALLINT GENERATED BY DEFAULT AS IDENTITY ( START WITH 1 ) )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a BIGINT identity column parses",
+            sql: "CREATE TABLE t3 ( c1 BIGINT GENERATED ALWAYS AS IDENTITY ( START WITH 1 ) )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "an INT column generated from an expression parses",
+            sql: "CREATE TABLE t3 ( c1 INT, c2 INT GENERATED ALWAYS AS ( c1 + 1 ) )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a DESC bucket order is refused",
+            sql: "CREATE TABLE t3 ( c1 INT ) CLUSTERED BY ( c1 ) SORTED BY ( c1 DESC ) INTO 2 BUCKETS",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an ASC bucket order parses, as a gap the bucketing is",
+            sql: "CREATE TABLE t3 ( c1 INT ) CLUSTERED BY ( c1 ) SORTED BY ( c1 ASC ) INTO 2 BUCKETS",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
         },
         VerdictTestCase {
             description: "a storage handler's SERDEPROPERTIES, which no node holds, stay a gap",

@@ -140,7 +140,7 @@ fn given_receipted_cases_of_any_expectation_when_the_parser_changes_then_the_dif
             &snapshot_with(directory.path(), test_case.base),
             &snapshot_with(directory.path(), test_case.head),
             &ReceiptDisagreements::default(),
-            None,
+            (None, None),
         );
         assert_eq!(
             (
@@ -184,7 +184,7 @@ fn given_a_documented_case_snowflake_refused_as_syntax_when_the_parser_accepts_i
         mark_select_from(directory.path(), MARK_DOCUMENTED);
         let head = snapshot_with(directory.path(), test_case.head);
         let diff: SnapshotDiff =
-            diff_snapshots(&head, &head, &ReceiptDisagreements::default(), None);
+            diff_snapshots(&head, &head, &ReceiptDisagreements::default(), (None, None));
         assert_eq!(
             (
                 diff_fails(&diff),

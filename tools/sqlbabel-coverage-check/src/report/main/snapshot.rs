@@ -67,5 +67,6 @@ pub fn snapshot(
         documented_cases: coverage.documented_cases.clone(),
         receipt_contradictions: Some(check.receipt_contradictions.clone()),
         unjudged_receipts: Some(check.unjudged_receipts.clone()),
+        orphaned_refusals: Some(check.orphaned_refusals.clone()),
     }
 }
