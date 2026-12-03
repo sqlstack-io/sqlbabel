@@ -118,6 +118,20 @@ pub(crate) fn window_aggregate(
     aggregated(payload, site, over)
 }
 
+/// The refusal of the aggregate `name` of `args`, of `types`, where no arm of its rule takes them: PostgreSQL has no such aggregate, unless an argument is a network, range or multirange value, whose aggregates, such as max of inet, are not modelled, so no claim is made about which PostgreSQL has.
+fn no_such_aggregate(name: &str, args: &[Emitted], types: &str) -> Refusal {
+    let unmodelled = args.iter().any(|value| {
+        matches!(
+            value.data_type,
+            PostgresType::Network(_) | PostgresType::Range(_) | PostgresType::Multirange(_)
+        )
+    });
+    match unmodelled {
+        true => refused_function(name, format!("no rule converts {name} of {types}")),
+        false => outside_function(name, format!("PostgreSQL has no {name} of {types}")),
+    }
+}
+
 /// An aggregate call, over a window when `over` is not empty.
 fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Refusal> {
     let call = understood(
@@ -208,7 +222,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let no_such = || outside_function(&name, format!("PostgreSQL has no {name} of {}", types()));
+    let no_such = || no_such_aggregate(&name, &args, &types());
     let float_distinct = || {
         refused_function(
             &name,

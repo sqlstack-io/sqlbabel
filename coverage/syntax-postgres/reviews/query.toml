@@ -99,3 +99,20 @@ note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SG
 
 [review.definitions]
 "pg.query.select.select" = "8cbeccadef634b217f8d60d4e91890fa0e93497f48023fb0a1fe2f95a9e2111b"
+
+[[review]]
+id = "pg-query-006"
+family = "query"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.query.select.select",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 21 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.query.select.select" = "8aed351277ea0852230f6a6b5176f77cc4c1585449a52c9b040ea1acb425283f"
+
+[review.definitions]
+"pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"

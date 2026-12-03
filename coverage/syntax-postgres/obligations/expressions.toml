@@ -11372,6 +11372,102 @@ required = true
 target = "[ <window_definition> ]"
 
 [[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o028"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → ASC"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o029"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → DESC"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o030"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → USING"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o031"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → FIRST"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o032"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → LAST"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o033"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> RANGE"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o034"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> ROWS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o035"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> GROUPS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o036"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o037"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o039"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o040"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE GROUP"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o041"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE TIES"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o042"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o044"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.o045"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED FOLLOWING"
+
+[[obligation]]
 id = "pg.expressions.sql-expressions.window-call-definition.o015"
 kind = "negative_neighbour"
 required = true
@@ -11685,6 +11781,102 @@ id = "pg.expressions.sql-expressions.window-star-definition.o021"
 kind = "option_absent"
 required = true
 target = "[ <window_definition> ]"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o023"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → ASC"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o024"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → DESC"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o025"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → USING"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o026"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → FIRST"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o027"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → LAST"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o028"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> RANGE"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o029"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> ROWS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o030"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> GROUPS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o031"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o032"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o034"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o035"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE GROUP"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o036"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE TIES"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o037"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o039"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> CURRENT ROW"
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.o040"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED FOLLOWING"
 
 [[obligation]]
 id = "pg.expressions.sql-expressions.window-star-definition.o010"

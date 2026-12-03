@@ -65,6 +65,24 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "malformed network address input is an argument rejected",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type inet: \"300.1.1.1\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "range text the range reader cannot read is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "malformed range literal: \"[1,5\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a data exception, such as range bounds out of order, is an argument rejected",
+            sqlstate: "22000",
+            message: "range lower bound must be less than or equal to range upper bound",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "malformed geometric input is an argument rejected",
             sqlstate: "22P02",
             message: "invalid input syntax for type point: \"nothing\"",

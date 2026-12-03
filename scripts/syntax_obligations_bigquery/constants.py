@@ -288,6 +288,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "connection_id": "c1",
     },
     "bq.query.gql-": {
+        "element_pattern": "( n )",
+        "primitive_query_statement": "MATCH ( n ) RETURN n",
         "group_by_clause": "GROUP BY n",
         "order_by_clause": "ORDER BY n",
         "limit_and_offset_clauses": "LIMIT 1",

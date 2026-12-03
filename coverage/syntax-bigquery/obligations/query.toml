@@ -313,6 +313,30 @@ target = "<order_suffix> in [ <order_suffix> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.o038"
+kind = "alternative"
+required = true
+target = "<order_suffix> in [ <order_suffix> ] → ASC"
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.o039"
+kind = "alternative"
+required = true
+target = "<order_suffix> in [ <order_suffix> ] → DESC"
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.o040"
+kind = "alternative"
+required = true
+target = "<order_suffix> in [ <order_suffix> ] → NULLS FIRST"
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.o041"
+kind = "alternative"
+required = true
+target = "<order_suffix> in [ <order_suffix> ] → NULLS LAST"
+
+[[obligation]]
 id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.o014"
 kind = "option_present"
 required = true
@@ -1594,6 +1618,72 @@ target = "<from_clause>"
 note = "omit <from_clause>"
 
 [[obligation]]
+id = "bq.query.from.o005"
+kind = "alternative"
+required = true
+target = "<from_clause> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.from.o006"
+kind = "alternative"
+required = true
+target = "<from_clause> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.from.o007"
+kind = "alternative"
+required = true
+target = "<from_clause> → <condition_join_operator> RIGHT"
+
+[[obligation]]
+id = "bq.query.from.o008"
+kind = "alternative"
+required = true
+target = "<from_clause> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.from.o009"
+kind = "alternative"
+required = true
+target = "<from_clause> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.from.o010"
+kind = "alternative"
+required = true
+target = "<from_clause> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.from.o011"
+kind = "alternative"
+required = true
+target = "<from_clause> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.from.o012"
+kind = "alternative"
+required = true
+target = "<from_clause> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.from.o013"
+kind = "alternative"
+required = true
+target = "<from_clause> → <query_expr> DESC"
+
+[[obligation]]
+id = "bq.query.from.o014"
+kind = "alternative"
+required = true
+target = "<from_clause> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.from.o015"
+kind = "alternative"
+required = true
+target = "<from_clause> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
 id = "bq.query.from.o003"
 kind = "option_present"
 required = true
@@ -2123,6 +2213,30 @@ target = "<multi_linear_query_statement>"
 note = "omit <multi_linear_query_statement>"
 
 [[obligation]]
+id = "bq.query.gql-graph.o011"
+kind = "alternative"
+required = true
+target = "<multi_linear_query_statement> → <set_operator> UNION ALL"
+
+[[obligation]]
+id = "bq.query.gql-graph.o012"
+kind = "alternative"
+required = true
+target = "<multi_linear_query_statement> → <set_operator> UNION DISTINCT"
+
+[[obligation]]
+id = "bq.query.gql-graph.o013"
+kind = "alternative"
+required = true
+target = "<multi_linear_query_statement> → <set_operator> INTERSECT DISTINCT"
+
+[[obligation]]
+id = "bq.query.gql-graph.o014"
+kind = "alternative"
+required = true
+target = "<multi_linear_query_statement> → <set_operator> EXCEPT DISTINCT"
+
+[[obligation]]
 id = "bq.query.gql-graph.o008"
 kind = "identifier_class"
 required = true
@@ -2150,6 +2264,60 @@ kind = "required_operand_missing"
 required = true
 target = "<path_pattern_list>"
 note = "omit <path_pattern_list>"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o005"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_search_prefix> ALL"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o006"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_search_prefix> ANY"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o007"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_search_prefix> ANY SHORTEST"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o008"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_search_prefix> ANY CHEAPEST"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o009"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_mode> WALK"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o010"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_mode> ACYCLIC"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o011"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_mode> TRAIL"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o012"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_mode> PATH"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o013"
+kind = "alternative"
+required = true
+target = "<path_pattern_list> → <path_mode> PATHS"
 
 [[obligation]]
 id = "bq.query.gql-graph-pattern.graph-pattern.o003"
@@ -2432,6 +2600,42 @@ target = "<order_by_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.gql-order-by.o007"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → ASC"
+
+[[obligation]]
+id = "bq.query.gql-order-by.o008"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → ASCENDING"
+
+[[obligation]]
+id = "bq.query.gql-order-by.o009"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → DESC"
+
+[[obligation]]
+id = "bq.query.gql-order-by.o010"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → DESCENDING"
+
+[[obligation]]
+id = "bq.query.gql-order-by.o011"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → NULLS FIRST"
+
+[[obligation]]
+id = "bq.query.gql-order-by.o012"
+kind = "alternative"
+required = true
+target = "<order_by_specification> → NULLS LAST"
+
+[[obligation]]
 id = "bq.query.gql-order-by.o004"
 kind = "option_present"
 required = true
@@ -2609,6 +2813,36 @@ target = "<path_primary>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o009"
+kind = "alternative"
+required = true
+target = "<path_primary> → <path_mode> WALK"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o010"
+kind = "alternative"
+required = true
+target = "<path_primary> → <path_mode> ACYCLIC"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o011"
+kind = "alternative"
+required = true
+target = "<path_primary> → <path_mode> TRAIL"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o012"
+kind = "alternative"
+required = true
+target = "<path_primary> → <path_mode> PATH"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o013"
+kind = "alternative"
+required = true
+target = "<path_primary> → <path_mode> PATHS"
+
+[[obligation]]
 id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o004"
 kind = "alternative"
 required = true
@@ -2758,6 +2992,30 @@ kind = "required_operand_missing"
 required = true
 target = "<linear_query_statement>"
 note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o019"
+kind = "alternative"
+required = true
+target = "<linear_query_statement> → <set_operator> UNION ALL"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o020"
+kind = "alternative"
+required = true
+target = "<linear_query_statement> → <set_operator> UNION DISTINCT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o021"
+kind = "alternative"
+required = true
+target = "<linear_query_statement> → <set_operator> INTERSECT DISTINCT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o022"
+kind = "alternative"
+required = true
+target = "<linear_query_statement> → <set_operator> EXCEPT DISTINCT"
 
 [[obligation]]
 id = "bq.query.gql-set-operation.o005"
@@ -4224,6 +4482,72 @@ target = "<from_item>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.match-recognize.o094"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.match-recognize.o095"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.match-recognize.o102"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.match-recognize.o103"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.match-recognize.o104"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> RIGHT"
+
+[[obligation]]
+id = "bq.query.match-recognize.o096"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.match-recognize.o097"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.match-recognize.o098"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.match-recognize.o099"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.match-recognize.o100"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.match-recognize.o101"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> DESC"
+
+[[obligation]]
 id = "bq.query.match-recognize.o004"
 kind = "option_present"
 required = true
@@ -5369,6 +5693,54 @@ target = "<from_item>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.pivot.o008"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.pivot.o009"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.pivot.o010"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.pivot.o011"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.pivot.o012"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.pivot.o013"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.pivot.o014"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.pivot.o015"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> DESC"
+
+[[obligation]]
 id = "bq.query.pivot.o004"
 kind = "option_present"
 required = true
@@ -5698,6 +6070,72 @@ kind = "operand_type_class"
 required = true
 target = "<from_item>"
 note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o090"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o091"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o092"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o093"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o094"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> RIGHT"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o095"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o096"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o097"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o098"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o099"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.o100"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> DESC"
 
 [[obligation]]
 id = "bq.query.query-syntax.consecutive-join-conditions.o004"
@@ -6901,6 +7339,72 @@ target = "<query_expr>"
 note = "a bare literal in place of <query_expr>"
 
 [[obligation]]
+id = "bq.query.set-operators.o086"
+kind = "alternative"
+required = true
+target = "<query_expr> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.set-operators.o087"
+kind = "alternative"
+required = true
+target = "<query_expr> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.set-operators.o088"
+kind = "alternative"
+required = true
+target = "<query_expr> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.set-operators.o089"
+kind = "alternative"
+required = true
+target = "<query_expr> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.set-operators.o090"
+kind = "alternative"
+required = true
+target = "<query_expr> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.set-operators.o091"
+kind = "alternative"
+required = true
+target = "<query_expr> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.set-operators.o092"
+kind = "alternative"
+required = true
+target = "<query_expr> → <condition_join_operator> RIGHT"
+
+[[obligation]]
+id = "bq.query.set-operators.o093"
+kind = "alternative"
+required = true
+target = "<query_expr> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.set-operators.o094"
+kind = "alternative"
+required = true
+target = "<query_expr> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.set-operators.o095"
+kind = "alternative"
+required = true
+target = "<query_expr> → ASC"
+
+[[obligation]]
+id = "bq.query.set-operators.o096"
+kind = "alternative"
+required = true
+target = "<query_expr> → DESC"
+
+[[obligation]]
 id = "bq.query.set-operators.o015"
 kind = "alternative"
 required = true
@@ -8049,6 +8553,54 @@ target = "<from_item>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.query.unpivot.o008"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.unpivot.o009"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.unpivot.o010"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.unpivot.o011"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.unpivot.o012"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.unpivot.o013"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.unpivot.o014"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.unpivot.o015"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> DESC"
+
+[[obligation]]
 id = "bq.query.unpivot.o004"
 kind = "option_present"
 required = true
@@ -8392,6 +8944,72 @@ kind = "operand_type_class"
 required = true
 target = "<non_recursive_cte>"
 note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.with.o012"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <select> ALL"
+
+[[obligation]]
+id = "bq.query.with.o013"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <select> DISTINCT"
+
+[[obligation]]
+id = "bq.query.with.o014"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <select> STRUCT"
+
+[[obligation]]
+id = "bq.query.with.o015"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <select> VALUE"
+
+[[obligation]]
+id = "bq.query.with.o016"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.with.o017"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.with.o018"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <condition_join_operator> RIGHT"
+
+[[obligation]]
+id = "bq.query.with.o019"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <unpivot_operator> INCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.with.o020"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.with.o021"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <query_expr> ASC"
+
+[[obligation]]
+id = "bq.query.with.o022"
+kind = "alternative"
+required = true
+target = "<non_recursive_cte> → <query_expr> DESC"
 
 [[obligation]]
 id = "bq.query.with.o007"

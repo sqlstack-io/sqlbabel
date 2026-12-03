@@ -2552,3 +2552,89 @@ note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SG
 
 [review.definitions]
 "pg.ddl.create-type.input-output" = "511bc95dd6479f967306392442c35eb6bdf0ffbdc1b08f3ba8d829c4887158f4"
+
+[[review]]
+id = "pg-ddl-036"
+family = "ddl"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-database.name",
+  "pg.ddl.alter-domain.add",
+  "pg.ddl.alter-extension.add",
+  "pg.ddl.alter-extension.drop",
+  "pg.ddl.alter-publication.add",
+  "pg.ddl.alter-publication.drop",
+  "pg.ddl.alter-publication.set-name-publication-object",
+  "pg.ddl.alter-table.add",
+  "pg.ddl.alter-table.add-column-not-collate",
+  "pg.ddl.alter-table.add-not-valid",
+  "pg.ddl.alter-table.attach-partition",
+  "pg.ddl.create-domain",
+  "pg.ddl.create-foreign-table.partition-of-server",
+  "pg.ddl.create-foreign-table.server",
+  "pg.ddl.create-publication",
+  "pg.ddl.create-rule",
+  "pg.ddl.create-schema.authorization",
+  "pg.ddl.create-schema.if-not-exists",
+  "pg.ddl.create-schema.if-not-exists-authorization",
+  "pg.ddl.create-schema.schema-name",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.create-table.table-name",
+  "pg.ddl.create-trigger",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 306 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.ddl.alter-database.name" = "907fc062990dbf9566b2bc18382f3e603c8496088b0007e18fa1c51a25e1b150"
+"pg.ddl.alter-domain.add" = "54fa65ef9e036fb7dc47d90dd0543a1e7e3323ebc8329e31c44e9e4afa857608"
+"pg.ddl.alter-extension.add" = "8085f66918939fdee5352b443587fc036fa0cb07a33860de038e34094d937a30"
+"pg.ddl.alter-extension.drop" = "4e749b12d738d44174d8307e7272cefe6132e45ab2cfe1a929066f3c8d52456a"
+"pg.ddl.alter-publication.add" = "4f2897cd4776e12278c46c85612e0aae849598a3224f1670baad6ef9210cb56d"
+"pg.ddl.alter-publication.drop" = "902b187fb33d6759c65db951d52466a3a43996fa7b4b92743f3de067c26445ce"
+"pg.ddl.alter-publication.set-name-publication-object" = "703816fcc1a88062361f01f3aee9335770467bf4223741db3cd722a990e6e2a8"
+"pg.ddl.alter-table.add" = "d62b94438fca837128e2699b2486050685098bb6a897f0daba759a14296bb6df"
+"pg.ddl.alter-table.add-column-not-collate" = "d68486ce9510af72efde03711615dea84d087f7577a6153683939a2963205378"
+"pg.ddl.alter-table.add-not-valid" = "3a1de6aa0e46ea647cee3500e9b82c5331b9973c4bfa6fe32e09d20bbe3da3b0"
+"pg.ddl.alter-table.attach-partition" = "07707823543ae55dfe24d1f7d60ee09ac25328272c6d7062615abaa3b468bffe"
+"pg.ddl.create-domain" = "db66f82a99f3b991da74f9f901cb4e53265c0ce0c3e25b2fed90db36eaad2edb"
+"pg.ddl.create-foreign-table.partition-of-server" = "c21931d70c1ba3dda8271325f82448f55e8c2bcfae7d7937c635be5bee911201"
+"pg.ddl.create-foreign-table.server" = "256a5557e52e6f5f417785012bdc5fa0734d3ce7c31543fbc17966ca1235081d"
+"pg.ddl.create-publication" = "680660f934060c9dd31c3d0229a64d0516969ac960ce4e3e54f4d5d30951563a"
+"pg.ddl.create-rule" = "9b8f109f764820f250bd04caff426b724d007b142557cd4b2e0e9bf83e7696f9"
+"pg.ddl.create-schema.authorization" = "da45ab3677e9dfb820946a1ae9dce1aa3bd8d9a50ff27323c60ad8c3755f7edf"
+"pg.ddl.create-schema.if-not-exists" = "ad4066e2e3fe7d6f084839069fb89d2f108ba94a94cd9dce4cc5588359f5338a"
+"pg.ddl.create-schema.if-not-exists-authorization" = "af5ff75a29fc5d6874fba86108728c790373a373e9d047a39caff5c573c2dd8d"
+"pg.ddl.create-schema.schema-name" = "78efe764c7c1f41257c12f9fc5a203074ea1598518171bcb83917776efc71668"
+"pg.ddl.create-table.of" = "6eef6f2d5f25e356bc7aec6e04521a59c803aaaa3ae7730371495a1bfbd1935e"
+"pg.ddl.create-table.partition-of" = "90b86b3ae2d80c921bce4f06b5cc2d3b373261117213416c56b9fdfba74a3d56"
+"pg.ddl.create-table.table-name" = "c1f598691e00a7225cbea2778ab772ba535bc2489c0fd14332d46137c7ab0de5"
+"pg.ddl.create-trigger" = "ce39a841db9cca0a07cff95db7b759b285b7995e135815ab0d65ce208f964d30"
+
+[review.definitions]
+"pg.ddl.alter-database.name" = "09c915ec21455875ac5aa3d09455bef9afffa6bf100a54129c42b7586fd85f7a"
+"pg.ddl.alter-domain.add" = "e7f3189b588f4e5d481c607bef30ef3b2ef4f3acc7e4d16ad5e312a71fc8af19"
+"pg.ddl.alter-extension.add" = "0a029f0f52f54bb7d3b5968a522389994d9632d0a560b30a7f20ba5dfbc670ea"
+"pg.ddl.alter-extension.drop" = "074426f28ceb57819da579e87009f5086ddae9d88ac2a1d56e2529e8e194206a"
+"pg.ddl.alter-publication.add" = "8469e7aa837bf9b85ce6e9d8710521e0c406da91dd8eab60773aced9a62cc0c1"
+"pg.ddl.alter-publication.drop" = "bf5d79cdef5682cd925b870b2cc9d1d24f1a5f9d66266baa08ece0454906319c"
+"pg.ddl.alter-publication.set-name-publication-object" = "19eb50576d83d71451f52718ad08683acf64ca84b042b5b4ec93db7667905e38"
+"pg.ddl.alter-table.add" = "5c6feeea32069030ed8095b9301a996709a7e94cedfbcc7a2c5267f4040d3eb6"
+"pg.ddl.alter-table.add-column-not-collate" = "4544cc15e99623f1d71da0a2e866b1e4f02f172bb996ad1528e93221c765640d"
+"pg.ddl.alter-table.add-not-valid" = "bd62bede964e382b3f5fa90245f7f2c39406c46bc822094518ac84ac6399bc0c"
+"pg.ddl.alter-table.attach-partition" = "85bbf642ba865dbc1a2e012dacefed8ad11bef6d77048bd29c73aec32ae782a3"
+"pg.ddl.create-domain" = "ddc2ed79c11cb01a40019742b2414c0fc7adf8d2f3a59a8a77db6948e3fb6287"
+"pg.ddl.create-foreign-table.partition-of-server" = "5878d635f8ada7a13a28353da48a25aa89b4be1a90f5417b5343862c6a041dc7"
+"pg.ddl.create-foreign-table.server" = "a35ffbb179759ca61de28e39b577aeb16e5232be037d83b1d7cffc8e48aea8e2"
+"pg.ddl.create-publication" = "c68100aa6df7e758733bc387be582741c914f8c3049e2d895463ed61a9aff96a"
+"pg.ddl.create-rule" = "11a1b76d18fdee3e1c27d7036a23c043e4ecc029c75a5ea3749bc53c59c29f2f"
+"pg.ddl.create-schema.authorization" = "21f4cf96f7b03428509a8fcf8113f70ba0f11d0e46a47f543f2fd54de05e8d47"
+"pg.ddl.create-schema.if-not-exists" = "3b6da9e58eb1f61ec838ae9c9a5227cec7c43cf1c54f5502f9d3361b05b45d93"
+"pg.ddl.create-schema.if-not-exists-authorization" = "21cc25f8a4606cf702102d1147ee7771fa18df41ad0d9e146643efc6052fc613"
+"pg.ddl.create-schema.schema-name" = "b5fca2a0b2cee0fd5848782a01845ff9ae0baf64bdd2cca052683ab025b9e44a"
+"pg.ddl.create-table.of" = "3f80cdac3f11f55045f0adbb50ad03424d6a3f708ca6bc51d3d587900542e383"
+"pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
+"pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
+"pg.ddl.create-trigger" = "a14cde21dbed97e5fdb0e17196d12e758c6e4c93c0848ef698fab9692765378d"

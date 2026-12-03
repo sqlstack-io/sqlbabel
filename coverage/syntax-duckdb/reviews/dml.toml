@@ -187,3 +187,37 @@ note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagra
 
 [review.definitions]
 "dd.dml.update.returning" = "1fcd5a1a69cc706a5cf42012f85d433a619b7cd837d71d9a1d4b6d9198ca01db"
+
+[[review]]
+id = "dd-dml-012"
+family = "dml"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.dml.delete.delete-from",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added USING cases write each join kind (INNER with and without the keyword, LEFT, RIGHT, FULL, SEMI, ANTI, ASOF, NATURAL, CROSS, POSITIONAL) and ON and USING conditions; each parses to its own join kind, and INNER keeps use_inner_keyword."
+
+[review.fingerprints]
+"dd.dml.delete.delete-from" = "b562e9e707c438858566960b0b431b6f1de27ba867fd31fb70e777ed03b63967"
+
+[review.definitions]
+"dd.dml.delete.delete-from" = "f55ac7f25042f3e5ab69533c4649e7ced2ecf6fc4b9a997faf72932890f5b7f4"
+
+[[review]]
+id = "dd-dml-013"
+family = "dml"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.dml.update",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added FROM cases write the same join kinds and conditions as the DELETE USING cases, each parsing to its own join kind."
+
+[review.fingerprints]
+"dd.dml.update" = "cf00cd62ed353b57d0cf19b15f80f0a272b14580f1730d6ffad4f9f57d8288b6"
+
+[review.definitions]
+"dd.dml.update" = "3f28c0457fb87bb53b6aff18c55affe600c4db39d7093c12fccf24276cfe4ec5"

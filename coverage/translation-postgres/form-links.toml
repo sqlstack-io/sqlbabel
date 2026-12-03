@@ -849,6 +849,10 @@ reason = "The ORDER BY of an aggregate's own arguments as the parser reads it in
 constructs = ["cast:MOOD"]
 reason = "A cast to mood, the enum type the enum function cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS ENUM links by its spelling and the enum functions by their names."
 
+[[no_form]]
+constructs = ["cast:FLOATRANGE", "cast:INTSPAN"]
+reason = "A cast to floatrange or intspan, the range types the CREATE TYPE ... AS RANGE cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS RANGE links by its spelling."
+
 # An array type in a cast belongs to the array type form, and VARIADIC to the form of the function it is passed to.
 [[link]]
 constructs = ["cast:ARRAY"]
@@ -1403,6 +1407,18 @@ constructs = ["spelling:stmt_create_type_composite"]
 forms = ["pg.ddl.create-type.as"]
 
 [[link]]
+constructs = ["spelling:stmt_create_type_range"]
+forms = ["pg.ddl.create-type.as-range-subtype"]
+
+# The CREATE statement node, which covers the kinds of object CREATE names, links only beside the range
+# form's key: convert's refusal of CREATE TYPE ... AS RANGE names the node, and so counts against that form
+# alone rather than every form the case's script uses. Beside any other key it names no form; those
+# CREATE forms link by the reader's statement keys (spelling:stmt_*).
+[[link]]
+constructs = ["node:create_object", "spelling:stmt_create_type_range"]
+forms = ["pg.ddl.create-type.as-range-subtype"]
+
+[[link]]
 constructs = ["spelling:stmt_create_type_shell"]
 forms = ["pg.ddl.create-type.name"]
 
@@ -1659,7 +1675,7 @@ constructs = ["spelling:stmt_alter_table_add_generated"]
 forms = ["pg.ddl.alter-table.alter-add-generated-as"]
 
 [[no_form]]
-constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
+constructs = ["node:create_table", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
 reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, CREATE FUNCTION with a string, RETURN or BEGIN ATOMIC body, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
 
 # Calls of the SQL functions the function cases create, by the names those cases give them; no built-in
@@ -1708,6 +1724,18 @@ forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
 constructs = ["fn:LBL"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:LO"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:UP"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:WIDE"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
@@ -1986,6 +2014,92 @@ forms = ["pg.expressions.geometry.op-qmark-minus-bar"]
 constructs = ["fn:?||"]
 forms = ["pg.expressions.geometry.op-qmark-bar-bar"]
 
+# Network and range operators. The reader keys an operator beside an inet, cidr, macaddr or macaddr8
+# operand by syntax:network_*, and beside a built-in range or multirange operand by syntax:range_*.
+[[link]]
+constructs = ["syntax:network_amp"]
+forms = ["pg.expressions.net.op-amp"]
+
+[[link]]
+constructs = ["syntax:network_amp_amp"]
+forms = ["pg.expressions.net.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:network_bar"]
+forms = ["pg.expressions.net.op-bar"]
+
+[[link]]
+constructs = ["syntax:network_gt_gt"]
+forms = ["pg.expressions.net.op-gt-gt"]
+
+[[link]]
+constructs = ["syntax:network_gt_gt_eq"]
+forms = ["pg.expressions.net.op-gt-gt-eq"]
+
+[[link]]
+constructs = ["syntax:network_lt_lt"]
+forms = ["pg.expressions.net.op-lt-lt"]
+
+[[link]]
+constructs = ["syntax:network_lt_lt_eq"]
+forms = ["pg.expressions.net.op-lt-lt-eq"]
+
+[[link]]
+constructs = ["syntax:network_minus"]
+forms = ["pg.expressions.net.op-minus"]
+
+[[link]]
+constructs = ["syntax:network_plus"]
+forms = ["pg.expressions.net.op-plus"]
+
+[[link]]
+constructs = ["syntax:network_tilde"]
+forms = ["pg.expressions.net.op-tilde"]
+
+[[link]]
+constructs = ["syntax:range_amp_amp"]
+forms = ["pg.expressions.range.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:range_amp_gt"]
+forms = ["pg.expressions.range.op-amp-gt"]
+
+[[link]]
+constructs = ["syntax:range_amp_lt"]
+forms = ["pg.expressions.range.op-amp-lt"]
+
+[[link]]
+constructs = ["syntax:range_at_gt"]
+forms = ["pg.expressions.range.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:range_gt_gt"]
+forms = ["pg.expressions.range.op-gt-gt"]
+
+[[link]]
+constructs = ["syntax:range_lt_at"]
+forms = ["pg.expressions.range.op-lt-at"]
+
+[[link]]
+constructs = ["syntax:range_lt_lt"]
+forms = ["pg.expressions.range.op-lt-lt"]
+
+[[link]]
+constructs = ["syntax:range_minus"]
+forms = ["pg.expressions.range.op-minus"]
+
+[[link]]
+constructs = ["syntax:range_minus_bar_minus"]
+forms = ["pg.expressions.range.op-minus-bar-minus"]
+
+[[link]]
+constructs = ["syntax:range_plus"]
+forms = ["pg.expressions.range.op-plus"]
+
+[[link]]
+constructs = ["syntax:range_star"]
+forms = ["pg.expressions.range.op-star"]
+
 # The geometric, money and "char" types as cast targets.
 [[link]]
 constructs = ["cast:POINT"]
@@ -2022,3 +2136,120 @@ forms = ["pg.expressions.datatype.money"]
 [[link]]
 constructs = ["cast:\"CHAR\""]
 forms = ["pg.expressions.datatype-character.char"]
+
+# The network types as cast targets.
+
+[[link]]
+constructs = ["cast:INET"]
+forms = ["pg.expressions.datatype.inet"]
+
+[[link]]
+constructs = ["cast:CIDR"]
+forms = ["pg.expressions.datatype.cidr"]
+
+[[link]]
+constructs = ["cast:MACADDR"]
+forms = ["pg.expressions.datatype.macaddr"]
+
+[[link]]
+constructs = ["cast:MACADDR8"]
+forms = ["pg.expressions.datatype.macaddr8"]
+
+# The built-in range and multirange types as cast targets, and their constructor functions, which name
+# their type and so link to the constructor forms rather than to a function form.
+
+[[link]]
+constructs = ["cast:INT4RANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:INT8RANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:NUMRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:DATERANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:TSRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:TSTZRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-range-types"]
+
+[[link]]
+constructs = ["cast:INT4MULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["cast:INT8MULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["cast:NUMMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["cast:DATEMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["cast:TSMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["cast:TSTZMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.builtin-multirange-types"]
+
+[[link]]
+constructs = ["fn:INT4RANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:INT8RANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:NUMRANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:DATERANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:TSRANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:TSTZRANGE"]
+forms = ["pg.expressions.rangetypes.range-constructor"]
+
+[[link]]
+constructs = ["fn:INT4MULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+[[link]]
+constructs = ["fn:INT8MULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+[[link]]
+constructs = ["fn:NUMMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+[[link]]
+constructs = ["fn:DATEMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+[[link]]
+constructs = ["fn:TSMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+[[link]]
+constructs = ["fn:TSTZMULTIRANGE"]
+forms = ["pg.expressions.rangetypes.multirange-constructor"]

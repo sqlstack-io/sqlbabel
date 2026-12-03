@@ -449,6 +449,10 @@ ACTION_NEST_OPERANDS: str = "nest"
 
 ACTION_HAND: str = "hand"
 
+ACTION_EXPAND_NODE: str = "expand"
+
+MIN_KEYWORD_BRANCHES: int = 2
+
 HAND_SQL: str = "sql"
 
 HAND_ALSO_SQL: str = "also_sql"
@@ -516,6 +520,8 @@ MARKS_DIR: str = "marks"
 PACKET_KEYS: tuple[str, ...] = ("case_id", "sql", "sql_sha256", "capture", "expect")
 
 GRAMMAR_DEFINITION: re.Pattern[str] = re.compile(r"^\s*<[^<>]+>\s*::=\s*")
+
+DEFINITION_HEAD: re.Pattern[str] = re.compile(r"^\s*(?:<[^<>]+>|[^<>:\s][^<>:]*?)\s*::=\s*")
 
 QUOTED_PLACEHOLDER: re.Pattern[str] = re.compile(r"'<([^<>]+)>'")
 

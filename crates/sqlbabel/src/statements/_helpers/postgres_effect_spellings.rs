@@ -211,6 +211,7 @@ fn create_key(words: &[&str]) -> Option<&'static str> {
         ["schema", "if", ..] => Some("stmt_create_schema_if_not_exists"),
         ["schema", ..] => Some("stmt_create_schema"),
         ["type", _, "as", "enum", ..] => Some("stmt_create_type_enum"),
+        ["type", _, "as", "range", ..] => Some("stmt_create_type_range"),
         ["type", _, "as", ..] => Some("stmt_create_type_composite"),
         ["type", _] => Some("stmt_create_type_shell"),
         ["function", rest @ ..] if atomic_body(rest) => Some("stmt_create_function_atomic"),

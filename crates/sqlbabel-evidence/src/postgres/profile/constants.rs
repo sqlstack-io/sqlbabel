@@ -11,11 +11,48 @@ pub const UNCONSTRAINED_NUMERIC_START: &str = "UNCONSTRAINED NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, `record` as its parenthesised fields, `void`, what `pg_sleep` returns, as the empty text, the geometric types as their points, `money` with its currency sign and `"char"` as its one byte.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, `record` as its parenthesised fields, `void`, what `pg_sleep` returns, as the empty text, the geometric types as their points, `money` with its currency sign, `"char"` as its one byte, the network types as their addresses and the range and multirange types as their bounds.
 pub const TEXT_TYPES: &[&str] = &[
-    "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL", "JSON", "JSONB", "_TEXT",
-    "_INT4", "_NAME", "VOID", "TIMETZ", "RECORD", "POINT", "LSEG", "LINE", "BOX", "PATH",
-    "POLYGON", "CIRCLE", "MONEY", "CHAR",
+    "TEXT",
+    "NAME",
+    "UUID",
+    "BIT",
+    "VARBIT",
+    "REGTYPE",
+    "INTERVAL",
+    "JSON",
+    "JSONB",
+    "_TEXT",
+    "_INT4",
+    "_NAME",
+    "VOID",
+    "TIMETZ",
+    "RECORD",
+    "POINT",
+    "LSEG",
+    "LINE",
+    "BOX",
+    "PATH",
+    "POLYGON",
+    "CIRCLE",
+    "MONEY",
+    "CHAR",
+    "INET",
+    "CIDR",
+    "MACADDR",
+    "MACADDR8",
+    "INT4RANGE",
+    "INT8RANGE",
+    "NUMRANGE",
+    "DATERANGE",
+    "TSRANGE",
+    "TSTZRANGE",
+    "INT4MULTIRANGE",
+    "INT8MULTIRANGE",
+    "NUMMULTIRANGE",
+    "DATEMULTIRANGE",
+    "TSMULTIRANGE",
+    "TSTZMULTIRANGE",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
@@ -88,14 +125,20 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
     ("pg_lsn", ErrorKind::InvalidArgument),
     ("xid8", ErrorKind::InvalidArgument),
     ("pg_snapshot", ErrorKind::InvalidArgument),
+    ("inet", ErrorKind::InvalidArgument),
+    ("cidr", ErrorKind::InvalidArgument),
+    ("macaddr", ErrorKind::InvalidArgument),
+    ("macaddr8", ErrorKind::InvalidArgument),
 ];
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
     &[("invalid input syntax for type json", ErrorKind::JsonParse)];
-/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, text that is no label of an enum type, a line whose A and B are both zero, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
+/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, range or multirange text the range readers cannot read, text that is no label of an enum type, a line whose A and B are both zero, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
 pub const INPUT_SYNTAX_PREFIXES: &[(&str, ErrorKind)] = &[
     ("path element at position ", ErrorKind::InvalidArgument),
     ("malformed array literal", ErrorKind::InvalidArgument),
+    ("malformed range literal", ErrorKind::InvalidArgument),
+    ("malformed multirange literal", ErrorKind::InvalidArgument),
     ("invalid input value for enum ", ErrorKind::InvalidArgument),
     ("invalid line specification", ErrorKind::InvalidArgument),
     ("invalid value \"", ErrorKind::DateText),
@@ -144,6 +187,7 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("2201F", ErrorKind::InvalidArgument),
     ("2201G", ErrorKind::InvalidArgument),
     ("22023", ErrorKind::InvalidArgument),
+    ("22000", ErrorKind::InvalidArgument),
     ("22011", ErrorKind::InvalidArgument),
     ("22014", ErrorKind::InvalidArgument),
     ("22016", ErrorKind::InvalidArgument),

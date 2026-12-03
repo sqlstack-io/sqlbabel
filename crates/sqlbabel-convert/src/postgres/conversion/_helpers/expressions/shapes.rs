@@ -146,6 +146,15 @@ fn bind(values: &[&Num], body: impl FnOnce(&[Num]) -> String) -> String {
     )
 }
 
+/// `value`, raising where `check` raises: PostgreSQL computes `check` beside it only for its errors, as poly_center computes a radius it drops. DuckDB evaluates every element of a list, so `check` runs.
+fn after(value: &Num, check: &Num) -> Num {
+    match (value, check) {
+        (Num::Raise(_), _) | (_, Num::Known(_)) => value.clone(),
+        (_, Num::Raise(error)) => Num::Raise(error.clone()),
+        (_, Num::Sql(sql)) => Num::Sql(format!("[{}, {sql}][1]", value.sql())),
+    }
+}
+
 /// The first error among `values`.
 fn raised(values: &[&Num]) -> Option<String> {
     values.iter().find_map(|value| match value {
@@ -1281,7 +1290,10 @@ fn computed(name: &str, args: &[Arg]) -> Option<Out> {
             div(&pl(&p.0, &q.0), &known(2.0)),
             div(&pl(&p.1, &q.1), &known(2.0)),
         ))),
-        ("@@" | "point", [G(Geo::Polygon(points))]) => shape(Geo::Point(poly_circle(points).0)),
+        ("@@" | "point", [G(Geo::Polygon(points))]) => {
+            let ((x, y), radius) = poly_circle(points);
+            shape(Geo::Point((after(&x, &radius), y)))
+        }
         ("point", [N(x), N(y)]) => shape(Geo::Point((x.clone(), y.clone()))),
         ("diagonal" | "lseg", [G(Geo::Box([high, low]))]) => {
             shape(Geo::Lseg([high.clone(), low.clone()]))
@@ -1513,7 +1525,7 @@ fn other_shape(shapes: &[Option<Shape>], index: usize) -> Option<Shape> {
     None
 }
 
-/// `args` with an untyped string literal beside a shape read as the type PostgreSQL resolves it to: a point for `+`, `-`, `*` and `/`, else the other operand's type.
+/// `args` with an untyped string literal beside a shape read as the type PostgreSQL resolves it to: the other operand's type where an overload takes two of it, as PostgreSQL first tries, else a point for `+`, `-`, `*` and `/`.
 fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
     let shapes: Vec<Option<Shape>> = args
         .iter()
@@ -1528,7 +1540,7 @@ fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
             match (&value.literal, value.data_type, other_shape(&shapes, index)) {
                 (Some(Literal::Text(_)), PostgresType::Text | PostgresType::Null, Some(other)) => {
                     let to = match name {
-                        "+" | "-" | "*" | "/" => Shape::Point,
+                        "+" | "-" | "*" | "/" if !paired_overload(name, other) => Shape::Point,
                         _ => other,
                     };
                     cast_value(value, CastTarget::Exact(PostgresType::Geometric(to)))
@@ -1538,6 +1550,14 @@ fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
             }
         })
         .collect()
+}
+
+/// Whether `GEOMETRY_OVERLOADS` lists `name` of two `shape`s.
+fn paired_overload(name: &str, shape: Shape) -> bool {
+    let (start, end) = (format!("{name}\t"), format!("\t{0},{0}", shape.sql_name()));
+    GEOMETRY_OVERLOADS
+        .lines()
+        .any(|line| line.starts_with(&start) && line.ends_with(&end))
 }
 
 /// `name` over `args`: constants folded, other arguments read once, the result NULL where an argument is.

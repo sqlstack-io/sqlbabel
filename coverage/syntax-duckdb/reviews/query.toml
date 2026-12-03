@@ -218,3 +218,54 @@ note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagra
 
 [review.definitions]
 "dd.query.with.data-modifying" = "a220bf2a7ff525956a98cf7b769e214f910652ef24b21f19217caf958970b0fe"
+
+[[review]]
+id = "dd-query-011"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.query.from.from",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases write each join kind and ON and USING conditions, each parsing to its own join kind."
+
+[review.fingerprints]
+"dd.query.from.from" = "79df771986a644f51b4fcb5f166a1d305d30f47b653d3ef6549db1a6aa669f4e"
+
+[review.definitions]
+"dd.query.from.from" = "8de105ebd9eae0fad9bb01958c93353596e709797ee80b5cafa9b5774e2a9849"
+
+[[review]]
+id = "dd-query-012"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.query.select",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases put each alternative inside the parenthesised CTE body (join kinds, DISTINCT and ALL, GROUP BY CUBE and ROLLUP, ORDER BY ASC, DESC, NULLS FIRST and NULLS LAST, and WINDOW frames with units and EXCLUDE options); the body's tree keeps each one (ALL sets all, DISTINCT sets distinct, CUBE and ROLLUP stay named), and no two cases share a tree."
+
+[review.fingerprints]
+"dd.query.select" = "174edcdadc5bfd7bb1004a53ae2fe41c524263acec65e48825265e6515e980f3"
+
+[review.definitions]
+"dd.query.select" = "05a70b27f14f0f22ddbb66a3dfc03534d18d3da116d70094e0c8261263ba0d3c"
+
+[[review]]
+id = "dd-query-013"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.query.window",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases write each frame unit, bound, EXCLUDE option and ORDER BY direction and NULLS order in a named window; each parses to its own frame and ordering."
+
+[review.fingerprints]
+"dd.query.window" = "9d6abd55e95b2c4b9439569f42bd41c1c064017483cf8648fb248889bb9885c6"
+
+[review.definitions]
+"dd.query.window" = "3189f49de7d3e5b718b9d5b2f9cd1c745f03cef625794782f53aeaabbd14003c"
