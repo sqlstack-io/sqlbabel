@@ -189,7 +189,7 @@ ids = [
 ]
 
 [[retired]]
-retired_in = "pending"
+retired_in = "6d0fd09be23b67f8b5ca84be18d8285e7bfb8cc4"
 reason = "alternatives derived from the keyword options inside named definitions whose generated SQL DuckDB 2.0.0 refuses (a typed join with no condition, NEAREST BY with a join type other than INNER or LEFT, a collation on an INTEGER column, a STORED generated column), suppressed in limits.toml, or whose join-clause target changed when the definition's reading wrote the join conditions in"
 ids = [
   "dd.ddl.alter-table.add-primary-key.o062",
