@@ -239,6 +239,29 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &["syntax:geometry_lt_lt"],
         },
         PostgresSpellingsTestCase {
+            description: "an operator beside a network or range column or cast keys its form, unary ~ and -|- included, and not beside a number or text",
+            sql: "SELECT a <<= cidr '10.0.0.0/8', ~ m, r -|- '[1,2)'::int4range, mr * mr, n & 3, s ~ 'x' FROM t",
+            columns: &[
+                ("a", "inet"),
+                ("m", "macaddr8"),
+                ("r", "int4range"),
+                ("mr", "datemultirange"),
+                ("n", "integer"),
+                ("s", "text"),
+            ],
+            expected_keys: &[
+                "syntax:network_lt_lt_eq",
+                "syntax:network_tilde",
+                "syntax:range_minus_bar_minus",
+                "syntax:range_star",
+            ],
+            expected_absent_keys: &[
+                "syntax:network_amp",
+                "syntax:range_tilde",
+                "syntax:datetime_star",
+            ],
+        },
+        PostgresSpellingsTestCase {
             description: "IN, NOT IN, ANY, SOME and ALL over a subquery key their value or row form; IN over a list keys the list form",
             sql: "SELECT x IN (SELECT y FROM u), (x, y) NOT IN (SELECT y, x FROM u), x <> ANY (SELECT y FROM u), ROW(x, y) = SOME (SELECT y, x FROM u), coalesce(x, y) < ALL (SELECT y FROM u), x NOT IN (1, 2) FROM t",
             columns: &[],
@@ -453,6 +476,15 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
                 "spelling:stmt_create_table_as",
             ],
             expected_absent_keys: &["spelling:stmt_create_table_of"],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE TYPE AS RANGE is the range form, not the composite one; AS ENUM stays the enum form",
+            sql: "CREATE TYPE floatrange AS RANGE (subtype = float8);\nCREATE TYPE mood AS ENUM ('ok')",
+            expected_keys: &[
+                "spelling:stmt_create_type_range",
+                "spelling:stmt_create_type_enum",
+            ],
+            expected_absent_keys: &["spelling:stmt_create_type_composite"],
         },
         EffectSpellingsTestCase {
             description: "ADD of a constraint is not ADD COLUMN, and ALTER COLUMN TYPE is its own form",
