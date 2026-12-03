@@ -2144,6 +2144,19 @@ uses = []
 status = "catalogued"
 
 [[form]]
+id = "db.functions.date-part.datepart"
+family = "functions"
+source = "doc.functions.date_part"
+anchor = "date_part function"
+kind = "call"
+grammar = [
+  "DATEPART ( <field_str> , <expr> )",
+]
+grammar_sha256 = "26ab9002b682683dcad93addad60f9de86c7ca38226d9c11c391aff1052235e6"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "db.functions.date-sub"
 family = "functions"
 source = "doc.functions.date_sub"

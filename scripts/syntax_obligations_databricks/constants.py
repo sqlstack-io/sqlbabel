@@ -842,7 +842,10 @@ OPERAND_FILLS_BY_FUNCTION: dict[str, dict[str, str]] = {
         "end": TIMESTAMP_FILL,
     },
     "datediff": {"end_date": DATE_FILL, "start_date": DATE_FILL},
-    "date-part": {"field_str": "'YEAR'", "expr": DATE_FILL},
+    **{
+        name: {"field_str": "'YEAR'", "expr": DATE_FILL}
+        for name in ("date-part", "date-part.datepart")
+    },
     "date-trunc": {"unit": "'MONTH'", "expr": TIMESTAMP_FILL},
     "months-between": {"expr1": TIMESTAMP_FILL, "expr2": TIMESTAMP_FILL, "round_off": "TRUE"},
     **{

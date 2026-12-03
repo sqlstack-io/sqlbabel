@@ -3326,6 +3326,7 @@ syntax_blocks = 1
 status = "forms"
 decisions = [
   "applies to: Databricks SQL Databricks Runtime",
+  "catalogued by hand from prose",
   "the page's Syntax blocks transcribed into the catalogue notation",
 ]
 

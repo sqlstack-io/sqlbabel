@@ -9659,6 +9659,52 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "db.functions.date-part.datepart.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o002"
+kind = "required_operand_missing"
+required = true
+target = "<field_str>"
+note = "omit <field_str>"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o003"
+kind = "operand_type_class"
+required = true
+target = "<field_str>"
+note = "a valid operand"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o004"
+kind = "required_operand_missing"
+required = true
+target = "<expr>"
+note = "omit <expr>"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o005"
+kind = "operand_type_class"
+required = true
+target = "<expr>"
+note = "a valid expression"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o006"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
 id = "db.functions.date-sub.o001"
 kind = "positive"
 required = true
