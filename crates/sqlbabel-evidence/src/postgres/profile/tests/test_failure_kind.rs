@@ -35,6 +35,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::JsonParse),
         },
         FailureKindTestCase {
+            description: "a jsonb path's key that is no integer where the edit reaches an array is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "path element at position 2 is not an integer: \"x\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a NULL object key is an argument the JSON builders reject",
             sqlstate: "22004",
             message: "null value not allowed for object key",

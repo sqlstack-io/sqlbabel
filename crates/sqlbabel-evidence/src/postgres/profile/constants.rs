@@ -78,6 +78,9 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
     &[("invalid input syntax for type json", ErrorKind::JsonParse)];
+/// Input syntax errors of a function's argument, which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array.
+pub const INPUT_SYNTAX_PREFIXES: &[(&str, ErrorKind)] =
+    &[("path element at position ", ErrorKind::InvalidArgument)];
 /// The SQLSTATE of date and time input text a type does not read, named by the type like malformed input.
 pub const DATETIME_SYNTAX_SQLSTATE: &str = "22007";
 /// The SQLSTATE of a date or time out of range, whose kind depends on the message.
