@@ -516,7 +516,7 @@ fn read_disagreements(path: &Path) -> Result<ReceiptDisagreements, ExitCode> {
 
 /// Lines naming each non-empty list of the diff.
 fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
-    let lists: [(&str, &Vec<String>); 17] = [
+    let lists: [(&str, &Vec<String>); 18] = [
         (
             "REGRESSION Snowflake syntax errors the parser accepts, documented or not, that receipt-disagreements.toml does not list",
             &diff.unlisted_syntax_errors_accepted,
@@ -536,6 +536,10 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
         (
             "ADDED disagreements the target branch did not list; receipt-disagreements.toml only shrinks",
             &diff.disagreements_added,
+        ),
+        (
+            "REGRESSION receipts refused as syntax whose case was removed, that receipt-disagreements.toml's removed_cases does not give a reason for",
+            &diff.reject_cases_removed,
         ),
         ("REGRESSION forms lost", &diff.forms_lost),
         (
@@ -592,10 +596,11 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
 /// BASE against HEAD, or against the current tree; fails on a regression or catalogue change.
 pub(crate) fn diff(
     (base, head): (&Path, Option<&Path>),
-    target_disagreements: Option<&Path>,
+    (target_disagreements, target_baseline): (Option<&Path>, Option<&Path>),
     common: &Common,
 ) -> Result<ExitCode, ExitCode> {
     let base: Snapshot = read_snapshot(base)?;
+    let target_baseline: Option<Snapshot> = target_baseline.map(read_snapshot).transpose()?;
     let disagreements: ReceiptDisagreements =
         read_disagreements(&common.root.join(DISAGREEMENTS_FILE))?;
     let target_disagreements: Option<ReceiptDisagreements> =
@@ -614,8 +619,12 @@ pub(crate) fn diff(
             )
         }
     };
-    let diff: SnapshotDiff =
-        diff_snapshots(&base, &head, &disagreements, target_disagreements.as_ref());
+    let diff: SnapshotDiff = diff_snapshots(
+        &base,
+        &head,
+        &disagreements,
+        (target_disagreements.as_ref(), target_baseline.as_ref()),
+    );
     let failing: bool = diff_fails(&diff);
     let mut text: Vec<String> = diff_lines(&diff);
     if text.is_empty() {

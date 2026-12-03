@@ -1,12 +1,16 @@
 use std::collections::BTreeSet;
 
 use crate::check::models::FormState;
+use crate::report::main::diff_fails::diff_fails;
 use crate::report::main::diff_snapshots::diff_snapshots;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 use crate::report::tests::helpers::{
     base, documented_false_accept, ids, listed_today, listing_k4, listing_retired,
+    reject_case_removed, removal_listed,
 };
-use crate::report::tests::test_types::{BaseDiffTestCase, DiffTestCase, DisagreementTestCase};
+use crate::report::tests::test_types::{
+    BaseDiffTestCase, DiffTestCase, DisagreementTestCase, RemovedCaseTestCase,
+};
 
 #[test]
 fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_are_named() {
@@ -169,7 +173,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
             &base(),
             &(test_case.head)(base()),
             &listed_today(),
-            Some(&listed_today()),
+            (Some(&listed_today()), None),
         );
         assert_eq!(diff, test_case.expected_diff, "{}", test_case.description);
     }
@@ -210,7 +214,7 @@ fn given_a_base_without_receipt_verdicts_when_diffing_then_no_contradiction_is_n
             &(test_case.base)(base()),
             &(test_case.head)(base()),
             &listed_today(),
-            Some(&listed_today()),
+            (Some(&listed_today()), None),
         );
         assert_eq!(diff, test_case.expected_diff, "{}", test_case.description);
     }
@@ -318,8 +322,70 @@ fn given_receipts_the_parser_contradicts_when_diffing_then_only_listed_ones_pass
             &(test_case.both)(base()),
             &(test_case.both)(base()),
             &(test_case.listed)(),
-            Some(&(test_case.target)()),
+            (Some(&(test_case.target)()), None),
         );
         assert_eq!(diff, test_case.expected_diff, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_reject_receipt_whose_case_was_removed_when_diffing_then_only_a_listed_reason_passes() {
+    let test_cases = [
+        RemovedCaseTestCase {
+            description: "a syntax-error receipt whose case the target branch had, now without it, unlisted",
+            head: reject_case_removed,
+            target: |target| target,
+            listed: listed_today,
+            expected_removed: vec!["sf.query.select.k5"],
+        },
+        RemovedCaseTestCase {
+            description: "the same removal listed with a reason",
+            head: reject_case_removed,
+            target: |target| target,
+            listed: || removal_listed("the parser accepts it until the follow-up refuses it"),
+            expected_removed: vec![],
+        },
+        RemovedCaseTestCase {
+            description: "the same removal listed with a blank reason",
+            head: reject_case_removed,
+            target: |target| target,
+            listed: || removal_listed("  "),
+            expected_removed: vec!["sf.query.select.k5"],
+        },
+        RemovedCaseTestCase {
+            description: "a syntax-error receipt the target branch already had no case for",
+            head: reject_case_removed,
+            target: reject_case_removed,
+            listed: listed_today,
+            expected_removed: vec![],
+        },
+        RemovedCaseTestCase {
+            description: "a target baseline from before removals were tracked checks nothing",
+            head: reject_case_removed,
+            target: |target| Snapshot {
+                orphaned_refusals: None,
+                ..target
+            },
+            listed: listed_today,
+            expected_removed: vec![],
+        },
+    ];
+    for test_case in test_cases {
+        let target: Snapshot = (test_case.target)(base());
+        let diff: SnapshotDiff = diff_snapshots(
+            &base(),
+            &(test_case.head)(base()),
+            &(test_case.listed)(),
+            (Some(&(test_case.listed)()), Some(&target)),
+        );
+        assert_eq!(
+            (diff.reject_cases_removed.clone(), diff_fails(&diff)),
+            (
+                ids(&test_case.expected_removed),
+                !test_case.expected_removed.is_empty()
+            ),
+            "{}",
+            test_case.description
+        );
     }
 }

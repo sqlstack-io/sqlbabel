@@ -86,6 +86,9 @@ pub struct Snapshot {
     /// Receipt case ids whose SQL no case or run report gives; none before receipt contradictions were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unjudged_receipts: Option<BTreeSet<String>>,
+    /// Receipt case ids refused as syntax whose case no longer exists; none before they were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orphaned_refusals: Option<BTreeSet<String>>,
 }
 
 /// `receipt-disagreements.toml`: receipted cases the parser contradicts today, case keys by form.
@@ -101,6 +104,9 @@ pub struct ReceiptDisagreements {
     /// Other receipt case ids the parser contradicts: retired cases, run reports, unjudged cases.
     #[serde(default)]
     pub other_receipts_contradicted: BTreeSet<String>,
+    /// Receipt case ids refused as syntax whose case was removed on purpose, each with its reason.
+    #[serde(default)]
+    pub removed_cases: BTreeMap<String, String>,
 }
 
 /// One snapshot against a later one; coverage and catalogue changes kept apart.
@@ -141,6 +147,8 @@ pub struct SnapshotDiff {
     pub disagreements_resolved: Vec<String>,
     /// Listed cases the target branch's disagreements file did not list: the list only shrinks.
     pub disagreements_added: Vec<String>,
+    /// Receipts refused as syntax that lost their case since the target branch, unlisted: regressions.
+    pub reject_cases_removed: Vec<String>,
 }
 
 /// One focus form: its uses and how far it is.

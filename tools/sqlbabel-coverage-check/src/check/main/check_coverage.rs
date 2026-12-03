@@ -32,7 +32,7 @@ pub fn check_coverage(
             forms.push(form_result(form, family, &context));
         }
     }
-    let (contradicted, unjudged): (BTreeSet<String>, BTreeSet<String>) =
+    let (contradicted, unjudged, orphaned_refusals) =
         receipt_contradictions(coverage, &joined.cases, parse);
     CheckResult {
         parser_tree: parser_tree.map(str::to_owned),
@@ -41,6 +41,7 @@ pub fn check_coverage(
         problems: reference_problems(coverage, &joined.forms),
         receipt_contradictions: contradicted,
         unjudged_receipts: unjudged,
+        orphaned_refusals,
         suppressed: coverage.suppressed.clone(),
         releases: joined
             .cases
