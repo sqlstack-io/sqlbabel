@@ -1506,3 +1506,23 @@ note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SG
 
 [review.definitions]
 "pg.expressions.json.is-not-json-value-scalar-array" = "6e6ca60f55c0d8f46679aedba8d87925ae7b864c2ee7e6897b391e352b624fa6"
+
+[[review]]
+id = "pg-expressions-023"
+family = "expressions"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.sql-expressions.window-call-definition",
+  "pg.expressions.sql-expressions.window-star-definition",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 32 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.expressions.sql-expressions.window-call-definition" = "1bb24ef16438161fa633ae716682a560658e5a2a98316f011a38530f019182fe"
+"pg.expressions.sql-expressions.window-star-definition" = "4ff1387b02f4c538ddc5189999aa96d035c2eed26dfccaa3fcf444459e25e27e"
+
+[review.definitions]
+"pg.expressions.sql-expressions.window-call-definition" = "b4482bef7e3b907ffab4f0be56c8336a326d8d09d52a005454812af97c004b46"
+"pg.expressions.sql-expressions.window-star-definition" = "420776c379ccf512628d57f70852b0d9217ddc82bce6575d23d8c38afb921cf0"

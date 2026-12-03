@@ -1,6 +1,8 @@
 //! PostgreSQL conversion results and the types conversion tracks.
 
-use crate::postgres::conversion::constants::ENUM_VALUE;
+use crate::postgres::conversion::constants::{
+    ENUM_VALUE, GEO_BOX, GEO_CIRCLE, GEO_PATH, GEO_POINT, GEO_POINTS,
+};
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
@@ -96,8 +98,208 @@ pub enum PostgresType {
         /// The type's place among the enum types the script created.
         id: u8,
     },
+    /// A geometric value, held as DuckDB structs and lists of DOUBLE coordinates and written as PostgreSQL's text of it.
+    Geometric(Shape),
+    /// `money`: whole cents in a BIGINT, written as lc_monetary C writes it, such as `-$1,234.50`.
+    Money,
+    /// `"char"`: one byte, or none, as a VARCHAR; a byte past ASCII is written as its octal escape.
+    Char,
+    /// `inet`, `cidr`, `macaddr` or `macaddr8`, held as `Net::duckdb_name` describes.
+    Network(Net),
+    /// A range of `Subtype`, held as `Subtype::range_duckdb` describes.
+    Range(Subtype),
+    /// A multirange of `Subtype`: a list of its ranges, sorted, none empty and no two touching.
+    Multirange(Subtype),
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
+}
+
+/// PostgreSQL's geometric types.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape {
+    /// `point`: `{'x': x, 'y': y}`.
+    Point,
+    /// `lseg`: a list of its two end points.
+    Lseg,
+    /// `line`: `{'a': a, 'b': b, 'c': c}` of `ax + by + c = 0`.
+    Line,
+    /// `box`: `{'high': point, 'low': point}`, the upper right corner first.
+    Box,
+    /// `path`: `{'closed': closed, 'points': points}`.
+    Path,
+    /// `polygon`: a list of its points.
+    Polygon,
+    /// `circle`: `{'center': point, 'radius': radius}`.
+    Circle,
+}
+
+impl Shape {
+    /// Every shape, in the order PostgreSQL's documentation lists them.
+    pub const ALL: [Shape; 7] = [
+        Shape::Point,
+        Shape::Lseg,
+        Shape::Line,
+        Shape::Box,
+        Shape::Path,
+        Shape::Polygon,
+        Shape::Circle,
+    ];
+
+    /// The type's name in SQL, as `pg_type` spells it.
+    pub fn sql_name(self) -> &'static str {
+        match self {
+            Shape::Point => "point",
+            Shape::Lseg => "lseg",
+            Shape::Line => "line",
+            Shape::Box => "box",
+            Shape::Path => "path",
+            Shape::Polygon => "polygon",
+            Shape::Circle => "circle",
+        }
+    }
+
+    /// The DuckDB type holding the shape's values.
+    pub fn duckdb_name(self) -> &'static str {
+        match self {
+            Shape::Point => GEO_POINT,
+            Shape::Lseg | Shape::Polygon => GEO_POINTS,
+            Shape::Line => "STRUCT(a DOUBLE, b DOUBLE, c DOUBLE)",
+            Shape::Box => GEO_BOX,
+            Shape::Path => GEO_PATH,
+            Shape::Circle => GEO_CIRCLE,
+        }
+    }
+}
+
+/// PostgreSQL's network address types.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Net {
+    /// `inet`: an address and its mask length, any bits right of the mask kept.
+    Inet,
+    /// `cidr`: a network, no bit set right of its mask.
+    Cidr,
+    /// `macaddr`: 6 bytes.
+    Macaddr,
+    /// `macaddr8`: 8 bytes.
+    Macaddr8,
+}
+
+impl Net {
+    /// The type's name in SQL, as `pg_type` spells it.
+    pub fn sql_name(self) -> &'static str {
+        match self {
+            Net::Inet => "inet",
+            Net::Cidr => "cidr",
+            Net::Macaddr => "macaddr",
+            Net::Macaddr8 => "macaddr8",
+        }
+    }
+
+    /// The DuckDB type holding the values: an address's family, 4 or 6, mask length and bits, or a MAC address's bytes.
+    pub fn duckdb_name(self) -> &'static str {
+        match self {
+            Net::Inet | Net::Cidr => "STRUCT(family INTEGER, bits INTEGER, address UHUGEINT)",
+            Net::Macaddr | Net::Macaddr8 => "UBIGINT",
+        }
+    }
+}
+
+/// The subtypes of PostgreSQL's built-in ranges that conversion holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Subtype {
+    /// `int4range`, discrete.
+    Int4,
+    /// `int8range`, discrete.
+    Int8,
+    /// `numrange`, continuous; each bound keeps the scale its value is written with.
+    Num,
+    /// `daterange`, discrete.
+    Date,
+    /// `tsrange`, continuous.
+    Ts,
+    /// `tstzrange`, continuous; its bounds are instants, written in the session's time zone.
+    Tstz,
+}
+
+impl Subtype {
+    /// Every subtype held.
+    pub const ALL: [Subtype; 6] = [
+        Subtype::Int4,
+        Subtype::Int8,
+        Subtype::Num,
+        Subtype::Date,
+        Subtype::Ts,
+        Subtype::Tstz,
+    ];
+
+    /// The range type's name, as `pg_type` spells it.
+    pub fn range_name(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "int4range",
+            Subtype::Int8 => "int8range",
+            Subtype::Num => "numrange",
+            Subtype::Date => "daterange",
+            Subtype::Ts => "tsrange",
+            Subtype::Tstz => "tstzrange",
+        }
+    }
+
+    /// The multirange type's name, as `pg_type` spells it.
+    pub fn multirange_name(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "int4multirange",
+            Subtype::Int8 => "int8multirange",
+            Subtype::Num => "nummultirange",
+            Subtype::Date => "datemultirange",
+            Subtype::Ts => "tsmultirange",
+            Subtype::Tstz => "tstzmultirange",
+        }
+    }
+
+    /// The DuckDB type of a bound's value.
+    pub fn value_duckdb(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "INTEGER",
+            Subtype::Int8 => "BIGINT",
+            Subtype::Num => "DECIMAL(38, 18)",
+            Subtype::Date => "DATE",
+            Subtype::Ts => "TIMESTAMP",
+            Subtype::Tstz => "TIMESTAMPTZ",
+        }
+    }
+
+    /// The type of a bound's value, which polymorphic functions resolve `anyelement` to; `None` for `numeric`, whose values each keep a scale.
+    pub fn element(self) -> Option<PostgresType> {
+        match self {
+            Subtype::Int4 => Some(PostgresType::Integer),
+            Subtype::Int8 => Some(PostgresType::BigInt),
+            Subtype::Date => Some(PostgresType::Date),
+            Subtype::Ts => Some(PostgresType::Timestamp),
+            Subtype::Tstz => Some(PostgresType::Timestamptz),
+            Subtype::Num => None,
+        }
+    }
+
+    /// Whether PostgreSQL holds the range in its canonical `[)` form.
+    pub fn discrete(self) -> bool {
+        matches!(self, Subtype::Int4 | Subtype::Int8 | Subtype::Date)
+    }
+
+    /// The DuckDB type of a range: its lower and upper bound, each a struct DuckDB orders as range_cmp_bounds does, and for numrange the scale of each bound's value.
+    pub fn range_duckdb(self) -> String {
+        let bound = format!(
+            "STRUCT(inf INTEGER, value {}, step INTEGER)",
+            self.value_duckdb()
+        );
+        let scales = match self {
+            Subtype::Num => ", lo_scale INTEGER, hi_scale INTEGER",
+            _ => "",
+        };
+        format!("STRUCT(lo {bound}, hi {bound}{scales})")
+    }
 }
 
 impl PostgresType {
@@ -133,6 +335,12 @@ impl PostgresType {
                 "VARCHAR".to_owned()
             }
             Self::Enum { .. } => ENUM_VALUE.to_owned(),
+            Self::Geometric(shape) => shape.duckdb_name().to_owned(),
+            Self::Money => "BIGINT".to_owned(),
+            Self::Char => "VARCHAR".to_owned(),
+            Self::Network(net) => net.duckdb_name().to_owned(),
+            Self::Range(sub) => sub.range_duckdb(),
+            Self::Multirange(sub) => format!("{}[]", sub.range_duckdb()),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -189,6 +397,12 @@ impl PostgresType {
             }
             Self::Void => "VOID".to_owned(),
             Self::Enum { .. } => "ENUM".to_owned(),
+            Self::Geometric(shape) => shape.sql_name().to_ascii_uppercase(),
+            Self::Money => "MONEY".to_owned(),
+            Self::Char => "CHAR".to_owned(),
+            Self::Network(net) => net.sql_name().to_ascii_uppercase(),
+            Self::Range(sub) => sub.range_name().to_ascii_uppercase(),
+            Self::Multirange(sub) => sub.multirange_name().to_ascii_uppercase(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -225,6 +439,12 @@ impl PostgresType {
             Self::Jsonb => "jsonb",
             Self::JsonPath => "jsonpath",
             Self::Void => "void",
+            Self::Geometric(shape) => shape.sql_name(),
+            Self::Money => "money",
+            Self::Char => "\"char\"",
+            Self::Network(net) => net.sql_name(),
+            Self::Range(sub) => sub.range_name(),
+            Self::Multirange(sub) => sub.multirange_name(),
             Self::Null => "unknown",
             Self::Text | Self::Enum { .. } => return None,
         })
@@ -304,6 +524,7 @@ impl PostgresType {
         match self {
             Self::IntegerArray => Some(Self::Integer),
             Self::TextArray => Some(Self::Text),
+            Self::Multirange(sub) => Some(Self::Range(sub)),
             _ => None,
         }
     }
@@ -355,6 +576,27 @@ pub(crate) enum Literal {
     Labels(Vec<String>),
     /// A string typed `character` with no length, as `N'...'` writes it: PostgreSQL's unrestricted `bpchar`, which neither pads nor truncates another value it meets.
     Unpadded(String),
+    /// A geometric constant folded at convert time: its coordinates' bits, in the order `shape_constant` takes them.
+    Shape(Vec<u64>),
+    /// A money constant folded at convert time, in cents.
+    Money(i64),
+    /// A range or multirange constant read at convert time, with the text PostgreSQL writes for it, `None` where the session's time zone writes it.
+    Range(Option<String>),
+    /// An `inet` or `cidr` constant folded at convert time.
+    Address(Address),
+    /// A `macaddr` or `macaddr8` constant folded at convert time, its bytes in the low bits.
+    Mac(u64),
+}
+
+/// An `inet` or `cidr` value as network.c holds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Address {
+    /// Whether the address is IPv6.
+    pub(crate) v6: bool,
+    /// The mask length, 0 to 32 for IPv4 and 0 to 128 for IPv6.
+    pub(crate) bits: u32,
+    /// The address, an IPv4 one in the low 32 bits.
+    pub(crate) value: u128,
 }
 
 /// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.

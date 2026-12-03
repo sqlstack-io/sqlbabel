@@ -10253,3 +10253,20 @@ note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SG
 "pg.functions.json.json-array" = "c457e3ce99f36fb8864e90cccd1b6efd27fecded120c92ea53b2049a31e7f27b"
 "pg.functions.json.json-object-value-format-json-encoding" = "254b22ae62169d1559b75bb434642d539ed0b53f2ae19f1964ca97ee87695e35"
 "pg.functions.json.json-serialize" = "044ba02dd5b37e26e7f078b49a12b0cfd43b7276b980275202f456b2eec2d949"
+
+[[review]]
+id = "pg-functions-292"
+family = "functions"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.functions.json.json-table-columns",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 11 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.functions.json.json-table-columns" = "fefec1498dc703fcd471e38215be0de5aeb829210d4c5a64b635e0a4b11b02a0"
+
+[review.definitions]
+"pg.functions.json.json-table-columns" = "55e2df6c2b1fbe25c7f920fca5bc98cde07a61628959e26912691a1a7d0b30b9"

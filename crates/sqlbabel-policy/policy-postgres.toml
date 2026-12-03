@@ -184,6 +184,131 @@ snowflake = "VOID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of void, empty for a value, which the conversion writes after DuckDB's call returns."
 
+[[comparator.type_equality]]
+snowflake = "CHAR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of \"char\", its one byte, a byte past ASCII written as a \\ooo octal escape, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "POINT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a point, (x,y), each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "LSEG"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a line segment, [(x1,y1),(x2,y2)], each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "LINE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a line, {A,B,C}, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "BOX"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a box, its upper right corner first, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "PATH"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a path, [...] when open and (...) when closed, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "POLYGON"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a polygon, ((x1,y1),...), each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "CIRCLE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a circle, <(x,y),r>, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "MONEY"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of money under lc_monetary C, such as -$1,234.56, which the conversion writes from whole cents."
+
+[[comparator.type_equality]]
+snowflake = "INET"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of inet, the address with its prefix unless it covers the whole address, IPv6 compressed as inet_out writes it, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "CIDR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of cidr, the network address always with its prefix, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "MACADDR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of macaddr, six lower-case hex bytes separated by colons, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "MACADDR8"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of macaddr8, eight lower-case hex bytes separated by colons, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "INT4RANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of int4range, canonical [lower,upper) or empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "INT8RANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of int8range, canonical [lower,upper) or empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "NUMRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of numrange, each bound as numeric_out writes it with its bracket, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "DATERANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of daterange, canonical [lower,upper) in ISO dates, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of tsrange, each bound a quoted ISO timestamp with its bracket, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSTZRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of tstzrange in the UTC session, each bound a quoted ISO timestamp with its +00 offset, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "INT4MULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of int4multirange, its sorted, merged canonical ranges in braces, {} when empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "INT8MULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of int8multirange, its sorted, merged canonical ranges in braces, {} when empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "NUMMULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of nummultirange, its sorted, merged ranges in braces, {} when empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "DATEMULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of datemultirange, its sorted, merged canonical ranges in braces, {} when empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSMULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of tsmultirange, its sorted, merged ranges in braces, {} when empty, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSTZMULTIRANGE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of tstzmultirange in the UTC session, its sorted, merged ranges in braces, {} when empty, which the conversion writes."
+
 [session_profiles.pg-default-v1]
 description = "PostgreSQL defaults in a UTF8 database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
@@ -203,6 +328,8 @@ EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
 SERVER_ENCODING = "UTF8"
+# money's text: `$`, `,` between thousands and two places, as lc_monetary C writes it.
+LC_MONETARY = "C"
 
 [divergences.empty_bit_string]
 constructs = ["cast:VARBIT"]

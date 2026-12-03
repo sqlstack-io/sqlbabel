@@ -7,11 +7,17 @@ use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, 
 use crate::postgres::conversion::_helpers::expressions::datetimes::{
     datetime_literal, read_datetime, read_interval,
 };
+use crate::postgres::conversion::_helpers::expressions::geometry::{read_shape, shape_literal};
 use crate::postgres::conversion::_helpers::expressions::json::{fold_json, read_json};
 use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::money::{
+    char_literal, money_literal, read_char, read_money,
+};
+use crate::postgres::conversion::_helpers::expressions::network::{network_literal, read_network};
+use crate::postgres::conversion::_helpers::expressions::ranges::range_literal;
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
@@ -154,6 +160,13 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         }
         CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => fold_json(value, to),
         CastTarget::Exact(PostgresType::JsonPath) => jsonpath_literal(value),
+        CastTarget::Exact(PostgresType::Geometric(shape)) => shape_literal(value, shape),
+        CastTarget::Exact(PostgresType::Money) => money_literal(value),
+        CastTarget::Exact(PostgresType::Network(net)) => Some(network_literal(value, net)),
+        CastTarget::Exact(to @ (PostgresType::Range(_) | PostgresType::Multirange(_))) => {
+            Some(range_literal(value, to))
+        }
+        CastTarget::Exact(PostgresType::Char) => Some(char_literal(value)),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }
@@ -242,7 +255,7 @@ fn padded_sql(text: &str, length: u32) -> String {
 }
 
 /// An integer as PostgreSQL's integer input reads it: a sign, then decimal digits or a `0x`, `0o` or `0b` prefix and its digits, with single underscores between digits.
-fn integer_text(text: &str) -> Option<i128> {
+pub(crate) fn integer_text(text: &str) -> Option<i128> {
     let (negative, body) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -307,7 +320,7 @@ pub(crate) fn input_is_valid(value: &Emitted, type_name: &Emitted) -> Option<Emi
 }
 
 /// PostgreSQL's spelling of a special float value, read in any case.
-fn special_float(text: &str) -> Option<f64> {
+pub(crate) fn special_float(text: &str) -> Option<f64> {
     match text.to_ascii_lowercase().as_str() {
         "nan" => Some(f64::NAN),
         "infinity" | "+infinity" | "inf" | "+inf" => Some(f64::INFINITY),
@@ -317,7 +330,7 @@ fn special_float(text: &str) -> Option<f64> {
 }
 
 /// `text` when it is a plain decimal float: a sign, digits with at most one point, and an exponent.
-fn plain_float(text: &str) -> Option<&str> {
+pub(crate) fn plain_float(text: &str) -> Option<&str> {
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
         Some((mantissa, exponent)) => (mantissa, Some(exponent)),
@@ -337,7 +350,7 @@ fn plain_float(text: &str) -> Option<&str> {
 }
 
 /// A plain `numeric` as PostgreSQL's numeric input reads it: a sign, digits with one point and single underscores between digits, and an exponent.
-fn numeric_text(text: &str) -> Option<Decimal> {
+pub(crate) fn numeric_text(text: &str) -> Option<Decimal> {
     let (negative, body) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -652,6 +665,10 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             ),
             PostgresType::Uuid,
         )),
+        CastTarget::Exact(PostgresType::Geometric(shape)) => Some(read_shape(x, shape)),
+        CastTarget::Exact(PostgresType::Money) => Some(read_money(x)),
+        CastTarget::Exact(PostgresType::Network(net)) => Some(read_network(x, net)),
+        CastTarget::Exact(PostgresType::Char) => Some(read_char(x)),
         _ => None,
     }
 }
