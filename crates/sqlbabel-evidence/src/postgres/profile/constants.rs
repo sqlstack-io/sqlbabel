@@ -350,3 +350,13 @@ pub const PUBLIC_SCHEMA: &str = "public";
 pub const DISCARD_UTILITY: &str = "DISCARD";
 /// What `DISCARD ALL` resets: every setting and the session authorization too, so the recorder's own session settings with them; an effect case may run it only as its last statement.
 pub const DISCARD_ALL: &str = "ALL";
+/// The verb the parser writes for `RESET ALL`, which resets every setting, the recorder's own session settings with them; an effect case may run it only as its last statement.
+pub const RESET_ALL_VERB: &str = "RESET ALL";
+/// The verbs the parser writes for `SET TRANSACTION` and `SET SESSION CHARACTERISTICS AS TRANSACTION`, which set only the case's own session's transaction modes.
+pub const TRANSACTION_MODE_VERBS: &[&str] = &["SET TRANSACTION", "SET SESSION CHARACTERISTICS"];
+/// The transaction modes those may set: the isolation level, READ ONLY and DEFERRABLE. The recorder cleans up from its own session, and its probes only read, which no mode stops.
+pub const TRANSACTION_MODE_SETTINGS: &[&str] = &[
+    "transaction_isolation",
+    "transaction_read_only",
+    "transaction_deferrable",
+];

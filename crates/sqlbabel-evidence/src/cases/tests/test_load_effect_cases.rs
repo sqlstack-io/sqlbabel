@@ -93,10 +93,10 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("is utility_statement SET"),
         },
         LoadTestCase {
-            description: "RESET ALL is refused",
+            description: "RESET ALL in the setup is refused, as it resets the recorder's settings",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET ALL\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("is utility_statement SET"),
+            with: "tags = [\"effect\"]\nsetup = [\"RESET ALL\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("discards all session state"),
         },
         LoadTestCase {
             description: "a named setting may be set",
@@ -272,7 +272,9 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             description: "moving an object the case does not create is outside it, even to a schema the case creates",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER VIEW t SET SCHEMA sc\", \"ALTER TYPE mood SET SCHEMA sc\"]\nstate = [{ catalogue = \"tables\" }]",
-            expected_problem: Some("`ALTER VIEW t SET SCHEMA sc` uses SET SCHEMA, which reaches outside the case"),
+            expected_problem: Some(
+                "`ALTER VIEW t SET SCHEMA sc` uses SET SCHEMA, which reaches outside the case",
+            ),
         },
         LoadTestCase {
             description: "a comments probe after SET SCHEMA is refused",
@@ -575,6 +577,42 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS void LANGUAGE sql AS 'DISCARD ALL'\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("has a function body statement that discards all session state"),
+        },
+        LoadTestCase {
+            description: "RESET ALL as the last statement loads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\", \"RESET ALL\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "RESET ALL before another statement is refused, as it resets the recorder's settings",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET ALL\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("discards all session state"),
+        },
+        LoadTestCase {
+            description: "SET TRANSACTION and SET SESSION CHARACTERISTICS of the transaction modes load",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE\", \"BEGIN\", \"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE, NOT DEFERRABLE\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SET TRANSACTION SNAPSHOT, which reads another session's snapshot, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"SET TRANSACTION SNAPSHOT '00000003-0000001B-1'\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "a transaction mode set as a plain setting beyond the listed modes is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET default_transaction_read_only = on\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "a transaction mode set for the database, outside the case's own session, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER DATABASE current SET default_transaction_read_only = on\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
         },
         LoadTestCase {
             description: "the setup is checked too",

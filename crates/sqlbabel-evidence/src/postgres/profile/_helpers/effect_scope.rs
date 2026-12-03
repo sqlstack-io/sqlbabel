@@ -11,10 +11,11 @@ use crate::postgres::profile::constants::{
     CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, DISCARD_ALL,
     DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
     EFFECT_STATEMENTS, EFFECT_UTILITIES, EQUALITY_NODE, FIELD_FUNCTION, OUTSIDE_ALTERATIONS,
-    PATH_FREE_PROBES, PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS,
-    ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION,
-    SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS, SETTING_FUNCTION_SETTINGS,
-    SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE, ZONE_FIELDS,
+    PATH_FREE_PROBES, PUBLIC_SCHEMA, RESET_ALL_VERB, RETURN_NODE, ROUTINE_ACTIONS,
+    ROUTINE_ALTERATIONS, ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION,
+    ROUTINE_SCHEMA_ACTION, SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS,
+    SETTING_FUNCTION_SETTINGS, SETTING_VERBS, TRANSACTION_MODE_SETTINGS, TRANSACTION_MODE_VERBS,
+    UTF8_ENCODING_NAMES, UTILITY_NODE, ZONE_FIELDS,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -291,7 +292,7 @@ fn statement_problem(tree: &Value, schemas: &BTreeSet<String>, compared: bool) -
     }
 }
 
-/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, and SET of the path to schemas in `schemas` and `public` (a RESET of the path names none, so it is refused); nothing for other utilities.
+/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, SET of the path to schemas in `schemas` and `public` (a RESET of the path names none, so it is refused), RESET ALL, and SET TRANSACTION or SET SESSION CHARACTERISTICS AS TRANSACTION of the transaction modes; nothing for other utilities.
 fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
     let operands: &[Value] = payload
         .get("operands")
@@ -318,6 +319,12 @@ fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
                     .and_then(|word| word.get("var"))
                     .and_then(|var| var.get("this"))
                     .and_then(Value::as_str);
+                if verb == Some(RESET_ALL_VERB) {
+                    return words.len() == 1;
+                }
+                if verb.is_some_and(|verb| TRANSACTION_MODE_VERBS.contains(&verb)) {
+                    return words.len() > 1 && words[1..].iter().all(transaction_mode);
+                }
                 match words.get(1).and_then(setting_name) {
                     Some(SEARCH_PATH_SETTING) => path_allowed(&words[2..], schemas),
                     _ => {
@@ -329,6 +336,18 @@ fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
         }
         _ => true,
     }
+}
+
+/// Whether `mode`, one `(setting, value)` pair of `SET TRANSACTION` or `SET SESSION CHARACTERISTICS AS TRANSACTION`, sets a transaction mode.
+fn transaction_mode(mode: &Value) -> bool {
+    mode.get("tuple")
+        .and_then(|tuple| tuple.get("expressions"))
+        .and_then(Value::as_array)
+        .and_then(|pair| pair.first())
+        .and_then(|name| name.get("identifier"))
+        .and_then(|identifier| identifier.get("name"))
+        .and_then(Value::as_str)
+        .is_some_and(|name| TRANSACTION_MODE_SETTINGS.contains(&name))
 }
 
 /// The setting a `SET` or `RESET` names, as written.
@@ -353,11 +372,26 @@ fn path_allowed(entries: &[Value], schemas: &BTreeSet<String>) -> bool {
         })
 }
 
-/// Whether `tree` is `DISCARD ALL`.
+/// Whether `tree` is `DISCARD ALL` or `RESET ALL`, either of which resets the recorder's own session settings.
 fn discards_all(tree: &Value) -> bool {
     let Some(utility) = tree.get(UTILITY_NODE) else {
         return false;
     };
+    let reset_all = utility
+        .get("operands")
+        .and_then(Value::as_array)
+        .and_then(|operands| operands.first())
+        .and_then(|operand| operand.get("tuple"))
+        .and_then(|tuple| tuple.get("expressions"))
+        .and_then(Value::as_array)
+        .and_then(|words| words.first())
+        .and_then(|word| word.get("var"))
+        .and_then(|var| var.get("this"))
+        .and_then(Value::as_str)
+        == Some(RESET_ALL_VERB);
+    if reset_all {
+        return true;
+    }
     let discarded = utility
         .get("operands")
         .and_then(Value::as_array)
