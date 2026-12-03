@@ -294,6 +294,12 @@ pub const FROM_RECORD_FUNCTIONS: &[&str] = &[
     "json_populate_recordset",
     "jsonb_populate_recordset",
 ];
+/// The function splitting `name=value` options into rows, read in `FROM`.
+pub const OPTIONS_FUNCTION: &str = "pg_options_to_table";
+/// The columns `pg_options_to_table` returns, its OUT parameters.
+pub const OPTION_COLUMNS: &[&str] = &["option_name", "option_value"];
+/// What PostgreSQL raises for a NULL element of an array a function reads whole, SQLSTATE 22004.
+pub const NULL_ELEMENT_ERROR: &str = "null array element not allowed in this context";
 /// The name a JSON record function's object goes by while its fields are read.
 pub const RECORD_ELEMENT: &str = "e";
 pub const SET_POSITION: &str = "position";

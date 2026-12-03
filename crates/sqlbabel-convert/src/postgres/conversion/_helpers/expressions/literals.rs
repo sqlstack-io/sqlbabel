@@ -14,8 +14,10 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_text;
 use crate::postgres::conversion::_helpers::expressions::qualifiers::qualified_interval;
 use crate::postgres::conversion::_helpers::expressions::ranges::range_text;
+use crate::postgres::conversion::_helpers::expressions::snapshots::oid_cast;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_text;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_text;
@@ -377,6 +379,9 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
     if let CastTarget::Bits { length, varying } = target {
         return cast_bits(source, length, varying);
     }
+    if let Some(cast) = oid_cast(source, target) {
+        return cast;
+    }
     match (&source.literal, source.data_type) {
         (Some(Literal::Bits(_)), _) => None,
         (Some(Literal::Labels(labels)), _) => match target {
@@ -419,6 +424,9 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
             if target == CastTarget::Exact(PostgresType::Text) =>
         {
             Some(typed(range_text(source), PostgresType::Text))
+        }
+        (_, PostgresType::JsonPath) if target == CastTarget::Exact(PostgresType::Text) => {
+            Some(typed(jsonpath_text(&source.sql), PostgresType::Text))
         }
         (_, PostgresType::Lsn | PostgresType::Xid8 | PostgresType::Snapshot { .. })
             if target == CastTarget::Exact(PostgresType::Text) =>

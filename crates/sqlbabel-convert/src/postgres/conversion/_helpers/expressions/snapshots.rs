@@ -7,6 +7,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, 
 use crate::postgres::conversion::_helpers::expressions::network::plain;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
+use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{MAX_DECIMAL_PRECISION, SNAPSHOT_RULE};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -134,6 +135,71 @@ pub(crate) fn snapshot_literal(value: &str, to: PostgresType) -> Option<Emitted>
             None => raised(&syntax("pg_snapshot"), to),
         },
         _ => return None,
+    })
+}
+
+/// An oid read from `value` as `oidin` reads it: C's `strtoul` in base 0, so `0x` hexadecimal and `0` octal, spaces around it, and a value of 32 bits, or of `-2^31` to `-1` taken as its 32 bits; `None` where no rule reads it.
+fn oid_literal(value: &str) -> Option<Emitted> {
+    let (id, overflow, read) = strtou64(value.as_bytes(), 0)?;
+    let rest = value.as_bytes().get(read..).unwrap_or_default();
+    let error = |message: String| {
+        typed(
+            format!("CAST(error({}) AS UINTEGER)", rejected(&message)),
+            PostgresType::Oid,
+        )
+    };
+    let low = id & u64::from(u32::MAX);
+    let signed = u64::from(u32::MAX) >> 1;
+    Some(match (read, overflow) {
+        (0, _) => error(format!("invalid input syntax for type oid: \"{value}\"")),
+        _ if !rest.iter().all(|b| C_SPACE.contains(b)) => {
+            error(format!("invalid input syntax for type oid: \"{value}\""))
+        }
+        (_, false) if id == low || (id >> 31 == u64::MAX >> 31 && low > signed) => {
+            typed(format!("CAST({low} AS UINTEGER)"), PostgresType::Oid)
+        }
+        _ => error(format!("value \"{value}\" is out of range for type oid")),
+    })
+}
+
+/// A cast to or from `oid`, `None` where neither side is one: a string or integer constant read at convert time; an `integer` wrapped to its 32 bits and a `bigint` checked against them, as PostgreSQL's casts do; an oid as `bigint`, as `integer` by its 32 bits, or as text. `Some(None)` for any other cast of an oid.
+pub(crate) fn oid_cast(source: &Emitted, target: CastTarget) -> Option<Option<Emitted>> {
+    use PostgresType as T;
+    let to_oid = target == CastTarget::Exact(T::Oid);
+    if !to_oid && source.data_type != T::Oid {
+        return None;
+    }
+    let x = &source.sql;
+    Some(match (&source.literal, source.data_type, target) {
+        (_, T::Oid, CastTarget::Exact(T::Oid)) => Some(source.clone()),
+        (Some(Literal::Text(text)), T::Text, _) => oid_literal(text),
+        (Some(Literal::Number(digits)), T::Integer, _) => match digits.parse::<i32>() {
+            Ok(n) => Some(typed(
+                format!("CAST({} AS UINTEGER)", n.cast_unsigned()),
+                T::Oid,
+            )),
+            Err(_) => None,
+        },
+        (_, T::Null, _) => Some(typed("CAST(NULL AS UINTEGER)".to_owned(), T::Oid)),
+        (_, T::Integer, _) => Some(typed(
+            format!("CAST(CAST({x} AS BIGINT) & {} AS UINTEGER)", u32::MAX),
+            T::Oid,
+        )),
+        (_, T::BigInt, _) => Some(typed(format!("CAST({x} AS UINTEGER)"), T::Oid)),
+        (_, T::Oid, CastTarget::Exact(T::BigInt)) => {
+            Some(typed(format!("CAST({x} AS BIGINT)"), T::BigInt))
+        }
+        (_, T::Oid, CastTarget::Exact(T::Integer)) => Some(typed(
+            format!(
+                "CAST(CAST({x} AS BIGINT) - ({x} >> 31) * {} AS INTEGER)",
+                u64::from(u32::MAX) + 1
+            ),
+            T::Integer,
+        )),
+        (_, T::Oid, CastTarget::Exact(T::Text)) => {
+            Some(typed(format!("CAST({x} AS VARCHAR)"), T::Text))
+        }
+        _ => None,
     })
 }
 

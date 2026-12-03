@@ -114,6 +114,8 @@ pub enum PostgresType {
     Lsn,
     /// `xid8`, a full transaction ID, as a UBIGINT.
     Xid8,
+    /// `oid`, an object identifier, as a UINTEGER.
+    Oid,
     /// `pg_snapshot`, or `txid_snapshot` where `txid`, as `STRUCT(xmin UBIGINT, xmax UBIGINT, xip UBIGINT[])`.
     Snapshot {
         /// Whether the type is `txid_snapshot`, whose functions give its IDs as `bigint`.
@@ -379,6 +381,7 @@ impl PostgresType {
             Self::Range(sub) => sub.range_duckdb(),
             Self::Multirange(sub) => format!("{}[]", sub.range_duckdb()),
             Self::Lsn | Self::Xid8 => "UBIGINT".to_owned(),
+            Self::Oid => "UINTEGER".to_owned(),
             Self::TsVector => TS_VECTOR.to_owned(),
             Self::TsQuery => TS_QUERY.to_owned(),
             Self::Xml => "VARCHAR".to_owned(),
@@ -450,6 +453,7 @@ impl PostgresType {
             Self::TsQuery => "TSQUERY".to_owned(),
             Self::Xml => "XML".to_owned(),
             Self::Xid8 => "XID8".to_owned(),
+            Self::Oid => "OID".to_owned(),
             Self::Snapshot { txid: false } => "PG_SNAPSHOT".to_owned(),
             Self::Snapshot { txid: true } => "TXID_SNAPSHOT".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
@@ -499,6 +503,7 @@ impl PostgresType {
             Self::TsQuery => "tsquery",
             Self::Xml => "xml",
             Self::Xid8 => "xid8",
+            Self::Oid => "oid",
             Self::Snapshot { txid: false } => "pg_snapshot",
             Self::Snapshot { txid: true } => "txid_snapshot",
             Self::Null => "unknown",
