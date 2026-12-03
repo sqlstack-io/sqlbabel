@@ -899,7 +899,7 @@ forms = [
 
 [[group]]
 id = "xml-from-queries"
-reason = "query_to_xml, table_to_xml, cursor_to_xml, schema_to_xml and their xmlschema forms run a query or read a table, cursor or schema by name, and map each column's type through the catalogue to an XML Schema type. They need the server's catalogue and cursors; DuckDB has no cursors (its parser rejects DECLARE) and no xml type (the xml group)."
+reason = "query_to_xml, table_to_xml, cursor_to_xml, schema_to_xml and their xmlschema forms. PostgreSQL's own code fixes the layout they write: a <table> or row element declaring xmlns:xsi, with blank lines around each row, which the documentation's example does not show; and the xmlschema forms embed the server's database and schema names. No conversion can be derived from the documentation that returns the same text."
 forms = [
   "pg.functions.xml.cursor-to-xml",
   "pg.functions.xml.cursor-to-xmlschema",
@@ -912,10 +912,9 @@ forms = [
 
 [[group]]
 id = "rules-row-security-and-policies"
-reason = "Rewrite rules, row-level security and policies: CREATE, ALTER and DROP RULE, ALTER TABLE ENABLE, DISABLE and FORCE of rules and row-level security, and CREATE, ALTER and DROP POLICY. DuckDB has none of them; its parser rejects RULE, ENABLE ROW LEVEL SECURITY and POLICY, so neither the statements nor the rewriting and filtering they set up can run in DuckDB."
+reason = "Rewrite rules, row-level security that turns on and policies: CREATE, ALTER and DROP RULE, ALTER TABLE ENABLE and DISABLE of rules, ENABLE and FORCE (or NO FORCE) of row-level security, and CREATE, ALTER and DROP POLICY. DuckDB has none of them; its parser rejects RULE, ENABLE ROW LEVEL SECURITY and POLICY, so neither the statements nor the rewriting and filtering they set up can run in DuckDB."
 forms = [
   "pg.ddl.alter-rule",
-  "pg.ddl.alter-table.disable-row-level-security",
   "pg.ddl.alter-table.disable-rule",
   "pg.ddl.alter-table.enable-always-rule",
   "pg.ddl.alter-table.enable-replica-rule",
@@ -933,7 +932,7 @@ forms = [
 
 [[group]]
 id = "inheritance-partitions-typed-tables-tablespaces-collations"
-reason = "Table inheritance, declarative partitions, typed tables, tablespaces and user-defined collations: INHERIT and NO INHERIT, ATTACH and DETACH PARTITION, CREATE TABLE ... PARTITION OF and ... OF a type, ALTER TABLE OF and NOT OF, ALL IN TABLESPACE, and CREATE, ALTER and DROP COLLATION. DuckDB has no inheritance, partitions, typed tables, tablespaces or user-defined collations; its parser rejects INHERITS, PARTITION, TABLESPACE and COLLATION."
+reason = "Table inheritance, declarative partitions, tablespaces and user-defined collations: INHERIT and NO INHERIT, ATTACH and DETACH PARTITION, CREATE TABLE ... PARTITION OF, ALL IN TABLESPACE, and CREATE, ALTER and DROP COLLATION. DuckDB has no inheritance, partitions, tablespaces or user-defined collations; its parser rejects INHERITS, PARTITION, TABLESPACE and COLLATION."
 forms = [
   "pg.ddl.alter-collation.rename-to",
   "pg.ddl.alter-collation.set-schema",
@@ -942,75 +941,40 @@ forms = [
   "pg.ddl.alter-table.detach-partition",
   "pg.ddl.alter-table.inherit",
   "pg.ddl.alter-table.no-inherit",
-  "pg.ddl.alter-table.not-of",
-  "pg.ddl.alter-table.of",
   "pg.ddl.create-collation.from",
-  "pg.ddl.create-table.of",
   "pg.ddl.create-table.partition-of",
   "pg.ddl.drop-collation",
 ]
 
 [[group]]
 id = "domain-constraints"
-reason = "ALTER DOMAIN adding, dropping, renaming or validating a constraint, setting NOT NULL or a default, and renaming a domain or moving it to another schema. A DuckDB type alias (CREATE TYPE d AS base), which stands in for a domain without constraints, can carry no constraint or default, and DuckDB cannot rename or move a type; its parser rejects ALTER TYPE and DOMAIN."
+reason = "ALTER DOMAIN adding, dropping, renaming or validating a constraint, and setting NOT NULL or a default. A DuckDB type alias (CREATE TYPE d AS base), which stands in for a domain without constraints, can carry no constraint or default, and DuckDB cannot add a CHECK constraint to an existing table; its parser rejects DOMAIN."
 forms = [
   "pg.ddl.alter-domain.add",
   "pg.ddl.alter-domain.drop-constraint",
   "pg.ddl.alter-domain.name",
   "pg.ddl.alter-domain.not-null",
   "pg.ddl.alter-domain.rename-constraint-to",
-  "pg.ddl.alter-domain.rename-to",
-  "pg.ddl.alter-domain.set-schema",
   "pg.ddl.alter-domain.validate-constraint",
 ]
 
 [[group]]
 id = "altering-types"
-reason = "ALTER TYPE adding, altering, dropping or renaming a composite type's attributes, adding or renaming an enum value, renaming a type or moving it to another schema, and CREATE TYPE of a shell type. DuckDB cannot alter a type once created (its parser rejects ALTER TYPE) and has no shell types."
+reason = "CREATE TYPE of a shell type, a placeholder name that a base type's input and output functions, written in C, later complete. DuckDB has no shell types and no base types defined by functions; its parser rejects CREATE TYPE without a definition."
 forms = [
-  "pg.ddl.alter-type.add-attribute",
-  "pg.ddl.alter-type.add-value",
-  "pg.ddl.alter-type.alter-attribute-type",
-  "pg.ddl.alter-type.drop-attribute",
-  "pg.ddl.alter-type.rename-attribute-to",
-  "pg.ddl.alter-type.rename-to",
-  "pg.ddl.alter-type.rename-value-to",
-  "pg.ddl.alter-type.set-schema",
   "pg.ddl.create-type.name",
 ]
 
-[[group]]
-id = "cursors"
-reason = "DECLARE, FETCH, MOVE and CLOSE of a cursor. DuckDB has no cursors; its parser rejects DECLARE and FETCH."
-forms = [
-  "pg.utility.close",
-  "pg.utility.declare",
-  "pg.utility.fetch",
-  "pg.utility.move",
-]
 
 [[group]]
 id = "renames-duckdb-lacks"
-reason = "Renaming an index, schema or sequence, altering a sequence's options or owner, moving a table, sequence or view to another schema, and renaming or setting a default on a view's column. DuckDB raises \"Renaming sequences is not yet supported\", \"Altering schemas is not yet supported\" and \"ALTER SEQUENCE option not yet supported\", and its parser rejects ALTER INDEX, SET SCHEMA and the view column clauses. Standing in for them means dropping and recreating the object, which needs its full definition and the objects that depend on it; a statement converted without a schema has none of them."
+reason = "Renaming a schema or sequence, altering a sequence's owner or options other than SET LOGGED and UNLOGGED, moving a sequence to another schema, and setting a default on a view's column. DuckDB raises \"Renaming sequences is not yet supported\", \"Altering schemas is not yet supported\" and \"ALTER SEQUENCE option not yet supported\", and its parser rejects the view column clause; a sequence's state and a schema's every object cannot be recreated by a statement converted without a schema."
 forms = [
-  "pg.ddl.alter-index.rename-to",
   "pg.ddl.alter-schema.rename-to",
   "pg.ddl.alter-sequence.name",
   "pg.ddl.alter-sequence.rename-to",
-  "pg.ddl.alter-sequence.set",
   "pg.ddl.alter-sequence.set-schema",
-  "pg.ddl.alter-table.set-schema",
   "pg.ddl.alter-view.alter-drop-default",
   "pg.ddl.alter-view.alter-set-default",
-  "pg.ddl.alter-view.rename-to-column",
-  "pg.ddl.alter-view.set-schema",
 ]
 
-[[group]]
-id = "transaction-and-session-settings"
-reason = "RESET ALL and SET TRANSACTION or SET SESSION CHARACTERISTICS AS TRANSACTION, which set the isolation level, read-only mode or deferrable mode. DuckDB's parser rejects all three. It offers one isolation level, so dropping the statement would silently promise guarantees DuckDB does not give."
-forms = [
-  "pg.transaction_session.reset.all",
-  "pg.transaction_session.set-transaction.session-characteristics-as-transaction",
-  "pg.transaction_session.set-transaction.transaction",
-]
