@@ -581,7 +581,13 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             ));
         };
         if data_type.is_float()
-            || matches!(data_type, PostgresType::Json | PostgresType::JsonText)
+            || matches!(
+                data_type,
+                PostgresType::Json
+                    | PostgresType::JsonText
+                    | PostgresType::JsonPath
+                    | PostgresType::Record
+            )
             || matches!(
                 data_type,
                 PostgresType::Numeric {

@@ -37,7 +37,7 @@ pub(crate) fn jsonpath_steps(text: &str) -> Option<Vec<String>> {
                 } else if let Some(after) = rest.strip_prefix('"') {
                     let end = after.find('"')?;
                     let key = &after[..end];
-                    if key.contains('\\') {
+                    if key.is_empty() || key.contains(['\\', '*']) {
                         return None;
                     }
                     steps.push(format!("{JSONPATH_KEY}{key}"));

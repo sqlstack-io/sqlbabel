@@ -153,7 +153,7 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
     }
 }
 
-/// `generate_series(start, stop)` of numerics: `start`, `start + 1` and on while at most `stop`, each at `start`'s scale, as PostgreSQL adds a step of scale 0. DuckDB's series takes only integers, so it counts the steps, `floor(stop - start)` of them past the first, folded where both are literals, and adds each, the series' `element`, to `start`. A NULL gives no rows.
+/// `generate_series(start, stop)` of numerics: `start`, `start + 1` and on while at most `stop`, each at `start`'s scale, as PostgreSQL adds a step of scale 0, in DECIMAL for an integer `start` unless both ends are literals whose sum BIGINT holds. DuckDB's series takes only integers, so it counts the steps, `floor(stop - start)` of them past the first, folded where both are literals, and adds each, the series' `element`, to `start`. A NULL gives no rows.
 fn numeric_series(start: &Emitted, stop: &Emitted, element: &str) -> Option<(String, Emitted)> {
     let (_, scale) = as_numeric(match start.data_type {
         PostgresType::Null => stop.data_type,
@@ -183,9 +183,23 @@ fn numeric_series(start: &Emitted, stop: &Emitted, element: &str) -> Option<(Str
         declared: false,
         uniform: start.data_type.value_scale().is_some(),
     };
+    let fits = match (&start.literal, steps.parse::<i64>()) {
+        (Some(Literal::Number(first)), Ok(steps)) => first
+            .parse::<i64>()
+            .is_ok_and(|first| first.checked_add(steps).is_some()),
+        _ => false,
+    };
+    let first = match start.data_type {
+        PostgresType::Numeric { .. } | PostgresType::Null => start.sql.clone(),
+        _ if fits => start.sql.clone(),
+        _ => format!(
+            "CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {scale}))",
+            start.sql
+        ),
+    };
     Some((
         format!("generate_series(0, {steps})"),
-        typed(format!("{} + {element}", start.sql), data_type),
+        typed(format!("{first} + {element}"), data_type),
     ))
 }
 

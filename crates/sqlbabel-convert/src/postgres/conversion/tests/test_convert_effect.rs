@@ -39,6 +39,32 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal that is no object is false where PostgreSQL reads it as jsonb",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '5') FROM t",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"r\" SELECT \"a\" AS \"a\", FALSE AS \"c2\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal that is no object and that PostgreSQL's jsonb input rejects",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '\"\\u0000\"') FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule holds this jsonb value as written",
+        },
+        EffectTestCase {
             description: "an enum type is created with its labels in order and dropped",
             setup: &[],
             statements: &[

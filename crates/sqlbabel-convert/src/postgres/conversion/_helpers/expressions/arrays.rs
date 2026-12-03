@@ -557,7 +557,7 @@ pub(crate) fn labels_text(labels: &[String]) -> String {
     format!("{{{}}}", elements.join(","))
 }
 
-/// `ARRAY[a, b, ...]` of one-dimensional `integer[]` or `text[]` arrays, held as PostgreSQL's text of the two-dimensional array: empty when every array is NULL or empty, raising as PostgreSQL does when only some are NULL or their lengths differ. A sub-array written as `ARRAY[...]` is never NULL and its length is known, which folds the checks away. `None` for an element type that is no such array.
+/// `ARRAY[a, b, ...]` of one-dimensional `integer[]` or `text[]` arrays, held as PostgreSQL's text of the two-dimensional array: empty when every array is NULL or empty, raising as PostgreSQL does when only some are, or when their lengths differ. A sub-array written as `ARRAY[...]` is never NULL and its length is known, which folds the checks away. `None` for an element type that is no such array.
 fn nested(
     node: &serde_json::Map<String, Value>,
     items: &[Emitted],
@@ -598,11 +598,13 @@ fn nested(
             },
             None => {
                 let first = &subs[0];
-                let all_null: Vec<String> =
-                    subs.iter().map(|sub| format!("{sub} IS NULL")).collect();
-                let unmatched: Vec<String> = subs
+                let empty: Vec<String> = subs
                     .iter()
-                    .map(|sub| format!("{sub} IS NULL"))
+                    .map(|sub| format!("coalesce(len({sub}), 0) = 0"))
+                    .collect();
+                let unmatched: Vec<String> = empty
+                    .iter()
+                    .cloned()
                     .chain(
                         subs[1..]
                             .iter()
@@ -610,8 +612,8 @@ fn nested(
                     )
                     .collect();
                 format!(
-                    "(CASE WHEN {} THEN '{{}}' WHEN {} THEN {raised} WHEN len({first}) = 0 THEN '{{}}' ELSE {joined} END)",
-                    all_null.join(" AND "),
+                    "(CASE WHEN {} THEN '{{}}' WHEN {} THEN {raised} ELSE {joined} END)",
+                    empty.join(" AND "),
                     unmatched.join(" OR ")
                 )
             }

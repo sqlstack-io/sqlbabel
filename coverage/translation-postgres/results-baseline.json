@@ -3866,7 +3866,7 @@
     "pg.expressions.datatype.macaddr": "unmeasured",
     "pg.expressions.datatype.macaddr8": "unmeasured",
     "pg.expressions.datatype.money": "unmeasured",
-    "pg.expressions.datatype.numeric": "refused",
+    "pg.expressions.datatype.numeric": "matching_with_declared_refusals",
     "pg.expressions.datatype.path": "unmeasured",
     "pg.expressions.datatype.pg-lsn": "unmeasured",
     "pg.expressions.datatype.pg-snapshot": "unmeasured",
@@ -7266,6 +7266,11 @@
   ],
   "declared_refusals": [
     "translation/expressions/datatype.bit-varying.toml#t002_boundary_1",
+    "translation/expressions/datatype.numeric.hand.toml#h007",
+    "translation/expressions/datatype.numeric.hand.toml#h008",
+    "translation/expressions/datatype.numeric.hand.toml#h009",
+    "translation/expressions/datatype.numeric.toml#t002_boundary_1",
+    "translation/expressions/datatype.numeric.toml#t003_boundary_2",
     "translation/expressions/datetime.op-star.toml#t007_boundary_4",
     "translation/functions/datetime.extract.toml#t006_boundary_2"
   ]

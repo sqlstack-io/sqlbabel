@@ -60,6 +60,21 @@ pub(crate) fn ten(power: &str) -> String {
     }
 }
 
+/// `x * 10 ^ power` exactly, `x` a HUGEINT, raising where the product could pass 38 digits, which HUGEINT arithmetic would overflow.
+fn shifted(x: &str, power: &str) -> String {
+    format!(
+        "list_transform([{x}], lambda pg_m: CASE WHEN length(CAST(abs(pg_m) AS VARCHAR)) + {power} > {MAX_DECIMAL_PRECISION} \
+         THEN CAST({} AS HUGEINT) ELSE pg_m * {} END)[1]",
+        too_wide(),
+        ten(power)
+    )
+}
+
+/// `n / d` of two HUGEINTs rounded half away from zero: `(|n| + |d| // 2) // |d|` with the quotient's sign, which no step overflows.
+fn rounded_quotient(n: &str, d: &str) -> String {
+    format!("((abs({n}) + abs({d}) // 2) // abs({d}) * sign({n}) * sign({d}))")
+}
+
 /// The exact value `x`, a whole number or a DECIMAL every value of which is at scale `scale`, unscaled as a HUGEINT: its digits without the point, which no multiplication can overflow.
 pub(crate) fn unscaled(x: &str, scale: u8) -> String {
     match scale {
@@ -115,19 +130,18 @@ pub(crate) fn quotient((n, n_scale): (&str, u8), (d, d_scale): (&str, u8)) -> St
         ("struct_extract(pg_div, 'n')", n_scale),
         ("struct_extract(pg_div, 'd')", d_scale),
     );
-    let shifted = format!(
-        "struct_extract(pg_div, 'n') * {}",
-        ten(&format!("pg_rscale + {d_scale} - {n_scale}"))
+    let shifted = shifted(
+        "struct_extract(pg_div, 'n')",
+        &format!("pg_rscale + {d_scale} - {n_scale}"),
     );
     format!(
         "list_transform([{{'n': {n}, 'd': {d}}}], lambda pg_div: list_transform([{rscale}], lambda pg_rscale: \
-         CASE WHEN struct_extract(pg_div, 'd') = 0 THEN CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {HELD_SCALE})) \
+         CASE WHEN struct_extract(pg_div, 'd') = 0 AND struct_extract(pg_div, 'n') IS NOT NULL \
+         THEN CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {HELD_SCALE})) \
          ELSE {} END)[1])[1]",
         raised(DIVISION_ERROR),
         held(
-            &format!(
-                "((2 * abs({shifted}) + abs(struct_extract(pg_div, 'd'))) // (2 * abs(struct_extract(pg_div, 'd'))) * sign({shifted}) * sign(struct_extract(pg_div, 'd')))"
-            ),
+            &rounded_quotient(&shifted, "struct_extract(pg_div, 'd')"),
             "pg_rscale"
         )
     )
@@ -157,7 +171,7 @@ pub(crate) fn root(x: &str, scale: u8) -> String {
          CASE WHEN pg_x < 0 THEN CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {HELD_SCALE})) ELSE {} END)[1])[1]",
         raised(&format!("{ARGUMENT_REJECTED}: {NEGATIVE_ROOT_ERROR}")),
         rounded_root(
-            &format!("pg_x * {}", ten(&format!("2 * pg_rscale - {scale}"))),
+            &shifted("pg_x", &format!("2 * pg_rscale - {scale}")),
             "pg_rscale"
         )
     )
@@ -183,21 +197,16 @@ pub(crate) fn variance(
         ("struct_extract(pg_var, 'n')", scale * 2),
         ("struct_extract(pg_var, 'd')", 0),
     );
-    let quotient_at = |rscale: &str| {
-        let shifted = format!(
-            "struct_extract(pg_var, 'n') * {}",
-            ten(&format!("{rscale} - {}", scale * 2))
-        );
-        format!(
-            "((2 * {shifted} + struct_extract(pg_var, 'd')) // (2 * struct_extract(pg_var, 'd')))"
-        )
-    };
-    let value = match root_of {
-        false => held(&quotient_at("pg_rscale"), "pg_rscale"),
-        true => rounded_root(
-            &format!("{} * {}", quotient_at("pg_rscale"), ten("pg_rscale")),
-            "pg_rscale",
+    let quotient = rounded_quotient(
+        &shifted(
+            "struct_extract(pg_var, 'n')",
+            &format!("pg_rscale - {}", scale * 2),
         ),
+        "struct_extract(pg_var, 'd')",
+    );
+    let value = match root_of {
+        false => held(&quotient, "pg_rscale"),
+        true => rounded_root(&shifted(&quotient, "pg_rscale"), "pg_rscale"),
     };
     let fewest = if sample { 2 } else { 1 };
     format!(

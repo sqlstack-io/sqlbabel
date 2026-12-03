@@ -168,6 +168,18 @@ fn rows(
             ));
         }
     };
+    if let Some((column, data_type)) = columns
+        .iter()
+        .find(|(_, data_type)| matches!(data_type, T::Bpchar { declared: true, .. }))
+    {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule reads column {column} as {}, whose input PostgreSQL checks against its length",
+                data_type.name()
+            ),
+        ));
+    }
     let recordset = name.ends_with("_recordset");
     let relation = match alias {
         Some(alias) => identifier(alias)?,
@@ -458,8 +470,13 @@ pub(crate) fn record_valid(nodes: &[Value], site: Site<'_>) -> Option<Result<Emi
         let written: Option<serde_json::Map<String, Value>> = match &from.literal {
             Some(Literal::Text(text)) => match serde_json::from_str(text) {
                 Ok(Value::Object(object)) => Some(object),
-                Ok(_) => return Ok(typed("FALSE".to_owned(), T::Boolean)),
-                Err(_) => None,
+                Ok(_)
+                    if fold_json(text, T::Jsonb)
+                        .is_some_and(|folded| folded.data_type == T::Jsonb) =>
+                {
+                    return Ok(typed("FALSE".to_owned(), T::Boolean));
+                }
+                _ => None,
             },
             _ => None,
         };

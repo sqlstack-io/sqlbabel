@@ -99,6 +99,49 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::IntegerArrayText, PostgresType::IntegerArray],
         },
         ConvertTestCase {
+            description: "ARRAY[] of arrays read at run time is empty when each is NULL or empty, and raises when only some are",
+            query: "SELECT ARRAY[CAST(NULL AS integer[]), array_remove(ARRAY[x1], x1)] AS a FROM input",
+            expected_sql: &[
+                "(CASE WHEN coalesce(len(CAST(NULL AS INTEGER[])), 0) = 0 AND coalesce(len(",
+                "THEN '{}' WHEN coalesce(len(CAST(NULL AS INTEGER[])), 0) = 0 OR coalesce(len(",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText],
+        },
+        ConvertTestCase {
+            description: "numeric division gives NULL for a NULL dividend over zero, and shifts its digits only while they fit 38",
+            query: "SELECT CAST(NULL AS numeric) / 0 AS a, sqrt(CAST(x1 AS numeric)) AS b FROM input",
+            expected_sql: &[
+                "CASE WHEN struct_extract(pg_div, 'd') = 0 AND struct_extract(pg_div, 'n') IS NOT NULL",
+                "lambda pg_m: CASE WHEN length(CAST(abs(pg_m) AS VARCHAR)) + 2 * pg_rscale - 0 > 38",
+            ],
+            expected_types: &[
+                crate::postgres::conversion::_helpers::functions::exact_numerics::HELD,
+                crate::postgres::conversion::_helpers::functions::exact_numerics::HELD,
+            ],
+        },
+        ConvertTestCase {
+            description: "generate_series of an integer column to a numeric adds in DECIMAL, which a BIGINT start would overflow",
+            query: "SELECT generate_series(x1, 7.5) AS a FROM input ORDER BY x1",
+            expected_sql: &["CAST(CAST(\"x1\" AS DECIMAL(38, 0)) + "],
+            expected_types: &[PostgresType::Numeric {
+                precision: 38,
+                scale: 0,
+                declared: false,
+                uniform: true,
+            }],
+        },
+        ConvertTestCase {
+            description: "generate_series of a literal integer to a literal numeric adds as written when the sum fits BIGINT",
+            query: "SELECT generate_series(1, 3.5) AS a FROM input ORDER BY x1",
+            expected_sql: &["CAST(1 + "],
+            expected_types: &[PostgresType::Numeric {
+                precision: 38,
+                scale: 0,
+                declared: false,
+                uniform: true,
+            }],
+        },
+        ConvertTestCase {
             description: "a jsonpath selects lax mode's items at run time, jsonb_path_match raising unless they are one boolean or null where @@ gives NULL",
             query: "SELECT jsonb_path_match(CAST('[true,false]' AS jsonb), '$[*]') AS a, CAST('{\"a\":[1]}' AS jsonb) @@ 'lax $.a' AS b, jsonb_path_query_array(CAST('[1,2]' AS jsonb), '$[*]') AS c FROM input",
             expected_sql: &[
@@ -1449,6 +1492,36 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
 fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
 {
     let test_cases = [
+        RefuseTestCase {
+            description: "the variance of DISTINCT exact values, whose sums of squares merge a value and its negative",
+            query: "SELECT stddev(DISTINCT CAST(x1 AS numeric)) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "jsonpath values compared, which PostgreSQL has no operator for",
+            query: "SELECT CAST('$.a' AS jsonpath) = CAST('$.a' AS jsonpath) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "records compared, which PostgreSQL compares field by field by each field's type",
+            query: "SELECT jsonb_to_record(CAST(NULL AS jsonb)) = jsonb_to_record(CAST(NULL AS jsonb)) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "records grouped, whose equal values PostgreSQL may write differently",
+            query: "SELECT r FROM (SELECT jsonb_to_record(CAST(NULL AS jsonb)) AS r FROM input) AS q GROUP BY r",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a jsonpath key that is empty or holds a star, which DuckDB's path syntax cannot name",
+            query: "SELECT jsonb_path_query_array(CAST('{\"\": 1}' AS jsonb), '$.\"\"') AS a, CAST('{\"*\": 1}' AS jsonb) @? '$.\"*\"' AS b FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a column definition list with a character column of a length, whose input PostgreSQL checks against it",
+            query: "SELECT t.a FROM input, jsonb_to_record(CAST('{\"a\":\"abcd\"}' AS jsonb)) AS t(a char(3))",
+            expected_refused: true,
+        },
         RefuseTestCase {
             description: "a strict jsonpath, whose structural errors PostgreSQL raises where lax mode reads past them",
             query: "SELECT jsonb_path_exists(CAST('{}' AS jsonb), 'strict $.a') AS r FROM input",

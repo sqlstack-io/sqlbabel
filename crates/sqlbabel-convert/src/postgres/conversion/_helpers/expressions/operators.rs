@@ -857,7 +857,7 @@ fn unpadded_constants(left: &Emitted, right: &Emitted) -> Option<(String, String
     }
 }
 
-/// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
+/// Refuses comparing `json` and `jsonpath`, which PostgreSQL cannot, comparing a record, which PostgreSQL compares field by field by each field's own type rather than as its text, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
 pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refusal> {
     let ordering = matches!(
         kind,
@@ -869,6 +869,24 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
         return Err(outside(
             kind,
             "PostgreSQL has no comparison for json".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::JsonPath)
+    {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for jsonpath".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::Record)
+    {
+        return Err(refused(
+            kind,
+            "no rule compares records field by field as PostgreSQL does".to_owned(),
         ));
     }
     if values

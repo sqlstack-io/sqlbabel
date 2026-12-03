@@ -346,6 +346,12 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     .map(|sql| typed(sql, T::Double))
                     .ok_or_else(no_such)
             }
+            data_type if distinct && data_type.value_scale().is_some() => Err(refused_function(
+                &name,
+                format!(
+                    "no rule converts {name}(DISTINCT) of exact values, whose sum of squares would merge a value and its negative"
+                ),
+            )),
             data_type if let Some(scale) = data_type.value_scale() => {
                 Ok(exact_variance(&name, (value, scale), &rows, site))
             }
