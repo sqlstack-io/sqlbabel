@@ -1792,7 +1792,8 @@ cases = [
 # circle operand by that class (syntax:geometry_*). The converter names a geometric operator it refuses,
 # and a unary one it converts, by its spelling (fn:#, fn:@-@, ...). Each spelling linked here is
 # geometric alone, or for # also bitwise, whose refusals name node:operator instead; the + - * / && <<
-# >> &< &> @> <@ a geometric refusal names link to no form, so the statement counts against its own.
+# >> &< &> @> <@ a geometric refusal names link to no form, so it counts against every form the
+# statement links to.
 [[link]]
 constructs = ["syntax:geometry_plus"]
 forms = ["pg.expressions.geometry.op-plus"]
