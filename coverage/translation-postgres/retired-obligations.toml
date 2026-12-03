@@ -1,2 +1,7 @@
 # Translation obligation ids that no longer exist, each with its reason and the obligations that
 # replace it. An id listed here is never reused.
+
+[[retired]]
+id = "pg.transaction_session.set.names.t002"
+form = "pg.transaction_session.set.names"
+reason = "Its case, SET NAMES 'LATIN1', is set aside by the signed declared convert-refusal group client-encoding-other-than-utf8."
