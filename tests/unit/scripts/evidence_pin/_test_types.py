@@ -29,6 +29,7 @@ class ScriptOutcome(NamedTuple):
 type Change = Callable[[EvidenceRepositories], str]
 type Preparation = Callable[[EvidenceRepositories], None]
 type Scenario = Callable[[EvidenceRepositories], ScriptOutcome]
+type RewriteKey = Callable[[str], str]
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,16 @@ class PinMoveTestCase:
     change: Change
     expected_return_code: int
     expected_fragment: str
+
+
+@dataclass(frozen=True)
+class RecordedRewriteTestCase:
+    description: str
+    later: str
+    key: RewriteKey
+    expected_return_code: int
+    expected_fragment: str
+    both_dialects: bool = False
 
 
 @dataclass(frozen=True)

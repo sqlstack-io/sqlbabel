@@ -40,9 +40,11 @@ def line_of(record: dict[str, Any]) -> str:
     return json.dumps(record, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
 
 
-def neutral_basis(text: str) -> str:
-    """`text` without decision numbers or author names, naming captures by their published names."""
+def neutral_basis(*, text: str, query_id: str | None) -> str:
+    """`text` without decision numbers, author names, capture names or the receipt's query id."""
     text = DECISION_SUFFIX.sub("", DECISION_PREFIX.sub("", text))
+    if query_id:
+        text = text.replace(query_id, sha256_hex(query_id))
     for old, new in BASIS_REWRITES.items():
         text = text.replace(old, new)
     for old, new in CAPTURE_RENAMES.items():
@@ -81,7 +83,7 @@ def published(*, record: dict[str, Any], mapping: dict[str, str]) -> dict[str, A
     out["capture_method"] = CAPTURE_RENAMES.get(out["capture_method"], out["capture_method"])
     if out.get("measure") in MEASURE_RENAMES:
         out["measure"] = MEASURE_RENAMES[out["measure"]]
-    out["phase_basis"] = neutral_basis(out["phase_basis"])
+    out["phase_basis"] = neutral_basis(text=out["phase_basis"], query_id=query_id)
     for field in MESSAGE_FIELDS:
         if isinstance(out.get(field), str):
             masked: str = RUN_PROJECT.sub(RUN_PROJECT_PLACEHOLDER, out[field])
@@ -90,7 +92,7 @@ def published(*, record: dict[str, Any], mapping: dict[str, str]) -> dict[str, A
         out[SUPERSEDES_FIELD] = mapping[out[SUPERSEDES_FIELD]]
     for setting in (out.get("account_state") or {}).values():
         if isinstance(setting.get("basis"), str):
-            setting["basis"] = neutral_basis(setting["basis"])
+            setting["basis"] = neutral_basis(text=setting["basis"], query_id=query_id)
     return out
 
 
