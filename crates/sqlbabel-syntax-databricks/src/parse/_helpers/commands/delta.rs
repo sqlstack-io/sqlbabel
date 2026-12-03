@@ -275,7 +275,7 @@ impl Parser<'_> {
         Ok(restored)
     }
 
-    /// `REPAIR PRIVILEGES ...`, kept as a gap; `[MSCK] REPAIR TABLE` is a documented form.
+    /// `REPAIR PRIVILEGES ...`, kept as a gap; `MSCK REPAIR` and `REPAIR TABLE` are documented forms.
     pub(crate) fn repair_statement(&mut self) -> Parsing<Expression> {
         let construct: &'static str = match self.kw("MSCK") {
             true => MSCK,
