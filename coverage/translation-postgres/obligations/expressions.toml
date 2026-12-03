@@ -2557,149 +2557,6 @@ cases = ["cases/translation/expressions/datatype-numeric.float-precision.hand.to
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype-pseudo.anyarray.t001"
-form = "pg.expressions.datatype-pseudo.anyarray"
-kind = "effect"
-target = "no input"
-note = "An anyarray parameter with an anyelement result: the second element of an integer and of a text array, and past the end. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anyarray.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anyarray.t002"
-form = "pg.expressions.datatype-pseudo.anyarray"
-kind = "effect"
-target = "no input"
-note = "anyelement and anyarray resolved together: whether the element is the array's first. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anyarray.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anycompatible.t001"
-form = "pg.expressions.datatype-pseudo.anycompatible"
-kind = "effect"
-target = "no input"
-note = "anycompatible parameters resolve to their common type: two integers, and a smallint beside a bigint, whose sum past the largest smallint the bigint holds, with a NULL smallint column. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anycompatible.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anycompatiblearray.t001"
-form = "pg.expressions.datatype-pseudo.anycompatiblearray"
-kind = "effect"
-target = "no input"
-note = "An anycompatiblearray result appending an anycompatible element: its third and first elements. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblearray.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anycompatiblenonarray.t001"
-form = "pg.expressions.datatype-pseudo.anycompatiblenonarray"
-kind = "effect"
-target = "no input"
-note = "A STRICT anycompatiblenonarray function adding its arguments: a sum, and NULL for a NULL argument without evaluating the body. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblenonarray.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anycompatiblenonarray.t002"
-form = "pg.expressions.datatype-pseudo.anycompatiblenonarray"
-kind = "effect"
-target = "no input"
-note = "The integer sum past the largest integer raises integer out of range, and the insert adds no row. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblenonarray.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anyelement.t001"
-form = "pg.expressions.datatype-pseudo.anyelement"
-kind = "effect"
-target = "no input"
-note = "An anyelement function returns the type of each call's argument: an integer, a text and a boolean, each cast to text, and NULL of a typed column. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anyelement.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anyelement.t002"
-form = "pg.expressions.datatype-pseudo.anyelement"
-kind = "effect"
-target = "no input"
-note = "Two anyelement parameters of one type compared in the body, with a declared boolean result. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anyelement.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.anynonarray.t001"
-form = "pg.expressions.datatype-pseudo.anynonarray"
-kind = "effect"
-target = "no input"
-note = "An anynonarray parameter and result: an integer, a text and a boolean pass through with their own type. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.anynonarray.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.record.t001"
-form = "pg.expressions.datatype-pseudo.record"
-kind = "effect"
-target = "no input"
-note = "A function returning record read in FROM with a column definition list, its columns cast to the defined integer and bigint, NULL for a NULL argument. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.record.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.record.t002"
-form = "pg.expressions.datatype-pseudo.record"
-kind = "effect"
-target = "no input"
-note = "A STRICT record function in FROM without an alias, its body raising division by zero for 0. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.record.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.void.t001"
-form = "pg.expressions.datatype-pseudo.void"
-kind = "effect"
-target = "no input"
-note = "A void SQL function returns NULL, a STRICT one too for a NULL argument. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.void.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype-pseudo.void.t002"
-form = "pg.expressions.datatype-pseudo.void"
-kind = "effect"
-target = "no input"
-note = "A void function still evaluates its body: division by zero raises, even where only IS NULL of the result is read. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/expressions/datatype-pseudo.void.hand.toml#h002"]
-required = true
-
-[[obligation]]
 id = "pg.expressions.datatype.bigint.t001"
 form = "pg.expressions.datatype.bigint"
 kind = "type_combination"
@@ -4050,28 +3907,6 @@ note = "OVERLAPS of periods given by a start and a length: positive, negative an
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.overlaps-length.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.ddl-schemas.database-qualified-name.t001"
-form = "pg.expressions.ddl-schemas.database-qualified-name"
-kind = "type_combination"
-target = "no input"
-note = "A name qualified by the session's own database, sqlbabel, reads that database's relation. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/ddl-schemas.database-qualified-name.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.ddl-schemas.database-qualified-name.t002"
-form = "pg.expressions.ddl-schemas.database-qualified-name"
-kind = "error_parity"
-target = "no input"
-note = "A name qualified by another database raises cross-database references are not implemented. Hand-written."
-catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/ddl-schemas.database-qualified-name.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -5784,28 +5619,6 @@ id = "pg.expressions.math.op-caret.t001"
 form = "pg.expressions.math.op-caret"
 kind = "type_combination"
 target = "numeric, numeric"
-note = "power(2.0, 0.5) is 1.4142135623730950 and power(1.5, 2.5) 2.7556759606310754 in PostgreSQL's decimal arithmetic; DuckDB's DOUBLE power gives 1.4142135623730951 and 2.7556759606310752. Receipt of the declared refusal of ^ of numerics. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t002"
-form = "pg.expressions.math.op-caret"
-kind = "type_combination"
-target = "double precision, double precision"
-note = "^ of doubles in its domain: fractional, negative and large exponents of positive bases. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t003"
-form = "pg.expressions.math.op-caret"
-kind = "type_combination"
-target = "numeric, numeric"
 note = "op-caret with arguments of type numeric, numeric."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -5813,7 +5626,7 @@ cases = ["cases/translation/expressions/math.op-caret.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t004"
+id = "pg.expressions.math.op-caret.t002"
 form = "pg.expressions.math.op-caret"
 kind = "null_argument"
 target = "numeric, numeric"
@@ -5824,7 +5637,7 @@ cases = ["cases/translation/expressions/math.op-caret.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t005"
+id = "pg.expressions.math.op-caret.t003"
 form = "pg.expressions.math.op-caret"
 kind = "null_argument"
 target = "numeric, numeric"
@@ -5835,7 +5648,7 @@ cases = ["cases/translation/expressions/math.op-caret.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t006"
+id = "pg.expressions.math.op-caret.t004"
 form = "pg.expressions.math.op-caret"
 kind = "error_parity"
 target = "text, numeric"

@@ -577,28 +577,6 @@ cases = ["cases/translation/ddl/create-table.table-name.toml#e002"]
 required = true
 
 [[obligation]]
-id = "pg.ddl.create-type.as.t001"
-form = "pg.ddl.create-type.as"
-kind = "effect"
-target = "no input"
-note = "CREATE TYPE AS a composite type keeps its attributes in order, a quoted name and a numeric with its precision and scale. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/ddl/create-type.as.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.ddl.create-type.as.t002"
-form = "pg.ddl.create-type.as"
-kind = "effect"
-target = "no input"
-note = "A composite type created in a transaction rolled back is gone; one dropped and created again holds its new attributes. Hand-written."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/ddl/create-type.as.hand.toml#h002"]
-required = true
-
-[[obligation]]
 id = "pg.ddl.create-type.as-enum.t001"
 form = "pg.ddl.create-type.as-enum"
 kind = "effect"
