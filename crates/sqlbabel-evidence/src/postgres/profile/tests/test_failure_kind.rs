@@ -41,6 +41,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "array text array_in cannot read is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "malformed array literal: \"{1,,2}\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a NULL object key is an argument the JSON builders reject",
             sqlstate: "22004",
             message: "null value not allowed for object key",
