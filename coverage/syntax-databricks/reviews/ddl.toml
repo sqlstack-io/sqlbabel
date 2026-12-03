@@ -2359,3 +2359,20 @@ note = "The page's table_clauses offer ROW FORMAT <row_format> as an alternative
 
 [review.definitions]
 "db.ddl.create-table-like" = "badaccde7ba357506609e497f52a60a3895301da3a16c5930edcbd264d07277a"
+
+[[review]]
+id = "db-ddl-116"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T19:04:07Z"
+verdict = "approved"
+forms = [
+  "db.ddl.create-table-like",
+]
+note = "Re-read at the fix for review db-ddl-115. The page's table_clauses offer ROW FORMAT on its own, and the refused spelling CREATE TABLE t3 LIKE t1 ROW FORMAT SERDE 'org.example.Serde' is back as case k25ab67928181, a reject row under o033 whose syntax_error receipt the parser now matches; ROW FORMAT with STORED AS stays the accepted row (o032). Checked on the parser: ROW FORMAT is refused without STORED AS or STORED BY, also when another clause or the end of the statement follows it, and accepted with STORED AS before or after it; a Hive-format CREATE TABLE with ROW FORMAT alone, which the warehouse takes, still parses. Every required obligation is satisfied, every scored case agrees with its receipt, and the one-token screen of the form's 15 accepted cases flags no variant."
+
+[review.fingerprints]
+"db.ddl.create-table-like" = "f181e1032f825c0d337ed5f938f6fa676e016620c59ad6717d7156fee3303413"
+
+[review.definitions]
+"db.ddl.create-table-like" = "99543388f4203b7de5b854bb40d8e4423269ee92442b71bb490459fff39a650a"
