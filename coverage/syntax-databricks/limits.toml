@@ -8574,3 +8574,382 @@ anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
 sql = "CREATE OR REPLACE VIEW v3 WITH ( SCHEMA COMPENSATION ) AS SELECT 1"
 context = "raw"
 expect = "observe"
+
+[[suppress]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE SQL"
+note = ""
+reason = "the line already writes LANGUAGE SQL, and the warehouse refuses the repeat (DUPLICATE_CLAUSES, 42614, recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL SECURITY"
+note = ""
+reason = "the line already writes SQL SECURITY, and the warehouse refuses the repeat (DUPLICATE_CLAUSES, 42614, recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → INVOKER"
+note = ""
+reason = "the line already writes SQL SECURITY, and the warehouse refuses the repeat (DUPLICATE_CLAUSES, 42614, recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFINER"
+note = ""
+reason = "the line already writes SQL SECURITY, and the warehouse refuses the repeat (DUPLICATE_CLAUSES, 42614, recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PYTHON"
+note = ""
+reason = "LANGUAGE PYTHON with the SQL function's RETURN body; the PYTHON function has its own line, which writes its LANGUAGE, and the warehouse refuses the RETURN body for it ('Operation not allowed: Cannot return a SQL function for ... user defined functions', recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SCALA"
+note = ""
+reason = "LANGUAGE SCALA with the SQL function's RETURN body; the SCALA function has its own line, which writes its LANGUAGE, and the warehouse refuses the RETURN body for it ('Operation not allowed: Cannot return a SQL function for ... user defined functions', recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → JAVA"
+note = ""
+reason = "LANGUAGE JAVA with the SQL function's RETURN body; the JAVA function has its own line, which writes its LANGUAGE, and the warehouse refuses the RETURN body for it ('Operation not allowed: Cannot return a SQL function for ... user defined functions', recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+note = ""
+reason = "PARAMETER STYLE PANDAS on the SQL function's line, which the warehouse refuses ('Operation not allowed: ... clause is not supported for SQL user defined functions', recorded in session 1 on Databricks SQL 2026.47); the page documents it for LANGUAGE PYTHON functions, so it is written on the Python line; written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+note = "PARAMETER STYLE PANDAS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) RETURNS INT LANGUAGE PYTHON PARAMETER STYLE PANDAS ENVIRONMENT ( environment_version = '6' ) HANDLER 'm' AS $$ return 1 $$"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+note = ""
+reason = "CREDENTIALS on the SQL function's line, which the warehouse refuses ('Operation not allowed: ... clause is not supported for SQL user defined functions', recorded in session 1 on Databricks SQL 2026.47); the page documents it for LANGUAGE PYTHON functions, so it is written on the Python line; written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+note = "CREDENTIALS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) RETURNS INT LANGUAGE PYTHON CREDENTIALS ( v1 ) ENVIRONMENT ( environment_version = '6' ) AS $$ return 1 $$"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+note = ""
+reason = "a DEFAULT service credential on the SQL function's line, which the warehouse refuses ('Operation not allowed: ... clause is not supported for SQL user defined functions', recorded in session 1 on Databricks SQL 2026.47); the page documents it for LANGUAGE PYTHON functions, so it is written on the Python line; written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+note = "a DEFAULT service credential on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) RETURNS INT LANGUAGE PYTHON CREDENTIALS ( v1 DEFAULT ) ENVIRONMENT ( environment_version = '6' ) AS $$ return 1 $$"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+note = ""
+reason = "an aliased service credential on the SQL function's line, which the warehouse refuses ('Operation not allowed: ... clause is not supported for SQL user defined functions', recorded in session 1 on Databricks SQL 2026.47); the page documents it for LANGUAGE PYTHON functions, so it is written on the Python line; written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+note = "an aliased service credential on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) RETURNS INT LANGUAGE PYTHON CREDENTIALS ( v1 AS a1 ) ENVIRONMENT ( environment_version = '6' ) AS $$ return 1 $$"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+note = ""
+reason = "SECRETS on the SQL function's line, which the warehouse refuses ('Operation not allowed: ... clause is not supported for SQL user defined functions', recorded in session 1 on Databricks SQL 2026.47); the page documents it for LANGUAGE PYTHON functions, so it is written on the Python line; written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+note = "SECRETS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) RETURNS INT LANGUAGE PYTHON SECRETS ( v1 . s1 . v1 ) ENVIRONMENT ( environment_version = '6' ) AS $$ return 1 $$"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-table-like"
+kind = "alternative"
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+note = ""
+reason = "ROW FORMAT without STORED AS, which the warehouse refuses ('ROW FORMAT' must be used with 'STORED AS', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-like"
+kind = "alternative"
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+note = "ROW FORMAT with the STORED AS the warehouse requires"
+anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
+sql = "CREATE TABLE t3 LIKE t1 ROW FORMAT DELIMITED STORED AS TEXTFILE"
+context = "raw"
+expect = "observe"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> DESC"
+note = ""
+reason = "a DESC bucket sort order, which the warehouse refuses ('Operation not allowed: Column ordering must be ASC', recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+note = ""
+reason = "an identity column of type INT, which the warehouse refuses (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE, 428H2, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+note = "GENERATED ALWAYS AS IDENTITY on the BIGINT column an identity column needs"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 BIGINT GENERATED ALWAYS AS IDENTITY )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
+note = ""
+reason = "an identity column of type INT, which the warehouse refuses (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE, 428H2, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
+note = "GENERATED ALWAYS AS IDENTITY on the BIGINT column an identity column needs"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 BIGINT GENERATED ALWAYS AS IDENTITY )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+note = ""
+reason = "an identity column of type INT, which the warehouse refuses (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE, 428H2, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+note = "GENERATED BY DEFAULT AS IDENTITY on the BIGINT column an identity column needs"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 BIGINT GENERATED BY DEFAULT AS IDENTITY )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+note = ""
+reason = "an identity column of type INT, which the warehouse refuses (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE, 428H2, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+note = "an identity START WITH on the BIGINT column an identity column needs"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 BIGINT GENERATED ALWAYS AS IDENTITY ( START WITH 1 ) )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+note = ""
+reason = "an identity column of type INT, which the warehouse refuses (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE, 428H2, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+note = "an identity INCREMENT BY on the BIGINT column an identity column needs"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 BIGINT GENERATED ALWAYS AS IDENTITY ( INCREMENT BY 1 ) )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval"
+kind = "alternative"
+target = "<year_month_interval_qualifier> → YEAR"
+note = ""
+reason = "the interval text '1-2' does not fit the YEAR qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_VALUE, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval"
+kind = "alternative"
+target = "<year_month_interval_qualifier> → YEAR"
+note = "an interval text in the YEAR qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1' YEAR )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval"
+kind = "alternative"
+target = "<year_month_interval_qualifier> → MONTH"
+note = ""
+reason = "the interval text '1-2' does not fit the MONTH qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_VALUE, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval"
+kind = "alternative"
+target = "<year_month_interval_qualifier> → MONTH"
+note = "an interval text in the MONTH qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '2' MONTH )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → DAY"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the DAY qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_UNIT, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → DAY"
+note = "an interval text in the DAY qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1' DAY )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → HOUR"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the HOUR qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_UNIT, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → HOUR"
+note = "an interval text in the HOUR qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '2' HOUR )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → MINUTE"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the MINUTE qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_UNIT, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → MINUTE"
+note = "an interval text in the MINUTE qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '3' MINUTE )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → SECOND"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the SECOND qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.INVALID_UNIT, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → SECOND"
+note = "an interval text in the SECOND qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '4' SECOND )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → HOUR #2"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the DAY TO HOUR qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.UNMATCHED_FORMAT_STRING_WITH_NOTICE, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → HOUR #2"
+note = "an interval text in the DAY TO HOUR qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1 02' DAY TO HOUR )"
+context = "raw"
+expect = "accept"
+
+[[suppress]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → MINUTE #2"
+note = ""
+reason = "the interval text '1 02:03:04' does not fit the DAY TO MINUTE qualifier, which the warehouse refuses (INVALID_INTERVAL_FORMAT.UNMATCHED_FORMAT_STRING_WITH_NOTICE, recorded in session 1 on Databricks SQL 2026.47); written as a [[limit]] row"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → MINUTE #2"
+note = "an interval text in the DAY TO MINUTE qualifier's own format"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1 02:03' DAY TO MINUTE )"
+context = "raw"
+expect = "accept"

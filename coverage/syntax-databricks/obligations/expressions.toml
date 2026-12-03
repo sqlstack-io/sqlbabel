@@ -1734,16 +1734,20 @@ target = "<year_month_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.o011"
+id = "db.expressions.interval-type.interval.o013"
 kind = "alternative"
 required = true
 target = "<year_month_interval_qualifier> → YEAR"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the YEAR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.o012"
+id = "db.expressions.interval-type.interval.o014"
 kind = "alternative"
 required = true
 target = "<year_month_interval_qualifier> → MONTH"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the MONTH qualifier's own format"
 
 [[obligation]]
 id = "db.expressions.interval-type.interval.literals.o001"
@@ -1811,40 +1815,52 @@ target = "<day_time_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o011"
+id = "db.expressions.interval-type.interval.literals.o017"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → DAY"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o012"
+id = "db.expressions.interval-type.interval.literals.o018"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → HOUR"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the HOUR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o013"
+id = "db.expressions.interval-type.interval.literals.o019"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → MINUTE"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the MINUTE qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o014"
+id = "db.expressions.interval-type.interval.literals.o020"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → SECOND"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the SECOND qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o015"
+id = "db.expressions.interval-type.interval.literals.o021"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → HOUR #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY TO HOUR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o016"
+id = "db.expressions.interval-type.interval.literals.o022"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → MINUTE #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY TO MINUTE qualifier's own format"
 
 [[obligation]]
 id = "db.expressions.json-path-expression.o001"
