@@ -12,7 +12,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BINARY_COLLATION, DDL_RULE, DEFAULT_COLLATION_PROPERTY, INERT_STATEMENT, LOWER_CASE_COLLATION,
+    BINARY_COLLATION, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS, INERT_STATEMENT,
+    LOWER_CASE_COLLATION,
 };
 
 /// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] name [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, with properties only of the user's own keys, which nothing reads.
@@ -34,6 +35,12 @@ pub(crate) fn create_schema(
         ));
     };
     let name = plain_name(&identifier(name)?, "create_schema")?;
+    if EXISTING_SCHEMAS.contains(&name.as_str()) {
+        return Err(refused(
+            "create_schema",
+            format!("`{name}` exists before the case runs, in Databricks or DuckDB"),
+        ));
+    }
     if catalog.schema(&name).is_some() {
         return match flag(create, "if_not_exists") {
             true => Ok(INERT_STATEMENT.to_owned()),

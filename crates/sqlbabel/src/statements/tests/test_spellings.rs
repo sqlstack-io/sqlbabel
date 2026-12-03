@@ -785,3 +785,50 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
         );
     }
 }
+
+#[test]
+fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_keys_the_table_pipeline()
+ {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a pipeline starting TABLE keys the table pipeline",
+            sql: "TABLE t |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a TABLE pipeline in a subquery keys it too",
+            sql: "SELECT * FROM (TABLE t |> WHERE a > 0) AS q",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a pipeline starting FROM or SELECT, and a TABLE statement without a pipe, key no table pipeline",
+            sql: "FROM t |> WHERE a > 0;\nSELECT * FROM t |> WHERE a > 0;\nTABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = parse_databricks(test_case.sql)
+            .map(|parsed| parsed.statements)
+            .unwrap_or_default();
+        let keys: BTreeSet<String> = statements
+            .iter()
+            .flat_map(|statement| tree_spellings(statement, EvidenceDialect::Databricks))
+            .collect();
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            (present.as_slice(), statements.len() > 0),
+            (test_case.expected_keys, true),
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}

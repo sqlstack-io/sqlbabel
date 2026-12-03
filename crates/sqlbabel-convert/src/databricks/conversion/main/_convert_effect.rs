@@ -1,5 +1,6 @@
 //! `convert_effect`: an effect case's setup, statements and probes as DuckDB SQL, or the first refusal.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
@@ -64,10 +65,17 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
     let kind = tree.variant_name();
     let node = serde_json::to_value(tree)
         .map_err(|error| refused(kind, format!("the tree does not serialise: {error}")))?;
-    let copied = ["as_select", "clone_source", "like"].iter().any(|field| {
+    let copied = ["as_select", "clone_source"].iter().any(|field| {
         node.pointer(&format!("/create_table/{field}"))
             .is_some_and(|value| !value.is_null())
-    });
+    }) || node
+        .pointer("/create_table/constraints")
+        .and_then(Value::as_array)
+        .is_some_and(|constraints| {
+            constraints
+                .iter()
+                .any(|constraint| constraint.get("Like").is_some())
+        });
     match kind {
         "insert" => Ok(sql),
         _ if RETURNED_STATEMENTS.contains(&kind) && !copied => Ok(format!("{sql}; {DDL_RESULT}")),

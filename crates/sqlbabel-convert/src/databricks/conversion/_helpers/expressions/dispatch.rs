@@ -114,15 +114,22 @@ pub(crate) fn reads_lower_case(node: &Value, scope: &Scope) -> bool {
         Value::Object(fields) => {
             let read = match node_kind(node) {
                 Some(("column", column)) => {
-                    let qualifier = column
-                        .get("table")
-                        .filter(|table| !table.is_null())
-                        .and_then(|table| identifier(table).ok());
-                    column
-                        .get("name")
-                        .and_then(|name| identifier(name).ok())
-                        .and_then(|name| scope.read(qualifier.as_deref(), &name).ok())
-                        .is_some_and(|(_, read)| read.data_type == DatabricksType::LowerCaseString)
+                    let part = |key: &str| {
+                        column
+                            .get(key)
+                            .filter(|part| !part.is_null())
+                            .map(identifier)
+                            .transpose()
+                    };
+                    match (part("table"), part("name")) {
+                        (Ok(qualifier), Ok(Some(name))) => {
+                            match scope.read(qualifier.as_deref(), &name) {
+                                Ok((_, read)) => read.data_type == DatabricksType::LowerCaseString,
+                                Err(_) => false,
+                            }
+                        }
+                        _ => false,
+                    }
                 }
                 _ => false,
             };

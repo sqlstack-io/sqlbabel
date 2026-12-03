@@ -15,8 +15,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    BUILTIN_FUNCTIONS, CALL_KINDS, DDL_RULE, INERT_STATEMENT, LAMBDA_KIND, MAX_TREE_DEPTH,
-    SET_OPERATION_KINDS,
+    BUILTIN_FUNCTIONS, CALL_KINDS, DDL_RULE, FROM_CLAUSE, FROM_RELATIONS, INERT_STATEMENT,
+    LAMBDA_KIND, LITERAL_KIND, MAX_TREE_DEPTH, SET_OPERATION_KINDS,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -155,7 +155,8 @@ pub(crate) fn drop_function(
     catalog.outside_transaction("drop_function")?;
     let name = object_name(field(drop, "name"))?;
     unqualified(&name, "drop_function")?;
-    dropped(&name, (flag(drop, "if_exists"), false), catalog)
+    catalog.functions = dropped(&name, (flag(drop, "if_exists"), false), catalog)?;
+    Ok(INERT_STATEMENT.to_owned())
 }
 
 /// `DROP TEMPORARY FUNCTION [IF EXISTS] name`, read from a utility statement's operands.
@@ -166,7 +167,8 @@ pub(crate) fn drop_temporary_function(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("utility_statement")?;
     let (if_exists, name) = guarded_name(operands)?;
-    dropped(&name, (if_exists, true), catalog)
+    catalog.functions = dropped(&name, (if_exists, true), catalog)?;
+    Ok(INERT_STATEMENT.to_owned())
 }
 
 /// `[IF EXISTS] name` of a utility statement's operands: whether IF EXISTS is written, and the plain name.
@@ -193,20 +195,20 @@ fn guarded_name(operands: &[Value]) -> Result<(bool, String), Refusal> {
     Ok((if_exists, name))
 }
 
-/// Drops the function `name`, temporary or not as `temporary` says, or nothing where IF EXISTS allows it; one of the other kind is refused.
+/// The functions left once the function `name`, temporary or not as `temporary` says, is dropped, or all of them where IF EXISTS allows it to be missing; one of the other kind is refused.
 fn dropped(
     name: &str,
     (if_exists, temporary): (bool, bool),
-    catalog: &mut Catalog,
-) -> Result<String, Refusal> {
+    catalog: &Catalog,
+) -> Result<Vec<Function>, Refusal> {
     match catalog.function(name) {
-        None if if_exists => Ok(INERT_STATEMENT.to_owned()),
-        Some(function) if function.temporary == temporary => {
-            catalog
-                .functions
-                .retain(|function| !function.name.eq_ignore_ascii_case(name));
-            Ok(INERT_STATEMENT.to_owned())
-        }
+        None if if_exists => Ok(catalog.functions.clone()),
+        Some(function) if function.temporary == temporary => Ok(catalog
+            .functions
+            .iter()
+            .filter(|function| !function.name.eq_ignore_ascii_case(name))
+            .cloned()
+            .collect()),
         _ => Err(refused(
             "drop_function",
             format!(
@@ -310,7 +312,10 @@ fn argument<'a>(
     let literal = match node_kind(node) {
         Some(("literal" | "null", _)) => true,
         Some(("neg", negated)) => {
-            node_kind(field_of(negated, "this")).is_some_and(|(kind, _)| kind == "literal")
+            matches!(
+                node_kind(field_of(negated, "this")),
+                Some((LITERAL_KIND, _))
+            )
         }
         _ => false,
     };
@@ -382,9 +387,7 @@ fn checked_body(
     let result = match returns {
         Returns::Value(data_type, _) => checked(body, *data_type),
         Returns::Table(columns) => {
-            let mut leaves: Vec<&Map<String, Value>> = Vec::new();
-            selects(body, &mut leaves)?;
-            leaves.iter().try_for_each(|select| {
+            for select in selects(body)? {
                 let items = list(select, "expressions");
                 if items.len() != columns.len() {
                     return Err(refused(
@@ -393,11 +396,11 @@ fn checked_body(
                             .to_owned(),
                     ));
                 }
-                items
-                    .iter()
-                    .zip(columns)
-                    .try_for_each(|(item, (_, data_type, _))| checked(item, *data_type))
-            })
+                for (item, (_, data_type, _)) in items.iter().zip(columns) {
+                    checked(item, *data_type)?;
+                }
+            }
+            Ok(())
         }
     };
     drop(muted);
@@ -405,16 +408,13 @@ fn checked_body(
 }
 
 /// The SELECT blocks of a table function's body, through UNION, INTERSECT and EXCEPT; any other query is refused.
-fn selects<'a>(node: &'a Value, leaves: &mut Vec<&'a Map<String, Value>>) -> Result<(), Refusal> {
+fn selects(node: &Value) -> Result<Vec<&Map<String, Value>>, Refusal> {
     match node_kind(node) {
-        Some(("select", select)) => {
-            let select = understood(select, "select", &["expressions"])?;
-            leaves.push(select);
-            Ok(())
-        }
+        Some(("select", select)) => Ok(vec![understood(select, "select", &["expressions"])?]),
         Some((kind, operation)) if SET_OPERATION_KINDS.contains(&kind) => {
-            selects(field_of(operation, "left"), leaves)?;
-            selects(field_of(operation, "right"), leaves)
+            let mut leaves = selects(field_of(operation, "left"))?;
+            leaves.extend(selects(field_of(operation, "right"))?);
+            Ok(leaves)
         }
         _ => Err(refused(
             "create_function",
@@ -459,16 +459,16 @@ fn inline_node(
             }
             let mut inlined = Map::new();
             for (key, value) in fields {
-                let value = match (key == "from", value) {
-                    (true, Value::Object(from)) => Value::Object(
-                        from.iter()
-                            .map(|(inner, items)| {
-                                let in_list = inner == "expressions";
-                                inline_node(items, in_list, depth + 1, (catalog, log))
-                                    .map(|items| (inner.clone(), items))
-                            })
-                            .collect::<Result<_, _>>()?,
-                    ),
+                let value = match (key.as_str(), value) {
+                    (FROM_CLAUSE, Value::Object(from)) => {
+                        let mut relations = Map::new();
+                        for (inner, items) in from {
+                            let listed = inner.as_str() == FROM_RELATIONS;
+                            let items = inline_node(items, listed, depth + 1, (catalog, log))?;
+                            relations.insert(inner.clone(), items);
+                        }
+                        Value::Object(relations)
+                    }
                     _ => inline_node(value, false, depth + 1, (catalog, log))?,
                 };
                 inlined.insert(key.clone(), value);

@@ -17,6 +17,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT};
+use crate::databricks::conversion::models::DatabricksType;
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
 pub(crate) fn alter_table(
@@ -84,6 +85,13 @@ fn add_column(
         return Err(refused(
             "add_column",
             "no rule adds a NOT NULL column to a table that may hold rows".to_owned(),
+        ));
+    }
+    if table.contains('.') && column.data_type == DatabricksType::String {
+        return Err(refused(
+            "add_column",
+            "no rule shows which collation a STRING column added to a table in a schema the case created takes"
+                .to_owned(),
         ));
     }
     let relation = catalog.relation_mut(table)?;

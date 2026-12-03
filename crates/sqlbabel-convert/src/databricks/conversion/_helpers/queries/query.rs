@@ -34,7 +34,7 @@ use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
     LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -234,18 +234,15 @@ fn select(
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     if flag(select, "distinct")
-        && outputs
+        && let Some(reason) = outputs
             .iter()
-            .any(|(_, emitted)| emitted.data_type == DatabricksType::CalendarInterval)
+            .find_map(|(_, emitted)| match emitted.data_type {
+                DatabricksType::CalendarInterval => Some(CALENDAR_EQUALITY),
+                DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
+                _ => None,
+            })
     {
-        return Err(refused("distinct", CALENDAR_EQUALITY.to_owned()));
-    }
-    if flag(select, "distinct")
-        && outputs
-            .iter()
-            .any(|(_, emitted)| emitted.data_type == DatabricksType::LowerCaseString)
-    {
-        return Err(refused("distinct", LOWER_CASE_READ.to_owned()));
+        return Err(refused("distinct", reason.to_owned()));
     }
     let items: Vec<String> = outputs
         .iter()
@@ -419,7 +416,7 @@ fn set_operation(
         ));
     }
     let all = flag(operation, "all");
-    if (!all || kind != "union")
+    if (!all || kind != UNION_KIND)
         && columns
             .iter()
             .any(|(_, data_type)| *data_type == DatabricksType::LowerCaseString)
@@ -909,7 +906,7 @@ fn table_name(table: &Value) -> Result<String, Refusal> {
 }
 
 /// The part of `name` after its last dot: what a query calls a qualified table it reads unaliased.
-fn last_part(name: &str) -> &str {
+pub(crate) fn last_part(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }
 
@@ -1346,11 +1343,15 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
 
 /// One ordering item of `key`, with its null ordering written out as Databricks applies it.
 fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
-    if let DatabricksType::Struct(_) | DatabricksType::Variant = key.data_type {
-        return Err(refused(
-            "order_by",
-            "no rule orders by a struct or VARIANT as Databricks does".to_owned(),
-        ));
+    let unordered = match key.data_type {
+        DatabricksType::Struct(_) | DatabricksType::Variant => {
+            Some("no rule orders by a struct or VARIANT as Databricks does")
+        }
+        DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
+        _ => None,
+    };
+    if let Some(reason) = unordered {
+        return Err(refused("order_by", reason.to_owned()));
     }
     if let DatabricksType::Array(_) = key.data_type {
         return Err(refused(

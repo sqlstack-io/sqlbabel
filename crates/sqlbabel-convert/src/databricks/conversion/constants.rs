@@ -619,6 +619,14 @@ pub const BINARY_COLLATION: &str = "UTF8_BINARY";
 pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
 /// The schema option, and the ALTER SCHEMA action, setting the collation of the STRING columns of tables created in the schema afterwards.
 pub const DEFAULT_COLLATION_PROPERTY: &str = "DEFAULT COLLATION";
+/// The schemas Databricks or DuckDB holds before a case runs, which a case's CREATE SCHEMA would find.
+pub const EXISTING_SCHEMAS: &[&str] = &[
+    "default",
+    "main",
+    "information_schema",
+    "temp",
+    "pg_catalog",
+];
 /// The code points UTF8_LCASE lowers otherwise than the simple case mapping DuckDB's `lower` applies: capital I with dot above to `i` and a combining dot, and final sigma to sigma.
 pub const LOWER_CASE_EXCEPTIONS: &[(&str, &str)] =
     &[("\u{130}", "i\u{307}"), ("\u{3c2}", "\u{3c3}")];
@@ -1648,3 +1656,9 @@ pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "cre
 pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
 /// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.
 pub const INSERTED_ROWS_VARIABLE: &str = "sqlbabel_inserted_rows";
+/// The field of a SELECT holding its FROM clause, whose relations a table function may stand among.
+pub const FROM_CLAUSE: &str = "from";
+/// The field of a FROM clause listing its relations, where a table function's call converts to a subquery.
+pub const FROM_RELATIONS: &str = "expressions";
+/// The set operation that, with ALL, keeps every row without comparing them.
+pub const UNION_KIND: &str = "union";

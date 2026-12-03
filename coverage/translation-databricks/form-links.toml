@@ -206,6 +206,11 @@ forms = ["db.query.select-groupby.subscript-dot"]
 constructs = ["spelling:pipe_operator"]
 forms = ["db.query.select-pipeop"]
 
+# A pipeline starting `TABLE relation`, the shape the pipeline.table.syntax obligations cite.
+[[link]]
+constructs = ["spelling:table_pipeline"]
+forms = ["db.query.pipeline.table.syntax"]
+
 [[link]]
 constructs = ["spelling:qualified_star"]
 forms = ["db.query.star"]
@@ -569,6 +574,11 @@ forms = ["db.functions.cast"]
 constructs = ["node:try_cast"]
 forms = ["db.functions.try-cast"]
 
+# `expr ?:: type` is TRY_CAST written with an operator.
+[[link]]
+constructs = ["node:try_cast", "syntax:double_colon_cast"]
+forms = ["db.functions.questiondoublecolonsign"]
+
 [[link]]
 constructs = ["syntax:double_colon_cast"]
 forms = ["db.functions.coloncolonsign"]
@@ -788,6 +798,50 @@ constructs = ["node:comment"]
 forms = ["db.ddl.comment"]
 
 [[link]]
+constructs = ["node:create_schema"]
+forms = ["db.ddl.create-database", "db.ddl.create-schema"]
+
+[[link]]
+constructs = ["node:alter_object"]
+forms = ["db.ddl.alter-database", "db.ddl.alter-schema"]
+
+[[link]]
+constructs = ["node:create_function"]
+forms = ["db.ddl.create-sql-function"]
+
+[[link]]
+constructs = ["node:drop_function"]
+forms = ["db.ddl.drop-function"]
+
+[[link]]
+constructs = ["node:cache"]
+forms = ["db.utility.cache-cache-table"]
+
+[[link]]
+constructs = ["node:uncache"]
+forms = ["db.utility.cache-uncache-table"]
+
+[[link]]
+constructs = ["fn:CURRENT_DATE"]
+forms = ["db.functions.current-date"]
+
+[[link]]
+constructs = ["fn:CURRENT_TIME"]
+forms = ["db.functions.current-time"]
+
+[[link]]
+constructs = ["fn:CURRENT_TIMESTAMP"]
+forms = ["db.functions.current-timestamp"]
+
+[[link]]
+constructs = ["fn:LOCALTIME"]
+forms = ["db.functions.localtime"]
+
+[[link]]
+constructs = ["fn:CURRENT_PATH"]
+forms = ["db.functions.current-path"]
+
+[[link]]
 constructs = ["node:declare"]
 forms = ["db.transaction_session.declare-variable"]
 
@@ -951,3 +1005,7 @@ forms = [
   "db.query.query",
 ]
 reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
+
+[[no_form]]
+constructs = ["fn:F", "fn:F1"]
+reason = "Calls of the SQL functions an effect case creates."

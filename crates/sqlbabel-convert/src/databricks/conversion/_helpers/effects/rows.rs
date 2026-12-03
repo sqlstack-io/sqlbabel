@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::{
     expression, reads_lower_case,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::boolean;
-use crate::databricks::conversion::_helpers::queries::query::defined_query;
+use crate::databricks::conversion::_helpers::queries::query::{defined_query, last_part};
 use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation as Read, Scope, column_read,
 };
@@ -19,9 +19,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, INSERT_KEYWORD,
+    DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND, INSERT_KEYWORD,
     INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE,
-    STAR_KIND,
+    SELECT_GENERATORS, STAR_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -286,11 +286,17 @@ fn reads_written(query: &Value, name: &str, catalog: &Catalog) -> bool {
         Value::Object(fields) => {
             let read = match node_kind(query) {
                 Some(("table", table)) => {
-                    let part = |key: &str| table.get(key).and_then(|part| identifier(part).ok());
+                    let part = |key: &str| {
+                        table
+                            .get(key)
+                            .filter(|part| !part.is_null())
+                            .map(identifier)
+                            .transpose()
+                    };
                     let read = match (part("schema"), part("name")) {
-                        (Some(schema), Some(table)) => Some(format!("{schema}.{table}")),
-                        (None, table) => table,
-                        (Some(_), None) => None,
+                        (Ok(Some(schema)), Ok(Some(table))) => Some(format!("{schema}.{table}")),
+                        (Ok(None), Ok(table)) => table,
+                        _ => None,
                     };
                     read.is_none_or(|read| {
                         read.eq_ignore_ascii_case(name)
@@ -415,7 +421,7 @@ fn using_condition(
     condition.ok_or_else(|| refused("insert", "REPLACE USING names no column".to_owned()))
 }
 
-/// `query` with each unaliased item of its SELECT list that is no column or `*` named by its position: an INSERT writes the query's columns in order, so Databricks reads no name of them.
+/// `query` with each unaliased item of its SELECT list that is no column, `*` or generator, whose columns go by their own names, named by its position: an INSERT writes the query's columns in order, so Databricks reads no name of them.
 fn positional(query: &Value) -> Value {
     let mut query = query.clone();
     let Some(items) = query
@@ -425,7 +431,11 @@ fn positional(query: &Value) -> Value {
         return query;
     };
     for (position, item) in items.iter_mut().enumerate() {
-        if !matches!(node_kind(item), Some(("alias" | "column" | STAR_KIND, _))) {
+        let generator = item
+            .pointer(&format!("/{FUNCTION_KIND}/name"))
+            .and_then(Value::as_str)
+            .is_some_and(|name| SELECT_GENERATORS.contains(&name.to_ascii_uppercase().as_str()));
+        if !generator && !matches!(node_kind(item), Some(("alias" | "column" | STAR_KIND, _))) {
             *item = serde_json::json!({ "alias": {
                 "this": item.clone(),
                 "alias": { "name": format!("{POSITIONAL_COLUMN}{position}"), "quoted": true },
@@ -545,7 +555,7 @@ fn reading(name: &str, columns: Columns) -> Scope {
     }
 }
 
-/// The name a statement calls its table by: its alias, or its own name.
+/// The name a statement calls its table by: its alias, or the last part of its own name.
 fn alias_or_name(node: &Value, name: &str) -> Result<String, Refusal> {
     let table = match node_kind(node) {
         Some(("table", payload)) => payload,
@@ -553,7 +563,7 @@ fn alias_or_name(node: &Value, name: &str) -> Result<String, Refusal> {
     };
     match table.get("alias").filter(|alias| !alias.is_null()) {
         Some(alias) => identifier(alias),
-        None => Ok(name.to_owned()),
+        None => Ok(last_part(name).to_owned()),
     }
 }
 
@@ -636,7 +646,7 @@ pub(crate) fn delete(
     let _rule = log.rule(DML_RULE);
     let relation = written_table(catalog, field(delete, "table"), "delete")?;
     let called = match field(delete, "alias") {
-        Value::Null => relation.name.clone(),
+        Value::Null => last_part(&relation.name).to_owned(),
         alias => identifier(alias)?,
     };
     let scope = reading(&called, relation.columns());

@@ -42,6 +42,16 @@ pub(crate) fn effect_statement(
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let node = match node_kind(&node) {
         Some(("create_function", _)) => node,
+        Some((kind @ ("create_view" | "alter_view"), _)) => {
+            if !matches!(inlined(&node, (catalog, log)), Ok(same) if same == node) {
+                return Err(refused(
+                    kind,
+                    "no rule converts a view that calls a SQL function the case created, which Databricks resolves each time the view is read"
+                        .to_owned(),
+                ));
+            }
+            node
+        }
         _ => inlined(&node, (catalog, log))?,
     };
     let Some((kind, payload)) = node_kind(&node) else {
