@@ -379,7 +379,8 @@ pub(crate) fn row_comparison(
 ) -> Option<Result<Emitted, Refusal>> {
     let left_node = payload.get("left")?;
     let right_node = payload.get("right")?;
-    let unnamed = |row: Vec<(String, Emitted)>| row.into_iter().map(|(_, value)| value).collect::<Vec<_>>();
+    let unnamed =
+        |row: Vec<(String, Emitted)>| row.into_iter().map(|(_, value)| value).collect::<Vec<_>>();
     if let (Some(left), Some(right)) = (
         whole_row(left_node, site).map(unnamed),
         whole_row(right_node, site).map(unnamed),

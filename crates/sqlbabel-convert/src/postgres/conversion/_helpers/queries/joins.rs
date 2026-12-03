@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::boolean;
 use crate::postgres::conversion::_helpers::queries::query::{block, values_rows};
+use crate::postgres::conversion::_helpers::queries::records::record_source;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -49,7 +50,7 @@ pub(crate) fn from_scope(
     let items = list(from, "expressions");
     let joins: &[Value] = joins.as_array().map_or(&[], Vec::as_slice);
     if let ([source], []) = (items, joins) {
-        let item = item(source, (tables, log))?;
+        let item = item(source, &Scope::default(), (tables, log))?;
         return Ok(Scope {
             relation: Some(item.name),
             columns: item.columns,
@@ -71,7 +72,7 @@ pub(crate) fn from_scope(
     };
     let mut sql = String::new();
     for source in items {
-        let item = item(source, (tables, log))?;
+        let item = item(source, &scope, (tables, log))?;
         sql = match sql.is_empty() {
             true => item.sql.clone(),
             false => format!("{sql}, {}", item.sql),
@@ -111,7 +112,7 @@ fn joined(
         alias => Some(identifier(alias)?),
     };
     let kind = join_kind(field(join, "kind").as_str().unwrap_or_default())?;
-    let item = item(field(join, "this"), (tables, log))?;
+    let item = item(field(join, "this"), &scope, (tables, log))?;
     let on = field(join, "on");
     let using: Vec<String> = match kind.natural {
         true => common_names(&scope.row, &item.columns),
@@ -333,11 +334,24 @@ fn add(mut scope: Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<Scop
     Ok(scope)
 }
 
-/// One `FROM` item: a relation the statement defines, by its name or an alias, or an aliased subquery. `ONLY` changes nothing, since a relation the statement defines has no inheritance children.
+/// One `FROM` item: a relation the statement defines, by its name or an alias, an aliased subquery, or a JSON record function whose arguments read the items before it in `scope`. `ONLY` changes nothing, since a relation the statement defines has no inheritance children.
 fn item(
     source: &Value,
+    scope: &Scope,
     (tables, log): (&[(String, Columns)], &ProvenanceLog),
 ) -> Result<Item, Refusal> {
+    let site = Site {
+        log,
+        scope,
+        outputs: false,
+        aggregates: false,
+        windows: false,
+        filter: false,
+    };
+    if let Some(record) = record_source(source, site, tables) {
+        let (sql, name, columns) = record?;
+        return Ok(Item { sql, name, columns });
+    }
     let table = match node_kind(source) {
         Some(("table", table)) => table,
         Some(("subquery", subquery)) => return derived(subquery, (tables, log)),

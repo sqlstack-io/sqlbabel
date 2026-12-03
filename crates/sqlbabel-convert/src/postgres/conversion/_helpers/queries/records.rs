@@ -1,0 +1,418 @@
+//! The JSON record functions in `FROM`: `json(b)_to_record(set)` under a column definition list, and `json(b)_populate_record(set)` into the row type of a relation the statement defines.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::{fold_json, json_operator};
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
+use crate::postgres::conversion::_helpers::support::scope::{Columns, Site};
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, identifier, list, node_kind, outside_function, quoted, refused_function, understood,
+};
+use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
+use crate::postgres::conversion::constants::{
+    COLUMN_DEFINITIONS, CUSTOM_TYPE, FROM_RECORD_FUNCTIONS, JSON_RULE, RECORD_ELEMENT,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// A record function's rows as a DuckDB subquery, the name that qualifies its columns, and its columns.
+pub(crate) type RecordSource = (String, String, Columns);
+
+/// The rows of a JSON record function in `FROM`, its arguments read in `site`, which holds the `FROM` items before it; `None` for any other source.
+pub(crate) fn record_source(
+    source: &Value,
+    site: Site<'_>,
+    tables: &[(String, Columns)],
+) -> Option<Result<RecordSource, Refusal>> {
+    let (call, alias, renamed, definitions) = parts(source)?;
+    let name = call.get("name").and_then(Value::as_str)?.to_owned();
+    if !FROM_RECORD_FUNCTIONS.contains(&name.as_str()) {
+        return None;
+    }
+    let _rule = site.log.rule(JSON_RULE);
+    Some(rows(
+        &name,
+        call,
+        (alias, renamed, definitions),
+        site,
+        tables,
+    ))
+}
+
+/// A `FROM` source as a function call, its alias, its column aliases and its column definitions; `None` when it holds no function call.
+#[allow(clippy::type_complexity)]
+fn parts(source: &Value) -> Option<(&Value, Option<&Value>, Vec<&Value>, Vec<&Value>)> {
+    fn call(node: &Value) -> Option<&Value> {
+        match node_kind(node) {
+            Some(("function", call)) => Some(call),
+            _ => None,
+        }
+    }
+    match node_kind(source)? {
+        ("function", payload) => Some((payload, None, Vec::new(), Vec::new())),
+        ("alias", payload) => Some((
+            call(payload.get("this")?)?,
+            payload.get("alias"),
+            payload
+                .get("column_aliases")
+                .and_then(Value::as_array)
+                .map_or_else(Vec::new, |names| names.iter().collect()),
+            Vec::new(),
+        )),
+        ("keyword_call", payload)
+            if payload.get("kind").and_then(Value::as_str) == Some(COLUMN_DEFINITIONS) =>
+        {
+            let operands = payload.get("operands").and_then(Value::as_array)?;
+            let alias = operands
+                .iter()
+                .skip(1)
+                .find_map(|operand| match node_kind(operand) {
+                    Some(("identifier", alias)) => Some(alias),
+                    _ => None,
+                });
+            Some((
+                call(operands.first()?)?,
+                alias,
+                Vec::new(),
+                payload
+                    .get("options")
+                    .and_then(Value::as_array)
+                    .map_or_else(Vec::new, |options| options.iter().collect()),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// The rows of `name` called as `call`: one record from an object, or one per object of an array, each field read from the member its column names as `->>` gives it, then by its type's input.
+fn rows(
+    name: &str,
+    call: &Value,
+    (alias, renamed, definitions): (Option<&Value>, Vec<&Value>, Vec<&Value>),
+    site: Site<'_>,
+    tables: &[(String, Columns)],
+) -> Result<RecordSource, Refusal> {
+    use PostgresType as T;
+    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let args = list(call, "args");
+    let jsonb = name.starts_with("jsonb_");
+    let json_type = match jsonb {
+        true => T::Jsonb,
+        false => T::Json,
+    };
+    let populate = name.contains("_populate_");
+    let (columns, from) = match (populate, args) {
+        (false, [from]) if !definitions.is_empty() => (defined(name, &definitions)?, from),
+        (false, [_]) => {
+            return Err(outside_function(
+                name,
+                format!("PostgreSQL requires a column definition list for {name}"),
+            ));
+        }
+        (true, [base, from]) if definitions.is_empty() => {
+            (row_type(name, base, site, tables)?, from)
+        }
+        (true, [_, _]) => {
+            return Err(outside_function(
+                name,
+                format!("PostgreSQL rejects a column definition list for {name} of a row type"),
+            ));
+        }
+        _ => {
+            return Err(outside_function(
+                name,
+                format!("PostgreSQL has no {name} of {} arguments", args.len()),
+            ));
+        }
+    };
+    let from = expression(from, site)?;
+    let null = from.data_type == T::Null;
+    let written: Option<Value> = match &from.literal {
+        Some(Literal::Text(text)) => serde_json::from_str(text).ok(),
+        _ => None,
+    };
+    let from = match (&from.literal, from.data_type) {
+        (_, T::Null) => typed("CAST(NULL AS JSON)".to_owned(), json_type),
+        (_, data_type) if data_type == json_type => from,
+        (Some(Literal::Text(text)), _) => fold_json(text, json_type)
+            .filter(|folded| folded.data_type == json_type)
+            .ok_or_else(|| {
+                refused_function(
+                    name,
+                    format!("no rule holds this {} value as written", json_type.name()),
+                )
+            })?,
+        (_, other) => {
+            return Err(outside_function(
+                name,
+                format!("PostgreSQL has no {name} of {}", other.name()),
+            ));
+        }
+    };
+    let recordset = name.ends_with("_recordset");
+    let relation = match alias {
+        Some(alias) => identifier(alias)?,
+        None => name.to_owned(),
+    };
+    let output = renamed_columns(name, &columns, &renamed)?;
+    let names: Vec<String> = output.iter().map(|(column, _)| quoted(column)).collect();
+    let target = format!("{}({})", quoted(&relation), names.join(", "));
+    let objects: Option<Vec<&serde_json::Map<String, Value>>> = match &written {
+        _ if null && recordset => None,
+        _ if null => Some(Vec::new()),
+        Some(Value::Object(object)) if !recordset => Some(vec![object]),
+        Some(Value::Array(items)) if recordset && !items.is_empty() => {
+            items.iter().map(Value::as_object).collect()
+        }
+        _ => None,
+    };
+    if let Some(objects) = objects
+        && let Some(rows) = folded_rows(&objects, &columns, null)
+    {
+        return Ok((format!("(VALUES {rows}) AS {target}"), relation, output));
+    }
+    let element = typed(quoted(RECORD_ELEMENT), json_type);
+    let mut members: Vec<String> = Vec::new();
+    let mut reads: Vec<String> = Vec::new();
+    for (column, data_type) in &columns {
+        let key = Emitted {
+            literal: Some(Literal::Text(column.clone())),
+            ..typed(quoted_text(column), T::Text)
+        };
+        let unread = || {
+            refused_function(
+                name,
+                format!("no rule reads a {} field from JSON", data_type.name()),
+            )
+        };
+        let member = |operator: &str| {
+            json_operator(operator, &element, &key, site).unwrap_or_else(|| Err(unread()))
+        };
+        let field = quoted(column);
+        let (member, read) = match data_type {
+            T::Jsonb if jsonb => {
+                let member = member("->")?.sql;
+                (
+                    format!("(CASE WHEN json_type({member}) <> 'NULL' THEN {member} END)"),
+                    field.clone(),
+                )
+            }
+            T::Json | T::JsonText | T::Jsonb => return Err(unread()),
+            _ => (
+                member("->>")?.sql,
+                cast_value(
+                    &typed(field.clone(), T::Text),
+                    CastTarget::Exact(*data_type),
+                )
+                .ok_or_else(unread)?
+                .sql,
+            ),
+        };
+        members.push(format!("{member} AS {field}"));
+        reads.push(match read == field {
+            true => field,
+            false => format!("{read} AS {field}"),
+        });
+    }
+    let x = &from.sql;
+    let e = quoted(RECORD_ELEMENT);
+    let objects = match name.ends_with("_recordset") {
+        true => {
+            let objects = rejected(&format!("argument of {name} must be an array of objects"));
+            let array = rejected(&format!("cannot call {name} on a non-array"));
+            let list = match &written {
+                _ if null => "CAST([] AS JSON[])".to_owned(),
+                Some(Value::Array(items)) if items.iter().all(Value::is_object) => {
+                    format!("json_extract({x}, '$[*]')")
+                }
+                _ => format!(
+                    "CASE WHEN json_type({x}) = 'ARRAY' THEN list_transform(json_extract({x}, '$[*]'), \
+                     lambda o: CASE WHEN json_type(o) = 'OBJECT' THEN o ELSE CAST(error({objects}) AS JSON) END) \
+                     WHEN {x} IS NOT NULL THEN CAST(error({array}) AS JSON[]) END"
+                ),
+            };
+            format!("unnest({list}) AS r({e})")
+        }
+        false => {
+            let checked = match &written {
+                _ if null => x.clone(),
+                Some(Value::Object(_)) => x.clone(),
+                Some(Value::Array(_)) => format!("CAST(error({}) AS JSON)", not_object("ARRAY")),
+                Some(_) => format!("CAST(error({}) AS JSON)", not_object("SCALAR")),
+                None => format!(
+                    "(CASE coalesce(json_type({x}), 'OBJECT') WHEN 'OBJECT' THEN {x} \
+                     WHEN 'ARRAY' THEN CAST(error({}) AS JSON) ELSE CAST(error({}) AS JSON) END)",
+                    not_object("ARRAY"),
+                    not_object("SCALAR")
+                ),
+            };
+            format!("(SELECT {checked} AS {e})")
+        }
+    };
+    let texts = format!("SELECT {} FROM {objects}", members.join(", "));
+    let source = match reads.iter().all(|read| !read.contains(" AS ")) {
+        true => texts,
+        false => format!("SELECT {} FROM ({texts})", reads.join(", ")),
+    };
+    Ok((format!("({source}) AS {target}"), relation, output))
+}
+
+/// `columns` with the first renamed by `renamed`, as a column alias list renames them; more aliases than columns are outside PostgreSQL.
+fn renamed_columns(name: &str, columns: &Columns, renamed: &[&Value]) -> Result<Columns, Refusal> {
+    if renamed.len() > columns.len() {
+        return Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL rejects {} column aliases for {} columns",
+                renamed.len(),
+                columns.len()
+            ),
+        ));
+    }
+    columns
+        .iter()
+        .enumerate()
+        .map(|(index, (column, data_type))| match renamed.get(index) {
+            Some(alias) => identifier(alias).map(|alias| (alias, *data_type)),
+            None => Ok((column.clone(), *data_type)),
+        })
+        .collect()
+}
+
+/// The rows of literal `objects` as a DuckDB `VALUES` list, each field read at convert time from its member's text, or one row of NULLs for a NULL argument; `None` when a member is an object, an array or a number with a fraction, or a column is jsonb, which the run-time reading handles.
+fn folded_rows(
+    objects: &[&serde_json::Map<String, Value>],
+    columns: &Columns,
+    null: bool,
+) -> Option<String> {
+    use PostgresType as T;
+    let none: serde_json::Map<String, Value> = serde_json::Map::new();
+    let objects: Vec<&serde_json::Map<String, Value>> = match null {
+        true => vec![&none],
+        false => objects.to_vec(),
+    };
+    let mut rows: Vec<String> = Vec::new();
+    for object in objects {
+        let mut values: Vec<String> = Vec::new();
+        for (column, data_type) in columns {
+            if matches!(data_type, T::Json | T::JsonText | T::Jsonb) {
+                return None;
+            }
+            let text = match object.get(column) {
+                None | Some(Value::Null) => None,
+                Some(Value::String(text)) => Some(text.clone()),
+                Some(Value::Bool(flag)) => Some(flag.to_string()),
+                Some(Value::Number(number)) if number.is_i64() || number.is_u64() => {
+                    Some(number.to_string())
+                }
+                Some(_) => return None,
+            };
+            let source = match text {
+                None => typed("NULL".to_owned(), T::Null),
+                Some(text) => Emitted {
+                    literal: Some(Literal::Text(text.clone())),
+                    ..typed(quoted_text(&text), T::Text)
+                },
+            };
+            let target = CastTarget::Exact(*data_type);
+            let read = cast_value(&source, target).or_else(|| {
+                cast_value(
+                    &Emitted {
+                        literal: None,
+                        ..source.clone()
+                    },
+                    target,
+                )
+            })?;
+            values.push(read.sql);
+        }
+        rows.push(format!("({})", values.join(", ")));
+    }
+    Some(rows.join(", "))
+}
+
+/// What PostgreSQL raises for a record read from a JSON value that is no object.
+fn not_object(kind: &str) -> String {
+    rejected(match kind {
+        "ARRAY" => "cannot call populate_composite on an array",
+        _ => "cannot call populate_composite on a scalar",
+    })
+}
+
+/// The columns a column definition list names, each with its type; a type no rule maps is refused.
+fn defined(name: &str, definitions: &[&Value]) -> Result<Columns, Refusal> {
+    let mut columns: Columns = Vec::new();
+    for definition in definitions {
+        let parts = match node_kind(definition) {
+            Some(("tuple", tuple)) => tuple
+                .get("expressions")
+                .and_then(Value::as_array)
+                .map_or(&[][..], Vec::as_slice),
+            _ => &[],
+        };
+        let [column, data_type] = parts else {
+            return Err(refused_function(
+                name,
+                "no rule reads a column definition with a collation".to_owned(),
+            ));
+        };
+        let column = match node_kind(column) {
+            Some(("identifier", column)) => identifier(column)?,
+            _ => identifier(column)?,
+        };
+        let data_type = match node_kind(data_type) {
+            Some(("data_type", data_type)) => data_type,
+            _ => data_type,
+        };
+        let CastTarget::Exact(data_type) = cast_target(data_type)? else {
+            return Err(refused_function(
+                name,
+                format!("no rule reads the type of column {column} from JSON"),
+            ));
+        };
+        if columns.iter().any(|(defined, _)| *defined == column) {
+            return Err(outside_function(
+                name,
+                format!("PostgreSQL rejects the column name {column} given twice"),
+            ));
+        }
+        columns.push((column, data_type));
+    }
+    Ok(columns)
+}
+
+/// The columns of the row type `base` names: `NULL` cast to a relation the statement defines. A base of a type that is no row type is outside PostgreSQL; any other base is refused.
+fn row_type(
+    name: &str,
+    base: &Value,
+    site: Site<'_>,
+    tables: &[(String, Columns)],
+) -> Result<Columns, Refusal> {
+    if let Some(("cast", cast)) = node_kind(base)
+        && let Ok(cast) = understood(cast, "cast", &["this", "to"])
+        && matches!(node_kind(field(cast, "this")), Some(("null", _)))
+        && field(cast, "to").get("data_type").and_then(Value::as_str) == Some(CUSTOM_TYPE)
+        && let Some(type_name) = field(cast, "to").get("name").and_then(Value::as_str)
+        && let Some((_, columns)) = tables.iter().find(|(table, _)| table == type_name)
+    {
+        return Ok(columns.clone());
+    }
+    let base = expression(base, site)?;
+    Err(match base.data_type {
+        PostgresType::Record | PostgresType::Null => refused_function(
+            name,
+            "no rule reads a base record other than NULL of a relation's row type".to_owned(),
+        ),
+        other => outside_function(
+            name,
+            format!(
+                "PostgreSQL requires a row type as the first argument of {name}, not {}",
+                other.name()
+            ),
+        ),
+    })
+}

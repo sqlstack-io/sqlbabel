@@ -14,6 +14,17 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "jsonb_populate_recordset of a literal array fills the row type of the script's table, each member read by its column's type at convert time",
+            setup: &["CREATE TABLE t (a integer, b text)"],
+            statements: &[
+                "INSERT INTO t SELECT * FROM jsonb_populate_recordset(NULL::t, '[{\"a\":\" 7\"},{\"b\":\"x\"}]')",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM (VALUES (7, CAST(NULL AS VARCHAR)), (CAST(NULL AS INTEGER), 'x')) AS \"jsonb_populate_recordset\"(\"a\", \"b\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "an enum type is created with its labels in order and dropped",
             setup: &[],
             statements: &[

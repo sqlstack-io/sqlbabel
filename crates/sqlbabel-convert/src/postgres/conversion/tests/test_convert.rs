@@ -58,11 +58,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
         ConvertTestCase {
             description: "jsonb_set without create and #- return an empty jsonb before reading the path, as PostgreSQL does; jsonb_set with create reads it",
             query: "SELECT jsonb_set(CAST(s AS jsonb), '{a}', '1', false) AS a, CAST(s AS jsonb) #- '{a}' AS b, jsonb_set(CAST(s AS jsonb), '{a}', '1') AS c FROM input",
-            expected_sql: &[
-                "IN ('[]', '{}') THEN",
-                "WHEN json_type(",
+            expected_sql: &["IN ('[]', '{}') THEN", "WHEN json_type("],
+            expected_types: &[
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
             ],
-            expected_types: &[PostgresType::Jsonb, PostgresType::Jsonb, PostgresType::Jsonb],
+        },
+        ConvertTestCase {
+            description: "jsonb_to_recordset of a value read at run time raises for an element that is no object, as PostgreSQL does",
+            query: "SELECT t.a AS a FROM input, jsonb_to_recordset(CAST(s AS jsonb)) AS t(a integer)",
+            expected_sql: &[
+                "lambda o: CASE WHEN json_type(o) = 'OBJECT' THEN o ELSE CAST(error('argument rejected: argument of jsonb_to_recordset must be an array of objects') AS JSON) END",
+            ],
+            expected_types: &[PostgresType::Integer],
         },
         ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
@@ -988,6 +997,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "current_setting of a setting DuckDB writes differently",
             query: "SELECT current_setting('DateStyle') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "jsonb_populate_record of an integer, which PostgreSQL rejects as no row type",
+            query: "SELECT jsonb_populate_record(x1, CAST('{}' AS jsonb)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "json_to_record of jsonb, which PostgreSQL has no overload for",

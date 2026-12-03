@@ -221,6 +221,14 @@ pub const RECORD_FUNCTIONS: &[&str] = &[
     "jsonb_to_record",
     "jsonb_to_recordset",
 ];
+/// The JSON functions filling the row type of their first argument, which PostgreSQL rejects for a first argument of any other type.
+pub const POPULATE_FUNCTIONS: &[&str] = &[
+    "json_populate_record",
+    "jsonb_populate_record",
+    "json_populate_recordset",
+    "jsonb_populate_recordset",
+    "jsonb_populate_record_valid",
+];
 /// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.
@@ -309,6 +317,21 @@ pub const SET_RELATION: &str = "set";
 /// The characters that make `record_out` quote a field: a quote, backslash, parenthesis or comma, or C-locale white space, as an RE2 class.
 pub const RECORD_SPECIAL: &str = r#"[",\\() \t\n\r\v\f]"#;
 pub const SET_ELEMENT: &str = "element";
+/// The JSON record functions a `FROM` item reads: an object's record, or one per object of an array.
+pub const FROM_RECORD_FUNCTIONS: &[&str] = &[
+    "json_to_record",
+    "jsonb_to_record",
+    "json_to_recordset",
+    "jsonb_to_recordset",
+    "json_populate_record",
+    "jsonb_populate_record",
+    "json_populate_recordset",
+    "jsonb_populate_recordset",
+];
+/// The name a JSON record function's object goes by while its fields are read.
+pub const RECORD_ELEMENT: &str = "e";
+/// The keyword call the parser wraps around a `FROM` function under a column definition list.
+pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
 pub const SET_POSITION: &str = "position";
 /// The number a set-returning call's input rows take, so each one's set rows stay together after ORDER BY, as PostgreSQL keeps them.
 pub const SET_ROW: &str = "row";

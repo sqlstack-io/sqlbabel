@@ -40,10 +40,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
     CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
-    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR,
-    SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
-    WINDOW_ONLY_FUNCTIONS,
+    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, POPULATE_FUNCTIONS,
+    RANDOM_BOUNDS_ERROR, RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE,
+    SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -318,6 +318,17 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         }
         "json_to_record" | "jsonb_to_record" if untyped_record(&name, args) => {
             Ok(untyped_record_call(&name, args, site))
+        }
+        name if POPULATE_FUNCTIONS.contains(&name)
+            && args.first().is_some_and(|base| {
+                !matches!(base.data_type, PostgresType::Null | PostgresType::Record)
+                    && !matches!(base.literal, Some(Literal::Text(_)))
+            }) =>
+        {
+            Err(outside_function(
+                name,
+                format!("PostgreSQL requires a row type as the first argument of {name}"),
+            ))
         }
         name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
             name,
