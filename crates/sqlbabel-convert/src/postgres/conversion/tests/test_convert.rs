@@ -50,6 +50,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "json_each writes a JSON null member as null, where json_each_text gives NULL, each as PostgreSQL's record text",
+            query: "SELECT json_each(CAST('{\"d\":null}' AS json)) AS a FROM input ORDER BY ordinal",
+            expected_sql: &["coalesce(CAST(e['value'] AS VARCHAR), 'null')"],
+            expected_types: &[PostgresType::Record],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
             query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
             expected_sql: &[

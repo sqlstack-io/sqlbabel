@@ -287,6 +287,10 @@ pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
 pub const SET_FUNCTIONS: &[&str] = &[
     "unnest",
+    "json_each",
+    "json_each_text",
+    "jsonb_each",
+    "jsonb_each_text",
     "generate_series",
     "generate_subscripts",
     "json_object_keys",
@@ -301,6 +305,9 @@ pub const SET_FUNCTIONS: &[&str] = &[
 ];
 /// The lateral source a set-returning call becomes, and its element and position columns.
 pub const SET_RELATION: &str = "set";
+
+/// The characters that make `record_out` quote a field: a quote, backslash, parenthesis or comma, or C-locale white space, as an RE2 class.
+pub const RECORD_SPECIAL: &str = r#"[",\\() \t\n\r\v\f]"#;
 pub const SET_ELEMENT: &str = "element";
 pub const SET_POSITION: &str = "position";
 /// The number a set-returning call's input rows take, so each one's set rows stay together after ORDER BY, as PostgreSQL keeps them.
