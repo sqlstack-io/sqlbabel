@@ -16415,7 +16415,7 @@ anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
 note = "a parameter with NOT NULL, which the page does not document, the control for its ! spelling"
 
 [[obligation]]
-id = "db.ddl.create-sql-function.o225"
+id = "db.ddl.create-sql-function.o239"
 kind = "positive"
 required = true
 anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
