@@ -8,8 +8,12 @@ use crate::postgres::conversion::_helpers::expressions::json::record_field;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::network::plain;
 use crate::postgres::conversion::_helpers::support::scope::Site;
-use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::postgres::conversion::constants::{TEXT_SEARCH_RULE, TS_QUERY, TS_VECTOR};
+use crate::postgres::conversion::_helpers::support::tree::{
+    outside_function, refused_function, refused_syntax,
+};
+use crate::postgres::conversion::constants::{
+    TEXT_SEARCH_MATCH_SYNTAX, TEXT_SEARCH_RULE, TS_QUERY, TS_VECTOR,
+};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, QueryNode};
 
 /// The bytes C's `isspace` takes in the C locale.
@@ -36,8 +40,9 @@ const PHRASE_PRIORITY: u8 = 3;
 const AND_PRIORITY: u8 = 2;
 const OR_PRIORITY: u8 = 1;
 const OPERAND_PRIORITY: u8 = 5;
-/// The functions this module converts.
+/// The functions this module converts, and `!!`, which since PostgreSQL 14 is only the tsquery NOT.
 const TEXT_SEARCH_FUNCTIONS: &[&str] = &[
+    "!!",
     "numnode",
     "querytree",
     "setweight",
@@ -963,8 +968,9 @@ fn converted(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
             typed(matched(&as_vector(b)?, a), PostgresType::Boolean)
         }
         ("@@", _) => {
-            return Err(refused(
-                "no rule converts @@ of text, which PostgreSQL reads through a text search configuration",
+            return Err(refused_syntax(
+                TEXT_SEARCH_MATCH_SYNTAX,
+                "no rule converts @@ of text, which PostgreSQL reads through a text search configuration".to_owned(),
             ));
         }
         ("||", [a, b]) if [a, b].iter().any(|value| loose_text(value)) => {

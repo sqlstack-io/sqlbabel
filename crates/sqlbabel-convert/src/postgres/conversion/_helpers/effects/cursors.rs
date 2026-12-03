@@ -8,15 +8,20 @@ use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, Cursor};
 use crate::postgres::conversion::_helpers::effects::objects::query;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::support::tree::{
-    identifier, node_kind, quoted, refused,
+    identifier, node_kind, quoted, refused, refused_syntax,
 };
 use crate::postgres::conversion::constants::{
-    CURSOR_FORWARD, CURSOR_PREFIX, CURSOR_QUERY_KEYS, CURSOR_UTILITY, SPAN_KEY,
+    CURSOR_FORWARD, CURSOR_PREFIX, CURSOR_QUERY_KEYS, DECLARE_SYNTAX, SPAN_KEY,
 };
 
 /// A refusal of the cursor statement `node` for `reason`.
 fn unconverted(node: &str, reason: &str) -> Refusal {
     refused(node, reason.to_owned())
+}
+
+/// A refusal of a whole `DECLARE` for `reason`, named by its statement key, so it reaches that form alone.
+fn declare_refused(reason: &str) -> Refusal {
+    refused_syntax(DECLARE_SYNTAX, reason.to_owned())
 }
 
 /// The name an operand writes, an identifier wrapped in its node or not.
@@ -48,31 +53,25 @@ pub(crate) fn declare(
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<(String, Cursor), Refusal> {
     let [name, select] = operands else {
-        return Err(unconverted(
-            CURSOR_UTILITY,
-            "the cursor names no name and query",
-        ));
+        return Err(declare_refused("the cursor names no name and query"));
     };
     let name = named(name)?;
     if catalog.before_transaction.is_none() || catalog.partial_rollback {
-        return Err(unconverted(
-            CURSOR_UTILITY,
+        return Err(declare_refused(
             "no rule converts a cursor outside a transaction block, where PostgreSQL raises, or in a script that rolls back to a savepoint, which closes the cursors opened after it",
         ));
     }
     if catalog.cursors.iter().any(|cursor| cursor.name == name) {
-        return Err(unconverted(
-            CURSOR_UTILITY,
-            &format!("a cursor `{name}` is already open, which PostgreSQL refuses"),
-        ));
+        return Err(declare_refused(&format!(
+            "a cursor `{name}` is already open, which PostgreSQL refuses"
+        )));
     }
     let ordered = select
         .get("select")
         .and_then(|payload| payload.get("order_by"))
         .is_some();
     if !ordered || !raise_free(select) {
-        return Err(unconverted(
-            CURSOR_UTILITY,
+        return Err(declare_refused(
             "no rule converts a cursor over a query without ORDER BY, or one that may raise, which PostgreSQL does as FETCH reads it and DuckDB as the cursor is declared",
         ));
     }

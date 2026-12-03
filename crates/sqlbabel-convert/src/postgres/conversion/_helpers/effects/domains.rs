@@ -7,9 +7,9 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Domain, column_type, object_name, written_name,
 };
 use crate::postgres::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, refused,
+    Payload, field, flag, identifier, list, node_kind, of_statement, refused, refused_syntax,
 };
-use crate::postgres::conversion::constants::{CUSTOM_TYPE, PUBLIC_SCHEMA};
+use crate::postgres::conversion::constants::{CREATE_DOMAIN_SYNTAX, CUSTOM_TYPE, PUBLIC_SCHEMA};
 use crate::postgres::conversion::models::PostgresType;
 
 /// A refusal of the domain statement `node`, such as `create_object`, for `reason`.
@@ -64,25 +64,26 @@ pub(crate) fn create_domain(
 ) -> Result<(String, Domain), Refusal> {
     let name = object_name(field(object, "name"))?;
     let [operand] = list(object, "operands") else {
-        return Err(unconverted(
-            "create_object",
-            "no rule converts a domain with a constraint, default or collation, which PostgreSQL checks or applies on every write",
+        return Err(refused_syntax(
+            CREATE_DOMAIN_SYNTAX,
+            "no rule converts a domain with a constraint, default or collation, which PostgreSQL checks or applies on every write".to_owned(),
         ));
     };
     let Some(("data_type", data_type)) = node_kind(operand) else {
-        return Err(unconverted(
-            "create_object",
-            "the domain names no base type",
+        return Err(refused_syntax(
+            CREATE_DOMAIN_SYNTAX,
+            "the domain names no base type".to_owned(),
         ));
     };
     let (base, serial) = column_type(data_type)?;
     if serial {
-        return Err(unconverted(
-            "create_object",
-            "PostgreSQL has no domain over a serial",
+        return Err(refused_syntax(
+            CREATE_DOMAIN_SYNTAX,
+            "PostgreSQL has no domain over a serial".to_owned(),
         ));
     }
-    free("create_object", &name, catalog)?;
+    free("create_object", &name, catalog)
+        .map_err(|refusal| of_statement(refusal, CREATE_DOMAIN_SYNTAX))?;
     let domain = Domain {
         name,
         base,

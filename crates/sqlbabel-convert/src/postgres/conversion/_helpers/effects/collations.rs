@@ -6,11 +6,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, Collation, object_name};
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, of_statement, refused, understood,
 };
 use crate::postgres::conversion::constants::{
     BUILT_IN_COLLATIONS, BYTE_COLLATIONS, BYTE_PROVIDERS, CATALOG_SCHEMA, CODE_POINT_COLLATION,
-    KEPT_DEFINITIONS, PUBLIC_SCHEMA,
+    CREATE_COLLATION_FROM_SYNTAX, KEPT_DEFINITIONS, PUBLIC_SCHEMA,
 };
 
 /// A refusal of the collation statement `node`, such as `create_object`, for `reason`.
@@ -135,11 +135,22 @@ pub(crate) fn create_collation(
         &["kind", "name", "properties", "if_not_exists"],
     )?;
     let name = object_name(field(object, "name"))?;
-    let base = byte_base(list(object, "properties"))?;
+    let from = list(object, "properties").iter().any(|property| {
+        property
+            .get("name")
+            .and_then(|name| name.get("name"))
+            .and_then(Value::as_str)
+            .is_some_and(|key| key.eq_ignore_ascii_case("from"))
+    });
+    let keyed = |refusal: Refusal| match from {
+        true => of_statement(refusal, CREATE_COLLATION_FROM_SYNTAX),
+        false => refusal,
+    };
+    let base = byte_base(list(object, "properties")).map_err(keyed)?;
     if flag(object, "if_not_exists") && catalog.collations.iter().any(|known| known.name == name) {
         return Ok((skipped("CREATE COLLATION IF NOT EXISTS"), None));
     }
-    free("create_object", &name, catalog)?;
+    free("create_object", &name, catalog).map_err(keyed)?;
     Ok((
         skipped("CREATE COLLATION"),
         Some(Collation {

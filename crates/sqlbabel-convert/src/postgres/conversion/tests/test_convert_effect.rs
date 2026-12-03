@@ -1430,6 +1430,23 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a rename while a view exists keeps the old macro, which DuckDB's view calls by name, beside the new one",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "CREATE VIEW v AS SELECT f(a, a) AS r FROM t",
+            ],
+            statements: &[
+                "ALTER FUNCTION f(integer, integer) RENAME TO g",
+                "INSERT INTO t VALUES (g(1, 2))",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"g\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"g\"(1, 2))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "a function moved to a schema the script creates is called by that schema",
             setup: &[
                 "CREATE TABLE t (a integer)",
@@ -1568,22 +1585,56 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
             expected_construct: "syntax:stmt_release_savepoint",
         },
         EffectRefusalTestCase {
+            description: "CREATE DOMAIN with a CHECK constraint names CREATE DOMAIN, not the table, insert or comparison beside it",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["CREATE DOMAIN pos AS integer CHECK (VALUE > 0)", "INSERT INTO t VALUES (1)"],
+            expected_construct: "syntax:stmt_create_domain",
+        },
+        EffectRefusalTestCase {
+            description: "DROP DOMAIN of a domain a column uses names DROP DOMAIN",
+            setup: &[],
+            statements: &["CREATE DOMAIN d AS integer", "CREATE TABLE u (a d)", "DROP DOMAIN d"],
+            expected_construct: "syntax:stmt_drop_domain",
+        },
+        EffectRefusalTestCase {
+            description: "CREATE COLLATION FROM a locale that sorts other than by bytes names CREATE COLLATION FROM",
+            setup: &[],
+            statements: &["CREATE COLLATION c1 FROM \"en_US\""],
+            expected_construct: "syntax:stmt_create_collation_from",
+        },
+        EffectRefusalTestCase {
+            description: "CREATE COLLATION of a locale property names its node, as it is no FROM form",
+            setup: &[],
+            statements: &["CREATE COLLATION c1 (locale = 'en_US')"],
+            expected_construct: "node:create_object",
+        },
+        EffectRefusalTestCase {
+            description: "DROP COLLATION of one the script did not create names DROP COLLATION",
+            setup: &[],
+            statements: &["DROP COLLATION c9"],
+            expected_construct: "syntax:stmt_drop_collation",
+        },
+        EffectRefusalTestCase {
+            description: "a cursor declared WITH HOLD names DECLARE, not the BEGIN and COMMIT around it",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "BEGIN",
+                "DECLARE c CURSOR WITH HOLD FOR SELECT a FROM t ORDER BY a",
+                "COMMIT",
+            ],
+            expected_construct: "syntax:stmt_declare",
+        },
+        EffectRefusalTestCase {
+            description: "a cursor declared outside a transaction block names DECLARE",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["DECLARE c CURSOR FOR SELECT a FROM t ORDER BY a"],
+            expected_construct: "syntax:stmt_declare",
+        },
+        EffectRefusalTestCase {
             description: "DROP FUNCTION while a view exists names DROP FUNCTION",
             setup: VIEWED,
             statements: &["DROP FUNCTION f(integer)"],
             expected_construct: "syntax:stmt_drop_function",
-        },
-        EffectRefusalTestCase {
-            description: "ALTER ROUTINE ... RENAME TO while a view exists names the ROUTINE spelling and its action",
-            setup: VIEWED,
-            statements: &["ALTER ROUTINE f RENAME TO g"],
-            expected_construct: "syntax:stmt_alter_routine_rename_to",
-        },
-        EffectRefusalTestCase {
-            description: "ALTER FUNCTION ... SET SCHEMA while a view exists names SET SCHEMA",
-            setup: VIEWED,
-            statements: &["ALTER FUNCTION f(integer) SET SCHEMA sc"],
-            expected_construct: "syntax:stmt_alter_function_set_schema",
         },
         EffectRefusalTestCase {
             description: "a NOT MATCHED INSERT reading a target column by its bare name, which PostgreSQL rejects too, names the MERGE, not the column",

@@ -27,14 +27,16 @@ use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    digits_value, field, flag, identifier, list, node_kind, of_statement, outside, quoted, refused,
+    understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
     BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
-    DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY,
-    PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF, SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE,
-    TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    DROP_COLLATION_SYNTAX, DROP_DOMAIN_SYNTAX, DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND,
+    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF,
+    SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND,
+    WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -1214,12 +1216,14 @@ pub(crate) fn drop_object(
         return Ok(sql);
     }
     if kind == COLLATION_KIND {
-        let (sql, collations) = drop_collation(object, catalog)?;
+        let (sql, collations) = drop_collation(object, catalog)
+            .map_err(|refusal| of_statement(refusal, DROP_COLLATION_SYNTAX))?;
         catalog.collations = collations;
         return Ok(sql);
     }
     if kind == DOMAIN_KIND {
-        let (sql, domains) = drop_domain(object, catalog)?;
+        let (sql, domains) = drop_domain(object, catalog)
+            .map_err(|refusal| of_statement(refusal, DROP_DOMAIN_SYNTAX))?;
         catalog.domains = domains;
         return Ok(sql);
     }

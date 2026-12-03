@@ -12,13 +12,13 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, CURSOR_DEFAULTS, CURSOR_UTILITY, DEFAULT_ISOLATION, DEFAULT_SCHEMAS,
-    DISCARD_ALL, DISCARD_PLANS, DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA,
-    REFRESH_UTILITY, RESET_ALL, RESET_VERB, SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX,
-    SESSION_CHARACTERISTICS_VERB, SESSION_RULE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX,
-    SET_TRANSACTION_VERB, SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
-    TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
-    ZONE_IN_TRANSACTION,
+    CLIENT_ENCODING_SETTING, CURSOR_DEFAULTS, CURSOR_UTILITY, DECLARE_SYNTAX, DEFAULT_ISOLATION,
+    DEFAULT_SCHEMAS, DISCARD_ALL, DISCARD_PLANS, DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA,
+    PUBLIC_SCHEMA, REFRESH_UTILITY, RESET_ALL, RESET_VERB, SEARCH_PATH_SETTING,
+    SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB, SESSION_RULE,
+    SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB, SETTING_FUNCTION,
+    SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, TRANSACTION_FLAG_SETTINGS,
+    TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES, ZONE_IN_TRANSACTION,
 };
 
 /// The schemas a `SET search_path` leaves in force, `None` for the profile's own path.
@@ -100,8 +100,8 @@ fn cursor_options(payload: &Value) -> Result<Value, Refusal> {
     for option in options.iter().filter_map(Value::as_array).flatten() {
         let (word, _) = keyword_tuple(option)?;
         if !CURSOR_DEFAULTS.contains(&word.as_str()) {
-            return Err(refused(
-                CURSOR_UTILITY,
+            return Err(refused_syntax(
+                DECLARE_SYNTAX,
                 format!(
                     "no rule converts a cursor declared {word}, which keeps it past its transaction, reads it backward or in binary"
                 ),

@@ -1626,6 +1626,14 @@ pub const DISCARD_SEQUENCES: &str = "SEQUENCES";
 pub const DISCARD_ALL: &str = "ALL";
 /// The statement key of `DISCARD`, which its refusals name.
 pub const DISCARD_SYNTAX: &str = "stmt_discard";
+/// The statement keys that refusals of a whole CREATE or DROP DOMAIN, CREATE COLLATION FROM, DROP COLLATION and DECLARE name, so each reaches that statement's form alone.
+pub const CREATE_DOMAIN_SYNTAX: &str = "stmt_create_domain";
+pub const DROP_DOMAIN_SYNTAX: &str = "stmt_drop_domain";
+pub const CREATE_COLLATION_FROM_SYNTAX: &str = "stmt_create_collation_from";
+pub const DROP_COLLATION_SYNTAX: &str = "stmt_drop_collation";
+pub const DECLARE_SYNTAX: &str = "stmt_declare";
+/// The text search `@@`, as the statement reader keys it beside a tsvector or tsquery operand, so its refusal names that form and not a geometric `@@`.
+pub const TEXT_SEARCH_MATCH_SYNTAX: &str = "textsearch_at_at";
 /// The verb that returns one setting to its default.
 pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.

@@ -1206,6 +1206,11 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
             expected_construct: "node:operator",
         },
         ConstructTestCase {
+            description: "text @@ tsquery names the text search key, not the geometric @@ a function key would reach",
+            query: "SELECT s @@ CAST('a' AS tsquery) AS r FROM input",
+            expected_construct: "syntax:textsearch_at_at",
+        },
+        ConstructTestCase {
             description: "lower of an integer is outside the string rule, as PostgreSQL has none",
             query: "SELECT lower(x1) AS r FROM input",
             expected_construct: "fn:LOWER",
@@ -1415,6 +1420,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "age of text, which PostgreSQL has no age of",
             query: "SELECT age(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "!! of a text column, which PostgreSQL has only for a tsquery since its factorial !! left",
+            query: "SELECT !! s AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
