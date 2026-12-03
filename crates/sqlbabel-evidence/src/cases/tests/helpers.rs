@@ -6,6 +6,7 @@ use sqlbabel_policy::policy::models::Policy;
 use crate::cases::main::load_cases::load_cases;
 use crate::cases::main::missing_listed::missing_listed;
 use crate::cases::models::LoadedCase;
+use crate::pending::_helpers::recorded_statements::pending_effect;
 
 pub(crate) const POLICY: &str = r#"
 schema_version = 2
@@ -128,6 +129,20 @@ pub(crate) fn observed_problem_in(
             .filter(|fragment| message.contains(fragment))
             .map_or(message.clone(), str::to_owned),
     )
+}
+
+/// The statements and probe queries the recorder gets for each effect case once `replace` becomes `with`, under a policy naming `dialect`.
+pub(crate) fn pending_effects_in(
+    dialect: &str,
+    (replace, with): (&str, &str),
+) -> Vec<(Vec<String>, Vec<String>)> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    load_in_dialect(directory.path(), (replace, with), dialect)
+        .expect("the variant loads")
+        .iter()
+        .filter_map(|case| pending_effect(case).expect("the effect is recordable"))
+        .map(|effect| (effect.statements, effect.probes))
+        .collect()
 }
 
 /// The source SQL and hash of the case `reference` when its policy names `dialect`.

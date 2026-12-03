@@ -140,6 +140,8 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
     "truncate",
     "comment",
     "declare",
+    "cache",
+    "uncache",
 ];
 /// What `COMMENT ON` an effect case may comment: a table of the case's schema. A column target parses without its schema, so a qualified column could reach outside the case; a schema, catalog, volume or connection is outside it.
 pub const COMMENT_KINDS: &[&str] = &["TABLE"];
@@ -154,7 +156,12 @@ pub const ALTER_TABLE_ACTIONS: &[&str] = &[
     "UnsetTableProperties",
     "AddConstraint",
     "DropConstraint",
+    "AddPartition",
+    "DropPartition",
+    "SetProperty",
 ];
+/// The partition operations an `ALTER TABLE ... SetProperty` action may run on a case table; a partition's location is outside the case.
+pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PARTITIONS"];
 /// The `ALTER VIEW` actions an effect case may run: renaming it and replacing its query; an owner is outside the case.
 pub const ALTER_VIEW_ACTIONS: &[&str] = &["Rename", "AsSelect"];
 /// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
@@ -168,11 +175,52 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "ROLLBACK",
     "DROP TEMPORARY VARIABLE",
     "DROP VARIABLE",
+    "SET COLLATION",
+    "REFRESH TABLE",
+    "ANALYZE TABLE",
+    "ANALYZE TABLES",
+    "DROP BLOOMFILTER INDEX ON",
+    "REPAIR TABLE",
+    "MSCK REPAIR TABLE",
 ];
+/// The statements kept by their keywords that run only on the case's current schema when written without an operand naming another: `ANALYZE TABLES IN` or `FROM` a schema names one the recorder does not rename.
+pub const CURRENT_SCHEMA_UTILITIES: &[&str] = &["ANALYZE TABLES"];
+/// The words of a statement's operand that name a schema other than the current one.
+pub const SCHEMA_OPERANDS: &[&str] = &["IN", "FROM"];
 /// The parser's node of `SET`, whose items each name a setting or, with a `kind`, a session variable.
 pub const SET_NODE: &str = "set_statement";
 /// The settings an effect case may set, compared without case: the time zone, spelled either way.
-pub const EFFECT_SETTINGS: &[&str] = &["TIME ZONE", "TIMEZONE"];
+pub const EFFECT_SETTINGS: &[&str] = &[
+    "TIME ZONE",
+    "TIMEZONE",
+    "ANSI_MODE",
+    "LEGACY_TIME_PARSER_POLICY",
+    "MAX_PARTITION_BYTES",
+    "USE_CACHED_RESULT",
+    "QUERY_TAGS",
+];
+/// The parser's node of `RESET`, whose `name` is the one setting it resets; without one it resets every setting.
+pub const RESET_NODE: &str = "reset_statement";
+/// The parser's node of `USE`, whose `parts` are the catalog and schema it switches to.
+pub const USE_NODE: &str = "use";
+/// The parser's node of `ALTER SCHEMA`, `ALTER DATABASE` and their kind, whose `action` names what it changes.
+pub const ALTER_OBJECT_NODE: &str = "alter_object";
+/// The actions `ALTER SCHEMA` may run on a schema the case creates: its properties, collation, predictive optimization and retention; an owner, a managed location or tags are outside the case.
+pub const SCHEMA_ACTIONS: &[&str] = &[
+    "SET DBPROPERTIES",
+    "UNSET DBPROPERTIES",
+    "DEFAULT COLLATION",
+    "ENABLE PREDICTIVE OPTIMIZATION",
+    "DISABLE PREDICTIVE OPTIMIZATION",
+    "INHERIT PREDICTIVE OPTIMIZATION",
+    "SET RETAIN DROPPED TO",
+];
+/// The options a schema or catalog the case creates may carry besides properties: its comment and default collation; a location, a share or options reach outside the case.
+pub const NAMESPACE_OPTIONS: &[&str] = &["COMMENT", "DEFAULT COLLATION"];
+/// The schema property keys a case may not set or unset, compared without case: the owner and the location, which name a person or storage outside the case.
+pub const RESERVED_PROPERTY_KEYS: &[&str] = &["owner", "location"];
+/// What a schema property value may not hold: an address or a path.
+pub const IDENTIFYING_PROPERTY_TEXT: &[&str] = &["@", ":/"];
 /// The table properties `CREATE TABLE` may carry: Delta's format, partition and clustering columns, and TBLPROPERTIES; a location or another format reaches files outside the case.
 pub const TABLE_PROPERTIES: &[&str] = &[
     FORMAT_PROPERTY,
@@ -210,6 +258,11 @@ pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
 /// The case schema's tables and views, as DuckDB's probe lists those of its main schema: kind, name and comment.
 pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, comment FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2";
+/// The case schema's tables and views as `TABLES_PROBE_SQL` reads them, the schema named by the recorder's mark in place of the session's current one, which a `USE` moves.
+pub const QUALIFIED_TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name, comment FROM information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2";
+/// How a pending probe of a case that runs `USE` names the schema the case runs in; the recorder writes that schema's name in its place.
+pub const CASE_SCHEMA_MARK: &str = "{{case_schema}}";
 /// The time zone, as DuckDB's probe reads it.
 pub const SESSION_PROBE_SQL: &str = "SELECT 'timezone' AS name, current_timezone() AS value";
 /// The one setting a session probe reads.
@@ -223,6 +276,8 @@ pub const PROBE_NAME: &str = "sqbcaseprobe";
 pub const QUALIFIER_FIELDS: &[&str] = &["schema", "catalog"];
 /// The kinds of `DESCRIBE` and `ALTER` whose target is a schema or a catalog.
 pub const NAMESPACE_DESCRIBE_KINDS: &[&str] = &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG"];
+/// The node of `CREATE TABLE`, whose `CLONE` form a case recording returned rows may not run.
+pub const CREATE_TABLE_NODE: &str = "create_table";
 /// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.
 pub const CREATE_SCHEMA_NODE: &str = "create_schema";
 /// The key of a statement's first operand in the path to a node, where a statement kept by its keywords names its catalog.

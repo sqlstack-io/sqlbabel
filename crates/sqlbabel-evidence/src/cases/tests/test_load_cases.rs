@@ -1,10 +1,10 @@
 use crate::cases::tests::helpers::{
-    load_listed, observed_problem, observed_problem_in, row_source_count, row_source_ordinal,
-    source_sql_of,
+    load_listed, observed_problem, observed_problem_in, pending_effects_in, row_source_count,
+    row_source_ordinal, source_sql_of,
 };
 use crate::cases::tests::test_types::{
-    DialectLoadTestCase, ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase,
-    RowSourceTestCase, SourceSqlTestCase,
+    DialectLoadTestCase, ListedDivergenceTestCase, LoadTestCase, PendingProbeTestCase,
+    RowOrdinalTestCase, RowSourceTestCase, SourceSqlTestCase,
 };
 
 #[test]
@@ -1016,7 +1016,7 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             description: "USE leaves the case's schema",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"USE SCHEMA s\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("is a use statement, which an effect case may not run"),
+            expected_problem: Some("`USE SCHEMA s` names schema or catalog `s`"),
         },
         LoadTestCase {
             description: "a table at a location reaches files outside the case",
@@ -1031,10 +1031,10 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("creates a table with a location"),
         },
         LoadTestCase {
-            description: "a setting other than the time zone changes how every later statement reads",
+            description: "a setting outside the effect settings changes how every later statement reads",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET ansi_mode = false\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("sets something other than the time zone or a session variable"),
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET spark.sql.shuffle.partitions = 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or resets something other than the time zone"),
         },
         LoadTestCase {
             description: "a materialized view runs a pipeline outside the case",
@@ -1123,6 +1123,94 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"s.t\" }]",
             expected_problem: Some("the probe of `s.t` names a schema"),
+        },
+        LoadTestCase {
+            description: "properties set on a schema the case creates stay inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ALTER SCHEMA s1 SET DBPROPERTIES ('k' = 'v')\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a schema created with a comment, a collation and properties stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE SCHEMA s1 COMMENT 'c' DEFAULT COLLATION UTF8_LCASE WITH DBPROPERTIES ('k' = 'v')\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a schema property naming an owner is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ALTER SCHEMA s1 SET DBPROPERTIES ('owner' = 'x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or unsets the schema property `owner`"),
+        },
+        LoadTestCase {
+            description: "a schema property holding a path is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SCHEMA s1 WITH DBPROPERTIES ('k' = 's3://b/p')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the schema property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a schema property holding an address is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ALTER SCHEMA s1 SET DBPROPERTIES ('k' = 'a@b')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the schema property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "changing a schema's owner names someone outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ALTER SCHEMA s1 OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "on a schema, which names an owner, a location or tags outside the case",
+            ),
+        },
+        LoadTestCase {
+            description: "USE of a schema the case creates moves later statements into it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"USE SCHEMA s1\", \"CREATE TABLE t (a INT)\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a statement timeout is no setting an effect case may change",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET STATEMENT_TIMEOUT = 10\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or resets something other than the time zone"),
+        },
+        LoadTestCase {
+            description: "SET without a value reads a setting",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET ansi_mode\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or resets something other than the time zone"),
+        },
+        LoadTestCase {
+            description: "resetting a setting outside the effect settings is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET spark.sql.shuffle.partitions\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or resets something other than the time zone"),
+        },
+        LoadTestCase {
+            description: "ANSI mode and the time parser policy may be set and reset",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET ANSI_MODE = false\", \"SET LEGACY_TIME_PARSER_POLICY = LEGACY\", \"RESET ANSI_MODE\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a clone in a case recording the rows it returns names the run in its history",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u SHALLOW CLONE t\", \"INSERT INTO t VALUES (1)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "clones a table in a case recording the rows its statements return",
+            ),
+        },
+        LoadTestCase {
+            description: "a clone in a case not recording returned rows stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u SHALLOW CLONE t\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "analyzing every table of a schema reads outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES IN other COMPUTE STATISTICS\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
         },
     ];
     for test_case in test_cases {
@@ -1258,7 +1346,9 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             description: "a schema created at a location reaches outside the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SCHEMA s1 LOCATION '/x'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("creates a schema with a location or properties"),
+            expected_problem: Some(
+                "creates a schema with a location, which reaches outside the case",
+            ),
         },
         LoadTestCase {
             description: "a statement holding the recorder's mark is refused",
@@ -1642,6 +1732,55 @@ fn given_cases_the_policy_lists_when_loading_then_each_expects_its_divergence_an
         assert!(
             problem.contains(test_case.expected_problem.unwrap_or_default()),
             "{}: {problem}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_effect_case_running_use_when_pending_then_its_probes_read_the_case_schema_by_name()
+ {
+    let test_cases = [
+        PendingProbeTestCase {
+            description: "without USE, probes read the session's schema, which is the case's",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
+            expected_statements: &["INSERT INTO t VALUES (1)"],
+            expected_probes: &[
+                "SELECT * FROM t ORDER BY ALL",
+                "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2",
+            ],
+        },
+        PendingProbeTestCase {
+            description: "after USE, probes name the case's schema, which the recorder fills in",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\", \"USE SCHEMA s1\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
+            expected_statements: &["INSERT INTO t VALUES (1)", "USE SCHEMA {{s1}}"],
+            expected_probes: &[
+                "SELECT * FROM {{case_schema}}.t ORDER BY ALL",
+                "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let effects = pending_effects_in(
+            "databricks",
+            (
+                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+                test_case.with,
+            ),
+        );
+        let owned = |items: &[&str]| {
+            items
+                .iter()
+                .map(|item| (*item).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            effects.first(),
+            Some(&(
+                owned(test_case.expected_statements),
+                owned(test_case.expected_probes)
+            )),
+            "{}",
             test_case.description
         );
     }

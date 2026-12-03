@@ -8,7 +8,7 @@ use crate::databricks::profile::_helpers::case_names::marked_statement;
 use crate::databricks::profile::_helpers::cells::text_result;
 use crate::databricks::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::databricks::profile::_helpers::failures::databricks_kind;
-use crate::databricks::profile::_helpers::probes::databricks_probe;
+use crate::databricks::profile::_helpers::probes::{databricks_probe, moves_schema};
 use crate::databricks::profile::_helpers::source_sql::values_source_sql;
 use crate::databricks::profile::constants::NOT_NULL_MARKER;
 use crate::dialects::types::EvidenceProfile;
@@ -34,7 +34,15 @@ impl EvidenceProfile for DatabricksEvidence {
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
-        databricks_probe(probe)
+        databricks_probe(probe, false)
+    }
+
+    fn effect_probe_sql(
+        &self,
+        probe: &StateProbe,
+        statements: &[String],
+    ) -> Result<String, String> {
+        databricks_probe(probe, moves_schema(statements)?)
     }
 
     fn records_rows_alone(&self) -> bool {

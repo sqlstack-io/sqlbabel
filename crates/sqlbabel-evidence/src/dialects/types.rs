@@ -50,6 +50,15 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         Err("this warehouse's evidence records no effect cases, so it reads no probes".to_owned())
     }
 
+    /// `probe` as the recorder reads it after `statements`, an effect case's setup and statements; `probe_sql`'s query unless they move the session to another schema.
+    fn effect_probe_sql(
+        &self,
+        probe: &StateProbe,
+        _statements: &[String],
+    ) -> Result<String, String> {
+        self.probe_sql(probe)
+    }
+
     /// Whether an input row may be recorded alone, as the shared form's row sources are.
     fn records_rows_alone(&self) -> bool {
         true

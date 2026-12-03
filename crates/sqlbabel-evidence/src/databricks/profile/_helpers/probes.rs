@@ -1,21 +1,41 @@
 //! An effect case's probes as Databricks queries, with the columns and row order of the DuckDB probes conversion writes.
 
 use crate::cases::models::{CatalogueKind, StateProbe};
+use crate::databricks::profile::_helpers::case_names::parsed_tree;
 use crate::databricks::profile::constants::{
-    SESSION_PROBE_SQL, TABLES_PROBE_SQL, TIME_ZONE_SETTING,
+    CASE_SCHEMA_MARK, QUALIFIED_TABLES_PROBE_SQL, SESSION_PROBE_SQL, TABLES_PROBE_SQL,
+    TIME_ZONE_SETTING, USE_NODE,
 };
 
-/// The Databricks query reading `probe`: a table's rows ordered by every column, the tables and views of the case's schema, or the time zone.
-pub(crate) fn databricks_probe(probe: &StateProbe) -> Result<String, String> {
-    match (probe.catalogue, probe.table.as_deref()) {
-        (None, Some(table)) => Ok(format!("SELECT * FROM {table} ORDER BY ALL")),
-        (Some(CatalogueKind::Tables), None) => Ok(TABLES_PROBE_SQL.to_owned()),
-        (Some(CatalogueKind::Session), None) if probe.names == [TIME_ZONE_SETTING] => {
+/// The Databricks query reading `probe`: a table's rows ordered by every column, the tables and views of the case's schema, or the time zone; with `qualified`, the table and the schema named by the recorder's mark of the case schema.
+pub(crate) fn databricks_probe(probe: &StateProbe, qualified: bool) -> Result<String, String> {
+    match (probe.catalogue, probe.table.as_deref(), qualified) {
+        (None, Some(table), false) => Ok(format!("SELECT * FROM {table} ORDER BY ALL")),
+        (None, Some(table), true) => Ok(format!(
+            "SELECT * FROM {CASE_SCHEMA_MARK}.{table} ORDER BY ALL"
+        )),
+        (Some(CatalogueKind::Tables), None, false) => Ok(TABLES_PROBE_SQL.to_owned()),
+        (Some(CatalogueKind::Tables), None, true) => Ok(QUALIFIED_TABLES_PROBE_SQL.to_owned()),
+        (Some(CatalogueKind::Session), None, _) if probe.names == [TIME_ZONE_SETTING] => {
             Ok(SESSION_PROBE_SQL.to_owned())
         }
-        (kind, _) => Err(format!(
+        (kind, _, _) => Err(format!(
             "no Databricks query reads the {} probe as DuckDB does",
             kind.map_or("table rows", CatalogueKind::name)
         )),
     }
+}
+
+/// Whether any of `statements` runs `USE`, which moves the session to another schema before the probes read it.
+pub(crate) fn moves_schema(statements: &[String]) -> Result<bool, String> {
+    for statement in statements {
+        if parsed_tree(statement)?
+            .as_ref()
+            .and_then(|tree| tree.as_object())
+            .is_some_and(|fields| fields.contains_key(USE_NODE))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
