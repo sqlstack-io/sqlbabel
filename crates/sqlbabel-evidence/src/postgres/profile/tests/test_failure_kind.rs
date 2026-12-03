@@ -47,6 +47,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "jsonb_path_match of a path selecting no single boolean is an argument rejected",
+            sqlstate: "22038",
+            message: "single boolean result is expected",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a NULL object key is an argument the JSON builders reject",
             sqlstate: "22004",
             message: "null value not allowed for object key",
