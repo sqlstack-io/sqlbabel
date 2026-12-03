@@ -589,12 +589,14 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("degrees", [value]) => degrees(value, site),
         ("radians", [value]) => radians(value, site),
         ("sqrt" | "|/", [value]) if !value.data_type.is_numeric() => sqrt(value),
-        ("sqrt" | "|/", [value]) => value.data_type.value_scale().map(|scale| {
-            site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:SQRT");
-            typed(
-                exact_numerics::root(&exact_numerics::unscaled(&value.sql, scale), scale),
-                exact_numerics::HELD,
-            )
+        ("sqrt" | "|/", [value]) => exact_numerics::folded_root(value).or_else(|| {
+            value.data_type.value_scale().map(|scale| {
+                site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:SQRT");
+                typed(
+                    exact_numerics::root(&exact_numerics::unscaled(&value.sql, scale), scale),
+                    exact_numerics::HELD,
+                )
+            })
         }),
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),

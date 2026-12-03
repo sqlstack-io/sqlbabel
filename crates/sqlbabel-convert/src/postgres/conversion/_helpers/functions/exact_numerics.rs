@@ -2,12 +2,14 @@
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
-use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    Decimal, quoted_text, typed_number,
+};
 use crate::postgres::conversion::constants::{
     DIVISION_ERROR, HELD_SCALE, MAX_DECIMAL_PRECISION, NEGATIVE_ROOT_ERROR,
     NUMERIC_DIGITS_DIVERGENCE,
 };
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// The digits of the fewest rows, and of the smallest unscaled value, past which a variance's integer sums could overflow 128 bits: below both, `count * squares` and `sum * sum` stay under 10 ^ 36, so the variance raises past them instead.
 const VARIANCE_ROWS_DIGITS: u8 = 6;
@@ -15,7 +17,25 @@ const VARIANCE_ROWS_DIGITS: u8 = 6;
 pub(crate) const VARIANCE_VALUE_DIGITS: u8 = 12;
 
 /// PostgreSQL's NUMERIC_MIN_SIG_DIGITS: the significant digits a quotient or root keeps at least.
-const MIN_SIGNIFICANT_DIGITS: i32 = 16;
+const MIN_SIGNIFICANT_DIGITS: i64 = 16;
+/// PostgreSQL's NUMERIC_MAX_DISPLAY_SCALE: the most digits after the point a quotient or root keeps.
+const MAX_DISPLAY_SCALE: i64 = 1000;
+
+/// The type every exact quotient and root is held at: plain `numeric` at `HELD_SCALE`, its values at scales of their own.
+pub(crate) const HELD: PostgresType = PostgresType::Numeric {
+    precision: MAX_DECIMAL_PRECISION,
+    scale: HELD_SCALE,
+    declared: false,
+    uniform: false,
+};
+
+/// The exact aggregates of a group a variance reads: its count, and the sums of its unscaled values, of their squares below the bound, and of the largest unscaled magnitude, as DuckDB SQL.
+pub(crate) struct Sums {
+    pub(crate) count: String,
+    pub(crate) sum: String,
+    pub(crate) squares: String,
+    pub(crate) largest: String,
+}
 
 /// DuckDB's raise of `message`, an Invalid Input Error as PostgreSQL's converted SQL raises.
 fn raised(message: &str) -> String {
@@ -50,14 +70,6 @@ pub(crate) fn unscaled(x: &str, scale: u8) -> String {
     }
 }
 
-/// The type every exact quotient and root is held at: plain `numeric` at `HELD_SCALE`, its values at scales of their own.
-pub(crate) const HELD: PostgresType = PostgresType::Numeric {
-    precision: MAX_DECIMAL_PRECISION,
-    scale: HELD_SCALE,
-    declared: false,
-    uniform: false,
-};
-
 /// PostgreSQL's base-10000 weight and first base-10000 digit of the value `unscaled / 10 ^ scale`, both 0 for zero.
 fn weight_and_first(unscaled: &str, scale: u8) -> (String, String) {
     let text = format!("CAST(abs({unscaled}) AS VARCHAR)");
@@ -76,7 +88,7 @@ fn division_scale((n, n_scale): (&str, u8), (d, d_scale): (&str, u8)) -> String 
     let (n_weight, n_first) = weight_and_first(n, n_scale);
     let (d_weight, d_first) = weight_and_first(d, d_scale);
     format!(
-        "least(greatest({MIN_SIGNIFICANT_DIGITS} - 4 * ({n_weight} - {d_weight} - CAST({n_first} <= {d_first} AS INTEGER)), {}), 1000)",
+        "least(greatest({MIN_SIGNIFICANT_DIGITS} - 4 * ({n_weight} - {d_weight} - CAST({n_first} <= {d_first} AS INTEGER)), {}), {MAX_DISPLAY_SCALE})",
         n_scale.max(d_scale)
     )
 }
@@ -138,7 +150,7 @@ fn rounded_root(radicand: &str, rscale: &str) -> String {
 pub(crate) fn root(x: &str, scale: u8) -> String {
     let (weight, _) = weight_and_first("pg_x", scale);
     let rscale = format!(
-        "least(greatest({MIN_SIGNIFICANT_DIGITS} - (({weight} + 1) * 4 // 2 - 1), {scale}), 1000)"
+        "least(greatest({MIN_SIGNIFICANT_DIGITS} - (({weight} + 1) * 4 // 2 - 1), {scale}), {MAX_DISPLAY_SCALE})"
     );
     format!(
         "list_transform([{x}], lambda pg_x: list_transform([CAST({rscale} AS INTEGER)], lambda pg_rscale: \
@@ -153,7 +165,12 @@ pub(crate) fn root(x: &str, scale: u8) -> String {
 
 /// PostgreSQL's numeric variance or standard deviation of a group of `count` values whose unscaled sum is `sum` and unscaled sum of squares `squares`, at scale `scale`: `(count * squares - sum * sum) / (count * (count - 1))`, or over `count * count` for the population, divided as numeric `/` is, and its root when `root`; 0 when the numerator is not positive, NULL below one value, or two for the sample; raising from a million rows or a value of 10 ^ 12 unscaled, whose sums could overflow.
 pub(crate) fn variance(
-    (count, sum, squares, largest): (&str, &str, &str, &str),
+    Sums {
+        count,
+        sum,
+        squares,
+        largest,
+    }: &Sums,
     scale: u8,
     (sample, root_of): (bool, bool),
 ) -> String {
@@ -193,4 +210,91 @@ pub(crate) fn variance(
         ten(&VARIANCE_VALUE_DIGITS.to_string()),
         too_wide(),
     )
+}
+
+/// A literal number of `value`'s type unscaled, with its scale; `None` for anything else.
+fn literal_unscaled(value: &Emitted) -> Option<(i128, u8)> {
+    let Some(Literal::Number(text)) = &value.literal else {
+        return None;
+    };
+    let decimal = Decimal::parse(text)?;
+    let scale = value.data_type.value_scale()?;
+    if decimal.scale != usize::from(scale) {
+        return None;
+    }
+    let Ok(digits) = decimal.digits.parse::<i128>() else {
+        return None;
+    };
+    Some((if decimal.negative { -digits } else { digits }, scale))
+}
+
+/// [`weight_and_first`] of a literal: PostgreSQL's base-10000 weight and first base-10000 digit, both 0 for zero.
+fn literal_weight_and_first(unscaled: i128, scale: u8) -> (i64, i64) {
+    if unscaled == 0 {
+        return (0, 0);
+    }
+    let magnitude = unscaled.unsigned_abs();
+    let digits = magnitude.ilog10() + 1;
+    let exponent = i64::from(digits) - 1 - i64::from(scale);
+    let width = u32::try_from(exponent.rem_euclid(4) + 1).unwrap_or(1);
+    let first = match digits.checked_sub(width) {
+        Some(dropped) => magnitude / 10_u128.pow(dropped),
+        None => magnitude * 10_u128.pow(width - digits),
+    };
+    let first = i64::try_from(first).unwrap_or_default();
+    (exponent.div_euclid(4), first)
+}
+
+/// The unscaled value `unscaled` at `scale` digits as a literal `numeric` held at exactly that scale; `None` past 38 digits.
+fn literal_numeric(unscaled: i128, scale: i64) -> Option<Emitted> {
+    let Ok(scale) = usize::try_from(scale) else {
+        return None;
+    };
+    let decimal = Decimal {
+        negative: unscaled < 0,
+        digits: unscaled.unsigned_abs().to_string(),
+        scale,
+    };
+    let Ok(number) = typed_number(decimal, false) else {
+        return None;
+    };
+    Some(number)
+}
+
+/// [`quotient`] of two literals, computed at convert time; `None` for a zero divisor, which the SQL raises for, and where the quotient needs more than 38 digits.
+pub(crate) fn folded_quotient(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let ((n, n_scale), (d, d_scale)) = (literal_unscaled(left)?, literal_unscaled(right)?);
+    if d == 0 {
+        return None;
+    }
+    let (n_weight, n_first) = literal_weight_and_first(n, n_scale);
+    let (d_weight, d_first) = literal_weight_and_first(d, d_scale);
+    let rscale = (MIN_SIGNIFICANT_DIGITS
+        - 4 * (n_weight - d_weight - i64::from(n_first <= d_first)))
+    .max(i64::from(n_scale.max(d_scale)))
+    .min(MAX_DISPLAY_SCALE);
+    let Ok(shift) = u32::try_from(rscale + i64::from(d_scale) - i64::from(n_scale)) else {
+        return None;
+    };
+    let shifted = n.checked_mul(10_i128.checked_pow(shift)?)?;
+    let rounded = (shifted.abs().checked_mul(2)? + d.abs()) / d.abs().checked_mul(2)?;
+    literal_numeric(rounded * shifted.signum() * d.signum(), rscale)
+}
+
+/// [`root`] of a literal, computed at convert time; `None` for a negative value, which the SQL raises for, and where the root needs more than 38 digits.
+pub(crate) fn folded_root(value: &Emitted) -> Option<Emitted> {
+    let (x, scale) = literal_unscaled(value)?;
+    let (weight, _) = literal_weight_and_first(x, scale);
+    let rscale = (MIN_SIGNIFICANT_DIGITS - (2 * (weight + 1) - 1))
+        .max(i64::from(scale))
+        .min(MAX_DISPLAY_SCALE);
+    let Ok(shift) = u32::try_from(2 * rscale - i64::from(scale)) else {
+        return None;
+    };
+    if x < 0 {
+        return None;
+    }
+    let radicand = x.checked_mul(10_i128.checked_pow(shift)?)?;
+    let floor = radicand.isqrt();
+    literal_numeric(floor + i128::from(radicand - floor * floor > floor), rscale)
 }

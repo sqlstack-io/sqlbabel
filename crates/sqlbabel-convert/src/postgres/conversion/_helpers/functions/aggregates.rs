@@ -242,16 +242,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                 ))
             }
             data_type if let Some(scale) = data_type.value_scale() => {
-                site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:AVG");
-                let sum = rows.call("sum", &[unscaled(&value.sql, scale)], "");
-                let count = rows.call("count", std::slice::from_ref(&value.sql), "");
-                Ok(typed(
-                    format!(
-                        "CASE WHEN {count} = 0 THEN NULL ELSE {} END",
-                        quotient((&sum, scale), (&count, 0))
-                    ),
-                    HELD,
-                ))
+                Ok(exact_average(value, scale, &rows, site))
             }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
@@ -356,30 +347,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     .ok_or_else(no_such)
             }
             data_type if let Some(scale) = data_type.value_scale() => {
-                site.log.divergence(
-                    NUMERIC_DIGITS_DIVERGENCE,
-                    &format!("fn:{}", name.to_ascii_uppercase()),
-                );
-                let x = unscaled(&value.sql, scale);
-                let count = rows.call("count", std::slice::from_ref(&value.sql), "");
-                let sum = rows.call("sum", std::slice::from_ref(&x), "");
-                let bound = exact_numerics::ten(&VARIANCE_VALUE_DIGITS.to_string());
-                let squares = rows.call(
-                    "sum",
-                    &[format!("CASE WHEN abs({x}) < {bound} THEN {x} * {x} END")],
-                    "",
-                );
-                let largest = rows.call("max", &[format!("abs({x})")], "");
-                let sample = !name.ends_with("_pop");
-                let root_of = name.starts_with("stddev");
-                Ok(typed(
-                    exact_numerics::variance(
-                        (&count, &sum, &squares, &largest),
-                        scale,
-                        (sample, root_of),
-                    ),
-                    HELD,
-                ))
+                Ok(exact_variance(&name, (value, scale), &rows, site))
             }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
@@ -465,6 +433,53 @@ fn float_sum(value: &str, name: &str, over: &str, site: Site<'_>) -> String {
         &format!("fn:{}", name.to_ascii_uppercase()),
     );
     exact_float_sum(value, "", over, site.log)
+}
+
+/// `avg(value)` of an integer or a numeric whose values share `scale`: the exact sum over the count, divided as numeric `/` is; NULL without rows.
+fn exact_average(value: &Emitted, scale: u8, rows: &Rows<'_>, site: Site<'_>) -> Emitted {
+    site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:AVG");
+    let sum = rows.call("sum", &[unscaled(&value.sql, scale)], "");
+    let count = rows.call("count", std::slice::from_ref(&value.sql), "");
+    typed(
+        format!(
+            "CASE WHEN {count} = 0 THEN NULL ELSE {} END",
+            quotient((&sum, scale), (&count, 0))
+        ),
+        HELD,
+    )
+}
+
+/// A variance or standard deviation `name` of an integer or a numeric whose values share `scale`, from exact sums of the unscaled values and their squares.
+fn exact_variance(
+    name: &str,
+    (value, scale): (&Emitted, u8),
+    rows: &Rows<'_>,
+    site: Site<'_>,
+) -> Emitted {
+    site.log.divergence(
+        NUMERIC_DIGITS_DIVERGENCE,
+        &format!("fn:{}", name.to_ascii_uppercase()),
+    );
+    let x = unscaled(&value.sql, scale);
+    let bound = exact_numerics::ten(&VARIANCE_VALUE_DIGITS.to_string());
+    let sums = exact_numerics::Sums {
+        count: rows.call("count", std::slice::from_ref(&value.sql), ""),
+        sum: rows.call("sum", std::slice::from_ref(&x), ""),
+        squares: rows.call(
+            "sum",
+            &[format!("CASE WHEN abs({x}) < {bound} THEN {x} * {x} END")],
+            "",
+        ),
+        largest: rows.call("max", &[format!("abs({x})")], ""),
+    };
+    typed(
+        exact_numerics::variance(
+            &sums,
+            scale,
+            (!name.ends_with("_pop"), name.starts_with("stddev")),
+        ),
+        HELD,
+    )
 }
 
 /// `sum(value)`, `None` for a type PostgreSQL has no sum of.

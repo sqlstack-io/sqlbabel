@@ -770,7 +770,10 @@ pub(crate) fn trim_scale(value: &Emitted) -> Option<Emitted> {
             "0" => 0,
             _ => decimal.scale - zeros.min(decimal.scale),
         };
-        return typed_number(decimal.rounded(trimmed), false).ok();
+        let Ok(number) = typed_number(decimal.rounded(trimmed), false) else {
+            return None;
+        };
+        return Some(number);
     }
     Some(Emitted {
         sql: value.sql.clone(),

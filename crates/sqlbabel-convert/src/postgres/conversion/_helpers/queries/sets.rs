@@ -158,11 +158,14 @@ fn numeric_series(start: &Emitted, stop: &Emitted, element: &str) -> Option<(Str
         (Some(Literal::Number(first)), Some(Literal::Number(last))) => {
             let (first, last) = (Decimal::parse(first)?, Decimal::parse(last)?);
             let common = first.scale.max(last.scale);
-            let unscaled = |value: &Decimal| {
-                let digits: i128 = value.rounded(common).digits.parse().ok()?;
-                Some(if value.negative { -digits } else { digits })
+            let unscaled = |value: &Decimal| match value.rounded(common).digits.parse::<i128>() {
+                Ok(digits) => Some(if value.negative { -digits } else { digits }),
+                Err(_) => None,
             };
-            let unit = 10_i128.checked_pow(u32::try_from(common).ok()?)?;
+            let Ok(exponent) = u32::try_from(common) else {
+                return None;
+            };
+            let unit = 10_i128.checked_pow(exponent)?;
             (unscaled(&last)?.checked_sub(unscaled(&first)?)?)
                 .div_euclid(unit)
                 .to_string()

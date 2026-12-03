@@ -11,7 +11,9 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
-use crate::postgres::conversion::_helpers::functions::exact_numerics::{HELD, quotient, unscaled};
+use crate::postgres::conversion::_helpers::functions::exact_numerics::{
+    HELD, folded_quotient, quotient, unscaled,
+};
 use crate::postgres::conversion::_helpers::queries::subqueries::{in_subquery, row_comparison};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -143,6 +145,9 @@ pub(crate) fn divide(
     );
     match (kind, target) {
         ("div", PostgresType::Numeric { .. }) => {
+            if let Some(folded) = folded_quotient(&left, &right) {
+                return Ok(folded);
+            }
             match (left.data_type.value_scale(), right.data_type.value_scale()) {
                 (Some(left_scale), Some(right_scale)) => {
                     site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "node:div");
