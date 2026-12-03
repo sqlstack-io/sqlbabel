@@ -13,9 +13,9 @@ use crate::postgres::conversion::constants::{
     KEPT_DEFINITIONS, PUBLIC_SCHEMA,
 };
 
-/// A refusal of a collation statement for `reason`.
-fn unconverted(reason: &str) -> Refusal {
-    refused("collation", reason.to_owned())
+/// A refusal of the collation statement `node`, such as `create_object`, for `reason`.
+fn unconverted(node: &str, reason: &str) -> Refusal {
+    refused(node, reason.to_owned())
 }
 
 /// A collation's name as the catalog keeps it: `schema.name`, or `name` in `public`.
@@ -64,48 +64,62 @@ fn byte_base(properties: &[Value]) -> Result<String, Refusal> {
                 };
                 if base.as_deref().is_some_and(|known| known != text) {
                     return Err(unconverted(
+                        "create_object",
                         "no rule converts a collation whose locale parts differ",
                     ));
                 }
                 base = Some(text.to_owned());
             }
             "from" | "locale" | "lc_collate" | "lc_ctype" => {
-                return Err(unconverted(&format!(
-                    "no rule converts a collation of locale `{text}`, which sorts other than by bytes"
-                )));
+                return Err(unconverted(
+                    "create_object",
+                    &format!(
+                        "no rule converts a collation of locale `{text}`, which sorts other than by bytes"
+                    ),
+                ));
             }
             "provider" if BYTE_PROVIDERS.contains(&text.to_ascii_lowercase().as_str()) => {}
             "deterministic" if text.eq_ignore_ascii_case("true") => {}
             key => {
-                return Err(unconverted(&format!(
-                    "no rule converts the collation property {key} = {text}"
-                )));
+                return Err(unconverted(
+                    "create_object",
+                    &format!("no rule converts the collation property {key} = {text}"),
+                ));
             }
         }
     }
-    base.ok_or_else(|| unconverted("the collation names no locale"))
+    base.ok_or_else(|| unconverted("create_object", "the collation names no locale"))
 }
 
 /// Refused where `name` could name another collation than the case's: one of a schema the case did not create, one PostgreSQL's catalogue may hold, which its search path finds first, or one the case already created.
-fn free(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+fn free(node: &str, name: &str, catalog: &Catalog) -> Result<(), Refusal> {
     let (schema, plain) = name.split_once('.').unwrap_or((PUBLIC_SCHEMA, name));
     if schema != PUBLIC_SCHEMA && !catalog.schemas.iter().any(|known| known == schema) {
-        return Err(unconverted(&format!(
-            "this script doesn't create schema `{schema}`, which PostgreSQL refuses to put a collation in"
-        )));
+        return Err(unconverted(
+            node,
+            &format!(
+                "this script doesn't create schema `{schema}`, which PostgreSQL refuses to put a collation in"
+            ),
+        ));
     }
     let lower = plain.chars().all(|character| {
         character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
     });
     if !lower || BUILT_IN_COLLATIONS.contains(&plain) {
-        return Err(unconverted(&format!(
-            "PostgreSQL's catalogue may hold a collation `{plain}`, which its search path finds before the script's"
-        )));
+        return Err(unconverted(
+            node,
+            &format!(
+                "PostgreSQL's catalogue may hold a collation `{plain}`, which its search path finds before the script's"
+            ),
+        ));
     }
     match catalog.collations.iter().any(|known| known.name == name) {
-        true => Err(unconverted(&format!(
-            "a collation the script created is already called `{name}`, which PostgreSQL refuses"
-        ))),
+        true => Err(unconverted(
+            node,
+            &format!(
+                "a collation the script created is already called `{name}`, which PostgreSQL refuses"
+            ),
+        )),
         false => Ok(()),
     }
 }
@@ -125,7 +139,7 @@ pub(crate) fn create_collation(
     if flag(object, "if_not_exists") && catalog.collations.iter().any(|known| known.name == name) {
         return Ok((skipped("CREATE COLLATION IF NOT EXISTS"), None));
     }
-    free(&name, catalog)?;
+    free("create_object", &name, catalog)?;
     Ok((
         skipped("CREATE COLLATION"),
         Some(Collation {
@@ -145,14 +159,20 @@ pub(crate) fn alter_collation(
     let name = kept(name);
     let mut collations = catalog.collations.clone();
     let Some(index) = collations.iter().position(|known| known.name == name) else {
-        return Err(unconverted(&format!(
-            "this script doesn't define collation `{name}`, which PostgreSQL alters only for its owner"
-        )));
+        return Err(unconverted(
+            "alter_object",
+            &format!(
+                "this script doesn't define collation `{name}`, which PostgreSQL alters only for its owner"
+            ),
+        ));
     };
     if collations[index].used {
-        return Err(unconverted(&format!(
-            "a definition the script kept reads collation `{name}`, which a function body reads again by its new name"
-        )));
+        return Err(unconverted(
+            "alter_object",
+            &format!(
+                "a definition the script kept reads collation `{name}`, which a function body reads again by its new name"
+            ),
+        ));
     }
     let (schema, plain) = match name.split_once('.') {
         Some((schema, plain)) => (Some(schema), plain),
@@ -160,29 +180,35 @@ pub(crate) fn alter_collation(
     };
     let target = match (field(alter, "action").as_str(), list(alter, "operands")) {
         (Some("RENAME"), [new]) => {
-            let new = identifier(new)?;
+            let new = identifier(node_kind(new).map_or(new, |(_, payload)| payload))?;
             match schema {
                 Some(schema) => format!("{schema}.{new}"),
                 None => new,
             }
         }
-        (Some("SET SCHEMA"), [schema]) => match identifier(schema)?.as_str() {
-            PUBLIC_SCHEMA => plain.to_owned(),
-            schema => format!("{schema}.{plain}"),
-        },
+        (Some("SET SCHEMA"), [schema]) => {
+            match identifier(node_kind(schema).map_or(schema, |(_, payload)| payload))?.as_str() {
+                PUBLIC_SCHEMA => plain.to_owned(),
+                schema => format!("{schema}.{plain}"),
+            }
+        }
         (action, _) => {
-            return Err(unconverted(&format!(
-                "no rule converts ALTER COLLATION {}",
-                action.unwrap_or_default()
-            )));
+            return Err(unconverted(
+                "alter_object",
+                &format!(
+                    "no rule converts ALTER COLLATION {}",
+                    action.unwrap_or_default()
+                ),
+            ));
         }
     };
     if target == name {
         return Err(unconverted(
+            "alter_object",
             "PostgreSQL refuses to rename or move a collation to the name it has",
         ));
     }
-    free(&target, catalog)?;
+    free("alter_object", &target, catalog)?;
     collations[index].name = target;
     Ok((skipped("ALTER COLLATION"), collations))
 }
@@ -194,29 +220,39 @@ pub(crate) fn drop_collation(
 ) -> Result<(String, Vec<Collation>), Refusal> {
     if flag(object, "cascade") {
         return Err(unconverted(
+            "drop_object",
             "no rule converts DROP COLLATION ... CASCADE, which drops what reads the collation",
         ));
     }
     let names: Vec<String> = match list(object, "objects") {
         [] => vec![object_name(field(object, "name"))?],
-        listed => listed.iter().map(identifier).collect::<Result<_, _>>()?,
+        listed => listed
+            .iter()
+            .map(|item| identifier(node_kind(item).map_or(item, |(_, payload)| payload)))
+            .collect::<Result<_, _>>()?,
     };
     let mut collations = catalog.collations.clone();
     for name in &names {
         let name = kept(name);
         match collations.iter().position(|known| known.name == name) {
             Some(index) if collations[index].used => {
-                return Err(unconverted(&format!(
-                    "a definition the script kept reads collation `{name}`, which PostgreSQL refuses to drop"
-                )));
+                return Err(unconverted(
+                    "drop_object",
+                    &format!(
+                        "a definition the script kept reads collation `{name}`, which PostgreSQL refuses to drop"
+                    ),
+                ));
             }
             Some(index) => {
                 collations.remove(index);
             }
             None => {
-                return Err(unconverted(&format!(
-                    "this script doesn't define collation `{name}`, which PostgreSQL drops only for its owner"
-                )));
+                return Err(unconverted(
+                    "drop_object",
+                    &format!(
+                        "this script doesn't define collation `{name}`, which PostgreSQL drops only for its owner"
+                    ),
+                ));
             }
         }
     }

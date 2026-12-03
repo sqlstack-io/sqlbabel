@@ -209,11 +209,14 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "DISCARD ALL is refused",
-            setup: &[],
-            statements: &["DISCARD ALL"],
-            expected_statements: &[],
-            expected_refusal: "no rule converts DISCARD ALL",
+            description: "DISCARD ALL resets the settings and deallocates the prepared statements",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["PREPARE p AS SELECT a FROM t", "DISCARD ALL"],
+            expected_statements: &[
+                "PREPARE \"p\" AS SELECT \"a\" AS \"a\" FROM \"t\"",
+                "SET TimeZone = 'UTC'; SET search_path = 'main'; DEALLOCATE \"p\"",
+            ],
+            expected_refusal: "",
         },
         EffectTestCase {
             description: "a type created in a rolled-back transaction is gone after it",
@@ -535,11 +538,11 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "RESET ALL returns settings DuckDB has no counterpart of",
+            description: "RESET ALL returns the time zone and search path to the profile's own",
             setup: &[],
             statements: &["RESET ALL"],
-            expected_statements: &[],
-            expected_refusal: "no rule converts RESET ALL",
+            expected_statements: &["SET TimeZone = 'UTC'; SET search_path = 'main'"],
+            expected_refusal: "",
         },
         EffectTestCase {
             description: "a fraction stored in an integer column rounds in PostgreSQL",
@@ -1541,15 +1544,15 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
             expected_construct: "syntax:set_statement",
         },
         EffectRefusalTestCase {
-            description: "RESET ALL names its own key, not the SET key",
+            description: "RESET ALL inside a transaction names its own key, not the SET key",
             setup: &[],
-            statements: &["RESET ALL"],
+            statements: &["BEGIN", "RESET ALL"],
             expected_construct: "syntax:stmt_reset_all",
         },
         EffectRefusalTestCase {
-            description: "DISCARD ALL names DISCARD",
+            description: "DISCARD ALL inside a transaction names DISCARD",
             setup: &[],
-            statements: &["DISCARD ALL"],
+            statements: &["BEGIN", "DISCARD ALL"],
             expected_construct: "syntax:stmt_discard",
         },
         EffectRefusalTestCase {

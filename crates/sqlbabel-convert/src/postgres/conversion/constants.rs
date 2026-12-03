@@ -1568,8 +1568,6 @@ pub const BUILT_IN_COLLATIONS: &[&str] = &[
     "pg_c_utf8",
     "pg_unicode_fast",
 ];
-/// The schema of PostgreSQL's catalogue, which may qualify a built-in collation.
-pub const CATALOG_SCHEMA: &str = "pg_catalog";
 /// The statements that keep a definition reading a collation by name: views, functions and prepared statements.
 pub const KEPT_DEFINITIONS: &[&str] = &["create_view", "create_function", "prepare"];
 /// The kind a `DROP SCHEMA` names.

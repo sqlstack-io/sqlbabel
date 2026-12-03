@@ -12,9 +12,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{CUSTOM_TYPE, PUBLIC_SCHEMA};
 use crate::postgres::conversion::models::PostgresType;
 
-/// A refusal of a domain statement for `reason`.
-fn unconverted(reason: &str) -> Refusal {
-    refused("domain", reason.to_owned())
+/// A refusal of the domain statement `node`, such as `create_object`, for `reason`.
+fn unconverted(node: &str, reason: &str) -> Refusal {
+    refused(node, reason.to_owned())
 }
 
 /// A domain's name as the catalog keeps it: `schema.name`, or `name` in `public`.
@@ -25,17 +25,23 @@ fn kept(name: &str) -> &str {
 }
 
 /// Refused where a type of the case already holds `name`, which PostgreSQL refuses, or its schema is one the case did not create.
-fn free(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+fn free(node: &str, name: &str, catalog: &Catalog) -> Result<(), Refusal> {
     if catalog.holds_type(name) {
-        return Err(unconverted(&format!(
-            "a type the script created is already called `{name}`, which PostgreSQL refuses"
-        )));
+        return Err(unconverted(
+            node,
+            &format!(
+                "a type the script created is already called `{name}`, which PostgreSQL refuses"
+            ),
+        ));
     }
     match name.split_once('.') {
         Some((schema, _)) if !catalog.schemas.iter().any(|known| known == schema) => {
-            Err(unconverted(&format!(
-                "this script doesn't create schema `{schema}`, which PostgreSQL refuses to put a domain in"
-            )))
+            Err(unconverted(
+                node,
+                &format!(
+                    "this script doesn't create schema `{schema}`, which PostgreSQL refuses to put a domain in"
+                ),
+            ))
         }
         _ => Ok(()),
     }
@@ -58,17 +64,24 @@ pub(crate) fn create_domain(
     let name = object_name(field(object, "name"))?;
     let [operand] = list(object, "operands") else {
         return Err(unconverted(
+            "create_object",
             "no rule converts a domain with a constraint, default or collation, which PostgreSQL checks or applies on every write",
         ));
     };
     let Some(("data_type", data_type)) = node_kind(operand) else {
-        return Err(unconverted("the domain names no base type"));
+        return Err(unconverted(
+            "create_object",
+            "the domain names no base type",
+        ));
     };
     let (base, serial) = column_type(data_type)?;
     if serial {
-        return Err(unconverted("PostgreSQL has no domain over a serial"));
+        return Err(unconverted(
+            "create_object",
+            "PostgreSQL has no domain over a serial",
+        ));
     }
-    free(&name, catalog)?;
+    free("create_object", &name, catalog)?;
     let domain = Domain {
         name,
         base,
@@ -96,6 +109,7 @@ pub(crate) fn drop_domain(
 ) -> Result<(String, Vec<Domain>), Refusal> {
     if flag(object, "cascade") {
         return Err(unconverted(
+            "drop_object",
             "no rule converts DROP DOMAIN ... CASCADE, which drops the columns that use the domain",
         ));
     }
@@ -113,9 +127,12 @@ pub(crate) fn drop_domain(
         .to_owned();
         match domains.iter().position(|domain| domain.name == name) {
             Some(index) if domains[index].used => {
-                return Err(unconverted(&format!(
-                    "a column the script created uses domain `{name}`, which PostgreSQL refuses to drop"
-                )));
+                return Err(unconverted(
+                    "drop_object",
+                    &format!(
+                        "a column the script created uses domain `{name}`, which PostgreSQL refuses to drop"
+                    ),
+                ));
             }
             Some(index) => {
                 domains.remove(index);
@@ -123,14 +140,18 @@ pub(crate) fn drop_domain(
             }
             None if if_exists && !catalog.holds_type(&name) => {}
             None => {
-                return Err(unconverted(&format!(
-                    "this script doesn't define domain `{name}`, which PostgreSQL refuses to drop"
-                )));
+                return Err(unconverted(
+                    "drop_object",
+                    &format!(
+                        "this script doesn't define domain `{name}`, which PostgreSQL refuses to drop"
+                    ),
+                ));
             }
         }
     }
     match written.is_empty() {
         true => Err(unconverted(
+            "drop_object",
             "no rule converts a DROP DOMAIN that drops nothing",
         )),
         false => Ok((written.join("; "), domains)),
@@ -146,9 +167,10 @@ pub(crate) fn alter_domain(
     let name = kept(name);
     let mut domains = catalog.domains.clone();
     let Some(index) = domains.iter().position(|domain| domain.name == name) else {
-        return Err(unconverted(&format!(
-            "this script doesn't define domain `{name}`"
-        )));
+        return Err(unconverted(
+            "alter_object",
+            &format!("this script doesn't define domain `{name}`"),
+        ));
     };
     let (schema, plain) = match name.split_once('.') {
         Some((schema, plain)) => (Some(schema), plain),
@@ -156,29 +178,35 @@ pub(crate) fn alter_domain(
     };
     let target = match (field(alter, "action").as_str(), list(alter, "operands")) {
         (Some("RENAME"), [new]) => {
-            let new = identifier(new)?;
+            let new = identifier(node_kind(new).map_or(new, |(_, payload)| payload))?;
             match schema {
                 Some(schema) => format!("{schema}.{new}"),
                 None => new,
             }
         }
-        (Some("SET SCHEMA"), [schema]) => match identifier(schema)?.as_str() {
-            PUBLIC_SCHEMA => plain.to_owned(),
-            schema => format!("{schema}.{plain}"),
-        },
+        (Some("SET SCHEMA"), [schema]) => {
+            match identifier(node_kind(schema).map_or(schema, |(_, payload)| payload))?.as_str() {
+                PUBLIC_SCHEMA => plain.to_owned(),
+                schema => format!("{schema}.{plain}"),
+            }
+        }
         (action, _) => {
-            return Err(unconverted(&format!(
-                "no rule converts ALTER DOMAIN {}",
-                action.unwrap_or_default()
-            )));
+            return Err(unconverted(
+                "alter_object",
+                &format!(
+                    "no rule converts ALTER DOMAIN {}",
+                    action.unwrap_or_default()
+                ),
+            ));
         }
     };
     if target == name {
         return Err(unconverted(
+            "alter_object",
             "PostgreSQL refuses to rename or move a domain to the name it has",
         ));
     }
-    free(&target, catalog)?;
+    free("alter_object", &target, catalog)?;
     let base = domains[index].base;
     domains[index].name.clone_from(&target);
     Ok((

@@ -100,7 +100,7 @@ fn setting(operand: &Value, catalog: &Catalog) -> Result<(String, SearchPath), R
         };
     }
     if verb == SET_TRANSACTION_VERB || verb == SESSION_CHARACTERISTICS_VERB {
-        return transaction_modes(&verb, &rest, catalog)
+        return transaction_modes(&verb, rest, catalog)
             .map(|sql| (sql, catalog.search_path.clone()));
     }
     let name = match rest.first() {
