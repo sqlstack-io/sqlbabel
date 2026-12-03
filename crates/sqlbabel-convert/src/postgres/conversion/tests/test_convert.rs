@@ -791,6 +791,35 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "to_date and to_timestamp of literal text fold at convert time as PostgreSQL reads them outside FX mode: unpadded fields, any separator, blanks and trailing text, a missing year as 1 BC, a field it rejects raising",
+            query: "SELECT to_date('2016-7-3xyz', 'YYYY-MM-DD') AS a, to_date(' 2016/07 03', 'YYYY-MM-DD') AS b, to_date('02-30', 'MM-DD') AS c, to_timestamp('2016-07-03 10:11:12', 'YYYY-MM-DD\"T\"HH24:MI:SS') AS d, to_date('2016-02-30', 'YYYY-MM-DD') AS e FROM input",
+            expected_sql: &[
+                "DATE '2016-07-03' AS \"a\"",
+                "DATE '2016-07-03' AS \"b\"",
+                "DATE '0001-03-01 (BC)' AS \"c\"",
+                "TIMESTAMPTZ '2016-07-03 10:11:12+00' AS \"d\"",
+                "CAST(error('invalid date field format: PostgreSQL rejects this text''s fields by the template') AS DATE) AS \"e\"",
+            ],
+            expected_types: &[
+                PostgresType::Date,
+                PostgresType::Date,
+                PostgresType::Date,
+                PostgresType::Timestamptz,
+                PostgresType::Date,
+            ],
+        },
+        ConvertTestCase {
+            description: "to_date of column text reads each field's text with one anchored regular expression, a field read to its width where a digit follows it, then checks the fields as PostgreSQL does",
+            query: "SELECT to_date(s, 'YYYYMMDD') AS a FROM input",
+            expected_sql: &[
+                "regexp_extract(\"s\", '(?s)^(?:[[:space:]]*([+-][0-9]{3}|[0-9]{4})|([[:space:]]*.))?",
+                "['yyyy', 'yyyy_bad', 'mm', 'mm_bad', 'dd']",
+                "template_fields['mm'] NOT BETWEEN 0 AND 12",
+                "make_date(coalesce(template_fields['yyyy'] + CAST(template_fields['yyyy'] < 0 AS INTEGER), 0), greatest(template_fields['mm'], 1), 1) + greatest(template_fields['dd'] - 1, 0)",
+            ],
+            expected_types: &[PostgresType::Date],
+        },
+        ConvertTestCase {
             description: "min_scale of a numeric counts the digits after the point without trailing zeros, folded for a literal",
             query: "SELECT min_scale(CAST(x1 AS numeric(10, 2))) AS a, min_scale(2.500) AS b FROM input",
             expected_sql: &[
@@ -1076,6 +1105,21 @@ fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_n
             expected_reason: "held in a column",
         },
         ReasonTestCase {
+            description: "a reader pattern outside the six fields",
+            query: "SELECT to_date(s, 'DD Mon YYYY') AS r FROM input",
+            expected_reason: "the to_date template pattern `Mon`",
+        },
+        ReasonTestCase {
+            description: "FX mode, whose reading differs",
+            query: "SELECT to_timestamp(s, 'FXYYYY-MM-DD') AS r FROM input",
+            expected_reason: "the to_timestamp template pattern `FX`",
+        },
+        ReasonTestCase {
+            description: "the 12-hour clock",
+            query: "SELECT to_timestamp('10:11', 'HH:MI') AS r FROM input",
+            expected_reason: "`HH`",
+        },
+        ReasonTestCase {
             description: "a template reader's template held in a column",
             query: "SELECT to_date(s, s) AS r FROM input",
             expected_reason: "held in a column",
@@ -1219,8 +1263,8 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "to_timestamp of text and its format template, which PostgreSQL has and no rule converts",
-            query: "SELECT to_timestamp(s, 'YYYY-MM-DD') AS r FROM input",
+            description: "to_timestamp of text by a template pattern outside the readers' fields, which PostgreSQL has and no rule converts",
+            query: "SELECT to_timestamp(s, 'DD Mon YYYY') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

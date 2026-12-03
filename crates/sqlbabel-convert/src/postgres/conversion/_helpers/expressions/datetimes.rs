@@ -1340,19 +1340,14 @@ pub(crate) fn datetime_function(
             }
             _ => wrong(),
         }),
-        "to_timestamp" => Some(match args {
+        "to_timestamp" => match args {
             [seconds] if seconds.data_type.is_float() || seconds.data_type.is_exact() => {
                 let _rule = site.log.rule(DATETIME_RULE);
-                to_timestamp(seconds)
+                Some(to_timestamp(seconds))
             }
-            [text, template] if is_text_like(text) && is_text_like(template) => {
-                Err(refused_function(
-                    name,
-                    "no rule converts to_timestamp of a text and its format template".to_owned(),
-                ))
-            }
-            _ => wrong(),
-        }),
+            [text, template] if is_text_like(text) && is_text_like(template) => None,
+            _ => Some(wrong()),
+        },
         "justify_days" | "justify_hours" | "justify_interval" => Some(match args {
             [interval] if interval.data_type == PostgresType::Interval => {
                 let _rule = site.log.rule(DATETIME_RULE);

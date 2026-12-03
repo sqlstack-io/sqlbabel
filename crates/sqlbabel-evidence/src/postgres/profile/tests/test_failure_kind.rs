@@ -77,6 +77,30 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::DateText),
         },
         FailureKindTestCase {
+            description: "text a to_date template reads no number from where it reads one is date text, though its SQLSTATE names no type",
+            sqlstate: "22007",
+            message: "invalid value \"a0\" for \"MM\"",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "text too short for a template field read to its width is date text",
+            sqlstate: "22007",
+            message: "source string too short for \"MM\" formatting field",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "one template field read twice with two values is date text",
+            sqlstate: "22007",
+            message: "conflicting values for \"YYYY\" field in formatting string",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "a template field's number beyond an integer is date text, not an overflow, though its SQLSTATE is a range",
+            sqlstate: "22008",
+            message: "value for \"YYYY\" in source string is out of range",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
             description: "a date result beyond the type is an overflow",
             sqlstate: "22008",
             message: "date out of range",

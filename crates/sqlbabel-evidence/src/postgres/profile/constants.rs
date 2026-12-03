@@ -80,21 +80,25 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
     &[("invalid input syntax for type json", ErrorKind::JsonParse)];
-/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, and text that is no label of an enum type.
+/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, text that is no label of an enum type, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
 pub const INPUT_SYNTAX_PREFIXES: &[(&str, ErrorKind)] = &[
     ("path element at position ", ErrorKind::InvalidArgument),
     ("malformed array literal", ErrorKind::InvalidArgument),
     ("invalid input value for enum ", ErrorKind::InvalidArgument),
+    ("invalid value \"", ErrorKind::DateText),
+    ("source string too short for \"", ErrorKind::DateText),
+    ("conflicting values for \"", ErrorKind::DateText),
 ];
 /// The SQLSTATE of date and time input text a type does not read, named by the type like malformed input.
 pub const DATETIME_SYNTAX_SQLSTATE: &str = "22007";
 /// The SQLSTATE of a date or time out of range, whose kind depends on the message.
 pub const DATETIME_RANGE_SQLSTATE: &str = "22008";
-/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, a result beyond the type, or an argument a function rejects.
+/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, including a template field's number beyond an integer, a result beyond the type, or an argument a function rejects.
 pub const DATETIME_RANGE_KINDS: &[(&str, ErrorKind)] = &[
     ("date/time field value out of range", ErrorKind::DateText),
     ("date field value out of range", ErrorKind::DateText),
     ("time field value out of range", ErrorKind::TimeText),
+    ("value for \"", ErrorKind::DateText),
     ("date out of range", ErrorKind::NumericOverflow),
     ("timestamp out of range", ErrorKind::NumericOverflow),
     ("interval out of range", ErrorKind::NumericOverflow),

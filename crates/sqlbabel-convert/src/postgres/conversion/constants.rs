@@ -1523,10 +1523,12 @@ pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Uuid, "UUID", "uuid"),
     (PostgresType::Bytea, "BLOB", "bytea"),
 ];
-/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern.
+/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern, and reading text as a date or timestamp by a literal `to_date` or `to_timestamp` template.
 pub const TEMPLATE_RULE: &str = "rule.postgres.template";
 /// The functions that read a format template: `to_char` writes by one, the others read text by one.
 pub(crate) const TEMPLATE_FUNCTIONS: &[&str] = &["to_char", "to_date", "to_number", "to_timestamp"];
+/// The template functions that read text as a date or a timestamp.
+pub(crate) const READER_FUNCTIONS: &[&str] = &["to_date", "to_timestamp"];
 /// The one template function that writes a value by its template rather than reading text by one.
 pub(crate) const TO_CHAR_FUNCTION: &str = "to_char";
 /// PostgreSQL's datetime template patterns in the order of its keyword table, `DCH_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.
@@ -1546,6 +1548,27 @@ pub(crate) const FILL_MODE_PREFIXES: &[&str] = &["FM", "fm"];
 pub(crate) const ORDINAL_SUFFIXES: &[(&str, bool)] = &[("TH", true), ("th", false)];
 /// The template prefixes no rule converts: `TM`, which writes names in the server's locale.
 pub(crate) const UNSUPPORTED_AFFIXES: &[&str] = &["TM", "tm"];
+/// The template patterns `to_date` and `to_timestamp` read, in capitals or in small letters, and the digits each reads when a digit follows it; their order is the order of the fields they set: year, month, day, hour, minute and second.
+pub(crate) const READER_PATTERNS: &[(&str, usize)] = &[
+    ("YYYY", 4),
+    ("MM", 2),
+    ("DD", 2),
+    ("HH24", 2),
+    ("MI", 2),
+    ("SS", 2),
+];
+/// The regular expression class of a blank as PostgreSQL's `isspace` reads one in the C locale.
+pub(crate) const BLANK_CLASS: &str = "[[:space:]]";
+/// The regular expression class of a blank or a separator, which a template's separator or blank matches outside FX mode.
+pub(crate) const SEPARATOR_CLASS: &str = "[[:space:][:punct:]]";
+/// The error text read by a template raises where PostgreSQL rejects a field: text that is no number where one is read, too short for a field read to its width, a field read twice with two values, or a value out of its field's range.
+pub const TEMPLATE_FIELD_ERROR: &str =
+    "invalid date field format: PostgreSQL rejects this text's fields by the template";
+/// The last year of PostgreSQL's dates and of its timestamps.
+pub const LAST_DATE_YEAR: i64 = 5_874_897;
+pub const LAST_TIMESTAMP_YEAR: i64 = 294_276;
+/// PostgreSQL's first year, 4714 BC, as DuckDB counts years, and its first month and day in it.
+pub const FIRST_YEAR: (i64, i64, i64) = (-4_713, 11, 24);
 /// The `printf` conversion of a month or day name PostgreSQL pads to nine characters.
 pub(crate) const NAME_WIDTH: &str = "%-9s";
 /// The parser's kind of a `FROM` function call with a column definition list.
