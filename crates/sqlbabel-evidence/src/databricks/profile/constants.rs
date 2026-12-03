@@ -142,6 +142,8 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
     "declare",
     "cache",
     "uncache",
+    "create_function",
+    "drop_function",
 ];
 /// What `COMMENT ON` an effect case may comment: a table of the case's schema. A column target parses without its schema, so a qualified column could reach outside the case; a schema, catalog, volume or connection is outside it.
 pub const COMMENT_KINDS: &[&str] = &["TABLE"];
@@ -166,7 +168,7 @@ pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PART
 pub const ALTER_VIEW_ACTIONS: &[&str] = &["Rename", "AsSelect"];
 /// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
 pub const UTILITY_NODE: &str = "utility_statement";
-/// The statements kept by their keywords that an effect case may run: transactions, dropping a session variable, the collation and maintaining the case's tables.
+/// The statements kept by their keywords that an effect case may run: transactions, dropping a session variable, the collation, maintaining the case's tables and dropping or refreshing its functions.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
     "BEGIN TRANSACTION",
@@ -182,6 +184,8 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "DROP BLOOMFILTER INDEX ON",
     "REPAIR TABLE",
     "MSCK REPAIR TABLE",
+    "DROP TEMPORARY FUNCTION",
+    "REFRESH FUNCTION",
 ];
 /// The statements kept by their keywords that run only on the case's current schema when written without an operand naming another: `ANALYZE TABLES IN` or `FROM` a schema names one the recorder does not rename.
 pub const CURRENT_SCHEMA_UTILITIES: &[&str] = &["ANALYZE TABLES"];
@@ -284,6 +288,14 @@ pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
 pub const BLOCK_STATEMENT_POINTER: &str = "/sql/statement";
 /// The parser's type of a string literal, the one operand `EXECUTE IMMEDIATE` may run.
 pub const STRING_LITERAL: &str = "string";
+/// The node of `CREATE FUNCTION`, whose function a case may call once it creates it.
+pub const CREATE_FUNCTION_NODE: &str = "create_function";
+/// The body of a SQL function, `RETURN` an expression or a query; any other body is code in another language or a class.
+pub const SQL_FUNCTION_BODY: &str = "Return";
+/// The language of a SQL function, compared without case; a function written without one is SQL too.
+pub const SQL_LANGUAGE: &str = "SQL";
+/// What names a function a case creates and calls, followed by an optional number: no built-in function is named so, so a call never reaches one instead.
+pub const CASE_FUNCTION_PREFIX: &str = "f";
 /// The node of `CREATE TABLE`, whose `CLONE` form a case recording returned rows may not run.
 pub const CREATE_TABLE_NODE: &str = "create_table";
 /// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.
@@ -296,7 +308,7 @@ pub const NAMESPACE_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
 pub const LIKE_PATTERN_LISTS: &[&str] = &["SCHEMAS", "DATABASES", "CATALOGS"];
 /// What opens a mark in a pending statement, which a case's own text never holds.
 pub const MARK_OPENING: &str = "{{";
-/// What `SHOW` an effect case recording returned rows may run: lists of the case's own tables, views and columns, and of its own schemas and catalogs through a pattern naming one.
+/// What `SHOW` an effect case recording returned rows may run: lists of the case's own tables, views, columns and functions, and of its own schemas and catalogs through a pattern naming one; `SHOW FUNCTIONS` lists the built-ins of the warehouse's release too.
 pub const SHOW_LISTS: &[&str] = &[
     "TABLES",
     "VIEWS",
@@ -304,6 +316,7 @@ pub const SHOW_LISTS: &[&str] = &[
     "SCHEMAS",
     "DATABASES",
     "CATALOGS",
+    "USER FUNCTIONS",
 ];
-/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns and a query's; a schema's or a catalog's description reads its owner and its storage location.
+/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns and a query's; a schema's or a catalog's description reads its owner and its storage location, and a function's names its catalog inside text the receipt does not rename.
 pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY"];

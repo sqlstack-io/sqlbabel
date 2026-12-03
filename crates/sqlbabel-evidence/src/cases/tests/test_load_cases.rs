@@ -1079,10 +1079,10 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("runs an action other than"),
         },
         LoadTestCase {
-            description: "a function may run code outside the case",
+            description: "a SQL function named as the case's own may be created in its schema",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS INT RETURN 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("which an effect case may not run"),
+            expected_problem: None,
         },
         LoadTestCase {
             description: "the setup is checked too",
@@ -1091,26 +1091,22 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("is a grant statement"),
         },
         LoadTestCase {
-            description: "the SQL functions a PostgreSQL case may create are still refused on Databricks",
+            description: "a function declaring its language SQL is a SQL function too",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a INT) RETURNS INT LANGUAGE SQL RETURN a + 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some(
-                "is a create_function statement, which an effect case may not run",
-            ),
+            expected_problem: None,
         },
         LoadTestCase {
-            description: "dropping a function, which a PostgreSQL case may do to its own, is still refused on Databricks",
+            description: "dropping a function of the case's schema stays inside the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION f\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some(
-                "is a drop_function statement, which an effect case may not run",
-            ),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION f\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
         },
         LoadTestCase {
-            description: "calling a function the case creates, which a PostgreSQL case may, is still refused on Databricks",
+            description: "a SQL function a Databricks case creates may be called",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\nsetup = [\"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("calls `f`, which no effect case may call"),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
         },
         LoadTestCase {
             description: "a relation's read options may change the rows it reads",
@@ -1286,6 +1282,66 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN INSERT INTO t VALUES (1); END\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("which an effect case may not run"),
         },
+        LoadTestCase {
+            description: "a table function the case creates may be read",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f1() RETURNS TABLE (a INT) RETURN SELECT 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT * FROM f1()\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a temporary SQL function may be created, refreshed and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TEMPORARY FUNCTION f2(a INT) RETURNS INT LANGUAGE SQL RETURN a + 1\", \"INSERT INTO t VALUES (f2(1))\", \"DROP TEMPORARY FUNCTION f2\", \"REFRESH FUNCTION f\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function in another language runs code outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a INT) RETURNS INT LANGUAGE PYTHON AS $$ return a $$\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function other than one in SQL named `f` or `f<n>`"),
+        },
+        LoadTestCase {
+            description: "a function of a class runs code outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f AS 'com.example.F'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function other than one in SQL named `f` or `f<n>`"),
+        },
+        LoadTestCase {
+            description: "a function named as a built-in could stand for the built-in a case may not call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION current_user() RETURNS STRING RETURN 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function other than one in SQL named `f` or `f<n>`"),
+        },
+        LoadTestCase {
+            description: "a function named as a refused built-in is still refused where called",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT current_user()\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `current_user`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a function created in a schema the case creates is called by a name the recorder cannot mark",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION s1.f(a INT) RETURNS INT RETURN a + 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function other than one in SQL named `f` or `f<n>`"),
+        },
+        LoadTestCase {
+            description: "a function the case does not create may be any function of the workspace",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT f3(1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `f3`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a call qualified by a schema names a function the recorder cannot mark",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT s1.f(1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `s1.f`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "dropping a function of another schema reaches outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION other.f\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -1443,6 +1499,24 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\norder = \"ordered\"\nsetup = [\"CREATE TABLE t (a INT, b STRING)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE QUERY SELECT b, a FROM t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
             expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SHOW USER FUNCTIONS lists the functions of the case's schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"SHOW USER FUNCTIONS\", \"INSERT INTO t VALUES (1)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SHOW FUNCTIONS lists every built-in of the warehouse's release",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW FUNCTIONS\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("shows FUNCTIONS, outside the case's own objects"),
+        },
+        LoadTestCase {
+            description: "DESCRIBE FUNCTION names the run's catalog inside text the receipt does not rename",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE FUNCTION f\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("describes something other than a table or a query"),
         },
     ];
     for test_case in test_cases {

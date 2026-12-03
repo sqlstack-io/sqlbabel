@@ -9,13 +9,14 @@ use crate::databricks::profile::_helpers::case_names::executed_literal;
 use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::constants::{
     ALTER_OBJECT_NODE, ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, BLOCK_STATEMENT_POINTER,
-    CALL_NODES, COMMENT_KINDS, CREATE_SCHEMA_NODE, CREATE_TABLE_NODE, CURRENT_SCHEMA_UTILITIES,
-    DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
-    EXECUTE_IMMEDIATE, FORMAT_PROPERTY, IDENTIFYING_PROPERTY_TEXT, LIKE_PATTERN_LISTS,
-    MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_OPTIONS, NAMESPACE_UTILITIES,
-    PARTITION_PROPERTIES, RESERVED_PROPERTY_KEYS, RESET_NODE, SCHEMA_ACTIONS, SCHEMA_OPERANDS,
-    SCRIPTING_BLOCK_NODE, SET_NODE, SHOW_LISTS, TABLE_FORMAT, TABLE_PROPERTIES, USE_NODE,
-    UTILITY_NODE,
+    CALL_NODES, CASE_FUNCTION_PREFIX, COMMENT_KINDS, CREATE_FUNCTION_NODE, CREATE_SCHEMA_NODE,
+    CREATE_TABLE_NODE, CURRENT_SCHEMA_UTILITIES, DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS,
+    EFFECT_STATEMENTS, EFFECT_UTILITIES, EXECUTE_IMMEDIATE, FORMAT_PROPERTY,
+    IDENTIFYING_PROPERTY_TEXT, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
+    NAMESPACE_OPTIONS, NAMESPACE_UTILITIES, PARTITION_PROPERTIES, QUALIFIER_FIELDS,
+    RESERVED_PROPERTY_KEYS, RESET_NODE, SCHEMA_ACTIONS, SCHEMA_OPERANDS, SCRIPTING_BLOCK_NODE,
+    SET_NODE, SHOW_LISTS, SQL_FUNCTION_BODY, SQL_LANGUAGE, TABLE_FORMAT, TABLE_PROPERTIES,
+    USE_NODE, UTILITY_NODE,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, whether it is a statement under test of a case recording the rows it returns, and whether its case records them at all.
@@ -70,6 +71,13 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .filter_map(|(_, tree, _)| created_name(tree))
         .collect();
+    let functions: BTreeSet<String> = trees
+        .iter()
+        .filter_map(|(_, tree, _)| tree.get(CREATE_FUNCTION_NODE))
+        .filter(|payload| function_allowed(payload))
+        .filter_map(created_function)
+        .map(str::to_owned)
+        .collect();
     for (statement, tree, returns) in &trees {
         let scope = Scope {
             created: &created,
@@ -77,7 +85,7 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
             case_returning: effect.returning,
         };
         if let Some(reason) =
-            statement_problem(tree, scope).or_else(|| reach_problem(tree, &created))
+            statement_problem(tree, scope).or_else(|| reach_problem(tree, (&created, &functions)))
         {
             problems.push(format!("{label}: `{statement}` {reason}"));
         }
@@ -299,6 +307,7 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
             .and_then(Value::as_str)
             .is_some_and(is_effect_setting),
         "create_table" => properties_allowed(payload),
+        CREATE_FUNCTION_NODE => function_allowed(payload),
         "comment" => COMMENT_KINDS.contains(&keywords),
         "insert" => payload.get("directory").is_none_or(Value::is_null),
         "alter_table" => {
@@ -318,6 +327,10 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
             "creates a table with a location, or a format other than Delta, which reaches files outside the case"
                 .to_owned(),
         ),
+        (false, CREATE_FUNCTION_NODE) => Some(
+            "creates a function other than one in SQL named `f` or `f<n>` in the case's schema, which could run code or shadow a built-in a case may not call"
+                .to_owned(),
+        ),
         (false, "comment") => Some(format!("comments on a {keywords}, outside the case's tables")),
         (false, "insert") => Some("writes files to a directory outside the case".to_owned()),
         (false, "alter_table" | "alter_view") => Some(
@@ -326,6 +339,38 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
         ),
         (false, kind) => Some(format!("is a {kind} statement, which an effect case may not run")),
     }
+}
+
+/// Whether `CREATE FUNCTION` creates a SQL function the case names as its own, unqualified, so its calls reach it alone.
+fn function_allowed(payload: &Value) -> bool {
+    payload
+        .get("language")
+        .and_then(Value::as_str)
+        .is_none_or(|language| language.eq_ignore_ascii_case(SQL_LANGUAGE))
+        && payload
+            .get("body")
+            .is_some_and(|body| body.get(SQL_FUNCTION_BODY).is_some())
+        && created_function(payload).is_some()
+}
+
+/// The function a `CREATE FUNCTION` payload creates, if it is one the case names as its own: unqualified, `f` or `f<n>`.
+fn created_function(payload: &Value) -> Option<&str> {
+    let name = payload.get("name")?;
+    if QUALIFIER_FIELDS
+        .iter()
+        .any(|qualifier| name.get(qualifier).is_some_and(|value| !value.is_null()))
+    {
+        return None;
+    }
+    name.pointer("/name/name")?
+        .as_str()
+        .filter(|name| is_case_function(name))
+}
+
+/// Whether `name` is one a case gives its own function: `f`, optionally followed by a number.
+fn is_case_function(name: &str) -> bool {
+    name.strip_prefix(CASE_FUNCTION_PREFIX)
+        .is_some_and(|number| number.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 /// Whether every action of an `ALTER TABLE` or `ALTER VIEW` is one `allowed` names.
@@ -472,8 +517,11 @@ fn property_allowed(property: &Value) -> bool {
     })
 }
 
-/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema the case does not create, a relation's `WITH (options)`, or a call the allow-list does not name.
-fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
+/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema the case does not create, a relation's `WITH (options)`, or a call to a function neither the allow-list names nor the case creates.
+fn reach_problem(
+    tree: &Value,
+    (created, functions): (&BTreeSet<String>, &BTreeSet<String>),
+) -> Option<String> {
     let own = |qualifier: &Value| {
         qualifier
             .get("name")
@@ -481,7 +529,9 @@ fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
             .is_some_and(|name| created.contains(name))
     };
     match tree {
-        Value::Array(items) => items.iter().find_map(|item| reach_problem(item, created)),
+        Value::Array(items) => items
+            .iter()
+            .find_map(|item| reach_problem(item, (created, functions))),
         Value::Object(fields) => {
             if fields
                 .get("table")
@@ -528,13 +578,15 @@ fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
                         .unwrap_or_default()
                         .to_ascii_lowercase()
                 })
-                .filter(|name| !EFFECT_FUNCTIONS.contains(&name.as_str()))
+                .filter(|name| {
+                    !EFFECT_FUNCTIONS.contains(&name.as_str()) && !functions.contains(name)
+                })
             {
                 return Some(format!("calls `{name}`, which no effect case may call"));
             }
             fields
                 .values()
-                .find_map(|value| reach_problem(value, created))
+                .find_map(|value| reach_problem(value, (created, functions)))
         }
         _ => None,
     }
