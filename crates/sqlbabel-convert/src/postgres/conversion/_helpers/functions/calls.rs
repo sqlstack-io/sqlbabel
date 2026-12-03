@@ -16,6 +16,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -232,6 +233,10 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
                 format!("{name} as a cast takes one argument"),
             )),
         };
+    }
+    if let Some(converted) = jsonpath_call(&name, args) {
+        let _rule = site.log.rule(JSON_RULE);
+        return converted;
     }
     for function in [
         array_function,

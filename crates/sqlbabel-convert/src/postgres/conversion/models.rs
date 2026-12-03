@@ -82,6 +82,8 @@ pub enum PostgresType {
     Json,
     /// `json` read or built at run time, shown as written; no rule reads into it.
     JsonText,
+    /// `jsonpath` of the accessors `$`, `.key`, `[*]`, `[n]` and `.*` in lax mode, as a DuckDB `VARCHAR[]` of its steps.
+    JsonPath,
     /// `jsonb` as DuckDB's JSON of its parts: keys in PostgreSQL's order without duplicates, integers of up to 18 digits, strings as for `json`, and no space between tokens, which PostgreSQL's text adds.
     Jsonb,
     /// `void`, what `pg_sleep` and `setseed` return: PostgreSQL writes it as empty text and has no comparison for it.
@@ -116,6 +118,7 @@ impl PostgresType {
             Self::Bytea => "BLOB".to_owned(),
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
+            Self::JsonPath => "VARCHAR[]".to_owned(),
             Self::TextArray | Self::NameArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
             Self::JsonText | Self::Void | Self::IntegerArrayText | Self::TextArrayText => {
@@ -155,6 +158,7 @@ impl PostgresType {
             Self::NameArray => "_NAME".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
             Self::Jsonb => "JSONB".to_owned(),
+            Self::JsonPath => "JSONPATH".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
@@ -208,6 +212,7 @@ impl PostgresType {
             Self::NameArray => "name[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",
+            Self::JsonPath => "jsonpath",
             Self::Void => "void",
             Self::Null => "unknown",
             Self::Text => return None,

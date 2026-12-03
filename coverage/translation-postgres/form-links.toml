@@ -337,6 +337,26 @@ forms = ["pg.functions.json.json-array"]
 constructs = ["node:keyword_call", "spelling:sql_json_object"]
 forms = ["pg.functions.json.json-object-value-format-json-encoding"]
 
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_exists"]
+forms = ["pg.functions.json.json-exists"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_value"]
+forms = ["pg.functions.json.json-value"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_query"]
+forms = ["pg.functions.json.json-query"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_arrayagg"]
+forms = ["pg.functions.aggregate.json-arrayagg"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_objectagg"]
+forms = ["pg.functions.aggregate.json-objectagg"]
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]

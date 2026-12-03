@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
     datetime_literal, read_datetime, read_interval,
 };
 use crate::postgres::conversion::_helpers::expressions::json::{fold_json, read_json};
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
@@ -146,6 +147,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             ))
         }
         CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => fold_json(value, to),
+        CastTarget::Exact(PostgresType::JsonPath) => jsonpath_literal(value),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }

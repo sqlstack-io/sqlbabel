@@ -8,8 +8,10 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json_paths::{
     json_delete_path, json_path_call,
 };
+use crate::postgres::conversion::_helpers::expressions::jsonpath::sql_json_call;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::texts::array_items;
+use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::queries::records::record_valid;
 use crate::postgres::conversion::_helpers::queries::subqueries::{row_values, whole_row};
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -18,12 +20,12 @@ use crate::postgres::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::postgres::conversion::constants::{
-    ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS,
-    JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
+    ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_AGGREGATE_KINDS, JSON_CONTROLS, JSON_FIRST_PRINTABLE,
+    JSON_FUNCTIONS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
     JSON_REWRITTEN_TOKENS, JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
     JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER,
-    MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE, RECORD_SPECIAL, UNREAD_JSON_ERROR,
-    UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    MINUS_ZERO_DIGITS, NOT_UNIQUE_KEYS, NULL_KEY_ERROR, NULL_MEMBER, NULL_ON_NULL, OPTION_NODE,
+    RECORD_SPECIAL, UNIQUE_KEYS, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -1141,6 +1143,28 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(payload, "keyword_call", &["kind", "options", "operands"])?;
     let _rule = site.log.rule(JSON_RULE);
     let operands = list(call, "operands");
+    let kind = field(call, "kind").as_str().unwrap_or_default();
+    if JSON_AGGREGATE_KINDS.contains(&kind) {
+        return json_aggregate(kind, operands, list(call, "options"), site);
+    }
+    if let ("JSON_EXISTS" | "JSON_VALUE" | "JSON_QUERY", [x, path]) = (kind, operands) {
+        let wrapper = match list(call, "options") {
+            [] => "NONE",
+            [option] if kind == "JSON_QUERY" => match clause(option) {
+                Some(("WRAPPER", [chosen])) => var_text(chosen).unwrap_or_default(),
+                _ => "",
+            },
+            _ => "",
+        };
+        if wrapper.is_empty() {
+            return Err(refused(
+                "keyword_call",
+                "no rule converts this SQL/JSON function with these clauses".to_owned(),
+            ));
+        }
+        let (x, path) = (expression(x, site)?, expression(path, site)?);
+        return sql_json_call(kind, (&x, &path), wrapper);
+    }
     if !operands.is_empty() {
         let name = match (
             field(call, "kind").as_str(),
@@ -1179,6 +1203,92 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
         format!("CAST({} AS JSON)", quoted_text(text)),
         PostgresType::Json,
     ))
+}
+
+/// An option written as a clause, `(KEYWORDS, value, ...)`: its keywords and values.
+fn clause(option: &Value) -> Option<(&str, &[Value])> {
+    let (kind, tuple) = node_kind(option)?;
+    if kind != "tuple" {
+        return None;
+    }
+    let (head, values) = tuple.get("expressions")?.as_array()?.split_first()?;
+    Some((var_text(head)?, values))
+}
+
+/// The keywords of an option written as words alone, such as `ABSENT ON NULL`.
+fn var_text(option: &Value) -> Option<&str> {
+    match node_kind(option)? {
+        (OPTION_NODE, var) => var.get("this")?.as_str(),
+        _ => None,
+    }
+}
+
+/// `JSON_ARRAYAGG` and `JSON_OBJECTAGG` as the aggregate PostgreSQL rewrites them into: `json[b]_agg` or `json[b]_object_agg`, `_unique` for `WITH UNIQUE KEYS` and `_strict` for `ABSENT ON NULL`, jsonb for `RETURNING jsonb`, with the call's `ORDER BY` and `FILTER`.
+fn json_aggregate(
+    kind: &str,
+    operands: &[Value],
+    options: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let unread = || {
+        refused(
+            "keyword_call",
+            "no rule converts this SQL/JSON function with these clauses".to_owned(),
+        )
+    };
+    let (mut absent, mut unique, mut jsonb) = (false, false, false);
+    let (mut order_by, mut filter): (Vec<&Value>, Value) = (Vec::new(), Value::Null);
+    for option in options {
+        match (var_text(option), clause(option)) {
+            (Some(ABSENT_ON_NULL), _) => absent = true,
+            (Some(UNIQUE_KEYS), _) => unique = true,
+            (Some(NULL_ON_NULL | NOT_UNIQUE_KEYS), _) => {}
+            (_, Some(("ORDER BY", ordered))) => {
+                order_by = ordered
+                    .iter()
+                    .map(|key| match node_kind(key) {
+                        Some(("ordered", key)) => Ok(key),
+                        _ => Err(unread()),
+                    })
+                    .collect::<Result<_, _>>()?;
+            }
+            (_, Some(("FILTER", [condition]))) => filter = condition.clone(),
+            (_, Some(("RETURNING", [to]))) => {
+                jsonb = match node_kind(to).and_then(|(kind, to)| match kind {
+                    "data_type" => to.get("data_type")?.as_str(),
+                    _ => None,
+                }) {
+                    Some("json") => false,
+                    Some("json_b") => true,
+                    _ => return Err(unread()),
+                }
+            }
+            _ => return Err(unread()),
+        }
+    }
+    let (base, args) = match (kind, operands) {
+        ("JSON_ARRAYAGG", [value]) => ("agg", vec![value.clone()]),
+        ("JSON_OBJECTAGG", [pair]) => match node_kind(pair).and_then(|(kind, tuple)| {
+            (kind == "tuple").then(|| tuple.get("expressions")?.as_array())?
+        }) {
+            Some(pair) => ("object_agg", pair.clone()),
+            None => return Err(unread()),
+        },
+        _ => return Err(unread()),
+    };
+    let name = format!(
+        "json{}_{base}{}{}",
+        if jsonb { "b" } else { "" },
+        if unique { "_unique" } else { "" },
+        if absent { "_strict" } else { "" }
+    );
+    let call = serde_json::json!({
+        "name": name,
+        "args": args,
+        "filter": filter,
+        "order_by": order_by,
+    });
+    aggregate(&call, site)
 }
 
 /// `x IS [NOT] JSON [VALUE | SCALAR | ARRAY | OBJECT]`: of text, whether PostgreSQL reads it as JSON of that kind, a guard raising where DuckDB's reading is wider; of a JSON value, whether it is of that kind.

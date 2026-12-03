@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::{json_contains, json_operator};
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
@@ -19,7 +20,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::wider_integer;
 use crate::postgres::conversion::constants::{
-    BITWISE_RULE, NUMBER_FUNCTION_RULE, PATTERN_OPERATORS,
+    BITWISE_RULE, JSON_RULE, NUMBER_FUNCTION_RULE, PATTERN_OPERATORS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -57,6 +58,17 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
                 Err(outside(
                     &kind,
                     format!("PostgreSQL has no {name} of {}", left.data_type.name()),
+                ))
+            });
+        }
+        "@?" | "@@" => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            let _rule = site.log.rule(JSON_RULE);
+            return jsonpath_call(&name, &[left, right]).unwrap_or_else(|| {
+                Err(refused(
+                    &kind,
+                    format!("no rule converts the {name} operator"),
                 ))
             });
         }

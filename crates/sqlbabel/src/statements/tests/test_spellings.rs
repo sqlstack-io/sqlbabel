@@ -249,10 +249,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "spelling:some_array",
                 "spelling:all_array",
             ],
-            expected_absent_keys: &[
-                "spelling:any_query",
-                "spelling:all_query",
-            ],
+            expected_absent_keys: &["spelling:any_query", "spelling:all_query"],
         },
         PostgresSpellingsTestCase {
             description: "ALL after UNION, INTERSECT or EXCEPT quantifies the set operation, not a comparison with the subquery after it",
@@ -318,6 +315,19 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "spelling:type_jsonb",
             ],
             expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "the SQL/JSON query functions and aggregates key their names, and plain JSON aggregates key none",
+            sql: "SELECT json_exists(x, '$'), JSON_VALUE(x, '$'), json_query(x, '$'), json_arrayagg(x), json_objectagg(k : x), json_agg(x), json_object_agg(k, x) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:sql_json_exists",
+                "spelling:sql_json_value",
+                "spelling:sql_json_query",
+                "spelling:sql_json_arrayagg",
+                "spelling:sql_json_objectagg",
+            ],
+            expected_absent_keys: &["spelling:sql_json_array", "spelling:sql_json_object"],
         },
         PostgresSpellingsTestCase {
             description: "a JSON or array column cast or subscripted beside an operator, a CTE's subquery and json_object of arrays key no JSON, array or SQL/JSON form",

@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_set;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_set;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
@@ -84,6 +85,10 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
             _ => (list.sql, T::Text),
         };
         return Ok((format!("unnest({rows})"), typed(element, element_type)));
+    }
+    if let Some(set) = jsonpath_set(name, &args) {
+        let _rule = site.log.rule(JSON_RULE);
+        return set.map(|list| (list, typed(element, T::Jsonb)));
     }
     if let Some(set) = json_set(name, &args, &element) {
         let _rule = site.log.rule(JSON_RULE);

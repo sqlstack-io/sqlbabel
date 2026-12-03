@@ -165,6 +165,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
+            Some("jsonpath") => exact(PostgresType::JsonPath),
             _ => Err(refusal("no rule maps this type to DuckDB")),
         },
         "decimal" => match (number("precision"), number("scale")) {
@@ -231,7 +232,8 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Bytea
             | PostgresType::Name
             | PostgresType::Void
-            | PostgresType::Record => "custom",
+            | PostgresType::Record
+            | PostgresType::JsonPath => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray
             | PostgresType::TextArray

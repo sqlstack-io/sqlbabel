@@ -93,6 +93,47 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::IntegerArrayText, PostgresType::IntegerArray],
         },
         ConvertTestCase {
+            description: "a jsonpath selects lax mode's items at run time, jsonb_path_match raising unless they are one boolean or null where @@ gives NULL",
+            query: "SELECT jsonb_path_match(CAST('[true,false]' AS jsonb), '$[*]') AS a, CAST('{\"a\":[1]}' AS jsonb) @@ 'lax $.a' AS b, jsonb_path_query_array(CAST('[1,2]' AS jsonb), '$[*]') AS c FROM input",
+            expected_sql: &[
+                "CAST(error('argument rejected: single boolean result is expected') AS BOOLEAN)",
+                "ELSE CAST(NULL AS BOOLEAN) END",
+                "to_json(list_reduce(CAST(['A'] AS VARCHAR[])",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Jsonb,
+            ],
+        },
+        ConvertTestCase {
+            description: "JSON_VALUE gives the one scalar selected as text, a boolean as t or f, and JSON_QUERY with a conditional wrapper wraps only several items",
+            query: "SELECT json_value(CAST('{\"a\":true}' AS jsonb), '$.a') AS a, json_query(CAST('[1,2]' AS jsonb), '$[*]' WITH CONDITIONAL WRAPPER) AS b, json_exists('{\"a\":1}', '$.b') AS c FROM input",
+            expected_sql: &[
+                "THEN CASE WHEN CAST(path_found[1] AS BOOLEAN) THEN 't' ELSE 'f' END",
+                "WHEN len(path_found) > 1 THEN to_json(path_found) END",
+            ],
+            expected_types: &[
+                PostgresType::Text,
+                PostgresType::Jsonb,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
+            description: "JSON_ARRAYAGG leaves out NULLs unless NULL ON NULL is written, and JSON_OBJECTAGG WITH UNIQUE KEYS raises for a repeated key, as the aggregates PostgreSQL rewrites them into",
+            query: "SELECT json_arrayagg(x1 ORDER BY ordinal) AS a, json_arrayagg(x1 ORDER BY ordinal NULL ON NULL RETURNING jsonb) AS b, json_objectagg(s : x1 WITH UNIQUE KEYS RETURNING jsonb) AS c FROM input",
+            expected_sql: &[
+                "FILTER (WHERE \"x1\" IS NOT NULL), ', ') || ']', '[]')",
+                "to_json(list(to_json(\"x1\") ORDER BY \"ordinal\" ASC NULLS LAST))",
+                "duplicate JSON object key value",
+            ],
+            expected_types: &[
+                PostgresType::JsonText,
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
+            ],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
             query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
             expected_sql: &[
@@ -1079,6 +1120,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
 fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
 {
     let test_cases = [
+        RefuseTestCase {
+            description: "a strict jsonpath, whose structural errors PostgreSQL raises where lax mode reads past them",
+            query: "SELECT jsonb_path_exists(CAST('{}' AS jsonb), 'strict $.a') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "JSON_VALUE with RETURNING, whose cast errors its ON ERROR behaviour takes",
+            query: "SELECT json_value(CAST('{}' AS jsonb), '$.a' RETURNING integer) AS r FROM input",
+            expected_refused: true,
+        },
         RefuseTestCase {
             description: "a time with time zone literal without an offset, which PostgreSQL takes from the session's zone on the current date",
             query: "SELECT '10:00:00'::timetz AS r FROM input",

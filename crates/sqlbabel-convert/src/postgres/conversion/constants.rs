@@ -221,6 +221,13 @@ pub const RECORD_FUNCTIONS: &[&str] = &[
     "jsonb_to_record",
     "jsonb_to_recordset",
 ];
+/// How a jsonpath step reads in the DuckDB list of its steps: a key after `K`, `[*]`, `.*`, and a subscript after `I`.
+pub const JSONPATH_KEY: &str = "K";
+pub const JSONPATH_ALL: &str = "A";
+pub const JSONPATH_VALUES: &str = "W";
+pub const JSONPATH_INDEX: &str = "I";
+/// What `jsonb_path_match` raises unless the path selects one boolean or null (SQLSTATE 22038).
+pub const SINGLE_BOOLEAN_ERROR: &str = "single boolean result is expected";
 /// What PostgreSQL raises for `ARRAY[...]` of arrays some NULL or of different lengths (SQLSTATE 2202E).
 pub const MATCHING_DIMENSIONS_ERROR: &str =
     "multidimensional arrays must have array expressions with matching dimensions";
@@ -308,6 +315,8 @@ pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
 pub const SET_FUNCTIONS: &[&str] = &[
     "unnest",
+    "jsonb_path_query",
+    "jsonb_path_query_tz",
     "json_each",
     "json_each_text",
     "jsonb_each",
@@ -1215,6 +1224,14 @@ pub const JSON_FIRST_PRINTABLE: u32 = 0x20;
 pub const OPTION_NODE: &str = "var";
 /// The JSON constructor option that leaves out NULLs.
 pub const ABSENT_ON_NULL: &str = "ABSENT ON NULL";
+/// The JSON constructor option that keeps NULLs, as a written tree may hold it.
+pub const NULL_ON_NULL: &str = "NULL ON NULL";
+/// The JSON aggregate option that raises for a repeated key.
+pub const UNIQUE_KEYS: &str = "WITH UNIQUE KEYS";
+/// The JSON aggregate option that keeps repeated keys, as a written tree may hold it.
+pub const NOT_UNIQUE_KEYS: &str = "WITHOUT UNIQUE KEYS";
+/// The SQL/JSON calls that aggregate, which PostgreSQL rewrites into `json[b]_agg` and `json[b]_object_agg`.
+pub const JSON_AGGREGATE_KINDS: &[&str] = &["JSON_ARRAYAGG", "JSON_OBJECTAGG"];
 /// The JSON functions this rule converts.
 pub const JSON_FUNCTIONS: &[&str] = &[
     "json_typeof",

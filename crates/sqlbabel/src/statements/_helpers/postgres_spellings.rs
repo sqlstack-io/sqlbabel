@@ -523,6 +523,7 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         },
         "some" => "some",
         "json" | "json_scalar" | "json_serialize" | "json_array" | "json_object"
+        | "json_exists" | "json_value" | "json_query" | "json_arrayagg" | "json_objectagg"
             if tokens
                 .get(position + 1)
                 .is_some_and(|next| next.kind == TokenKind::Char('('))
@@ -533,6 +534,11 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
                 "json_scalar" => "sql_json_scalar",
                 "json_serialize" => "sql_json_serialize",
                 "json_array" => "sql_json_array",
+                "json_exists" => "sql_json_exists",
+                "json_value" => "sql_json_value",
+                "json_query" => "sql_json_query",
+                "json_arrayagg" => "sql_json_arrayagg",
+                "json_objectagg" => "sql_json_objectagg",
                 _ => "sql_json_object",
             }
         }
