@@ -373,11 +373,12 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                 data_type,
             ),
             CastTarget::Numeric => {
+                // A NULL has no digits, so every scale is its own.
                 let data_type = PostgresType::Numeric {
                     precision: 1,
                     scale: 0,
                     declared: false,
-                    uniform: false,
+                    uniform: true,
                 };
                 typed(
                     format!("CAST(NULL AS {})", data_type.duckdb_name()),

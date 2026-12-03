@@ -5,16 +5,17 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_set;
-use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, typed};
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, refused_function, understood,
 };
+use crate::postgres::conversion::_helpers::support::typing::as_numeric;
 use crate::postgres::conversion::constants::{
-    GENERATE_SERIES, JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION,
-    SET_RELATION, SET_RULE, SPLIT_SETS,
+    GENERATE_SERIES, JSON_RULE, MAX_DECIMAL_PRECISION, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT,
+    SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE, SPLIT_SETS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -107,6 +108,12 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
                     T::BigInt | T::Integer | T::SmallInt | T::Null,
                     T::BigInt | T::Integer | T::SmallInt | T::Null,
                 ) => T::BigInt,
+                _ if [start, stop]
+                    .iter()
+                    .all(|value| value.data_type.is_exact() || value.data_type == T::Null) =>
+                {
+                    return numeric_series(start, stop, &element).ok_or_else(unsupported);
+                }
                 _ => return Err(unsupported()),
             };
             Ok((
@@ -139,6 +146,39 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         }
         _ => Err(unsupported()),
     }
+}
+
+/// `generate_series(start, stop)` of numerics: `start`, `start + 1` and on while at most `stop`, each at `start`'s scale, as PostgreSQL adds a step of scale 0. DuckDB's series takes only integers, so it counts the steps, `floor(stop - start)` of them past the first, folded where both are literals, and adds each, the series' `element`, to `start`. A NULL gives no rows.
+fn numeric_series(start: &Emitted, stop: &Emitted, element: &str) -> Option<(String, Emitted)> {
+    let (_, scale) = as_numeric(match start.data_type {
+        PostgresType::Null => stop.data_type,
+        data_type => data_type,
+    })?;
+    let steps = match (&start.literal, &stop.literal) {
+        (Some(Literal::Number(first)), Some(Literal::Number(last))) => {
+            let (first, last) = (Decimal::parse(first)?, Decimal::parse(last)?);
+            let common = first.scale.max(last.scale);
+            let unscaled = |value: &Decimal| {
+                let digits: i128 = value.rounded(common).digits.parse().ok()?;
+                Some(if value.negative { -digits } else { digits })
+            };
+            let unit = 10_i128.checked_pow(u32::try_from(common).ok()?)?;
+            (unscaled(&last)?.checked_sub(unscaled(&first)?)?)
+                .div_euclid(unit)
+                .to_string()
+        }
+        _ => format!("CAST(floor({} - {}) AS BIGINT)", stop.sql, start.sql),
+    };
+    let data_type = PostgresType::Numeric {
+        precision: MAX_DECIMAL_PRECISION,
+        scale,
+        declared: false,
+        uniform: start.data_type.value_scale().is_some(),
+    };
+    Some((
+        format!("generate_series(0, {steps})"),
+        typed(format!("{} + {element}", start.sql), data_type),
+    ))
 }
 
 /// The lateral source of a set-returning call's rows, numbered in the order the call makes them.

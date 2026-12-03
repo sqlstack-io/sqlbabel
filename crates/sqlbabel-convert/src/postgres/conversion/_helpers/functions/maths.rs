@@ -747,6 +747,43 @@ pub(crate) fn min_scale(value: &Emitted) -> Emitted {
     )
 }
 
+/// `scale(n)` of a numeric or an integer, which PostgreSQL casts to one: the digits after the point it holds the value at, NULL for NULL; a literal folded. `None` where the operand's values may each keep a scale of their own, which a DuckDB DECIMAL does not keep.
+pub(crate) fn scale(value: &Emitted) -> Option<Emitted> {
+    let scale = value.data_type.value_scale()?;
+    match value.literal {
+        Some(Literal::Number(_)) => integer(i128::from(scale), PostgresType::Integer),
+        _ => Some(typed(
+            format!("CASE WHEN {} IS NOT NULL THEN {scale} END", value.sql),
+            PostgresType::Integer,
+        )),
+    }
+}
+
+/// `trim_scale(n)` of a numeric or an integer: the value at the fewest digits after the point that hold it, which PostgreSQL gives each value its own. The value is unchanged and keeps the operand's scale, which no trimmed value exceeds, as a plain `numeric` whose values each keep a scale of their own; a literal folded to its trimmed digits.
+pub(crate) fn trim_scale(value: &Emitted) -> Option<Emitted> {
+    let (precision, scale) = as_numeric(value.data_type)?;
+    if let Some(Literal::Number(number)) = &value.literal
+        && let Some(decimal) = Decimal::parse(number)
+    {
+        let zeros = decimal.digits.len() - decimal.digits.trim_end_matches('0').len();
+        let trimmed = match decimal.digits.as_str() {
+            "0" => 0,
+            _ => decimal.scale - zeros.min(decimal.scale),
+        };
+        return typed_number(decimal.rounded(trimmed), false).ok();
+    }
+    Some(Emitted {
+        sql: value.sql.clone(),
+        data_type: PostgresType::Numeric {
+            precision,
+            scale,
+            declared: false,
+            uniform: scale == 0,
+        },
+        literal: None,
+    })
+}
+
 /// `width_bucket(operand, low, high, count)` of numbers, as PostgreSQL's `width_bucket_float8` and `width_bucket_numeric`: 0 before the first bound, `count + 1` at or past the second, between them `count` times the operand's share of the range, truncated, plus 1. The `double precision` overload, which a float or only integers pick, clamps that share's bucket to `count` and halves every value where the range overflows; the `numeric` one divides exactly. A NULL gives NULL; a count below 1, a NaN, an infinite bound and equal bounds raise. Constants fold the checks and the range.
 pub(crate) fn width_bucket(args: &[Emitted]) -> Option<Emitted> {
     let [operand, low, high, count] = args else {

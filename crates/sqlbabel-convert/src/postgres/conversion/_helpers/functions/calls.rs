@@ -32,8 +32,8 @@ use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::exact_numerics;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, div, factorial, gcd_lcm, min_scale, radians, rounding, sign, size_bytes, size_pretty,
-    sqrt, width_bucket,
+    degrees, div, factorial, gcd_lcm, min_scale, radians, rounding, scale, sign, size_bytes,
+    size_pretty, sqrt, trim_scale, width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -625,6 +625,8 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         }
         ("width_bucket", [_, _, _, _]) => width_bucket(args),
         ("min_scale", [value]) if value.data_type.is_exact() => Some(min_scale(value)),
+        ("scale", [value]) if value.data_type.is_exact() => scale(value),
+        ("trim_scale", [value]) if value.data_type.is_exact() => trim_scale(value),
         _ => {
             return Err(refused_function(
                 name,
