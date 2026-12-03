@@ -199,3 +199,45 @@ subject = "declared-convert-refusal:alter-table-add-check-foreign-key"
 sha256 = "d04a876c9e851cd95bf6733e2c0dc52954e5eb2b2a4fe2817544a6857ac1b089"
 scope = "full"
 reviewed_utc = "2026-12-02T15:51:42Z"
+
+[[signoff]]
+subject = "not-translatable:catalogue-name-lookups"
+sha256 = "a4ed13662e68cf761547e251657dad2a8e40c342f8fc193c7b55b9f70637cc4b"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "not-translatable:encoding-numbers"
+sha256 = "4690384c9dc07dc9496699b7f989d2d3ff699c906806080e35eaf1c17a2b4f37"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "not-translatable:input-error-messages"
+sha256 = "03bd58253e79d871559bb7eabc88adc341624ca83e3a8ff8e0fe7d77520c80a1"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "not-translatable:stored-datum-size"
+sha256 = "20c5e1d650788034c1f7ad29487821009690a5b8a199c29b0b6491e18f3b0b6b"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "not-translatable:wal-segment-size"
+sha256 = "35af5abbe472e9c8b27527fde02384c7da9ebd2063842a7341c0a2bef15bad00"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "not-translatable:text-search-ranking"
+sha256 = "58971e81a9e739c5ad5bccbb3cab9706f2d52b3a28308f14f92a8bdb308a9fb7"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:client-encoding-other-than-utf8"
+sha256 = "cdce520636531bb27bbc39e3c9d5692c74fd6a59e050c73a4ad66c22aeb35421"
+scope = "full"
+reviewed_utc = "2026-12-03T02:06:02Z"
