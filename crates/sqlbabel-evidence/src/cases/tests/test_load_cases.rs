@@ -223,7 +223,7 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some(
-                "an effect case has no `expression`, `query`, `order`, `canonical` or functions",
+                "an effect case has no `expression`, `query`, `canonical` or functions",
             ),
         },
         LoadTestCase {

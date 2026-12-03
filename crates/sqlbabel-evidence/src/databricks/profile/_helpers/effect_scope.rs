@@ -7,10 +7,10 @@ use serde_json::Value;
 use crate::cases::models::CaseDefinition;
 use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::constants::{
-    ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, DESCRIBE_KINDS,
-    EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, FORMAT_PROPERTY,
-    LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_UTILITIES, SET_NODE,
-    SHOW_LISTS, TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
+    ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, CREATE_SCHEMA_NODE,
+    DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
+    FORMAT_PROPERTY, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
+    NAMESPACE_UTILITIES, SET_NODE, SHOW_LISTS, TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, and whether it is a statement under test of a case recording the rows it returns.
@@ -84,7 +84,7 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
 /// The schema or catalog a statement creates, where it is one the case names as its own, `s<n>` or `c<n>`.
 fn created_name(tree: &Value) -> Option<String> {
     let name = match tree.as_object()?.iter().next()? {
-        (node, payload) if node == "create_schema" => payload
+        (node, payload) if node == CREATE_SCHEMA_NODE => payload
             .get("name")?
             .as_array()?
             .last()?
@@ -101,18 +101,17 @@ fn created_name(tree: &Value) -> Option<String> {
 }
 
 /// Every name under `tree`: each `name` text it holds.
-fn names_under(tree: &Value, found: &mut Vec<String>) {
+fn names_under(tree: &Value) -> Vec<String> {
     match tree {
-        Value::Object(fields) => {
-            for (key, value) in fields {
-                match (key.as_str(), value) {
-                    ("name", Value::String(name)) => found.push(name.clone()),
-                    _ => names_under(value, found),
-                }
-            }
-        }
-        Value::Array(items) => items.iter().for_each(|item| names_under(item, found)),
-        _ => {}
+        Value::Object(fields) => fields
+            .iter()
+            .flat_map(|(key, value)| match (key.as_str(), value) {
+                ("name", Value::String(name)) => vec![name.clone()],
+                _ => names_under(value),
+            })
+            .collect(),
+        Value::Array(items) => items.iter().flat_map(names_under).collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -179,10 +178,7 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
     if reason.is_some() {
         return Some(reason);
     }
-    let mut names: Vec<String> = Vec::new();
-    named
-        .into_iter()
-        .for_each(|tree| names_under(tree, &mut names));
+    let names: Vec<String> = named.into_iter().flat_map(names_under).collect();
     Some(names.into_iter().find(|name| !scope.created.contains(name)).map(|name| {
         format!("names schema or catalog `{name}`, where an effect case names only its own, `s<n>` or `c<n>`, which it creates")
     }))

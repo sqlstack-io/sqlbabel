@@ -189,6 +189,10 @@ pub const PROBE_NAME: &str = "sqbcaseprobe";
 pub const QUALIFIER_FIELDS: &[&str] = &["schema", "catalog"];
 /// The kinds of `DESCRIBE` and `ALTER` whose target is a schema or a catalog.
 pub const NAMESPACE_DESCRIBE_KINDS: &[&str] = &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG"];
+/// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.
+pub const CREATE_SCHEMA_NODE: &str = "create_schema";
+/// The key of a statement's first operand in the path to a node, where a statement kept by its keywords names its catalog.
+pub const FIRST_OPERAND: &str = "0";
 /// The statements kept by their keywords whose first operand names a catalog.
 pub const NAMESPACE_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
 /// What `SHOW` lists where its pattern matches schema or catalog names.

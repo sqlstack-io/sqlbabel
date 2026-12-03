@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::constants::{CASE_SCHEMA, EVIDENCE_FORMAT, HOME_CATALOG, NAME_COLUMNS};
+use crate::constants::{CASE_SCHEMA, EVIDENCE_FORMAT, HOME_CATALOG};
 use crate::databricks::journal::_helpers::outcomes::{
     create_new, metadata, recorded_failure, text_arrow, warehouse_column,
 };
@@ -18,6 +18,7 @@ use crate::errors::EvidenceError;
 use crate::pending::models::{PendingCase, PendingEffect};
 use crate::results::main::case_name_cell::case_name_cell;
 use crate::results::main::content_sha256::content_sha256;
+use crate::results::main::is_name_column::is_name_column;
 use crate::results::models::{
     EffectReceipt, ProbeReceipt, ProbeRows, RecordedOutcome, ResultMetadata, ReturnedNormalisation,
     StatementOutcome, StatementResult,
@@ -176,11 +177,7 @@ fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<Journa
     let named: Vec<bool> = rows
         .columns
         .iter()
-        .map(|column| {
-            NAME_COLUMNS
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(&column.name))
-        })
+        .map(|column| is_name_column(&column.name))
         .collect();
     let mut written = rows.clone();
     for row in &mut written.rows {

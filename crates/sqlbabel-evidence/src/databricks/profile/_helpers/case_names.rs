@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_syntax_databricks::scan::models::{Token, TokenKind};
 
 use crate::databricks::profile::constants::{
-    CASE_NAME_MARK, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
+    CASE_NAME_MARK, FIRST_OPERAND, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
     NAMESPACE_UTILITIES, PROBE_NAME, QUALIFIER_FIELDS,
 };
 
@@ -22,13 +22,13 @@ pub(crate) fn marked_statement(statement: &str) -> Result<String, String> {
             "`{statement}` holds `{MARK_OPENING}`, which opens the recorder's marks"
         ));
     }
-    let Some(tree) = parsed_tree(statement) else {
+    let Some(tree) = parsed_tree(statement)? else {
         return Err(format!(
             "the Databricks parser does not read `{statement}` as one whole statement"
         ));
     };
     let mut marked = statement.to_owned();
-    for token in case_name_tokens(statement, &tree).iter().rev() {
+    for token in case_name_tokens(statement, &tree)?.iter().rev() {
         let mark = CASE_NAME_MARK.replace("{}", &token.value);
         let written = match token.kind {
             TokenKind::Quoted => format!("`{mark}`"),
@@ -41,49 +41,52 @@ pub(crate) fn marked_statement(statement: &str) -> Result<String, String> {
 }
 
 /// The tokens of `statement` spelling `s<n>` or `c<n>` that the parser reads as a schema or catalog name: replacing one changes the tree only where a schema or catalog is named.
-fn case_name_tokens(statement: &str, tree: &Value) -> Vec<Token> {
-    sqlbabel_syntax_databricks::scan::main::scan::scan(statement)
-        .into_iter()
-        .filter(|token| {
-            matches!(
-                token.kind,
-                TokenKind::Word | TokenKind::Quoted | TokenKind::String { raw: false }
-            ) && is_case_name(&token.value)
-        })
-        .filter(|token| {
-            let probe = match token.kind {
-                TokenKind::Quoted => format!("`{PROBE_NAME}`"),
-                TokenKind::String { .. } => format!("'{PROBE_NAME}'"),
-                _ => PROBE_NAME.to_owned(),
-            };
-            let mut replaced = statement.to_owned();
-            replaced.replace_range(token.start..token.end, &probe);
-            let pattern = matches!(token.kind, TokenKind::String { .. });
-            parsed_tree(&replaced).is_some_and(|other| {
-                let mut changed: Vec<Vec<String>> = Vec::new();
-                differences(tree, &other, &mut Vec::new(), &mut changed);
-                !changed.is_empty()
-                    && changed.iter().all(|path| match pattern {
-                        true => names_like_pattern(tree, path),
-                        false => names_schema_or_catalog(tree, path),
-                    })
-            })
-        })
-        .collect()
+fn case_name_tokens(statement: &str, tree: &Value) -> Result<Vec<Token>, String> {
+    let mut found: Vec<Token> = Vec::new();
+    for token in sqlbabel_syntax_databricks::scan::main::scan::scan(statement) {
+        let spelled = matches!(
+            token.kind,
+            TokenKind::Word | TokenKind::Quoted | TokenKind::String { raw: false }
+        ) && is_case_name(&token.value);
+        if spelled && reads_as_case_name(statement, tree, &token)? {
+            found.push(token);
+        }
+    }
+    Ok(found)
 }
 
-/// `statement`'s one parsed statement as JSON without source ranges, which shift when a name is replaced.
-pub(crate) fn parsed_tree(statement: &str) -> Option<Value> {
-    let parsed = sqlbabel_syntax_databricks::parse_strict(statement).ok()?;
-    let [one] = parsed.statements.as_slice() else {
-        return None;
+/// Whether the parser reads `token` of `statement` as a schema or catalog name, or as a `SHOW` pattern of one: writing another name in its place changes `tree` there and nowhere else.
+fn reads_as_case_name(statement: &str, tree: &Value, token: &Token) -> Result<bool, String> {
+    let probe = match token.kind {
+        TokenKind::Quoted => format!("`{PROBE_NAME}`"),
+        TokenKind::String { .. } => format!("'{PROBE_NAME}'"),
+        _ => PROBE_NAME.to_owned(),
     };
-    if !parsed.gaps.is_empty() {
-        return None;
-    }
-    let mut tree = serde_json::to_value(one).ok()?;
+    let names = match token.kind {
+        TokenKind::String { .. } => names_like_pattern,
+        _ => names_schema_or_catalog,
+    };
+    let mut replaced = statement.to_owned();
+    replaced.replace_range(token.start..token.end, &probe);
+    let Some(other) = parsed_tree(&replaced)? else {
+        return Ok(false);
+    };
+    let changed = differences(tree, &other, &[]);
+    Ok(!changed.is_empty() && changed.iter().all(|path| names(tree, path)))
+}
+
+/// `statement`'s one parsed statement as JSON without source ranges, which shift when a name is replaced; `None` when the parser does not read it as one whole statement.
+pub(crate) fn parsed_tree(statement: &str) -> Result<Option<Value>, String> {
+    let Ok(parsed) = sqlbabel_syntax_databricks::parse_strict(statement) else {
+        return Ok(None);
+    };
+    let ([one], true) = (parsed.statements.as_slice(), parsed.gaps.is_empty()) else {
+        return Ok(None);
+    };
+    let mut tree = serde_json::to_value(one)
+        .map_err(|error| format!("`{statement}` does not write as JSON: {error}"))?;
     strip_spans(&mut tree);
-    Some(tree)
+    Ok(Some(tree))
 }
 
 /// `tree` without its `span` fields.
@@ -98,28 +101,25 @@ fn strip_spans(tree: &mut Value) {
     }
 }
 
-/// The paths at which `left` and `right` differ, each the keys and indexes leading to it.
-fn differences(left: &Value, right: &Value, path: &mut Vec<String>, found: &mut Vec<Vec<String>>) {
+/// The paths at which `left` and `right` differ, each the keys and indexes leading to it from `path`.
+fn differences(left: &Value, right: &Value, path: &[String]) -> Vec<Vec<String>> {
+    let at = |step: String| [path, &[step]].concat();
     match (left, right) {
-        (Value::Object(a), Value::Object(b)) if a.len() == b.len() => {
-            for (key, value) in a {
-                path.push(key.clone());
-                match b.get(key) {
-                    Some(other) => differences(value, other, path, found),
-                    None => found.push(path.clone()),
-                }
-                path.pop();
-            }
-        }
-        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
-            for (index, (value, other)) in a.iter().zip(b).enumerate() {
-                path.push(index.to_string());
-                differences(value, other, path, found);
-                path.pop();
-            }
-        }
-        _ if left == right => {}
-        _ => found.push(path.clone()),
+        (Value::Object(a), Value::Object(b)) if a.len() == b.len() => a
+            .iter()
+            .flat_map(|(key, value)| match b.get(key) {
+                Some(other) => differences(value, other, &at(key.clone())),
+                None => vec![at(key.clone())],
+            })
+            .collect(),
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a
+            .iter()
+            .zip(b)
+            .enumerate()
+            .flat_map(|(index, (value, other))| differences(value, other, &at(index.to_string())))
+            .collect(),
+        _ if left == right => Vec::new(),
+        _ => vec![path.to_vec()],
     }
 }
 
@@ -146,7 +146,7 @@ fn names_schema_or_catalog(tree: &Value, path: &[String]) -> bool {
         ("alter_object", "name") => NAMESPACE_DESCRIBE_KINDS.contains(&kind("kind")),
         ("utility_statement", "operands") => {
             NAMESPACE_UTILITIES.contains(&kind("kind"))
-                && path.get(2).is_some_and(|index| index == "0")
+                && path.get(2).is_some_and(|index| index == FIRST_OPERAND)
         }
         _ => false,
     }

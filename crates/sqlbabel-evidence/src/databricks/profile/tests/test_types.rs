@@ -25,5 +25,5 @@ pub(crate) struct ClaimableTypeTestCase {
 pub(crate) struct MarkTestCase {
     pub(crate) description: &'static str,
     pub(crate) statement: &'static str,
-    pub(crate) expected: Result<&'static str, &'static str>,
+    pub(crate) expected_marked: Result<&'static str, &'static str>,
 }

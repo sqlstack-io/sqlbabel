@@ -28,6 +28,7 @@ use crate::replay::main::replay_reading_clock::replay_reading_clock;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
+use crate::results::main::with_case_names::with_case_names;
 use crate::results::models::{
     EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, ReturnedNormalisation,
     SessionDefaults, StatementOutcome, StatementResult, StoredResult,
@@ -40,7 +41,6 @@ use crate::verify::_helpers::microsecond_evidence::{
     differs_below_microseconds, with_microseconds,
 };
 use crate::verify::_helpers::replay_cache::judgement_key;
-use crate::verify::_helpers::returned_names::with_case_names;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::models::{

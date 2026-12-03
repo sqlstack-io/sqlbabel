@@ -11,7 +11,9 @@ use crate::cases::main::load_cases::load_cases;
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::journal::models::ImportSummary;
-use crate::databricks::journal::tests::test_types::{MicrosecondRead, Outcome, Refusal};
+use crate::databricks::journal::tests::test_types::{
+    MicrosecondRead, Outcome, Refusal, ReturnedImport,
+};
 use crate::errors::EvidenceError;
 use crate::pending::main::write_pending::write_pending;
 use crate::results::main::content_sha256::content_sha256;
@@ -313,12 +315,12 @@ state = [{ table = "t" }]
 /// The schema the recorder runs the returning case in.
 const RUN_SCHEMA: &str = "sqb_e2_r1_a0001";
 
-/// Imports one journal line answering the returning case, its statement returning `rows` under `columns` and the recorder naming its runs as `names` (none when null): the returned rows as the receipt's Arrow file holds them, or why the line records no result.
+/// Imports one journal line answering the returning case, its statement returning `rows` under `columns` and the recorder naming its runs as `names` (none when null): the returned rows as the receipt's Arrow file holds them, a null cell as `NULL`, and why the line records no result, if it does not.
 pub(crate) fn returned_import(
     columns: &[&str],
     rows: &[&[Option<&str>]],
     names: serde_json::Value,
-) -> Result<Vec<Vec<Option<String>>>, String> {
+) -> ReturnedImport {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation").join("utility");
@@ -339,8 +341,9 @@ pub(crate) fn returned_import(
         .map(|name| serde_json::json!({ "name": name, "type_name": "STRING", "type_text": "STRING" }))
         .collect();
     let probe = serde_json::json!([{ "columns": [{ "name": "a", "type_name": "INT", "type_text": "INT" }], "rows": [], "row_count": 0 }]);
-    let mut effect = serde_json::json!({
+    let effect = serde_json::json!({
         "case_hash": case.hash,
+        "names": names,
         "statements": [{
             "state": "SUCCEEDED",
             "command": "SHOW",
@@ -349,9 +352,6 @@ pub(crate) fn returned_import(
         "before": probe,
         "after": probe,
     });
-    if !names.is_null() {
-        effect["names"] = names;
-    }
     let line = serde_json::json!({
         "key": format!("p:{}", case.reference),
         "construct": case.construct,
@@ -368,41 +368,47 @@ pub(crate) fn returned_import(
     std::fs::write(&journal, line.to_string()).expect("journal written");
     let summary = import_databricks_journal(&[journal], (&pending, &results), "2026.47")
         .expect("the journal imports");
-    if let Some((_, reason)) = summary.not_recordable.first() {
-        return Err(reason.clone());
-    }
-    let file = std::fs::File::open(results.join(format!("{}.s0.arrow", case.hash)))
-        .expect("the returned rows are written");
+    let refusals: Vec<String> = summary
+        .not_recordable
+        .iter()
+        .map(|(_, reason)| reason.clone())
+        .collect();
+    let written = results.join(format!("{}.s0.arrow", case.hash));
+    let rows: Vec<Vec<String>> = std::fs::read_dir(&results)
+        .expect("the results directory reads")
+        .map(|entry| entry.expect("a results entry").path())
+        .filter(|path| *path == written)
+        .flat_map(|path| arrow_rows(&path))
+        .collect();
+    ReturnedImport { rows, refusals }
+}
+
+/// The rows of the Arrow file at `path`, each cell as text and a null as `NULL`.
+fn arrow_rows(path: &Path) -> Vec<Vec<String>> {
+    let file = std::fs::File::open(path).expect("the returned rows are written");
     let reader = arrow::ipc::reader::FileReader::try_new(file, None).expect("an Arrow file");
-    let mut read: Vec<Vec<Option<String>>> = Vec::new();
+    let options = arrow::util::display::FormatOptions::new().with_null("NULL");
+    let mut read: Vec<Vec<String>> = Vec::new();
     for batch in reader {
         let batch = batch.expect("a batch");
-        let texts: Vec<arrow::array::StringArray> = batch
+        let cells: Vec<arrow::util::display::ArrayFormatter> = batch
             .columns()
             .iter()
             .map(|column| {
-                let cast =
-                    arrow::compute::kernels::cast::cast(column, &arrow::datatypes::DataType::Utf8)
-                        .expect("text");
-                cast.as_any()
-                    .downcast_ref::<arrow::array::StringArray>()
-                    .expect("a string array")
-                    .clone()
+                arrow::util::display::ArrayFormatter::try_new(column.as_ref(), &options)
+                    .expect("a column formats as text")
             })
             .collect();
         for row in 0..batch.num_rows() {
             read.push(
-                texts
+                cells
                     .iter()
-                    .map(|column| {
-                        use arrow::array::Array;
-                        (!column.is_null(row)).then(|| column.value(row).to_owned())
-                    })
+                    .map(|cell| cell.value(row).to_string())
                     .collect(),
             );
         }
     }
-    Ok(read)
+    read
 }
 
 /// The names the recorder ran the returning case under, its schema `s1` created as its run schema followed by `_s1`.

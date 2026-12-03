@@ -1,4 +1,4 @@
-//! The rows a DuckDB replay of an effect statement returned, with DuckDB's own catalog and schema written as a receipt writes the source engine's.
+//! `with_case_names`: the rows a DuckDB replay of an effect statement returned, with DuckDB's own catalog and schema written as a receipt writes the source engine's.
 
 use std::sync::Arc;
 
@@ -8,11 +8,12 @@ use arrow::datatypes::DataType;
 use arrow::record_batch::RecordBatch;
 use sqlbabel_compare::values::models::ResultSet;
 
-use crate::constants::{DUCKDB_CASE_NAMES, NAME_COLUMNS};
+use crate::constants::DUCKDB_CASE_NAMES;
 use crate::results::main::case_name_cell::case_name_cell;
+use crate::results::main::is_name_column::is_name_column;
 
 /// `rows` with each text cell of a name column written by the rule the receipt's names follow.
-pub(crate) fn with_case_names(rows: &ResultSet) -> Result<ResultSet, String> {
+pub fn with_case_names(rows: &ResultSet) -> Result<ResultSet, String> {
     let named: Vec<bool> = rows
         .schema
         .fields()
@@ -21,27 +22,24 @@ pub(crate) fn with_case_names(rows: &ResultSet) -> Result<ResultSet, String> {
             matches!(
                 field.data_type(),
                 DataType::Utf8 | DataType::LargeUtf8 | DataType::Utf8View
-            ) && NAME_COLUMNS
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(field.name()))
+            ) && is_name_column(field.name())
         })
         .collect();
-    let batches = rows
-        .batches
-        .iter()
-        .map(|batch| {
-            let columns = batch
-                .columns()
-                .iter()
-                .zip(&named)
-                .map(|(column, named)| match named {
-                    true => case_name_column(column),
-                    false => Ok(Arc::clone(column)),
-                })
-                .collect::<Result<Vec<ArrayRef>, String>>()?;
-            RecordBatch::try_new(batch.schema(), columns).map_err(|error| error.to_string())
-        })
-        .collect::<Result<Vec<RecordBatch>, String>>()?;
+    let mut batches: Vec<RecordBatch> = Vec::with_capacity(rows.batches.len());
+    for batch in &rows.batches {
+        let columns = batch
+            .columns()
+            .iter()
+            .zip(&named)
+            .map(|(column, named)| match named {
+                true => case_name_column(column),
+                false => Ok(Arc::clone(column)),
+            })
+            .collect::<Result<Vec<ArrayRef>, String>>()?;
+        batches.push(
+            RecordBatch::try_new(batch.schema(), columns).map_err(|error| error.to_string())?,
+        );
+    }
     Ok(ResultSet {
         schema: Arc::clone(&rows.schema),
         batches,
@@ -55,11 +53,10 @@ fn case_name_column(column: &ArrayRef) -> Result<ArrayRef, String> {
         .as_any()
         .downcast_ref::<StringArray>()
         .ok_or_else(|| "a text column does not read as text".to_owned())?;
-    let written: ArrayRef = Arc::new(
-        texts
-            .iter()
-            .map(|cell| cell.map(|text| case_name_cell(text, DUCKDB_CASE_NAMES)))
-            .collect::<StringArray>(),
-    );
+    let mut written: Vec<Option<String>> = Vec::with_capacity(texts.len());
+    for cell in texts {
+        written.push(cell.map(|text| case_name_cell(text, DUCKDB_CASE_NAMES)));
+    }
+    let written: ArrayRef = Arc::new(StringArray::from(written));
     cast(&written, column.data_type()).map_err(|error| error.to_string())
 }
