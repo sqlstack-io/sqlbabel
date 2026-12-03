@@ -7,6 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::arrays::{array_text, labels_text};
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::geometry::shape_text;
+use crate::postgres::conversion::_helpers::expressions::money::money_text;
 use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_text;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
@@ -285,6 +287,8 @@ fn rendered(emitted: &Emitted) -> String {
         PostgresType::Json => format!("CAST({} AS VARCHAR)", emitted.sql),
         PostgresType::Jsonb => jsonb_text(&emitted.sql),
         PostgresType::JsonPath => jsonpath_text(&emitted.sql),
+        PostgresType::Geometric(shape) => shape_text(emitted, shape),
+        PostgresType::Money => money_text(emitted),
         PostgresType::Numeric {
             scale,
             declared: false,

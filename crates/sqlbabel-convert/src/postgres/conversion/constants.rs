@@ -1391,6 +1391,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
     (SIZE_BYTES_RULE, &[ARGUMENT, NUMBER_TEXT, OVERFLOW]),
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
+    (GEOMETRY_RULE, &[ARGUMENT, OVERFLOW, DIVISION]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1958,3 +1959,25 @@ pub const ARRAY_FILL_FUNCTION: &str = "array_fill";
 pub const TEXT_SEARCH_MATCH: &str = "@@";
 /// The parser's node of a parenthesised list of expressions.
 pub const TUPLE_NODE: &str = "tuple";
+
+/// The DuckDB type of a `point`.
+pub const GEO_POINT: &str = "STRUCT(x DOUBLE, y DOUBLE)";
+/// The DuckDB type of an `lseg` or a `polygon`: its points in order.
+pub const GEO_POINTS: &str = "STRUCT(x DOUBLE, y DOUBLE)[]";
+/// The DuckDB type of a `box`: its upper right and lower left corners.
+pub const GEO_BOX: &str = "STRUCT(high STRUCT(x DOUBLE, y DOUBLE), low STRUCT(x DOUBLE, y DOUBLE))";
+/// The DuckDB type of a `path`: whether it is closed, and its points.
+pub const GEO_PATH: &str = "STRUCT(closed BOOLEAN, points STRUCT(x DOUBLE, y DOUBLE)[])";
+/// The DuckDB type of a `circle`: its center and radius.
+pub const GEO_CIRCLE: &str = "STRUCT(center STRUCT(x DOUBLE, y DOUBLE), radius DOUBLE)";
+
+/// PostgreSQL's `EPSILON`, within which its geometric comparisons take two coordinates as equal.
+pub const GEO_EPSILON: f64 = 1.0e-6;
+/// The error a double raises where no rule shows the shortest text PostgreSQL writes for it.
+pub const UNWRITTEN_FLOAT_ERROR: &str = "no rule writes a float from 2^54 to 2^132 as PostgreSQL writes it as text";
+/// The error money text raises past the range of money, as PostgreSQL's message reads it.
+pub const MONEY_RANGE_ERROR: &str = "value out of range for type money";
+/// The error money text raises when no rule shows how PostgreSQL reads it.
+pub const UNREAD_MONEY_ERROR: &str = "no rule reads this text as PostgreSQL reads money";
+/// Geometric values: their constructors, accessors, operators and comparisons, computed as geo_ops.c computes them.
+pub const GEOMETRY_RULE: &str = "rule.postgres.geometry";
