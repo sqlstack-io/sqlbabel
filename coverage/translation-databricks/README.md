@@ -24,7 +24,9 @@ file lists only what differs.
   may run `SHOW` or `DESCRIBE`, of a table or a query only.
 - Recording effect cases: pending files mark each schema or catalog a case names as its own,
   `{{s1}}` or `{{c1}}`, in every effect case. The recorder runs each mark as the case's schema
-  followed by `_s1` or `_c1`, and its journal names the schema, the home catalog and every created
+  followed by `_s1` or `_c1`. When a case runs `USE` of a schema it creates, its probes name the
+  case's schema as `{{case_schema}}`, which the recorder replaces with that schema's own name, not
+  followed by anything. The journal names the schema, the home catalog and every created
   name. A case recording returned rows needs those names; for any other case they are optional.
   Import writes them back as the case's own in error messages and returned rows, masks URLs and
   storage paths, addresses, principals and workspace, cluster, warehouse, pipeline and request ids

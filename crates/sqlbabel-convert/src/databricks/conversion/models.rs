@@ -376,6 +376,17 @@ pub enum Signature {
     TrimSpaces,
 }
 
+/// The value a setting that changes nothing on DuckDB takes, which Databricks checks before it accepts the SET.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InertValue {
+    /// A whole number of bytes, optionally followed by a unit such as `m` or `gb`.
+    ByteSize,
+    /// `true` or `false`.
+    Boolean,
+    /// A string, set under a string key with `QUERY_TAGS['key']`.
+    Tag,
+}
+
 /// Which way a shift moves bits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shift {

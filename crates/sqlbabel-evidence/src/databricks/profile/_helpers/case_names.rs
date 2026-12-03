@@ -4,8 +4,9 @@ use serde_json::Value;
 use sqlbabel_syntax_databricks::scan::models::{Token, TokenKind};
 
 use crate::databricks::profile::constants::{
-    CASE_NAME_MARK, FIRST_OPERAND, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
-    NAMESPACE_UTILITIES, PROBE_NAME, QUALIFIER_FIELDS,
+    BLOCK_STATEMENT_POINTER, CASE_NAME_MARK, EXECUTE_IMMEDIATE, FIRST_OPERAND, LIKE_PATTERN_LISTS,
+    MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_UTILITIES, PROBE_NAME, QUALIFIER_FIELDS,
+    SCRIPTING_BLOCK_NODE, STRING_LITERAL, UTILITY_NODE,
 };
 
 /// Whether `name` is one a case gives its own schema or catalog: `s` or `c` followed by a number, in lower case.
@@ -27,6 +28,9 @@ pub(crate) fn marked_statement(statement: &str) -> Result<String, String> {
             "the Databricks parser does not read `{statement}` as one whole statement"
         ));
     };
+    if let Some(text) = executed_literal(&tree) {
+        return marked_literal(statement, text);
+    }
     let mut marked = statement.to_owned();
     for token in case_name_tokens(statement, &tree)?.iter().rev() {
         let mark = CASE_NAME_MARK.replace("{}", &token.value);
@@ -37,6 +41,44 @@ pub(crate) fn marked_statement(statement: &str) -> Result<String, String> {
         };
         marked.replace_range(token.start..token.end, &written);
     }
+    Ok(marked)
+}
+
+/// The statement an `EXECUTE IMMEDIATE` of one string literal runs, if `tree` is one.
+pub(crate) fn executed_literal(tree: &Value) -> Option<&str> {
+    let payload = tree.get(UTILITY_NODE)?;
+    let [operand] = payload.get("operands")?.as_array()?.as_slice() else {
+        return None;
+    };
+    (payload.get("kind")?.as_str()? == EXECUTE_IMMEDIATE
+        && operand.pointer("/literal/literal_type")?.as_str()? == STRING_LITERAL)
+        .then(|| operand.pointer("/literal/value")?.as_str())
+        .flatten()
+}
+
+/// `statement`, an `EXECUTE IMMEDIATE` of the string literal `text`, with the statement it runs marked as `marked_statement` marks one; refused when its names would need marking inside a literal that escapes characters or would close it.
+fn marked_literal(statement: &str, text: &str) -> Result<String, String> {
+    let inner = marked_statement(text)?;
+    if inner == text {
+        return Ok(statement.to_owned());
+    }
+    let literal = sqlbabel_syntax_databricks::scan::main::scan::scan(statement)
+        .into_iter()
+        .find(|token| matches!(token.kind, TokenKind::String { .. }) && token.value == text);
+    let Some(token) = literal else {
+        return Err(format!(
+            "`{statement}` runs a literal whose text the scanner reads otherwise"
+        ));
+    };
+    let written = &statement[token.start..token.end];
+    let quote = written.chars().next().unwrap_or_default();
+    if written != format!("{quote}{text}{quote}") || inner.contains([quote, '\\']) {
+        return Err(format!(
+            "`{statement}` names a schema or catalog of its own inside a literal that escapes characters, where the recorder cannot mark it"
+        ));
+    }
+    let mut marked = statement.to_owned();
+    marked.replace_range(token.start..token.end, &format!("{quote}{inner}{quote}"));
     Ok(marked)
 }
 
@@ -125,6 +167,7 @@ fn differences(left: &Value, right: &Value, path: &[String]) -> Vec<Vec<String>>
 
 /// Whether `path` leads into a schema or catalog name: the schema or catalog qualifying a name, or the name a statement on a schema or catalog acts on.
 fn names_schema_or_catalog(tree: &Value, path: &[String]) -> bool {
+    let (tree, path) = innermost(tree, path);
     if path
         .iter()
         .any(|key| QUALIFIER_FIELDS.contains(&key.as_str()))
@@ -149,6 +192,23 @@ fn names_schema_or_catalog(tree: &Value, path: &[String]) -> bool {
                 && path.get(2).is_some_and(|index| index == FIRST_OPERAND)
         }
         _ => false,
+    }
+}
+
+/// The statement `path` leads into and the rest of `path` within it, through each `BEGIN ATOMIC` body it passes.
+fn innermost<'a>(tree: &'a Value, path: &'a [String]) -> (&'a Value, &'a [String]) {
+    let depth = 3 + BLOCK_STATEMENT_POINTER.matches('/').count();
+    let (Some(prefix), Some(rest)) = (path.get(..depth), path.get(depth..)) else {
+        return (tree, path);
+    };
+    let pointer = format!("/{}", prefix.join("/"));
+    let block = format!(
+        "/{SCRIPTING_BLOCK_NODE}/body/{}{BLOCK_STATEMENT_POINTER}",
+        prefix[2]
+    );
+    match tree.pointer(&pointer) {
+        Some(inner) if pointer == block => innermost(inner, rest),
+        _ => (tree, path),
     }
 }
 

@@ -6,6 +6,8 @@ use sqlbabel_policy::policy::models::Policy;
 use crate::cases::main::load_cases::load_cases;
 use crate::cases::main::missing_listed::missing_listed;
 use crate::cases::models::LoadedCase;
+use crate::pending::_helpers::recorded_statements::pending_effect;
+use crate::pending::models::PendingEffect;
 
 pub(crate) const POLICY: &str = r#"
 schema_version = 2
@@ -128,6 +130,28 @@ pub(crate) fn observed_problem_in(
             .filter(|fragment| message.contains(fragment))
             .map_or(message.clone(), str::to_owned),
     )
+}
+
+/// What the recorder gets for each effect case once `replace` becomes `with`, under a policy naming `dialect`; else why loading or writing it failed, shortened to `fragment` when it holds it.
+pub(crate) fn pending_effects_in(
+    dialect: &str,
+    (replace, with): (&str, &str),
+    fragment: Option<&str>,
+) -> Result<Vec<PendingEffect>, String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    load_in_dialect(directory.path(), (replace, with), dialect)
+        .and_then(|cases| {
+            cases
+                .iter()
+                .map(|case| pending_effect(case).map_err(|error| error.to_string()))
+                .filter_map(Result::transpose)
+                .collect()
+        })
+        .map_err(|message| {
+            fragment
+                .filter(|fragment| message.contains(fragment))
+                .map_or(message.clone(), str::to_owned)
+        })
 }
 
 /// The source SQL and hash of the case `reference` when its policy names `dialect`.

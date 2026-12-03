@@ -449,6 +449,67 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_statements: &[],
             expected_refusal: "this script doesn't define the table or view `t`",
         },
+        EffectTestCase {
+            description: "settings that change only how the warehouse splits files, caches results or labels queries convert to nothing",
+            setup: &[],
+            statements: &[
+                "SET USE_CACHED_RESULT = false",
+                "SET max_partition_bytes = 128m",
+                "SET QUERY_TAGS['team'] = 'eng'",
+                "RESET USE_CACHED_RESULT",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "ANSI mode changes what casts and arithmetic return, which DuckDB does not follow",
+            setup: &[],
+            statements: &["SET ANSI_MODE = false"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the setting `ANSI_MODE`",
+        },
+        EffectTestCase {
+            description: "the time parser policy changes how texts read as times",
+            setup: &[],
+            statements: &["SET LEGACY_TIME_PARSER_POLICY = LEGACY"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the setting `LEGACY_TIME_PARSER_POLICY`",
+        },
+        EffectTestCase {
+            description: "a session collation changes how strings compare",
+            setup: &[],
+            statements: &["SET COLLATION UTF8_LCASE"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SET COLLATION",
+        },
+        EffectTestCase {
+            description: "resetting a setting that changes results is refused",
+            setup: &[],
+            statements: &["RESET ANSI_MODE"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts resetting `ANSI_MODE`",
+        },
+        EffectTestCase {
+            description: "a value Databricks may reject for an inert setting is refused, not dropped",
+            setup: &[],
+            statements: &["SET USE_CACHED_RESULT = maybe"],
+            expected_statements: &[],
+            expected_refusal: "a value Databricks may reject",
+        },
+        EffectTestCase {
+            description: "an inert setting whose value runs on into more text is refused",
+            setup: &[],
+            statements: &["SET use_cached_result = FALSE, TIME ZONE 'UTC'"],
+            expected_statements: &[],
+            expected_refusal: "a value Databricks may reject",
+        },
+        EffectTestCase {
+            description: "a byte size in an unknown unit is refused",
+            setup: &[],
+            statements: &["SET MAX_PARTITION_BYTES = 128x"],
+            expected_statements: &[],
+            expected_refusal: "a value Databricks may reject",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
