@@ -296,6 +296,14 @@ pub const SQL_FUNCTION_BODY: &str = "Return";
 pub const SQL_LANGUAGE: &str = "SQL";
 /// What names a function a case creates and calls, followed by an optional number: no built-in function is named so, so a call never reaches one instead.
 pub const CASE_FUNCTION_PREFIX: &str = "f";
+/// What `SHOW` lists the case's own functions; a qualified name or a dotted pattern after it reaches another schema's.
+pub const USER_FUNCTIONS_LIST: &str = "USER FUNCTIONS";
+/// What separates the parts of a qualified name, in a pattern or a name the parser keeps as one text.
+pub const NAME_SEPARATOR: char = '.';
+/// The kind of `USE` that moves to a catalog, after which probes of the case's schema resolve in that catalog.
+pub const USE_CATALOG_KIND: &str = "Catalog";
+/// What starts the name of a schema a case creates, `s<n>`, the only schema `USE` may move to.
+pub const CASE_SCHEMA_PREFIX: char = 's';
 /// The node of `CREATE TABLE`, whose `CLONE` form a case recording returned rows may not run.
 pub const CREATE_TABLE_NODE: &str = "create_table";
 /// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.
