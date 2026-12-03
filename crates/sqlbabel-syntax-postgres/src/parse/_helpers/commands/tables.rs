@@ -578,18 +578,24 @@ impl Parser<'_> {
         Ok(parts)
     }
 
-    /// `REFERENCES qualified_name opt_column_list key_match key_actions`, after the keyword. `MATCH PARTIAL` reads, which PostgreSQL's grammar refuses only as an unsupported feature (0A000).
+    /// `REFERENCES qualified_name opt_column_list key_match key_actions`, after the keyword.
     fn references(&mut self, period: bool) -> Parsing<Vec<Expression>> {
         let mut parts: Vec<Expression> = Vec::new();
         parts.push(Expression::Table(Box::new(table(self.table_name()?))));
         if self.is_char('(') {
             parts.push(self.column_list(period)?);
         }
+        let match_start: usize = self.offset();
         if self.eat_kw("match") {
             match self.keyword_at(0) {
                 Some("full") => parts.push(var("MATCH FULL")),
                 Some("simple") => parts.push(var("MATCH SIMPLE")),
-                Some("partial") => parts.push(var("MATCH PARTIAL")),
+                Some("partial") => {
+                    return Err(unsupported(
+                        "MATCH PARTIAL not yet implemented".to_owned(),
+                        match_start,
+                    ));
+                }
                 _ => return Err(self.error()),
             }
             self.at += 1;
@@ -662,36 +668,40 @@ impl Parser<'_> {
         Ok(tuple(names))
     }
 
-    /// `TableConstraint`: `[CONSTRAINT name] ConstraintElem ConstraintAttributeSpec`, with any attributes: PostgreSQL's `processCASbits` refuses those a kind cannot take only as an unsupported feature (0A000), which its grammar accepts.
+    /// `TableConstraint`: `[CONSTRAINT name] ConstraintElem ConstraintAttributeSpec`, checked as `processCASbits`.
     pub(crate) fn table_constraint(&mut self) -> Parsing<Expression> {
         let mut parts: Vec<Expression> = Vec::new();
         if self.eat_kw("constraint") {
             parts.push(var(CONSTRAINT));
             parts.push(Expression::Identifier(self.name(is_col_id)?));
         }
-        match self.keyword_at(0) {
+        let (kind, allowed): (&str, u8) = match self.keyword_at(0) {
             Some("check") => {
                 self.at += 1;
                 parts.push(var("CHECK"));
                 parts.push(self.parenthesized_condition()?);
+                ("CHECK", NOT_VALID | NO_INHERIT | ENFORCED)
             }
             Some("not") => {
                 self.at += 1;
                 self.expect_kw("null")?;
                 parts.push(var("NOT NULL"));
                 parts.push(Expression::Identifier(self.name(is_col_id)?));
+                ("NOT NULL", NOT_VALID | NO_INHERIT)
             }
             Some("unique") => {
                 self.at += 1;
                 parts.push(var("UNIQUE"));
                 parts.extend(self.null_treatment()?);
                 parts.extend(self.key_columns()?);
+                ("UNIQUE", DEFERRABLE)
             }
             Some("primary") => {
                 self.at += 1;
                 self.expect_kw("key")?;
                 parts.push(var("PRIMARY KEY"));
                 parts.extend(self.key_columns()?);
+                ("PRIMARY KEY", DEFERRABLE)
             }
             Some("exclude") => {
                 self.at += 1;
@@ -724,6 +734,7 @@ impl Parser<'_> {
                 if self.eat_kw("where") {
                     parts.push(clause("WHERE", vec![self.parenthesized_condition()?]));
                 }
+                ("EXCLUDE", DEFERRABLE)
             }
             Some("foreign") => {
                 self.at += 1;
@@ -732,11 +743,14 @@ impl Parser<'_> {
                 parts.push(self.column_list(true)?);
                 self.expect_kw("references")?;
                 parts.extend(self.references(true)?);
+                ("FOREIGN KEY", DEFERRABLE | ENFORCED | NOT_VALID)
             }
             _ => return Err(self.error()),
-        }
-        let (_, attributes): (u8, Vec<Expression>) = self.constraint_attributes()?;
+        };
+        let start: usize = self.offset();
+        let (bits, attributes): (u8, Vec<Expression>) = self.constraint_attributes()?;
         parts.extend(attributes);
+        check_attributes(kind, allowed, bits, start)?;
         Ok(tuple(parts))
     }
 
