@@ -427,11 +427,42 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
         QueryFindingsTestCase {
             description: "ltrim of bytea with one argument, which only text has (18.6: 42883)",
             sql: "SELECT LTRIM ( BYTEA 'ab' )",
-            expected_findings: &[(
-                "E213",
-                "Function 'ltrim' argument 1 expects String, found binary",
-                0,
-            )],
+            expected_findings: &[
+                (
+                    "E213",
+                    "Function 'ltrim' argument 1 expects String, found binary",
+                    0,
+                ),
+                ("E288", "function ltrim(bytea) does not exist", 7),
+            ],
+        },
+        QueryFindingsTestCase {
+            description: "btrim of bytea with one argument (18.6: 42883)",
+            sql: "SELECT BTRIM ( BYTEA 'ab' )",
+            expected_findings: &[("E288", "function btrim(bytea) does not exist", 7)],
+        },
+        QueryFindingsTestCase {
+            description: "rtrim of a cast to bytea with one argument (18.6: 42883)",
+            sql: "SELECT RTRIM ( CAST ( 'ab' AS BYTEA ) )",
+            expected_findings: &[
+                (
+                    "E213",
+                    "Function 'rtrim' argument 1 expects String, found binary",
+                    0,
+                ),
+                ("E288", "function rtrim(bytea) does not exist", 7),
+            ],
+        },
+        QueryFindingsTestCase {
+            description: "TRIM of bytea without the bytes to trim, which calls btrim of one bytea (18.6: 42883)",
+            sql: "SELECT TRIM ( BOTH FROM ( 'ab' :: bytea ) )",
+            expected_findings: &[("E288", "function btrim(bytea) does not exist", 7)],
+        },
+        QueryFindingsTestCase {
+            description: "the trims of bytea with the bytes to trim, and of text with one argument (18.6: accepted)",
+            sql: "SELECT BTRIM ( BYTEA 'ab' , BYTEA 'a' ) , TRIM ( BOTH BYTEA 'a' FROM BYTEA 'ab' ) , \
+                  BTRIM ( 'ab' ) , LTRIM ( CAST ( 'ab' AS text ) ) , TRIM ( 'ab' )",
+            expected_findings: &[],
         },
         QueryFindingsTestCase {
             description: "substr and reverse of a bit string, which only bytea and text have (18.6: 42883)",

@@ -367,6 +367,16 @@ explanation = "PostgreSQL rejects a Boolean option, such as CREATE DATABASE's IS
 example = "CREATE DATABASE shop IS_TEMPLATE = sometimes"
 
 [[rules]]
+rule = "E288"
+dialect = "postgres"
+code = "SBL0349"
+name = "postgres_bytea_trim_without_bytes"
+title = "Trim of bytea without the bytes to trim"
+help = "pass the bytes to trim as the second argument, or write TRIM(BOTH bytes FROM value)"
+explanation = "PostgreSQL has btrim, ltrim and rtrim of bytea, which TRIM of bytea calls, only with the bytes to trim, and rejects one argument as an unknown function (SQLSTATE 42883)."
+example = "SELECT btrim(BYTEA 'ab')"
+
+[[rules]]
 rule = "E201"
 dialect = "postgres"
 code = "SBL0337"
