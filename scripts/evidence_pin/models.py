@@ -7,11 +7,18 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class EvidencePin:
-    """What evidence.toml pins: one commit of the evidence repository and the hash of its files."""
+    """What evidence.toml pins for one dialect: a commit of the evidence repository and its hash."""
 
-    repository: str
     commit: str
     content_sha256: str
+
+
+@dataclass(frozen=True)
+class EvidencePins:
+    """evidence.toml: the evidence repository and each dialect's own pin."""
+
+    repository: str
+    pins: dict[str, EvidencePin]
 
 
 @dataclass(frozen=True)

@@ -107,11 +107,16 @@ jobs:
           save-if: ${{ github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
       - name: Download the DuckDB library again if the restored cache lacks it
         run: scripts/refetch_duckdb_library.sh
-      # The evidence snapshot evidence.toml pins; scripts/evidence.sh verifies it after a restore.
+      # The snapshots of every commit evidence.toml pins, one per commit whichever dialects pin it;
+      # the key names each pinned commit and its content hash. scripts/evidence.sh verifies each
+      # snapshot after a restore.
+      - name: Name the pinned evidence commits
+        id: evidence
+        run: echo "pins=$(scripts/evidence.sh commits | sha256sum | cut -d ' ' -f 1)" >> "${GITHUB_OUTPUT}"
       - uses: actions/cache@v4
         with:
           path: .evidence/pinned
-          key: evidence-${{ hashFiles('evidence.toml') }}
+          key: evidence-${{ steps.evidence.outputs.pins }}
       - name: Install Python
         run: uv python install 3.12
       - name: Install development tools without the recorder
@@ -154,6 +159,9 @@ jobs:
       - name: Replay recorded translations on DuckDB and check their baselines
         if: env.REPLAY != 'none'
         run: make verify-recorded RESULTS_BASE="${EVIDENCE_BASE}" REPLAY_CACHE=target/replay-cache.json
+      - name: Report the disk the evidence snapshots and builds use
+        if: always()
+        run: df -h / && du -sh .evidence/pinned target 2>/dev/null || true
       - name: Report the replay
         if: env.REPLAY == 'none'
         run: echo "No changed file is in a crate the sqlbabel binary is built from, so nothing replays."

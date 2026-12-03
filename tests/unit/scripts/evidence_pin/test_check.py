@@ -2,31 +2,47 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 
 from scripts.evidence_pin.main.check import run_pin_check
 from tests.unit.scripts.evidence_pin._test_types import (
+    DialectPinTestCase,
     EvidenceRepositories,
+    MakeRootsTestCase,
     PinCheckTestCase,
     PinMoveTestCase,
 )
 from tests.unit.scripts.evidence_pin.helpers import (
     append_receipt,
+    commit_evidence,
     delete_receipt,
     edit_case,
     evidence_repositories,
-    leave_placeholder,
+    git,
+    leave_unpinned,
+    make_dry_run,
     malform_commit,
+    move_one_past_new_evidence,
+    move_other_to_main,
+    other_behind_a_rewrite,
+    pin,
+    pin_both,
     pin_check_after,
+    pin_check_between,
     pin_main,
     pin_side_branch,
     pin_unfetched_offline,
     point_at,
+    remove_other,
     replace_history,
     rewrite_inputs,
     rewrite_receipt,
+    rewrite_then_pin_other,
+    single_pin_base,
+    snapshot,
     tamper_with_snapshot,
 )
 
@@ -35,22 +51,22 @@ from tests.unit.scripts.evidence_pin.helpers import (
     "test_case",
     (
         PinCheckTestCase(
-            description="the placeholder pin passes, saying nothing is pinned",
-            prepare=leave_placeholder,
-            expected_return_code=0,
-            expected_fragment="evidence pin: no evidence pinned yet",
+            description="a pin file pinning no dialect fails",
+            prepare=leave_unpinned,
+            expected_return_code=1,
+            expected_fragment="evidence pin: evidence.toml holds exactly the keys pins, repository",
         ),
         PinCheckTestCase(
             description="a verified pin on main passes",
             prepare=pin_main,
             expected_return_code=0,
-            expected_fragment="evidence pin: passed, commit ",
+            expected_fragment="evidence pin: passed, 1 dialects pinned at ",
         ),
         PinCheckTestCase(
             description="a commit that is not a full SHA fails",
             prepare=malform_commit,
             expected_return_code=1,
-            expected_fragment="evidence pin: evidence.toml's commit is not a 40-digit lower-case hex SHA",
+            expected_fragment="evidence pin: evidence.toml's snowflake commit is not a 40-digit lower-case hex SHA",
         ),
         PinCheckTestCase(
             description="a tampered snapshot fails on its content hash",
@@ -62,7 +78,7 @@ from tests.unit.scripts.evidence_pin.helpers import (
             description="a pinned commit that cannot be fetched fails with the script's message",
             prepare=pin_unfetched_offline,
             expected_return_code=1,
-            expected_fragment="(pinned in evidence.toml) is not in",
+            expected_fragment="(pinned for snowflake in evidence.toml) is not in",
         ),
     ),
     ids=lambda case: case.description,
@@ -104,19 +120,19 @@ def test_given_pin_when_checking_then_reports_on_one_line(
             description="rewriting a receipts file fails",
             change=rewrite_receipt,
             expected_return_code=1,
-            expected_fragment="syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten",
+            expected_fragment="snowflake: syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten",
         ),
         PinMoveTestCase(
             description="deleting a receipts file fails",
             change=delete_receipt,
             expected_return_code=1,
-            expected_fragment="syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was deleted",
+            expected_fragment="snowflake: syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was deleted",
         ),
         PinMoveTestCase(
             description="rewriting an inputs.jsonl fails",
             change=rewrite_inputs,
             expected_return_code=1,
-            expected_fragment="translation/inputs.jsonl: recorded evidence is append-only, but it was rewritten",
+            expected_fragment="snowflake: translation/inputs.jsonl: recorded evidence is append-only, but it was rewritten",
         ),
         PinMoveTestCase(
             description="a new pin that does not descend from the old one fails",
@@ -149,3 +165,98 @@ def test_given_pin_move_when_checking_then_only_forward_appends_pass(
     assert return_code == test_case.expected_return_code
     assert test_case.expected_fragment in error
     assert len(error.splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DialectPinTestCase(
+            description="moving one dialect's pin past evidence only it reads leaves the other's alone",
+            base=pin_both,
+            move=move_one_past_new_evidence,
+            expected_return_code=0,
+            expected_fragment="evidence pin: passed, 2 dialects pinned at ",
+        ),
+        DialectPinTestCase(
+            description="a pin moves append-only from its own previous pin, not another dialect's",
+            base=other_behind_a_rewrite,
+            move=move_other_to_main,
+            expected_return_code=1,
+            expected_fragment="postgres: syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten",
+        ),
+        DialectPinTestCase(
+            description="removing a dialect's pin fails",
+            base=pin_both,
+            move=remove_other,
+            expected_return_code=1,
+            expected_fragment="evidence pin: postgres: its pin ",
+        ),
+        DialectPinTestCase(
+            description="the earlier single pin is every dialect's previous pin",
+            base=single_pin_base,
+            move=rewrite_then_pin_other,
+            expected_return_code=1,
+            expected_fragment="postgres: syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_dialect_pins_when_one_moves_then_each_is_checked_against_its_own(
+    test_case: DialectPinTestCase,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repositories: EvidenceRepositories = evidence_repositories(tmp_path)
+
+    return_code: int = pin_check_between(
+        repositories=repositories, moves=(test_case.base, test_case.move), monkeypatch=monkeypatch
+    )
+
+    error: str = capsys.readouterr().err
+    assert return_code == test_case.expected_return_code
+    assert test_case.expected_fragment in error
+    assert len(error.splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        MakeRootsTestCase(
+            description="databricks moved past results only it reads; the others stay put",
+            moved="databricks",
+            target="translation-files",
+            expected_unmoved=("snowflake", "postgres", "sqlite"),
+        ),
+        MakeRootsTestCase(
+            description="postgres moved; the others stay put",
+            moved="postgres",
+            target="translation-files",
+            expected_unmoved=("snowflake", "databricks", "sqlite"),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_its_own(
+    tmp_path: Path, test_case: MakeRootsTestCase
+) -> None:
+    repositories: EvidenceRepositories = evidence_repositories(tmp_path)
+    for dialect in (test_case.moved, *test_case.expected_unmoved):
+        pin(repositories, dialect=dialect)
+    first: str = str(snapshot(repositories, git(repositories.author, "rev-parse", "HEAD")))
+    moved: str = commit_evidence(
+        repositories, files={f"convert/{test_case.moved}/results/unknown.json": "{}\n"}
+    )
+    pin(repositories, dialect=test_case.moved)
+
+    commands: str = make_dry_run(repositories, test_case.target)
+
+    roots: dict[str, set[str]] = {
+        dialect: set(re.findall(rf"(\S+)/(?:convert|syntax)/{dialect}/", commands))
+        for dialect in (test_case.moved, *test_case.expected_unmoved)
+    }
+    expected: dict[str, set[str]] = {
+        **dict.fromkeys(test_case.expected_unmoved, {first}),
+        test_case.moved: {str(snapshot(repositories, moved))},
+    }
+    assert roots == expected, test_case.description

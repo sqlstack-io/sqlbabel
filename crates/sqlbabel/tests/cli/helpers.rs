@@ -18,9 +18,9 @@ fn repository_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// `published` under `SQLBABEL_EVIDENCE_ROOT` when the make targets set it, else `in_repository`.
+/// `published` under `SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE` when make sets it, else `in_repository`.
 fn evidence_dir(published: &str, in_repository: &str) -> PathBuf {
-    std::env::var_os("SQLBABEL_EVIDENCE_ROOT").map_or_else(
+    std::env::var_os("SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE").map_or_else(
         || repository_root().join(in_repository),
         |root| PathBuf::from(root).join(published),
     )

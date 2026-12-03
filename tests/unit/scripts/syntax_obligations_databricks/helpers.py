@@ -27,8 +27,8 @@ from scripts.syntax_obligations_databricks.constants import (
 REPOSITORY: Path = Path(__file__).parents[4]
 ROOT: Path = REPOSITORY / "coverage" / "syntax-databricks"
 EVIDENCE: Path = (
-    Path(os.environ["SQLBABEL_EVIDENCE_ROOT"]) / "syntax" / "databricks"
-    if "SQLBABEL_EVIDENCE_ROOT" in os.environ
+    Path(os.environ["SQLBABEL_EVIDENCE_ROOT_DATABRICKS"]) / "syntax" / "databricks"
+    if "SQLBABEL_EVIDENCE_ROOT_DATABRICKS" in os.environ
     else ROOT
 )
 BUILD_MODULE: str = "scripts.build_syntax_obligations_databricks"

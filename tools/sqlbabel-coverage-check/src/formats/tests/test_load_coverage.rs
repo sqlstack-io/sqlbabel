@@ -21,7 +21,7 @@ fn given_the_committed_tree_when_loading_then_every_family_and_record_loads() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .join(COVERAGE_ROOT);
-        let evidence = std::env::var_os("SQLBABEL_EVIDENCE_ROOT")
+        let evidence = std::env::var_os("SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE")
             .map(|evidence| Path::new(&evidence).join("syntax/snowflake"));
         let coverage = load_coverage(&root, evidence.as_deref())
             .unwrap_or_else(|problems| panic!("{}: {problems:#?}", test_case.description));

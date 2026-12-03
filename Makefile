@@ -104,24 +104,29 @@ depth-probe-debug:
 	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage
 	$(or $(CARGO_TARGET_DIR),target)/debug/syntax-coverage depth-probe --profile dev
 
-# The evidence snapshot evidence.toml pins, fetched and verified by the first recipe that reads it,
-# once per make run. EVIDENCE=working reads the clone's unpinned working tree; REFRESH=1 refetches.
-EVIDENCE_ROOT = $(eval EVIDENCE_ROOT := $$(or $$(shell EVIDENCE='$(EVIDENCE)' REFRESH='$(REFRESH)' scripts/evidence.sh path),$$(error the evidence is not available)))$(EVIDENCE_ROOT)
+# $(call evidence_root,<dialect>): the snapshot of the commit evidence.toml pins for that dialect,
+# fetched and verified by the first recipe that reads it, once per dialect and make run. Each dialect
+# reads only its own pin, with no fallback to another's. EVIDENCE=working reads the clone's unpinned
+# working tree; REFRESH=1 refetches.
+evidence_root = $(or $(EVIDENCE_ROOT_$(1)),$(eval EVIDENCE_ROOT_$(1) := $$(or $$(shell EVIDENCE='$(EVIDENCE)' REFRESH='$(REFRESH)' scripts/evidence.sh path $(1)),$$(error the $(1) evidence is not available)))$(EVIDENCE_ROOT_$(1)))
 
 # Clones the evidence repository into .evidence/clone (or EVIDENCE_DIR), unless it is there.
 evidence-clone:
 	scripts/evidence.sh clone
 
-# Fetches the pinned evidence commit, then extracts and verifies its snapshot again.
+# Fetches DIALECT's pinned evidence commit (every pin's without DIALECT), then extracts and verifies
+# its snapshot again.
 evidence-refresh:
-	scripts/evidence.sh refresh
+	scripts/evidence.sh refresh $(DIALECT)
 
-# Pins REV of the evidence repository (default origin/main) and its content hash in evidence.toml.
+# Pins REV of the evidence repository (default origin/main) and its content hash for DIALECT in
+# evidence.toml; no other dialect's pin moves.
 evidence-pin:
-	scripts/evidence.sh pin $(REV)
+	@test -n "$(DIALECT)" || { echo "evidence-pin: name the dialect, as in make evidence-pin DIALECT=postgres" >&2; exit 2; }
+	scripts/evidence.sh pin $(DIALECT) $(REV)
 
-# Fails when the pin is malformed, unverified or off the evidence main, or moved since BASE other
-# than forward and append-only.
+# Fails when a dialect's pin is malformed, unverified or off the evidence main, or moved since BASE
+# other than forward and append-only from that dialect's own previous pin.
 evidence-pin-check: BASE ?= $(EVIDENCE_BASE)
 evidence-pin-check:
 	uv run python -m scripts.check_evidence_pin --base $(BASE)
@@ -172,11 +177,11 @@ dialect-builds:
 	    cargo check --locked --quiet -p "$${build%%:*}" --lib --no-default-features --features "$${build#*:}"; \
 	  done
 
-# Where the generated translation cases live: the evidence once it is pinned, cases/generated/ until then.
+# Where the generated translation cases live: Snowflake's pinned evidence.
 GENERATED_CASE_ARGS = --directory $(call convert_dir,snowflake,cases)/generated
 
-# Rewrites the generated translation cases from the generators in scripts/case_generators/. Once the
-# evidence is pinned it writes into the clone's working tree, to commit there.
+# Rewrites the generated translation cases from the generators in scripts/case_generators/, into the
+# evidence clone's working tree, to commit there.
 generate-cases: EVIDENCE = working
 generate-cases:
 	uv run python -m scripts.generate_cases $(GENERATED_CASE_ARGS)
@@ -208,9 +213,8 @@ dialect-rule-codes:
 dialect-rule-codes-check:
 	uv run python -m scripts.generate_dialect_rule_codes --check
 
-# Where a dialect's recorded syntax cases and receipts are: the evidence once it is pinned, the
-# dialect's suite folder until then.
-syntax_evidence_dir = $(if $(EVIDENCE_PINNED),$(EVIDENCE_ROOT)/syntax/$(1),$(call suite_dir,syntax,$(1)))
+# Where a dialect's recorded syntax cases and receipts are: that dialect's pinned evidence.
+syntax_evidence_dir = $(call evidence_root,$(1))/syntax/$(1)
 
 # The Snowflake syntax-coverage families, whose obligations, cases and marks the builders write.
 SYNTAX_FAMILIES = classes ddl dml expressions functions query scripting security_admin transaction_session utility
@@ -258,9 +262,9 @@ check-postgres-hand-receipts: gate-build python-module
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run python -m scripts.check_postgres_hand_receipts check \
 	  --evidence $(call syntax_evidence_dir,postgres) --binary $(GATE_DIR)/sqlbabel
 
-# Where the generated referee cases live: the evidence once it is pinned, referee/ until then. The
-# environments stay in referee/environments/.
-REFEREE_CASE_ARGS = $(if $(EVIDENCE_PINNED),--cases $(EVIDENCE_ROOT)/referee/snowflake/cases)
+# Where the generated referee cases live: Snowflake's pinned evidence. The environments stay in
+# referee/environments/.
+REFEREE_CASE_ARGS = --cases $(call evidence_root,snowflake)/referee/snowflake/cases
 
 # Rewrites the generated referee cases and referee/environments/ from scripts/referee_cases/.
 generate-referee-cases: EVIDENCE = working
@@ -390,9 +394,10 @@ SQL_SIZE_ALLOWANCES := coverage/sql-size/allowances.toml
 
 # With REPLAY_CACHE set, verify reuses the judgements a run left there for every case whose
 # conversion and recording are unchanged, and replays the rest. The cache is scoped to a digest of
-# the full-replay paths in scripts/replay_scope, so a change under them replays every case.
+# the full-replay paths in scripts/replay_scope and of the dialect's own evidence pin, so a change
+# under them replays every case, and moving a dialect's pin replays that dialect's cases.
 REPLAY_CACHE ?=
-REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE) --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest))
+REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE) --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest --dialect snowflake))
 
 # verify runs the binary python-module builds, with the DuckDB library it puts beside the module.
 verify-recorded: python-module ## Replay every recorded translation on DuckDB; check-convert DIALECT=snowflake runs it.
@@ -412,7 +417,7 @@ VERIFY_DIALECTS ?= databricks postgres sqlite
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
-  --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest))
+  --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest --dialect $(DIALECT)))
 verify-dialect: python-module gate-build
 	@test -n "$(filter $(DIALECT),$(VERIFY_DIALECTS))" || { echo "$@: name DIALECT, one of $(VERIFY_DIALECTS)" >&2; exit 2; }
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
@@ -448,18 +453,15 @@ SUITE_DIALECTS := snowflake duckdb postgres sqlite bigquery databricks clickhous
 # suite target reads its paths from here, so moving the inputs changes this one definition.
 suite_dir = $(if $(filter syntax,$(1)),$(if $(filter snowflake,$(2)),coverage/syntax,coverage/syntax-$(2)),cases)
 SYNTAX_ROOT = $(call suite_dir,syntax,$(DIALECT))
-# Where the recorded evidence is: the snapshot evidence.toml pins once it pins a commit, and the
-# repository until then. $(call convert_dir,<dialect>,cases|results|repeats) is a translation suite's
-# cases, recorded rows and re-recordings; SYNTAX_EVIDENCE points the checker at a dialect's recorded
-# syntax cases and receipts, which sit inside SYNTAX_ROOT until the first pin.
-EVIDENCE_PINNED := $(shell grep -Eq '^commit = "0{40}"' evidence.toml || echo 1)
-convert_in_repository = $(if $(filter cases,$(2)),$(call suite_dir,convert,$(1)),$(if $(filter results,$(2)),evidence/results,evidence/audit/results))
-convert_dir = $(if $(EVIDENCE_PINNED),$(EVIDENCE_ROOT)/convert/$(1)/$(2),$(call convert_in_repository,$(1),$(2)))
+# Where the recorded evidence is: the snapshot of the commit evidence.toml pins for the dialect.
+# $(call convert_dir,<dialect>,cases|results|repeats) is a translation suite's cases, recorded rows and
+# re-recordings; SYNTAX_EVIDENCE points the checker at DIALECT's recorded syntax cases and receipts.
+convert_dir = $(call evidence_root,$(1))/convert/$(1)/$(2)
 convert_paths = --cases $(call convert_dir,$(1),cases) --results $(call convert_dir,$(1),results)
-SYNTAX_EVIDENCE = $(if $(EVIDENCE_PINNED),--evidence $(EVIDENCE_ROOT)/syntax/$(DIALECT))
-# Points the tests that read the recorded evidence at the pinned snapshot; until the first pin they
-# read it from the repository.
-TEST_EVIDENCE = $(if $(EVIDENCE_PINNED),SQLBABEL_EVIDENCE_ROOT=$(EVIDENCE_ROOT))
+SYNTAX_EVIDENCE = --evidence $(call syntax_evidence_dir,$(DIALECT))
+# Points the tests that read the recorded evidence at the pinned snapshot of each dialect they read.
+TEST_EVIDENCE = SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE=$(call evidence_root,snowflake) \
+  SQLBABEL_EVIDENCE_ROOT_DATABRICKS=$(call evidence_root,databricks)
 CONVERT_CASES = $(call convert_dir,$(DIALECT),cases)
 # The referee that records each dialect's syntax receipts on its engine, with the arguments its
 # coverage README gives passed in RECORD_ARGS. Snowflake's capture tool is not in the repository
@@ -530,7 +532,7 @@ check-convert: ## Replay DIALECT's recorded translations on DuckDB, offline; CAS
 	$(if $(CASES),,$(MAKE) --no-print-directory verify-recorded)
 
 # Recording writes into the evidence clone's working tree once the evidence is pinned, never into
-# the read-only snapshot; commit it there, then pin it with `make evidence-pin`.
+# the read-only snapshot; commit it there, then pin it with `make evidence-pin DIALECT=<dialect>`.
 record-convert: EVIDENCE = working
 record-convert: ## Record DIALECT's pending translation cases on Snowflake; options in RECORD_ARGS.
 	$(convert_dialect)
