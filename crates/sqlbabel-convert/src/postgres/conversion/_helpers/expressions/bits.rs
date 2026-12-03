@@ -65,11 +65,25 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             let _rule = site.log.rule(JSON_RULE);
-            return jsonpath_call(&name, &[left, right]).unwrap_or_else(|| {
-                Err(refused(
-                    &kind,
-                    format!("no rule converts the {name} operator"),
-                ))
+            // Besides jsonb's @? and @@, only text search's @@ reads text; PostgreSQL rejects any other left operand.
+            let searchable = name == "@@"
+                && matches!(
+                    left.data_type,
+                    PostgresType::Text
+                        | PostgresType::Varchar
+                        | PostgresType::Bpchar { .. }
+                        | PostgresType::Name
+                        | PostgresType::Null
+                );
+            return jsonpath_call(&name, &[left.clone(), right]).unwrap_or_else(|| {
+                Err(if searchable {
+                    refused(&kind, format!("no rule converts the {name} operator"))
+                } else {
+                    outside(
+                        &kind,
+                        format!("PostgreSQL has no {name} of {}", left.data_type.name()),
+                    )
+                })
             });
         }
         "^" => {
