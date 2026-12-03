@@ -499,8 +499,11 @@ pending: ## What DIALECT has not recorded yet, in both suites.
 # Every receipted case the parser contradicts must be in the root's receipt-disagreements.toml,
 # which only shrinks: an entry the target branch (EVIDENCE_BASE) does not have fails, as does one
 # the parser now agrees with.
+# A receipt refused as syntax whose case EVIDENCE_BASE's baseline judged and is now gone fails too,
+# unless the file's removed_cases gives the reason.
 DISAGREEMENTS := receipt-disagreements.toml
 DISAGREEMENTS_BASE_FILE = target/receipt-disagreements-base-$(DIALECT).toml
+BASELINE_BASE_FILE = target/baseline-base-$(DIALECT).json
 check-syntax: ## Rerun DIALECT's parser against its recorded syntax evidence, offline.
 	$(suite_dialect)
 	@test -d $(SYNTAX_ROOT) || { echo "check-syntax: $(DIALECT) has no recorded syntax evidence yet" >&2; exit 2; }
@@ -512,8 +515,10 @@ check-syntax: ## Rerun DIALECT's parser against its recorded syntax evidence, of
 	elif ! git rev-parse --verify --quiet '$(EVIDENCE_BASE)^{commit}' > /dev/null; then \
 	  echo "check-syntax: EVIDENCE_BASE $(EVIDENCE_BASE) is not a commit here" >&2; exit 2; \
 	elif mkdir -p target && git show $(EVIDENCE_BASE):$(SYNTAX_ROOT)/$(DISAGREEMENTS) > $(DISAGREEMENTS_BASE_FILE) 2>/dev/null; then \
+	  if git show $(EVIDENCE_BASE):$(SYNTAX_ROOT)/baseline.json > $(BASELINE_BASE_FILE) 2>/dev/null; \
+	  then against="--baseline-against $(BASELINE_BASE_FILE)"; else against=; fi; \
 	  $(GATE_DIR)/syntax-coverage diff --root $(SYNTAX_ROOT) $(SYNTAX_ROOT)/baseline.json \
-	    --disagreements-against $(DISAGREEMENTS_BASE_FILE) $(SYNTAX_EVIDENCE); \
+	    --disagreements-against $(DISAGREEMENTS_BASE_FILE) $$against $(SYNTAX_EVIDENCE); \
 	else echo "check-syntax: $(EVIDENCE_BASE) has no $(SYNTAX_ROOT)/$(DISAGREEMENTS); checking the committed one only"; \
 	  $(GATE_DIR)/syntax-coverage diff --root $(SYNTAX_ROOT) $(SYNTAX_ROOT)/baseline.json $(SYNTAX_EVIDENCE); fi
 

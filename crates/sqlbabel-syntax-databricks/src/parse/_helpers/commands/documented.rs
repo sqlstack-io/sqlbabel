@@ -6,7 +6,9 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 use crate::parse::_helpers::tree::clauses::Part;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_word};
 use crate::parse::_helpers::tree::nodes::{utility, var};
-use crate::parse::constants::{CREATE_STREAMING_TABLE, SYNC, TAG_FORMS, TAG_KINDS};
+use crate::parse::constants::{
+    CREATE_PROCEDURE, CREATE_STREAMING_TABLE, SYNC, TAG_FORMS, TAG_KINDS,
+};
 use crate::scan::models::{Token, TokenKind};
 
 /// Named parts the patterns share; a lower-case word in a pattern names one of these or a slot.
@@ -285,7 +287,7 @@ const FORMS: &[Form] = &[
         patterns: &["CREATE [ OR REPLACE ] POLICY id ON policy_on [ comment ] policy_body"],
     },
     Form {
-        construct: "create_procedure",
+        construct: CREATE_PROCEDURE,
         leads: &[
             &["CREATE", "PROCEDURE"],
             &["CREATE", "OR", "REPLACE", "PROCEDURE"],
@@ -722,6 +724,7 @@ impl Parser<'_> {
             };
         let check: Parsing<()> = match form.construct {
             CREATE_STREAMING_TABLE => self.auto_cdc_check(first),
+            CREATE_PROCEDURE => self.procedure_check(first),
             SYNC => self.sync_check(first),
             construct => match TAG_FORMS.iter().find(|(name, _)| *name == construct) {
                 Some((_, pattern)) => self.tag_check(first, pattern),
@@ -796,6 +799,56 @@ impl Parser<'_> {
                 true,
             )),
         }
+    }
+
+    /// Refuses a procedure characteristic written twice, by Spark's name for its clause.
+    fn procedure_check(&self, first: usize) -> Parsing<()> {
+        let words: &[Token] = &self.tokens[first..self.at];
+        let Some(open) = words
+            .iter()
+            .position(|token| token.kind == TokenKind::Char('('))
+        else {
+            return Ok(());
+        };
+        let mut depth: usize = 0;
+        let mut seen: Vec<&str> = Vec::new();
+        for (at, token) in words.iter().enumerate().skip(open) {
+            match token.kind {
+                TokenKind::Char('(') => depth += 1,
+                TokenKind::Char(')') => depth = depth.saturating_sub(1),
+                _ if depth > 0 => {}
+                _ if is_word(token, "AS") || is_word(token, "BEGIN") => return Ok(()),
+                _ => {
+                    let clause: Option<&str> = if is_word(token, "LANGUAGE") {
+                        Some("LANGUAGE")
+                    } else if phrase_starts(words, at, &["SQL", "SECURITY"]) {
+                        Some("SECURITY RIGHTS")
+                    } else if is_word(token, "DETERMINISTIC") {
+                        Some("DETERMINISTIC")
+                    } else if is_word(token, "COMMENT") {
+                        Some("COMMENT")
+                    } else if phrase_starts(words, at, &["MODIFIES", "SQL", "DATA"]) {
+                        Some("SQL DATA ACCESS")
+                    } else {
+                        None
+                    };
+                    if let Some(clause) = clause {
+                        if seen.contains(&clause) {
+                            return Err(self.error_with(
+                                &format!(
+                                    "[DUPLICATE_CLAUSES] Found duplicate clauses: {clause}. \
+                                     Please, remove one of them."
+                                ),
+                                token.start,
+                                true,
+                            ));
+                        }
+                        seen.push(clause);
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Refuses `SYSTEM SEQUENCE BY` without `STORED AS BITEMPORAL`, or the reverse.

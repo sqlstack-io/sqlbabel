@@ -8963,3 +8963,201 @@ anchor = "doc.data-types.interval-type / Literals"
 sql = "SELECT ( INTERVAL '1 02:03' DAY TO MINUTE )"
 context = "raw"
 expect = "accept"
+
+# The documented spellings the warehouse refuses at parse, kept as observed rows that settle to reject.
+
+[[limit]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL SECURITY"
+note = "SQL SECURITY written twice; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+sql = "CREATE OR REPLACE PROCEDURE v1 ( ) LANGUAGE SQL SQL SECURITY INVOKER SQL SECURITY INVOKER AS BEGIN SELECT 1 ; END"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE SQL"
+note = "LANGUAGE SQL written twice; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+sql = "CREATE OR REPLACE PROCEDURE v1 ( ) LANGUAGE SQL SQL SECURITY INVOKER LANGUAGE SQL AS BEGIN SELECT 1 ; END"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-procedure"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFINER"
+note = "SQL SECURITY INVOKER then DEFINER; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+sql = "CREATE OR REPLACE PROCEDURE v1 ( ) LANGUAGE SQL SQL SECURITY INVOKER SQL SECURITY DEFINER AS BEGIN SELECT 1 ; END"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+note = "CREDENTIALS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) CREDENTIALS ( v1 ) RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+note = "SECRETS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) SECRETS ( v1 . s1 . v1 ) RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+note = "PARAMETER STYLE PANDAS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) PARAMETER STYLE PANDAS RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SCALA"
+note = "LANGUAGE SCALA with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) LANGUAGE SCALA RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+note = "an aliased service credential on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) CREDENTIALS ( v1 AS v1 ) RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+note = "a DEFAULT service credential on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) CREDENTIALS ( v1 DEFAULT ) RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PYTHON"
+note = "LANGUAGE PYTHON with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) LANGUAGE PYTHON RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "alternative"
+target = "<characteristic> in [ <characteristic> [ ... ] ] → JAVA"
+note = "LANGUAGE JAVA with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+sql = "CREATE OR REPLACE FUNCTION abs ( ) LANGUAGE JAVA RETURN 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+note = "an INT identity column with INCREMENT BY; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 INT GENERATED ALWAYS AS IDENTITY ( INCREMENT BY 1 ) )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> DESC"
+note = "a DESC bucket sort order; the warehouse refuses it at parse ('Column ordering must be ASC'), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 CLUSTERED BY ( v1 ) SORTED BY ( v1 DESC ) INTO 1 BUCKETS"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+note = "an INT identity column with START WITH; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 INT GENERATED ALWAYS AS IDENTITY ( START WITH 1 ) )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+note = "an INT identity column; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 INT GENERATED ALWAYS AS IDENTITY )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+note = "an INT identity column generated BY DEFAULT; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+sql = "REPLACE TABLE t3 ( c1 INT GENERATED BY DEFAULT AS IDENTITY )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-view.view-as"
+kind = "alternative"
+target = "<with_clause> → WITH METRICS"
+note = "WITH METRICS before a query body, without the LANGUAGE YAML and $$ body a metric view needs; the warehouse refuses it at parse, so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Parameters"
+sql = "CREATE OR REPLACE VIEW v3 WITH METRICS AS SELECT 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → MINUTE #2"
+note = "a day-to-second text under DAY TO MINUTE; the warehouse refuses a text that does not fit its qualifier (INVALID_INTERVAL_FORMAT), so the row settles to reject"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1 02:03:04' DAY TO MINUTE )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.expressions.interval-type.interval.literals"
+kind = "alternative"
+target = "<day_time_interval_qualifier> → HOUR #2"
+note = "a day-to-second text under DAY TO HOUR; the warehouse refuses a text that does not fit its qualifier (INVALID_INTERVAL_FORMAT), so the row settles to reject"
+anchor = "doc.data-types.interval-type / Literals"
+sql = "SELECT ( INTERVAL '1 02:03:04' DAY TO HOUR )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.security_admin.msck"
+kind = "alternative"
+target = "<object> → TABLE"
+note = "TABLE and VIEW written as one object, as the page's list runs them together; the warehouse refuses it at parse, so the row settles to reject"
+sql = "MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES"
+context = "raw"
+expect = "observe"

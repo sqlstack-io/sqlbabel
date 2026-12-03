@@ -439,6 +439,8 @@ pub(crate) const MSCK: &str = "msck";
 pub(crate) const CREATE_STREAMING_TABLE: &str = "create_streaming_table";
 /// The documented form whose source and target names are checked further.
 pub(crate) const SYNC: &str = "sync";
+/// The documented form whose characteristics are checked for repeats.
+pub(crate) const CREATE_PROCEDURE: &str = "create_procedure";
 /// `SET TAG` and `UNSET TAG`, with the patterns that read their securable by its kind.
 pub(crate) const TAG_FORMS: [(&str, &str); 2] = [
     ("set_tag", "SET TAG ON tag_target id [ = tag_value ]"),

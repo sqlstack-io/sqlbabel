@@ -739,6 +739,13 @@ required = true
 note = "the form without its required PRIVILEGES; the warehouse (DBSQL 2026.44) answers unsupported_feature (DELTA_OPERATION_NOT_ALLOWED_DETAIL), so the answer is recorded rather than expected"
 
 [[obligation]]
+id = "db.security_admin.msck.o014"
+kind = "alternative"
+required = true
+target = "<object> → TABLE"
+note = "TABLE and VIEW written as one object, as the page's list runs them together; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
 id = "db.security_admin.principal.o001"
 kind = "positive"
 required = true

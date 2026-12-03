@@ -62,3 +62,12 @@ pub(crate) struct SuppressionTestCase {
     pub(crate) expected_suppressed: usize,
     pub(crate) expected_query_suppressed: usize,
 }
+
+/// A head and target baseline, the reasons listed for removed cases, and the removals that fail.
+pub(crate) struct RemovedCaseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: fn(Snapshot) -> Snapshot,
+    pub(crate) target: fn(Snapshot) -> Snapshot,
+    pub(crate) listed: fn() -> ReceiptDisagreements,
+    pub(crate) expected_removed: Vec<&'static str>,
+}

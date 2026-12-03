@@ -36,6 +36,7 @@ pub(crate) fn base() -> Snapshot {
         documented_cases: BTreeSet::new(),
         receipt_contradictions: Some(BTreeSet::new()),
         unjudged_receipts: Some(BTreeSet::new()),
+        orphaned_refusals: Some(BTreeSet::new()),
     }
 }
 
@@ -76,6 +77,22 @@ pub(crate) fn listing_k4() -> ReceiptDisagreements {
 pub(crate) fn listing_retired() -> ReceiptDisagreements {
     ReceiptDisagreements {
         other_receipts_contradicted: BTreeSet::from(["retired-1".to_owned()]),
+        ..listed_today()
+    }
+}
+
+/// `snapshot` with `sf.query.select.k5`'s syntax-error receipt left without its case.
+pub(crate) fn reject_case_removed(snapshot: Snapshot) -> Snapshot {
+    Snapshot {
+        orphaned_refusals: Some(BTreeSet::from(["sf.query.select.k5".to_owned()])),
+        ..snapshot
+    }
+}
+
+/// `listed_today()` giving `sf.query.select.k5`'s removal `reason`.
+pub(crate) fn removal_listed(reason: &str) -> ReceiptDisagreements {
+    ReceiptDisagreements {
+        removed_cases: BTreeMap::from([("sf.query.select.k5".to_owned(), reason.to_owned())]),
         ..listed_today()
     }
 }
