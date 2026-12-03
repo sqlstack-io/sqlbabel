@@ -16,12 +16,12 @@ use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation as Read, Scope, column_read,
 };
 use crate::databricks::conversion::_helpers::support::tree::{
-    Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
     DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND, INSERT_KEYWORD,
-    INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE,
-    SELECT_GENERATORS, STAR_KIND,
+    INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, PARTITION_SPEC_KEY, POSITIONAL_COLUMN,
+    REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -62,6 +62,16 @@ pub(crate) fn insert(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    if payload
+        .get("partition")
+        .and_then(Value::as_array)
+        .is_some_and(|spec| !spec.is_empty())
+    {
+        return Err(refused_syntax(
+            PARTITION_SPEC_KEY,
+            "no rule converts an INSERT into a partition spec".to_owned(),
+        ));
+    }
     let insert = understood(
         payload,
         "insert",

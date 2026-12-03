@@ -1009,3 +1009,109 @@ reason = "literals, comments, expressions, function calls, identifiers, column n
 [[no_form]]
 constructs = ["fn:F", "fn:F1"]
 reason = "Calls of the SQL functions an effect case creates."
+
+# The statements an effect case runs that one statement node covers with others, each keyed by the
+# documented form it is: CLONE, INSERT REPLACE, EXECUTE IMMEDIATE, ANALYZE and REFRESH, a PARTITION
+# spec, and SET of a setting that is a form of its own.
+[[link]]
+constructs = ["spelling:stmt_create_table_clone"]
+forms = ["db.ddl.clone.create-table-clone"]
+
+[[link]]
+constructs = ["spelling:stmt_replace_table_clone"]
+forms = ["db.ddl.clone.replace-table-clone"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_replace_on"]
+forms = ["db.dml.insert-into.into-replace-on"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_replace_using"]
+forms = ["db.dml.insert-into.into.syntax"]
+
+[[link]]
+constructs = ["spelling:stmt_execute_immediate"]
+forms = ["db.scripting.execute-immediate"]
+
+[[link]]
+constructs = ["spelling:stmt_analyze_table"]
+forms = ["db.utility.analyze-compute-statistics.table-compute-statistics"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_table"]
+forms = ["db.utility.cache-refresh-table"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_function"]
+forms = ["db.utility.cache-refresh-function"]
+
+[[link]]
+constructs = ["spelling:stmt_partition_spec"]
+forms = ["db.ddl.partition.partition-spec"]
+
+[[link]]
+constructs = ["spelling:stmt_set_ansi_mode"]
+forms = ["db.transaction_session.ansi-mode"]
+
+[[link]]
+constructs = ["spelling:stmt_set_legacy_time_parser_policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy"]
+
+[[link]]
+constructs = ["spelling:stmt_set_max_file_partition_bytes"]
+forms = ["db.transaction_session.max-partition-bytes"]
+
+[[link]]
+constructs = ["spelling:stmt_set_max_partition_bytes"]
+forms = ["db.transaction_session.max-partition-bytes"]
+
+[[link]]
+constructs = ["spelling:stmt_set_query_tags"]
+forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
+
+[[link]]
+constructs = ["spelling:stmt_set_use_cached_result"]
+forms = ["db.transaction_session.use-cached-result"]
+
+# A statement of an effect case the converter refuses as a whole names its statement's key as a
+# syntax key, so the refusal counts against that statement's form alone rather than every form the
+# case uses, as a refused time read names the SET that set the session zone.
+[[link]]
+constructs = ["syntax:stmt_refresh_function"]
+forms = ["db.utility.cache-refresh-function"]
+
+[[link]]
+constructs = ["syntax:stmt_partition_spec"]
+forms = ["db.ddl.partition.partition-spec"]
+
+[[link]]
+constructs = ["syntax:stmt_set_ansi_mode"]
+forms = ["db.transaction_session.ansi-mode"]
+
+[[link]]
+constructs = ["syntax:stmt_set_legacy_time_parser_policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy"]
+
+[[link]]
+constructs = ["syntax:stmt_set_max_file_partition_bytes"]
+forms = ["db.transaction_session.max-partition-bytes"]
+
+[[link]]
+constructs = ["syntax:stmt_set_max_partition_bytes"]
+forms = ["db.transaction_session.max-partition-bytes"]
+
+[[link]]
+constructs = ["syntax:stmt_set_query_tags"]
+forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
+
+[[link]]
+constructs = ["syntax:stmt_set_use_cached_result"]
+forms = ["db.transaction_session.use-cached-result"]
+
+[[link]]
+constructs = ["syntax:stmt_set_time_zone"]
+forms = ["db.transaction_session.conf-mgmt-set-timezone"]
+
+[[link]]
+constructs = ["syntax:stmt_set_timezone"]
+forms = ["db.transaction_session.timezone"]

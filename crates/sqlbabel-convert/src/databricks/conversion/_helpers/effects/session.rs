@@ -12,12 +12,14 @@ use crate::databricks::conversion::_helpers::effects::maintenance::table_mainten
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, identifier, list, node_kind, quoted, refused, string_literal, understood,
+    digits_value, field, identifier, list, node_kind, quoted, refused, refused_syntax,
+    string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, SESSION_RULE,
-    TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, REFRESH_FUNCTION_KEY,
+    SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
+use crate::databricks::conversion::main::setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
 
 /// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK`, `DROP TEMPORARY VARIABLE [IF EXISTS] name`, and the utility statements on a SQL function or a table the case created.
@@ -65,7 +67,10 @@ pub(crate) fn utility(
         }
         ("DROP TEMPORARY VARIABLE", _) => drop_variable(operands, (catalog, log)),
         ("DROP TEMPORARY FUNCTION", _) => drop_temporary_function(operands, (catalog, log)),
-        ("REFRESH FUNCTION", _) => Err(refused("utility_statement", WAREHOUSE_REJECTED.to_owned())),
+        ("REFRESH FUNCTION", _) => Err(refused_syntax(
+            REFRESH_FUNCTION_KEY,
+            WAREHOUSE_REJECTED.to_owned(),
+        )),
         ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
@@ -250,6 +255,7 @@ pub(crate) fn set(
                 let zone = time_zone(item)?;
                 let written = format!("SET TimeZone = '{zone}'");
                 catalog.zone = Some(zone);
+                catalog.zone_key = setting_key(field(item, "name"));
                 written
             }
             _ => set_variable(item, (catalog, log))?,
@@ -314,11 +320,19 @@ fn inert_setting(item: &serde_json::Map<String, Value>) -> Result<bool, Refusal>
     };
     match accepted {
         true => Ok(true),
-        false => Err(refused(
-            "set_statement",
+        false => Err(refused_setting(
+            name,
             "the SET gives a setting that changes nothing on DuckDB a value Databricks may reject"
                 .to_owned(),
         )),
+    }
+}
+
+/// A refusal of a SET of the setting `name`: of its own key when it is a form of its own, so the refusal counts against that form alone, otherwise of the SET.
+fn refused_setting(name: &Value, reason: String) -> Refusal {
+    match setting_key(name) {
+        Some(key) => refused_syntax(key, reason),
+        None => refused("set_statement", reason),
     }
 }
 
@@ -342,8 +356,8 @@ fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
         .iter()
         .any(|name| name.eq_ignore_ascii_case(named))
     {
-        return Err(refused(
-            "set_statement",
+        return Err(refused_setting(
+            field(item, "name"),
             format!("no rule converts the setting `{named}`"),
         ));
     }

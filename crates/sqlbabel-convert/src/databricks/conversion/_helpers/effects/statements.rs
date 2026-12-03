@@ -18,7 +18,7 @@ use crate::databricks::conversion::_helpers::effects::rows::{
 };
 use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
-use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
+use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
     TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
@@ -98,10 +98,11 @@ pub(crate) fn effect_statement(
         && reads_times(payload, convert, catalog)
         && !zone_read_recorded(payload, catalog)
     {
-        return Err(refused(
-            kind,
-            format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}"),
-        ));
+        let reason = format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}");
+        return Err(match catalog.zone_key {
+            Some(key) => refused_syntax(key, reason),
+            None => refused(kind, reason),
+        });
     }
     convert(payload, (catalog, log))
 }

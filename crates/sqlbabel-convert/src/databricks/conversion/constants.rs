@@ -1650,6 +1650,27 @@ pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE co
 /// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: a Databricks SQL warehouse rejects each, an error DuckDB has no kind for.
 pub const WAREHOUSE_REJECTED: &str =
     "a Databricks SQL warehouse rejects this statement, with an error no failure kind matches";
+/// The settings a `SET` names that are documented forms of their own, and the key of a SET of each: the spelling key that links the statement to its form, and the syntax a refusal of it names, so the refusal counts against that form alone.
+pub const SETTING_KEYS: &[(&str, &str)] = &[
+    ("TIME ZONE", "stmt_set_time_zone"),
+    ("TIMEZONE", "stmt_set_timezone"),
+    ("ANSI_MODE", "stmt_set_ansi_mode"),
+    (
+        "LEGACY_TIME_PARSER_POLICY",
+        "stmt_set_legacy_time_parser_policy",
+    ),
+    (
+        "MAX_FILE_PARTITION_BYTES",
+        "stmt_set_max_file_partition_bytes",
+    ),
+    ("MAX_PARTITION_BYTES", "stmt_set_max_partition_bytes"),
+    ("QUERY_TAGS", "stmt_set_query_tags"),
+    ("USE_CACHED_RESULT", "stmt_set_use_cached_result"),
+];
+/// The key of `REFRESH FUNCTION`, which a refusal of it names.
+pub const REFRESH_FUNCTION_KEY: &str = "stmt_refresh_function";
+/// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
+pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
 pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "create_table"];
 /// The empty `Result` Databricks returns for a schema statement or a CREATE TABLE.

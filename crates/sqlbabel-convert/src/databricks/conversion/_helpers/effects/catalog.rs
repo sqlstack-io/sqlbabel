@@ -113,6 +113,8 @@ pub(crate) struct Catalog {
     pub(crate) in_transaction: bool,
     /// The session time zone the script last set, `None` while it keeps the zone the session starts in.
     pub(crate) zone: Option<String>,
+    /// The key of the SET that set `zone`, `SET TIME ZONE` or `SET TIMEZONE =`, which a refusal of a time read under it names.
+    pub(crate) zone_key: Option<&'static str>,
     /// Whether each statement under test returns the rows Databricks returns for it, which a case recording them compares.
     pub(crate) returning: bool,
 }

@@ -3,7 +3,7 @@
 use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::EffectProbe;
 use crate::databricks::conversion::tests::test_types::{
-    EffectTestCase, ProbeTestCase, ZoneTestCase,
+    EffectConstructTestCase, EffectTestCase, ProbeTestCase, ZoneTestCase,
 };
 
 /// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
@@ -1360,6 +1360,93 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             ),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own_statement_key() {
+    let test_cases = [
+        EffectConstructTestCase {
+            description: "a SET of a setting that is a form of its own names that setting's key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_key: "syntax:stmt_set_ansi_mode",
+        },
+        EffectConstructTestCase {
+            description: "the spelling a SQL warehouse rejects names its own key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET MAX_PARTITION_BYTES = 64mb"],
+            expected_key: "syntax:stmt_set_max_partition_bytes",
+        },
+        EffectConstructTestCase {
+            description: "a query tag set to a value Databricks may reject names the tag setting's key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET QUERY_TAGS['k'] = UNSET"],
+            expected_key: "syntax:stmt_set_query_tags",
+        },
+        EffectConstructTestCase {
+            description: "a SET of a setting that is no form of its own names the SET",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            expected_key: "node:set_statement",
+        },
+        EffectConstructTestCase {
+            description: "an INSERT into a partition spec names the partition spec, not the INSERT",
+            setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
+            statements: &["INSERT INTO p PARTITION (b = 3) VALUES (7)"],
+            expected_key: "syntax:stmt_partition_spec",
+        },
+        EffectConstructTestCase {
+            description: "REFRESH FUNCTION names its own key",
+            setup: &["CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1"],
+            statements: &["REFRESH FUNCTION f"],
+            expected_key: "syntax:stmt_refresh_function",
+        },
+        EffectConstructTestCase {
+            description: "a time read after SET TIME ZONE names that SET, not the statement reading",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO log SELECT CAST(TIMESTAMP '2026-01-01 00:00:00' AS STRING) AS z",
+            ],
+            expected_key: "syntax:stmt_set_time_zone",
+        },
+        EffectConstructTestCase {
+            description: "a time read after SET TIMEZONE = names that spelling's key",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIMEZONE = America/Havana",
+                "INSERT INTO log SELECT CAST(TIMESTAMP '2026-01-01 00:00:00' AS STRING) AS z",
+            ],
+            expected_key: "syntax:stmt_set_timezone",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let refusal = analyze_effect((&setup, &statements), &[], false).err();
+        let key = refusal
+            .as_ref()
+            .and_then(|refusal| refusal.construct.as_ref())
+            .map(|construct| construct.key());
+        assert_eq!(
+            key.as_deref(),
+            Some(test_case.expected_key),
+            "{}: {:?}",
+            test_case.description,
+            refusal.map(|refusal| refusal.reason)
         );
     }
 }
