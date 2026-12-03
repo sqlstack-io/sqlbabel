@@ -7034,6 +7034,127 @@ cases = ["cases/translation/functions/cume-dist.pd.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.curdate.t001"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.curdate.t002"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t001"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t002"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t003"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-path.t001"
+form = "db.functions.current-path"
+kind = "type_combination"
+target = "INT"
+note = "current_path in a fresh session, the same on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-path.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t001"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t002"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t001"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t002"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t003"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.current-timezone.t001"
 form = "db.functions.current-timezone"
 kind = "type_combination"
@@ -10859,6 +10980,28 @@ note = "getbit with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/getbit.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t001"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t002"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q002"]
 required = true
 
 [[obligation]]
@@ -18969,6 +19112,50 @@ cases = ["cases/translation/functions/ln.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.localtime.t001"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t002"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t001"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t002"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
 id = "db.functions.locate.t001"
 form = "db.functions.locate"
 kind = "type_combination"
@@ -22192,6 +22379,39 @@ cases = ["cases/translation/functions/not.toml#t003_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.now.t001"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now ( ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t002"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now ( ) lies after the recording period's start and is one value across every row of the statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t003"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now ( 3 ) keeps its documented result type: LEAST with an early literal returns the literal in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.nth-value.t001"
 form = "db.functions.nth-value"
 kind = "type_combination"
@@ -25148,6 +25368,105 @@ note = "raise-error with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/raise-error.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.rand.t001"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand returns a DOUBLE: LEAST with -1 returns -1 in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.rand.t002"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand lies in [0, 1) on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.rand.t003"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.randn.t001"
+form = "db.functions.randn"
+kind = "type_combination"
+target = "INT"
+note = "randn returns a DOUBLE that is never NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randn.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.randn.t002"
+form = "db.functions.randn"
+kind = "type_combination"
+target = "INT"
+note = "randn with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randn.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.random.t001"
+form = "db.functions.random"
+kind = "type_combination"
+target = "INT"
+note = "random lies in [0, 1) on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/random.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.random.t002"
+form = "db.functions.random"
+kind = "type_combination"
+target = "INT"
+note = "random with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/random.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.randstr.t001"
+form = "db.functions.randstr"
+kind = "type_combination"
+target = "INT"
+note = "randstr returns a string of the requested length, of letters and digits only. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randstr.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.randstr.t002"
+form = "db.functions.randstr"
+kind = "type_combination"
+target = "INT"
+note = "randstr with a seed gives the same string for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randstr.props.hand.toml#q002"]
 required = true
 
 [[obligation]]
@@ -43499,6 +43818,39 @@ cases = ["cases/translation/functions/unhex.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.uniform.t001"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform over INT bounds returns an INT: LEAST with -1 returns -1 in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.uniform.t002"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform lies between its bounds on every row, for INT and DOUBLE bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.uniform.t003"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.unix-date.t001"
 form = "db.functions.unix-date"
 kind = "type_combination"
@@ -46477,6 +46829,17 @@ note = "window with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/window.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.window-time.t001"
+form = "db.functions.window-time"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "window_time of a tumbling window is the window's end less a microsecond. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window-time.props.hand.toml#q001"]
 required = true
 
 [[obligation]]

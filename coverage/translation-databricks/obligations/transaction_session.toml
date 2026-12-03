@@ -5,6 +5,39 @@
 # the published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.transaction_session.ansi-mode.t001"
+form = "db.transaction_session.ansi-mode"
+kind = "effect"
+target = "no input"
+note = "With ANSI mode off, a failed cast stores NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/ansi-mode.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.ansi-mode.t002"
+form = "db.transaction_session.ansi-mode"
+kind = "effect"
+target = "no input"
+note = "With ANSI mode off, division by zero stores NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/ansi-mode.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.ansi-mode.t003"
+form = "db.transaction_session.ansi-mode"
+kind = "effect"
+target = "no input"
+note = "With ANSI mode on, a failed cast fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/ansi-mode.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.begin.t001"
 form = "db.transaction_session.begin"
 kind = "effect"
@@ -27,6 +60,39 @@ cases = ["cases/translation/transaction_session/begin.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.transaction_session.begin-atomic.t001"
+form = "db.transaction_session.begin-atomic"
+kind = "effect"
+target = "no input"
+note = "BEGIN ATOMIC runs its statements in order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-atomic.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.begin-atomic.t002"
+form = "db.transaction_session.begin-atomic"
+kind = "effect"
+target = "no input"
+note = "BEGIN ATOMIC whose second statement fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-atomic.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.begin-atomic.t003"
+form = "db.transaction_session.begin-atomic"
+kind = "effect"
+target = "no input"
+note = "BEGIN ATOMIC whose second statement fails, on a catalog-managed table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-atomic.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.commit.t001"
 form = "db.transaction_session.commit"
 kind = "effect"
@@ -46,6 +112,61 @@ note = "COMMIT WORK keeps two writes."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/commit.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-reset.t001"
+form = "db.transaction_session.conf-mgmt-reset"
+kind = "effect"
+target = "no input"
+note = "RESET ANSI_MODE after turning it off: a failed cast fails again."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-reset.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-reset.t002"
+form = "db.transaction_session.conf-mgmt-reset"
+kind = "effect"
+target = "no input"
+note = "RESET of the time parser policy after LEGACY."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-reset.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.t001"
+form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags"
+kind = "effect"
+target = "no input"
+note = "SET QUERY_TAGS of one key."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-query-tags.query-tags.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.t002"
+form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags"
+kind = "effect"
+target = "no input"
+note = "SET QUERY_TAGS of two keys."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-query-tags.query-tags.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.t003"
+form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags"
+kind = "effect"
+target = "no input"
+note = "SET QUERY_TAGS of a key to UNSET."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-query-tags.query-tags.toml#e003"]
 required = true
 
 [[obligation]]
@@ -148,6 +269,28 @@ cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-read
 required = true
 
 [[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t010"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "TIMESTAMP of a DATE literal compared with each instant its local midnight could be, where America/Havana repeats midnight on 1 November 2026 and skips it on 8 March 2026. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e007"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set.set-2.t001"
+form = "db.transaction_session.conf-mgmt-set.set-2"
+kind = "effect"
+target = "no input"
+note = "SET of a lower-case key and value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set.set-2.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.declare-variable.t001"
 form = "db.transaction_session.declare-variable"
 kind = "effect"
@@ -200,6 +343,72 @@ note = "DROP TEMPORARY VARIABLE IF EXISTS of an absent variable changes nothing.
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/drop-variable.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t001"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "The LEGACY policy parses a single-digit month and day under a two-digit pattern."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t002"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "The CORRECTED policy reads the same text."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t003"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "The EXCEPTION policy reads the same text."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t004"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "The LEGACY policy reads 30 February."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.max-partition-bytes.t001"
+form = "db.transaction_session.max-partition-bytes"
+kind = "effect"
+target = "no input"
+note = "SET MAX_FILE_PARTITION_BYTES, the page's key, leaves later statements' rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/max-partition-bytes.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.max-partition-bytes.t002"
+form = "db.transaction_session.max-partition-bytes"
+kind = "effect"
+target = "no input"
+note = "SET MAX_PARTITION_BYTES, without FILE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/max-partition-bytes.toml#e002"]
 required = true
 
 [[obligation]]
@@ -299,4 +508,59 @@ note = "SET TIMEZONE = a zone name, written without quotes as Databricks reads i
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/timezone.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.use-cached-result.t001"
+form = "db.transaction_session.use-cached-result"
+kind = "effect"
+target = "no input"
+note = "SET USE_CACHED_RESULT = FALSE leaves later statements' rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/use-cached-result.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.use-cached-result.t002"
+form = "db.transaction_session.use-cached-result"
+kind = "effect"
+target = "no input"
+note = "SET USE_CACHED_RESULT = TRUE leaves later statements' rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/use-cached-result.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.use-schema.t001"
+form = "db.transaction_session.use-schema"
+kind = "effect"
+target = "no input"
+note = "USE SCHEMA moves a later CREATE TABLE out of the case schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/use-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.use-schema.t002"
+form = "db.transaction_session.use-schema"
+kind = "effect"
+target = "no input"
+note = "USE without SCHEMA does the same."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/use-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.usedb.t001"
+form = "db.transaction_session.usedb"
+kind = "effect"
+target = "no input"
+note = "USE DATABASE moves a later CREATE TABLE out of the case schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/usedb.toml#e001"]
 required = true
