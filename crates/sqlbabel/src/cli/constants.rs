@@ -60,6 +60,7 @@ pub(crate) const DATABRICKS_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
 /// How `convert` reads Databricks SQL.
 pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
     dialect: "databricks",
+    title: "Databricks",
     rules: None,
     profile: DATABRICKS_PROFILE,
     options_error: DATABRICKS_OPTIONS_ERROR,
@@ -70,6 +71,7 @@ pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
 /// How `convert` reads PostgreSQL, which declares no session parameter.
 pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     dialect: "postgres",
+    title: "PostgreSQL",
     rules: Some(RuleDialect::Postgres),
     profile: POSTGRES_PROFILE,
     options_error: POSTGRES_OPTIONS_ERROR,
@@ -80,6 +82,7 @@ pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
 /// How `convert` reads SQLite, which declares no session parameter.
 pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {
     dialect: "sqlite",
+    title: "SQLite",
     rules: Some(RuleDialect::Sqlite),
     profile: SQLITE_PROFILE,
     options_error: SQLITE_OPTIONS_ERROR,

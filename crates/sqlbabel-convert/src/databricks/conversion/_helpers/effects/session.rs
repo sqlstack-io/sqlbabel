@@ -7,12 +7,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
+use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    QUERY_ROW_NAME, SESSION_RULE, TIME_ZONE_NAMES, UTC_ZONE,
+    QUERY_ROW_NAME, SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -153,6 +154,7 @@ pub(crate) fn declare(
         Some(kind) => Some(variable_type(kind)?),
         None => None,
     };
+    let default_zoned = zone_recorded(field(item, "default"), &[], false);
     let default = match field(item, "default") {
         Value::Null => None,
         node => Some(value(node, (catalog, log))?),
@@ -179,6 +181,7 @@ pub(crate) fn declare(
         name,
         data_type,
         default,
+        default_zoned,
     });
     Ok(sql)
 }
@@ -272,6 +275,10 @@ fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
     }
     let zone = string_literal(value).or(written).map(str::to_owned);
     match zone {
+        Some(zone) if zone == UNKNOWN_ICU_ZONE => Err(refused(
+            "set_statement",
+            format!("`{zone}` is no zone Databricks knows, and DuckDB reads times in UTC there without an error"),
+        )),
         Some(zone) if zone == UTC_ZONE || zone_name(&zone) => Ok(zone),
         Some(zone) => Err(refused(
             "set_statement",

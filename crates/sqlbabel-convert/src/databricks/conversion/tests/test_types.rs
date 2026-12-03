@@ -67,3 +67,11 @@ pub(crate) struct ProbeTestCase {
     pub(crate) expected_setup: &'static str,
     pub(crate) expected_probe: &'static str,
 }
+
+/// A script under a zone other than UTC, and the refusal its conversion gives, if any.
+pub(crate) struct ZoneTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_refusal: Option<&'static str>,
+}

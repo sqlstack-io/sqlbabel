@@ -200,6 +200,9 @@ pub struct RecordedFailure {
     /// The warehouse's message without its query ID; absent from results recorded before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// Why the error answers the recording's environment rather than the case's SQL, such as a setting, a permission, a memory limit or an engine fault; such a recording shows nothing about a conversion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<String>,
 }
 
 /// A loaded effect receipt and each probe's rows before and after the statements.

@@ -42,6 +42,8 @@ pub(crate) struct Outcome {
     pub(crate) pending_reason: Option<String>,
     /// How many results the second import found already recorded.
     pub(crate) already_recorded: usize,
+    /// Whether the recorded error answers the recording's environment rather than the case.
+    pub(crate) environment: bool,
 }
 
 /// What importing one journal line did when the line was refused.
@@ -78,6 +80,8 @@ pub(crate) struct EffectImportTestCase {
     pub(crate) outcomes: usize,
     /// Whether the line names its own pending case's hash, else the other case's.
     pub(crate) own_hash: bool,
+    /// The message the statement failed with, or none where it succeeded.
+    pub(crate) statement_error: Option<&'static str>,
     pub(crate) expected_effects: usize,
     pub(crate) expected_pending: usize,
     /// Whether the receipt reads back with the case's part hashes.

@@ -63,6 +63,16 @@ impl EvidenceDialect {
         }
     }
 
+    /// The dialect's name as its vendor writes it, for messages.
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Snowflake => "Snowflake",
+            Self::Databricks => "Databricks",
+            Self::Postgres => "PostgreSQL",
+            Self::Sqlite => "SQLite",
+        }
+    }
+
     /// Whether this is Snowflake, the dialect a result names by leaving its dialect out.
     pub fn is_snowflake(&self) -> bool {
         *self == Self::Snowflake

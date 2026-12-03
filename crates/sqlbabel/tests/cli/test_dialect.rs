@@ -1,6 +1,9 @@
-use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
+use crate::helpers::{
+    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_convert,
+};
 use crate::test_types::{
-    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, RunErrorTestCase, ScriptTestCase,
+    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
+    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase,
 };
 
 #[test]
@@ -432,6 +435,55 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "--strict converts TIMESTAMP_SECONDS of an INT, which stays inside the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS INT) AS x) SELECT timestamp_seconds(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses TIMESTAMP_SECONDS of a BIGINT, which raises beyond the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS BIGINT) AS x) SELECT timestamp_seconds(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`epoch_count_range`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts PARSE_TIMESTAMP of text, which never reaches the epoch bound",
+            sql: "WITH input AS (SELECT CAST('2024-01-01' AS STRING) AS x) SELECT parse_timestamp(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses PARSE_TIMESTAMP of a BIGINT, which raises beyond the epoch bound",
+            sql: "WITH input AS (SELECT CAST(1 AS BIGINT) AS x) SELECT parse_timestamp(x) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`epoch_count_range`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict refuses LPAD to a length read from a column, which can reach the bytes Databricks fails in",
+            sql: "WITH input AS (SELECT CAST(5 AS INT) AS n) SELECT lpad('Spark', n) AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`lpad_jvm_window`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts LPAD to a literal length too short to reach that window",
+            sql: "SELECT lpad('Spark', 536870907) AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "a Databricks function's type condition helps without a Snowflake cast",
+            sql: "WITH input AS (SELECT * FROM VALUES (array(1)) AS input(x)) SELECT upper(x) AS r FROM input",
+            flags: &["--dialect", "databricks"],
+            mention: "help: the label names the operand types this function covers; cast the operand to one of them where that keeps the statement's meaning\n",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
             description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
             sql: "SELECT current_timezone() AS r",
             flags: &["--dialect", "databricks"],
@@ -814,6 +866,303 @@ fn given_a_databricks_decimal_whose_precision_equals_its_scale_as_a_string_when_
         assert_eq!(
             databricks_column(test_case.sql).as_deref(),
             Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_length_past_the_longest_string_the_jvm_allocates_when_running_then_duckdb_raises_as_databricks_does()
+ {
+    const VM_LIMIT: &str = "the string would hold more bytes than the JVM allocates";
+    const INT_OVERFLOW: &str = "the length in bytes of the string is out of range of INT";
+    const LPAD_WINDOW: &str =
+        "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit";
+    let test_cases = [
+        JvmLimitTestCase {
+            description: "SPACE of INT's maximum, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT space(n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD to INT's maximum, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "RPAD to one past the JVM's limit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT rpad('Spark SQL', n, ' ') AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD to 2^31-8 bytes, which Databricks returned for this text, raises in the window it fails in for others",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483640 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n) AS r FROM input",
+            expected_raise: Some(LPAD_WINDOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with a two-byte pad to 2^31-15 bytes, recorded failing below the JVM's limit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741817 AS INT)) AS input(n)) SELECT lpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(LPAD_WINDOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with an empty pad cuts the text and allocates nothing",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483647 AS INT)) AS input(n)) SELECT lpad('Spark SQL', n, '') AS r FROM input",
+            expected_raise: None,
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER of INT's maximum places, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483647 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER with places whose pattern just fits writes 340 of them",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483619 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: None,
+        },
+        JvmLimitTestCase {
+            description: "FORMAT_NUMBER with one place more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(2147483620 AS INT)) AS input(x, d)) SELECT format_number(x, d) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "RPAD with a two-byte pad to one character past the JVM's limit in bytes, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT rpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "LPAD with a two-byte pad to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1100000000 AS INT)) AS input(n)) SELECT lpad('x', n, '\u{e9}') AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "LPAD of text longer than its length cuts it, whatever the pad",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2 AS INT)) AS input(n)) SELECT lpad('Spark', n, '\u{e9}') AS r FROM input",
+            expected_raise: None,
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of one byte one past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(2147483646 AS INT)) AS input(n)) SELECT repeat('a', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes two bytes past the JVM's limit, recorded raising",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741823 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(VM_LIMIT),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT of two bytes to more bytes than INT holds, recorded as an integer overflow",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1073741824 AS INT)) AS input(n)) SELECT repeat('\u{e9}', n) AS r FROM input",
+            expected_raise: Some(INT_OVERFLOW),
+        },
+        JvmLimitTestCase {
+            description: "REPEAT once returns the text, as Spark does without allocating",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(n)) SELECT repeat('ab', n) AS r FROM input",
+            expected_raise: None,
+        },
+    ];
+    for test_case in test_cases {
+        let outcome = databricks_column(test_case.sql);
+        assert_eq!(
+            outcome
+                .as_ref()
+                .err()
+                .and_then(|error| [VM_LIMIT, INT_OVERFLOW, LPAD_WINDOW]
+                    .into_iter()
+                    .find(|message| error.contains(message))),
+            test_case.expected_raise,
+            "{}: {outcome:?}",
+            test_case.description
+        );
+        assert!(
+            test_case.expected_raise.is_some() || outcome.is_ok(),
+            "{}: {outcome:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_epoch_count_at_either_side_of_duckdbs_timestamps_when_running_then_duckdb_returns_it_or_raises_loudly()
+ {
+    let test_cases = [
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of the last second DuckDB holds the same count of seconds back and forth",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of DuckDB's earliest second, 290309-12-22 BC",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9223372022400 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, -9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of one second more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022401 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of one second earlier raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9223372022401 AS BIGINT)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of a DOUBLE just inside truncates its product with 1e6, as Java's toLong does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022399.5 AS DOUBLE)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022399500288)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_SECONDS of the recorded DOUBLE 1e13 raises where Databricks saturates",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1e13 AS DOUBLE)) AS input(x)) SELECT timestamp_seconds(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_MILLIS of the recorded 9e15, in the year 287168",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9000000000000000 AS BIGINT)) AS input(x)) SELECT timestamp_millis(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9000000000000000000)"),
+        },
+        EpochCountTestCase {
+            description: "TIMESTAMP_MILLIS of one millisecond past the bound raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400001 AS BIGINT)) AS input(x)) SELECT timestamp_millis(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+        EpochCountTestCase {
+            description: "PARSE_TIMESTAMP of the last second DuckDB holds",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022400 AS BIGINT)) AS input(x)) SELECT parse_timestamp(x) AS r FROM input",
+            expected_value: Ok("Timestamp(Microsecond, 9223372022400000000)"),
+        },
+        EpochCountTestCase {
+            description: "PARSE_TIMESTAMP of one second more raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(9223372022401 AS BIGINT)) AS input(x)) SELECT parse_timestamp(x) AS r FROM input",
+            expected_value: Err(true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql)
+                .as_deref()
+                .map_err(|error| error.contains("epoch_count_range")),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_script_setting_a_zone_when_run_on_duckdb_then_it_stores_what_databricks_recorded()
+ {
+    let test_cases = [
+        ZoneScriptTestCase {
+            description: "FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            table: "log",
+            expected_rows: &["1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "HOUR of an epoch instant in Asia/Kolkata",
+            sql: "CREATE TABLE log (n INT); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT hour(timestamp_seconds(0)) AS n",
+            table: "log",
+            expected_rows: &["5"],
+        },
+        ZoneScriptTestCase {
+            description: "TO_DATE of an instant an hour before the epoch in Asia/Kolkata",
+            sql: "CREATE TABLE log (d STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT CAST(to_date(timestamp_seconds(-3600)) AS STRING) AS d",
+            table: "log",
+            expected_rows: &["1970-01-01"],
+        },
+        ZoneScriptTestCase {
+            description: "TIMESTAMP of a number against TIMESTAMP of a date in Asia/Kolkata",
+            sql: "CREATE TABLE flags (b BOOLEAN); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO flags SELECT timestamp(0) = timestamp(DATE '1970-01-01') AS b",
+            table: "flags",
+            expected_rows: &["false"],
+        },
+        ZoneScriptTestCase {
+            description: "a column default reading FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported'); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log (id) VALUES (1)",
+            table: "log",
+            expected_rows: &["1|1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "a variable reset to a default reading FROM_UNIXTIME in Asia/Kolkata",
+            sql: "CREATE TABLE log (z STRING); DECLARE VARIABLE v STRING DEFAULT from_unixtime(0); SET TIME ZONE 'Asia/Kolkata'; SET VAR v = DEFAULT; INSERT INTO log SELECT v AS z",
+            table: "log",
+            expected_rows: &["1970-01-01 05:30:00"],
+        },
+        ZoneScriptTestCase {
+            description: "a variable set from FROM_UNIXTIME in America/New_York",
+            sql: "CREATE TABLE log (z STRING); DECLARE VARIABLE v STRING; SET TIME ZONE 'America/New_York'; SET VAR v = from_unixtime(0); INSERT INTO log SELECT v AS z",
+            table: "log",
+            expected_rows: &["1969-12-31 19:00:00"],
+        },
+        ZoneScriptTestCase {
+            description: "FROM_UNIXTIME in America/New_York",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'America/New_York'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            table: "log",
+            expected_rows: &["1969-12-31 19:00:00"],
+        },
+    ];
+    for test_case in test_cases {
+        let rows = databricks_script_rows(test_case.sql, test_case.table);
+
+        assert_eq!(
+            rows.as_deref(),
+            Ok(test_case
+                .expected_rows
+                .iter()
+                .map(|row| (*row).to_owned())
+                .collect::<Vec<_>>()
+                .as_slice()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_zone_spelling_no_recording_covers_when_converting_strictly_then_it_is_refused()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "LOCAL, the server's zone",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE LOCAL; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "no zone name Databricks and DuckDB read alike",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "an INTERVAL offset",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE INTERVAL 2 HOURS; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "no rule converts a time zone that is no zone name",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "an offset spelled as text",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE '+02:00'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "`+02:00` is no zone name Databricks and DuckDB read alike",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "ICU's placeholder for an unknown zone, which DuckDB reads as UTC",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Etc/Unknown'; INSERT INTO log SELECT from_unixtime(0) AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "`Etc/Unknown` is no zone Databricks knows",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a time read the recordings do not cover, after a recorded zone",
+            sql: "CREATE TABLE log (z STRING); SET TIME ZONE 'Asia/Kolkata'; INSERT INTO log SELECT date_format(timestamp_seconds(0), 'HH') AS z",
+            flags: &["--no-config", "--dialect", "databricks", "--strict"],
+            mention: "session_zone: no rule converts a statement reading or writing times",
+            expected_outcome: convert_outcome(1, false),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
             "{}",
             test_case.description
         );

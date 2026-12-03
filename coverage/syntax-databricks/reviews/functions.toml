@@ -9725,3 +9725,54 @@ note = "Documented use untested (required call context missing): page grouping(c
 
 [review.definitions]
 "db.functions.grouping" = "7bb0e96d31855c159d00fe6891946db83435ac9ac406dedce7d1336d6c3ad3f9"
+
+[[review]]
+id = "db-functions-278"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.current-snapshot-version",
+]
+note = "Documented use untested: page says it returns a single-column relation and is valid only inside FROM SNAPSHOT (...); the refilled case SELECT * FROM CURRENT_SNAPSHOT_VERSION ( ) is refused UNRESOLVABLE_TABLE_VALUED_FUNCTION on 2026.47, and no case calls it in that context."
+
+[review.fingerprints]
+"db.functions.current-snapshot-version" = "e68157d03163b3cebd3915c9c69f798ca8b186af7a21aa70b7de562b94acd2bb"
+
+[review.definitions]
+"db.functions.current-snapshot-version" = "0a02e7c24cd25d323b17c18fa0761afda07dd15d52826c5e22487aaf2d532455"
+
+[[review]]
+id = "db-functions-279"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.last-snapshot-version",
+]
+note = "Documented use untested: page says it returns a single-column relation; the refilled case SELECT * FROM LAST_SNAPSHOT_VERSION ( ) is refused UNRESOLVABLE_TABLE_VALUED_FUNCTION on 2026.47, and no case calls it in the context that resolves it."
+
+[review.fingerprints]
+"db.functions.last-snapshot-version" = "1edeabfb9c05b4ffa7d053810a5c9baeb28abb12b27ba8de252cc900503259df"
+
+[review.definitions]
+"db.functions.last-snapshot-version" = "47bcd2fb9bfe9f1ac742d16698892f8fd187917a4850612eeb18bcf498f96115"
+
+[[review]]
+id = "db-functions-280"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-nanos",
+]
+note = "Documented use untested: page asks for a TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression with p in 7 to 9; the refilled case UNIX_NANOS ( TIMESTAMP '2024-01-01 12:00:00' ) is refused 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, and a nanosecond cast is refused 56038 FEATURE_NOT_ENABLED on a default 2026.47 warehouse."
+
+[review.fingerprints]
+"db.functions.unix-nanos" = "0c729617f44c46489b083223b2c2357f195bcc212a055ec014851791dfb49119"
+
+[review.definitions]
+"db.functions.unix-nanos" = "619c887f9762cb56415d9f6c4a840de3a09836e76e7acb9ddb759b7d25a27383"

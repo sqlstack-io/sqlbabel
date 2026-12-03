@@ -76,7 +76,8 @@ pub(crate) fn verify_command(
     let rendered = if arguments.output.json() {
         serde_json::to_string_pretty(&report).unwrap_or_default() + "\n"
     } else {
-        render(&report) + &coverage.as_ref().map(render_coverage).unwrap_or_default()
+        render(&report, evidence.policy.source_dialect.title())
+            + &coverage.as_ref().map(render_coverage).unwrap_or_default()
     };
     let _ = stdout.write_all(rendered.as_bytes());
     let failed = count(&report, |verdict| matches!(verdict, Verdict::Failed { .. }));
@@ -523,7 +524,7 @@ fn is_finding(check: &ErrorCheck) -> bool {
     )
 }
 
-fn error_note(check: &ErrorCheck) -> String {
+fn error_note(check: &ErrorCheck, dialect: &str) -> String {
     match check {
         ErrorCheck::Agrees { .. } | ErrorCheck::DivergenceRaise { .. } => String::new(),
         ErrorCheck::UnknownSnowflakeError { errno, sqlstate } => format!(
@@ -539,7 +540,7 @@ fn error_note(check: &ErrorCheck) -> String {
             duckdb,
             error,
         } => format!(
-            "; error check: Snowflake raised {snowflake}, DuckDB {}: {error}",
+            "; error check: {dialect} raised {snowflake}, DuckDB {}: {error}",
             duckdb.map_or_else(
                 || "an error of no known kind".to_owned(),
                 |kind| kind.to_string()
@@ -558,7 +559,7 @@ fn error_note(check: &ErrorCheck) -> String {
     }
 }
 
-fn render(report: &VerifyReport) -> String {
+fn render(report: &VerifyReport, dialect: &str) -> String {
     let mut lines: Vec<String> = Vec::new();
     for case in &report.cases {
         let detail = match &case.verdict {
@@ -594,11 +595,13 @@ fn render(report: &VerifyReport) -> String {
             })
             .collect();
         let note = match (
-            case.error_check.as_ref().map(error_note),
+            case.error_check
+                .as_ref()
+                .map(|check| error_note(check, dialect)),
             &case.snowflake_message,
         ) {
             (Some(note), Some(message)) if !note.is_empty() => {
-                format!("{note}; Snowflake said: {message}")
+                format!("{note}; {dialect} said: {message}")
             }
             (note, _) => note.unwrap_or_default(),
         };

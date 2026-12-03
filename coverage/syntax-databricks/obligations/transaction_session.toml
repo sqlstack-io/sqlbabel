@@ -301,6 +301,13 @@ target = "<tag_key>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.o020"
+kind = "required_operand_missing"
+required = true
+target = "<tag_value>"
+note = "omit <tag_value>"
+
+[[obligation]]
 id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.o006"
 kind = "operand_type_class"
 required = true
@@ -332,6 +339,13 @@ kind = "operand_type_class"
 required = true
 target = "<tag_key> in [ , QUERY_TAGS [ <tag_key> ] = <tag_value> ... ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.o021"
+kind = "required_operand_missing"
+required = true
+target = "<tag_value> in [ , QUERY_TAGS [ <tag_key> ] = <tag_value> ... ]"
+note = "omit <tag_value>"
 
 [[obligation]]
 id = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.o017"

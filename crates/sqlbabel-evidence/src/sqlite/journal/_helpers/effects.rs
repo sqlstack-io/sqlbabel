@@ -178,6 +178,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             affected_rows: None,
             command: None,
             error: Some(RecordedFailure {
+                environment: None,
                 errno: Some(error.code),
                 sqlstate: None,
                 message: Some(error.message.clone()),

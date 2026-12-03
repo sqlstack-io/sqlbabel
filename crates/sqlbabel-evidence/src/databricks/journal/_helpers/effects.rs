@@ -226,7 +226,7 @@ fn counts_problem(effect: &PendingEffect, journal: &JournalEffect) -> Option<Str
     }
 }
 
-/// One statement's outcome as the receipt records it, or why its error is no case outcome.
+/// One statement's outcome as the receipt records it, or why its error is no case outcome, such as one answering the recording's environment.
 fn statement_outcome(
     statement: &JournalStatement,
     names: &[(&str, &str)],
@@ -239,13 +239,21 @@ fn statement_outcome(
             error: None,
             returned: None,
         }),
-        (FAILED, Some(error)) => Ok(StatementOutcome {
-            outcome: StatementResult::Error,
-            affected_rows: None,
-            command: None,
-            error: Some(recorded_failure(error, names)?),
-            returned: None,
-        }),
+        (FAILED, Some(error)) => {
+            let failure = recorded_failure(error, names)?;
+            if let Some(why) = &failure.environment {
+                return Err(format!(
+                    "an effect statement's error answers the recording's environment, not the case: {why}"
+                ));
+            }
+            Ok(StatementOutcome {
+                outcome: StatementResult::Error,
+                affected_rows: None,
+                command: None,
+                error: Some(failure),
+                returned: None,
+            })
+        }
         (state, _) => Err(format!("an effect statement ended {state}")),
     }
 }
