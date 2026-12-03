@@ -934,6 +934,15 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
             "no rule compares tsvector or tsquery values as PostgreSQL does".to_owned(),
         ));
     }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::Xml)
+    {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for xml".to_owned(),
+        ));
+    }
     if values.iter().any(|value| {
         matches!(
             value.data_type,

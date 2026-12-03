@@ -1232,7 +1232,7 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
 }
 
 /// An option written as a clause, `(KEYWORDS, value, ...)`: its keywords and values.
-fn clause(option: &Value) -> Option<(&str, &[Value])> {
+pub(crate) fn clause(option: &Value) -> Option<(&str, &[Value])> {
     let (kind, tuple) = node_kind(option)?;
     if kind != TUPLE_NODE {
         return None;
@@ -1242,7 +1242,7 @@ fn clause(option: &Value) -> Option<(&str, &[Value])> {
 }
 
 /// The keywords of an option written as words alone, such as `ABSENT ON NULL`.
-fn var_text(option: &Value) -> Option<&str> {
+pub(crate) fn var_text(option: &Value) -> Option<&str> {
     match node_kind(option)? {
         (OPTION_NODE, var) => var.get("this")?.as_str(),
         _ => None,

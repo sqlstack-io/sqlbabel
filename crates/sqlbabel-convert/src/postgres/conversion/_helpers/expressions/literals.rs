@@ -430,6 +430,13 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
         {
             Some(typed(tsearch_text(source)?, PostgresType::Text))
         }
+        (_, PostgresType::Xml) => match target {
+            CastTarget::Exact(to @ (PostgresType::Text | PostgresType::Varchar)) => {
+                Some(typed(source.sql.clone(), to))
+            }
+            CastTarget::Exact(PostgresType::Xml) => Some(source.clone()),
+            _ => None,
+        },
         (_, from) => match target {
             CastTarget::Exact(to) if from == to => Some(Emitted {
                 literal: None,

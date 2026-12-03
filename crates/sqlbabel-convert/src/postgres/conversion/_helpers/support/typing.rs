@@ -191,6 +191,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             Some("pg_lsn") => exact(PostgresType::Lsn),
             Some("tsvector") => exact(PostgresType::TsVector),
             Some("tsquery") => exact(PostgresType::TsQuery),
+            Some("xml") => exact(PostgresType::Xml),
             Some("xid8") => exact(PostgresType::Xid8),
             Some("pg_snapshot") => exact(PostgresType::Snapshot { txid: false }),
             Some("txid_snapshot") => exact(PostgresType::Snapshot { txid: true }),
@@ -276,6 +277,7 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             | PostgresType::Lsn
             | PostgresType::TsVector
             | PostgresType::TsQuery
+            | PostgresType::Xml
             | PostgresType::Xid8
             | PostgresType::Snapshot { .. }
             | PostgresType::Char => "custom",

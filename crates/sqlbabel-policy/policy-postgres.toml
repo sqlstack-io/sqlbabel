@@ -324,7 +324,7 @@ reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, a
 native_errors = ["Invalid Input Error: window_row_order: *"]
 
 [divergences.aggregate_row_order]
-constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:PERCENTILE_CONT"]
+constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:XMLAGG", "fn:PERCENTILE_CONT"]
 replay = "warn"
 default = "allow"
 failure = "loud"

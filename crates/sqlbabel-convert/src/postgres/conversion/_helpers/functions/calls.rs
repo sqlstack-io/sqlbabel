@@ -34,6 +34,7 @@ use crate::postgres::conversion::_helpers::expressions::strings::{
 use crate::postgres::conversion::_helpers::expressions::templates::template_function;
 use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
+use crate::postgres::conversion::_helpers::expressions::xml::xml;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::exact_numerics;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
@@ -223,6 +224,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
     if let Some(converted) = ranges(name, args, site)
         .or_else(|| tsearch(name, args, site))
         .or_else(|| snapshots(name, args, site))
+        .or_else(|| xml(name, args, site))
         .or_else(|| network(name, args, site))
         .or_else(|| geometric(name, args, site))
     {

@@ -123,6 +123,8 @@ pub enum PostgresType {
     TsVector,
     /// `tsquery`: PostgreSQL's text of it, its top operator's priority and its nodes in postfix order, as `TS_QUERY` describes.
     TsQuery,
+    /// `xml`, as the VARCHAR of the text PostgreSQL keeps for it.
+    Xml,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -379,6 +381,7 @@ impl PostgresType {
             Self::Lsn | Self::Xid8 => "UBIGINT".to_owned(),
             Self::TsVector => TS_VECTOR.to_owned(),
             Self::TsQuery => TS_QUERY.to_owned(),
+            Self::Xml => "VARCHAR".to_owned(),
             Self::Snapshot { .. } => "STRUCT(xmin UBIGINT, xmax UBIGINT, xip UBIGINT[])".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
@@ -445,6 +448,7 @@ impl PostgresType {
             Self::Lsn => "PG_LSN".to_owned(),
             Self::TsVector => "TSVECTOR".to_owned(),
             Self::TsQuery => "TSQUERY".to_owned(),
+            Self::Xml => "XML".to_owned(),
             Self::Xid8 => "XID8".to_owned(),
             Self::Snapshot { txid: false } => "PG_SNAPSHOT".to_owned(),
             Self::Snapshot { txid: true } => "TXID_SNAPSHOT".to_owned(),
@@ -493,6 +497,7 @@ impl PostgresType {
             Self::Lsn => "pg_lsn",
             Self::TsVector => "tsvector",
             Self::TsQuery => "tsquery",
+            Self::Xml => "xml",
             Self::Xid8 => "xid8",
             Self::Snapshot { txid: false } => "pg_snapshot",
             Self::Snapshot { txid: true } => "txid_snapshot",
@@ -641,6 +646,8 @@ pub(crate) enum Literal {
     Lexemes(Vec<(String, Vec<u16>)>),
     /// A tsquery constant: its nodes in postfix order.
     Query(Vec<QueryNode>),
+    /// An xml constant read at convert time: its text, which PostgreSQL keeps as written.
+    Xml(String),
 }
 
 /// An `inet` or `cidr` value as network.c holds it.

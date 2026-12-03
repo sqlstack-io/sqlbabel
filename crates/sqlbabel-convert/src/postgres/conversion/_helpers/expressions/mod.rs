@@ -28,3 +28,4 @@ pub(crate) mod templates;
 pub(crate) mod texts;
 pub(crate) mod tsearch;
 pub(crate) mod windows;
+pub(crate) mod xml;

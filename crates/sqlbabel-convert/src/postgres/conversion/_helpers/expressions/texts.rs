@@ -24,6 +24,7 @@ use crate::postgres::conversion::_helpers::expressions::snapshots::{
 use crate::postgres::conversion::_helpers::expressions::tsearch::{
     read_tsearch_text, tsearch_literal,
 };
+use crate::postgres::conversion::_helpers::expressions::xml::xml_literal;
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
@@ -179,6 +180,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(to @ (PostgresType::TsVector | PostgresType::TsQuery)) => {
             tsearch_literal(value, to)
         }
+        CastTarget::Exact(PostgresType::Xml) => xml_literal(value),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }

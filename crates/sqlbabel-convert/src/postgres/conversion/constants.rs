@@ -116,6 +116,7 @@ pub const AGGREGATE_ORDER_ERROR: &str =
 /// The aggregates whose result follows the order they read rows in.
 pub const COLLECTED_AGGREGATES: &[&str] = &[
     "array_agg",
+    "xmlagg",
     "any_value",
     "string_agg",
     "json_agg",
@@ -1398,6 +1399,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (RANGE_RULE, &[ARGUMENT, OVERFLOW, DATE_TEXT, NUMBER_TEXT]),
     (SNAPSHOT_RULE, &[ARGUMENT, OVERFLOW]),
     (TEXT_SEARCH_RULE, &[ARGUMENT]),
+    (XML_RULE, &[ARGUMENT]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1992,3 +1994,5 @@ pub const TEXT_SEARCH_RULE: &str = "rule.postgres.text_search";
 pub const TS_VECTOR: &str = "STRUCT(l VARCHAR, p USMALLINT[])[]";
 /// A tsquery as DuckDB holds it: PostgreSQL's text of it, its top operator's priority, and its nodes in postfix order, each of kind 0 for a lexeme, 1 `!`, 2 `&`, 3 `|` or 4 a phrase of distance `d`, with a lexeme's text `l`, weight mask `w` and prefix flag `x`.
 pub const TS_QUERY: &str = "STRUCT(t VARCHAR, r UTINYINT, q STRUCT(k UTINYINT, d USMALLINT, l VARCHAR, w UTINYINT, x BOOLEAN)[])";
+/// xml values built, read and written as xml.c builds them, held as the VARCHAR of their text.
+pub const XML_RULE: &str = "rule.postgres.xml";
