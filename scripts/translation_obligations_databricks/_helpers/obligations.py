@@ -195,13 +195,14 @@ def _kept_ids(
         (str(obligation["form"]), _grammar_identity(obligation=obligation))
         for obligation in grammar
     }
-    loud: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    loud: dict[tuple[str, str, str, str], list[str]] = defaultdict(list)
     for entry in entries:
         form, reference, case, (kind, _) = entry
         if declared.get(reference) == LOUD and _stand_ins(
             entry=entry, entries=entries, declared=declared
         ):
-            loud[(form, kind, f"{case['description']} {LOUD_NOTE}")].append(reference)
+            note: str = f"{case['description']} {LOUD_NOTE}"
+            loud[(form, kind, note, _target(case=case))].append(reference)
     kept: dict[tuple[str, str], str] = {}
     for row in committed:
         form: str = str(row["form"])
@@ -210,7 +211,13 @@ def _kept_ids(
         if (form, identity) in grammar_keys:
             pass
         elif str(row["note"]).endswith(LOUD_NOTE):
-            matching: list[str] = loud.get((form, str(row["kind"]), str(row["note"])), [])
+            key: tuple[str, str, str, str] = (
+                form,
+                str(row["kind"]),
+                str(row["note"]),
+                str(row["target"]),
+            )
+            matching: list[str] = loud.get(key, [])
             if not matching:
                 continue
             identity = matching.pop(0)

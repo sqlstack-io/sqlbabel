@@ -197,3 +197,50 @@ def declared_root(*, root: Path, other: tuple[str, str], failure: str, digest: s
         *("--review", str(root / "results.toml"), "--declared", str(root / "declared.toml")),
         *("--policy", str(root / "policy.toml")),
     ]
+
+
+LOUD_QUERY: str = "SELECT RLIKE ( x1 , x1 ) AS r FROM input"
+LOUD_PAIR: str = """
+[[case]]
+id = "{declared}"
+description = "types"
+columns = [{{ name = "x1", type = "{type}" }}]
+query = "{query}"
+tags = ["type-combination"]
+
+[[case]]
+id = "{stand_in}"
+description = "types"
+columns = [{{ name = "x1", type = "{type}" }}]
+query = "{query}"
+tags = ["type-combination"]
+"""
+
+
+def loud_pair(*, declared: str, stand_in: str, type_name: str) -> str:
+    """Two abs cases of one type and query: `declared` is set aside, `stand_in` stands in for it."""
+    return LOUD_PAIR.format(declared=declared, stand_in=stand_in, type=type_name, query=LOUD_QUERY)
+
+
+def loud_root(*, root: Path, statements: tuple[str, ...]) -> list[str]:
+    """Build arguments whose signed declared loud group sets aside the abs cases `statements`."""
+    catalogue: Path = root / "catalogue"
+    catalogue.mkdir(exist_ok=True)
+    (catalogue / "functions.toml").write_text(CATALOGUE)
+    divergence, reason = DECLARED_GROUP[:2]
+    listed: str = ", ".join(f'"{statement}"' for statement in statements)
+    (root / "declared.toml").write_text(
+        f'[[declared]]\nid = "abs-order"\ndivergence = "{divergence}"\nreason = "{reason}"\n'
+        f"statements = [{listed}]\n"
+    )
+    (root / "policy.toml").write_text(f'[divergences.{divergence}]\nfailure = "loud"\n')
+    digest: str = hashlib.sha256("\n".join([divergence, reason, *statements]).encode()).hexdigest()
+    (root / "results.toml").write_text(
+        f'[[signoff]]\nsubject = "declared-refusal:abs-order"\nsha256 = "{digest}"\n'
+    )
+    return [
+        *("--cases", str(root / "cases"), "--catalogue", str(catalogue)),
+        *("--out", str(root / "out"), "--grammar", str(root / "absent.toml")),
+        *("--review", str(root / "results.toml"), "--declared", str(root / "declared.toml")),
+        *("--policy", str(root / "policy.toml")),
+    ]

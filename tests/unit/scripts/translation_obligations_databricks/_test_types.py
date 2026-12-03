@@ -37,3 +37,10 @@ class StableIdTestCase:
     retired: tuple[str, ...]
     null_tags: str
     expected_rows: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+@dataclass(frozen=True)
+class LoudIdTestCase:
+    description: str
+    early_type: str
+    expected_rows: tuple[tuple[str, str, tuple[str, ...]], ...]

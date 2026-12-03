@@ -12,6 +12,7 @@ from tests.unit.scripts.translation_obligations_databricks._test_types import (
     BuildTestCase,
     DeclaredTestCase,
     GrammarTestCase,
+    LoudIdTestCase,
     StableIdTestCase,
 )
 from tests.unit.scripts.translation_obligations_databricks.helpers import (
@@ -20,6 +21,8 @@ from tests.unit.scripts.translation_obligations_databricks.helpers import (
     add_early_case,
     declared_root,
     grammar_list,
+    loud_pair,
+    loud_root,
     retired_list,
     small_root,
 )
@@ -251,6 +254,66 @@ def test_given_committed_obligations_when_cases_change_then_every_kept_obligatio
         (row["id"], tuple(row["cases"])) for row in rows
     )
     assert (code, written, run_build([*paths, "--check"])) == (
+        0,
+        test_case.expected_rows,
+        0,
+    ), test_case.description
+
+
+EARLY_FILE: str = "cases/translation/functions/abs.early.hand.toml"
+GENERATED_FILE: str = "cases/translation/functions/abs.toml"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        LoudIdTestCase(
+            description="a loud case of another type sorting first takes the next number",
+            early_type="BIGINT",
+            expected_rows=(
+                ("db.functions.abs.t005", "BIGINT", (f"{EARLY_FILE}#e002",)),
+                ("db.functions.abs.t006", "BIGINT", (f"{EARLY_FILE}#e002",)),
+                ("db.functions.abs.t001", "STRING", (f"{GENERATED_FILE}#t002",)),
+                ("db.functions.abs.t002", "STRING", (f"{GENERATED_FILE}#t002",)),
+                ("db.functions.abs.t003", "INT", (f"{GENERATED_FILE}#t004",)),
+                ("db.functions.abs.t004", "INT", (f"{GENERATED_FILE}#t004",)),
+            ),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_loud_obligations_sharing_a_note_when_one_sorting_first_is_added_then_each_keeps_its_id(
+    tmp_path: Path, test_case: LoudIdTestCase
+) -> None:
+    functions: Path = tmp_path / "cases" / "translation" / "functions"
+    functions.mkdir(parents=True)
+    (functions / "abs.toml").write_text(
+        'construct = "db.functions.abs"\n'
+        + loud_pair(declared="t001", stand_in="t002", type_name="STRING")
+        + loud_pair(declared="t003", stand_in="t004", type_name="INT")
+    )
+    first: tuple[str, ...] = (
+        "translation/functions/abs.toml#t001",
+        "translation/functions/abs.toml#t003",
+    )
+    run_build(loud_root(root=tmp_path, statements=first))
+    (functions / "abs.early.hand.toml").write_text(
+        'construct = "db.functions.abs"\n'
+        + loud_pair(declared="e001", stand_in="e002", type_name=test_case.early_type)
+    )
+    arguments: list[str] = loud_root(
+        root=tmp_path, statements=(*first, "translation/functions/abs.early.hand.toml#e001")
+    )
+
+    code: int = run_build(arguments)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads(
+        (tmp_path / "out" / "functions.toml").read_text()
+    )["obligation"]
+    written: tuple[tuple[object, ...], ...] = tuple(
+        (row["id"], row["target"], tuple(row["cases"])) for row in rows
+    )
+    assert (code, written, run_build([*arguments, "--check"])) == (
         0,
         test_case.expected_rows,
         0,
