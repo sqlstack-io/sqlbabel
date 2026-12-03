@@ -44,6 +44,9 @@ const OPERATORS: &[(&str, &str)] = &[
 /// The comparison operators a row compares with, as written.
 const COMPARISONS: &[&str] = &["=", "<>", "!=", "<", "<=", ">", ">="];
 
+/// Words after which `ALL` quantifies a set operation or a select list, not a comparison with a subquery.
+const SET_QUANTIFIER_WORDS: &[&str] = &["union", "intersect", "except", "select"];
+
 /// Words before `( SELECT` that make it something other than a scalar subquery.
 const QUERY_OPENERS: &[&str] = &[
     "in",
@@ -620,7 +623,12 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
         let at = |offset: usize| tokens.get(position + offset).and_then(word);
         let before = position.checked_sub(1);
         match word(token) {
-            Some(name @ ("in" | "any" | "some" | "all")) if opens_query(tokens, position + 1) => {
+            Some(name @ ("in" | "any" | "some" | "all"))
+                if opens_query(tokens, position + 1)
+                    && !before
+                        .and_then(|index| word(&tokens[index]))
+                        .is_some_and(|word| SET_QUANTIFIER_WORDS.contains(&word)) =>
+            {
                 let is_in = matches!(name, "in");
                 let negated = is_in && before.and_then(|index| word(&tokens[index])) == Some("not");
                 let left = position.checked_sub(1 + usize::from(!is_in || negated));

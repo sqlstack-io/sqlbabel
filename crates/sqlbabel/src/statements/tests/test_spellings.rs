@@ -255,6 +255,13 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "ALL after UNION, INTERSECT or EXCEPT quantifies the set operation, not a comparison with the subquery after it",
+            sql: "SELECT x FROM t UNION ALL (SELECT y FROM u) INTERSECT ALL (SELECT y FROM u) EXCEPT ALL (SELECT y FROM u)",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:all_query", "spelling:all_array"],
+        },
+        PostgresSpellingsTestCase {
             description: "a row beside a comparison keys the row or subquery comparison, IS DISTINCT FROM its row form, and a lone subquery the scalar one",
             sql: "SELECT (x, y) < (1, 2), ROW(x, y) IS NOT DISTINCT FROM ROW(1, NULL), (x, y) = (SELECT 1, 2), (SELECT max(y) FROM u), (x + 1) < (2) FROM t",
             columns: &[],
