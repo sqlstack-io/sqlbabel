@@ -37,13 +37,18 @@ pub(crate) fn masked(text: &str) -> Result<String, String> {
         }))
 }
 
-/// `message` with each name in `names` written as what it maps to: a schema the recorder named, `sqb_e2_…`, wherever it stands as a whole word, and the home catalog only as a quoted identifier or a dot-separated part, so the same word in the message's prose stays.
+/// `message` with each name in `names` written as what it maps to: a schema the recorder named, `sqb_e2_…`, wherever it stands as a whole word, and the home catalog only as a quoted identifier or a dot-separated part, also unquoted at a word's start before a dot, so the same word in the message's prose stays.
 fn with_run_names(message: &str, names: &[(&str, &str)]) -> Result<String, String> {
     let recorder_named = |name: &&(&str, &str)| name.0.starts_with(RUN_SCHEMA_PREFIX);
     let run: Vec<&(&str, &str)> = names.iter().filter(recorder_named).collect();
     let home: Vec<&(&str, &str)> = names.iter().filter(|name| !recorder_named(name)).collect();
     let words = alternatives(&run).map(|names| format!(r"\b(?:{names})\b"));
-    let parts = alternatives(&home).map(|names| format!(r#"(^|[`'".])({names})([`'".]|$)"#));
+    let parts = alternatives(&home).map(|names| {
+        [
+            format!(r#"(^|[`'".])({names})([`'".]|$)"#),
+            format!(r#"([\s(])({names})(\.[\w`'"<])"#),
+        ]
+    });
     let renamed = match words {
         Some(pattern) => compiled(&pattern)?
             .replace_all(message, |found: &regex::Captures| {
@@ -52,19 +57,21 @@ fn with_run_names(message: &str, names: &[(&str, &str)]) -> Result<String, Strin
             .into_owned(),
         None => message.to_owned(),
     };
-    Ok(match parts {
-        Some(pattern) => compiled(&pattern)?
-            .replace_all(&renamed, |found: &regex::Captures| {
-                format!(
-                    "{}{}{}",
-                    &found[1],
-                    case_name_of(&found[2], names),
-                    &found[3]
-                )
-            })
-            .into_owned(),
-        None => renamed,
-    })
+    parts
+        .into_iter()
+        .flatten()
+        .try_fold(renamed, |written, pattern| {
+            Ok(compiled(&pattern)?
+                .replace_all(&written, |found: &regex::Captures| {
+                    format!(
+                        "{}{}{}",
+                        &found[1],
+                        case_name_of(&found[2], names),
+                        &found[3]
+                    )
+                })
+                .into_owned())
+        })
 }
 
 /// The names in `names` as alternatives of one pattern; none when there are none.

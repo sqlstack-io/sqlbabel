@@ -74,11 +74,17 @@ pub const ERROR_CLASS_OPEN: char = '[';
 pub const RUN_SCHEMA_PREFIX: &str = "sqb_e2_";
 /// What a schema or catalog a case creates is named, before its number: `s<n>` or `c<n>`.
 pub const CREATED_NAME_KINDS: &[char] = &['s', 'c'];
-/// What a Databricks error message or returned cell holds that evidence never records, each a pattern and what a message is stored with in its place, applied in order: URLs and storage paths, addresses, request ids, the account, the metastore, principals, buckets, workspace hosts, cluster ids, pipeline, update and statement ids, and warehouse ids.
+/// What a Databricks error message or returned cell holds that evidence never records, each a pattern and what a message is stored with in its place, applied in order: URLs and storage paths in any case, addresses, request and trace ids, workspace ids, the account, the metastore, principals, buckets, workspace hosts, cluster ids, pipeline, update and statement ids, and warehouse ids.
 pub const MESSAGE_MASKS: &[(&str, &str)] = &[
-    (r"\b[a-z][a-z0-9+.-]*:/[^\s'`]*", "<url>"),
+    (r"(?i)\b[a-z][a-z0-9+.-]*:/[^\s'`]*", "<url>"),
     (r#"[^\s'`"<>()\[\],;]+@[^\s'`"<>()\[\],;]+"#, "<address>"),
     (r"RequestId=[0-9a-f-]+", "RequestId=<id>"),
+    (
+        r"(?i)\b((?:request|trace)[ _]?id[:=]?)\s*[0-9a-f-]{16,}",
+        "$1 <id>",
+    ),
+    (r"(?i)\b(workspace(?: id)?) \d{10,19}\b", "$1 <id>"),
+    (r"\bo=\d{10,19}\b", "o=<id>"),
     (
         r"\baccount [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
         "account <account>",

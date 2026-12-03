@@ -184,6 +184,30 @@ fn given_an_effect_statement_failing_with_identifying_values_when_imported_then_
             expected_refusals: &[],
         },
         FailedImportTestCase {
+            description: "a storage path with an upper-case scheme is masked",
+            message: "[INVALID_PARAMETER_VALUE] Cannot read S3://bucket/key/part-0 as Delta. SQLSTATE: 22023",
+            expected_rows: &[&[
+                "[INVALID_PARAMETER_VALUE] Cannot read <url> as Delta. SQLSTATE: 22023",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "a workspace id and a hex request id are masked, and a hex checksum stays",
+            message: "[INVALID_PARAMETER_VALUE] Table `t` in workspace 1234567890123456 is not shared, checksum 00112233445566778899aabbccddeeff (Request ID: 0a1b2c3d4e5f60718293a4b5c6d7e8f9). SQLSTATE: 22023",
+            expected_rows: &[&[
+                "[INVALID_PARAMETER_VALUE] Table `t` in workspace <id> is not shared, checksum 00112233445566778899aabbccddeeff (Request ID: <id>). SQLSTATE: 22023",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "the home catalog unquoted before a dot is the case's, and at a sentence's end stays",
+            message: "[INVALID_PARAMETER_VALUE] Cannot drop workspace.sqb_e2_r1_a0001.u and keep (workspace.sqb_e2_r1_a0001) in the workspace. SQLSTATE: 22023",
+            expected_rows: &[&[
+                "[INVALID_PARAMETER_VALUE] Cannot drop <home_catalog>.<case_schema>.u and keep (<home_catalog>.<case_schema>) in the workspace. SQLSTATE: 22023",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
             description: "another run's schema inside a path is refused, not masked away with the path",
             message: "[INVALID_PARAMETER_VALUE] Cannot read dbfs:/tmp/sqb_e2_r1_a0002/part-0. SQLSTATE: 22023",
             expected_rows: &[],
