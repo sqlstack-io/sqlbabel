@@ -8339,3 +8339,33 @@ anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
 sql = "CREATE FUNCTION f1 ( x INT ) RETURNS TABLE ( c INT ) LANGUAGE PYTHON HANDLER 'F1' AS $$\nclass F1:\n    def eval(self, x):\n        yield (x,)\n$$"
 context = "raw"
 expect = "observe"
+
+[[limit]]
+form = "db.functions.window"
+kind = "positive"
+target = ""
+note = "the documented use: a grouping expression, the GROUP BY column named window, as the page's example groups rows into tumbling windows of their timestamp; the warehouse's answer settles it"
+anchor = "doc.functions.window / Examples"
+sql = "SELECT a , window.start , window.end , count ( * ) AS cnt FROM VALUES ( 'A1' , TIMESTAMP '2021-01-01 00:00:00' ) , ( 'A1' , TIMESTAMP '2021-01-01 00:04:30' ) AS tab ( a , b ) GROUP BY a , window ( b , '5 MINUTES' )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.functions.window"
+kind = "positive"
+target = ""
+note = "the documented use with a slide and a start, as the page's example groups rows into overlapping windows: GROUP BY window(stamp, '2 MINUTES 30 SECONDS', '1 MINUTE', ...); the warehouse's answer settles it"
+anchor = "doc.functions.window / Examples"
+sql = "SELECT a , window.start , window.end , count ( * ) AS cnt FROM VALUES ( 'A1' , TIMESTAMP '2021-01-01 00:00:00' ) , ( 'A2' , TIMESTAMP '2021-01-01 00:04:30' ) AS tab ( a , b ) GROUP BY a , window ( b , '2 MINUTES 30 SECONDS' , '1 MINUTE' , '0 SECONDS' )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.functions.percent-rank"
+kind = "positive"
+target = ""
+note = "the page's only example passes one argument, percent_rank(b) OVER (PARTITION BY a ORDER BY b), where its Syntax and Arguments take none; the warehouse's answer settles which is right"
+anchor = "doc.functions.percent_rank / Examples"
+sql = "SELECT a , b , percent_rank ( b ) OVER ( PARTITION BY a ORDER BY b ) FROM VALUES ( 'A1' , 2 ) , ( 'A1' , 1 ) , ( 'A2' , 3 ) AS tab ( a , b )"
+context = "raw"
+expect = "observe"
