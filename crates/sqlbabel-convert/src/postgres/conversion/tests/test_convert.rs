@@ -820,6 +820,64 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Date],
         },
         ConvertTestCase {
+            description: "to_number of literal text folds at convert time as NUM_processor reads it: a sign before the first digit or after it under S, a character taken per place, digits past the scale dropped, a comma taken only outside FM, overflow raising",
+            query: "SELECT to_number('12-', 'S99') AS a, to_number('1.5x9', '9.99') AS b, to_number('1.55', '9.9') AS c, to_number('1,234', 'FM9,999') AS d, to_number('1234.5', '999.99') AS e FROM input",
+            expected_sql: &[
+                "CAST(-12 AS DECIMAL(2, 0))",
+                "CAST(1.5 AS DECIMAL(3, 2))",
+                "CAST(1.5 AS DECIMAL(2, 1))",
+                "CAST(123 AS DECIMAL(4, 0))",
+                "CAST(error('value out of range: value overflows numeric format') AS DECIMAL(5, 2))",
+            ],
+            expected_types: &[
+                PostgresType::Numeric {
+                    precision: 2,
+                    scale: 0,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 3,
+                    scale: 2,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 2,
+                    scale: 1,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 4,
+                    scale: 0,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 5,
+                    scale: 2,
+                    declared: false,
+                    uniform: false,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "to_number of column text reduces the template's places over the text padded to its bytes, then casts the digits read, raising where they need more integer places",
+            query: "SELECT to_number(s, 'S9,999.99') AS a FROM input",
+            expected_sql: &[
+                "'([\\x{80}-\\x{7FF}])', '\\1_', 'g')",
+                "list_reduce([0, 3, 0, 0, 0, 1, 0, 0], lambda number_state, number_node:",
+                "WHEN length(ltrim(split_part(number_read['n'], '.', 1), '0')) > 4 THEN CAST(error('value out of range: value overflows numeric format') AS DECIMAL(6, 2))",
+            ],
+            expected_types: &[PostgresType::Numeric {
+                precision: 6,
+                scale: 2,
+                declared: false,
+                uniform: false,
+            }],
+        },
+        ConvertTestCase {
             description: "min_scale of a numeric counts the digits after the point without trailing zeros, folded for a literal",
             query: "SELECT min_scale(CAST(x1 AS numeric(10, 2))) AS a, min_scale(2.500) AS b FROM input",
             expected_sql: &[
@@ -1118,6 +1176,21 @@ fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_n
             description: "the 12-hour clock",
             query: "SELECT to_timestamp('10:11', 'HH:MI') AS r FROM input",
             expected_reason: "`HH`",
+        },
+        ReasonTestCase {
+            description: "a number sign pattern outside the subset",
+            query: "SELECT to_number(s, '999MI') AS r FROM input",
+            expected_reason: "the to_number template pattern `MI`",
+        },
+        ReasonTestCase {
+            description: "a number template PostgreSQL rejects",
+            query: "SELECT to_number(s, '9.9.9') AS r FROM input",
+            expected_reason: "two decimal points",
+        },
+        ReasonTestCase {
+            description: "a number template with more places than a DuckDB decimal holds",
+            query: "SELECT to_number(s, '999999999999999999999999999999999999999') AS r FROM input",
+            expected_reason: "39 digit places",
         },
         ReasonTestCase {
             description: "a template reader's template held in a column",

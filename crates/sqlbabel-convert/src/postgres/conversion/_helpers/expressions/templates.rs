@@ -1,14 +1,15 @@
-//! `to_char` with a literal format template, and `to_date` and `to_timestamp` of text by one, which `readers` reads: PostgreSQL's template read into its patterns as its own parser reads them, each pattern of the named subset written as one argument of a DuckDB `printf`, and any other pattern refused by name.
+//! `to_char` with a literal format template, and `to_date`, `to_timestamp` and `to_number` of text by one, which `readers` and `numbers` read: PostgreSQL's template read into its patterns as its own parser reads them, each pattern of the named subset written as one argument of a DuckDB `printf`, and any other pattern refused by name.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::postgres::conversion::_helpers::expressions::numbers::to_number;
 use crate::postgres::conversion::_helpers::expressions::readers::reader;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
     DATETIME_PATTERNS, FILL_MODE_PREFIXES, NAME_WIDTH, ORDINAL_SUFFIXES, READER_FUNCTIONS,
-    TEMPLATE_FUNCTIONS, TEMPLATE_RULE, TO_CHAR_FUNCTION, UNSUPPORTED_AFFIXES,
+    TEMPLATE_FUNCTIONS, TEMPLATE_RULE, TO_CHAR_FUNCTION, TO_NUMBER_FUNCTION, UNSUPPORTED_AFFIXES,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -83,6 +84,21 @@ pub(crate) fn template_function(
                     result,
                 ))
             }
+        });
+    }
+    if name == TO_NUMBER_FUNCTION && read {
+        let _rule = site.log.rule(TEMPLATE_RULE);
+        return Some(match &template.literal {
+            Some(Literal::Text(text)) => to_number(value, text),
+            _ => Ok(typed(
+                "CAST(NULL AS DECIMAL(1, 0))".to_owned(),
+                PostgresType::Numeric {
+                    precision: 1,
+                    scale: 0,
+                    declared: false,
+                    uniform: false,
+                },
+            )),
         });
     }
     if name != TO_CHAR_FUNCTION || !(dated || integral) {

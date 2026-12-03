@@ -1523,12 +1523,20 @@ pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Uuid, "UUID", "uuid"),
     (PostgresType::Bytea, "BLOB", "bytea"),
 ];
-/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern, and reading text as a date or timestamp by a literal `to_date` or `to_timestamp` template.
+/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern, and reading text as a date, timestamp or number by a literal `to_date`, `to_timestamp` or `to_number` template.
 pub const TEMPLATE_RULE: &str = "rule.postgres.template";
 /// The functions that read a format template: `to_char` writes by one, the others read text by one.
 pub(crate) const TEMPLATE_FUNCTIONS: &[&str] = &["to_char", "to_date", "to_number", "to_timestamp"];
+/// PostgreSQL's number template patterns in the order of its keyword table, `NUM_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.
+pub(crate) const NUMBER_PATTERNS: &[&str] = &[
+    ",", ".", "0", "9", "B", "C", "D", "EEEE", "FM", "G", "L", "MI", "PL", "PR", "RN", "SG", "SP",
+    "S", "TH", "V", "b", "c", "d", "eeee", "fm", "g", "l", "mi", "pl", "pr", "rn", "sg", "sp", "s",
+    "th", "v",
+];
 /// The template functions that read text as a date or a timestamp.
 pub(crate) const READER_FUNCTIONS: &[&str] = &["to_date", "to_timestamp"];
+/// The template function that reads text as a number.
+pub(crate) const TO_NUMBER_FUNCTION: &str = "to_number";
 /// The one template function that writes a value by its template rather than reading text by one.
 pub(crate) const TO_CHAR_FUNCTION: &str = "to_char";
 /// PostgreSQL's datetime template patterns in the order of its keyword table, `DCH_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.

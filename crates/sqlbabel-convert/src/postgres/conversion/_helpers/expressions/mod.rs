@@ -10,6 +10,7 @@ pub(crate) mod json;
 pub(crate) mod json_paths;
 pub(crate) mod jsonpath;
 pub(crate) mod literals;
+pub(crate) mod numbers;
 pub(crate) mod operators;
 pub(crate) mod patterns;
 pub(crate) mod periods;
