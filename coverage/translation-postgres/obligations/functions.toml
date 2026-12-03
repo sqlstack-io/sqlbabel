@@ -11130,6 +11130,17 @@ id = "pg.functions.math.ln.t001"
 form = "pg.functions.math.ln"
 kind = "type_combination"
 target = "double precision"
+note = "ln of positive doubles, the C library's log of each, from 7e-200 to 1e300, 1 included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ln.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ln.t002"
+form = "pg.functions.math.ln"
+kind = "type_combination"
+target = "double precision"
 note = "ln with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -11137,7 +11148,7 @@ cases = ["cases/translation/functions/math.ln.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t002"
+id = "pg.functions.math.ln.t003"
 form = "pg.functions.math.ln"
 kind = "error_parity"
 target = "text"
@@ -11152,6 +11163,17 @@ id = "pg.functions.math.log.t001"
 form = "pg.functions.math.log"
 kind = "type_combination"
 target = "double precision"
+note = "log of positive doubles, the base-10 logarithm, from 7e-200 to 1e300, powers of ten included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log.t002"
+form = "pg.functions.math.log"
+kind = "type_combination"
+target = "double precision"
 note = "log with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -11159,7 +11181,7 @@ cases = ["cases/translation/functions/math.log.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t002"
+id = "pg.functions.math.log.t003"
 form = "pg.functions.math.log"
 kind = "error_parity"
 target = "text"
@@ -11174,6 +11196,17 @@ id = "pg.functions.math.log10.t001"
 form = "pg.functions.math.log10"
 kind = "type_combination"
 target = "double precision"
+note = "log10 of positive doubles, from 7e-200 to 1e300, powers of ten included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log10.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log10.t002"
+form = "pg.functions.math.log10"
+kind = "type_combination"
+target = "double precision"
 note = "log10 with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -11181,7 +11214,7 @@ cases = ["cases/translation/functions/math.log10.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t002"
+id = "pg.functions.math.log10.t003"
 form = "pg.functions.math.log10"
 kind = "error_parity"
 target = "text"
@@ -11306,6 +11339,17 @@ id = "pg.functions.math.power.t001"
 form = "pg.functions.math.power"
 kind = "type_combination"
 target = "double precision, double precision"
+note = "power of doubles in its domain: fractional, negative and large exponents of positive bases. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t002"
+form = "pg.functions.math.power"
+kind = "type_combination"
+target = "double precision, double precision"
 note = "power with arguments of type double precision, double precision."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -11313,7 +11357,7 @@ cases = ["cases/translation/functions/math.power.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t002"
+id = "pg.functions.math.power.t003"
 form = "pg.functions.math.power"
 kind = "error_parity"
 target = "text, numeric"
