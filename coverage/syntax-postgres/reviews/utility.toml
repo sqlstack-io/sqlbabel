@@ -128,3 +128,38 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 
 [review.definitions]
 "pg.utility.call" = "5a58a8b7dbf93abe7372219c7318cae9c3812289fd7b2d82886556bf1ebb4af2"
+
+[[review]]
+id = "pg-utility-004"
+family = "utility"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.utility.analyze",
+  "pg.utility.explain",
+  "pg.utility.fetch",
+  "pg.utility.move",
+  "pg.utility.reindex.database-system",
+  "pg.utility.reindex.index-table-schema",
+  "pg.utility.vacuum",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 70 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.utility.analyze" = "c52ef0c1990c2072f4812edfc336ac1121e216830435700f33a41d9f70467286"
+"pg.utility.explain" = "da7a46ce9e150cfb4adb14fb742cd8eb415b55d33ec43507b9603725f73b6842"
+"pg.utility.fetch" = "cd5acfea1fe2f5b706682c839ad0bc221feb6c4ef5c0b486c15d1c8b764aa543"
+"pg.utility.move" = "21b869e0ec591a24e7242f2efa63ebfb9f0c542c43b993228c386eab5f530cff"
+"pg.utility.reindex.database-system" = "e9dcde443906cae48fbd9cdaff93b5cd5a00bc70419e19202ec8b4195b0bf5d4"
+"pg.utility.reindex.index-table-schema" = "6666a4b18cad8f4fcb97483a58ff17563f41bcd382d9155ebd35c2e17ddc5721"
+"pg.utility.vacuum" = "0c4bd0c4ed948e086ff981e7dcf8a160bce499a7f3888ffa5acded879cb6e12a"
+
+[review.definitions]
+"pg.utility.analyze" = "73fe35e7f48958cecb76eb67952a0bf4798a039f12ef1fa5d699b0c711c30b1d"
+"pg.utility.explain" = "10f0123e3f0a355f140599a3c85c101840b7bcd16f6b84066874f1d549a741e2"
+"pg.utility.fetch" = "4c269710a6839395e706fbab8e28aafa5080bfff7d1ba6308d3c6b38b64ebfe8"
+"pg.utility.move" = "865d3ce2abbfae3ae8568332dc5db1ba3d3dab7ec51603849af282829aa3c787"
+"pg.utility.reindex.database-system" = "73afd11d9b115db0bd42c24c5e9a39558ce5c5a89cde1801b2fe93f6e92b4c09"
+"pg.utility.reindex.index-table-schema" = "7cc2615677f4b1b42e4303aadd078a1b446bfb2f20c8684878baa6c9c8b57f81"
+"pg.utility.vacuum" = "6f06f4f7caa1a4cd6b4156f0fc8e2b3826f67330722a79d67e8a185b48176397"
