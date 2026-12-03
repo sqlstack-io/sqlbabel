@@ -1432,3 +1432,20 @@ note = "Re-read on the parser at 6a3b0c074 against the pinned duckdb-web b68c295
 "dd.expressions.data-types.float" = "68cbcb80e89288f47b1c32884dc34e5805edd77399ea9eb0a31c0aab7f165d6c"
 "dd.expressions.data-types.integer" = "d74d26b9be5cc0d64a7c0650faba367573fc4e1660e06cdf0b6fc11650c7bd29"
 "dd.expressions.data-types.varchar" = "353ba82dd3287171a93fadb145364653e5bd133dba0a57fe68e432151737eb4a"
+
+[[review]]
+id = "dd-expressions-060"
+family = "expressions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.over",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases write each frame unit (ROWS, RANGE, GROUPS), CURRENT ROW, UNBOUNDED FOLLOWING and each EXCLUDE option (GROUP, TIES, NO OTHERS); each parses to its own frame kind, bound and exclude value."
+
+[review.fingerprints]
+"dd.expressions.window-functions.over" = "fe90e30ac42ef6774126616843624dd7ef8914349fd78ef592899cfcfbf3c8b7"
+
+[review.definitions]
+"dd.expressions.window-functions.over" = "0b7e3981d4193415aca83c7cd1415b87fb20cc4981a9a19ee4e8600b7004b7f1"
