@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import tomllib
@@ -9,12 +10,15 @@ from pathlib import Path
 
 import pytest
 
+from scripts.evidence_pin._helpers import history
 from scripts.evidence_pin._helpers.content_hash import content_sha256
 from scripts.evidence_pin.constants import EVIDENCE_SCRIPT, PIN_FILE, PLACEHOLDER_COMMIT
 from scripts.evidence_pin.main.check import run_pin_check
+from scripts.evidence_pin.models import RecordedRewrite
 from tests.unit.scripts.evidence_pin._test_types import (
     Change,
     EvidenceRepositories,
+    RewriteKey,
     ScriptOutcome,
 )
 
@@ -29,6 +33,9 @@ _PLACEHOLDER_PIN: str = (
 )
 _STORED_RECEIPT: str = '{"case_id": "query.stored"}\n'
 _STORED_RECEIPTS_FILE: str = "syntax/receipts/stored.jsonl"
+KEPT_RECEIPT: str = '{"case_id": "query.kept"}\n'
+MASKED_RECEIPT: str = '{"case_id": "query.masked"}\n'
+_UNKNOWN_COMMIT: str = "1" * 40
 _LISTING_PIPELINE: str = "find . -type f -printf '%P\\0' | LC_ALL=C sort -z | xargs -0 sha256sum"
 _SCRIPT_SWITCHES: tuple[str, ...] = ("EVIDENCE", "REFRESH")
 _READ_ONLY_BITS: int = 0o222
@@ -495,3 +502,47 @@ def pin_check_after(
     pin(repositories, change(repositories))
     point_at(repositories, monkeypatch)
     return run_pin_check(["--base", "HEAD", "--repository", str(repositories.root)])
+
+
+def recorded_rewrite_check(
+    *,
+    repositories: EvidenceRepositories,
+    monkeypatch: pytest.MonkeyPatch,
+    later: str,
+    key: RewriteKey,
+) -> int:
+    """Check a move over a rewrite of a pinned line, recorded under `key`'s commit, then `later`."""
+    commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: _STORED_RECEIPT + KEPT_RECEIPT})
+
+    def change(changed: EvidenceRepositories) -> str:
+        parent: str = git(changed.author, "rev-parse", "HEAD")
+        commit: str = commit_evidence(
+            changed, files={_STORED_RECEIPTS_FILE: MASKED_RECEIPT + KEPT_RECEIPT}
+        )
+        pair: tuple[str, str] = (_line_sha256(_STORED_RECEIPT), _line_sha256(MASKED_RECEIPT))
+        rewrite: RecordedRewrite = RecordedRewrite(
+            reason="a test rewrite",
+            parent=parent,
+            commit=key(commit),
+            lines={_STORED_RECEIPTS_FILE: frozenset({pair})},
+        )
+        monkeypatch.setattr(history, "QUERY_ID_MASK", rewrite)
+        commit_evidence(changed, files={_STORED_RECEIPTS_FILE: later})
+        return "origin/main"
+
+    return pin_check_after(repositories=repositories, change=change, monkeypatch=monkeypatch)
+
+
+def _line_sha256(line: str) -> str:
+    """The SHA-256 of one line without its newline."""
+    return hashlib.sha256(line.removesuffix("\n").encode("utf-8")).hexdigest()
+
+
+def rewrite_commit(commit: str) -> str:
+    """Records the rewrite under the commit that made it."""
+    return commit
+
+
+def other_commit(_commit: str) -> str:
+    """Records the rewrite under a commit no move spans, as if another commit had made it."""
+    return _UNKNOWN_COMMIT
