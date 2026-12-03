@@ -78,6 +78,37 @@ def small_root(*, root: Path) -> tuple[Path, Path, Path]:
 
 
 GRAMMAR_SHA256: str = hashlib.sha256(GRAMMAR.encode()).hexdigest()
+EARLY_CASE: str = """
+construct = "db.functions.abs"
+
+[[case]]
+id = "e001"
+description = "a hand-written case whose file sorts before the generated one"
+columns = [{ name = "x1", type = "BIGINT" }]
+tags = ["type-combination", "hand-written"]
+"""
+
+
+def add_early_case(*, cases: Path, null_tags: str) -> None:
+    """Add an abs case whose reference sorts first, and retag abs t003 with `null_tags`."""
+    functions: Path = cases / "translation" / "functions"
+    (functions / "abs.early.hand.toml").write_text(EARLY_CASE)
+    generated: Path = functions / "abs.toml"
+    generated.write_text(
+        generated.read_text().replace('tags = ["null", "hand-written"]', f"tags = {null_tags}")
+    )
+
+
+def retired_list(*, root: Path, ids: tuple[str, ...]) -> list[str]:
+    """Build arguments naming a retired list that withdraws `ids`."""
+    retired: Path = root / "retired.toml"
+    retired.write_text(
+        "".join(
+            f'[[retired]]\nid = "{obligation_id}"\nform = "db.functions.abs"\nreason = "r"\n'
+            for obligation_id in ids
+        )
+    )
+    return ["--retired", str(retired)]
 
 
 def grammar_list(*, root: Path, digest: str) -> list[str]:

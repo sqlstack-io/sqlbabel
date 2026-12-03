@@ -30,14 +30,19 @@ file lists only what differs.
   signed-off declared-refusal group sets aside cites instead the form's other type-combination cases
   running the same query over the same argument types that no group sets aside, when its divergence
   is loud; when it is
-  silent, the obligation keeps its own case, stays unmet, and its note names the met ones.
+  silent, the obligation keeps its own case, stays unmet, and its note names the met ones. An
+  obligation keeps the id its committed file gives it, matched by its own case (a loud set-aside
+  one, which cites its stand-ins, by its note, in case order; a grammar obligation by its kind and
+  target); a new one takes its form's next number after every committed
+  and retired id, so adding a case never renumbers another.
 - `grammar-obligations.toml`: obligations of the query forms every case's shell uses (`select`,
   `select-table-reference`, `select-orderby`), one per documented alternative of the form's own
   grammar, each quoting its pinned page. They are written before any case and reviewed
   independently; the build merges them into `obligations/query.toml` only while
   `reviews/results.toml` signs the file's SHA-256 (subject `grammar-obligations`), and cites the
   cases tagged `grammar:<key>`. A required one no case is tagged for is held.
-- `retired-obligations.toml`: empty.
+- `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
+  `reason` and `replaced_by`; empty so far. The build never issues a listed id again.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 
