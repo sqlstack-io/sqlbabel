@@ -23,14 +23,14 @@ def evidence_clone(repository: Path) -> Path:
     return Path(os.environ.get(CLONE_ENVIRONMENT) or repository / DEFAULT_CLONE_DIRECTORY)
 
 
-def pinned_snapshot(repository: Path) -> Path:
-    """Clone the evidence if needed, then fetch, verify and return the pinned commit's snapshot."""
+def pinned_snapshot(*, repository: Path, dialect: str) -> Path:
+    """Clone the evidence if needed, then fetch, verify and return `dialect`'s pinned snapshot."""
     environment: dict[str, str] = {**os.environ, ROOT_ENVIRONMENT: str(repository)}
     environment.pop(UNPINNED_READ_ENVIRONMENT, None)
     path: str = ""
-    for command in ("clone", "path"):
+    for command in (("clone",), ("path", dialect)):
         result: subprocess.CompletedProcess[str] = subprocess.run(
-            ("bash", str(EVIDENCE_SCRIPT), command),
+            ("bash", str(EVIDENCE_SCRIPT), *command),
             env=environment,
             check=False,
             capture_output=True,
@@ -39,7 +39,8 @@ def pinned_snapshot(repository: Path) -> Path:
         if result.returncode != 0:
             message: str = result.stderr.strip().removeprefix(EVIDENCE_SCRIPT_PREFIX)
             raise SnapshotError(
-                message or f"{EVIDENCE_SCRIPT.name} {command} failed with exit {result.returncode}"
+                message
+                or f"{EVIDENCE_SCRIPT.name} {command[0]} failed with exit {result.returncode}"
             )
         sys.stderr.write(result.stderr)
         path = result.stdout.strip()

@@ -30,6 +30,15 @@ _BINARY_DIRS: frozenset[str] = frozenset(
 )
 _SITE_DIRS: frozenset[str] = frozenset({"crates/sqlbabel-convert/"})
 _REPOSITORY: Path = Path(__file__).resolve().parents[4]
+_PINS: str = (
+    'repository = "https://example.com/evidence.git"\n'
+    '[pins.snowflake]\ncommit = "' + "a" * 40 + '"\ncontent_sha256 = "' + "1" * 64 + '"\n'
+    '[pins.postgres]\ncommit = "' + "a" * 40 + '"\ncontent_sha256 = "' + "1" * 64 + '"\n'
+)
+_POSTGRES_MOVED: str = _PINS.replace(
+    '[pins.postgres]\ncommit = "' + "a" * 40 + '"\ncontent_sha256 = "' + "1" * 64,
+    '[pins.postgres]\ncommit = "' + "b" * 40 + '"\ncontent_sha256 = "' + "2" * 64,
+)
 
 
 @pytest.mark.parametrize(
@@ -152,17 +161,39 @@ def test_given_changed_paths_when_planning_checks_then_only_what_they_need_runs(
     "test_case",
     (
         DigestTestCase(
-            description="a forced file's content", edited="Cargo.lock", expected_changed=True
+            description="a forced file's content",
+            edited="Cargo.lock",
+            text="edited",
+            dialect="snowflake",
+            expected_changed=True,
         ),
         DigestTestCase(
             description="a file in a forced directory",
             edited="crates/sqlbabel-evidence/src/lib.rs",
+            text="edited",
+            dialect="snowflake",
             expected_changed=True,
         ),
         DigestTestCase(
             description="a converter file",
             edited="crates/sqlbabel-convert/src/lib.rs",
+            text="edited",
+            dialect="snowflake",
             expected_changed=False,
+        ),
+        DigestTestCase(
+            description="another dialect's evidence pin",
+            edited="evidence.toml",
+            text=_POSTGRES_MOVED,
+            dialect="snowflake",
+            expected_changed=False,
+        ),
+        DigestTestCase(
+            description="the dialect's own evidence pin",
+            edited="evidence.toml",
+            text=_POSTGRES_MOVED,
+            dialect="postgres",
+            expected_changed=True,
         ),
     ),
     ids=lambda case: case.description,
@@ -176,11 +207,14 @@ def test_given_an_edit_when_digesting_the_scope_then_only_forced_paths_change_it
             "Cargo.lock": "a",
             "crates/sqlbabel-evidence/src/lib.rs": "b",
             "crates/sqlbabel-convert/src/lib.rs": "c",
+            "evidence.toml": _PINS,
         },
     )
-    before: str = scope_digest(root=root)
-    (root / test_case.edited).write_text("edited")
-    assert (scope_digest(root=root) != before) == test_case.expected_changed
+    before: str = scope_digest(root=root, dialect=test_case.dialect)
+    (root / test_case.edited).write_text(test_case.text)
+    assert (
+        scope_digest(root=root, dialect=test_case.dialect) != before
+    ) == test_case.expected_changed
 
 
 @pytest.mark.parametrize(

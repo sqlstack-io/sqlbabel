@@ -1469,6 +1469,7 @@ dependencies = [
  "base64",
  "duckdb",
  "rayon",
+ "regex",
  "serde",
  "serde_json",
  "sha2",

@@ -530,7 +530,7 @@ verdict of `crates/sqlbabel-syntax-databricks`'s `parse_strict`:
 
 ```sh
 cargo build -p sqlbabel-coverage-check --bin syntax-coverage
-evidence="$(scripts/evidence.sh path)/syntax/databricks"
+evidence="$(scripts/evidence.sh path databricks)/syntax/databricks"
 target/debug/syntax-coverage validate --root coverage/syntax-databricks --evidence "$evidence"
 target/debug/syntax-coverage summary --root coverage/syntax-databricks --evidence "$evidence"
 ```
@@ -538,15 +538,15 @@ target/debug/syntax-coverage summary --root coverage/syntax-databricks --evidenc
 `validate` prints `valid, 1232 forms, 20504 receipts (0 superseded or withdrawn)`. A form
 verifies only when every required obligation is met and a current family review covers its
 fingerprint. `summary` prints `checked 1232 forms, 0 problems` and
-`1028 of 1219 forms verified (84.33%)`, with obligations 14751/14938. The 13 retired forms, absent
-from the pinned pages, are not counted. The other 191, some in more than one group:
+`1200 of 1219 forms verified (98.44%)`, with obligations 14751/14938. The 13 retired forms, absent
+from the pinned pages, are not counted. The other 19, some in more than one group:
 
-- 176 forms have a stale review. Most are functions whose valid cases now fill each typed
-  argument with a value of its documented type and were recorded again; they verify once a
-  review of the new cases covers their fingerprints.
-- 6 forms have changes requested.
 - 11 forms await an observation: their positive cases are Runtime-only syntax or need a feature
   the warehouse has not enabled, which it refuses as `unsupported_feature`.
+- 9 forms have changes requested. Three are functions whose page documents a call no case
+  records: `window` as a GROUP BY key, the `datepart` alias of `date_part`, and the
+  one-argument `percent_rank` of its example.
+- 1 form has a stale review.
 - 1 form lacks a receipt for one of its cases.
 - 1 form is unreviewed; it also awaits an observation.
 

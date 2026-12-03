@@ -41,11 +41,11 @@ A form counts as verified only when it has at least one required obligation, eve
 obligation is satisfied by a case recorded on Snowflake, and an approved review of its family is
 current. Anything missing, ambiguous or stale counts as not verified.
 
-Reproduce it from a checkout. `scripts/evidence.sh path` fetches the pinned recorded cases and
+Reproduce it from a checkout. `scripts/evidence.sh path snowflake` fetches the pinned recorded cases and
 prints where they are:
 
 ```bash
-cargo run --release -p sqlbabel-coverage-check -- summary --evidence "$(scripts/evidence.sh path)/syntax/snowflake"
+cargo run --release -p sqlbabel-coverage-check -- summary --evidence "$(scripts/evidence.sh path snowflake)/syntax/snowflake"
 ```
 
 Its `checked … forms` line counts the whole catalogue, including forms that no longer appear on any

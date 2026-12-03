@@ -30,7 +30,8 @@ use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::_helpers::reading::sha256_hex;
 use crate::results::models::{
     ClockReadings, EffectReceipt, ProbeReceipt, ProbeRows, RecordedFailure, RecordedOutcome,
-    ResultMetadata, SessionDefaults, StatementOutcome, StatementResult, WarehouseColumn,
+    ResultMetadata, ReturnedNormalisation, SessionDefaults, StatementOutcome, StatementResult,
+    WarehouseColumn,
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
@@ -650,6 +651,21 @@ returning = true
 state = [{ table = "t" }]
 
 [[case]]
+id = "ordered_rows"
+description = "A SELECT whose rows the case compares in the order it fixes, as a DESCRIBE lists columns in order."
+columns = []
+rows = []
+order = "ordered"
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (3), (1)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["SELECT a FROM t ORDER BY a"]
+unchanged = true
+returning = true
+state = [{ table = "t" }]
+
+[[case]]
 id = "duplicate_key"
 description = "A statement DuckDB rejects with a Constraint Error, inserting a key the table holds."
 columns = []
@@ -675,6 +691,8 @@ pub(crate) const TWO_ERRORS: &str = "translation/dml.toml#two_errors";
 pub(crate) const NOT_A_NUMBER: &str = "translation/dml.toml#not_a_number";
 /// The effect case whose one statement is a SELECT whose rows its receipt records.
 pub(crate) const SELECT_ROWS: &str = "translation/dml.toml#select_rows";
+/// The effect case whose one statement is a SELECT whose rows its receipt records in the order the case fixes.
+pub(crate) const ORDERED_ROWS: &str = "translation/dml.toml#ordered_rows";
 /// The effect case whose one statement DuckDB rejects with a Constraint Error.
 pub(crate) const DUPLICATE_KEY: &str = "translation/dml.toml#duplicate_key";
 /// The rule the test effect conversion cites, declaring a numeric overflow.
@@ -846,6 +864,7 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
         parameters_sha256: parts.parameters_sha256,
         outcomes,
         probes: receipt_probes,
+        returned_normalisation: None,
     };
     std::fs::write(
         results.join(format!("{}.effect.json", case.hash)),
@@ -987,6 +1006,30 @@ pub(crate) fn receipt_returned_changed(results: &Path, hash: &str) {
     let written = written_rows(&results.join(format!("{hash}.s0.arrow")), &rows);
     edit_receipt(results, hash, |receipt| {
         receipt.outcomes[0].returned = Some(written.clone());
+    });
+}
+
+/// Records the rows the first statement returned, 1 and 3, in the other order, as a DESCRIBE listing two columns swapped.
+pub(crate) fn receipt_returned_swapped(results: &Path, hash: &str) {
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    let mut statement = connection
+        .prepare("SELECT a FROM (VALUES (3, 1), (1, 2)) AS v (a, k) ORDER BY k")
+        .expect("the rows prepare");
+    let arrow = statement.query_arrow([]).expect("the rows run");
+    let rows = ResultSet {
+        schema: arrow.get_schema(),
+        batches: arrow.collect(),
+    };
+    let written = written_rows(&results.join(format!("{hash}.s0.arrow")), &rows);
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0].returned = Some(written.clone());
+    });
+}
+
+/// Declares how the receipt wrote names in returned rows, for a case that records none.
+pub(crate) fn receipt_normalisation_added(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.returned_normalisation = Some(ReturnedNormalisation::CaseNames);
     });
 }
 

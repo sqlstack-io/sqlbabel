@@ -189,9 +189,9 @@ fn repository_root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The translation cases: under `SQLBABEL_EVIDENCE_ROOT` when the make targets set it, else in-repo.
+/// The translation cases: under `SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE` when make sets it, else in-repo.
 fn repository_cases() -> std::path::PathBuf {
-    std::env::var_os("SQLBABEL_EVIDENCE_ROOT").map_or_else(
+    std::env::var_os("SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE").map_or_else(
         || repository_root().join(CASES_DIR),
         |root| std::path::PathBuf::from(root).join("convert/snowflake/cases"),
     )

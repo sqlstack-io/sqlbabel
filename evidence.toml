@@ -1,4 +1,32 @@
-# The evidence SQLBabel's checks read: one commit of the evidence repository, and the SHA-256 of its files.
+# The evidence SQLBabel's checks read: per dialect, one commit of the evidence repository and the
+# SHA-256 of its files. Each dialect reads only its own pin, so moving one changes no other dialect's
+# checks; pins of the same commit share one snapshot. scripts/evidence.sh explains the files.
 repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"
+
+[pins.bigquery]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.clickhouse]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.databricks]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.duckdb]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.postgres]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.snowflake]
+commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
+content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
+
+[pins.sqlite]
 commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"
 content_sha256 = "8525473a489f5b41e5d8690c333668a743c811bb9bd5666d454cf50fc6b4943e"
