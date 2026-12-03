@@ -2732,7 +2732,7 @@
     "sf.query.limit.limit": "verified",
     "sf.query.match-recognize.after-match-skip-past": "absent",
     "sf.query.match-recognize.define-as": "absent",
-    "sf.query.match-recognize.match-recognize-pattern-define-as": "verified",
+    "sf.query.match-recognize.match-recognize-pattern-define-as": "unverified",
     "sf.query.match-recognize.measures": "absent",
     "sf.query.match-recognize.one-row-per-match": "absent",
     "sf.query.match-recognize.pattern": "absent",
