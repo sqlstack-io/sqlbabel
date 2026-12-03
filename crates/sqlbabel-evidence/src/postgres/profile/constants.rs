@@ -85,14 +85,20 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
     ("polygon", ErrorKind::InvalidArgument),
     ("circle", ErrorKind::InvalidArgument),
     ("money", ErrorKind::InvalidArgument),
+    ("inet", ErrorKind::InvalidArgument),
+    ("cidr", ErrorKind::InvalidArgument),
+    ("macaddr", ErrorKind::InvalidArgument),
+    ("macaddr8", ErrorKind::InvalidArgument),
 ];
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
     &[("invalid input syntax for type json", ErrorKind::JsonParse)];
-/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, text that is no label of an enum type, a line whose A and B are both zero, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
+/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, range or multirange text the range readers cannot read, text that is no label of an enum type, a line whose A and B are both zero, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
 pub const INPUT_SYNTAX_PREFIXES: &[(&str, ErrorKind)] = &[
     ("path element at position ", ErrorKind::InvalidArgument),
     ("malformed array literal", ErrorKind::InvalidArgument),
+    ("malformed range literal", ErrorKind::InvalidArgument),
+    ("malformed multirange literal", ErrorKind::InvalidArgument),
     ("invalid input value for enum ", ErrorKind::InvalidArgument),
     ("invalid line specification", ErrorKind::InvalidArgument),
     ("invalid value \"", ErrorKind::DateText),
@@ -141,6 +147,7 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("2201F", ErrorKind::InvalidArgument),
     ("2201G", ErrorKind::InvalidArgument),
     ("22023", ErrorKind::InvalidArgument),
+    ("22000", ErrorKind::InvalidArgument),
     ("22011", ErrorKind::InvalidArgument),
     ("22014", ErrorKind::InvalidArgument),
     ("22016", ErrorKind::InvalidArgument),
