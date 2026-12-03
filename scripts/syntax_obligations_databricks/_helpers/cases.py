@@ -15,6 +15,7 @@ from scripts.grammar_obligations._helpers.cases import (
     current_receipts,
     digest,
     jsonl_text,
+    kept_prefixes,
     observed_stage,
     receipt_phases,
     receipt_settlements,
@@ -87,13 +88,9 @@ def family_cases(  # noqa: PLR0913
     receipts: ReceiptView,
     runtime_only: frozenset[str] = frozenset(),
     runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
-    kept: dict[str, str] | None = None,
+    kept: dict[str, str],
 ) -> list[Row]:
-    """The cases of the family's forms, settled by their receipts.
-
-    `kept` is the form prefix each SQL's case id had in the last build; a case keeps it while
-    one of its obligations still names that form, so its receipts keep joining.
-    """
+    """The cases of the family's forms, settled by their receipts, keeping earlier case ids."""
     by_sql: dict[str, tuple[str, Rendered, list[str]]] = {}
     extremes: set[str] = set()
     conflicts: list[str] = []
@@ -136,7 +133,7 @@ def family_cases(  # noqa: PLR0913
     cases: list[Row] = []
     for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
-        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept or {})
+        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",
             "obligations": sorted(set(obligations)),
@@ -266,10 +263,10 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
 def family_rows(
     *,
     root: Path,
+    evidence: Path,
     family: str,
     receipts: ReceiptView,
     runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
-    kept: dict[str, str] | None = None,
 ) -> tuple[list[Row], list[Row]]:
     """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
@@ -281,7 +278,7 @@ def family_rows(
         numbered=numbered,
         trees=trees,
         forms=set(trees),
-        kept=kept,
+        kept=kept_prefixes(path=evidence / CASES_DIR / f"{family}.jsonl"),
         receipts=receipts,
         runtime_only=frozenset(runtime_only_forms(root=root, family=family)),
         runtime_settled=runtime_settled,

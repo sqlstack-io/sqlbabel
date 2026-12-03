@@ -449,11 +449,8 @@ ACTION_NEST_OPERANDS: str = "nest"
 
 ACTION_HAND: str = "hand"
 
-# An operand written as its named definition taking one branch of a keyword choice inside it.
 ACTION_EXPAND_NODE: str = "expand"
 
-# A choice inside a named definition with this many keyword-led branches gets one
-# alternative obligation per such branch.
 MIN_KEYWORD_BRANCHES: int = 2
 
 HAND_SQL: str = "sql"

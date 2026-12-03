@@ -12,6 +12,7 @@ from scripts.grammar_obligations._helpers.cases import (
     case_prefix,
     digest,
     jsonl_text,
+    kept_prefixes,
     observed_stage,
     receipt_phases,
     receipt_settlements,
@@ -121,12 +122,9 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
 
 
 def family_rows(
-    *, root: Path, family: str, receipts: ReceiptView, kept: dict[str, str]
+    *, root: Path, evidence: Path, family: str, receipts: ReceiptView
 ) -> tuple[list[Row], list[Row]]:
-    """One family's obligation rows and cases; a family with no form has neither.
-
-    `kept` is the form prefix each SQL's case id had in the last build.
-    """
+    """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
         return [], []
     numbered, trees, _, _, _ = family_obligations(root=root, family=family)
@@ -137,7 +135,7 @@ def family_rows(
         trees=trees,
         forms=set(trees),
         receipts=receipts,
-        kept=kept,
+        kept=kept_prefixes(path=evidence / CASES_DIR / f"{family}.jsonl"),
     )
     return obligation_rows(numbered), cases
 

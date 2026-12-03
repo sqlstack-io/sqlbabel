@@ -336,8 +336,7 @@ class Walk:
             )
 
     def _definition_alternatives(self, *, node: Node, name: str, suffix: str) -> None:
-        """One case per keyword-led branch of a choice inside the operand's named definition;
-        a definition the form reaches again adds no branch twice."""
+        """One case per keyword branch inside the operand's definition, once per form."""
         for key, label, text in definition_branches(name=name, definitions=self.definitions):
             if key in self.definition_branches:
                 continue

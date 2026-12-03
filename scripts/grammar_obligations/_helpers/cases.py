@@ -183,9 +183,7 @@ def kept_prefixes(*, path: Path) -> dict[str, str]:
 
 
 def case_prefix(*, sha: str, first: str, obligations: list[str], kept: dict[str, str]) -> str:
-    """A case id's form prefix: the last build's while an obligation of the case names that
-    form, so its receipts keep joining; otherwise `first`, the form that rendered it first.
-    """
+    """The last build's case-id prefix while an obligation of the case names it, else `first`."""
     citing: set[str] = {identifier.rsplit(".o", 1)[0] for identifier in obligations}
     earlier: str | None = kept.get(sha)
     return earlier if earlier in citing else first

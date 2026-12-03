@@ -41,10 +41,7 @@ def derive_trees(
     unpacked: bool = False,
     definitions: dict[str, str] | None = None,
 ) -> tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]:
-    """Drafts, parsed productions, skipped argument classes; unpacked gives one case per option.
-
-    `definitions` are the grammars of the named definitions the form's operands may name.
-    """
+    """Drafts, parsed productions, skipped argument classes; unpacked gives one case per option."""
     if not grammar:
         return [], [], Counter()
     walk: Walk = Walk(form, unpacked=unpacked, definitions=definitions)

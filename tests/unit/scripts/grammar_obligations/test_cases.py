@@ -581,11 +581,11 @@ grammar = "<gadget_scope> ::= { LOCAL | GLOBAL }"
             description="each keyword of a named definition, and of one it names, gets its own case",
             catalogue=GADGET_KINDS_CATALOGUE,
             expected_sql={
-                "USER": "SHOW USER GADGETS ;",
-                "SYSTEM": "SHOW SYSTEM GADGETS ;",
-                "ALL": "SHOW ALL LOCAL GADGETS ;",
-                "<gadget_scope> LOCAL": "SHOW ALL LOCAL GADGETS ;",
-                "<gadget_scope> GLOBAL": "SHOW ALL GLOBAL GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → USER": "SHOW USER GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → SYSTEM": "SHOW SYSTEM GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → ALL": "SHOW ALL LOCAL GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → <gadget_scope> LOCAL": "SHOW ALL LOCAL GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → <gadget_scope> GLOBAL": "SHOW ALL GLOBAL GADGETS ;",
             },
         ),
     ),
@@ -608,15 +608,13 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
     )[0]
     numbered: list[tuple[str, Draft]] = family_obligations(root=tmp_path, family="ddl")[0]
 
-    branch_of: dict[str, str] = {
-        identifier: draft.target.rpartition(" → ")[2]
-        for identifier, draft in numbered
-        if draft.kind == KIND_ALTERNATIVE and " → " in draft.target
-    }
-    found: dict[str, str] = {
-        branch_of[identifier]: str(case["sql"])
-        for case in cases
-        for identifier in case["obligations"]
-        if identifier in branch_of
-    }
-    assert found == test_case.expected_sql, test_case.description
+    target_of: dict[str, str] = {identifier: draft.target for identifier, draft in numbered}
+    sql_of: dict[str, str] = {}
+    for case in cases:
+        targets: list[str] = [target_of[identifier] for identifier in case["obligations"]]
+        sql_of |= dict.fromkeys(targets, str(case["sql"]))
+    kinds: list[str] = [draft.kind for _, draft in numbered]
+    assert (
+        {target: sql_of[target] for target in test_case.expected_sql},
+        kinds.count(KIND_ALTERNATIVE),
+    ) == (test_case.expected_sql, len(test_case.expected_sql)), test_case.description

@@ -24,15 +24,11 @@ from scripts.grammar_obligations.types import NodePath as Path
 def definition_branches(
     *, name: str, definitions: dict[str, str]
 ) -> list[tuple[tuple[str, str], str, str]]:
-    """(key, label, operand) for each keyword-led branch of a choice `name`'s definition reaches.
-
-    The label is the branch's leading keywords, after the nested definition's name when the
-    choice is in one; the key is the definition and branch, the same wherever the definition
-    is reached; the operand is the definition's grammar taking that branch, with every
-    option and nested definition on the way to it written out.
-    """
+    """(definition and branch, label, operand taking it) per keyword branch `name` reaches."""
     body: tuple[Node, ...] = parse(definitions[name])
-    expanded: dict[int, tuple[Node, ...]] = {}
+    expanded: dict[int, tuple[Node, ...]] = _expansions(
+        nodes=body, definitions=definitions, stack=(name,)
+    )
     found: list[tuple[tuple[str, str], str, str]] = []
     for path, owner, choice in _keyword_choices(
         nodes=body, definitions=definitions, stack=(name,), path=(), expanded=expanded
@@ -52,6 +48,23 @@ def definition_branches(
                 stack=(name,),
             )
             found.append(((owner, render(branch)), label, text))
+    return found
+
+
+def _expansions(
+    *, nodes: tuple[Node, ...], definitions: dict[str, str], stack: tuple[str, ...]
+) -> dict[int, tuple[Node, ...]]:
+    """The parsed definition of each placeholder under `nodes` that names one not on `stack`."""
+    found: dict[int, tuple[Node, ...]] = {}
+    for node in nodes:
+        for branch in node.branches:
+            found.update(_expansions(nodes=branch, definitions=definitions, stack=stack))
+        name: str = placeholder_name(node)
+        if node.kind == NODE_TOKEN and name in definitions and name not in stack:
+            found[id(node)] = parse(definitions[name])
+            found.update(
+                _expansions(nodes=found[id(node)], definitions=definitions, stack=(*stack, name))
+            )
     return found
 
 
@@ -77,13 +90,11 @@ def _keyword_choices(
                     expanded=expanded,
                 )
             continue
-        name: str = placeholder_name(node)
-        if name in definitions and name not in stack:
-            expanded[id(node)] = parse(definitions[name])
+        if id(node) in expanded:
             yield from _keyword_choices(
                 nodes=expanded[id(node)],
                 definitions=definitions,
-                stack=(*stack, name),
+                stack=(*stack, placeholder_name(node)),
                 path=(*path, node),
                 expanded=expanded,
             )
@@ -99,11 +110,7 @@ def _written(  # noqa: PLR0913
     definitions: dict[str, str],
     stack: tuple[str, ...],
 ) -> str:
-    """`nodes` as grammar text: `choice` as its branch `index`, each node on `path` opened.
-
-    A named definition off the path is written as its own grammar, so the renderer fills its
-    parts rather than the whole operand.
-    """
+    """`nodes` as grammar text: `choice` as branch `index`, `path` opened, definitions inlined."""
     pieces: list[str] = []
     for node in nodes:
         name: str = placeholder_name(node)
@@ -124,7 +131,9 @@ def _written(  # noqa: PLR0913
             inner: tuple[Node, ...] = (
                 expanded[id(node)]
                 if node.kind == NODE_TOKEN
-                else next(b for b in node.branches if any(n is target for n in b))
+                else next(
+                    branch for branch in node.branches if _holds(branch=branch, target=target)
+                )
             )
             pieces.append(
                 _written(
@@ -186,3 +195,8 @@ def _leading_keywords(branch: tuple[Node, ...]) -> list[str]:
             break
         words.append(node.text)
     return words
+
+
+def _holds(*, branch: tuple[Node, ...], target: Node) -> bool:
+    """Whether `target` itself, not an equal node, is one of `branch`'s nodes."""
+    return any(node is target for node in branch)
