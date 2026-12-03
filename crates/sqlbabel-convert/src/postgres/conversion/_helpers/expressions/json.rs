@@ -797,7 +797,12 @@ pub(crate) fn json_function(
             Err(refusal) => return Some(Err(refusal)),
         }
     }
-    Some(json_call(name, &args).map_err(|refusal| outside_function(name, refusal.reason)))
+    // The path editors label their own refusals: PostgreSQL takes text, numbers and NULL as jsonb there.
+    let edits_path = matches!(name, "jsonb_set" | "jsonb_set_lax" | "jsonb_insert");
+    Some(json_call(name, &args).map_err(|refusal| match edits_path {
+        true => refusal,
+        false => outside_function(name, refusal.reason),
+    }))
 }
 
 /// A row constructor's values named as PostgreSQL names them, `f1`, `f2` and so on.

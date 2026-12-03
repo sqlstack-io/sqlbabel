@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::postgres::analysis::main::analyze::analyze;
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{PostgresType, Shape};
 use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
     CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, ReasonTestCase,
@@ -16,6 +16,32 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integ
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_postgres_does() {
     let test_cases = [
+        ConvertTestCase {
+            description: "geometric literals fold at convert time to the text PostgreSQL writes: a path scaled by a point, a path's length",
+            query: "SELECT path '((0,0),(1,0),(1,1))' * point '(3.0,0)' AS a, @-@ path '[(0,0),(1,0),(1,1)]' AS b FROM input",
+            expected_sql: &["SELECT '((0,0),(3,0),(3,3))' AS \"a\", CAST(2.0 AS DOUBLE) AS \"b\""],
+            expected_types: &[PostgresType::Geometric(Shape::Path), PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "text read as a point raises PostgreSQL's input error where it holds no number",
+            query: "SELECT CAST(s AS point) AS a FROM input",
+            expected_sql: &["error('argument rejected: invalid input syntax for type point')"],
+            expected_types: &[PostgresType::Geometric(Shape::Point)],
+        },
+        ConvertTestCase {
+            description: "money reads text under lc_monetary C into cents, rounding half up, and folds a literal, -0.004 to zero cents",
+            query: "SELECT CAST(s AS money) AS a, CAST('-0.004' AS money) AS b, CAST('(1,234.565)' AS money) AS c FROM input",
+            expected_sql: &[
+                "error('value out of range for type money')",
+                "'$0.00' AS \"b\"",
+                "'-$1,234.57' AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Money,
+                PostgresType::Money,
+                PostgresType::Money,
+            ],
+        },
         ConvertTestCase {
             description: "the clock values written without parentheses read the transaction's start, each typed as PostgreSQL types it",
             query: "SELECT current_date AS a, current_timestamp AS b, localtimestamp AS c, localtime AS d FROM input",
@@ -1294,6 +1320,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "unary minus of text, which PostgreSQL has no operator for",
             query: "SELECT - s AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "@? of a string literal, which PostgreSQL reads as jsonb, its operator's one candidate",
+            query: "SELECT '{\"a\": 1}' @? '$.b' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
             description: "unary minus of a string literal, for which PostgreSQL finds no one operator",

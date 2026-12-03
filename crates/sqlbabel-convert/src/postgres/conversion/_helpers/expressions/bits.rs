@@ -70,15 +70,19 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             let _rule = site.log.rule(JSON_RULE);
-            let searchable = name == TEXT_SEARCH_MATCH
-                && matches!(
-                    left.data_type,
-                    PostgresType::Text
-                        | PostgresType::Varchar
-                        | PostgresType::Bpchar { .. }
-                        | PostgresType::Name
-                        | PostgresType::Null
-                );
+            // PostgreSQL reads a string literal or NULL as the one type its candidates take there.
+            let untyped = matches!(left.literal, Some(Literal::Text(_)))
+                || left.data_type == PostgresType::Null;
+            let searchable = untyped
+                || name == TEXT_SEARCH_MATCH
+                    && matches!(
+                        left.data_type,
+                        PostgresType::Text
+                            | PostgresType::Varchar
+                            | PostgresType::Bpchar { .. }
+                            | PostgresType::Name
+                            | PostgresType::Null
+                    );
             return jsonpath_call(&name, &[left.clone(), right]).unwrap_or_else(|| {
                 Err(if searchable {
                     refused(&kind, format!("no rule converts the {name} operator"))

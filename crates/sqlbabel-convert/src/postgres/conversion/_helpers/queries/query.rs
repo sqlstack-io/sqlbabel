@@ -8,10 +8,10 @@ use crate::postgres::conversion::_helpers::expressions::arrays::{array_text, lab
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::geometry::shape_text;
-use crate::postgres::conversion::_helpers::expressions::money::money_text;
 use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_text;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
+use crate::postgres::conversion::_helpers::expressions::money::money_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };

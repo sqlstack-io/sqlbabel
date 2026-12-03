@@ -1974,7 +1974,8 @@ pub const GEO_CIRCLE: &str = "STRUCT(center STRUCT(x DOUBLE, y DOUBLE), radius D
 /// PostgreSQL's `EPSILON`, within which its geometric comparisons take two coordinates as equal.
 pub const GEO_EPSILON: f64 = 1.0e-6;
 /// The error a double raises where no rule shows the shortest text PostgreSQL writes for it.
-pub const UNWRITTEN_FLOAT_ERROR: &str = "no rule writes a float from 2^54 to 2^132 as PostgreSQL writes it as text";
+pub const UNWRITTEN_FLOAT_ERROR: &str =
+    "no rule writes a float from 2^54 to 2^132 as PostgreSQL writes it as text";
 /// The error money text raises past the range of money, as PostgreSQL's message reads it.
 pub const MONEY_RANGE_ERROR: &str = "value out of range for type money";
 /// The error money text raises when no rule shows how PostgreSQL reads it.

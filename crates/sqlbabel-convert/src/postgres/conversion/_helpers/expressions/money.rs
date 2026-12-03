@@ -12,7 +12,8 @@ const MONEY_LIMIT: &str = "9223372036854775808";
 pub(crate) fn money_literal(value: &str) -> Option<Emitted> {
     let text = value.as_bytes();
     let mut at = 0;
-    let space = |byte: Option<&u8>| matches!(byte, Some(b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C));
+    let space =
+        |byte: Option<&u8>| matches!(byte, Some(b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C));
     let skip = |at: &mut usize| {
         while space(text.get(*at)) {
             *at += 1;
@@ -42,9 +43,7 @@ pub(crate) fn money_literal(value: &str) -> Option<Emitted> {
     while let Some(&byte) = text.get(at) {
         match byte {
             b'0'..=b'9' if !dot || decimals < 2 => {
-                value = value
-                    .checked_mul(10)?
-                    .checked_sub(i64::from(byte - b'0'))?;
+                value = value.checked_mul(10)?.checked_sub(i64::from(byte - b'0'))?;
                 if dot {
                     decimals += 1;
                 }
@@ -55,7 +54,10 @@ pub(crate) fn money_literal(value: &str) -> Option<Emitted> {
         }
         at += 1;
     }
-    if text.get(at).is_some_and(|byte| (b'5'..=b'9').contains(byte)) {
+    if text
+        .get(at)
+        .is_some_and(|byte| (b'5'..=b'9').contains(byte))
+    {
         value = value.checked_sub(1)?;
     }
     for _ in decimals..2 {
@@ -122,10 +124,7 @@ pub(crate) fn money_text(value: &Emitted) -> String {
             grouped = format!(",{tail}{grouped}");
         }
         let sign = if cents < 0 { "-" } else { "" };
-        return quoted_text(&format!(
-            "{sign}${dollars}{grouped}.{:02}",
-            magnitude % 100
-        ));
+        return quoted_text(&format!("{sign}${dollars}{grouped}.{:02}", magnitude % 100));
     }
     format!(
         "list_transform([CAST({} AS HUGEINT)], lambda money_value: if(money_value < 0, '-$', '$') || format('{{:,}}', abs(money_value) // 100) \

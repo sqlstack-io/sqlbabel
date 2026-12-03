@@ -8,10 +8,10 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_minus;
-use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     HELD, folded_quotient, quotient, unscaled,
 };

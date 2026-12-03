@@ -185,7 +185,10 @@ fn arith(op: char, a: &Num, b: &Num) -> Num {
                     Num::Known(constant) => (!constant.is_nan()).then(String::new),
                     _ => Some(format!("NOT isnan({})", a.sql())),
                 };
-                checks.push((check_conditions(vec![zero, number]), DIVISION_ERROR.to_owned()));
+                checks.push((
+                    check_conditions(vec![zero, number]),
+                    DIVISION_ERROR.to_owned(),
+                ));
                 checks.push((
                     check_conditions(vec![infinite, finite(a)]),
                     FLOAT_OVERFLOW_ERROR.to_owned(),
@@ -355,7 +358,10 @@ fn then(a: Truth, b: Truth) -> Truth {
         Truth::Raise(error) => Truth::Raise(error),
         Truth::Sql(condition) => match b {
             Truth::Known(value) => and(Truth::Sql(condition), Truth::Known(value)),
-            b => Truth::Sql(format!("CASE WHEN {condition} THEN {} ELSE FALSE END", b.sql())),
+            b => Truth::Sql(format!(
+                "CASE WHEN {condition} THEN {} ELSE FALSE END",
+                b.sql()
+            )),
         },
     }
 }
@@ -743,7 +749,11 @@ fn bound_box(points: &Points) -> [Pt; 2] {
     };
     let bound = |start: &Num, axis: fn(&Pt) -> &Num, beyond: &'static str| {
         fold(points, start.clone(), false, |total, point, _, _| {
-            select(&order(beyond, axis(point), total), axis(point).clone(), total.clone())
+            select(
+                &order(beyond, axis(point), total),
+                axis(point).clone(),
+                total.clone(),
+            )
         })
     };
     fn x(point: &Pt) -> &Num {
@@ -762,7 +772,9 @@ fn bound_box(points: &Points) -> [Pt; 2] {
 fn poly_circle(points: &Points) -> (Pt, Num) {
     let total = count(points);
     let sum = |axis: fn(&Pt) -> &Num| {
-        fold(points, known(0.0), false, |acc, point, _, _| pl(acc, axis(point)))
+        fold(points, known(0.0), false, |acc, point, _, _| {
+            pl(acc, axis(point))
+        })
     };
     let center = (
         div(&sum(|point| &point.0), &total),
@@ -804,7 +816,10 @@ fn line_through(p: &Pt, q: &Pt) -> Out {
     let same = point_eq(p, q);
     let error = rejected("invalid line specification: must be two distinct points");
     if let Truth::Known(true) = same {
-        return Out::Geo(Geo::Line(std::array::from_fn(|_| Num::Raise(error.clone()))), Truth::Known(false));
+        return Out::Geo(
+            Geo::Line(std::array::from_fn(|_| Num::Raise(error.clone()))),
+            Truth::Known(false),
+        );
     }
     let construct = |m: &Num| -> Geo {
         let infinite = is_inf(m);
@@ -878,7 +893,10 @@ fn line_perp([a1, b1, _]: &[Num; 3], [a2, b2, _]: &[Num; 3]) -> Truth {
 fn line_parallel(l1: &[Num; 3], l2: &[Num; 3]) -> Truth {
     let through = |[a1, b1, c1]: &[Num; 3], [a2, b2, c2]: &[Num; 3]| {
         let parallel = fp_eq(a2, &mul(a1, &div(b2, b1)));
-        let x = div(&mi(&mul(b1, c2), &mul(b2, c1)), &mi(&mul(a1, b2), &mul(a2, b1)));
+        let x = div(
+            &mi(&mul(b1, c2), &mul(b2, c1)),
+            &mi(&mul(a1, b2), &mul(a2, b1)),
+        );
         let y = div(&plain('~', &pl(&mul(a1, &x), c1), c1), b1);
         let computed = match y {
             Num::Known(_) => Truth::Known(false),
@@ -992,11 +1010,9 @@ fn geo_sql(geo: &Geo) -> String {
         Geo::Point(point) => point_sql(point),
         Geo::Lseg([p, q]) => format!("[{}, {}]", point_sql(p), point_sql(q)),
         Geo::Line([a, b, c]) => format!("{{'a': {}, 'b': {}, 'c': {}}}", a.sql(), b.sql(), c.sql()),
-        Geo::Box([high, low]) => format!(
-            "{{'high': {}, 'low': {}}}",
-            point_sql(high),
-            point_sql(low)
-        ),
+        Geo::Box([high, low]) => {
+            format!("{{'high': {}, 'low': {}}}", point_sql(high), point_sql(low))
+        }
         Geo::Path(closed, points) => format!(
             "{{'closed': {}, 'points': {}}}",
             closed.sql(),
@@ -1084,9 +1100,8 @@ fn geo_known(geo: &Geo) -> Result<Option<Vec<f64>>, String> {
 fn literal_geo(shape: Shape, coordinates: &[f64]) -> Geo {
     let number = |at: usize| known(coordinates[at]);
     let point = |at: usize| (number(at), number(at + 1));
-    let points = |from: usize| {
-        Points::Known((from..coordinates.len()).step_by(2).map(point).collect())
-    };
+    let points =
+        |from: usize| Points::Known((from..coordinates.len()).step_by(2).map(point).collect());
     match shape {
         Shape::Point => Geo::Point(point(0)),
         Shape::Lseg => Geo::Lseg([point(0), point(2)]),
@@ -1430,7 +1445,10 @@ fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
     args.iter()
         .enumerate()
         .map(|(index, value)| {
-            let other = shapes.iter().enumerate().find_map(|(at, shape)| (at != index).then_some(*shape).flatten());
+            let other = shapes
+                .iter()
+                .enumerate()
+                .find_map(|(at, shape)| (at != index).then_some(*shape).flatten());
             match (&value.literal, value.data_type, other) {
                 (Some(Literal::Text(_)), PostgresType::Text | PostgresType::Null, Some(other)) => {
                     let to = match name {
@@ -1464,7 +1482,10 @@ fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     };
     let unconverted = || {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
-        refused_function(name, format!("no rule converts {name} of {}", types.join(", ")))
+        refused_function(
+            name,
+            format!("no rule converts {name} of {}", types.join(", ")),
+        )
     };
     let mut values = Vec::new();
     for value in args {
@@ -1473,7 +1494,9 @@ fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
                 let coordinates: Vec<f64> = bits.iter().map(|bits| f64::from_bits(*bits)).collect();
                 Arg::Geo(literal_geo(shape, &coordinates))
             }
-            (PostgresType::Geometric(shape), _) => Arg::Geo(column_geo(shape, &place(value.sql.clone()))),
+            (PostgresType::Geometric(shape), _) => {
+                Arg::Geo(column_geo(shape, &place(value.sql.clone())))
+            }
             (_, Some(Literal::Float(bits))) => Arg::Num(known(f64::from_bits(*bits))),
             (data_type, Some(Literal::Number(text))) if data_type.is_exact() => {
                 Arg::Num(known(text.parse().map_err(|_| unconverted())?))
@@ -1488,12 +1511,19 @@ fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let mut result = rendered(out);
     if !present.is_empty() {
         result.literal = None;
-        result.sql = format!("CASE WHEN {} THEN {} END", present.join(" AND "), result.sql);
+        result.sql = format!(
+            "CASE WHEN {} THEN {} END",
+            present.join(" AND "),
+            result.sql
+        );
         for (parameter, sql) in bound.into_iter().rev() {
             result.sql = named(
                 "pg_g",
                 &parameter,
-                format!("list_transform([{sql}], lambda {parameter}: {})[1]", result.sql),
+                format!(
+                    "list_transform([{sql}], lambda {parameter}: {})[1]",
+                    result.sql
+                ),
             );
         }
     }
@@ -1510,22 +1540,34 @@ fn rendered(out: Out) -> Emitted {
         Out::Num(Num::Known(value)) => double_constant(value),
         Out::Num(number) => typed(double(number.sql()), PostgresType::Double),
         Out::Count(Num::Known(value)) => typed(format!("{}", value as i64), PostgresType::Integer),
-        Out::Count(number) => typed(format!("CAST({} AS INTEGER)", number.sql()), PostgresType::Integer),
+        Out::Count(number) => typed(
+            format!("CAST({} AS INTEGER)", number.sql()),
+            PostgresType::Integer,
+        ),
         Out::Truth(truth) => typed(truth.sql(), PostgresType::Boolean),
         Out::Raw(sql, shape) => typed(sql, PostgresType::Geometric(shape)),
         Out::Geo(geo, null) => {
             let shape = geo_shape(&geo);
             let name = shape.duckdb_name();
             let value = match (geo_known(&geo), &null) {
-                (_, Truth::Known(true)) => return typed(format!("CAST(NULL AS {name})"), PostgresType::Geometric(shape)),
+                (_, Truth::Known(true)) => {
+                    return typed(
+                        format!("CAST(NULL AS {name})"),
+                        PostgresType::Geometric(shape),
+                    );
+                }
                 (Err(error), _) => format!("CAST(error({error}) AS {name})"),
-                (Ok(Some(coordinates)), Truth::Known(false)) => return shape_constant(shape, &coordinates),
+                (Ok(Some(coordinates)), Truth::Known(false)) => {
+                    return shape_constant(shape, &coordinates);
+                }
                 (Ok(_), _) => format!("CAST({} AS {name})", geo_sql(&geo)),
             };
             let sql = match null {
                 Truth::Known(_) => value,
                 Truth::Raise(error) => format!("CAST(error({error}) AS {name})"),
-                Truth::Sql(condition) => format!("CASE WHEN {condition} THEN NULL ELSE {value} END"),
+                Truth::Sql(condition) => {
+                    format!("CASE WHEN {condition} THEN NULL ELSE {value} END")
+                }
             };
             typed(sql, PostgresType::Geometric(shape))
         }

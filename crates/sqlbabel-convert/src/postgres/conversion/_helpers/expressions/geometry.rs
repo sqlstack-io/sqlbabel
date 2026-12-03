@@ -160,7 +160,10 @@ impl Reader<'_> {
 
     /// Skips C's `isspace` bytes.
     fn spaces(&mut self) {
-        while matches!(self.peek(), Some(b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C)) {
+        while matches!(
+            self.peek(),
+            Some(b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C)
+        ) {
             self.at += 1;
         }
     }
@@ -421,12 +424,20 @@ pub(crate) fn read_shape(x: &str, shape: Shape) -> Emitted {
         .join("|"),
     };
     let name = shape.duckdb_name();
-    let point = |at: usize| format!("{{'x': shape_numbers[{at}], 'y': shape_numbers[{}]}}", at + 1);
+    let point = |at: usize| {
+        format!(
+            "{{'x': shape_numbers[{at}], 'y': shape_numbers[{}]}}",
+            at + 1
+        )
+    };
     let listed = "list_transform(range(1, len(shape_numbers), 2), lambda shape_index: {'x': shape_numbers[shape_index], 'y': shape_numbers[shape_index + 1]})";
     let invalid = |condition: String| {
         format!(
             "WHEN {condition} THEN CAST(error({}) AS {name}) ",
-            rejected(&format!("invalid input syntax for type {}", shape.sql_name()))
+            rejected(&format!(
+                "invalid input syntax for type {}",
+                shape.sql_name()
+            ))
         )
     };
     let (checks, built) = match shape {
@@ -491,8 +502,18 @@ pub(crate) fn shape_text(value: &Emitted, shape: Shape) -> String {
             return quoted_text(&text);
         }
     }
-    let point = |p: &str| format!("'(' || array_to_string(list_transform([{p}['x'], {p}['y']], lambda shape_float: {}), ',') || ')'", float_sql("shape_float"));
-    let points = |list: &str| format!("array_to_string(list_transform({list}, lambda shape_point: {}), ',')", point("shape_point"));
+    let point = |p: &str| {
+        format!(
+            "'(' || array_to_string(list_transform([{p}['x'], {p}['y']], lambda shape_float: {}), ',') || ')'",
+            float_sql("shape_float")
+        )
+    };
+    let points = |list: &str| {
+        format!(
+            "array_to_string(list_transform({list}, lambda shape_point: {}), ',')",
+            point("shape_point")
+        )
+    };
     let body = match shape {
         Shape::Point => point("shape_value"),
         Shape::Lseg => format!("'[' || {} || ']'", points("shape_value")),

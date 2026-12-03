@@ -64,6 +64,12 @@ pub(crate) fn jsonpath_steps(text: &str) -> Option<Vec<String>> {
                 let inside = inside.trim();
                 match inside {
                     "*" => steps.push(JSONPATH_ALL.to_owned()),
+                    // PostgreSQL's jsonpath lexer rejects a subscript with a leading zero, such as [01].
+                    _ if inside.trim_start_matches(['+', '-']).len() > 1
+                        && inside.trim_start_matches(['+', '-']).starts_with('0') =>
+                    {
+                        return None;
+                    }
                     _ => steps.push(format!("{JSONPATH_INDEX}{}", inside.parse::<i32>().ok()?)),
                 }
                 rest = after;
