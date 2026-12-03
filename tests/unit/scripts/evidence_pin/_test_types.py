@@ -43,7 +43,8 @@ class PinMoveTestCase:
 @dataclass(frozen=True)
 class RecordedRewriteTestCase:
     description: str
-    later: str
+    history: tuple[str, ...]
+    pinned: int
     key: RewriteKey
     expected_return_code: int
     expected_fragment: str

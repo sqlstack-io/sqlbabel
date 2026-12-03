@@ -16,13 +16,13 @@ from tests.unit.scripts.evidence_pin._test_types import (
 from tests.unit.scripts.evidence_pin.helpers import (
     KEPT_RECEIPT,
     MASKED_RECEIPT,
+    STORED_RECEIPT,
     append_receipt,
     delete_receipt,
     edit_case,
     evidence_repositories,
     leave_placeholder,
     malform_commit,
-    other_commit,
     pin_check_after,
     pin_main,
     pin_side_branch,
@@ -31,11 +31,14 @@ from tests.unit.scripts.evidence_pin.helpers import (
     recorded_rewrite_check,
     replace_history,
     rewrite_commit,
+    rewrite_commit_elsewhere,
     rewrite_inputs,
     rewrite_receipt,
     tamper_with_snapshot,
 )
 
+_RAW: str = f"{STORED_RECEIPT}{KEPT_RECEIPT}"
+_MASKED: str = f"{MASKED_RECEIPT}{KEPT_RECEIPT}"
 _REWRITTEN: str = (
     "syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten"
 )
@@ -166,36 +169,61 @@ def test_given_pin_move_when_checking_then_only_forward_appends_pass(
     (
         RecordedRewriteTestCase(
             description="the recorded rewrite, with a line appended after it, passes",
-            later=f'{MASKED_RECEIPT}{KEPT_RECEIPT}{{"case_id": "query.later"}}\n',
+            history=(_RAW, _MASKED, f'{_MASKED}{{"case_id": "query.later"}}\n'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=0,
             expected_fragment="evidence pin: passed",
         ),
         RecordedRewriteTestCase(
             description="the recorded rewrite and another changed line fails",
-            later=f'{MASKED_RECEIPT}{{"case_id": "query.edited"}}\n',
+            history=(_RAW, _MASKED, f'{MASKED_RECEIPT}{{"case_id": "query.edited"}}\n'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
         ),
         RecordedRewriteTestCase(
             description="a recorded line rewritten to other text fails",
-            later=f'{{"case_id": "query.other"}}\n{KEPT_RECEIPT}',
+            history=(_RAW, _MASKED, f'{{"case_id": "query.other"}}\n{KEPT_RECEIPT}'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
         ),
         RecordedRewriteTestCase(
             description="the rewritten line moved to another position fails",
-            later=f"{KEPT_RECEIPT}{MASKED_RECEIPT}",
+            history=(_RAW, _MASKED, f"{KEPT_RECEIPT}{MASKED_RECEIPT}"),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
         ),
         RecordedRewriteTestCase(
             description="the same rewrite made by a commit other than the recorded one fails",
-            later=f"{MASKED_RECEIPT}{KEPT_RECEIPT}",
-            key=other_commit,
+            history=(_RAW, _MASKED, _MASKED),
+            pinned=0,
+            key=rewrite_commit_elsewhere,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+        RecordedRewriteTestCase(
+            description="a recorded pair rewriting a second, identical line fails",
+            history=(
+                f"{STORED_RECEIPT}{_RAW}",
+                f"{MASKED_RECEIPT}{_RAW}",
+                f"{MASKED_RECEIPT}{_MASKED}",
+            ),
+            pinned=0,
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+        RecordedRewriteTestCase(
+            description="a move from a pin after the recorded commit that restored the line fails",
+            history=(_RAW, _MASKED, _RAW, _MASKED),
+            pinned=2,
+            key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
         ),
@@ -213,7 +241,8 @@ def test_given_recorded_rewrite_when_checking_then_only_its_lines_may_differ(
     return_code: int = recorded_rewrite_check(
         repositories=repositories,
         monkeypatch=monkeypatch,
-        later=test_case.later,
+        history=test_case.history,
+        pinned=test_case.pinned,
         key=test_case.key,
     )
 
