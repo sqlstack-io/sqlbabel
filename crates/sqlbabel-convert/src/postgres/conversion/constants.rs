@@ -1550,6 +1550,28 @@ pub const WIDENED_TYPES: &[(
 pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX", "TYPE"];
 /// The kind a `CREATE TYPE` or `DROP TYPE` names.
 pub const TYPE_KIND: &str = "TYPE";
+/// The object kind of `CREATE`, `ALTER` and `DROP DOMAIN`.
+pub const DOMAIN_KIND: &str = "DOMAIN";
+/// The object kind of `CREATE`, `ALTER` and `DROP COLLATION`.
+pub const COLLATION_KIND: &str = "COLLATION";
+/// The collations that sort text by its bytes, as DuckDB's binary order does; the first is the base ucs_basic copies.
+pub const BYTE_COLLATIONS: &[&str] = &["C", "POSIX"];
+/// The built-in collation that sorts UTF-8 text by code point, which is its byte order.
+pub const CODE_POINT_COLLATION: &str = "ucs_basic";
+/// The providers whose `C` and `POSIX` locales sort by bytes.
+pub const BYTE_PROVIDERS: &[&str] = &["libc", "builtin"];
+/// The lower-case collation names PostgreSQL's catalogue holds, which its search path finds before a script's.
+pub const BUILT_IN_COLLATIONS: &[&str] = &[
+    "default",
+    "ucs_basic",
+    "unicode",
+    "pg_c_utf8",
+    "pg_unicode_fast",
+];
+/// The schema of PostgreSQL's catalogue, which may qualify a built-in collation.
+pub const CATALOG_SCHEMA: &str = "pg_catalog";
+/// The statements that keep a definition reading a collation by name: views, functions and prepared statements.
+pub const KEPT_DEFINITIONS: &[&str] = &["create_view", "create_function", "prepare"];
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The boolean constants as the converter writes them, lower-cased.

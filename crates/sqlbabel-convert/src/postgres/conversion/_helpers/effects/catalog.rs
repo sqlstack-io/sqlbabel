@@ -33,6 +33,22 @@ pub(crate) struct Relation {
     pub(crate) not_null: Vec<String>,
 }
 
+/// A domain the case created without constraints: its name as `schema.name` or `name`, its base type, and whether a column was created with it, after which PostgreSQL refuses to drop it.
+#[derive(Clone, Debug)]
+pub(crate) struct Domain {
+    pub(crate) name: String,
+    pub(crate) base: PostgresType,
+    pub(crate) used: bool,
+}
+
+/// A collation the case created from "C" or "POSIX": its name as `schema.name` or `name`, the byte collation it sorts as, and whether a kept definition reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct Collation {
+    pub(crate) name: String,
+    pub(crate) base: String,
+    pub(crate) used: bool,
+}
+
 /// What the script shows of the sequence the session's last nextval advanced.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) enum LastSequence {
@@ -64,6 +80,10 @@ pub(crate) struct Catalog {
     pub(crate) types: Vec<(String, Vec<String>)>,
     /// The composite types the case created in `public`: each name and its attributes' names and types in order.
     pub(crate) composites: Vec<(String, Columns)>,
+    /// The domains the case created.
+    pub(crate) domains: Vec<Domain>,
+    /// The collations the case created.
+    pub(crate) collations: Vec<Collation>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
@@ -136,6 +156,7 @@ impl Catalog {
     pub(crate) fn holds_type(&self, name: &str) -> bool {
         self.types.iter().any(|(existing, _)| existing == name)
             || self.composites.iter().any(|(existing, _)| existing == name)
+            || self.domains.iter().any(|domain| domain.name == name)
     }
 
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.

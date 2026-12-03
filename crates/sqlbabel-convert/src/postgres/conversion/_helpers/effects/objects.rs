@@ -8,6 +8,12 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Index, Relation, assignable, column_type, keyword_tuple, literal_text, object_name,
     row_site, written_name, written_object,
 };
+use crate::postgres::conversion::_helpers::effects::collations::{
+    alter_collation, create_collation, drop_collation,
+};
+use crate::postgres::conversion::_helpers::effects::domains::{
+    alter_domain, create_domain, domain_base, drop_domain,
+};
 use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
@@ -21,9 +27,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND,
-    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF,
-    SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
+    DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS,
+    ROW_SECURITY_OFF, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND,
+    WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -246,7 +253,13 @@ fn column_definition(
     };
     let column = understood(node, "column_def", &["name", "data_type", "options"])?;
     let name = identifier(field(column, "name"))?;
-    let (data_type, serial) = column_type(field(column, "data_type"))?;
+    let (data_type, serial) = match domain_base(field(column, "data_type"), catalog) {
+        Some(index) => {
+            catalog.domains[index].used = true;
+            (catalog.domains[index].base, false)
+        }
+        None => column_type(field(column, "data_type"))?,
+    };
     let mut parts: Vec<String> = vec![quoted(&name), data_type.duckdb_name()];
     let mut declared: Vec<String> = Vec::new();
     if serial {
@@ -332,6 +345,16 @@ pub(crate) fn alter(
         return Ok(sql);
     }
     let name = object_name(field(alter, "name"))?;
+    if kind == COLLATION_KIND {
+        let (sql, collations) = alter_collation(&name, alter, catalog)?;
+        catalog.collations = collations;
+        return Ok(sql);
+    }
+    if kind == DOMAIN_KIND {
+        let (sql, domains) = alter_domain(&name, alter, catalog)?;
+        catalog.domains = domains;
+        return Ok(sql);
+    }
     if kind == TYPE_KIND {
         let (sql, (types, composites)) = alter_type(&name, alter, catalog)?;
         catalog.types = types;
@@ -791,6 +814,12 @@ pub(crate) fn create_object(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    if payload.get("kind").and_then(Value::as_str) == Some(COLLATION_KIND) {
+        let _rule = log.rule(DDL_RULE);
+        let (sql, collation) = create_collation(payload, catalog)?;
+        catalog.collations.extend(collation);
+        return Ok(sql);
+    }
     let object = understood(
         payload,
         "create_object",
@@ -853,6 +882,11 @@ pub(crate) fn create_object(
         (Some("TYPE"), None) if source == Some("AS") && if_not_exists.is_empty() => {
             let (sql, composite) = composite_type(field(object, "name"), operands, catalog)?;
             catalog.composites.push(composite);
+            Ok(sql)
+        }
+        (Some(DOMAIN_KIND), None) if if_not_exists.is_empty() => {
+            let (sql, domain) = create_domain(object, catalog)?;
+            catalog.domains.push(domain);
             Ok(sql)
         }
         (Some("INDEX"), None | Some("UNIQUE")) => {
@@ -1122,6 +1156,16 @@ pub(crate) fn drop_object(
     if ROUTINE_KINDS.contains(&kind) {
         let (sql, index) = drop_routine(object, catalog)?;
         catalog.routines.remove(index);
+        return Ok(sql);
+    }
+    if kind == COLLATION_KIND {
+        let (sql, collations) = drop_collation(object, catalog)?;
+        catalog.collations = collations;
+        return Ok(sql);
+    }
+    if kind == DOMAIN_KIND {
+        let (sql, domains) = drop_domain(object, catalog)?;
+        catalog.domains = domains;
         return Ok(sql);
     }
     if !DROPPED_KINDS.contains(&kind) {

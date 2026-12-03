@@ -1,4 +1,6 @@
 pub(crate) mod catalog;
+pub(crate) mod collations;
+pub(crate) mod domains;
 pub(crate) mod enums;
 pub(crate) mod objects;
 pub(crate) mod probes;
