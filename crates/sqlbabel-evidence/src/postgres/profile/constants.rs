@@ -85,6 +85,9 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
     ("polygon", ErrorKind::InvalidArgument),
     ("circle", ErrorKind::InvalidArgument),
     ("money", ErrorKind::InvalidArgument),
+    ("pg_lsn", ErrorKind::InvalidArgument),
+    ("xid8", ErrorKind::InvalidArgument),
+    ("pg_snapshot", ErrorKind::InvalidArgument),
 ];
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =

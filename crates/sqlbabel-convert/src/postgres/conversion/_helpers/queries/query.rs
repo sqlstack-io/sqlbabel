@@ -17,6 +17,8 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::ranges::range_text;
+use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_text;
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_text;
 use crate::postgres::conversion::_helpers::queries::joins::from_scope;
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
@@ -293,6 +295,10 @@ fn rendered(emitted: &Emitted) -> String {
         PostgresType::Money => money_text(emitted),
         PostgresType::Network(net) => network_text(emitted, net),
         PostgresType::Range(_) | PostgresType::Multirange(_) => range_text(emitted),
+        PostgresType::Lsn | PostgresType::Xid8 | PostgresType::Snapshot { .. } => {
+            snapshot_text(emitted).unwrap_or_default()
+        }
+        PostgresType::TsVector | PostgresType::TsQuery => tsearch_text(emitted).unwrap_or_default(),
         PostgresType::Numeric {
             scale,
             declared: false,

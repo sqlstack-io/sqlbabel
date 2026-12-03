@@ -17,6 +17,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
 use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -59,6 +60,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| tsearch(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| network(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
             {
@@ -74,6 +76,15 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "@?" | "@@" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
+            if [&left, &right].iter().any(|value| {
+                matches!(
+                    value.data_type,
+                    PostgresType::TsVector | PostgresType::TsQuery
+                )
+            }) && let Some(matched) = tsearch(&name, &[left.clone(), right.clone()], site)
+            {
+                return matched;
+            }
             let _rule = site.log.rule(JSON_RULE);
             let untyped = matches!(left.literal, Some(Literal::Text(_)))
                 || left.data_type == PostgresType::Null;
@@ -110,6 +121,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| tsearch(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| network(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
             {
@@ -129,6 +141,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             return ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| tsearch(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| network(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| geometric(&name, &[left, right], site))
                 .unwrap_or_else(|| {
@@ -142,6 +155,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let left = expression(field(operator, "this"), site)?;
     let right = expression(field(operator, "expression"), site)?;
     if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+        .or_else(|| tsearch(&name, &[left.clone(), right.clone()], site))
         .or_else(|| network(&name, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
     {
@@ -169,6 +183,7 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
     let left = expression(value, site)?;
     let right = expression(count, site)?;
     if let Some(converted) = ranges(name, &[left.clone(), right.clone()], site)
+        .or_else(|| tsearch(name, &[left.clone(), right.clone()], site))
         .or_else(|| network(name, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(name, &[left.clone(), right.clone()], site))
     {

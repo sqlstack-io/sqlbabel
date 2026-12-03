@@ -24,6 +24,7 @@ use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar
 use crate::postgres::conversion::_helpers::expressions::periods::overlaps;
 use crate::postgres::conversion::_helpers::expressions::spellings::plain_spelling;
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
 use crate::postgres::conversion::_helpers::expressions::windows::window;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
 use crate::postgres::conversion::_helpers::functions::calls::call;
@@ -131,6 +132,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 return joined;
             }
             if let Some(joined) = json_concat(&left, &right, site) {
+                return joined;
+            }
+            if let Some(joined) = tsearch("||", &[left.clone(), right.clone()], site) {
                 return joined;
             }
             let is = |data_type: fn(PostgresType) -> bool| {

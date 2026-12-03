@@ -188,6 +188,12 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
                 exact(PostgresType::Multirange(*sub))
             }
             Some("char" | "\"char\"") => exact(PostgresType::Char),
+            Some("pg_lsn") => exact(PostgresType::Lsn),
+            Some("tsvector") => exact(PostgresType::TsVector),
+            Some("tsquery") => exact(PostgresType::TsQuery),
+            Some("xid8") => exact(PostgresType::Xid8),
+            Some("pg_snapshot") => exact(PostgresType::Snapshot { txid: false }),
+            Some("txid_snapshot") => exact(PostgresType::Snapshot { txid: true }),
             Some(name) => match Shape::ALL.iter().find(|shape| shape.sql_name() == name) {
                 Some(shape) => exact(PostgresType::Geometric(*shape)),
                 None => Err(refusal("no rule maps this type to DuckDB")),
@@ -267,6 +273,11 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             | PostgresType::Network(_)
             | PostgresType::Range(_)
             | PostgresType::Multirange(_)
+            | PostgresType::Lsn
+            | PostgresType::TsVector
+            | PostgresType::TsQuery
+            | PostgresType::Xid8
+            | PostgresType::Snapshot { .. }
             | PostgresType::Char => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray

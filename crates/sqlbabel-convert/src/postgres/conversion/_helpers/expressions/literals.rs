@@ -16,7 +16,9 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
 use crate::postgres::conversion::_helpers::expressions::qualifiers::qualified_interval;
 use crate::postgres::conversion::_helpers::expressions::ranges::range_text;
+use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_text;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_text;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
@@ -417,6 +419,16 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
             if target == CastTarget::Exact(PostgresType::Text) =>
         {
             Some(typed(range_text(source), PostgresType::Text))
+        }
+        (_, PostgresType::Lsn | PostgresType::Xid8 | PostgresType::Snapshot { .. })
+            if target == CastTarget::Exact(PostgresType::Text) =>
+        {
+            Some(typed(snapshot_text(source)?, PostgresType::Text))
+        }
+        (_, PostgresType::TsVector | PostgresType::TsQuery)
+            if target == CastTarget::Exact(PostgresType::Text) =>
+        {
+            Some(typed(tsearch_text(source)?, PostgresType::Text))
         }
         (_, from) => match target {
             CastTarget::Exact(to) if from == to => Some(Emitted {

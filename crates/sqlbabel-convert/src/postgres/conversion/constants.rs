@@ -256,6 +256,8 @@ pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
 pub const SET_FUNCTIONS: &[&str] = &[
     "unnest",
+    "pg_snapshot_xip",
+    "txid_snapshot_xip",
     "jsonb_path_query",
     "jsonb_path_query_tz",
     "json_each",
@@ -1394,6 +1396,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (GEOMETRY_RULE, &[ARGUMENT, OVERFLOW, DIVISION]),
     (NETWORK_RULE, &[ARGUMENT, OVERFLOW]),
     (RANGE_RULE, &[ARGUMENT, OVERFLOW, DATE_TEXT, NUMBER_TEXT]),
+    (SNAPSHOT_RULE, &[ARGUMENT, OVERFLOW]),
+    (TEXT_SEARCH_RULE, &[ARGUMENT]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1980,3 +1984,11 @@ pub const POINT_COORDINATES: usize = 2;
 pub const NETWORK_RULE: &str = "rule.postgres.network";
 /// Ranges and multiranges of integers, numerics and dates, read, written and computed as rangetypes.c and multirangetypes.c do.
 pub const RANGE_RULE: &str = "rule.postgres.range";
+/// WAL locations, full transaction IDs and snapshots, read, written and computed as pg_lsn.c and xid8funcs.c do.
+pub const SNAPSHOT_RULE: &str = "rule.postgres.snapshot";
+/// tsvector and tsquery values, read, written, combined and matched as tsvector.c, tsquery.c and tsvector_op.c do.
+pub const TEXT_SEARCH_RULE: &str = "rule.postgres.text_search";
+/// A tsvector as DuckDB holds it: each lexeme with its positions as `weight << 14 | position`, weight 3 for A down to 0 for D.
+pub const TS_VECTOR: &str = "STRUCT(l VARCHAR, p USMALLINT[])[]";
+/// A tsquery as DuckDB holds it: PostgreSQL's text of it, its top operator's priority, and its nodes in postfix order, each of kind 0 for a lexeme, 1 `!`, 2 `&`, 3 `|` or 4 a phrase of distance `d`, with a lexeme's text `l`, weight mask `w` and prefix flag `x`.
+pub const TS_QUERY: &str = "STRUCT(t VARCHAR, r UTINYINT, q STRUCT(k UTINYINT, d USMALLINT, l VARCHAR, w UTINYINT, x BOOLEAN)[])";

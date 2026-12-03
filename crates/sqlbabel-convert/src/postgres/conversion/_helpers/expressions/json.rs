@@ -1476,7 +1476,7 @@ pub(crate) fn json_set(
 }
 
 /// A field of a record as PostgreSQL's `record_out` writes it: nothing for NULL, quoted when empty or holding a quote, backslash, parenthesis, comma or white space, each quote and backslash doubled.
-fn record_field(x: &str) -> String {
+pub(crate) fn record_field(x: &str) -> String {
     format!(
         "(CASE WHEN {x} IS NULL THEN '' WHEN {x} = '' OR regexp_matches({x}, '{RECORD_SPECIAL}') \
          THEN '\"' || replace(replace({x}, '\\', '\\\\'), '\"', '\"\"') || '\"' ELSE {x} END)"

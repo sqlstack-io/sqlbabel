@@ -18,6 +18,12 @@ use crate::postgres::conversion::_helpers::expressions::money::{
 };
 use crate::postgres::conversion::_helpers::expressions::network::{network_literal, read_network};
 use crate::postgres::conversion::_helpers::expressions::ranges::range_literal;
+use crate::postgres::conversion::_helpers::expressions::snapshots::{
+    read_lsn_text, snapshot_literal,
+};
+use crate::postgres::conversion::_helpers::expressions::tsearch::{
+    read_tsearch_text, tsearch_literal,
+};
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
@@ -167,6 +173,12 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             Some(range_literal(value, to))
         }
         CastTarget::Exact(PostgresType::Char) => Some(char_literal(value)),
+        CastTarget::Exact(
+            to @ (PostgresType::Lsn | PostgresType::Xid8 | PostgresType::Snapshot { .. }),
+        ) => snapshot_literal(value, to),
+        CastTarget::Exact(to @ (PostgresType::TsVector | PostgresType::TsQuery)) => {
+            tsearch_literal(value, to)
+        }
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }
@@ -669,6 +681,10 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
         CastTarget::Exact(PostgresType::Money) => Some(read_money(x)),
         CastTarget::Exact(PostgresType::Network(net)) => Some(read_network(x, net)),
         CastTarget::Exact(PostgresType::Char) => Some(read_char(x)),
+        CastTarget::Exact(PostgresType::Lsn) => Some(read_lsn_text(x)),
+        CastTarget::Exact(to @ (PostgresType::TsVector | PostgresType::TsQuery)) => {
+            read_tsearch_text(x, to)
+        }
         _ => None,
     }
 }
