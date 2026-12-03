@@ -230,6 +230,41 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of money under lc_monetary C, such as -$1,234.56, which the conversion writes from whole cents."
 
 [[comparator.type_equality]]
+snowflake = "PG_LSN"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a WAL location, two upper-case hexadecimal halves without leading zeros as pg_lsn_out writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "XID8"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a full transaction ID, its unsigned decimal digits, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "PG_SNAPSHOT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a snapshot, xmin:xmax: and the in-progress IDs ascending, comma-separated, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TXID_SNAPSHOT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a txid_snapshot, written as a pg_snapshot is, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSVECTOR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a tsvector, each lexeme quoted with its positions and weights as tsvectorout writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSQUERY"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a tsquery, its operands quoted and operators spaced and parenthesised as tsqueryout writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "XML"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of an xml value, which the conversion builds as xml.c does and holds as that text."
+
+[[comparator.type_equality]]
 snowflake = "INET"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of inet, the address with its prefix unless it covers the whole address, IPv6 compressed as inet_out writes it, which the conversion writes."
