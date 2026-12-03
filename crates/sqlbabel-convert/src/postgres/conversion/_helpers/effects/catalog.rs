@@ -72,6 +72,13 @@ pub(crate) struct Collation {
     pub(crate) used: bool,
 }
 
+/// A cursor the case declared in the open transaction: its name, and the DuckDB temporary table holding the rows it has yet to read.
+#[derive(Clone, Debug)]
+pub(crate) struct Cursor {
+    pub(crate) name: String,
+    pub(crate) snapshot: String,
+}
+
 /// What the script shows of the sequence the session's last nextval advanced.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) enum LastSequence {
@@ -109,6 +116,10 @@ pub(crate) struct Catalog {
     pub(crate) collations: Vec<Collation>,
     /// Whether the script created a materialized view, which PostgreSQL's catalogue lists apart from tables and views.
     pub(crate) materialized_views: bool,
+    /// The cursors open in the transaction, which its end closes.
+    pub(crate) cursors: Vec<Cursor>,
+    /// How many cursors the script has declared, which names each one's table apart.
+    pub(crate) cursors_declared: usize,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
@@ -218,7 +229,10 @@ impl Catalog {
             ));
         };
         self.savepoints.clear();
+        self.cursors.clear();
         if !commit {
+            self.domains = before.domains;
+            self.collations = before.collations;
             self.relations = before.relations;
             self.types = before.types;
             self.composites = before.composites;

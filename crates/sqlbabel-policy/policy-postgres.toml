@@ -415,6 +415,7 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 [uncounted_statements]
 "TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."
 "REFRESH MATERIALIZED VIEW" = "PostgreSQL's REFRESH MATERIALIZED VIEW command tag carries no row count; DuckDB's CREATE OR REPLACE TABLE ... AS standing for it reports the rows it wrote. The probes compare the rows the view then holds."
+"DECLARE CURSOR" = "PostgreSQL's DECLARE CURSOR command tag carries no row count; DuckDB's CREATE TEMP TABLE ... AS standing for it reports the rows it took. FETCH and MOVE then delete the rows they pass, whose count DuckDB reports as PostgreSQL's command tag does."
 
 # Generated cases recorded before conversion guarded row order: their rows hold different values with no
 # ORDER BY, so PostgreSQL's result follows an order neither engine fixes, for the float statistics the order it adds them in. The evidence is append-only, so

@@ -7,15 +7,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, LastSequence, keyword_tuple, literal_text, object_name, written_name,
 };
+use crate::postgres::conversion::_helpers::effects::cursors::{close, declare, fetch};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, DEFAULT_ISOLATION, DEFAULT_SCHEMAS, DISCARD_ALL, DISCARD_PLANS,
-    DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA, REFRESH_UTILITY, RESET_ALL,
-    RESET_VERB, SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB,
-    SESSION_RULE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB,
-    SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
+    CLIENT_ENCODING_SETTING, CURSOR_DEFAULTS, CURSOR_UTILITY, DEFAULT_ISOLATION, DEFAULT_SCHEMAS,
+    DISCARD_ALL, DISCARD_PLANS, DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA,
+    REFRESH_UTILITY, RESET_ALL, RESET_VERB, SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX,
+    SESSION_CHARACTERISTICS_VERB, SESSION_RULE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX,
+    SET_TRANSACTION_VERB, SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
     TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
     ZONE_IN_TRANSACTION,
 };
@@ -28,6 +29,7 @@ pub(crate) fn utility(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    let payload = &cursor_options(payload)?;
     let utility = understood(payload, "utility_statement", &["kind", "operands"])?;
     let _rule = log.rule(SESSION_RULE);
     let kind = field(utility, "kind").as_str().unwrap_or_default();
@@ -62,6 +64,18 @@ pub(crate) fn utility(
         }
         ("SHOW", [name]) => show(name),
         (REFRESH_UTILITY, [view]) => refresh(view, catalog),
+        (CURSOR_UTILITY, operands) => {
+            let (sql, cursor) = declare(operands, (catalog, log))?;
+            catalog.cursors.push(cursor);
+            catalog.cursors_declared += 1;
+            Ok(sql)
+        }
+        ("FETCH" | "MOVE", operands) => fetch(operands, catalog),
+        ("CLOSE", operands) => {
+            let (sql, cursors) = close(operands, catalog)?;
+            catalog.cursors = cursors;
+            Ok(sql)
+        }
         ("DEALLOCATE", [name]) => {
             let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
             catalog.prepared.retain(|(existing, _)| *existing != name);
@@ -72,6 +86,29 @@ pub(crate) fn utility(
             format!("no rule converts {kind}, which DuckDB has no counterpart of"),
         )),
     }
+}
+
+/// `payload` without the options of a `DECLARE`, which may be only PostgreSQL's defaults, `NO SCROLL` and `INSENSITIVE`; refused for `WITH HOLD`, which keeps the cursor past its transaction, `SCROLL`, which reads backward, and `BINARY`.
+fn cursor_options(payload: &Value) -> Result<Value, Refusal> {
+    if payload.get("kind").and_then(Value::as_str) != Some(CURSOR_UTILITY) {
+        return Ok(payload.clone());
+    }
+    let mut payload = payload.clone();
+    let options = payload
+        .as_object_mut()
+        .and_then(|fields| fields.remove("options"));
+    for option in options.iter().filter_map(Value::as_array).flatten() {
+        let (word, _) = keyword_tuple(option)?;
+        if !CURSOR_DEFAULTS.contains(&word.as_str()) {
+            return Err(refused(
+                CURSOR_UTILITY,
+                format!(
+                    "no rule converts a cursor declared {word}, which keeps it past its transaction, reads it backward or in binary"
+                ),
+            ));
+        }
+    }
+    Ok(payload)
 }
 
 /// `REFRESH MATERIALIZED VIEW name` as DuckDB's `CREATE OR REPLACE TABLE` of the view's query, its columns named as the view's are now; refused where an index or comment is on it, which DuckDB's new table drops and PostgreSQL keeps.

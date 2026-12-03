@@ -1560,6 +1560,48 @@ pub const DROPPED_KINDS: &[&str] = &[
 pub const MATERIALIZED_KIND: &str = "MATERIALIZED VIEW";
 /// The utility statement that runs a materialized view's query again.
 pub const REFRESH_UTILITY: &str = "REFRESH MATERIALIZED VIEW";
+/// The utility statement that declares a cursor.
+pub const CURSOR_UTILITY: &str = "DECLARE CURSOR";
+/// The `DECLARE` options that keep PostgreSQL's defaults: a cursor read forward only, whose rows are fixed when declared.
+pub const CURSOR_DEFAULTS: &[&str] = &["NO SCROLL", "INSENSITIVE"];
+/// The direction of a `FETCH` or `MOVE` that reads on from the cursor's position.
+pub const CURSOR_FORWARD: &str = "FORWARD";
+/// The start of the name of a cursor's DuckDB temporary table, followed by its place among the script's cursors.
+pub const CURSOR_PREFIX: &str = "sqlbabel_cursor_";
+/// The parse-tree keys a cursor's query may hold: what reads columns and compares them without raising.
+pub const CURSOR_QUERY_KEYS: &[&str] = &[
+    "select",
+    "expressions",
+    "column",
+    "name",
+    "table",
+    "from",
+    "where_clause",
+    "this",
+    "and",
+    "or",
+    "not",
+    "eq",
+    "neq",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "left",
+    "right",
+    "literal",
+    "literal_type",
+    "value",
+    "order_by",
+    "desc",
+    "nulls_first",
+    "alias",
+    "identifier",
+    "quoted",
+    "distinct",
+];
+/// The parse-tree key of a node's position in the source, which holds no SQL.
+pub const SPAN_KEY: &str = "span";
 /// The kind a `CREATE TYPE` or `DROP TYPE` names.
 pub const TYPE_KIND: &str = "TYPE";
 /// The object kind of `CREATE`, `ALTER` and `DROP DOMAIN`.
