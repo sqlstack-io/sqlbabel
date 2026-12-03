@@ -135,21 +135,39 @@ pub(crate) fn money_text(value: &Emitted) -> String {
     )
 }
 
-/// The string literal `value` as `"char"`: its first byte, a byte past ASCII written as its octal escape, as `charout` writes it.
+/// The string literal `value` as `"char"`, as `charin` reads it: a backslash and three octal digits as that byte, else its first byte; written as `charout` writes it, the zero byte as empty text and a byte past ASCII as its octal escape.
 pub(crate) fn char_literal(value: &str) -> Emitted {
-    let text = match value.as_bytes().first() {
-        None => String::new(),
-        Some(byte) if byte.is_ascii() => char::from(*byte).to_string(),
+    let bytes = value.as_bytes();
+    let byte = match bytes {
+        [
+            b'\\',
+            high @ b'0'..=b'7',
+            middle @ b'0'..=b'7',
+            low @ b'0'..=b'7',
+        ] => Some(
+            [high, middle, low]
+                .iter()
+                .fold(0u32, |byte, digit| byte * 8 + u32::from(*digit - b'0')) as u8,
+        ),
+        _ => bytes.first().copied(),
+    };
+    let text = match byte {
+        None | Some(0) => String::new(),
+        Some(byte) if byte.is_ascii() => char::from(byte).to_string(),
         Some(byte) => format!("\\{byte:03o}"),
     };
     typed(quoted_text(&text), PostgresType::Char)
 }
 
-/// The text column `x` as `"char"`: its first byte, written as `charout` writes it; past ASCII that byte leads the first character's UTF-8 encoding.
+/// The text column `x` as `"char"`, as `charin` reads it: a backslash and three octal digits as that byte, else its first byte; written as `charout` writes it, where past ASCII the first byte leads the first character's UTF-8 encoding.
 pub(crate) fn read_char(x: &str) -> Emitted {
     typed(
         format!(
-            "list_transform([{x}], lambda char_text: CASE WHEN unicode(char_text) < 128 THEN left(char_text, 1) \
+            "list_transform([{x}], lambda char_text: CASE \
+             WHEN regexp_full_match(char_text, '\\\\[0-7]{{3}}') THEN list_transform([(CAST(char_text[2] AS INTEGER) * 64 \
+             + CAST(char_text[3] AS INTEGER) * 8 + CAST(char_text[4] AS INTEGER)) % 256], lambda char_byte: CASE WHEN char_byte = 0 THEN '' \
+             WHEN char_byte < 128 THEN chr(char_byte) ELSE '\\' || printf('%03o', char_byte) END)[1] \
+             WHEN unicode(char_text) < 128 THEN left(char_text, 1) \
              ELSE '\\' || printf('%03o', CASE WHEN unicode(char_text) < 2048 THEN 192 + (unicode(char_text) >> 6) \
              WHEN unicode(char_text) < 65536 THEN 224 + (unicode(char_text) >> 12) ELSE 240 + (unicode(char_text) >> 18) END) END)[1]"
         ),
