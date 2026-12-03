@@ -340,6 +340,48 @@ fn uuid_text(text: &str) -> Option<String> {
     ))
 }
 
+/// The words `words` lists, each from its shortest abbreviation to the whole word, as quoted SQL strings.
+fn spellings(words: &[(&str, usize)]) -> String {
+    let mut spellings: Vec<String> = Vec::new();
+    for (word, shortest) in words {
+        for length in *shortest..=word.len() {
+            spellings.push(quoted_text(&word[..length]));
+        }
+    }
+    spellings.join(", ")
+}
+
+/// The text `x` without the white space PostgreSQL's input skips around a value, in lower case.
+fn trimmed_lower(x: &str) -> String {
+    format!(
+        "lower(regexp_replace({x}, '^{plus}|{plus}$', '', 'g'))",
+        plus = INPUT_SPACE.replace('*', "+")
+    )
+}
+
+/// SQL true when the text `x`, not NULL, reads as `target` as PostgreSQL reads it and false where PostgreSQL rejects it, as its soft input errors tell; it raises where `read_text` raises for text no rule reads. `None` for a type no rule tells.
+pub(crate) fn text_is_valid(x: &str, target: CastTarget) -> Option<String> {
+    let space = INPUT_SPACE;
+    let matches = |pattern: &str| format!("regexp_full_match({x}, '{space}({pattern}){space}')");
+    match target {
+        CastTarget::Exact(PostgresType::Text | PostgresType::Varchar) => Some("TRUE".to_owned()),
+        CastTarget::Exact(to) if to.is_integral() => Some(format!(
+            "(CASE WHEN {} THEN TRY_CAST(CAST({x} AS DECIMAL(38, 0)) AS {}) IS NOT NULL \
+             WHEN {} THEN CAST(error('{UNREAD_INTEGER_ERROR}') AS BOOLEAN) ELSE FALSE END)",
+            matches(PLAIN_INTEGER_TEXT),
+            to.duckdb_name(),
+            matches(INTEGER_SPELLINGS),
+        )),
+        CastTarget::Exact(PostgresType::Boolean) => Some(format!(
+            "({} IN ({}, {}))",
+            trimmed_lower(x),
+            spellings(TRUE_TEXTS),
+            spellings(FALSE_TEXTS)
+        )),
+        _ => None,
+    }
+}
+
 /// The text column `source` read as `target` as PostgreSQL reads it, raising where it rejects the text.
 pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted> {
     let x = &source.sql;
@@ -381,25 +423,13 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             ))
         }
         CastTarget::Exact(PostgresType::Boolean) => {
-            let spelled = |words: &[(&str, usize)]| {
-                let mut spellings: Vec<String> = Vec::new();
-                for (word, shortest) in words {
-                    for length in *shortest..=word.len() {
-                        spellings.push(quoted_text(&word[..length]));
-                    }
-                }
-                spellings.join(", ")
-            };
-            let lowered = format!(
-                "lower(regexp_replace({x}, '^{plus}|{plus}$', '', 'g'))",
-                plus = INPUT_SPACE.replace('*', "+")
-            );
+            let lowered = trimmed_lower(x);
             Some(typed(
                 format!(
                     "(CASE WHEN {lowered} IN ({}) THEN TRUE WHEN {lowered} IN ({}) THEN FALSE \
                      WHEN {x} IS NOT NULL THEN CAST(error('{BOOLEAN_TEXT_ERROR}') AS BOOLEAN) END)",
-                    spelled(TRUE_TEXTS),
-                    spelled(FALSE_TEXTS),
+                    spellings(TRUE_TEXTS),
+                    spellings(FALSE_TEXTS),
                 ),
                 PostgresType::Boolean,
             ))

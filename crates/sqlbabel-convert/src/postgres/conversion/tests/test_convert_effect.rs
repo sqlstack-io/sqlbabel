@@ -25,6 +25,20 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal object folds at convert time when each member reads as its column, a nested value reading as text",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '{\"a\":\" 7\",\"b\":[1]}') FROM t",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"r\" SELECT \"a\" AS \"a\", TRUE AS \"c2\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "an enum type is created with its labels in order and dropped",
             setup: &[],
             statements: &[

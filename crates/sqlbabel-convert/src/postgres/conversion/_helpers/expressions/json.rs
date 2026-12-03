@@ -10,6 +10,7 @@ use crate::postgres::conversion::_helpers::expressions::json_paths::{
 };
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::texts::array_items;
+use crate::postgres::conversion::_helpers::queries::records::record_valid;
 use crate::postgres::conversion::_helpers::queries::subqueries::{row_values, whole_row};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -763,6 +764,11 @@ pub(crate) fn json_function(
     {
         let _rule = site.log.rule(JSON_RULE);
         return Some(row.and_then(|fields| row_json(name, &fields, &nodes[1..], site)));
+    }
+    if name == "jsonb_populate_record_valid"
+        && let Some(valid) = record_valid(nodes, site)
+    {
+        return Some(valid);
     }
     if !JSON_FUNCTIONS.contains(&name) {
         return None;

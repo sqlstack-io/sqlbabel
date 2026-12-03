@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::json::{fold_json, json_o
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::texts::text_is_valid;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, quoted, refused_function, understood,
@@ -203,7 +204,7 @@ fn rows(
             }
             T::Json | T::JsonText | T::Jsonb => return Err(unread()),
             _ => (
-                member("->>")?.sql,
+                member_text(&member("->")?.sql, &member("->>")?.sql, *data_type),
                 cast_value(
                     &typed(field.clone(), T::Text),
                     CastTarget::Exact(*data_type),
@@ -392,14 +393,8 @@ fn row_type(
     site: Site<'_>,
     tables: &[(String, Columns)],
 ) -> Result<Columns, Refusal> {
-    if let Some(("cast", cast)) = node_kind(base)
-        && let Ok(cast) = understood(cast, "cast", &["this", "to"])
-        && matches!(node_kind(field(cast, "this")), Some(("null", _)))
-        && field(cast, "to").get("data_type").and_then(Value::as_str) == Some(CUSTOM_TYPE)
-        && let Some(type_name) = field(cast, "to").get("name").and_then(Value::as_str)
-        && let Some((_, columns)) = tables.iter().find(|(table, _)| table == type_name)
-    {
-        return Ok(columns.clone());
+    if let Some(columns) = table_row_type(base, tables) {
+        return Ok(columns);
     }
     let base = expression(base, site)?;
     Err(match base.data_type {
@@ -415,4 +410,136 @@ fn row_type(
             ),
         ),
     })
+}
+
+/// The columns of the relation `base` casts `NULL` to, when `tables` defines it; `None` for any other base.
+fn table_row_type(base: &Value, tables: &[(String, Columns)]) -> Option<Columns> {
+    let Some(("cast", cast)) = node_kind(base) else {
+        return None;
+    };
+    let cast = understood(cast, "cast", &["this", "to"]).ok()?;
+    if !matches!(node_kind(field(cast, "this")), Some(("null", _)))
+        || field(cast, "to").get("data_type").and_then(Value::as_str) != Some(CUSTOM_TYPE)
+    {
+        return None;
+    }
+    let type_name = field(cast, "to").get("name").and_then(Value::as_str)?;
+    tables
+        .iter()
+        .find(|(table, _)| table == type_name)
+        .map(|(_, columns)| columns.clone())
+}
+
+/// `jsonb_populate_record_valid(NULL::t, x)` for `t` a relation the statement defines: whether each member of the object `x` reads as its column's type, as PostgreSQL's soft input errors tell, false for a value that is no object and NULL for NULL; `None` for any other first argument.
+pub(crate) fn record_valid(nodes: &[Value], site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
+    use PostgresType as T;
+    let name = "jsonb_populate_record_valid";
+    let [base, from] = nodes else {
+        return None;
+    };
+    let columns = table_row_type(base, &site.scope.tables)?;
+    let _rule = site.log.rule(JSON_RULE);
+    let valid = || -> Result<Emitted, Refusal> {
+        let from = expression(from, site)?;
+        let written: Option<serde_json::Map<String, Value>> = match &from.literal {
+            Some(Literal::Text(text)) => match serde_json::from_str(text) {
+                Ok(Value::Object(object)) => Some(object),
+                Ok(_) => return Ok(typed("FALSE".to_owned(), T::Boolean)),
+                Err(_) => None,
+            },
+            _ => None,
+        };
+        let from = match (&from.literal, from.data_type) {
+            (_, T::Null) => return Ok(typed("CAST(NULL AS BOOLEAN)".to_owned(), T::Boolean)),
+            (_, T::Jsonb) => from,
+            (Some(Literal::Text(text)), _) => fold_json(text, T::Jsonb)
+                .filter(|folded| folded.data_type == T::Jsonb)
+                .ok_or_else(|| {
+                    refused_function(name, "no rule holds this jsonb value as written".to_owned())
+                })?,
+            (_, other) => {
+                return Err(outside_function(
+                    name,
+                    format!("PostgreSQL has no {name} of {}", other.name()),
+                ));
+            }
+        };
+        let mut checks: Vec<String> = Vec::new();
+        for (column, data_type) in &columns {
+            if *data_type == T::Jsonb {
+                continue;
+            }
+            let key = Emitted {
+                literal: Some(Literal::Text(column.clone())),
+                ..typed(quoted_text(column), T::Text)
+            };
+            let unread = || {
+                refused_function(
+                    name,
+                    format!("no rule tells whether JSON reads as {}", data_type.name()),
+                )
+            };
+            let member = |operator: &str| {
+                json_operator(operator, &from, &key, site).unwrap_or_else(|| Err(unread()))
+            };
+            let written_text = match written.as_ref().map(|object| object.get(column)) {
+                Some(None | Some(Value::Null)) => continue,
+                Some(Some(Value::String(text))) => Some(text.clone()),
+                Some(Some(Value::Bool(flag))) => Some(flag.to_string()),
+                Some(Some(Value::Number(number))) => Some(number.to_string()),
+                _ => None,
+            };
+            let text = match written_text {
+                Some(text) => {
+                    let literal = Emitted {
+                        literal: Some(Literal::Text(text.clone())),
+                        ..typed(quoted_text(&text), T::Text)
+                    };
+                    if cast_value(&literal, CastTarget::Exact(*data_type)).is_some() {
+                        continue;
+                    }
+                    literal.sql
+                }
+                None => member_text(&member("->")?.sql, &member("->>")?.sql, *data_type),
+            };
+            let check = text_is_valid(&text, CastTarget::Exact(*data_type)).ok_or_else(unread)?;
+            match (check.as_str(), &written) {
+                ("TRUE", _) => {}
+                (_, Some(_)) => checks.push(check),
+                (_, None) => checks.push(format!("({text} IS NULL OR {check})")),
+            }
+        }
+        let x = &from.sql;
+        let checks = match checks.is_empty() {
+            true => "TRUE".to_owned(),
+            false => checks.join(" AND "),
+        };
+        if written.is_some() {
+            return Ok(typed(
+                match checks.as_str() {
+                    "TRUE" => checks,
+                    _ => format!("({checks})"),
+                },
+                T::Boolean,
+            ));
+        }
+        Ok(typed(
+            format!(
+                "(CASE WHEN json_type({x}) = 'OBJECT' THEN {checks} WHEN {x} IS NOT NULL THEN FALSE END)"
+            ),
+            T::Boolean,
+        ))
+    };
+    Some(valid())
+}
+
+/// The text a member gives a field of `data_type`: its `->>` text, `text`, for a text column; otherwise DuckDB's text of it, `member` being its JSON, which differs from PostgreSQL's only in the spacing of an object or array, text the type's input rejects either way.
+fn member_text(member: &str, text: &str, data_type: PostgresType) -> String {
+    match data_type {
+        PostgresType::Text
+        | PostgresType::Varchar
+        | PostgresType::Bpchar { .. }
+        | PostgresType::Name => text.to_owned(),
+        _ => format!("json_extract_string({member}, '$')"),
+    }
 }
