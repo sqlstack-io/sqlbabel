@@ -1,6 +1,8 @@
 //! A call of a SQL function the script created, as a call of the DuckDB macro that holds it.
 
 use serde_json::Value;
+
+use crate::postgres::conversion::_helpers::effects::enums::enum_constant;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{assignable, row_site, written_name};
@@ -162,7 +164,7 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
     inlined(routine, generic, (&written, &targets, returns), site)
 }
 
-/// The types a call of the polymorphic `routine` gives each parameter and its result, as PostgreSQL resolves them from the arguments: `anyelement`, `anynonarray` and the elements of `anyarray` one type; `anycompatible` and its kin the arguments' common type, here one type or the widest integer. Refused where an argument in a polymorphic place is an untyped literal or NULL, which PostgreSQL types from the others or rejects, and where a type is one no macro parameter holds.
+/// The types a call of the polymorphic `routine` gives each parameter and its result, as PostgreSQL resolves them from the arguments: `anyelement`, `anynonarray`, `anyenum`, which must be an enum, and the elements of `anyarray` one type; `anycompatible` and its kin the arguments' common type, here one type or the widest integer. Refused where an argument in a polymorphic place is an untyped literal or NULL, which PostgreSQL types from the others or rejects, and where a type is one no macro parameter holds.
 fn resolved(
     name: &str,
     routine: &Routine,
@@ -244,7 +246,11 @@ fn resolved(
         if array && matches!(kind, Pseudo::NonArray | Pseudo::CompatibleNonArray) {
             return Err(absent());
         }
-        if !STORED_TYPES.contains(&of) {
+        let enumerated = matches!(of, T::Enum { .. });
+        if kind == Pseudo::Enum && !enumerated {
+            return Err(absent());
+        }
+        if !STORED_TYPES.contains(&of) && !enumerated {
             return Err(refused_function(
                 name,
                 format!(
@@ -363,6 +369,7 @@ fn holds_null(node: &Value) -> bool {
 /// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL, or a literal the converter has read.
 fn settled(argument: &Value, value: &Emitted) -> bool {
     value.literal.is_some()
+        || enum_constant(argument)
         || matches!(
             node_kind(argument),
             Some(("column" | "null" | "literal" | "boolean", _))

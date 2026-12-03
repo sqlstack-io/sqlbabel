@@ -1,5 +1,6 @@
 //! PostgreSQL conversion results and the types conversion tracks.
 
+use crate::postgres::conversion::constants::ENUM_VALUE;
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
@@ -90,6 +91,11 @@ pub enum PostgresType {
     Jsonb,
     /// `void`, what `pg_sleep` and `setseed` return: PostgreSQL writes it as empty text and has no comparison for it.
     Void,
+    /// A value of an enum type the script created, `id` its place among them: held as a struct of its label's position, by which DuckDB orders it as PostgreSQL does, and the label.
+    Enum {
+        /// The type's place among the enum types the script created.
+        id: u8,
+    },
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -126,6 +132,7 @@ impl PostgresType {
             Self::JsonText | Self::Void | Self::IntegerArrayText | Self::TextArrayText => {
                 "VARCHAR".to_owned()
             }
+            Self::Enum { .. } => ENUM_VALUE.to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -181,6 +188,7 @@ impl PostgresType {
                 }
             }
             Self::Void => "VOID".to_owned(),
+            Self::Enum { .. } => "ENUM".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -218,7 +226,7 @@ impl PostgresType {
             Self::JsonPath => "jsonpath",
             Self::Void => "void",
             Self::Null => "unknown",
-            Self::Text => return None,
+            Self::Text | Self::Enum { .. } => return None,
         })
     }
 

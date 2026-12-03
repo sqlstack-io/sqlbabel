@@ -51,6 +51,8 @@ pub(crate) enum Pseudo {
     Array,
     /// `anynonarray`: that type, which may be no array.
     NonArray,
+    /// `anyenum`: that type, which must be an enum.
+    Enum,
     /// `anycompatible`: the common type its arguments are cast to.
     Compatible,
     /// `anycompatiblearray`: an array of that common type.

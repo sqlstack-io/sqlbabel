@@ -234,7 +234,8 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             | PostgresType::Name
             | PostgresType::Void
             | PostgresType::Record
-            | PostgresType::JsonPath => "custom",
+            | PostgresType::JsonPath
+            | PostgresType::Enum { .. } => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray
             | PostgresType::TextArray

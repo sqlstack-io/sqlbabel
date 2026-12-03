@@ -1,6 +1,8 @@
 //! Literals and casts: values typed as PostgreSQL types them, and casts folded or performed alike.
 
 use serde_json::Value;
+
+use crate::postgres::conversion::_helpers::effects::enums::{enum_cast, enum_label};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
@@ -239,6 +241,9 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     if let Some(converted) = qualified_interval(cast, site) {
         return converted;
     }
+    if let Some(converted) = enum_cast(cast, site) {
+        return converted;
+    }
     if let Some((data_type, digits)) = timestamp_precision(field(cast, "to")) {
         let source = expression(field(cast, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
@@ -287,6 +292,11 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
+    if let CastTarget::Exact(data_type) = target
+        && let Some(label) = enum_label(&source, data_type)
+    {
+        return Ok(label);
+    }
     if let CastTarget::Bits { length, varying } = target
         && may_be_empty_bits(&source, length, varying)
     {

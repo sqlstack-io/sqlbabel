@@ -1487,10 +1487,11 @@ pub const MERGE_RULE: &str = "rule.postgres.merge";
 pub(crate) const PSEUDO_TYPES: [(
     &str,
     crate::postgres::conversion::_helpers::support::scope::Pseudo,
-); 6] = {
+); 7] = {
     use crate::postgres::conversion::_helpers::support::scope::Pseudo;
     [
         ("anyelement", Pseudo::Element),
+        ("anyenum", Pseudo::Enum),
         ("anyarray", Pseudo::Array),
         ("anynonarray", Pseudo::NonArray),
         ("anycompatible", Pseudo::Compatible),
@@ -1649,6 +1650,14 @@ pub const TIME_ZONE_SETTING: &str = "timezone";
 pub const GROUPING_FUNCTION: &str = "GROUPING";
 /// The enum functions, which convert only cast to text or text[] over an enum type an effect script created.
 pub const ENUM_FUNCTIONS: [&str; 3] = ["enum_first", "enum_last", "enum_range"];
+/// The DuckDB type an enum value is held in: its label's position, which orders it as PostgreSQL orders enum values, and the label.
+pub const ENUM_VALUE: &str = "STRUCT(position INTEGER, label VARCHAR)";
+/// The field the catalog pass writes on a cast to an enum type the script created: the type's place among them.
+pub const ENUM_ID: &str = "enum_id";
+/// The field the catalog pass writes on a cast to an enum type the script created: its labels in order.
+pub const ENUM_LABELS: &str = "enum_labels";
+/// What PostgreSQL raises for text that is no label of the enum type (SQLSTATE 22P02).
+pub const ENUM_INPUT_ERROR: &str = "invalid input value for enum";
 /// The parser's name of the `text` type.
 pub const TEXT_TYPE: &str = "text";
 /// The parser's name of a type a script created.

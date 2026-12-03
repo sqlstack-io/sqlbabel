@@ -835,6 +835,14 @@ fn plain_sequence(literal: &Literal) -> bool {
 /// `pg_typeof(x)`: the argument's type name as `regtype` output writes it, folded; refused for non-literal text, which may be a `varchar`.
 fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(TYPE_OF_RULE);
+    if let [value] = args
+        && matches!(value.data_type, PostgresType::Enum { .. })
+    {
+        return Err(refused_function(
+            "pg_typeof",
+            "no rule names an enum type the script created".to_owned(),
+        ));
+    }
     let name = match args {
         [value] => match (value.data_type, &value.literal) {
             (PostgresType::Text, Some(Literal::Text(_))) | (PostgresType::Null, _) => {

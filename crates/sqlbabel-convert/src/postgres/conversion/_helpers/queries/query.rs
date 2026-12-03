@@ -160,6 +160,16 @@ pub(crate) fn block(
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     distinct_names(outputs.iter().map(|(name, _)| name))?;
+    if top
+        && outputs
+            .iter()
+            .any(|(_, value)| matches!(value.data_type, PostgresType::Enum { .. }))
+    {
+        return Err(refused(
+            "select",
+            "no rule returns a value of an enum type the script created, whose type name the result carries".to_owned(),
+        ));
+    }
     if flag(select, "distinct") {
         json_compared(
             "distinct",

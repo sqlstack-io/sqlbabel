@@ -302,6 +302,46 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "an anyenum function compares enum values by their labels' positions, and a label the type lacks raises as PostgreSQL does",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')",
+                "CREATE FUNCTION later(x anyenum, y anyenum) RETURNS boolean LANGUAGE sql AS 'SELECT x > y'",
+                "CREATE TABLE t (r text)",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (later('happy'::mood, 'sad'::mood)::text), (CAST('meh' AS mood)::text)",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (CAST(list_transform([{'a1': {'position': 3, 'label': 'happy'}, 'a2': {'position': 1, 'label': 'sad'}}], lambda routine_arguments: (routine_arguments['a1'] > routine_arguments['a2']))[1] AS VARCHAR)), (CAST(error('argument rejected: invalid input value for enum mood: \"meh\"') AS STRUCT(position INTEGER, label VARCHAR))['label'])",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "anyenum given an integer, which PostgreSQL finds no function for, is refused",
+            setup: &["CREATE FUNCTION f(x anyenum) RETURNS text LANGUAGE sql AS 'SELECT x::text'"],
+            statements: &["SELECT f(5) AS r"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL has no f of INT4",
+        },
+        EffectTestCase {
+            description: "an enum value as a result column, whose type name the result carries, is refused",
+            setup: &["CREATE TYPE mood AS ENUM ('sad', 'ok')"],
+            statements: &["SELECT 'ok'::mood AS r"],
+            expected_statements: &[],
+            expected_refusal: "no rule returns a value of an enum type",
+        },
+        EffectTestCase {
+            description: "values of two enum types compared, which PostgreSQL has no operator for, are refused",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'ok')",
+                "CREATE TYPE size AS ENUM ('s', 'm')",
+                "CREATE TABLE t (r text)",
+            ],
+            statements: &["INSERT INTO t VALUES (('ok'::mood = 's'::size)::text)"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL resolves no one type",
+        },
+        EffectTestCase {
             description: "anynonarray given an array, which PostgreSQL finds no function for, is refused",
             setup: &[
                 "CREATE FUNCTION f(x anynonarray) RETURNS anynonarray LANGUAGE sql AS 'SELECT x'",
@@ -757,14 +797,14 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no NULL or label cast",
         },
         EffectTestCase {
-            description: "an enum function not cast to text is refused, its enum argument having no DuckDB type",
+            description: "an enum function not cast to text is refused, as its rule folds only the labels' text",
             setup: &[
                 "CREATE TYPE mood AS ENUM ('sad')",
                 "CREATE TABLE u (v text)",
             ],
             statements: &["INSERT INTO u SELECT 'x' WHERE enum_first(NULL::mood) = 'sad'"],
             expected_statements: &[],
-            expected_refusal: "no rule maps this type to DuckDB",
+            expected_refusal: "enum_first converts only cast to text",
         },
         EffectTestCase {
             description: "set_config of the search path is refused",

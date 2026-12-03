@@ -1,13 +1,21 @@
-//! `enum_first`, `enum_last` and `enum_range` over an enum type the script created, cast to `text` or `text[]`: folded to the labels the catalog holds, as no rule gives DuckDB a value of the type itself.
+//! Enum types the script created: `enum_first`, `enum_last` and `enum_range` cast to `text` or `text[]`, folded to the labels the catalog holds, and values of the type, held as their label's position and the label: a label cast to the type, a NULL of it, comparisons and the cast to text.
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{Payload, field, refused};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
 use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
 use crate::postgres::conversion::_helpers::support::tree::refused_function;
 use crate::postgres::conversion::constants::{
-    ARRAY_TYPE, CUSTOM_TYPE, ENUM_FUNCTIONS, STRING_LITERAL, TEXT_TYPE,
+    ARRAY_TYPE, CUSTOM_TYPE, ENUM_FUNCTIONS, ENUM_ID, ENUM_INPUT_ERROR, ENUM_LABELS, ENUM_VALUE,
+    STRING_LITERAL, TEXT_TYPE,
 };
 
 /// What an enum function gives: one label, or the labels of a range in order.
@@ -156,4 +164,119 @@ fn enum_argument<'a>(
     let text = literal.get("value")?.as_str()?;
     let position = labels.iter().position(|label| label == text)?;
     Some((Some(labels), Some(position)))
+}
+
+/// `node` with each cast to an enum type the script created marked with the type's place among them and its labels, which the cast's rule reads; refused past 256 types.
+pub(crate) fn mark_enum_casts(node: &Value, catalog: &Catalog) -> Result<Value, Refusal> {
+    match node {
+        Value::Object(fields) => {
+            let mut marked = serde_json::Map::new();
+            for (key, value) in fields {
+                marked.insert(key.clone(), mark_enum_casts(value, catalog)?);
+            }
+            if let Some(Value::Object(cast)) = marked.get_mut("cast")
+                && let Some(Value::Object(to)) = cast.get_mut("to")
+                && to.get("data_type").and_then(Value::as_str) == Some(CUSTOM_TYPE)
+                && let Some(name) = to.get("name").and_then(Value::as_str)
+                && let Some(id) = catalog
+                    .types
+                    .iter()
+                    .position(|(type_name, _)| type_name == name)
+            {
+                let id = u8::try_from(id).map_err(|_| {
+                    refused(
+                        "cast",
+                        "no rule tells apart more than 256 enum types".to_owned(),
+                    )
+                })?;
+                to.insert(ENUM_ID.to_owned(), json!(id));
+                to.insert(
+                    ENUM_LABELS.to_owned(),
+                    json!(catalog.types[usize::from(id)].1),
+                );
+            }
+            Ok(Value::Object(marked))
+        }
+        Value::Array(items) => items
+            .iter()
+            .map(|item| mark_enum_casts(item, catalog))
+            .collect::<Result<Vec<Value>, Refusal>>()
+            .map(Value::Array),
+        other => Ok(other.clone()),
+    }
+}
+
+/// `CAST(x AS e)` to an enum type the catalog pass marked: a label literal folded to its value, or raising as PostgreSQL does for text that is no label; a NULL of the type; a value of the type kept. `None` for any other target.
+pub(crate) fn enum_cast(cast: &Payload, site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
+    let to = field(cast, "to");
+    let id = u8::try_from(to.get(ENUM_ID)?.as_u64()?).ok()?;
+    let labels: Vec<&str> = to
+        .get(ENUM_LABELS)?
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let name = to.get("name")?.as_str()?;
+    let data_type = PostgresType::Enum { id };
+    let converted = || -> Result<Emitted, Refusal> {
+        let source = expression(field(cast, "this"), site)?;
+        let sql = match (&source.literal, source.data_type) {
+            (Some(Literal::Text(text)), _) => match labels.iter().position(|label| label == text) {
+                Some(index) => {
+                    format!(
+                        "{{'position': {}, 'label': {}}}",
+                        index + 1,
+                        quoted_text(text)
+                    )
+                }
+                None => format!(
+                    "CAST(error({}) AS {ENUM_VALUE})",
+                    rejected(&format!("{ENUM_INPUT_ERROR} {name}: \"{text}\""))
+                ),
+            },
+            (_, PostgresType::Null) => format!("CAST(NULL AS {ENUM_VALUE})"),
+            (_, from) if from == data_type => source.sql,
+            (_, from) => {
+                return Err(refused(
+                    "cast",
+                    format!("no rule casts {} to the enum type {name}", from.name()),
+                ));
+            }
+        };
+        Ok(typed(sql, data_type))
+    };
+    Some(converted())
+}
+
+/// An enum value cast to `text` or `varchar`: its label.
+pub(crate) fn enum_label(value: &Emitted, target: PostgresType) -> Option<Emitted> {
+    match (value.data_type, target) {
+        (PostgresType::Enum { .. }, PostgresType::Text | PostgresType::Varchar) => {
+            Some(typed(format!("{}['label']", value.sql), target))
+        }
+        _ => None,
+    }
+}
+
+/// Whether `node` is a cast the catalog pass marked of NULL or of one of the type's labels, which converts to a constant without raising.
+pub(crate) fn enum_constant(node: &Value) -> bool {
+    let Some(cast) = node.get("cast") else {
+        return false;
+    };
+    let (Some(labels), Some(this)) = (
+        cast.get("to")
+            .and_then(|to| to.get(ENUM_LABELS))
+            .and_then(Value::as_array),
+        cast.get("this"),
+    ) else {
+        return false;
+    };
+    this.get("null").is_some()
+        || this
+            .get("literal")
+            .filter(|literal| {
+                literal.get("literal_type").and_then(Value::as_str) == Some(STRING_LITERAL)
+            })
+            .and_then(|literal| literal.get("value"))
+            .is_some_and(|value| labels.contains(value))
 }
