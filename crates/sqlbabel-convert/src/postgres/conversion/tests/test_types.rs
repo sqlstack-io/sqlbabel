@@ -33,6 +33,13 @@ pub(crate) struct RefuseTestCase {
     pub(crate) expected_refused: bool,
 }
 
+/// A refused query over the fixture and a fragment its refusal's reason names.
+pub(crate) struct ReasonTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_reason: &'static str,
+}
+
 /// A refused query over the fixture and the category of its refusal.
 pub(crate) struct CategoryTestCase {
     pub(crate) description: &'static str,

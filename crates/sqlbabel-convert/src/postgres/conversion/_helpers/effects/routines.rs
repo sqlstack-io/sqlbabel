@@ -13,7 +13,9 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::functions::routine_calls::{impure, returned};
-use crate::postgres::conversion::_helpers::support::scope::{Generic, Pseudo, Routine, Scope};
+use crate::postgres::conversion::_helpers::support::scope::{
+    Columns, Generic, Pseudo, Routine, Scope,
+};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, refused_syntax, understood,
 };
@@ -75,16 +77,27 @@ pub(crate) fn create_function(
         ));
     }
     if returned_pseudo.is_some() || kinds.iter().any(Option::is_some) {
-        return create_generic(
-            (name, parameters, returns, strict),
-            Generic {
-                body,
-                parameters: kinds,
-                returns: returned_pseudo,
-            },
-            created,
-            catalog,
-        );
+        let generic = Generic {
+            body,
+            parameters: kinds,
+            returns: returned_pseudo,
+        };
+        generic_creatable(&name, &generic, created, catalog)?;
+        let evaluated: Vec<bool> = parameters
+            .iter()
+            .map(|(parameter, _)| reads(&generic.body, parameter))
+            .collect();
+        catalog.routines.push(Routine {
+            name,
+            parameters,
+            returns,
+            result: String::new(),
+            strict,
+            evaluated,
+            generic: Some(generic),
+            record: None,
+        });
+        return Ok(skipped("CREATE FUNCTION"));
     }
     let scope = Scope {
         columns: parameters.clone(),
@@ -369,7 +382,7 @@ fn create_record(
     }
     let evaluated: Vec<bool> = parameters
         .iter()
-        .map(|(parameter, _)| body.iter().any(|column| reads(column, parameter)))
+        .map(|(parameter, _)| read_by_any(&body, parameter))
         .collect();
     free_name(&name, catalog)?;
     let routine = Routine {
@@ -521,10 +534,8 @@ fn option_word(option: &Value) -> Option<&str> {
 }
 
 /// The parameters, each named, `IN` and of a type DuckDB holds as PostgreSQL does; names distinct, as PostgreSQL requires.
-fn parameters(
-    nodes: &[Value],
-) -> Result<(Vec<(String, PostgresType)>, Vec<Option<Pseudo>>), Refusal> {
-    let mut parameters: Vec<(String, PostgresType)> = Vec::new();
+fn parameters(nodes: &[Value]) -> Result<(Columns, Vec<Option<Pseudo>>), Refusal> {
+    let mut parameters: Columns = Vec::new();
     let mut kinds: Vec<Option<Pseudo>> = Vec::new();
     for node in nodes {
         let parameter = understood(node, "parameter", &["name", "data_type", "mode"])?;
@@ -561,13 +572,13 @@ fn parameters(
     Ok((parameters, kinds))
 }
 
-/// `CREATE FUNCTION` of a polymorphic SQL function: the catalog keeps its body, which each call converts inline with the types its arguments resolve, so the statement itself has nothing to run. Refused where the result's pseudo-type has no parameter of its family to resolve it, which PostgreSQL rejects, and for `OR REPLACE`, whose earlier calls a view may hold.
-fn create_generic(
-    (name, parameters, returns, strict): (String, Vec<(String, PostgresType)>, PostgresType, bool),
-    generic: Generic,
+/// Whether a polymorphic SQL function can be created: the catalog keeps its body, which each call converts inline with the types its arguments resolve, so the statement itself has nothing to run. Refused where the result's pseudo-type has no parameter of its family to resolve it, which PostgreSQL rejects, and for `OR REPLACE`, whose earlier calls a view may hold.
+fn generic_creatable(
+    name: &str,
+    generic: &Generic,
     created: &Map<String, Value>,
-    catalog: &mut Catalog,
-) -> Result<String, Refusal> {
+    catalog: &Catalog,
+) -> Result<(), Refusal> {
     if let Some(kind) = generic.returns
         && !generic
             .parameters
@@ -586,22 +597,7 @@ fn create_generic(
             "no rule converts CREATE OR REPLACE of a polymorphic function".to_owned(),
         ));
     }
-    free_name(&name, catalog)?;
-    let evaluated: Vec<bool> = parameters
-        .iter()
-        .map(|(parameter, _)| reads(&generic.body, parameter))
-        .collect();
-    catalog.routines.push(Routine {
-        name,
-        parameters,
-        returns,
-        result: String::new(),
-        strict,
-        evaluated,
-        generic: Some(generic),
-        record: None,
-    });
-    Ok(skipped("CREATE FUNCTION"))
+    free_name(name, catalog)
 }
 
 /// The polymorphic pseudo-type a parameter or result type names, `None` for any other type.
@@ -798,6 +794,11 @@ fn argument_type(node: &Value) -> Result<PostgresType, Refusal> {
             "no rule reads this argument of a signature".to_owned(),
         )),
     }
+}
+
+/// Whether any of `nodes` reads the column `name` on every evaluation, as `reads` judges each.
+fn read_by_any(nodes: &[Value], name: &str) -> bool {
+    nodes.iter().any(|node| reads(node, name))
 }
 
 /// Whether `node` reads the column `name` on every evaluation: as itself, through operators that evaluate each operand, or as the array a subscript reads, which PostgreSQL evaluates before its subscripts.

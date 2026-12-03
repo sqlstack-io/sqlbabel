@@ -7,7 +7,7 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
     DATETIME_PATTERNS, FILL_MODE_PREFIXES, NAME_WIDTH, ORDINAL_SUFFIXES, TEMPLATE_FUNCTIONS,
-    TEMPLATE_RULE, UNSUPPORTED_AFFIXES,
+    TEMPLATE_RULE, TO_CHAR_FUNCTION, UNSUPPORTED_AFFIXES,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -55,7 +55,7 @@ pub(crate) fn template_function(
         }
         _ => matches!(value.data_type, PostgresType::Text | PostgresType::Null),
     };
-    if name == "to_char" && value.data_type.is_text() && value.literal.is_none() {
+    if name == TO_CHAR_FUNCTION && value.data_type.is_text() && value.literal.is_none() {
         return Some(Err(outside_function(
             name,
             format!(
@@ -68,7 +68,7 @@ pub(crate) fn template_function(
     if read && template.data_type == PostgresType::Text && template.literal.is_none() {
         return Some(Err(column_template(name)));
     }
-    if name != "to_char" || !(dated || integral) {
+    if name != TO_CHAR_FUNCTION || !(dated || integral) {
         return None;
     }
     let _rule = site.log.rule(TEMPLATE_RULE);

@@ -21,6 +21,7 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
             ),
             declared: &[],
             expected_outcome: Outcome::Refused,
+            expected_siblings: &[],
         },
         RejectionTestCase {
             description: "an SBL0002 refusal with no valid sibling, as in the HLL-over files, stays refused",
@@ -33,6 +34,7 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
             ),
             declared: &["translation/functions/f.toml#t002_invalid"],
             expected_outcome: Outcome::Refused,
+            expected_siblings: &[],
         },
         RejectionTestCase {
             description: "a specific refusal whose valid sibling translates is a matching rejection",
@@ -45,18 +47,20 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
             ),
             declared: &[],
             expected_outcome: Outcome::MatchingRejection,
+            expected_siblings: &[],
         },
         RejectionTestCase {
-            description: "a valid sibling refused on the same key leaves it refused",
+            description: "a valid sibling refused on the same key leaves it refused and is named",
             rejection: ("SBL0003", "fn:AVG"),
             sibling: (
                 "translation/functions/f.toml#t001_valid",
                 Outcome::Refused,
-                "SBL0003",
+                "SBL0002",
                 "fn:AVG",
             ),
             declared: &[],
             expected_outcome: Outcome::Refused,
+            expected_siblings: &["translation/functions/f.toml#t001_valid"],
         },
         RejectionTestCase {
             description: "a valid case refused on the same key in another case file does not count",
@@ -69,6 +73,7 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
             ),
             declared: &[],
             expected_outcome: Outcome::MatchingRejection,
+            expected_siblings: &[],
         },
         RejectionTestCase {
             description: "a sibling refused on the same key that declares compile_error is not valid input",
@@ -81,6 +86,7 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
             ),
             declared: &["translation/functions/f.toml#t002_invalid"],
             expected_outcome: Outcome::MatchingRejection,
+            expected_siblings: &[],
         },
     ];
     for test_case in test_cases {
@@ -101,6 +107,11 @@ fn given_a_matching_rejection_when_its_refusal_is_not_specific_then_it_stays_ref
 
         assert_eq!(
             statements[0].outcome, test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            statements[0].rejection_siblings, test_case.expected_siblings,
             "{}",
             test_case.description
         );

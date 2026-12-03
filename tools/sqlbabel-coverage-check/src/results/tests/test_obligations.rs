@@ -7,17 +7,19 @@ use crate::cli::_helpers::results_command::results;
 use crate::cli::models::{Arguments, Common};
 use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::models::{
+    ObligationState, RecordedStatement, ResultState, ResultsBaseline, StatementOutcome,
+};
 use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
-    declared_signoff, declared_state, iff_obligation, measure_linked, measure_obligations,
-    measure_tolerant, obligation, statement, tree,
+    declared_signoff, declared_state, iff_obligation, measure_declared, measure_linked,
+    measure_obligations, measure_tolerant, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
-    CitedFormTestCase, ConvertRefusalTestCase, DeclaredRefusalTestCase, ObligationDiffTestCase,
-    ObligationLoadTestCase, ObligationStateTestCase, ObligationsCliTestCase,
-    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
+    CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
+    ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
+    ObligationsCliTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -1090,6 +1092,130 @@ fn given_declared_convert_refusals_when_measuring_then_only_signed_exact_refusal
                 .err()
                 .unwrap_or_default()
                 .contains(test_case.expected_problem),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_rejection_kept_refused_by_valid_siblings_when_measuring_then_only_a_signed_group_of_every_sibling_credits_it()
+ {
+    use StatementOutcome::{MatchingRejection, Refused};
+    const KEY: &str = "fn:COUNT_IF";
+    const OTHER_KEY: &str = "fn:IFF";
+    const FIRST: &str = "translation/functions/count-if.toml#t068";
+    const SECOND: &str = "translation/functions/count-if.toml#t069";
+    const OTHER: &str = "translation/functions/count-if.toml#t071";
+    const ELSEWHERE: &str = "translation/functions/iff.toml#t001";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    const REJECTION: &str = "translation/functions/count-if.toml#t080";
+    let group = |construct: &str, statements: &[&str]| {
+        (
+            convert_refused(("SBL0002", construct), &[RECEIPT], statements),
+            convert_refused_signoff(("SBL0002", construct), &[RECEIPT], statements),
+        )
+    };
+    let (both, both_review) = group(KEY, &[FIRST, SECOND]);
+    let test_cases = [
+        CreditedRejectionTestCase {
+            description: "a signed group listing every sibling credits the rejection: matching with declared refusals",
+            siblings: &[FIRST, SECOND],
+            declared: both.clone(),
+            review: both_review.clone(),
+            expected_outcome: MatchingRejection,
+            expected_state: ResultState::MatchingWithDeclaredRefusals,
+        },
+        CreditedRejectionTestCase {
+            description: "an unsigned group credits nothing",
+            siblings: &[FIRST, SECOND],
+            declared: both.clone(),
+            review: String::new(),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+        CreditedRejectionTestCase {
+            description: "a signed group covering only some siblings leaves the rejection refused",
+            siblings: &[FIRST, SECOND],
+            declared: group(KEY, &[FIRST]).0,
+            review: group(KEY, &[FIRST]).1,
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+        CreditedRejectionTestCase {
+            description: "a sibling of the same file refused on another key does not count, though its group is signed",
+            siblings: &[OTHER],
+            declared: group(OTHER_KEY, &[OTHER]).0,
+            review: group(OTHER_KEY, &[OTHER]).1,
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+        CreditedRejectionTestCase {
+            description: "a sibling of another file does not count, though it is refused on the key and signed",
+            siblings: &[ELSEWHERE],
+            declared: group(KEY, &[ELSEWHERE]).0,
+            review: group(KEY, &[ELSEWHERE]).1,
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+        CreditedRejectionTestCase {
+            description: "a rejection verify names no siblings for, as one refused under SBL0002, is never credited",
+            siblings: &[],
+            declared: both.clone(),
+            review: both_review.clone(),
+            expected_outcome: Refused,
+            expected_state: ResultState::Refused,
+        },
+    ];
+    for test_case in test_cases {
+        let refused = |reference: &str, code: &str, construct: &str| RecordedStatement {
+            codes: vec![code.to_owned()],
+            refused: vec![construct.to_owned()],
+            ..statement(reference, Refused, &[KEY])
+        };
+        let statements = vec![
+            statement(COUNT_IF_CASE, StatementOutcome::Matching, &[KEY]),
+            statement(RECEIPT, StatementOutcome::Matching, &[KEY]),
+            refused(FIRST, "SBL0002", KEY),
+            refused(SECOND, "SBL0002", KEY),
+            RecordedStatement {
+                rejection_siblings: test_case
+                    .siblings
+                    .iter()
+                    .map(|sibling| (*sibling).to_owned())
+                    .collect(),
+                ..refused(REJECTION, "SBL0003", KEY)
+            },
+            RecordedStatement {
+                constructs: vec![OTHER_KEY.to_owned()],
+                ..refused(OTHER, "SBL0002", OTHER_KEY)
+            },
+            RecordedStatement {
+                constructs: vec![OTHER_KEY.to_owned()],
+                ..refused(ELSEWHERE, "SBL0002", KEY)
+            },
+        ];
+
+        let report = measure_declared(statements, (&test_case.declared, &test_case.review))
+            .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        let state = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .map(|form| form.state);
+        assert_eq!(
+            (report.statement_outcomes.get(REJECTION).copied(), state),
+            (
+                Some(test_case.expected_outcome),
+                Some(test_case.expected_state)
+            ),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            report.credited_rejections.contains(REJECTION),
+            test_case.expected_outcome == MatchingRejection,
             "{}",
             test_case.description
         );
