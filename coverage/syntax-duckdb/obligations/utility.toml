@@ -122,6 +122,18 @@ required = true
 target = "[ <attach-options> ]"
 
 [[obligation]]
+id = "dd.utility.attach.attach.o026"
+kind = "alternative"
+required = true
+target = "<attach-options> in [ <attach-options> ] → READ_ONLY"
+
+[[obligation]]
+id = "dd.utility.attach.attach.o027"
+kind = "alternative"
+required = true
+target = "<attach-options> in [ <attach-options> ] → TYPE"
+
+[[obligation]]
 id = "dd.utility.attach.attach.o019"
 kind = "negative_neighbour"
 required = true

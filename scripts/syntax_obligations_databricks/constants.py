@@ -329,13 +329,8 @@ HIVE_IO_FORMATS: dict[str, str] = {
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
     "db.functions.named-struct": {"name1": "'v1'", "val1": "1"},
-    **dict.fromkeys(
-        (
-            "db.ddl.clone.",
-            "db.ddl.create-table-using",
-        ),
-        CREATE_FILLS,
-    ),
+    "db.ddl.clone.": CREATE_FILLS,
+    "db.ddl.create-table-using": {**CREATE_FILLS, "step": "1"},
     "db.ddl.create-view.": {
         **CREATE_FILLS,
         "column_list": "( c1 )",
@@ -351,7 +346,11 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         **HIVE_IO_FORMATS,
     },
     "db.ddl.create-view.temporary-view-using": {**CREATE_FILLS, "column_list": "( c1 INT )"},
-    "db.ddl.create-table-like": {**CREATE_FILLS, "table_clauses": "TBLPROPERTIES ( 'k' = 'v' )"},
+    "db.ddl.create-table-like": {
+        **CREATE_FILLS,
+        "table_clauses": "TBLPROPERTIES ( 'k' = 'v' )",
+        "serde_class": "'org.example.Serde'",
+    },
     "db.ddl.alter-table": {
         "cluster_by_clause": "( c1 )",
         "principal": "`u1`",
@@ -384,8 +383,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     "db.ddl.undrop-volume": {"volume_id": "'00000000-0000-0000-0000-000000000000'"},
     "db.ddl.convert-to-delta": {"partitioned_by_clause": "( c1 INT )"},
-    "db.ddl.create-materialized-view": {"column_list": "( c1 INT )", "view_clauses": "COMMENT 'x'"},
-    "db.ddl.create-streaming-table": {"flow_clause": "FLOW INSERT BY NAME SELECT 1"},
+    "db.ddl.create-materialized-view": {
+        "column_list": "( c1 INT )",
+        "view_clauses": "COMMENT 'x'",
+        "refresh_clause": "AUTO",
+        "step": "1",
+    },
+    "db.ddl.create-streaming-table": {"flow_clause": "FLOW INSERT BY NAME SELECT 1", "step": "1"},
     "db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot": {
         "key": "c1"
     },
@@ -593,7 +597,11 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "db.utility.fsck": {"fsck_mode": "METADATA ONLY"},
     "db.utility.reorg-table": {"version": "2"},
-    "db.utility.restore": {"time_travel_version": "VERSION AS OF 0"},
+    "db.utility.restore": {
+        "time_travel_version": "VERSION AS OF 0",
+        "version": "0",
+        "timestamp_expression": "'2026-01-01'",
+    },
     "db.utility.show-functions": {"function_kind": "USER"},
     **dict.fromkeys(
         ("db.utility.show-tables-dropped", "db.utility.show-volumes-dropped"),
@@ -613,6 +621,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "declare_condition": "DECLARE k1 CONDITION",
         "declare_cursor": "DECLARE c1 CURSOR FOR SELECT 1",
         "declare_handler": "DECLARE EXIT HANDLER FOR SQLEXCEPTION SELECT 1",
+        "handler_action": "SELECT 1",
+        "sqlstate": "'45000'",
         "sql_statement": "SELECT 1",
         "statement": "SELECT 1",
     },
@@ -665,6 +675,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "identifier_clause": "( 'v1' )",
         "path_to_table": "`/tmp/x`",
         "temporal_spec": "VERSION AS OF 1",
+        "version": "1",
+        "timestamp_expression": "'2026-01-01'",
         "options_spec": "WITH ( 'k' = 'v' )",
     },
     "db.expressions.window-functions": {"function": "sum ( c1 )"},

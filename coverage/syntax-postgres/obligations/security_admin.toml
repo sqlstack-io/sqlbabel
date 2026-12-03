@@ -119,6 +119,174 @@ target = "<abbreviated_grant_or_revoke>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-default-privileges.o026"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o027"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT #2"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o028"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT #3"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o029"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT #4"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o030"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT #5"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o031"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → GRANT #6"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o032"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o033"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE #2"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o034"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE #3"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o035"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE #4"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o036"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE #5"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o037"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REVOKE #6"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o038"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → SELECT"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o039"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → INSERT"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o040"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → UPDATE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o041"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → DELETE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o042"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → TRUNCATE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o043"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → REFERENCES"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o044"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → TRIGGER"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o045"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → MAINTAIN"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o046"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → USAGE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o047"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → EXECUTE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o048"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → ALL"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o049"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → FUNCTIONS"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o050"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → ROUTINES"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o051"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → CREATE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o052"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → CASCADE"
+
+[[obligation]]
+id = "pg.security_admin.alter-default-privileges.o053"
+kind = "alternative"
+required = true
+target = "<abbreviated_grant_or_revoke> → RESTRICT"
+
+[[obligation]]
 id = "pg.security_admin.alter-default-privileges.o019"
 kind = "negative_neighbour"
 required = true
@@ -183,6 +351,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.add-user.o014"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.add-user.o015"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.add-user.o016"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.alter-group.add-user.o004"
@@ -271,6 +457,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.drop-user.o014"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.drop-user.o015"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-group.drop-user.o016"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.alter-group.drop-user.o004"
@@ -985,6 +1189,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-role.reset.o018"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.reset.o019"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.reset.o020"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-role.reset.o005"
 kind = "option_present"
 required = true
@@ -1097,6 +1319,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-role.reset-all.o017"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.reset-all.o018"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.reset-all.o019"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-role.reset-all.o005"
 kind = "option_present"
 required = true
@@ -1189,6 +1429,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o009"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o010"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o011"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-role.role-specification-option.o004"
 kind = "option_present"
 required = true
@@ -1206,6 +1464,108 @@ kind = "operand_type_class"
 required = true
 target = "<option>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o012"
+kind = "alternative"
+required = true
+target = "<option> → SUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o013"
+kind = "alternative"
+required = true
+target = "<option> → NOSUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o014"
+kind = "alternative"
+required = true
+target = "<option> → CREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o015"
+kind = "alternative"
+required = true
+target = "<option> → NOCREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o016"
+kind = "alternative"
+required = true
+target = "<option> → CREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o017"
+kind = "alternative"
+required = true
+target = "<option> → NOCREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o018"
+kind = "alternative"
+required = true
+target = "<option> → INHERIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o019"
+kind = "alternative"
+required = true
+target = "<option> → NOINHERIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o020"
+kind = "alternative"
+required = true
+target = "<option> → LOGIN"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o021"
+kind = "alternative"
+required = true
+target = "<option> → NOLOGIN"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o022"
+kind = "alternative"
+required = true
+target = "<option> → REPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o023"
+kind = "alternative"
+required = true
+target = "<option> → NOREPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o024"
+kind = "alternative"
+required = true
+target = "<option> → BYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o025"
+kind = "alternative"
+required = true
+target = "<option> → NOBYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o026"
+kind = "alternative"
+required = true
+target = "<option> → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o027"
+kind = "alternative"
+required = true
+target = "<option> → PASSWORD NULL"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.role-specification-option.o028"
+kind = "alternative"
+required = true
+target = "<option> → VALID UNTIL"
 
 [[obligation]]
 id = "pg.security_admin.alter-role.role-specification-option.o008"
@@ -1237,6 +1597,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set.o025"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set.o026"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set.o027"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.alter-role.set.o005"
@@ -1392,6 +1770,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set-from-current.o020"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set-from-current.o021"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-role.set-from-current.o022"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.alter-role.set-from-current.o005"
@@ -2068,6 +2464,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-user.reset.o018"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.reset.o019"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.reset.o020"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-user.reset.o005"
 kind = "option_present"
 required = true
@@ -2180,6 +2594,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-user.reset-all.o017"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.reset-all.o018"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.reset-all.o019"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-user.reset-all.o005"
 kind = "option_present"
 required = true
@@ -2272,6 +2704,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o009"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o010"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o011"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-user.role-specification-option.o004"
 kind = "option_present"
 required = true
@@ -2289,6 +2739,108 @@ kind = "operand_type_class"
 required = true
 target = "<option>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o012"
+kind = "alternative"
+required = true
+target = "<option> → SUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o013"
+kind = "alternative"
+required = true
+target = "<option> → NOSUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o014"
+kind = "alternative"
+required = true
+target = "<option> → CREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o015"
+kind = "alternative"
+required = true
+target = "<option> → NOCREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o016"
+kind = "alternative"
+required = true
+target = "<option> → CREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o017"
+kind = "alternative"
+required = true
+target = "<option> → NOCREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o018"
+kind = "alternative"
+required = true
+target = "<option> → INHERIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o019"
+kind = "alternative"
+required = true
+target = "<option> → NOINHERIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o020"
+kind = "alternative"
+required = true
+target = "<option> → LOGIN"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o021"
+kind = "alternative"
+required = true
+target = "<option> → NOLOGIN"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o022"
+kind = "alternative"
+required = true
+target = "<option> → REPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o023"
+kind = "alternative"
+required = true
+target = "<option> → NOREPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o024"
+kind = "alternative"
+required = true
+target = "<option> → BYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o025"
+kind = "alternative"
+required = true
+target = "<option> → NOBYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o026"
+kind = "alternative"
+required = true
+target = "<option> → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o027"
+kind = "alternative"
+required = true
+target = "<option> → PASSWORD NULL"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.role-specification-option.o028"
+kind = "alternative"
+required = true
+target = "<option> → VALID UNTIL"
 
 [[obligation]]
 id = "pg.security_admin.alter-user.role-specification-option.o008"
@@ -2320,6 +2872,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.set.o025"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.set.o026"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.set.o027"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.alter-user.set.o005"
@@ -2477,6 +3047,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.alter-user.set-from-current.o020"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.set-from-current.o021"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.alter-user.set-from-current.o022"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.alter-user.set-from-current.o005"
 kind = "option_present"
 required = true
@@ -2632,6 +3220,144 @@ kind = "operand_type_class"
 required = true
 target = "<option> in [ [ WITH ] <option> [ ... ] ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o053"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o054"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOSUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o055"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o056"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o057"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o058"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o059"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → INHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o060"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOINHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o061"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → LOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o062"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOLOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o063"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → REPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o064"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOREPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o065"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → BYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o066"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOBYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o067"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o068"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → PASSWORD NULL"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o069"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → VALID UNTIL"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o070"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IN ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o071"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IN GROUP"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o072"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o073"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ADMIN"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o074"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → USER"
+
+[[obligation]]
+id = "pg.security_admin.create-group.o075"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SYSID"
 
 [[obligation]]
 id = "pg.security_admin.create-group.o010"
@@ -3383,6 +4109,132 @@ target = "<option> in [ [ WITH ] <option> [ ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.create-role.o049"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o050"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOSUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o051"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o052"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o053"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o054"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o055"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → INHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o056"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOINHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o057"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → LOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o058"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOLOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o059"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → REPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o060"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOREPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o061"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → BYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o062"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOBYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o063"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o064"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → PASSWORD NULL"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o065"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → VALID UNTIL"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o066"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IN ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o067"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o068"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ADMIN"
+
+[[obligation]]
+id = "pg.security_admin.create-role.o069"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SYSID"
+
+[[obligation]]
 id = "pg.security_admin.create-role.o010"
 kind = "negative_neighbour"
 required = true
@@ -4001,6 +4853,144 @@ kind = "operand_type_class"
 required = true
 target = "<option> in [ [ WITH ] <option> [ ... ] ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o053"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o054"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOSUPERUSER"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o055"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o056"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEDB"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o057"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o058"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOCREATEROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o059"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → INHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o060"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOINHERIT"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o061"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → LOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o062"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOLOGIN"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o063"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → REPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o064"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOREPLICATION"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o065"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → BYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o066"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → NOBYPASSRLS"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o067"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o068"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → PASSWORD NULL"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o069"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → VALID UNTIL"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o070"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IN ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o071"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IN GROUP"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o072"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ROLE"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o073"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ADMIN"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o074"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → USER"
+
+[[obligation]]
+id = "pg.security_admin.create-user.o075"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → SYSID"
 
 [[obligation]]
 id = "pg.security_admin.create-user.o010"
@@ -5358,6 +6348,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-database-to.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-database-to.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-database-to.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-database-to.o041"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-database-to.o019"
 kind = "option_present"
 required = true
@@ -5542,6 +6556,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-domain-to.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-domain-to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-domain-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-domain-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.on-domain-to.o013"
@@ -5735,6 +6773,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-data-wrapper.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-data-wrapper.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-data-wrapper.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-data-wrapper.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.on-foreign-data-wrapper.o013"
@@ -5948,6 +7010,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-foreign-server-to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-server-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-server-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-foreign-server-to.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-foreign-server-to.o013"
 kind = "option_present"
 required = true
@@ -6144,6 +7230,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-language-to.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-language-to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-language-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-language-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.on-language-to.o013"
@@ -6357,6 +7467,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-large-object-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-large-object-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-large-object-to.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-large-object-to.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-large-object-to.o016"
 kind = "option_present"
 required = true
@@ -6557,6 +7691,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-parameter-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-parameter-to.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-parameter-to.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-parameter-to.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-parameter-to.o016"
 kind = "option_present"
 required = true
@@ -6752,6 +7910,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-schema-to.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-schema-to.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-schema-to.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-schema-to.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-schema-to.o017"
 kind = "option_present"
 required = true
@@ -6936,6 +8118,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-tablespace-to.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-tablespace-to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-tablespace-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-tablespace-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.on-tablespace-to.o013"
@@ -7300,6 +8506,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema.o069"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema.o070"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema.o071"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema.o072"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema.o041"
@@ -7682,6 +8912,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o057"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o058"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o059"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o060"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o032"
 kind = "option_present"
 required = true
@@ -8038,6 +9292,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-references-table.o053"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-references-table.o054"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-references-table.o055"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-select-insert-update-references-table.o056"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-to-select-insert-update-references-table.o031"
 kind = "option_present"
 required = true
@@ -8329,6 +9607,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema.o051"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema.o052"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema.o053"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema.o054"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema.o025"
 kind = "option_present"
 required = true
@@ -8561,6 +9863,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.grant.on-type-to.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-type-to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-type-to.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.on-type-to.o035"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.grant.on-type-to.o013"
 kind = "option_present"
 required = true
@@ -8728,6 +10054,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.grant.to.o030"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.grant.to.o031"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.grant.to.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.grant.to.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.grant.to.o009"
@@ -9042,6 +10392,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.from.o031"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.from.o032"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.from.o033"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.from.o034"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.from.o014"
 kind = "option_present"
 required = true
@@ -9255,6 +10629,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-database-from.o042"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-database-from.o043"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-database-from.o044"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-database-from.o045"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-database-from.o021"
 kind = "option_present"
 required = true
@@ -9463,6 +10861,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-domain-from.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-domain-from.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-domain-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-domain-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.revoke.on-domain-from.o015"
@@ -9680,6 +11102,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-data-wrapper.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-data-wrapper.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-data-wrapper.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-data-wrapper.o041"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.revoke.on-foreign-data-wrapper.o015"
@@ -9915,6 +11361,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-server-from.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-server-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-server-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-foreign-server-from.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.revoke.on-foreign-server-from.o015"
@@ -10315,6 +11785,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema.o073"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema.o074"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema.o075"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema.o076"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema.o043"
@@ -10721,6 +12215,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o061"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o062"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o063"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o064"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema.o034"
 kind = "option_present"
 required = true
@@ -11101,6 +12619,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-references-table.o057"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-references-table.o058"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-references-table.o059"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-select-insert-update-references-table.o060"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-from-select-insert-update-references-table.o033"
 kind = "option_present"
 required = true
@@ -11416,6 +12958,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema.o055"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema.o056"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema.o057"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema.o058"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema.o027"
 kind = "option_present"
 required = true
@@ -11672,6 +13238,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-language-from.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-language-from.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-language-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-language-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-language-from.o015"
 kind = "option_present"
 required = true
@@ -11907,6 +13497,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-large-object-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-large-object-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-large-object-from.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-large-object-from.o041"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-large-object-from.o018"
 kind = "option_present"
 required = true
@@ -12131,6 +13745,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-parameter-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-parameter-from.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-parameter-from.o041"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-parameter-from.o042"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-parameter-from.o018"
 kind = "option_present"
 required = true
@@ -12350,6 +13988,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-schema-from.o040"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-schema-from.o041"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-schema-from.o042"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-schema-from.o043"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-schema-from.o019"
 kind = "option_present"
 required = true
@@ -12560,6 +14222,30 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.security_admin.revoke.on-tablespace-from.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-tablespace-from.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-tablespace-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-tablespace-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.security_admin.revoke.on-tablespace-from.o015"
 kind = "option_present"
 required = true
@@ -12768,6 +14454,30 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-type-from.o036"
+kind = "alternative"
+required = true
+target = "<role_specification> → PUBLIC"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-type-from.o037"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-type-from.o038"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.security_admin.revoke.on-type-from.o039"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.security_admin.revoke.on-type-from.o015"

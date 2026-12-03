@@ -166,6 +166,96 @@ target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.dml.copy.from.o042"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORMAT"
+
+[[obligation]]
+id = "pg.dml.copy.from.o043"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FREEZE"
+
+[[obligation]]
+id = "pg.dml.copy.from.o044"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → DELIMITER"
+
+[[obligation]]
+id = "pg.dml.copy.from.o045"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → NULL"
+
+[[obligation]]
+id = "pg.dml.copy.from.o046"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → DEFAULT"
+
+[[obligation]]
+id = "pg.dml.copy.from.o047"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → HEADER"
+
+[[obligation]]
+id = "pg.dml.copy.from.o048"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → QUOTE"
+
+[[obligation]]
+id = "pg.dml.copy.from.o049"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ESCAPE"
+
+[[obligation]]
+id = "pg.dml.copy.from.o050"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_QUOTE"
+
+[[obligation]]
+id = "pg.dml.copy.from.o051"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_NOT_NULL"
+
+[[obligation]]
+id = "pg.dml.copy.from.o052"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_NULL"
+
+[[obligation]]
+id = "pg.dml.copy.from.o053"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ON_ERROR"
+
+[[obligation]]
+id = "pg.dml.copy.from.o054"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → REJECT_LIMIT"
+
+[[obligation]]
+id = "pg.dml.copy.from.o055"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ENCODING"
+
+[[obligation]]
+id = "pg.dml.copy.from.o056"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → LOG_VERBOSITY"
+
+[[obligation]]
 id = "pg.dml.copy.from.o026"
 kind = "option_present"
 required = true
@@ -1833,6 +1923,96 @@ kind = "operand_type_class"
 required = true
 target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.dml.copy.to.o046"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORMAT"
+
+[[obligation]]
+id = "pg.dml.copy.to.o047"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FREEZE"
+
+[[obligation]]
+id = "pg.dml.copy.to.o048"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → DELIMITER"
+
+[[obligation]]
+id = "pg.dml.copy.to.o049"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → NULL"
+
+[[obligation]]
+id = "pg.dml.copy.to.o050"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → DEFAULT"
+
+[[obligation]]
+id = "pg.dml.copy.to.o051"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → HEADER"
+
+[[obligation]]
+id = "pg.dml.copy.to.o052"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → QUOTE"
+
+[[obligation]]
+id = "pg.dml.copy.to.o053"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ESCAPE"
+
+[[obligation]]
+id = "pg.dml.copy.to.o054"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_QUOTE"
+
+[[obligation]]
+id = "pg.dml.copy.to.o055"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_NOT_NULL"
+
+[[obligation]]
+id = "pg.dml.copy.to.o056"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → FORCE_NULL"
+
+[[obligation]]
+id = "pg.dml.copy.to.o057"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ON_ERROR"
+
+[[obligation]]
+id = "pg.dml.copy.to.o058"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → REJECT_LIMIT"
+
+[[obligation]]
+id = "pg.dml.copy.to.o059"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → ENCODING"
+
+[[obligation]]
+id = "pg.dml.copy.to.o060"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] ( <option> [ , ... ] ) ] → LOG_VERBOSITY"
 
 [[obligation]]
 id = "pg.dml.copy.to.o031"
@@ -4346,6 +4526,48 @@ kind = "operand_type_class"
 required = true
 target = "<when_clause>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.dml.merge.o125"
+kind = "alternative"
+required = true
+target = "<when_clause> → WHEN MATCHED"
+
+[[obligation]]
+id = "pg.dml.merge.o126"
+kind = "alternative"
+required = true
+target = "<when_clause> → WHEN NOT MATCHED BY SOURCE"
+
+[[obligation]]
+id = "pg.dml.merge.o127"
+kind = "alternative"
+required = true
+target = "<when_clause> → WHEN NOT MATCHED"
+
+[[obligation]]
+id = "pg.dml.merge.o128"
+kind = "alternative"
+required = true
+target = "<when_clause> → <merge_insert> SYSTEM"
+
+[[obligation]]
+id = "pg.dml.merge.o129"
+kind = "alternative"
+required = true
+target = "<when_clause> → <merge_insert> USER"
+
+[[obligation]]
+id = "pg.dml.merge.o130"
+kind = "alternative"
+required = true
+target = "<when_clause> → <merge_insert> VALUES"
+
+[[obligation]]
+id = "pg.dml.merge.o131"
+kind = "alternative"
+required = true
+target = "<when_clause> → <merge_insert> DEFAULT VALUES"
 
 [[obligation]]
 id = "pg.dml.merge.o091"

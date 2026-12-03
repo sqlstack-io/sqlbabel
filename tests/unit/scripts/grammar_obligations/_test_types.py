@@ -67,6 +67,14 @@ class RenderedCaseTestCase:
 
 
 @dataclass(frozen=True)
+class DefinitionAlternativeTestCase:
+    description: str
+    catalogue: str
+    expected_sql: dict[str, str]
+    limits: str = ""
+
+
+@dataclass(frozen=True)
 class InteractionPairTestCase:
     description: str
     pair: tuple[str, str]

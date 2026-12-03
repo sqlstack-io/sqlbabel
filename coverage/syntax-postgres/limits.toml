@@ -7508,6 +7508,162 @@ kind = "identifier_class"
 target = "<column_name>"
 reason = "a column after a dot is an attr_name, which is a ColLabel in gram.y and takes reserved keywords, so the reserved-word spelling is no negative"
 
+[[suppress]]
+form = "pg.ddl.alter-table.add-column-not-collate"
+kind = "alternative"
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "alternative"
+target = "<table_constraint> → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "alternative"
+target = "<table_constraint> → DEFERRABLE"
+reason = "PostgreSQL refuses DEFERRABLE on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "alternative"
+target = "<table_constraint> → INITIALLY DEFERRED"
+reason = "PostgreSQL refuses INITIALLY DEFERRED on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-foreign-table.partition-of-server"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → ENFORCED"
+reason = "PostgreSQL refuses ENFORCED on a NOT NULL constraint (NOT NULL constraints cannot be marked ENFORCED), the definition's first constraint; only CHECK and FOREIGN KEY take it"
+
+[[suppress]]
+form = "pg.ddl.create-foreign-table.partition-of-server"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT ENFORCED"
+reason = "PostgreSQL refuses NOT ENFORCED on a NOT NULL constraint (NOT NULL constraints cannot be marked NOT ENFORCED), the definition's first constraint; only CHECK and FOREIGN KEY take it"
+
+[[suppress]]
+form = "pg.ddl.create-foreign-table.server"
+kind = "alternative"
+target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [ COLLATE… → ENFORCED"
+reason = "PostgreSQL refuses ENFORCED on a NOT NULL constraint (NOT NULL constraints cannot be marked ENFORCED), the definition's first constraint; only CHECK and FOREIGN KEY take it"
+
+[[suppress]]
+form = "pg.ddl.create-foreign-table.server"
+kind = "alternative"
+target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [… → NOT ENFORCED"
+reason = "PostgreSQL refuses NOT ENFORCED on a NOT NULL constraint (NOT NULL constraints cannot be marked NOT ENFORCED), the definition's first constraint; only CHECK and FOREIGN KEY take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.of"
+kind = "alternative"
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → DEFERRABLE"
+reason = "PostgreSQL refuses DEFERRABLE on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY DEFERRED"
+reason = "PostgreSQL refuses INITIALLY DEFERRED on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.partition-of"
+kind = "alternative"
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.partition-of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.partition-of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → DEFERRABLE"
+reason = "PostgreSQL refuses DEFERRABLE on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.partition-of"
+kind = "alternative"
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY DEFERRED"
+reason = "PostgreSQL refuses INITIALLY DEFERRED on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.table-name"
+kind = "alternative"
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.table-name"
+kind = "alternative"
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH PARTIAL"
+reason = "PostgreSQL 18 refuses MATCH PARTIAL while parsing (MATCH PARTIAL not yet implemented), which the page lists beside MATCH FULL and MATCH SIMPLE"
+
+[[suppress]]
+form = "pg.ddl.create-table.table-name"
+kind = "alternative"
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → DEFERRABLE"
+reason = "PostgreSQL refuses DEFERRABLE on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.ddl.create-table.table-name"
+kind = "alternative"
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN… → INITIALLY DEFERRED"
+reason = "PostgreSQL refuses INITIALLY DEFERRED on a CHECK constraint (CHECK constraints cannot be marked DEFERRABLE), the definition's first constraint, which the page's prose excludes; only UNIQUE, PRIMARY KEY, EXCLUDE and REFERENCES take it"
+
+[[suppress]]
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
+reason = "the page states frame_start cannot be UNBOUNDED FOLLOWING, and PostgreSQL refuses it while parsing (frame start cannot be UNBOUNDED FOLLOWING)"
+
+[[suppress]]
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
+reason = "the page states frame_end cannot be UNBOUNDED PRECEDING, and PostgreSQL refuses it while parsing (frame end cannot be UNBOUNDED PRECEDING)"
+
+[[suppress]]
+form = "pg.expressions.sql-expressions.window-star-definition"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
+reason = "the page states frame_start cannot be UNBOUNDED FOLLOWING, and PostgreSQL refuses it while parsing (frame start cannot be UNBOUNDED FOLLOWING)"
+
+[[suppress]]
+form = "pg.expressions.sql-expressions.window-star-definition"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
+reason = "the page states frame_end cannot be UNBOUNDED PRECEDING, and PostgreSQL refuses it while parsing (frame end cannot be UNBOUNDED PRECEDING)"
+
+[[suppress]]
+form = "pg.query.select.select"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
+reason = "the page states frame_start cannot be UNBOUNDED FOLLOWING, and PostgreSQL refuses it while parsing (frame start cannot be UNBOUNDED FOLLOWING)"
+
+[[suppress]]
+form = "pg.query.select.select"
+kind = "alternative"
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
+reason = "the page states frame_end cannot be UNBOUNDED PRECEDING, and PostgreSQL refuses it while parsing (frame end cannot be UNBOUNDED PRECEDING)"
+
 # batch-29 review: the query signature of json_array and the sub-SELECT form of UPDATE SET.
 
 [[limit]]

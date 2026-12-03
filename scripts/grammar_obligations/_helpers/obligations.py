@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from collections import Counter
@@ -17,8 +18,10 @@ from scripts.grammar_obligations.constants import (
     ARITY_CLASS,
     ARITY_REASON,
     DANGLING_CALL,
+    DEFINITION_HEAD,
     DOLLAR_BODY,
     DOLLAR_BODY_KEY,
+    ELISION,
     EXPECT_ACCEPT,
     EXPECT_OBSERVE,
     EXPECT_REJECT,
@@ -94,12 +97,7 @@ def _limit_expect(row: Row) -> str:
 
 def suppressions(*, path: Path) -> list[Row]:
     """Derived obligations limits.toml withdraws with a reason, by form, kind, target and note."""
-    if not path.exists():
-        return []
-    rows: list[Row] = tomllib.loads(path.read_text()).get("suppress", [])
-    if any(not str(row.get("reason", "")).strip() for row in rows):
-        raise ObligationError("every [[suppress]] entry in limits.toml needs a reason")
-    return rows
+    return _reasoned(path=path, table="suppress")
 
 
 def _suppressed(*, draft: Draft, rows: list[Row]) -> bool:
@@ -153,10 +151,10 @@ def family_obligations(
     list[tuple[str, Draft]], dict[str, list[tuple[Node, ...]]], list[Row], list[Row], list[Row]
 ]:
     """Numbered obligations, parsed productions, withdrawals, withdrawn classes, arity cases."""
-    catalogue: list[Row] = tomllib.loads((root / "catalogue" / f"{family}.toml").read_text())[
-        "form"
-    ]
+    document: Row = tomllib.loads((root / "catalogue" / f"{family}.toml").read_text())
+    catalogue: list[Row] = document["form"]
     readings: dict[str, Row] = _readings(path=root / "limits.toml")
+    rereadings: dict[tuple[str, str], Row] = _definition_readings(path=root / "limits.toml")
     forms: list[Row] = [
         form
         for form in catalogue
@@ -171,6 +169,9 @@ def family_obligations(
             form=str(form["id"]),
             grammar=_grammar_read(form=form, readings=readings),
             unpacked=form["id"] in unpacked,
+            definitions=_definitions(
+                rows=document.get("definition", []), form=form, readings=rereadings
+            ),
         )
         drafts += found
         argument_classes.update(skipped)
@@ -350,13 +351,18 @@ def _draft_submissions(
 
 
 def _readings(*, path: Path) -> dict[str, Row]:
-    """The [[reading]] entries of limits.toml by form; each needs a reason."""
+    """The [[reading]] entries of limits.toml by form."""
+    return {str(row["form"]): row for row in _reasoned(path=path, table="reading")}
+
+
+def _reasoned(*, path: Path, table: str) -> list[Row]:
+    """The entries of one limits.toml table; each needs a reason."""
     if not path.exists():
-        return {}
-    rows: list[Row] = tomllib.loads(path.read_text()).get("reading", [])
+        return []
+    rows: list[Row] = tomllib.loads(path.read_text()).get(table, [])
     if any(not str(row.get("reason", "")).strip() for row in rows):
-        raise ObligationError("every [[reading]] entry in limits.toml needs a reason")
-    return {str(row["form"]): row for row in rows}
+        raise ObligationError(f"every [[{table}]] entry in limits.toml needs a reason")
+    return rows
 
 
 def _grammar_read(*, form: Row, readings: dict[str, Row]) -> list[str]:
@@ -369,3 +375,38 @@ def _grammar_read(*, form: Row, readings: dict[str, Row]) -> list[str]:
             f"reading of {form['id']} binds a grammar the catalogue no longer has"
         )
     return [str(line) for line in reading["grammar"]]
+
+
+def _definition_readings(*, path: Path) -> dict[tuple[str, str], Row]:
+    """The [[definition_reading]] entries by form ("" for the whole page) and definition id."""
+    return {
+        (str(row.get("form", "")), str(row["definition"])): row
+        for row in _reasoned(path=path, table="definition_reading")
+    }
+
+
+def _definitions(
+    *, rows: list[Row], form: Row, readings: dict[tuple[str, str], Row]
+) -> dict[str, str]:
+    """The form's page definitions as it reads them, by name, leaving out elided fragments."""
+    found: dict[str, str] = {}
+    for row in rows:
+        if row["source"] != form.get("source"):
+            continue
+        reading: Row | None = readings.get((str(form["id"]), str(row["id"]))) or readings.get(
+            ("", str(row["id"]))
+        )
+        body: str = DEFINITION_HEAD.sub("", _definition_read(row=row, reading=reading))
+        if not body.startswith(ELISION):
+            found[str(row["name"])] = body
+    return found
+
+
+def _definition_read(*, row: Row, reading: Row | None) -> str:
+    """A named definition's grammar, or its reading when that binds the current grammar."""
+    grammar: str = str(row["grammar"])
+    if reading is None:
+        return grammar
+    if reading["grammar_sha256"] != hashlib.sha256(grammar.encode()).hexdigest():
+        raise ObligationError(f"reading of {row['id']} binds a grammar the catalogue no longer has")
+    return str(reading["grammar"])

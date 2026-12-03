@@ -20571,6 +20571,72 @@ target = "<json_table_column>"
 note = "a valid identifier"
 
 [[obligation]]
+id = "pg.functions.json.json-table-columns.o046"
+kind = "alternative"
+required = true
+target = "<json_table_column> → WITHOUT"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o047"
+kind = "alternative"
+required = true
+target = "<json_table_column> → WITH"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o048"
+kind = "alternative"
+required = true
+target = "<json_table_column> → KEEP"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o049"
+kind = "alternative"
+required = true
+target = "<json_table_column> → OMIT"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o050"
+kind = "alternative"
+required = true
+target = "<json_table_column> → ERROR"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o051"
+kind = "alternative"
+required = true
+target = "<json_table_column> → NULL"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o052"
+kind = "alternative"
+required = true
+target = "<json_table_column> → EMPTY"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o053"
+kind = "alternative"
+required = true
+target = "<json_table_column> → DEFAULT"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o054"
+kind = "alternative"
+required = true
+target = "<json_table_column> → TRUE"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o055"
+kind = "alternative"
+required = true
+target = "<json_table_column> → FALSE"
+
+[[obligation]]
+id = "pg.functions.json.json-table-columns.o056"
+kind = "alternative"
+required = true
+target = "<json_table_column> → UNKNOWN"
+
+[[obligation]]
 id = "pg.functions.json.json-table-columns.o021"
 kind = "option_present"
 required = true

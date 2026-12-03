@@ -3107,6 +3107,24 @@ target = "<fsck_mode> in [ <fsck_mode> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.utility.fsck.o017"
+kind = "alternative"
+required = true
+target = "<fsck_mode> in [ <fsck_mode> ] → METADATA ONLY"
+
+[[obligation]]
+id = "db.utility.fsck.o018"
+kind = "alternative"
+required = true
+target = "<fsck_mode> in [ <fsck_mode> ] → VERIFY ALL FILES"
+
+[[obligation]]
+id = "db.utility.fsck.o019"
+kind = "alternative"
+required = true
+target = "<fsck_mode> in [ <fsck_mode> ] → VERIFY FILES MODIFIED BETWEEN"
+
+[[obligation]]
 id = "db.utility.fsck.o008"
 kind = "option_present"
 required = true
@@ -4071,6 +4089,18 @@ target = "<time_travel_version>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.utility.restore.o015"
+kind = "alternative"
+required = true
+target = "<time_travel_version> → TIMESTAMP AS OF"
+
+[[obligation]]
+id = "db.utility.restore.o016"
+kind = "alternative"
+required = true
+target = "<time_travel_version> → VERSION AS OF"
+
+[[obligation]]
 id = "db.utility.restore.o011"
 kind = "interaction_all_options"
 required = true
@@ -4616,6 +4646,24 @@ kind = "operand_type_class"
 required = true
 target = "<function_kind> in [ <function_kind> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.utility.show-functions.o039"
+kind = "alternative"
+required = true
+target = "<function_kind> in [ <function_kind> ] → USER"
+
+[[obligation]]
+id = "db.utility.show-functions.o040"
+kind = "alternative"
+required = true
+target = "<function_kind> in [ <function_kind> ] → SYSTEM"
+
+[[obligation]]
+id = "db.utility.show-functions.o041"
+kind = "alternative"
+required = true
+target = "<function_kind> in [ <function_kind> ] → ALL"
 
 [[obligation]]
 id = "db.utility.show-functions.o005"

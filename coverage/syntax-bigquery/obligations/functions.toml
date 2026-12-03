@@ -1458,6 +1458,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.aggregate.any-value.o020"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.any-value.o021"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.aggregate.any-value.o016"
 kind = "negative_neighbour"
 required = true
@@ -1670,6 +1682,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.o037"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.o038"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.aggregate.array-agg.o031"
@@ -1931,6 +1955,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.aggregate.avg.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.aggregate.avg.o012"
 kind = "negative_neighbour"
 required = true
@@ -2145,6 +2181,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.aggregate.count.o018"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.count.o019"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.aggregate.count.o005"
 kind = "option_present"
 required = true
@@ -2295,6 +2343,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.aggregate.countif.o012"
@@ -2500,6 +2560,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.aggregate.max.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.max.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.aggregate.max.o010"
 kind = "negative_neighbour"
 required = true
@@ -2620,6 +2692,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.aggregate.min.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.min.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.aggregate.min.o010"
@@ -2871,6 +2955,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.aggregate.string-agg.o035"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.o036"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.aggregate.string-agg.o030"
 kind = "negative_neighbour"
 required = true
@@ -2963,6 +3059,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.aggregate.sum.o012"
@@ -26732,6 +26840,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.geography.st-clusterdbscan.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.geography.st-clusterdbscan.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.geography.st-clusterdbscan.o009"
 kind = "negative_neighbour"
 required = true
@@ -34697,6 +34817,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.navigation.first-value.o012"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.first-value.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.navigation.first-value.o008"
 kind = "negative_neighbour"
 required = true
@@ -34793,6 +34925,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.navigation.lag.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.lag.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.navigation.lag.o012"
 kind = "negative_neighbour"
 required = true
@@ -34853,6 +34997,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.o012"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.navigation.last-value.o008"
@@ -34951,6 +35107,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.navigation.lead.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.lead.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.navigation.lead.o012"
 kind = "negative_neighbour"
 required = true
@@ -35025,6 +35193,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.navigation.nth-value.o010"
@@ -35109,6 +35289,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.navigation.percentile-cont.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.navigation.percentile-cont.o010"
 kind = "negative_neighbour"
 required = true
@@ -35189,6 +35381,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.navigation.percentile-disc.o010"
@@ -35580,6 +35784,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.numbering.cume-dist.o006"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.cume-dist.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.numbering.cume-dist.o003"
 kind = "negative_neighbour"
 required = true
@@ -35609,6 +35825,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.o006"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.numbering.dense-rank.o003"
@@ -35649,6 +35877,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.numbering.ntile.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.ntile.o008"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.numbering.ntile.o004"
 kind = "negative_neighbour"
 required = true
@@ -35678,6 +35918,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.o006"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.numbering.percent-rank.o003"
@@ -35711,6 +35963,18 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.numbering.rank.o006"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.rank.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.numbering.rank.o003"
 kind = "negative_neighbour"
 required = true
@@ -35740,6 +36004,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.o006"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.o007"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.numbering.row-number.o003"
@@ -37429,6 +37705,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.corr.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.corr.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.corr.o012"
 kind = "negative_neighbour"
 required = true
@@ -37517,6 +37805,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.covar-pop.o012"
@@ -37609,6 +37909,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.covar-samp.o012"
 kind = "negative_neighbour"
 required = true
@@ -37695,6 +38007,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.stddev.o012"
@@ -37785,6 +38109,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.stddev-pop.o012"
 kind = "negative_neighbour"
 required = true
@@ -37871,6 +38207,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.stddev-samp.o012"
@@ -37961,6 +38309,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.var-pop.o012"
 kind = "negative_neighbour"
 required = true
@@ -38049,6 +38409,18 @@ target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.var-samp.o012"
 kind = "negative_neighbour"
 required = true
@@ -38135,6 +38507,18 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause> in [ OVER <over_clause> ]"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> in [ OVER <over_clause> ] → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.variance.o012"
