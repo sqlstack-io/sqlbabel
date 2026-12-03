@@ -685,6 +685,42 @@ target = "<object>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.security_admin.msck.o007"
+kind = "alternative"
+required = true
+target = "<object> → FUNCTION"
+
+[[obligation]]
+id = "db.security_admin.msck.o008"
+kind = "alternative"
+required = true
+target = "<object> → TABLE"
+
+[[obligation]]
+id = "db.security_admin.msck.o009"
+kind = "alternative"
+required = true
+target = "<object> → ANONYMOUS FUNCTION"
+
+[[obligation]]
+id = "db.security_admin.msck.o010"
+kind = "alternative"
+required = true
+target = "<object> → ANY FILE"
+
+[[obligation]]
+id = "db.security_admin.msck.o011"
+kind = "alternative"
+required = true
+target = "<object> → SCHEMA"
+
+[[obligation]]
+id = "db.security_admin.msck.o012"
+kind = "alternative"
+required = true
+target = "<object> → DATABASE"
+
+[[obligation]]
 id = "db.security_admin.msck.o004"
 kind = "negative_neighbour"
 required = true

@@ -557,6 +557,18 @@ target = "<column_schema>"
 note = "a string literal in place of <column_schema>"
 
 [[obligation]]
+id = "bq.ddl.alter-column-set-data-type.o030"
+kind = "alternative"
+required = true
+target = "<column_schema> → STRUCT"
+
+[[obligation]]
+id = "bq.ddl.alter-column-set-data-type.o031"
+kind = "alternative"
+required = true
+target = "<column_schema> → ARRAY"
+
+[[obligation]]
 id = "bq.ddl.alter-column-set-data-type.o015"
 kind = "negative_neighbour"
 required = true
@@ -2648,6 +2660,42 @@ kind = "negative_neighbour"
 required = true
 target = "<column_schema>"
 note = "a string literal in place of <column_schema>"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o046"
+kind = "alternative"
+required = true
+target = "<column_schema> → STRUCT"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o047"
+kind = "alternative"
+required = true
+target = "<column_schema> → ARRAY"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o048"
+kind = "alternative"
+required = true
+target = "<column_schema> → PRIMARY KEY NOT ENFORCED"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o049"
+kind = "alternative"
+required = true
+target = "<column_schema> → REFERENCES"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o050"
+kind = "alternative"
+required = true
+target = "<column_schema> → <identity_column> ALWAYS"
+
+[[obligation]]
+id = "bq.ddl.alter-table-add-column.o051"
+kind = "alternative"
+required = true
+target = "<column_schema> → <identity_column> BY DEFAULT"
 
 [[obligation]]
 id = "bq.ddl.alter-table-add-column.o026"
@@ -5890,6 +5938,42 @@ target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name>
 note = "a string literal in place of <column_schema>"
 
 [[obligation]]
+id = "bq.ddl.create-external-table.o085"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ] ) ] → STRUCT"
+
+[[obligation]]
+id = "bq.ddl.create-external-table.o086"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ] ) ] → ARRAY"
+
+[[obligation]]
+id = "bq.ddl.create-external-table.o087"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ] ) ] → PRIMARY KEY NOT ENFORCED"
+
+[[obligation]]
+id = "bq.ddl.create-external-table.o088"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ] ) ] → REFERENCES"
+
+[[obligation]]
+id = "bq.ddl.create-external-table.o089"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ] ) ] → <identity_column> ALWAYS"
+
+[[obligation]]
+id = "bq.ddl.create-external-table.o090"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( <column_name> <column_schema> [ , <column_name> <column_schema> ]… → <identity_column> BY DEFAULT"
+
+[[obligation]]
 id = "bq.ddl.create-external-table.o045"
 kind = "option_present"
 required = true
@@ -6935,6 +7019,18 @@ kind = "operand_type_class"
 required = true
 target = "<determinism_specifier> in [ <determinism_specifier> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "bq.ddl.create-function.returns-language-as.o075"
+kind = "alternative"
+required = true
+target = "<determinism_specifier> in [ <determinism_specifier> ] → DETERMINISTIC"
+
+[[obligation]]
+id = "bq.ddl.create-function.returns-language-as.o076"
+kind = "alternative"
+required = true
+target = "<determinism_specifier> in [ <determinism_specifier> ] → NOT DETERMINISTIC"
 
 [[obligation]]
 id = "bq.ddl.create-function.returns-language-as.o035"
@@ -8578,6 +8674,36 @@ target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ]"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model.o137"
+kind = "alternative"
+required = true
+target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ] → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model.o138"
+kind = "alternative"
+required = true
+target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ] → FALSE"
+
+[[obligation]]
+id = "bq.ddl.create-model.o139"
+kind = "alternative"
+required = true
+target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ] → ENDPOINT"
+
+[[obligation]]
+id = "bq.ddl.create-model.o140"
+kind = "alternative"
+required = true
+target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ] → HUGGING_FACE_MODEL_ID"
+
+[[obligation]]
+id = "bq.ddl.create-model.o141"
+kind = "alternative"
+required = true
+target = "<model_option_list> in [ OPTIONS ( <model_option_list> ) ] → MODEL_GARDEN_MODEL_NAME"
+
+[[obligation]]
 id = "bq.ddl.create-model.o110"
 kind = "option_present"
 required = true
@@ -8956,6 +9082,30 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-autoencoder.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-autoencoder.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
+
+[[obligation]]
+id = "bq.ddl.create-model-autoencoder.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-autoencoder.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-autoencoder.o009"
 kind = "required_operand_missing"
 required = true
@@ -9332,6 +9482,30 @@ kind = "required_operand_missing"
 required = true
 target = "<model_option_list>"
 note = "omit <model_option_list>"
+
+[[obligation]]
+id = "bq.ddl.create-model-boosted-tree.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-boosted-tree.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
+id = "bq.ddl.create-model-boosted-tree.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-boosted-tree.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
 
 [[obligation]]
 id = "bq.ddl.create-model-boosted-tree.o009"
@@ -9854,6 +10028,30 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-dnn-models.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-dnn-models.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
+
+[[obligation]]
+id = "bq.ddl.create-model-dnn-models.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-dnn-models.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-dnn-models.o009"
 kind = "required_operand_missing"
 required = true
@@ -10041,6 +10239,30 @@ kind = "required_operand_missing"
 required = true
 target = "<model_option_list>"
 note = "omit <model_option_list>"
+
+[[obligation]]
+id = "bq.ddl.create-model-glm.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-glm.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
+id = "bq.ddl.create-model-glm.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-glm.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
 
 [[obligation]]
 id = "bq.ddl.create-model-glm.o009"
@@ -10232,6 +10454,30 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-kmeans.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-kmeans.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
+
+[[obligation]]
+id = "bq.ddl.create-model-kmeans.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-kmeans.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-kmeans.o009"
 kind = "required_operand_missing"
 required = true
@@ -10421,6 +10667,30 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-matrix-factorization.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-matrix-factorization.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
+
+[[obligation]]
+id = "bq.ddl.create-model-matrix-factorization.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-matrix-factorization.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-matrix-factorization.o009"
 kind = "required_operand_missing"
 required = true
@@ -10608,6 +10878,18 @@ kind = "required_operand_missing"
 required = true
 target = "<model_option_list>"
 note = "omit <model_option_list>"
+
+[[obligation]]
+id = "bq.ddl.create-model-multivariate-time-series.o056"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-multivariate-time-series.o057"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
 
 [[obligation]]
 id = "bq.ddl.create-model-multivariate-time-series.o050"
@@ -11111,6 +11393,30 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-pca.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → NUM_PRINCIPAL_COMPONENTS"
+
+[[obligation]]
+id = "bq.ddl.create-model-pca.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → PCA_EXPLAINED_VARIANCE_RATIO"
+
+[[obligation]]
+id = "bq.ddl.create-model-pca.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-pca.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-pca.o009"
 kind = "required_operand_missing"
 required = true
@@ -11298,6 +11604,30 @@ kind = "required_operand_missing"
 required = true
 target = "<model_option_list>"
 note = "omit <model_option_list>"
+
+[[obligation]]
+id = "bq.ddl.create-model-random-forest.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-random-forest.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
+id = "bq.ddl.create-model-random-forest.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-random-forest.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
 
 [[obligation]]
 id = "bq.ddl.create-model-random-forest.o009"
@@ -13656,6 +13986,18 @@ target = "<model_option_list>"
 note = "omit <model_option_list>"
 
 [[obligation]]
+id = "bq.ddl.create-model-time-series.o056"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-time-series.o057"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
+
+[[obligation]]
 id = "bq.ddl.create-model-time-series.o050"
 kind = "alternative"
 required = true
@@ -14151,6 +14493,30 @@ kind = "required_operand_missing"
 required = true
 target = "<model_option_list>"
 note = "omit <model_option_list>"
+
+[[obligation]]
+id = "bq.ddl.create-model-wnd-models.o031"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_RANGE"
+
+[[obligation]]
+id = "bq.ddl.create-model-wnd-models.o032"
+kind = "alternative"
+required = true
+target = "<model_option_list> → HPARAM_CANDIDATES"
+
+[[obligation]]
+id = "bq.ddl.create-model-wnd-models.o033"
+kind = "alternative"
+required = true
+target = "<model_option_list> → TRUE"
+
+[[obligation]]
+id = "bq.ddl.create-model-wnd-models.o034"
+kind = "alternative"
+required = true
+target = "<model_option_list> → FALSE"
 
 [[obligation]]
 id = "bq.ddl.create-model-wnd-models.o009"
@@ -15606,6 +15972,18 @@ target = "<property_graph_content>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.ddl.create-property-graph.o020"
+kind = "alternative"
+required = true
+target = "<property_graph_content> → <element_label> LABEL"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o021"
+kind = "alternative"
+required = true
+target = "<property_graph_content> → <element_label> DEFAULT LABEL"
+
+[[obligation]]
 id = "bq.ddl.create-property-graph.o011"
 kind = "negative_neighbour"
 required = true
@@ -16740,6 +17118,42 @@ kind = "negative_neighbour"
 required = true
 target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ] ) ]"
 note = "a string literal in place of <column_schema>"
+
+[[obligation]]
+id = "bq.ddl.create-table.o088"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ] ) ] → STRUCT"
+
+[[obligation]]
+id = "bq.ddl.create-table.o089"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ] ) ] → ARRAY"
+
+[[obligation]]
+id = "bq.ddl.create-table.o090"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ]… → PRIMARY KEY NOT ENFORCED"
+
+[[obligation]]
+id = "bq.ddl.create-table.o091"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ] ) ] → REFERENCES"
+
+[[obligation]]
+id = "bq.ddl.create-table.o092"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ , ... ]… → <identity_column> ALWAYS"
+
+[[obligation]]
+id = "bq.ddl.create-table.o093"
+kind = "alternative"
+required = true
+target = "<column_schema> in [ ( { <column_name> <column_schema> | <constraint_definition> } [ ,… → <identity_column> BY DEFAULT"
 
 [[obligation]]
 id = "bq.ddl.create-table.o021"

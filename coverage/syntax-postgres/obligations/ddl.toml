@@ -1084,6 +1084,24 @@ target = "<option> in [ [ WITH ] <option> [ ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.ddl.alter-database.name.o017"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → ALLOW_CONNECTIONS"
+
+[[obligation]]
+id = "pg.ddl.alter-database.name.o018"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → CONNECTION LIMIT"
+
+[[obligation]]
+id = "pg.ddl.alter-database.name.o019"
+kind = "alternative"
+required = true
+target = "<option> in [ [ WITH ] <option> [ ... ] ] → IS_TEMPLATE"
+
+[[obligation]]
 id = "pg.ddl.alter-database.name.o010"
 kind = "negative_neighbour"
 required = true
@@ -1812,6 +1830,18 @@ kind = "required_operand_missing"
 required = true
 target = "<domain_constraint>"
 note = "omit <domain_constraint>"
+
+[[obligation]]
+id = "pg.ddl.alter-domain.add.o020"
+kind = "alternative"
+required = true
+target = "<domain_constraint> → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-domain.add.o021"
+kind = "alternative"
+required = true
+target = "<domain_constraint> → CHECK"
 
 [[obligation]]
 id = "pg.ddl.alter-domain.add.o007"
@@ -3128,6 +3158,168 @@ target = "<member_object>"
 note = "omit <member_object>"
 
 [[obligation]]
+id = "pg.ddl.alter-extension.add.o038"
+kind = "alternative"
+required = true
+target = "<member_object> → ACCESS METHOD"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o039"
+kind = "alternative"
+required = true
+target = "<member_object> → AGGREGATE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o040"
+kind = "alternative"
+required = true
+target = "<member_object> → CAST"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o041"
+kind = "alternative"
+required = true
+target = "<member_object> → COLLATION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o042"
+kind = "alternative"
+required = true
+target = "<member_object> → CONVERSION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o043"
+kind = "alternative"
+required = true
+target = "<member_object> → DOMAIN"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o044"
+kind = "alternative"
+required = true
+target = "<member_object> → EVENT TRIGGER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o045"
+kind = "alternative"
+required = true
+target = "<member_object> → FOREIGN DATA WRAPPER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o046"
+kind = "alternative"
+required = true
+target = "<member_object> → FOREIGN TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o047"
+kind = "alternative"
+required = true
+target = "<member_object> → FUNCTION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o048"
+kind = "alternative"
+required = true
+target = "<member_object> → MATERIALIZED VIEW"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o049"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o050"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR CLASS"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o051"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR FAMILY"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o052"
+kind = "alternative"
+required = true
+target = "<member_object> → PROCEDURE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o053"
+kind = "alternative"
+required = true
+target = "<member_object> → ROUTINE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o054"
+kind = "alternative"
+required = true
+target = "<member_object> → SCHEMA"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o055"
+kind = "alternative"
+required = true
+target = "<member_object> → SEQUENCE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o056"
+kind = "alternative"
+required = true
+target = "<member_object> → SERVER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o057"
+kind = "alternative"
+required = true
+target = "<member_object> → TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o058"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH CONFIGURATION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o059"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH DICTIONARY"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o060"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH PARSER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o061"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH TEMPLATE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o062"
+kind = "alternative"
+required = true
+target = "<member_object> → TRANSFORM FOR"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o063"
+kind = "alternative"
+required = true
+target = "<member_object> → TYPE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.add.o064"
+kind = "alternative"
+required = true
+target = "<member_object> → VIEW"
+
+[[obligation]]
 id = "pg.ddl.alter-extension.add.o007"
 kind = "negative_neighbour"
 required = true
@@ -3404,6 +3596,168 @@ kind = "required_operand_missing"
 required = true
 target = "<member_object>"
 note = "omit <member_object>"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o038"
+kind = "alternative"
+required = true
+target = "<member_object> → ACCESS METHOD"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o039"
+kind = "alternative"
+required = true
+target = "<member_object> → AGGREGATE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o040"
+kind = "alternative"
+required = true
+target = "<member_object> → CAST"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o041"
+kind = "alternative"
+required = true
+target = "<member_object> → COLLATION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o042"
+kind = "alternative"
+required = true
+target = "<member_object> → CONVERSION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o043"
+kind = "alternative"
+required = true
+target = "<member_object> → DOMAIN"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o044"
+kind = "alternative"
+required = true
+target = "<member_object> → EVENT TRIGGER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o045"
+kind = "alternative"
+required = true
+target = "<member_object> → FOREIGN DATA WRAPPER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o046"
+kind = "alternative"
+required = true
+target = "<member_object> → FOREIGN TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o047"
+kind = "alternative"
+required = true
+target = "<member_object> → FUNCTION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o048"
+kind = "alternative"
+required = true
+target = "<member_object> → MATERIALIZED VIEW"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o049"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o050"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR CLASS"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o051"
+kind = "alternative"
+required = true
+target = "<member_object> → OPERATOR FAMILY"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o052"
+kind = "alternative"
+required = true
+target = "<member_object> → PROCEDURE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o053"
+kind = "alternative"
+required = true
+target = "<member_object> → ROUTINE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o054"
+kind = "alternative"
+required = true
+target = "<member_object> → SCHEMA"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o055"
+kind = "alternative"
+required = true
+target = "<member_object> → SEQUENCE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o056"
+kind = "alternative"
+required = true
+target = "<member_object> → SERVER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o057"
+kind = "alternative"
+required = true
+target = "<member_object> → TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o058"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH CONFIGURATION"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o059"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH DICTIONARY"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o060"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH PARSER"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o061"
+kind = "alternative"
+required = true
+target = "<member_object> → TEXT SEARCH TEMPLATE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o062"
+kind = "alternative"
+required = true
+target = "<member_object> → TRANSFORM FOR"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o063"
+kind = "alternative"
+required = true
+target = "<member_object> → TYPE"
+
+[[obligation]]
+id = "pg.ddl.alter-extension.drop.o064"
+kind = "alternative"
+required = true
+target = "<member_object> → VIEW"
 
 [[obligation]]
 id = "pg.ddl.alter-extension.drop.o007"
@@ -21814,6 +22168,18 @@ target = "<publication_object>"
 note = "omit <publication_object>"
 
 [[obligation]]
+id = "pg.ddl.alter-publication.add.o026"
+kind = "alternative"
+required = true
+target = "<publication_object> → TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-publication.add.o027"
+kind = "alternative"
+required = true
+target = "<publication_object> → TABLES IN SCHEMA"
+
+[[obligation]]
 id = "pg.ddl.alter-publication.add.o007"
 kind = "option_present"
 required = true
@@ -21991,6 +22357,18 @@ kind = "required_operand_missing"
 required = true
 target = "<publication_drop_object>"
 note = "omit <publication_drop_object>"
+
+[[obligation]]
+id = "pg.ddl.alter-publication.drop.o021"
+kind = "alternative"
+required = true
+target = "<publication_drop_object> → TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-publication.drop.o022"
+kind = "alternative"
+required = true
+target = "<publication_drop_object> → TABLES IN SCHEMA"
 
 [[obligation]]
 id = "pg.ddl.alter-publication.drop.o007"
@@ -22326,6 +22704,18 @@ kind = "required_operand_missing"
 required = true
 target = "<publication_object>"
 note = "omit <publication_object>"
+
+[[obligation]]
+id = "pg.ddl.alter-publication.set-name-publication-object.o024"
+kind = "alternative"
+required = true
+target = "<publication_object> → TABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-publication.set-name-publication-object.o025"
+kind = "alternative"
+required = true
+target = "<publication_object> → TABLES IN SCHEMA"
 
 [[obligation]]
 id = "pg.ddl.alter-publication.set-name-publication-object.o007"
@@ -29079,6 +29469,42 @@ target = "<table_constraint_using_index>"
 note = "omit <table_constraint_using_index>"
 
 [[obligation]]
+id = "pg.ddl.alter-table.add.o032"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.o033"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.o034"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.o035"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.o036"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add.o037"
+kind = "alternative"
+required = true
+target = "<table_constraint_using_index> → INITIALLY IMMEDIATE"
+
+[[obligation]]
 id = "pg.ddl.alter-table.add.o027"
 kind = "option_present"
 required = true
@@ -29350,6 +29776,162 @@ required = true
 target = "[ <column_constraint> [ ... ] ]"
 
 [[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o058"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o059"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o060"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o061"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o062"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o063"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o064"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o065"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o066"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → REFERENCES"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o067"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o068"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o069"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ALWAYS"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o070"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → BY DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o071"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o073"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o074"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> NO ACTION"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o075"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> RESTRICT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o076"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> CASCADE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o077"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o078"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o079"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o080"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o081"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o082"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o083"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.o084"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
 id = "pg.ddl.alter-table.add-column-not-collate.o052"
 kind = "option_present"
 required = true
@@ -29567,6 +30149,132 @@ kind = "required_operand_missing"
 required = true
 target = "<table_constraint>"
 note = "omit <table_constraint>"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o035"
+kind = "alternative"
+required = true
+target = "<table_constraint> → CHECK"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o036"
+kind = "alternative"
+required = true
+target = "<table_constraint> → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o037"
+kind = "alternative"
+required = true
+target = "<table_constraint> → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o038"
+kind = "alternative"
+required = true
+target = "<table_constraint> → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o039"
+kind = "alternative"
+required = true
+target = "<table_constraint> → EXCLUDE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o040"
+kind = "alternative"
+required = true
+target = "<table_constraint> → FOREIGN KEY"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o041"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <exclude_element> ASC"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o042"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <exclude_element> DESC"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o043"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <exclude_element> FIRST"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o044"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <exclude_element> LAST"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o045"
+kind = "alternative"
+required = true
+target = "<table_constraint> → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o047"
+kind = "alternative"
+required = true
+target = "<table_constraint> → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o048"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <referential_action> NO ACTION"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o049"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <referential_action> RESTRICT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o050"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <referential_action> CASCADE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o051"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <referential_action> SET NULL"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o052"
+kind = "alternative"
+required = true
+target = "<table_constraint> → <referential_action> SET DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o054"
+kind = "alternative"
+required = true
+target = "<table_constraint> → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o056"
+kind = "alternative"
+required = true
+target = "<table_constraint> → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o057"
+kind = "alternative"
+required = true
+target = "<table_constraint> → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.o058"
+kind = "alternative"
+required = true
+target = "<table_constraint> → NOT ENFORCED"
 
 [[obligation]]
 id = "pg.ddl.alter-table.add-not-valid.o013"
@@ -34087,6 +34795,36 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_bound_spec>"
 note = "omit <partition_bound_spec>"
+
+[[obligation]]
+id = "pg.ddl.alter-table.attach-partition.o025"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → IN"
+
+[[obligation]]
+id = "pg.ddl.alter-table.attach-partition.o026"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → FROM"
+
+[[obligation]]
+id = "pg.ddl.alter-table.attach-partition.o027"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → WITH"
+
+[[obligation]]
+id = "pg.ddl.alter-table.attach-partition.o028"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MINVALUE"
+
+[[obligation]]
+id = "pg.ddl.alter-table.attach-partition.o029"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MAXVALUE"
 
 [[obligation]]
 id = "pg.ddl.alter-table.attach-partition.o014"
@@ -52590,6 +53328,24 @@ required = true
 target = "[ <domain_constraint> [ ... ] ]"
 
 [[obligation]]
+id = "pg.ddl.create-domain.o035"
+kind = "alternative"
+required = true
+target = "<domain_constraint> in [ <domain_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-domain.o036"
+kind = "alternative"
+required = true
+target = "<domain_constraint> in [ <domain_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-domain.o037"
+kind = "alternative"
+required = true
+target = "<domain_constraint> in [ <domain_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
 id = "pg.ddl.create-domain.o022"
 kind = "negative_neighbour"
 required = true
@@ -53530,6 +54286,72 @@ required = true
 target = "[ <column_constraint> [ ... ] ]"
 
 [[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o090"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o091"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o092"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o093"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o094"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o095"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o096"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o097"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o098"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o099"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o100"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] | <table_constraint>… → CHECK"
+
+[[obligation]]
 id = "pg.ddl.create-foreign-table.partition-of-server.o023"
 kind = "option_present"
 required = true
@@ -53560,6 +54382,36 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_bound_spec>"
 note = "omit <partition_bound_spec>"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o103"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → IN"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o104"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → FROM"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o105"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → WITH"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o106"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MINVALUE"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.partition-of-server.o107"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MAXVALUE"
 
 [[obligation]]
 id = "pg.ddl.create-foreign-table.partition-of-server.o029"
@@ -54201,6 +55053,72 @@ id = "pg.ddl.create-foreign-table.server.o033"
 kind = "option_absent"
 required = true
 target = "[ <column_constraint> [ ... ] ]"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o107"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o108"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o109"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o110"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o111"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o112"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o113"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o114"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o115"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o116"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [ COLLATE… → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-foreign-table.server.o117"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [ COLLATE… → CHECK"
 
 [[obligation]]
 id = "pg.ddl.create-foreign-table.server.o037"
@@ -59752,6 +60670,18 @@ target = "<publication_object> in [ FOR ALL TABLES | FOR <publication_object> [ 
 note = "omit <publication_object>"
 
 [[obligation]]
+id = "pg.ddl.create-publication.o051"
+kind = "alternative"
+required = true
+target = "<publication_object> in [ FOR ALL TABLES | FOR <publication_object> [ , ... ] ] → TABLE"
+
+[[obligation]]
+id = "pg.ddl.create-publication.o052"
+kind = "alternative"
+required = true
+target = "<publication_object> in [ FOR ALL TABLES | FOR <publication_object> [ , ... ] ] → TABLES IN SCHEMA"
+
+[[obligation]]
 id = "pg.ddl.create-publication.o011"
 kind = "option_present"
 required = true
@@ -60079,6 +61009,30 @@ target = "<event>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.ddl.create-rule.o053"
+kind = "alternative"
+required = true
+target = "<event> → SELECT"
+
+[[obligation]]
+id = "pg.ddl.create-rule.o054"
+kind = "alternative"
+required = true
+target = "<event> → INSERT"
+
+[[obligation]]
+id = "pg.ddl.create-rule.o055"
+kind = "alternative"
+required = true
+target = "<event> → UPDATE"
+
+[[obligation]]
+id = "pg.ddl.create-rule.o056"
+kind = "alternative"
+required = true
+target = "<event> → DELETE"
+
+[[obligation]]
 id = "pg.ddl.create-rule.o009"
 kind = "required_operand_missing"
 required = true
@@ -60391,6 +61345,24 @@ target = "<role_specification>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.ddl.create-schema.authorization.o016"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.ddl.create-schema.authorization.o017"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.ddl.create-schema.authorization.o018"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
+
+[[obligation]]
 id = "pg.ddl.create-schema.authorization.o004"
 kind = "option_present"
 required = true
@@ -60526,6 +61498,24 @@ target = "<role_specification> in [ AUTHORIZATION <role_specification> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.ddl.create-schema.if-not-exists.o015"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists.o016"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → CURRENT_USER"
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists.o017"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → SESSION_USER"
+
+[[obligation]]
 id = "pg.ddl.create-schema.if-not-exists.o009"
 kind = "negative_neighbour"
 required = true
@@ -60584,6 +61574,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists-authorization.o008"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists-authorization.o009"
+kind = "alternative"
+required = true
+target = "<role_specification> → CURRENT_USER"
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists-authorization.o010"
+kind = "alternative"
+required = true
+target = "<role_specification> → SESSION_USER"
 
 [[obligation]]
 id = "pg.ddl.create-schema.if-not-exists-authorization.o004"
@@ -60661,6 +61669,24 @@ kind = "operand_type_class"
 required = true
 target = "<role_specification> in [ AUTHORIZATION <role_specification> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.ddl.create-schema.schema-name.o024"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → CURRENT_ROLE"
+
+[[obligation]]
+id = "pg.ddl.create-schema.schema-name.o025"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → CURRENT_USER"
+
+[[obligation]]
+id = "pg.ddl.create-schema.schema-name.o026"
+kind = "alternative"
+required = true
+target = "<role_specification> in [ AUTHORIZATION <role_specification> ] → SESSION_USER"
 
 [[obligation]]
 id = "pg.ddl.create-schema.schema-name.o009"
@@ -62867,6 +63893,258 @@ required = true
 target = "[ <column_constraint> [ ... ] ]"
 
 [[obligation]]
+id = "pg.ddl.create-table.of.o118"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o119"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o120"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o121"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o122"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o123"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o124"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o125"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o126"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → REFERENCES"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o127"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o128"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o129"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ALWAYS"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o130"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → BY DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o131"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o133"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o134"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> NO ACTION"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o135"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> RESTRICT"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o136"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> CASCADE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o137"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o138"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o139"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o140"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o141"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o142"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o143"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o144"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o145"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] | <table_constraint>… → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o146"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o147"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o148"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o149"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → EXCLUDE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o150"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → FOREIGN KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o151"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> ASC"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o152"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> DESC"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o153"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> FIRST"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o154"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> LAST"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o155"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o157"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o159"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o161"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o162"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.of.o163"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT ENFORCED"
+
+[[obligation]]
 id = "pg.ddl.create-table.of.o034"
 kind = "option_present"
 required = true
@@ -63582,6 +64860,258 @@ required = true
 target = "[ <column_constraint> [ ... ] ]"
 
 [[obligation]]
+id = "pg.ddl.create-table.partition-of.o123"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o124"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o125"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o126"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o127"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o128"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o129"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o130"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o131"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → REFERENCES"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o132"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o133"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o134"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ALWAYS"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o135"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → BY DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o136"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o138"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o139"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> NO ACTION"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o140"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> RESTRICT"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o141"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> CASCADE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o142"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o143"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o144"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o145"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o146"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o147"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o148"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o149"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o150"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] | <table_constraint>… → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o151"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o152"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o153"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o154"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → EXCLUDE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o155"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → FOREIGN KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o156"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> ASC"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o157"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> DESC"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o158"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> FIRST"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o159"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → <exclude_element> LAST"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o160"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o162"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o164"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o166"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o167"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o168"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT ENFORCED"
+
+[[obligation]]
 id = "pg.ddl.create-table.partition-of.o033"
 kind = "option_present"
 required = true
@@ -63612,6 +65142,36 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_bound_spec>"
 note = "omit <partition_bound_spec>"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o169"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → IN"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o170"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → FROM"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o171"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → WITH"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o172"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MINVALUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o173"
+kind = "alternative"
+required = true
+target = "<partition_bound_spec> → MAXVALUE"
 
 [[obligation]]
 id = "pg.ddl.create-table.partition-of.o039"
@@ -64424,6 +65984,258 @@ id = "pg.ddl.create-table.table-name.o045"
 kind = "option_absent"
 required = true
 target = "[ <column_constraint> [ ... ] ]"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o145"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o146"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o147"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o148"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o149"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o150"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → GENERATED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o151"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o152"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o153"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → REFERENCES"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o154"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → STORED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o155"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → VIRTUAL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o156"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ALWAYS"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o157"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → BY DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o158"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o160"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o161"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> NO ACTION"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o162"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> RESTRICT"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o163"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> CASCADE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o164"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o165"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → <referential_action> SET DEFAULT"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o166"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o167"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o168"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o169"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o170"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o171"
+kind = "alternative"
+required = true
+target = "<column_constraint> in [ <column_constraint> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o172"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT }… → CHECK"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o173"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT… → NOT NULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o174"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT }… → UNIQUE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o175"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → PRIMARY KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o176"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT… → EXCLUDE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o177"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → FOREIGN KEY"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o178"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED |… → <exclude_element> ASC"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o179"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED |… → <exclude_element> DESC"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o180"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED |… → <exclude_element> FIRST"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o181"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED |… → <exclude_element> LAST"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o182"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH FULL"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o184"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH SIMPLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o186"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → NOT DEFERRABLE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o188"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED |… → INITIALLY IMMEDIATE"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o189"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT… → ENFORCED"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o190"
+kind = "alternative"
+required = true
+target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → NOT ENFORCED"
 
 [[obligation]]
 id = "pg.ddl.create-table.table-name.o049"
@@ -66282,6 +68094,30 @@ kind = "operand_type_class"
 required = true
 target = "<event>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.ddl.create-trigger.o165"
+kind = "alternative"
+required = true
+target = "<event> → INSERT"
+
+[[obligation]]
+id = "pg.ddl.create-trigger.o166"
+kind = "alternative"
+required = true
+target = "<event> → UPDATE"
+
+[[obligation]]
+id = "pg.ddl.create-trigger.o167"
+kind = "alternative"
+required = true
+target = "<event> → DELETE"
+
+[[obligation]]
+id = "pg.ddl.create-trigger.o168"
+kind = "alternative"
+required = true
+target = "<event> → TRUNCATE"
 
 [[obligation]]
 id = "pg.ddl.create-trigger.o139"

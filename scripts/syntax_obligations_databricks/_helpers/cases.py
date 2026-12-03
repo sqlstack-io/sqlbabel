@@ -11,9 +11,11 @@ from pathlib import Path
 from scripts.grammar_catalogue._helpers.toml_out import write_tables
 from scripts.grammar_obligations._helpers.cases import (
     canonical,
+    case_prefix,
     current_receipts,
     digest,
     jsonl_text,
+    kept_prefixes,
     observed_stage,
     receipt_phases,
     receipt_settlements,
@@ -86,8 +88,9 @@ def family_cases(  # noqa: PLR0913
     receipts: ReceiptView,
     runtime_only: frozenset[str] = frozenset(),
     runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
+    kept: dict[str, str],
 ) -> list[Row]:
-    """The cases of the family's forms, settled by their receipts."""
+    """The cases of the family's forms, settled by their receipts, keeping earlier case ids."""
     by_sql: dict[str, tuple[str, Rendered, list[str]]] = {}
     extremes: set[str] = set()
     conflicts: list[str] = []
@@ -128,8 +131,9 @@ def family_cases(  # noqa: PLR0913
     session_sha: str = digest(canonical(SESSION))
     setup: list[str] = list(SETUP)
     cases: list[Row] = []
-    for sql, (form, rendered, obligations) in by_sql.items():
+    for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
+        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",
             "obligations": sorted(set(obligations)),
@@ -259,6 +263,7 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
 def family_rows(
     *,
     root: Path,
+    evidence: Path,
     family: str,
     receipts: ReceiptView,
     runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
@@ -273,6 +278,7 @@ def family_rows(
         numbered=numbered,
         trees=trees,
         forms=set(trees),
+        kept=kept_prefixes(path=evidence / CASES_DIR / f"{family}.jsonl"),
         receipts=receipts,
         runtime_only=frozenset(runtime_only_forms(root=root, family=family)),
         runtime_settled=runtime_settled,

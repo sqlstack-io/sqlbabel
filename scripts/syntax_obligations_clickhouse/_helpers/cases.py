@@ -9,8 +9,10 @@ from pathlib import Path
 from scripts.grammar_catalogue._helpers.toml_out import write_tables
 from scripts.grammar_obligations._helpers.cases import (
     canonical,
+    case_prefix,
     digest,
     jsonl_text,
+    kept_prefixes,
     observed_stage,
     receipt_phases,
     receipt_settlements,
@@ -35,13 +37,14 @@ from scripts.syntax_obligations_clickhouse.constants import (
 )
 
 
-def family_cases(
+def family_cases(  # noqa: PLR0913
     *,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
     forms: set[str],
     receipts: ReceiptView,
+    kept: dict[str, str],
 ) -> list[Row]:
     """The cases of the family's forms, settled by their receipts."""
     by_sql: dict[str, tuple[str, Rendered, list[str]]] = {}
@@ -73,8 +76,9 @@ def family_cases(
     session_sha: str = digest(canonical(SESSION))
     setup: list[str] = list(SETUP)
     cases: list[Row] = []
-    for sql, (form, rendered, obligations) in by_sql.items():
+    for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
+        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",
             "obligations": sorted(set(obligations)),
@@ -117,14 +121,21 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
         owner[key] = identifier
 
 
-def family_rows(*, root: Path, family: str, receipts: ReceiptView) -> tuple[list[Row], list[Row]]:
+def family_rows(
+    *, root: Path, evidence: Path, family: str, receipts: ReceiptView
+) -> tuple[list[Row], list[Row]]:
     """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
         return [], []
     numbered, trees, _, _, _ = family_obligations(root=root, family=family)
     _check_keys(numbered)
     cases: list[Row] = family_cases(
-        family=family, numbered=numbered, trees=trees, forms=set(trees), receipts=receipts
+        family=family,
+        numbered=numbered,
+        trees=trees,
+        forms=set(trees),
+        receipts=receipts,
+        kept=kept_prefixes(path=evidence / CASES_DIR / f"{family}.jsonl"),
     )
     return obligation_rows(numbered), cases
 

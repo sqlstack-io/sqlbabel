@@ -2349,6 +2349,66 @@ target = "<schedule>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o057"
+kind = "alternative"
+required = true
+target = "<schedule> → SCHEDULE"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o058"
+kind = "alternative"
+required = true
+target = "<schedule> → TRIGGER ON UPDATE"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o059"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> EVERY"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o060"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> CRON"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o061"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> HOUR"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o062"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> HOURS"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o063"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> DAY"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o064"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> DAYS"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o065"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> WEEK"
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o066"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> WEEKS"
+
+[[obligation]]
 id = "db.ddl.alter-materialized-view.materialized-view-add-alter.o017"
 kind = "required_operand_missing"
 required = true
@@ -3830,6 +3890,18 @@ target = "<alter_add_materialized_view>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.alter-share.o088"
+kind = "alternative"
+required = true
+target = "<alter_add_materialized_view> → ALTER"
+
+[[obligation]]
+id = "db.ddl.alter-share.o089"
+kind = "alternative"
+required = true
+target = "<alter_add_materialized_view> → ADD"
+
+[[obligation]]
 id = "db.ddl.alter-share.o018"
 kind = "required_operand_missing"
 required = true
@@ -3858,6 +3930,30 @@ target = "<alter_add_table>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.alter-share.o090"
+kind = "alternative"
+required = true
+target = "<alter_add_table> → ALTER"
+
+[[obligation]]
+id = "db.ddl.alter-share.o091"
+kind = "alternative"
+required = true
+target = "<alter_add_table> → ADD"
+
+[[obligation]]
+id = "db.ddl.alter-share.o092"
+kind = "alternative"
+required = true
+target = "<alter_add_table> → WITH HISTORY"
+
+[[obligation]]
+id = "db.ddl.alter-share.o093"
+kind = "alternative"
+required = true
+target = "<alter_add_table> → WITHOUT HISTORY"
+
+[[obligation]]
 id = "db.ddl.alter-share.o023"
 kind = "operand_type_class"
 required = true
@@ -3877,6 +3973,18 @@ kind = "operand_type_class"
 required = true
 target = "<alter_add_schema>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.alter-share.o094"
+kind = "alternative"
+required = true
+target = "<alter_add_schema> → ALTER"
+
+[[obligation]]
+id = "db.ddl.alter-share.o095"
+kind = "alternative"
+required = true
+target = "<alter_add_schema> → ADD"
 
 [[obligation]]
 id = "db.ddl.alter-share.o027"
@@ -3900,6 +4008,18 @@ target = "<alter_add_view>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.alter-share.o096"
+kind = "alternative"
+required = true
+target = "<alter_add_view> → ALTER"
+
+[[obligation]]
+id = "db.ddl.alter-share.o097"
+kind = "alternative"
+required = true
+target = "<alter_add_view> → ADD"
+
+[[obligation]]
 id = "db.ddl.alter-share.o031"
 kind = "operand_type_class"
 required = true
@@ -3919,6 +4039,18 @@ kind = "operand_type_class"
 required = true
 target = "<alter_add_model>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.alter-share.o098"
+kind = "alternative"
+required = true
+target = "<alter_add_model> → ALTER"
+
+[[obligation]]
+id = "db.ddl.alter-share.o099"
+kind = "alternative"
+required = true
+target = "<alter_add_model> → ADD"
 
 [[obligation]]
 id = "db.ddl.alter-share.o035"
@@ -4522,6 +4654,66 @@ kind = "operand_type_class"
 required = true
 target = "<schedule>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o058"
+kind = "alternative"
+required = true
+target = "<schedule> → SCHEDULE"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o059"
+kind = "alternative"
+required = true
+target = "<schedule> → TRIGGER ON UPDATE"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o060"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> EVERY"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o061"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> CRON"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o062"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> HOUR"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o063"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> HOURS"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o064"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> DAY"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o065"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> DAYS"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o066"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> WEEK"
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o067"
+kind = "alternative"
+required = true
+target = "<schedule> → <schedule_clause> WEEKS"
 
 [[obligation]]
 id = "db.ddl.alter-streaming-table.streaming-table-add-alter.o018"
@@ -5777,6 +5969,66 @@ kind = "operand_type_class"
 required = true
 target = "<key_constraint>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o007"
+kind = "alternative"
+required = true
+target = "<key_constraint> → PRIMARY KEY"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o008"
+kind = "alternative"
+required = true
+target = "<key_constraint> → UNIQUE"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o009"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <constraint_option> NOT ENFORCED"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o010"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <constraint_option> DEFERRABLE"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o011"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <constraint_option> INITIALLY DEFERRED"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o012"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <constraint_option> NORELY"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o013"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <constraint_option> RELY"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o014"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <foreign_key_option> MATCH FULL"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o015"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <foreign_key_option> ON UPDATE NO ACTION"
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.o016"
+kind = "alternative"
+required = true
+target = "<key_constraint> → <foreign_key_option> ON DELETE NO ACTION"
 
 [[obligation]]
 id = "db.ddl.alter-table-add-constraint.o006"
@@ -8971,6 +9223,18 @@ target = "<schema_binding>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.alter-view.o048"
+kind = "alternative"
+required = true
+target = "<schema_binding> → BINDING"
+
+[[obligation]]
+id = "db.ddl.alter-view.o049"
+kind = "alternative"
+required = true
+target = "<schema_binding> → COMPENSATION"
+
+[[obligation]]
 id = "db.ddl.alter-view.o023"
 kind = "operand_type_class"
 required = true
@@ -9011,6 +9275,30 @@ kind = "operand_type_class"
 required = true
 target = "<add_constraint>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.alter-view.o050"
+kind = "alternative"
+required = true
+target = "<add_constraint> → <cardinality> MANY"
+
+[[obligation]]
+id = "db.ddl.alter-view.o051"
+kind = "alternative"
+required = true
+target = "<add_constraint> → <cardinality> ONE"
+
+[[obligation]]
+id = "db.ddl.alter-view.o052"
+kind = "alternative"
+required = true
+target = "<add_constraint> → <relationship_constraint> ON"
+
+[[obligation]]
+id = "db.ddl.alter-view.o053"
+kind = "alternative"
+required = true
+target = "<add_constraint> → <relationship_constraint> USING"
 
 [[obligation]]
 id = "db.ddl.alter-view.o029"
@@ -12849,6 +13137,36 @@ target = "<column_list> in [ <column_list> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-materialized-view.o040"
+kind = "alternative"
+required = true
+target = "<column_list> in [ <column_list> ] → <column_properties> NOT NULL"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o041"
+kind = "alternative"
+required = true
+target = "<column_list> in [ <column_list> ] → <column_properties> COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o042"
+kind = "alternative"
+required = true
+target = "<column_list> in [ <column_list> ] → <column_properties> MASK"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o043"
+kind = "alternative"
+required = true
+target = "<column_list> in [ <column_list> ] → FAIL UPDATE"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o044"
+kind = "alternative"
+required = true
+target = "<column_list> in [ <column_list> ] → DROP ROW"
+
+[[obligation]]
 id = "db.ddl.create-materialized-view.o013"
 kind = "option_present"
 required = true
@@ -12866,6 +13184,132 @@ kind = "operand_type_class"
 required = true
 target = "<view_clauses> in [ <view_clauses> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o045"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → USING"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o046"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → PARTITIONED BY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o047"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → CLUSTER BY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o048"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o049"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → DEFAULT COLLATION UTF8_BINARY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o050"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → TBLPROPERTIES"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o051"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → REFRESH POLICY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o052"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → SCHEDULE"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o053"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → WITH"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o054"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → DELTA"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o055"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → ICEBERG"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o056"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> EVERY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o057"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> CRON"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o058"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> HOUR"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o059"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> HOURS"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o060"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> DAY"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o061"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> DAYS"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o062"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> WEEK"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o063"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule_clause> WEEKS"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o064"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule> SCHEDULE"
+
+[[obligation]]
+id = "db.ddl.create-materialized-view.o065"
+kind = "alternative"
+required = true
+target = "<view_clauses> in [ <view_clauses> ] → <schedule> TRIGGER ON UPDATE"
 
 [[obligation]]
 id = "db.ddl.create-materialized-view.o016"
@@ -13495,6 +13939,24 @@ target = "<procedure_parameter> in [ <procedure_parameter> [ , ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-procedure.o045"
+kind = "alternative"
+required = true
+target = "<procedure_parameter> in [ <procedure_parameter> [ , ... ] ] → IN"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o046"
+kind = "alternative"
+required = true
+target = "<procedure_parameter> in [ <procedure_parameter> [ , ... ] ] → OUT"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o047"
+kind = "alternative"
+required = true
+target = "<procedure_parameter> in [ <procedure_parameter> [ , ... ] ] → INOUT"
+
+[[obligation]]
 id = "db.ddl.create-procedure.o012"
 kind = "option_present"
 required = true
@@ -13537,6 +13999,54 @@ kind = "operand_type_class"
 required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o048"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE SQL"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o049"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL SECURITY"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o050"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → NOT DETERMINISTIC"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o051"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o052"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFAULT COLLATION"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o053"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → MODIFIES SQL DATA"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o054"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → INVOKER"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o055"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFINER"
 
 [[obligation]]
 id = "db.ddl.create-procedure.o017"
@@ -14823,6 +15333,90 @@ target = "<characteristic> in [ <characteristic> [ ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-sql-function.o225"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o226"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o227"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFAULT COLLATION"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o228"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o229"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o230"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o231"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o232"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PYTHON"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o233"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SCALA"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o234"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → JAVA"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o235"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CONTAINS SQL"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o236"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → READS SQL DATA"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o237"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o238"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+
+[[obligation]]
 id = "db.ddl.create-sql-function.o047"
 kind = "alternative"
 required = true
@@ -15891,6 +16485,78 @@ target = "<table_specification> in [ <table_specification> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-streaming-table.o040"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> NOT NULL"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o041"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o042"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o043"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> DEFAULT"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o044"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o045"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> MASK"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o046"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o047"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o048"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o049"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o050"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → FAIL UPDATE"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o051"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → DROP ROW"
+
+[[obligation]]
 id = "db.ddl.create-streaming-table.o012"
 kind = "option_present"
 required = true
@@ -15908,6 +16574,102 @@ kind = "operand_type_class"
 required = true
 target = "<table_clauses> in [ <table_clauses> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o052"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → PARTITIONED BY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o053"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → CLUSTER BY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o054"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o055"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → DEFAULT COLLATION UTF8_BINARY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o056"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → TBLPROPERTIES"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o057"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → WITH"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o058"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule> SCHEDULE"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o059"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule> TRIGGER ON UPDATE"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o060"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> EVERY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o061"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> CRON"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o062"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> HOUR"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o063"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> HOURS"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o064"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> DAY"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o065"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> DAYS"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o066"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> WEEK"
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.o067"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <schedule_clause> WEEKS"
 
 [[obligation]]
 id = "db.ddl.create-streaming-table.o015"
@@ -18294,6 +19056,36 @@ target = "<constraint_option> in [ <constraint_option> [ ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o085"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> [ ... ] ] → NOT ENFORCED"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o086"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> [ ... ] ] → DEFERRABLE"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o087"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> [ ... ] ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o088"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> [ ... ] ] → RELY"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o089"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> [ ... ] ] → NORELY"
+
+[[obligation]]
 id = "db.ddl.create-table-constraint.foreign-key-references.o021"
 kind = "required_operand_missing"
 required = true
@@ -18476,6 +19268,24 @@ kind = "operand_type_class"
 required = true
 target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o090"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → MATCH FULL"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o091"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → ON UPDATE NO ACTION"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.o092"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → ON DELETE NO ACTION"
 
 [[obligation]]
 id = "db.ddl.create-table-constraint.foreign-key-references.o049"
@@ -18737,6 +19547,36 @@ target = "<constraint_option> in [ <constraint_option> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-table-constraint.references.o053"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> ] → NOT ENFORCED"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o054"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> ] → DEFERRABLE"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o055"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> ] → INITIALLY DEFERRED"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o056"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> ] → RELY"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o057"
+kind = "alternative"
+required = true
+target = "<constraint_option> in [ <constraint_option> ] → NORELY"
+
+[[obligation]]
 id = "db.ddl.create-table-constraint.references.o014"
 kind = "option_present"
 required = true
@@ -18863,6 +19703,24 @@ kind = "operand_type_class"
 required = true
 target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o058"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → MATCH FULL"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o059"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → ON UPDATE NO ACTION"
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.references.o060"
+kind = "alternative"
+required = true
+target = "<foreign_key_option> in [ <foreign_key_option> | <constraint_option> ] → ON DELETE NO ACTION"
 
 [[obligation]]
 id = "db.ddl.create-table-constraint.references.o034"
@@ -19219,6 +20077,18 @@ kind = "operand_type_class"
 required = true
 target = "<row_format>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-table-hiveformat.o262"
+kind = "alternative"
+required = true
+target = "<row_format> → SERDE"
+
+[[obligation]]
+id = "db.ddl.create-table-hiveformat.o263"
+kind = "alternative"
+required = true
+target = "<row_format> → DELIMITED"
 
 [[obligation]]
 id = "db.ddl.create-table-hiveformat.o169"
@@ -20357,6 +21227,36 @@ target = "<table_clauses> in [ <table_clauses> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-table-like.o027"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → USING"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o028"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → LOCATION"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o029"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → TBLPROPERTIES"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o030"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o031"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → STORED AS"
+
+[[obligation]]
 id = "db.ddl.create-table-like.o013"
 kind = "negative_neighbour"
 required = true
@@ -20549,6 +21449,72 @@ target = "<table_specification> in [ <table_specification> ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.ddl.create-table-using.o166"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> NOT NULL"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o167"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o168"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED ALWAYS AS"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o169"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o170"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> DEFAULT"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o171"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o172"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> MASK"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o173"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o174"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o175"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o176"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+
+[[obligation]]
 id = "db.ddl.create-table-using.o022"
 kind = "option_present"
 required = true
@@ -20592,6 +21558,66 @@ kind = "operand_type_class"
 required = true
 target = "<table_clauses> in [ <table_clauses> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o177"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → OPTIONS"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o178"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → PARTITIONED BY"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o179"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → CLUSTER BY"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o180"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → LOCATION"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o181"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → COMMENT"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o182"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → TBLPROPERTIES"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o183"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → DEFAULT COLLATION"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o184"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → WITH"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o185"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> ASC"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o186"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> DESC"
 
 [[obligation]]
 id = "db.ddl.create-table-using.o059"
@@ -21464,6 +22490,54 @@ kind = "operand_type_class"
 required = true
 target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES…"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o192"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → WITH METRICS"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o193"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → WITH"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o194"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION… → <schema_binding> BINDING"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o195"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION… → <schema_binding> COMPENSATION"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o196"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → SCHEMA"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o197"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → METRICS"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o198"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → BINDING"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o199"
+kind = "alternative"
+required = true
+target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → COMPENSATION"
 
 [[obligation]]
 id = "db.ddl.create-view.view-as.o026"

@@ -341,6 +341,18 @@ target = "<declare_cursor> in [ <declare_cursor> ; [ ... ] ]"
 note = "omit <declare_cursor>"
 
 [[obligation]]
+id = "db.scripting.compound-stmt.o060"
+kind = "alternative"
+required = true
+target = "<declare_cursor> in [ <declare_cursor> ; [ ... ] ] → ASENSITIVE"
+
+[[obligation]]
+id = "db.scripting.compound-stmt.o061"
+kind = "alternative"
+required = true
+target = "<declare_cursor> in [ <declare_cursor> ; [ ... ] ] → INSENSITIVE"
+
+[[obligation]]
 id = "db.scripting.compound-stmt.o021"
 kind = "option_present"
 required = true
@@ -358,6 +370,30 @@ kind = "required_operand_missing"
 required = true
 target = "<declare_handler> in [ <declare_handler> ; [ ... ] ]"
 note = "omit <declare_handler>"
+
+[[obligation]]
+id = "db.scripting.compound-stmt.o062"
+kind = "alternative"
+required = true
+target = "<declare_handler> in [ <declare_handler> ; [ ... ] ] → <handler_type> EXIT"
+
+[[obligation]]
+id = "db.scripting.compound-stmt.o063"
+kind = "alternative"
+required = true
+target = "<declare_handler> in [ <declare_handler> ; [ ... ] ] → <handler_type> CONTINUE"
+
+[[obligation]]
+id = "db.scripting.compound-stmt.o064"
+kind = "alternative"
+required = true
+target = "<declare_handler> in [ <declare_handler> ; [ ... ] ] → <condition_values> SQLEXCEPTION"
+
+[[obligation]]
+id = "db.scripting.compound-stmt.o065"
+kind = "alternative"
+required = true
+target = "<declare_handler> in [ <declare_handler> ; [ ... ] ] → <condition_values> NOT FOUND"
 
 [[obligation]]
 id = "db.scripting.compound-stmt.o024"

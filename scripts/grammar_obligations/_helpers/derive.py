@@ -35,12 +35,16 @@ def derive(*, form: str, grammar: list[str]) -> list[Draft]:
 
 
 def derive_trees(
-    *, form: str, grammar: list[str], unpacked: bool = False
+    *,
+    form: str,
+    grammar: list[str],
+    unpacked: bool = False,
+    definitions: dict[str, str] | None = None,
 ) -> tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]:
     """Drafts, parsed productions, skipped argument classes; unpacked gives one case per option."""
     if not grammar:
         return [], [], Counter()
-    walk: Walk = Walk(form, unpacked=unpacked)
+    walk: Walk = Walk(form, unpacked=unpacked, definitions=definitions)
     note: str = "the documented form with every required part and no optional part"
     walk.add(kind=KIND_POSITIVE, target="", note=note, spec=walk.spec(action=ACTION_MIN_OPTIONS))
     trees: list[tuple[Node, ...]] = []

@@ -34,6 +34,24 @@ target = "<option> in [ ( <option> [ , ... ] ) ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.utility.analyze.o018"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → VERBOSE"
+
+[[obligation]]
+id = "pg.utility.analyze.o019"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SKIP_LOCKED"
+
+[[obligation]]
+id = "pg.utility.analyze.o020"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → BUFFER_USAGE_LIMIT"
+
+[[obligation]]
 id = "pg.utility.analyze.o006"
 kind = "option_present"
 required = true
@@ -1126,6 +1144,114 @@ target = "<option> in [ ( <option> [ , ... ] ) ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.utility.explain.o013"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → ANALYZE"
+
+[[obligation]]
+id = "pg.utility.explain.o014"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → VERBOSE"
+
+[[obligation]]
+id = "pg.utility.explain.o015"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → COSTS"
+
+[[obligation]]
+id = "pg.utility.explain.o016"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SETTINGS"
+
+[[obligation]]
+id = "pg.utility.explain.o017"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → GENERIC_PLAN"
+
+[[obligation]]
+id = "pg.utility.explain.o018"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → BUFFERS"
+
+[[obligation]]
+id = "pg.utility.explain.o019"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SERIALIZE"
+
+[[obligation]]
+id = "pg.utility.explain.o020"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → WAL"
+
+[[obligation]]
+id = "pg.utility.explain.o021"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → TIMING"
+
+[[obligation]]
+id = "pg.utility.explain.o022"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SUMMARY"
+
+[[obligation]]
+id = "pg.utility.explain.o023"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → MEMORY"
+
+[[obligation]]
+id = "pg.utility.explain.o024"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → FORMAT"
+
+[[obligation]]
+id = "pg.utility.explain.o025"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → NONE"
+
+[[obligation]]
+id = "pg.utility.explain.o026"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → TEXT"
+
+[[obligation]]
+id = "pg.utility.explain.o027"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → BINARY"
+
+[[obligation]]
+id = "pg.utility.explain.o028"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → XML"
+
+[[obligation]]
+id = "pg.utility.explain.o029"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → JSON"
+
+[[obligation]]
+id = "pg.utility.explain.o030"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → YAML"
+
+[[obligation]]
 id = "pg.utility.explain.o006"
 kind = "option_present"
 required = true
@@ -1246,6 +1372,84 @@ kind = "operand_type_class"
 required = true
 target = "<direction> in [ <direction> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.utility.fetch.o015"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → NEXT"
+
+[[obligation]]
+id = "pg.utility.fetch.o016"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → PRIOR"
+
+[[obligation]]
+id = "pg.utility.fetch.o017"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FIRST"
+
+[[obligation]]
+id = "pg.utility.fetch.o018"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → LAST"
+
+[[obligation]]
+id = "pg.utility.fetch.o019"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → ABSOLUTE"
+
+[[obligation]]
+id = "pg.utility.fetch.o020"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → RELATIVE"
+
+[[obligation]]
+id = "pg.utility.fetch.o021"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → ALL"
+
+[[obligation]]
+id = "pg.utility.fetch.o022"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD"
+
+[[obligation]]
+id = "pg.utility.fetch.o023"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD #2"
+
+[[obligation]]
+id = "pg.utility.fetch.o024"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD ALL"
+
+[[obligation]]
+id = "pg.utility.fetch.o025"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD"
+
+[[obligation]]
+id = "pg.utility.fetch.o026"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD #2"
+
+[[obligation]]
+id = "pg.utility.fetch.o027"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD ALL"
 
 [[obligation]]
 id = "pg.utility.fetch.o005"
@@ -1385,6 +1589,84 @@ kind = "operand_type_class"
 required = true
 target = "<direction> in [ <direction> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.utility.move.o015"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → NEXT"
+
+[[obligation]]
+id = "pg.utility.move.o016"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → PRIOR"
+
+[[obligation]]
+id = "pg.utility.move.o017"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FIRST"
+
+[[obligation]]
+id = "pg.utility.move.o018"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → LAST"
+
+[[obligation]]
+id = "pg.utility.move.o019"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → ABSOLUTE"
+
+[[obligation]]
+id = "pg.utility.move.o020"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → RELATIVE"
+
+[[obligation]]
+id = "pg.utility.move.o021"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → ALL"
+
+[[obligation]]
+id = "pg.utility.move.o022"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD"
+
+[[obligation]]
+id = "pg.utility.move.o023"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD #2"
+
+[[obligation]]
+id = "pg.utility.move.o024"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → FORWARD ALL"
+
+[[obligation]]
+id = "pg.utility.move.o025"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD"
+
+[[obligation]]
+id = "pg.utility.move.o026"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD #2"
+
+[[obligation]]
+id = "pg.utility.move.o027"
+kind = "alternative"
+required = true
+target = "<direction> in [ <direction> ] → BACKWARD ALL"
 
 [[obligation]]
 id = "pg.utility.move.o005"
@@ -1757,6 +2039,24 @@ target = "<option> in [ ( <option> [ , ... ] ) ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.utility.reindex.database-system.o021"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → CONCURRENTLY"
+
+[[obligation]]
+id = "pg.utility.reindex.database-system.o022"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → TABLESPACE"
+
+[[obligation]]
+id = "pg.utility.reindex.database-system.o023"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → VERBOSE"
+
+[[obligation]]
 id = "pg.utility.reindex.database-system.o006"
 kind = "option_present"
 required = true
@@ -1884,6 +2184,24 @@ kind = "operand_type_class"
 required = true
 target = "<option> in [ ( <option> [ , ... ] ) ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.utility.reindex.index-table-schema.o021"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → CONCURRENTLY"
+
+[[obligation]]
+id = "pg.utility.reindex.index-table-schema.o022"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → TABLESPACE"
+
+[[obligation]]
+id = "pg.utility.reindex.index-table-schema.o023"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → VERBOSE"
 
 [[obligation]]
 id = "pg.utility.reindex.index-table-schema.o006"
@@ -2045,6 +2363,108 @@ kind = "operand_type_class"
 required = true
 target = "<option> in [ ( <option> [ , ... ] ) ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.utility.vacuum.o018"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → FULL"
+
+[[obligation]]
+id = "pg.utility.vacuum.o019"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → FREEZE"
+
+[[obligation]]
+id = "pg.utility.vacuum.o020"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → VERBOSE"
+
+[[obligation]]
+id = "pg.utility.vacuum.o021"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → ANALYZE"
+
+[[obligation]]
+id = "pg.utility.vacuum.o022"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → DISABLE_PAGE_SKIPPING"
+
+[[obligation]]
+id = "pg.utility.vacuum.o023"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SKIP_LOCKED"
+
+[[obligation]]
+id = "pg.utility.vacuum.o024"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → INDEX_CLEANUP"
+
+[[obligation]]
+id = "pg.utility.vacuum.o025"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → PROCESS_MAIN"
+
+[[obligation]]
+id = "pg.utility.vacuum.o026"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → PROCESS_TOAST"
+
+[[obligation]]
+id = "pg.utility.vacuum.o027"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → TRUNCATE"
+
+[[obligation]]
+id = "pg.utility.vacuum.o028"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → PARALLEL"
+
+[[obligation]]
+id = "pg.utility.vacuum.o029"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → SKIP_DATABASE_STATS"
+
+[[obligation]]
+id = "pg.utility.vacuum.o030"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → ONLY_DATABASE_STATS"
+
+[[obligation]]
+id = "pg.utility.vacuum.o031"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → BUFFER_USAGE_LIMIT"
+
+[[obligation]]
+id = "pg.utility.vacuum.o032"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → AUTO"
+
+[[obligation]]
+id = "pg.utility.vacuum.o033"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → ON"
+
+[[obligation]]
+id = "pg.utility.vacuum.o034"
+kind = "alternative"
+required = true
+target = "<option> in [ ( <option> [ , ... ] ) ] → OFF"
 
 [[obligation]]
 id = "pg.utility.vacuum.o006"
