@@ -47,7 +47,7 @@ class RecordedRewriteTestCase:
     key: RewriteKey
     expected_return_code: int
     expected_fragment: str
-    both_dialects: bool = False
+    other: Preparation
 
 
 @dataclass(frozen=True)

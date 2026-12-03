@@ -281,6 +281,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=rewrite_commit,
             expected_return_code=0,
             expected_fragment="evidence pin: passed",
+            other=leave_unpinned,
         ),
         RecordedRewriteTestCase(
             description="the recorded rewrite and another changed line fails",
@@ -288,6 +289,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
         ),
         RecordedRewriteTestCase(
             description="a recorded line rewritten to other text fails",
@@ -295,6 +297,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
         ),
         RecordedRewriteTestCase(
             description="the rewritten line moved to another position fails",
@@ -302,6 +305,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
         ),
         RecordedRewriteTestCase(
             description="both dialects moving over the recorded rewrite from their own pins pass",
@@ -309,7 +313,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=rewrite_commit,
             expected_return_code=0,
             expected_fragment="evidence pin: passed",
-            both_dialects=True,
+            other=move_other_to_main,
         ),
         RecordedRewriteTestCase(
             description="the same rewrite made by a commit other than the recorded one fails",
@@ -317,6 +321,7 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
             key=other_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
         ),
     ),
     ids=lambda case: case.description,
@@ -334,7 +339,7 @@ def test_given_recorded_rewrite_when_checking_then_only_its_lines_may_differ(
         monkeypatch=monkeypatch,
         later=test_case.later,
         key=test_case.key,
-        both_dialects=test_case.both_dialects,
+        other=test_case.other,
     )
 
     error: str = capsys.readouterr().err

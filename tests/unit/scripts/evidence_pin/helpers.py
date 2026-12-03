@@ -595,15 +595,14 @@ def recorded_rewrite_check(
     monkeypatch: pytest.MonkeyPatch,
     later: str,
     key: RewriteKey,
-    both_dialects: bool = False,
+    other: Preparation,
 ) -> int:
     """Check a move over a rewrite of a pinned line, recorded under `key`'s commit, then `later`.
 
-    With `both_dialects`, the other dialect makes the same move from its own pin.
+    `other` runs for the other dialect before the rewrite and again after `later`.
     """
     commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: _STORED_RECEIPT + KEPT_RECEIPT})
-    if both_dialects:
-        pin(repositories, dialect=OTHER)
+    other(repositories)
 
     def change(changed: EvidenceRepositories) -> str:
         parent: str = git(changed.author, "rev-parse", "HEAD")
@@ -619,8 +618,7 @@ def recorded_rewrite_check(
         )
         monkeypatch.setattr(history, "QUERY_ID_MASK", rewrite)
         commit_evidence(changed, files={_STORED_RECEIPTS_FILE: later})
-        if both_dialects:
-            pin(changed, "origin/main", dialect=OTHER)
+        other(changed)
         return "origin/main"
 
     return pin_check_after(repositories=repositories, change=change, monkeypatch=monkeypatch)
