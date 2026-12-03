@@ -242,3 +242,26 @@ note = "Re-read pg.dml.update on the parser at 19d09baa8 against the pinned Post
 
 [review.definitions]
 "pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
+
+[[review]]
+id = "pg-dml-013"
+family = "dml"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.from",
+  "pg.dml.copy.to",
+  "pg.dml.merge",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 37 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.dml.copy.from" = "54b88fa5cc6a2ef63dac020ee53a1e95d2f9d699131e753ac8e08674d1387f26"
+"pg.dml.copy.to" = "731f86b128041d3822fd5ee9ac3d96abb11912ed95a9003117e55ccf223ee3f7"
+"pg.dml.merge" = "50fcafdbd7ea65db0dd35a38a940b9d1c7eae393e0fa5c09e55feaf7a722fde5"
+
+[review.definitions]
+"pg.dml.copy.from" = "866e7e04fe0d77e8db7b4bbd26672eada3acc2f12e46f4125e276959f14b894a"
+"pg.dml.copy.to" = "cc287bce74ba98925b1790342bdd1fe72d49c6a4bb283134a4a174f9d322f2bb"
+"pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"

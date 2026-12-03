@@ -10,7 +10,10 @@ use crate::postgres::conversion::constants::{
     ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
     MAX_TIMESTAMP_PRECISION, VARYING_BITS_TYPE,
 };
-use crate::postgres::conversion::models::{PostgresType, Shape};
+use crate::postgres::conversion::models::{Net, PostgresType, Shape, Subtype};
+
+/// The network types a cast names.
+const NETWORK_TYPES: [Net; 4] = [Net::Inet, Net::Cidr, Net::Macaddr, Net::Macaddr8];
 
 /// What a cast converts to: a type with fixed values, or plain `numeric`, whose scale each value keeps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,6 +170,23 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             Some("name") => exact(PostgresType::Name),
             Some("jsonpath") => exact(PostgresType::JsonPath),
             Some("money") => exact(PostgresType::Money),
+            Some(name)
+                if let Some(net) = NETWORK_TYPES.iter().find(|net| net.sql_name() == name) =>
+            {
+                exact(PostgresType::Network(*net))
+            }
+            Some(name)
+                if let Some(sub) = Subtype::ALL.iter().find(|sub| sub.range_name() == name) =>
+            {
+                exact(PostgresType::Range(*sub))
+            }
+            Some(name)
+                if let Some(sub) = Subtype::ALL
+                    .iter()
+                    .find(|sub| sub.multirange_name() == name) =>
+            {
+                exact(PostgresType::Multirange(*sub))
+            }
             Some("char" | "\"char\"") => exact(PostgresType::Char),
             Some(name) => match Shape::ALL.iter().find(|shape| shape.sql_name() == name) {
                 Some(shape) => exact(PostgresType::Geometric(*shape)),
@@ -244,6 +264,9 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             | PostgresType::Enum { .. }
             | PostgresType::Geometric(_)
             | PostgresType::Money
+            | PostgresType::Network(_)
+            | PostgresType::Range(_)
+            | PostgresType::Multirange(_)
             | PostgresType::Char => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray

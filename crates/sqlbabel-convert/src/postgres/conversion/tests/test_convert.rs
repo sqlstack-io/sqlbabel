@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::postgres::analysis::main::analyze::analyze;
-use crate::postgres::conversion::models::{PostgresType, Shape};
+use crate::postgres::conversion::models::{Net, PostgresType, Shape};
 use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
     CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, ReasonTestCase,
@@ -34,6 +34,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 PostgresType::Char,
                 PostgresType::Geometric(Shape::Path),
                 PostgresType::Geometric(Shape::Point),
+            ],
+        },
+        ConvertTestCase {
+            description: "set_masklen of a literal length folds PostgreSQL's -1, the family's whole address, at convert time",
+            query: "SELECT set_masklen(CAST(s AS inet), 3) AS a, set_masklen(CAST(s AS cidr), -1) AS b FROM input",
+            expected_sql: &[
+                "list_transform([3], lambda net_bits:",
+                "list_transform([if(net_a['family'] = 4, 32, 128)], lambda net_bits:",
+            ],
+            expected_types: &[
+                PostgresType::Network(Net::Inet),
+                PostgresType::Network(Net::Cidr),
             ],
         },
         ConvertTestCase {
@@ -1353,6 +1365,41 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "age of a timestamp and a timestamptz, which PostgreSQL casts in the session's zone",
             query: "SELECT age(TIMESTAMP '2024-01-01', TIMESTAMPTZ '2023-01-01 00:00+00') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "broadcast of a text column, which PostgreSQL has no overload for: text casts to inet only explicitly",
+            query: "SELECT broadcast(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "set_masklen of a text column and a number, which PostgreSQL has no overload for",
+            query: "SELECT set_masklen(s, 3) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "isempty of a text column, which PostgreSQL has no overload for: text casts to a range only explicitly",
+            query: "SELECT isempty(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "max of inet, which PostgreSQL has, lacks a rule rather than being outside one",
+            query: "SELECT max(CAST(s AS inet)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "greatest of two inet values, which PostgreSQL orders, lacks a rule rather than being outside one",
+            query: "SELECT greatest(CAST(s AS inet), CAST(s AS inet)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "least of two int4range values, which PostgreSQL orders, lacks a rule rather than being outside one",
+            query: "SELECT least(CAST(s AS int4range), CAST(s AS int4range)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "broadcast of a string literal, which PostgreSQL reads as inet, lacks a rule rather than being rejected",
+            query: "SELECT broadcast('10.1.2.3/8') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

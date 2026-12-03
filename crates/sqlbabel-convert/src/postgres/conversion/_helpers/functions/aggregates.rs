@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interv
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
+use crate::postgres::conversion::_helpers::expressions::ranges::range_aggregate;
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
@@ -117,6 +118,20 @@ pub(crate) fn window_aggregate(
     aggregated(payload, site, over)
 }
 
+/// The refusal of the aggregate `name` of `args`, of `types`, where no arm of its rule takes them: PostgreSQL has no such aggregate, unless an argument is a network, range or multirange value, whose aggregates, such as max of inet, are not modelled, so no claim is made about which PostgreSQL has.
+fn no_such_aggregate(name: &str, args: &[Emitted], types: &str) -> Refusal {
+    let unmodelled = args.iter().any(|value| {
+        matches!(
+            value.data_type,
+            PostgresType::Network(_) | PostgresType::Range(_) | PostgresType::Multirange(_)
+        )
+    });
+    match unmodelled {
+        true => refused_function(name, format!("no rule converts {name} of {types}")),
+        false => outside_function(name, format!("PostgreSQL has no {name} of {types}")),
+    }
+}
+
 /// An aggregate call, over a window when `over` is not empty.
 fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Refusal> {
     let call = understood(
@@ -207,7 +222,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let no_such = || outside_function(&name, format!("PostgreSQL has no {name} of {}", types()));
+    let no_such = || no_such_aggregate(&name, &args, &types());
     let float_distinct = || {
         refused_function(
             &name,
@@ -219,6 +234,18 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
     let sqls: Vec<String> = args.iter().map(|value| value.sql.clone()).collect();
     use PostgresType as T;
     match (name.as_str(), args.as_slice()) {
+        ("range_agg" | "range_intersect_agg", [value]) if over.is_empty() => {
+            let kept = match condition.as_deref() {
+                Some(condition) => format!("({condition}) AND {} IS NOT NULL", value.sql),
+                None => format!("{} IS NOT NULL", value.sql),
+            };
+            let list = Rows {
+                filter: Some(&kept),
+                ..rows
+            }
+            .call("list", &sqls, "");
+            range_aggregate(&name, value.data_type, &list).ok_or_else(no_such)
+        }
         ("count", []) if star && !distinct => {
             Ok(typed(rows.call("count", &["*".to_owned()], ""), T::BigInt))
         }

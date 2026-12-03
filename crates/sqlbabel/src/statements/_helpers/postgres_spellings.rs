@@ -155,6 +155,16 @@ const TYPED_OPERATORS: &[(&str, &[&str])] = &[
             "|>>", "&<|", "|&>", "<^", ">^", "?#", "~=", "@>", "<@", "?-", "?|", "?-|", "?||",
         ],
     ),
+    (
+        "network",
+        &["<<", "<<=", ">>", ">>=", "&&", "~", "&", "|", "+", "-"],
+    ),
+    (
+        "range",
+        &[
+            "@>", "<@", "&&", "<<", ">>", "&<", "&>", "-|-", "+", "*", "-",
+        ],
+    ),
 ];
 
 /// The names of those operators in their syntax keys, `<class>_<name>`.
@@ -188,6 +198,12 @@ const OPERATOR_NAMES: &[(&str, &str)] = &[
     ("?|", "qmark_bar"),
     ("?-|", "qmark_minus_bar"),
     ("?||", "qmark_bar_bar"),
+    ("<<=", "lt_lt_eq"),
+    (">>=", "gt_gt_eq"),
+    ("~", "tilde"),
+    ("&", "amp"),
+    ("|", "bar"),
+    ("-|-", "minus_bar_minus"),
 ];
 
 /// The words that start or end a date, time or interval type name, as a column type, a cast target or a typed string writes it.
@@ -206,6 +222,25 @@ const JSON_TYPE_WORDS: &[&str] = &["json", "jsonb"];
 
 /// The geometric type words, as a column type, a cast target or a typed string writes them.
 const GEOMETRY_TYPE_WORDS: &[&str] = &["point", "lseg", "line", "box", "path", "polygon", "circle"];
+
+/// The network address type words.
+const NETWORK_TYPE_WORDS: &[&str] = &["inet", "cidr", "macaddr", "macaddr8"];
+
+/// The built-in range and multirange type words.
+const RANGE_TYPE_WORDS: &[&str] = &[
+    "int4range",
+    "int8range",
+    "numrange",
+    "daterange",
+    "tsrange",
+    "tstzrange",
+    "int4multirange",
+    "int8multirange",
+    "nummultirange",
+    "datemultirange",
+    "tsmultirange",
+    "tstzmultirange",
+];
 
 /// PostgreSQL's general-purpose and statistical aggregates, whose plain calls the aggregate expression form writes.
 const AGGREGATES: &[&str] = &[
@@ -370,7 +405,7 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     spellings
 }
 
-/// The operand class of a type as a column, a cast or a typed string names it: an array, a JSON type, a geometric type, or a date, time or interval.
+/// The operand class of a type as a column, a cast or a typed string names it: an array, a JSON type, a geometric type, a network type, a built-in range or multirange type, or a date, time or interval.
 fn type_class(type_text: &str) -> Option<&'static str> {
     let lower = type_text.trim().to_ascii_lowercase();
     if lower.ends_with(']') {
@@ -384,6 +419,8 @@ fn type_class(type_text: &str) -> Option<&'static str> {
         word if DATETIME_TYPE_WORDS.contains(&word) => Some("datetime"),
         word if JSON_TYPE_WORDS.contains(&word) => Some("json"),
         word if GEOMETRY_TYPE_WORDS.contains(&word) => Some("geometry"),
+        word if NETWORK_TYPE_WORDS.contains(&word) => Some("network"),
+        word if RANGE_TYPE_WORDS.contains(&word) => Some("range"),
         _ => None,
     }
 }

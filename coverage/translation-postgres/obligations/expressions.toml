@@ -2722,6 +2722,28 @@ cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblearray.hand.
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblemultirange.t001"
+form = "pg.expressions.datatype-pseudo.anycompatiblemultirange"
+kind = "effect"
+target = "no input"
+note = "An anycompatiblemultirange function returning the intersection of a multirange with itself. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblemultirange.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblemultirange.t002"
+form = "pg.expressions.datatype-pseudo.anycompatiblemultirange"
+kind = "effect"
+target = "no input"
+note = "An anycompatiblemultirange function testing whether the multirange holds an anycompatible value. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblemultirange.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-pseudo.anycompatiblenonarray.t001"
 form = "pg.expressions.datatype-pseudo.anycompatiblenonarray"
 kind = "effect"
@@ -2741,6 +2763,28 @@ note = "The integer sum past the largest integer raises integer out of range, an
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblenonarray.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblerange.t001"
+form = "pg.expressions.datatype-pseudo.anycompatiblerange"
+kind = "effect"
+target = "no input"
+note = "An anycompatiblerange function testing whether the range holds an anycompatible value, an integer widened to the range's bigint. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblerange.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblerange.t002"
+form = "pg.expressions.datatype-pseudo.anycompatiblerange"
+kind = "effect"
+target = "no input"
+note = "An anycompatiblerange function returning its upper bound as anycompatible. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblerange.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -2799,6 +2843,28 @@ cases = ["cases/translation/expressions/datatype-pseudo.anyenum.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-pseudo.anymultirange.t001"
+form = "pg.expressions.datatype-pseudo.anymultirange"
+kind = "effect"
+target = "no input"
+note = "An anymultirange function returning the union of a multirange with itself, and NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anymultirange.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anymultirange.t002"
+form = "pg.expressions.datatype-pseudo.anymultirange"
+kind = "effect"
+target = "no input"
+note = "An anymultirange function returning its upper bound as anyelement. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anymultirange.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-pseudo.anynonarray.t001"
 form = "pg.expressions.datatype-pseudo.anynonarray"
 kind = "effect"
@@ -2807,6 +2873,39 @@ note = "An anynonarray parameter and result: an integer, a text and a boolean pa
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/expressions/datatype-pseudo.anynonarray.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyrange.t001"
+form = "pg.expressions.datatype-pseudo.anyrange"
+kind = "effect"
+target = "no input"
+note = "An anyrange function returning its lower bound as anyelement, for an integer, a date and an empty range, and NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyrange.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyrange.t002"
+form = "pg.expressions.datatype-pseudo.anyrange"
+kind = "effect"
+target = "no input"
+note = "An anyrange function returning the union of two ranges of one type. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyrange.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyrange.t003"
+form = "pg.expressions.datatype-pseudo.anyrange"
+kind = "effect"
+target = "no input"
+note = "An anyrange function raises where the union of its ranges would not be contiguous. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyrange.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -3096,6 +3195,28 @@ cases = ["cases/translation/expressions/datatype.character-varying.toml#t003_nul
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.cidr.t001"
+form = "pg.expressions.datatype.cidr"
+kind = "type_combination"
+target = "text"
+note = "Text cast to cidr."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.cidr.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.cidr.t002"
+form = "pg.expressions.datatype.cidr"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to cidr."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.cidr.toml#t002_null_1"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.circle.t001"
 form = "pg.expressions.datatype.circle"
 kind = "type_combination"
@@ -3236,6 +3357,39 @@ note = "Text double precision does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.double-precision.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t001"
+form = "pg.expressions.datatype.inet"
+kind = "type_combination"
+target = "text"
+note = "Text cast to inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t002"
+form = "pg.expressions.datatype.inet"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to inet."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t003"
+form = "pg.expressions.datatype.inet"
+kind = "error_parity"
+target = "text"
+note = "Text inet does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.toml#t003_invalid_text"]
 required = true
 
 [[obligation]]
@@ -3621,6 +3775,50 @@ note = "NULL cast to lseg."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.lseg.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr.t001"
+form = "pg.expressions.datatype.macaddr"
+kind = "type_combination"
+target = "text"
+note = "Text cast to macaddr."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr.t002"
+form = "pg.expressions.datatype.macaddr"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to macaddr."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr8.t001"
+form = "pg.expressions.datatype.macaddr8"
+kind = "type_combination"
+target = "text"
+note = "Text cast to macaddr8."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr8.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr8.t002"
+form = "pg.expressions.datatype.macaddr8"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to macaddr8."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr8.toml#t002_null_1"]
 required = true
 
 [[obligation]]
@@ -9550,6 +9748,1469 @@ note = "op-tilde with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-tilde.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp.t001"
+form = "pg.expressions.net.op-amp"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-amp with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp.t002"
+form = "pg.expressions.net.op-amp"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp.t003"
+form = "pg.expressions.net.op-amp"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp.t004"
+form = "pg.expressions.net.op-amp"
+kind = "error_parity"
+target = "text, inet"
+note = "op-amp with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp-amp.t001"
+form = "pg.expressions.net.op-amp-amp"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-amp-amp with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp-amp.t002"
+form = "pg.expressions.net.op-amp-amp"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-amp-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp-amp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp-amp.t003"
+form = "pg.expressions.net.op-amp-amp"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-amp-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp-amp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-amp-amp.t004"
+form = "pg.expressions.net.op-amp-amp"
+kind = "error_parity"
+target = "text, inet"
+note = "op-amp-amp with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-amp-amp.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-bar.t001"
+form = "pg.expressions.net.op-bar"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-bar with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-bar.t002"
+form = "pg.expressions.net.op-bar"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-bar.t003"
+form = "pg.expressions.net.op-bar"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-bar.t004"
+form = "pg.expressions.net.op-bar"
+kind = "error_parity"
+target = "text, inet"
+note = "op-bar with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-bar.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt.t001"
+form = "pg.expressions.net.op-gt-gt"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-gt-gt with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt.t002"
+form = "pg.expressions.net.op-gt-gt"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt.t003"
+form = "pg.expressions.net.op-gt-gt"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt.t004"
+form = "pg.expressions.net.op-gt-gt"
+kind = "error_parity"
+target = "text, inet"
+note = "op-gt-gt with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt-eq.t001"
+form = "pg.expressions.net.op-gt-gt-eq"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-gt-gt-eq with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt-eq.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt-eq.t002"
+form = "pg.expressions.net.op-gt-gt-eq"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-gt-gt-eq with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt-eq.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt-eq.t003"
+form = "pg.expressions.net.op-gt-gt-eq"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-gt-gt-eq with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt-eq.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-gt-gt-eq.t004"
+form = "pg.expressions.net.op-gt-gt-eq"
+kind = "error_parity"
+target = "text, inet"
+note = "op-gt-gt-eq with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-gt-gt-eq.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt.t001"
+form = "pg.expressions.net.op-lt-lt"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-lt-lt with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt.t002"
+form = "pg.expressions.net.op-lt-lt"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-lt-lt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt.t003"
+form = "pg.expressions.net.op-lt-lt"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-lt-lt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt.t004"
+form = "pg.expressions.net.op-lt-lt"
+kind = "error_parity"
+target = "text, inet"
+note = "op-lt-lt with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt-eq.t001"
+form = "pg.expressions.net.op-lt-lt-eq"
+kind = "type_combination"
+target = "inet, inet"
+note = "op-lt-lt-eq with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt-eq.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt-eq.t002"
+form = "pg.expressions.net.op-lt-lt-eq"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-lt-lt-eq with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt-eq.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt-eq.t003"
+form = "pg.expressions.net.op-lt-lt-eq"
+kind = "null_argument"
+target = "inet, inet"
+note = "op-lt-lt-eq with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt-eq.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-lt-lt-eq.t004"
+form = "pg.expressions.net.op-lt-lt-eq"
+kind = "error_parity"
+target = "text, inet"
+note = "op-lt-lt-eq with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-lt-lt-eq.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t001"
+form = "pg.expressions.net.op-minus"
+kind = "type_combination"
+target = "inet, bigint"
+note = "op-minus with arguments of type inet, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t002"
+form = "pg.expressions.net.op-minus"
+kind = "null_argument"
+target = "inet, bigint"
+note = "op-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t003"
+form = "pg.expressions.net.op-minus"
+kind = "null_argument"
+target = "inet, bigint"
+note = "op-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t004"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "text, bigint"
+note = "op-minus with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t001"
+form = "pg.expressions.net.op-plus"
+kind = "type_combination"
+target = "inet, bigint"
+note = "op-plus with arguments of type inet, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t002"
+form = "pg.expressions.net.op-plus"
+kind = "null_argument"
+target = "inet, bigint"
+note = "op-plus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t003"
+form = "pg.expressions.net.op-plus"
+kind = "null_argument"
+target = "inet, bigint"
+note = "op-plus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t004"
+form = "pg.expressions.net.op-plus"
+kind = "error_parity"
+target = "text, bigint"
+note = "op-plus with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-tilde.t001"
+form = "pg.expressions.net.op-tilde"
+kind = "type_combination"
+target = "inet"
+note = "op-tilde with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-tilde.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-tilde.t002"
+form = "pg.expressions.net.op-tilde"
+kind = "null_argument"
+target = "inet"
+note = "op-tilde with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-tilde.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-tilde.t003"
+form = "pg.expressions.net.op-tilde"
+kind = "error_parity"
+target = "text"
+note = "op-tilde with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-tilde.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t001"
+form = "pg.expressions.range.op-amp-amp"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-amp-amp with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t002"
+form = "pg.expressions.range.op-amp-amp"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-amp-amp with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t003"
+form = "pg.expressions.range.op-amp-amp"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-amp-amp with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t004"
+form = "pg.expressions.range.op-amp-amp"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-amp-amp with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t005"
+form = "pg.expressions.range.op-amp-amp"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t006"
+form = "pg.expressions.range.op-amp-amp"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-amp.t007"
+form = "pg.expressions.range.op-amp-amp"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-amp-amp with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-amp.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t001"
+form = "pg.expressions.range.op-amp-gt"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-amp-gt with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t002"
+form = "pg.expressions.range.op-amp-gt"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-amp-gt with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t003"
+form = "pg.expressions.range.op-amp-gt"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-amp-gt with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t004"
+form = "pg.expressions.range.op-amp-gt"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-amp-gt with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t005"
+form = "pg.expressions.range.op-amp-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t006"
+form = "pg.expressions.range.op-amp-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-gt.t007"
+form = "pg.expressions.range.op-amp-gt"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-amp-gt with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-gt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t001"
+form = "pg.expressions.range.op-amp-lt"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-amp-lt with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t002"
+form = "pg.expressions.range.op-amp-lt"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-amp-lt with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t003"
+form = "pg.expressions.range.op-amp-lt"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-amp-lt with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t004"
+form = "pg.expressions.range.op-amp-lt"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-amp-lt with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t005"
+form = "pg.expressions.range.op-amp-lt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-lt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t006"
+form = "pg.expressions.range.op-amp-lt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-amp-lt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-amp-lt.t007"
+form = "pg.expressions.range.op-amp-lt"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-amp-lt with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-amp-lt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t001"
+form = "pg.expressions.range.op-at-gt"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-at-gt with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t002"
+form = "pg.expressions.range.op-at-gt"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-at-gt with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t003"
+form = "pg.expressions.range.op-at-gt"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-at-gt with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t004"
+form = "pg.expressions.range.op-at-gt"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-at-gt with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t005"
+form = "pg.expressions.range.op-at-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-at-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t006"
+form = "pg.expressions.range.op-at-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-at-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-at-gt.t007"
+form = "pg.expressions.range.op-at-gt"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-at-gt with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-at-gt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t001"
+form = "pg.expressions.range.op-gt-gt"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-gt-gt with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t002"
+form = "pg.expressions.range.op-gt-gt"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-gt-gt with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t003"
+form = "pg.expressions.range.op-gt-gt"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-gt-gt with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t004"
+form = "pg.expressions.range.op-gt-gt"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-gt-gt with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t005"
+form = "pg.expressions.range.op-gt-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t006"
+form = "pg.expressions.range.op-gt-gt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-gt-gt.t007"
+form = "pg.expressions.range.op-gt-gt"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-gt-gt with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-gt-gt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t001"
+form = "pg.expressions.range.op-lt-at"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-lt-at with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t002"
+form = "pg.expressions.range.op-lt-at"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-lt-at with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t003"
+form = "pg.expressions.range.op-lt-at"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-lt-at with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t004"
+form = "pg.expressions.range.op-lt-at"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-lt-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t005"
+form = "pg.expressions.range.op-lt-at"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-lt-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-at.t006"
+form = "pg.expressions.range.op-lt-at"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-lt-at with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-at.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t001"
+form = "pg.expressions.range.op-lt-lt"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-lt-lt with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t002"
+form = "pg.expressions.range.op-lt-lt"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-lt-lt with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t003"
+form = "pg.expressions.range.op-lt-lt"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-lt-lt with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t004"
+form = "pg.expressions.range.op-lt-lt"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-lt-lt with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t005"
+form = "pg.expressions.range.op-lt-lt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-lt-lt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t006"
+form = "pg.expressions.range.op-lt-lt"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-lt-lt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-lt-lt.t007"
+form = "pg.expressions.range.op-lt-lt"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-lt-lt with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-lt-lt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t001"
+form = "pg.expressions.range.op-minus"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-minus with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t002"
+form = "pg.expressions.range.op-minus"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-minus with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t003"
+form = "pg.expressions.range.op-minus"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-minus with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t004"
+form = "pg.expressions.range.op-minus"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-minus with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t005"
+form = "pg.expressions.range.op-minus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t006"
+form = "pg.expressions.range.op-minus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus.t007"
+form = "pg.expressions.range.op-minus"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-minus with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t001"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-minus-bar-minus with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t002"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-minus-bar-minus with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t003"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-minus-bar-minus with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t004"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-minus-bar-minus with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t005"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-minus-bar-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t006"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-minus-bar-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-minus-bar-minus.t007"
+form = "pg.expressions.range.op-minus-bar-minus"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-minus-bar-minus with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-minus-bar-minus.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t001"
+form = "pg.expressions.range.op-plus"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-plus with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t002"
+form = "pg.expressions.range.op-plus"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-plus with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t003"
+form = "pg.expressions.range.op-plus"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-plus with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t004"
+form = "pg.expressions.range.op-plus"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-plus with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t005"
+form = "pg.expressions.range.op-plus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-plus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t006"
+form = "pg.expressions.range.op-plus"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-plus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-plus.t007"
+form = "pg.expressions.range.op-plus"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-plus with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-plus.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t001"
+form = "pg.expressions.range.op-star"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "op-star with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t002"
+form = "pg.expressions.range.op-star"
+kind = "type_combination"
+target = "numrange, numrange"
+note = "op-star with arguments of type numrange, numrange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t003"
+form = "pg.expressions.range.op-star"
+kind = "type_combination"
+target = "daterange, daterange"
+note = "op-star with arguments of type daterange, daterange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t004"
+form = "pg.expressions.range.op-star"
+kind = "type_combination"
+target = "int4multirange, int4multirange"
+note = "op-star with arguments of type int4multirange, int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t005"
+form = "pg.expressions.range.op-star"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-star with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t006"
+form = "pg.expressions.range.op-star"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "op-star with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t006_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.range.op-star.t007"
+form = "pg.expressions.range.op-star"
+kind = "error_parity"
+target = "text, int4range"
+note = "op-star with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/range.op-star.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-multirange-types.t001"
+form = "pg.expressions.rangetypes.builtin-multirange-types"
+kind = "type_combination"
+target = "int4multirange, int8multirange, nummultirange, datemultirange, tsmultirange, tstzmultirange"
+note = "Every built-in multirange type read from text and written back: ranges sorted, empties dropped, and overlapping or touching ranges merged. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-multirange-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-multirange-types.t002"
+form = "pg.expressions.rangetypes.builtin-multirange-types"
+kind = "type_combination"
+target = "int4multirange, int8multirange, nummultirange, datemultirange, tsmultirange, tstzmultirange"
+note = "lower, upper, isempty, lower_inc and the infinity tests on each built-in multirange type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-multirange-types.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-multirange-types.t003"
+form = "pg.expressions.rangetypes.builtin-multirange-types"
+kind = "error_parity"
+target = "int4multirange"
+note = "Multirange text without its closing brace raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-multirange-types.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-range-types.t001"
+form = "pg.expressions.rangetypes.builtin-range-types"
+kind = "type_combination"
+target = "int4range, int8range, numrange, daterange, tsrange, tstzrange"
+note = "Every built-in range type read from text and written back: inclusive and exclusive bounds, a discrete type made canonical, infinite bounds, an infinity value, empty, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-range-types.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-range-types.t002"
+form = "pg.expressions.rangetypes.builtin-range-types"
+kind = "type_combination"
+target = "int4range, int8range, numrange, daterange, tsrange, tstzrange"
+note = "lower, upper, isempty, lower_inc and the infinity tests on each built-in range type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-range-types.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-range-types.t003"
+form = "pg.expressions.rangetypes.builtin-range-types"
+kind = "error_parity"
+target = "int4range"
+note = "A discrete range whose canonical upper bound passes the subtype raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-range-types.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-range-types.t004"
+form = "pg.expressions.rangetypes.builtin-range-types"
+kind = "error_parity"
+target = "daterange"
+note = "A range whose lower bound is past its upper raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-range-types.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.builtin-range-types.t005"
+form = "pg.expressions.rangetypes.builtin-range-types"
+kind = "error_parity"
+target = "numrange"
+note = "Range text without its closing bracket raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.builtin-range-types.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.multirange-constructor.t001"
+form = "pg.expressions.rangetypes.multirange-constructor"
+kind = "type_combination"
+target = "int4range, int4range, int4range"
+note = "int4multirange of no ranges, of one, and of three that overlap, touch or are empty. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.multirange-constructor.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.multirange-constructor.t002"
+form = "pg.expressions.rangetypes.multirange-constructor"
+kind = "type_combination"
+target = "daterange"
+note = "A multirange of one NULL range is NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.multirange-constructor.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.multirange-constructor.t003"
+form = "pg.expressions.rangetypes.multirange-constructor"
+kind = "type_combination"
+target = "integer"
+note = "Multirange constructors of constants, folded when converted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.multirange-constructor.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.multirange-constructor.t004"
+form = "pg.expressions.rangetypes.multirange-constructor"
+kind = "error_parity"
+target = "int4range, int4range"
+note = "A multirange constructor of more than one range raises for a NULL one. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.multirange-constructor.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t001"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "type_combination"
+target = "integer, integer"
+note = "int4range of two integer columns with each of the four bound flags: equal bounds, adjacent bounds made empty, and NULL for an infinite bound. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t002"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "type_combination"
+target = "bigint, bigint, numeric(5,2), numeric(5,2)"
+note = "int8range of bigint columns and numrange of numeric(5,2) columns, which keep the columns' scale. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t003"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "type_combination"
+target = "date, date, timestamp, timestamp, timestamptz, timestamptz"
+note = "daterange, tsrange and tstzrange of date and timestamp columns: an infinity date kept as an inclusive bound, and NULL bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t004"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "type_combination"
+target = "integer"
+note = "Range constructors of constants, folded when converted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t005"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "error_parity"
+target = "integer, integer"
+note = "A range constructor raises where the lower bound is past the upper. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t006"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "error_parity"
+target = "integer, integer"
+note = "A discrete range constructor raises where the canonical upper bound passes the subtype. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h006"]
 required = true
 
 [[obligation]]
