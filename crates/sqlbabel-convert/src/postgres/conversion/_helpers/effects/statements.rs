@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
-use crate::postgres::conversion::_helpers::effects::enums::fold_enum_calls;
+use crate::postgres::conversion::_helpers::effects::enums::{fold_enum_calls, mark_enum_casts};
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object, returned_query,
 };
@@ -52,6 +52,17 @@ pub(crate) fn effect_statement(
             "no rule converts current_schema or current_schemas in a script that created a schema, which PostgreSQL's search path puts first when the session user has its name".to_owned(),
         ));
     }
+    if catalog.search_path.is_some()
+        && !matches!(
+            node_kind(&node),
+            Some(("create_table" | "utility_statement", _))
+        )
+    {
+        return Err(refused(
+            "statement",
+            "no rule converts this statement under a changed search path, which PostgreSQL resolves its names by and DuckDB searches main beside".to_owned(),
+        ));
+    }
     let advancing = advanced(&node, catalog);
     let node = match calls(&node, LASTVAL_FUNCTION) {
         true => read_lastval(&node, catalog, &advancing)?,
@@ -60,6 +71,10 @@ pub(crate) fn effect_statement(
     let node = match ENUM_FUNCTIONS.iter().any(|name| calls(&node, name)) {
         true => fold_enum_calls(&node, catalog)?,
         false => node,
+    };
+    let node = match catalog.types.is_empty() {
+        true => node,
+        false => mark_enum_casts(&node, catalog)?,
     };
     let sql = converted(&node, (catalog, log))?;
     if advancing != LastSequence::Undefined {

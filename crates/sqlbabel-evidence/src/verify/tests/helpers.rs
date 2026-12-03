@@ -925,6 +925,29 @@ pub(crate) fn receipt_raised_unique_violation(results: &Path, hash: &str) {
     });
 }
 
+/// Records PostgreSQL's invalid-reference SQLSTATE, a compilation error, as the first statement's error, where it completed.
+pub(crate) fn receipt_raised_invalid_reference(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0] = StatementOutcome {
+            outcome: StatementResult::Error,
+            affected_rows: None,
+            command: None,
+            error: Some(RecordedFailure {
+                errno: None,
+                sqlstate: Some("42P01".to_owned()),
+                message: Some("invalid reference to FROM-clause entry for table \"d\"".to_owned()),
+                environment: None,
+            }),
+            returned: None,
+        };
+    });
+}
+
+/// Gives every recorded error PostgreSQL's invalid-reference SQLSTATE, a compilation error.
+pub(crate) fn receipt_errors_invalid_reference(results: &Path, hash: &str) {
+    receipt_errors_as(results, hash, "42P01");
+}
+
 /// Gives every recorded error PostgreSQL's duplicate-key SQLSTATE.
 pub(crate) fn receipt_errors_unique_violation(results: &Path, hash: &str) {
     receipt_errors_as(results, hash, "23505");

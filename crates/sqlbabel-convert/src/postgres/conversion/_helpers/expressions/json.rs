@@ -1,26 +1,40 @@
 //! JSON: `json` and `jsonb` as DuckDB's JSON, literals read at convert time by PostgreSQL's input rules, text read at run time guarded, and the operators, functions and tests that read them.
 
+use crate::postgres::conversion::constants::TUPLE_NODE;
+use crate::postgres::text_formats::constants::{
+    JSON_QUERY_KIND, POPULATE_VALID_FUNCTION, ROW_TO_JSON_FUNCTION,
+};
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json_paths::{
+    json_delete_path, json_path_call,
+};
+use crate::postgres::conversion::_helpers::expressions::jsonpath::sql_json_call;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::texts::array_items;
+use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
+use crate::postgres::conversion::_helpers::queries::records::record_valid;
+use crate::postgres::conversion::_helpers::queries::subqueries::{row_values, whole_row};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, outside_function, outside_syntax, refused, refused_function,
     understood,
 };
 use crate::postgres::conversion::constants::{
-    ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS,
-    JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
-    JSON_REWRITTEN_TOKENS, JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
-    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER,
-    MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE, UNREAD_JSON_ERROR,
-    UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    ABSENT_ON_NULL, JSON_AGGREGATE_KINDS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS, JSON_RULE,
+    MINUS_ZERO_DIGITS, NOT_UNIQUE_KEYS, NULL_KEY_ERROR, NULL_ON_NULL, OPTION_NODE, RECORD_SPECIAL,
+    UNIQUE_KEYS, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
+    EMPTY_CONTAINER, JSON_CONTROLS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS,
+    JSON_RESPACE, JSON_REWRITTEN_TOKENS, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
+    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER, NULL_MEMBER,
+    UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR,
+};
 
 /// A JSON value as PostgreSQL's input reads it, its strings decoded.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -535,14 +549,14 @@ fn is_key(value: &Emitted) -> bool {
 }
 
 /// Whether `value` is a `text[]` path or key list: one, a NULL, or a string PostgreSQL reads as one.
-fn is_keys(value: &Emitted) -> bool {
+pub(crate) fn is_keys(value: &Emitted) -> bool {
     value.data_type == PostgresType::TextArray
         || value.data_type == PostgresType::Null
         || matches!(value.literal, Some(Literal::Text(_)))
 }
 
 /// `value` as a text[] in DuckDB, its literal read as PostgreSQL's array input reads it.
-fn keys_sql(value: &Emitted) -> Result<String, Refusal> {
+pub(crate) fn keys_sql(value: &Emitted) -> Result<String, Refusal> {
     match (&value.literal, value.data_type) {
         (Some(Literal::Text(text)), _) => {
             let Some(items) = array_items(text) else {
@@ -639,6 +653,7 @@ pub(crate) fn json_operator(
                 T::Boolean,
             ))
         }
+        "#-" if jsonb && is_keys(right) && right.data_type != T::Null => json_delete_path(left, right),
         "?|" | "?&" if jsonb && is_keys(right) => keys_sql(right).map(|p| {
             let call = match name {
                 "?|" => "list_has_any",
@@ -753,6 +768,17 @@ pub(crate) fn json_function(
     nodes: &[Value],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    if matches!(name, "row_to_json" | "to_json")
+        && let Some(row) = nodes.first().and_then(|node| row_fields(node, site))
+    {
+        let _rule = site.log.rule(JSON_RULE);
+        return Some(row.and_then(|fields| row_json(name, &fields, &nodes[1..], site)));
+    }
+    if name == POPULATE_VALID_FUNCTION
+        && let Some(valid) = record_valid(nodes, site)
+    {
+        return Some(valid);
+    }
     if !JSON_FUNCTIONS.contains(&name) {
         return None;
     }
@@ -772,6 +798,82 @@ pub(crate) fn json_function(
         }
     }
     Some(json_call(name, &args).map_err(|refusal| outside_function(name, refusal.reason)))
+}
+
+/// A row constructor's values named as PostgreSQL names them, `f1`, `f2` and so on.
+fn positional_fields(values: Vec<Emitted>) -> Vec<(String, Emitted)> {
+    values
+        .into_iter()
+        .enumerate()
+        .map(|(at, value)| (format!("f{}", at + 1), value))
+        .collect()
+}
+
+/// The named fields of a row constructor, as PostgreSQL names them `f1`, `f2` and so on, or of a relation's whole row; `None` for any other node. A whole row an outer join may leave NULL is refused.
+fn row_fields(node: &Value, site: Site<'_>) -> Option<Result<Vec<(String, Emitted)>, Refusal>> {
+    if let Some(values) = row_values(node, site) {
+        return Some(values.map(positional_fields));
+    }
+    let row = whole_row(node, site)?;
+    Some(match site.scope.outer {
+        true => Err(refused(
+            "column",
+            "no rule writes a whole row an outer join may leave NULL".to_owned(),
+        )),
+        false => Ok(row),
+    })
+}
+
+/// `row_to_json(row [, pretty])` or `to_json(row)`: the fields as one JSON object, written as PostgreSQL's `composite_to_json` writes it, with no space, or a line feed and a space after each comma when `pretty` is a literal true.
+fn row_json(
+    name: &str,
+    fields: &[(String, Emitted)],
+    rest: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let separator = match rest {
+        [] => ",",
+        [pretty] if name == ROW_TO_JSON_FUNCTION => match expression(pretty, site)?.sql.as_str() {
+            "TRUE" => ",\n ",
+            "FALSE" => ",",
+            _ => {
+                return Err(refused_function(
+                    name,
+                    "no rule reads a pretty flag that is no boolean literal".to_owned(),
+                ));
+            }
+        },
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("no rule converts {name} of these arguments"),
+            ));
+        }
+    };
+    let mut parts: Vec<String> = Vec::new();
+    for (at, (field, value)) in fields.iter().enumerate() {
+        let json = to_json(value, PostgresType::Json).ok_or_else(|| {
+            refused_function(
+                name,
+                format!("no rule writes a {} field as JSON", value.data_type.name()),
+            )
+        })?;
+        let key = serde_json::to_string(field).unwrap_or_default();
+        let lead = match at {
+            0 => "{",
+            _ => separator,
+        };
+        parts.push(quoted_text(&format!("{lead}{key}:")));
+        parts.push(format!("coalesce(CAST({} AS VARCHAR), 'null')", json.sql));
+    }
+    parts.push(quoted_text(match parts.is_empty() {
+        true => "{}",
+        false => "}",
+    }));
+    Ok(typed(
+        format!("({})", parts.join(" || ")),
+        PostgresType::JsonText,
+    ))
 }
 
 /// Minified JSON text without the object members whose value is JSON null, at any depth: those a comma follows, then each object's last.
@@ -805,6 +907,12 @@ fn json_call(name: &str, args: &[Argument]) -> Result<Emitted, Refusal> {
             (true, T::Jsonb) | (false, T::Json)
         )
     };
+    if let Some(edited) = json_path_call(name, &values) {
+        return match variadic {
+            true => Err(unsupported()),
+            false => edited,
+        };
+    }
     match (name, values.as_slice()) {
         ("json_strip_nulls", [x]) if matches!(x.data_type, T::Json | T::JsonText) && !variadic => {
             let between = format!("regexp_replace({}, '{JSON_STRING}', '\"\"', 'g')", x.sql);
@@ -1045,6 +1153,28 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(payload, "keyword_call", &["kind", "options", "operands"])?;
     let _rule = site.log.rule(JSON_RULE);
     let operands = list(call, "operands");
+    let kind = field(call, "kind").as_str().unwrap_or_default();
+    if JSON_AGGREGATE_KINDS.contains(&kind) {
+        return json_aggregate(kind, operands, list(call, "options"), site);
+    }
+    if let ("JSON_EXISTS" | "JSON_VALUE" | "JSON_QUERY", [x, path]) = (kind, operands) {
+        let wrapper = match list(call, "options") {
+            [] => "NONE",
+            [option] if kind == JSON_QUERY_KIND => match clause(option) {
+                Some(("WRAPPER", [chosen])) => var_text(chosen).unwrap_or_default(),
+                _ => "",
+            },
+            _ => "",
+        };
+        if wrapper.is_empty() {
+            return Err(refused(
+                "keyword_call",
+                "no rule converts this SQL/JSON function with these clauses".to_owned(),
+            ));
+        }
+        let (x, path) = (expression(x, site)?, expression(path, site)?);
+        return sql_json_call(kind, (&x, &path), wrapper);
+    }
     if !operands.is_empty() {
         let name = match (
             field(call, "kind").as_str(),
@@ -1083,6 +1213,92 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
         format!("CAST({} AS JSON)", quoted_text(text)),
         PostgresType::Json,
     ))
+}
+
+/// An option written as a clause, `(KEYWORDS, value, ...)`: its keywords and values.
+fn clause(option: &Value) -> Option<(&str, &[Value])> {
+    let (kind, tuple) = node_kind(option)?;
+    if kind != TUPLE_NODE {
+        return None;
+    }
+    let (head, values) = tuple.get("expressions")?.as_array()?.split_first()?;
+    Some((var_text(head)?, values))
+}
+
+/// The keywords of an option written as words alone, such as `ABSENT ON NULL`.
+fn var_text(option: &Value) -> Option<&str> {
+    match node_kind(option)? {
+        (OPTION_NODE, var) => var.get("this")?.as_str(),
+        _ => None,
+    }
+}
+
+/// `JSON_ARRAYAGG` and `JSON_OBJECTAGG` as the aggregate PostgreSQL rewrites them into: `json[b]_agg` or `json[b]_object_agg`, `_unique` for `WITH UNIQUE KEYS` and `_strict` for `ABSENT ON NULL`, jsonb for `RETURNING jsonb`, with the call's `ORDER BY` and `FILTER`.
+fn json_aggregate(
+    kind: &str,
+    operands: &[Value],
+    options: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let unread = || {
+        refused(
+            "keyword_call",
+            "no rule converts this SQL/JSON function with these clauses".to_owned(),
+        )
+    };
+    let (mut absent, mut unique, mut jsonb) = (false, false, false);
+    let (mut order_by, mut filter): (Vec<&Value>, Value) = (Vec::new(), Value::Null);
+    for option in options {
+        match (var_text(option), clause(option)) {
+            (Some(ABSENT_ON_NULL), _) => absent = true,
+            (Some(UNIQUE_KEYS), _) => unique = true,
+            (Some(NULL_ON_NULL | NOT_UNIQUE_KEYS), _) => {}
+            (_, Some(("ORDER BY", ordered))) => {
+                order_by = ordered
+                    .iter()
+                    .map(|key| match node_kind(key) {
+                        Some(("ordered", key)) => Ok(key),
+                        _ => Err(unread()),
+                    })
+                    .collect::<Result<_, _>>()?;
+            }
+            (_, Some(("FILTER", [condition]))) => filter = condition.clone(),
+            (_, Some(("RETURNING", [to]))) => {
+                jsonb = match node_kind(to).and_then(|(kind, to)| match kind {
+                    "data_type" => to.get("data_type")?.as_str(),
+                    _ => None,
+                }) {
+                    Some("json") => false,
+                    Some("json_b") => true,
+                    _ => return Err(unread()),
+                }
+            }
+            _ => return Err(unread()),
+        }
+    }
+    let (base, args) = match (kind, operands) {
+        ("JSON_ARRAYAGG", [value]) => ("agg", vec![value.clone()]),
+        ("JSON_OBJECTAGG", [pair]) => match node_kind(pair).and_then(|(kind, tuple)| {
+            (kind == TUPLE_NODE).then(|| tuple.get("expressions")?.as_array())?
+        }) {
+            Some(pair) => ("object_agg", pair.clone()),
+            None => return Err(unread()),
+        },
+        _ => return Err(unread()),
+    };
+    let name = format!(
+        "json{}_{base}{}{}",
+        if jsonb { "b" } else { "" },
+        if unique { "_unique" } else { "" },
+        if absent { "_strict" } else { "" }
+    );
+    let call = serde_json::json!({
+        "name": name,
+        "args": args,
+        "filter": filter,
+        "order_by": order_by,
+    });
+    aggregate(&call, site)
 }
 
 /// `x IS [NOT] JSON [VALUE | SCALAR | ARRAY | OBJECT]`: of text, whether PostgreSQL reads it as JSON of that kind, a guard raising where DuckDB's reading is wider; of a JSON value, whether it is of that kind.
@@ -1166,7 +1382,7 @@ pub(crate) fn json_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted,
     Ok(typed(sql, T::Boolean))
 }
 
-/// A set-returning JSON call: the DuckDB list its rows unnest, and its element from `element`, the row's value; `None` for other names.
+/// A set-returning JSON call: the DuckDB list its rows unnest, and its element from `element`, the row's value; `None` for other names. The `_each` calls give each member as PostgreSQL's text of a `(key, value)` record.
 pub(crate) fn json_set(
     name: &str,
     args: &[Emitted],
@@ -1174,8 +1390,16 @@ pub(crate) fn json_set(
 ) -> Option<Result<(String, Emitted), Refusal>> {
     use PostgresType as T;
     let data_type = match name {
-        "json_object_keys" | "json_array_elements" | "json_array_elements_text" => T::Json,
-        "jsonb_object_keys" | "jsonb_array_elements" | "jsonb_array_elements_text" => T::Jsonb,
+        "json_object_keys"
+        | "json_array_elements"
+        | "json_array_elements_text"
+        | "json_each"
+        | "json_each_text" => T::Json,
+        "jsonb_object_keys"
+        | "jsonb_array_elements"
+        | "jsonb_array_elements_text"
+        | "jsonb_each"
+        | "jsonb_each_text" => T::Jsonb,
         _ => return None,
     };
     let [x] = args else {
@@ -1191,22 +1415,40 @@ pub(crate) fn json_set(
         )));
     }
     let v = &x.sql;
-    let (wanted, list_sql, list_type, value) = match name.ends_with("object_keys") {
-        true => (
+    let text = name.ends_with("_text");
+    let (wanted, list_sql, list_type, value) = if name.ends_with("object_keys") {
+        (
             "OBJECT",
             format!("json_keys({v})"),
             "VARCHAR[]",
             typed(element.to_owned(), T::Text),
-        ),
-        false => (
+        )
+    } else if name.contains("_each") {
+        let member = match (text, data_type) {
+            (true, _) => value_text("e['value']", data_type),
+            (false, T::Jsonb) => format!("coalesce({}, 'null')", jsonb_text("e['value']")),
+            (false, _) => "coalesce(CAST(e['value'] AS VARCHAR), 'null')".to_owned(),
+        };
+        (
+            "OBJECT",
+            format!(
+                "list_transform(map_entries(CAST({v} AS MAP(VARCHAR, JSON))), lambda e: '(' || {} || ',' || {} || ')')",
+                record_field("e['key']"),
+                record_field(&member)
+            ),
+            "VARCHAR[]",
+            typed(element.to_owned(), T::Record),
+        )
+    } else {
+        (
             "ARRAY",
             format!("json_extract({v}, '$[*]')"),
             "JSON[]",
-            match name.ends_with("_text") {
+            match text {
                 true => typed(value_text(element, data_type), T::Text),
                 false => typed(element.to_owned(), data_type),
             },
-        ),
+        )
     };
     let raised = rejected(&format!("cannot call {name} on this value"));
     Some(Ok((
@@ -1217,8 +1459,16 @@ pub(crate) fn json_set(
     )))
 }
 
+/// A field of a record as PostgreSQL's `record_out` writes it: nothing for NULL, quoted when empty or holding a quote, backslash, parenthesis, comma or white space, each quote and backslash doubled.
+fn record_field(x: &str) -> String {
+    format!(
+        "(CASE WHEN {x} IS NULL THEN '' WHEN {x} = '' OR regexp_matches({x}, '{RECORD_SPECIAL}') \
+         THEN '\"' || replace(replace({x}, '\\', '\\\\'), '\"', '\"\"') || '\"' ELSE {x} END)"
+    )
+}
+
 /// `value` as jsonb where a jsonb operand goes: one, or a string literal PostgreSQL reads as jsonb; `None` for anything else.
-fn as_jsonb(value: &Emitted) -> Option<Result<Emitted, Refusal>> {
+pub(crate) fn as_jsonb(value: &Emitted) -> Option<Result<Emitted, Refusal>> {
     match (&value.literal, value.data_type) {
         (_, PostgresType::Jsonb) => Some(Ok(value.clone())),
         (Some(Literal::Text(text)), _) => {

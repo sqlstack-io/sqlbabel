@@ -1,17 +1,22 @@
 //! A call of a SQL function the script created, as a call of the DuckDB macro that holds it.
 
 use serde_json::Value;
+
+use crate::postgres::conversion::_helpers::effects::enums::enum_constant;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::postgres::conversion::_helpers::effects::catalog::written_name;
+use crate::postgres::conversion::_helpers::effects::catalog::{assignable, row_site, written_name};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
-use crate::postgres::conversion::_helpers::support::scope::{Routine, Site};
+use crate::postgres::conversion::_helpers::support::scope::{
+    Columns, Generic, Pseudo, Routine, Scope, Site,
+};
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, refused_function, understood,
+    field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    NON_IMMUTABLE_FUNCTIONS, NULL_NODE, PUBLIC_SCHEMA, ROUTINE_RULE,
+    NON_IMMUTABLE_FUNCTIONS, NULL_NODE, PUBLIC_SCHEMA, ROUTINE_ARGUMENTS, ROUTINE_RULE,
+    STORED_TYPES,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -26,7 +31,31 @@ pub(crate) fn routine_call(payload: &Value, site: Site<'_>) -> Option<Result<Emi
         .routines
         .iter()
         .find(|routine| routine.name == name)?;
+    if routine.record.is_some() {
+        return Some(Err(refused_function(
+            name,
+            "no rule converts a record value, which PostgreSQL writes as its parenthesised fields; a call in FROM with a column definition list converts".to_owned(),
+        )));
+    }
     Some(converted_call(payload, routine, site))
+}
+
+/// A call in `FROM` of a function of the script returning `record`: DuckDB's call of its table macro, and the macro's columns; `None` where the call names no such function.
+pub(crate) fn record_call<'a>(
+    payload: &Value,
+    site: Site<'a>,
+) -> Option<Result<(String, &'a [Emitted]), Refusal>> {
+    let name = payload.get("name").and_then(Value::as_str)?;
+    let name = name
+        .strip_prefix(&format!("{PUBLIC_SCHEMA}."))
+        .unwrap_or(name);
+    let routine = site
+        .scope
+        .routines
+        .iter()
+        .find(|routine| routine.name == name)?;
+    let columns = routine.record.as_deref()?;
+    Some(converted_call(payload, routine, site).map(|call| (call.sql, columns)))
 }
 
 /// The call of `routine`: each argument converted to its parameter's type as PostgreSQL's implicit casts allow.
@@ -64,9 +93,8 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
         ));
     }
     let null_argument = args.iter().any(holds_null);
-    let mut written: Vec<String> = Vec::new();
-    for (index, (argument, (parameter, target))) in args.iter().zip(&routine.parameters).enumerate()
-    {
+    let mut values: Vec<Emitted> = Vec::new();
+    for argument in args {
         if matches!(
             node_kind(argument),
             Some(("named_argument" | "variadic", _))
@@ -84,8 +112,26 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
                 ),
             ));
         }
-        let value = expression(argument, site)?;
-        if (null_argument || !routine.evaluates(index)) && !settled(argument, &value) {
+        values.push(expression(argument, site)?);
+    }
+    let (targets, returns) = match &routine.generic {
+        None => (
+            routine
+                .parameters
+                .iter()
+                .map(|(_, data_type)| *data_type)
+                .collect(),
+            routine.returns,
+        ),
+        Some(generic) => resolved(name, routine, generic, &values)?,
+    };
+    for (index, ((argument, value), (parameter, _))) in args
+        .iter()
+        .zip(&values)
+        .zip(&routine.parameters)
+        .enumerate()
+    {
+        if (null_argument || !routine.evaluates(index)) && !settled(argument, value) {
             return Err(refused_function(
                 name,
                 format!(
@@ -93,7 +139,10 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
                 ),
             ));
         }
-        if !implicit(&value, *target) {
+    }
+    let mut written: Vec<String> = Vec::new();
+    for (value, target) in values.iter().zip(&targets) {
+        if !implicit(value, *target) {
             return Err(refused_function(
                 name,
                 format!(
@@ -103,13 +152,207 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
                 ),
             ));
         }
-        written.push(coerced(&value, *target, "function")?);
+        written.push(coerced(value, *target, "function")?);
     }
+    let Some(generic) = &routine.generic else {
+        return Ok(Emitted {
+            sql: format!("{}({})", written_name(name), written.join(", ")),
+            data_type: returns,
+            literal: None,
+        });
+    };
+    inlined(routine, generic, (&written, &targets, returns), site)
+}
+
+/// The types a call of the polymorphic `routine` gives each parameter and its result, as PostgreSQL resolves them from the arguments: `anyelement`, `anynonarray`, `anyenum`, which must be an enum, and the elements of `anyarray` one type; `anycompatible` and its kin the arguments' common type, here one type or the widest integer. Refused where an argument in a polymorphic place is an untyped literal or NULL, which PostgreSQL types from the others or rejects, and where a type is one no macro parameter holds.
+fn resolved(
+    name: &str,
+    routine: &Routine,
+    generic: &Generic,
+    values: &[Emitted],
+) -> Result<(Vec<PostgresType>, PostgresType), Refusal> {
+    use PostgresType as T;
+    let rank = |data_type: T| match data_type {
+        T::SmallInt => Some(1),
+        T::Integer => Some(2),
+        T::BigInt => Some(3),
+        _ => None,
+    };
+    let absent = || {
+        outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {}",
+                values
+                    .iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )
+    };
+    let (mut element, mut compatible): (Vec<T>, Vec<(T, bool)>) = (Vec::new(), Vec::new());
+    for (value, kind) in values.iter().zip(&generic.parameters) {
+        let Some(kind) = kind else { continue };
+        if value.data_type == T::Null || matches!(value.literal, Some(Literal::Text(_))) {
+            return Err(refused_function(
+                name,
+                "no rule resolves a polymorphic parameter from an untyped literal or NULL, which PostgreSQL types from the other arguments or rejects".to_owned(),
+            ));
+        }
+        let of = match kind {
+            Pseudo::Array | Pseudo::CompatibleArray => {
+                value.data_type.element().ok_or_else(absent)?
+            }
+            _ => value.data_type,
+        };
+        match kind.compatible() {
+            false => element.push(of),
+            true => compatible.push((of, *kind == Pseudo::CompatibleArray)),
+        }
+    }
+    let element = match element.split_first() {
+        None => None,
+        Some((first, rest)) if rest.iter().all(|other| other == first) => Some(*first),
+        Some(_) => return Err(absent()),
+    };
+    let common = match compatible.split_first() {
+        None => None,
+        Some(((first, _), rest)) if rest.iter().all(|(other, _)| other == first) => Some(*first),
+        Some(_)
+            if compatible
+                .iter()
+                .all(|(of, array)| rank(*of).is_some() && !array) =>
+        {
+            compatible
+                .iter()
+                .map(|(of, _)| *of)
+                .max_by_key(|of| rank(*of))
+        }
+        Some(_) => {
+            return Err(refused_function(
+                name,
+                "no rule resolves these arguments' common type as PostgreSQL does".to_owned(),
+            ));
+        }
+    };
+    let place = |kind: Pseudo| -> Result<T, Refusal> {
+        let of = match kind.compatible() {
+            false => element,
+            true => common,
+        }
+        .ok_or_else(absent)?;
+        let array = of.element().is_some() || of == T::NameArray;
+        if array && matches!(kind, Pseudo::NonArray | Pseudo::CompatibleNonArray) {
+            return Err(absent());
+        }
+        let enumerated = matches!(of, T::Enum { .. });
+        if kind == Pseudo::Enum && !enumerated {
+            return Err(absent());
+        }
+        if !STORED_TYPES.contains(&of) && !enumerated {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule converts a polymorphic call resolving to {}",
+                    of.name()
+                ),
+            ));
+        }
+        match kind {
+            Pseudo::Array | Pseudo::CompatibleArray => of.array().ok_or_else(|| {
+                refused_function(name, format!("no rule holds an array of {}", of.name()))
+            }),
+            _ => Ok(of),
+        }
+    };
+    let targets = routine
+        .parameters
+        .iter()
+        .zip(&generic.parameters)
+        .map(|((_, declared), kind)| kind.map_or(Ok(*declared), place))
+        .collect::<Result<Vec<T>, Refusal>>()?;
+    let returns = generic.returns.map_or(Ok(routine.returns), place)?;
+    Ok((targets, returns))
+}
+
+/// A call of a polymorphic SQL function inline: its body converted with the resolved parameter types and read once over the `written` arguments, each evaluated once as PostgreSQL passes it, the result cast to `returns`; under `STRICT` a NULL argument returns NULL without the body.
+fn inlined(
+    routine: &Routine,
+    generic: &Generic,
+    (written, targets, returns): (&[String], &[PostgresType], PostgresType),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let key = |index: usize| format!("a{}", index + 1);
+    let columns: Columns = routine
+        .parameters
+        .iter()
+        .zip(targets)
+        .map(|((parameter, _), data_type)| (parameter.clone(), *data_type))
+        .collect();
+    let mut scope = Scope {
+        top: true,
+        columns: columns.clone(),
+        ..Scope::default()
+    };
+    scope.joined.push((routine.name.clone(), columns.clone()));
+    scope.row = columns
+        .iter()
+        .enumerate()
+        .map(|(index, (parameter, data_type))| {
+            (
+                parameter.clone(),
+                Emitted {
+                    sql: format!("{ROUTINE_ARGUMENTS}['{}']", key(index)),
+                    data_type: *data_type,
+                    literal: None,
+                },
+            )
+        })
+        .collect();
+    let value = expression(&generic.body, row_site(&scope, site.log))?;
+    let body = returned(&value, returns, "function")?;
+    let body = match routine.strict {
+        false => body,
+        true => {
+            let nulls: Vec<String> = (0..written.len())
+                .map(|index| format!("{ROUTINE_ARGUMENTS}['{}'] IS NULL", key(index)))
+                .collect();
+            format!("CASE WHEN {} THEN NULL ELSE {body} END", nulls.join(" OR "))
+        }
+    };
+    let arguments: Vec<String> = written
+        .iter()
+        .enumerate()
+        .map(|(index, sql)| format!("'{}': {sql}", key(index)))
+        .collect();
     Ok(Emitted {
-        sql: format!("{}({})", written_name(name), written.join(", ")),
-        data_type: routine.returns,
+        sql: format!(
+            "list_transform([{{{}}}], lambda {ROUTINE_ARGUMENTS}: {body})[1]",
+            arguments.join(", ")
+        ),
+        data_type: returns,
         literal: None,
     })
+}
+
+/// A SQL function body's `value` as its declared result: cast as PostgreSQL's assignment does, or, for `void`, evaluated and dropped, so its errors still raise, leaving NULL. The void value is the empty filter of a list holding the body, which DuckDB evaluates where it folds a NULL-valued `CASE` away.
+pub(crate) fn returned(
+    value: &Emitted,
+    returns: PostgresType,
+    syntax: &str,
+) -> Result<String, Refusal> {
+    match (returns, value.data_type) {
+        (PostgresType::Void, _) => Ok(format!(
+            "CAST(list_filter([{}], lambda x: false)[1] AS VARCHAR)",
+            value.sql
+        )),
+        (_, PostgresType::Null) => Ok(format!("CAST(NULL AS {})", returns.duckdb_name())),
+        _ => {
+            assignable(value, returns)?;
+            coerced(value, returns, syntax)
+        }
+    }
 }
 
 /// Whether `node` holds a NULL constant, which lets DuckDB fold an operator over it to NULL without evaluating the other operand, so a macro may skip every other argument.
@@ -126,6 +369,7 @@ fn holds_null(node: &Value) -> bool {
 /// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL, or a literal the converter has read.
 fn settled(argument: &Value, value: &Emitted) -> bool {
     value.literal.is_some()
+        || enum_constant(argument)
         || matches!(
             node_kind(argument),
             Some(("column" | "null" | "literal" | "boolean", _))

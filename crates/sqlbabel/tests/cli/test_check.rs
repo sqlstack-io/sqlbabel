@@ -318,6 +318,14 @@ fn given_snowflake_sql_when_checked_then_problems_are_coded_and_the_exit_status_
             expected_stderr_mention: "sqlbabel check: done, no problems",
         },
         CheckCommandTestCase {
+            description: "TRIM of bytea without the bytes to trim, which PostgreSQL has no btrim for: SBL0349",
+            arguments: &["check", "--dialect", "postgres"],
+            sql: "SELECT trim(both from CAST('ab' AS bytea))",
+            expected_exit_code: Some(1),
+            expected_stdout_prefix: "",
+            expected_stderr_mention: "error[SBL0349]: Trim of bytea without the bytes to trim",
+        },
+        CheckCommandTestCase {
             description: "a FROM function's alias hides its name in PostgreSQL, WITH ORDINALITY too: SBL0348",
             arguments: &["check", "--dialect", "postgres"],
             sql: "SELECT unnest.ordinality FROM unnest(ARRAY[1]) WITH ORDINALITY AS s",
@@ -600,7 +608,7 @@ fn given_each_dialect_rule_example_when_checked_in_its_dialect_then_its_register
         RuleExampleTestCase {
             description: "every PostgreSQL rule's example",
             dialect: "postgres",
-            expected_examples: 48,
+            expected_examples: 49,
         },
         RuleExampleTestCase {
             description: "every SQLite rule's example",

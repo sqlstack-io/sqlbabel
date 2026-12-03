@@ -72,6 +72,7 @@ renumbered. See [Reading diagnostics](/docs/diagnostics/overview/) for the outpu
 | [`SBL0334`](#sbl0334) | `postgres_non_boolean_merges` | Only boolean operators can merge join or hash |
 | [`SBL0335`](#sbl0335) | `postgres_invalid_collation_definition` | Invalid collation definition |
 | [`SBL0336`](#sbl0336) | `postgres_option_not_boolean` | Option requires a Boolean value |
+| [`SBL0349`](#sbl0349) | `postgres_bytea_trim_without_bytes` | Trim of bytea without the bytes to trim |
 | [`SBL0337`](#sbl0337) | `postgres_order_by_or_using_column` | ORDER BY or USING names no output column |
 | [`SBL0338`](#sbl0338) | `postgres_non_boolean_condition` | Condition must be boolean |
 | [`SBL0339`](#sbl0339) | `postgres_operator_type_mismatch` | Operator does not exist for these types |
@@ -930,6 +931,20 @@ PostgreSQL rejects a Boolean option, such as CREATE DATABASE's IS_TEMPLATE or AL
 
 ```sh
 echo "CREATE DATABASE shop IS_TEMPLATE = sometimes" | sqlbabel check --dialect postgres
+```
+
+### SBL0349
+
+**Trim of bytea without the bytes to trim** (`postgres_bytea_trim_without_bytes`)
+
+PostgreSQL has btrim, ltrim and rtrim of bytea, which TRIM of bytea calls, only with the bytes to trim, and rejects one argument as an unknown function (SQLSTATE 42883).
+
+**Help:** pass the bytes to trim as the second argument, or write TRIM(BOTH bytes FROM value)
+
+**Example:**
+
+```sh
+echo "SELECT btrim(BYTEA 'ab')" | sqlbabel check --dialect postgres
 ```
 
 ### SBL0337

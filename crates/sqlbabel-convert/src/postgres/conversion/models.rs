@@ -1,5 +1,6 @@
 //! PostgreSQL conversion results and the types conversion tracks.
 
+use crate::postgres::conversion::constants::ENUM_VALUE;
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
@@ -23,6 +24,8 @@ pub enum PostgresType {
         scale: u8,
         /// Whether the type is `numeric(p, s)`, which pads each value to its scale; plain `numeric` keeps each value's own.
         declared: bool,
+        /// Whether every value is known to be held at `scale`, as a literal, a `numeric(p, s)` and an input column whose values share one scale are; PostgreSQL's scale rules read each value's own.
+        uniform: bool,
     },
     /// `real`, a 4-byte float.
     Real,
@@ -74,14 +77,25 @@ pub enum PostgresType {
     TextArray,
     /// `name[]`, what `current_schemas` returns, as a DuckDB `VARCHAR[]`; no rule takes it where `text[]` goes.
     NameArray,
+    /// `integer[]` of any dimensions, such as `array_fill` and a nested `ARRAY[]` make, held as PostgreSQL's text of it; no rule reads into it.
+    IntegerArrayText,
+    /// `text[]` of any dimensions, held as PostgreSQL's text of it like `IntegerArrayText`.
+    TextArrayText,
     /// `json` DuckDB's JSON holds as written: no space between tokens, no duplicate keys, integers of up to 18 digits, and strings escaped as DuckDB escapes them, without the controls whose escapes it spells in capitals.
     Json,
     /// `json` read or built at run time, shown as written; no rule reads into it.
     JsonText,
+    /// `jsonpath` of the accessors `$`, `.key`, `[*]`, `[n]` and `.*` in lax mode, as a DuckDB `VARCHAR[]` of its steps.
+    JsonPath,
     /// `jsonb` as DuckDB's JSON of its parts: keys in PostgreSQL's order without duplicates, integers of up to 18 digits, strings as for `json`, and no space between tokens, which PostgreSQL's text adds.
     Jsonb,
     /// `void`, what `pg_sleep` and `setseed` return: PostgreSQL writes it as empty text and has no comparison for it.
     Void,
+    /// A value of an enum type the script created, `id` its place among them: held as a struct of its label's position, by which DuckDB orders it as PostgreSQL does, and the label.
+    Enum {
+        /// The type's place among the enum types the script created.
+        id: u8,
+    },
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -112,9 +126,13 @@ impl PostgresType {
             Self::Bytea => "BLOB".to_owned(),
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
+            Self::JsonPath => "VARCHAR[]".to_owned(),
             Self::TextArray | Self::NameArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
-            Self::JsonText | Self::Void => "VARCHAR".to_owned(),
+            Self::JsonText | Self::Void | Self::IntegerArrayText | Self::TextArrayText => {
+                "VARCHAR".to_owned()
+            }
+            Self::Enum { .. } => ENUM_VALUE.to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -130,6 +148,7 @@ impl PostgresType {
                 precision,
                 scale,
                 declared: true,
+                ..
             } => format!("NUMERIC({precision},{scale})"),
             Self::Numeric { .. } => "NUMERIC".to_owned(),
             Self::Real => "FLOAT4".to_owned(),
@@ -144,11 +163,12 @@ impl PostgresType {
                 declared: true,
             } => format!("BPCHAR({length})"),
             Self::Bpchar { .. } => "BPCHAR".to_owned(),
-            Self::IntegerArray => "_INT4".to_owned(),
-            Self::TextArray => "_TEXT".to_owned(),
+            Self::IntegerArray | Self::IntegerArrayText => "_INT4".to_owned(),
+            Self::TextArray | Self::TextArrayText => "_TEXT".to_owned(),
             Self::NameArray => "_NAME".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
             Self::Jsonb => "JSONB".to_owned(),
+            Self::JsonPath => "JSONPATH".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
@@ -168,6 +188,7 @@ impl PostgresType {
                 }
             }
             Self::Void => "VOID".to_owned(),
+            Self::Enum { .. } => "ENUM".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -197,14 +218,15 @@ impl PostgresType {
             Self::Bytea => "bytea",
             Self::Name => "name",
             Self::Bpchar { .. } => "character",
-            Self::IntegerArray => "integer[]",
-            Self::TextArray => "text[]",
+            Self::IntegerArray | Self::IntegerArrayText => "integer[]",
+            Self::TextArray | Self::TextArrayText => "text[]",
             Self::NameArray => "name[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",
+            Self::JsonPath => "jsonpath",
             Self::Void => "void",
             Self::Null => "unknown",
-            Self::Text => return None,
+            Self::Text | Self::Enum { .. } => return None,
         })
     }
 
@@ -236,6 +258,19 @@ impl PostgresType {
                 declared: false,
             },
             other => other,
+        }
+    }
+
+    /// The scale every value is held at: 0 for an integer, a `numeric`'s scale where each value is known to be at it; `None` where values keep scales of their own.
+    pub fn value_scale(self) -> Option<u8> {
+        match self {
+            Self::Numeric {
+                scale,
+                declared,
+                uniform,
+                ..
+            } => (declared || uniform).then_some(scale),
+            other => other.integer_digits().map(|_| 0),
         }
     }
 

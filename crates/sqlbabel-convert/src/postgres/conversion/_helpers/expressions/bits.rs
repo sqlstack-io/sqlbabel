@@ -1,5 +1,6 @@
 //! The bitwise operators on integers: `&`, `|`, `#` (exclusive or) and `~`.
 
+use crate::postgres::conversion::constants::TEXT_SEARCH_MATCH;
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -9,6 +10,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::{
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::{json_contains, json_operator};
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
@@ -19,11 +21,11 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::wider_integer;
 use crate::postgres::conversion::constants::{
-    BITWISE_RULE, NUMBER_FUNCTION_RULE, PATTERN_OPERATORS,
+    BITWISE_RULE, JSON_RULE, NUMBER_FUNCTION_RULE, PATTERN_OPERATORS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
-/// A named operator, `x <op> y`, such as `&`, `|` or `#`.
+/// A named operator, `x <op> y`, such as `&`, `|` or `#`. `@?` and `@@` read jsonb, and `@@` also text for text search; PostgreSQL rejects any other left operand, which is refused as outside the rule.
 pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let operator = understood(payload, "operator", &["this", "operator", "expression"])?;
     let name = match node_kind(field(operator, "operator")) {
@@ -50,7 +52,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let right = expression(field(operator, "expression"), site)?;
             return regex_operator(pattern, &left, &right, site);
         }
-        "->" | "->>" | "#>" | "#>>" | "?" | "?|" | "?&" => {
+        "->" | "->>" | "#>" | "#>>" | "#-" | "?" | "?|" | "?&" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             return json_operator(&name, &left, &right, site).unwrap_or_else(|| {
@@ -58,6 +60,30 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
                     &kind,
                     format!("PostgreSQL has no {name} of {}", left.data_type.name()),
                 ))
+            });
+        }
+        "@?" | "@@" => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            let _rule = site.log.rule(JSON_RULE);
+            let searchable = name == TEXT_SEARCH_MATCH
+                && matches!(
+                    left.data_type,
+                    PostgresType::Text
+                        | PostgresType::Varchar
+                        | PostgresType::Bpchar { .. }
+                        | PostgresType::Name
+                        | PostgresType::Null
+                );
+            return jsonpath_call(&name, &[left.clone(), right]).unwrap_or_else(|| {
+                Err(if searchable {
+                    refused(&kind, format!("no rule converts the {name} operator"))
+                } else {
+                    outside(
+                        &kind,
+                        format!("PostgreSQL has no {name} of {}", left.data_type.name()),
+                    )
+                })
             });
         }
         "^" => {

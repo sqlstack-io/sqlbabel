@@ -11,6 +11,9 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::functions::exact_numerics::{
+    HELD, folded_quotient, quotient, unscaled,
+};
 use crate::postgres::conversion::_helpers::queries::subqueries::{in_subquery, row_comparison};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -24,7 +27,7 @@ use crate::postgres::conversion::constants::{
     DIVISION_ERROR, DIVISION_RULE, DIVISION_SYMBOL, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO,
     FLOAT_ARITHMETIC_RULE, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, IN_LIST_RULE,
     MAX_DECIMAL_PRECISION, MIN_LISTED_CONSTANTS, MODULO_KIND, NARROW_PRODUCT_DIGITS,
-    NULL_TEST_RULE,
+    NULL_TEST_RULE, NUMERIC_DIGITS_DIVERGENCE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -85,6 +88,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 precision: whole + scale,
                 scale,
                 declared: false,
+                uniform: false,
             }
         }
         integer => integer,
@@ -99,6 +103,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 },
                 scale,
                 declared: true,
+                uniform: false,
             },
             _ => target,
         };
@@ -139,11 +144,29 @@ pub(crate) fn divide(
         coerced(&right, target, kind)?,
     );
     match (kind, target) {
-        ("div", PostgresType::Numeric { .. }) => Err(refused(
-            kind,
-            "no rule gives a numeric quotient the scale PostgreSQL chooses for each value"
-                .to_owned(),
-        )),
+        ("div", PostgresType::Numeric { .. }) => {
+            if let Some(folded) = folded_quotient(&left, &right) {
+                return Ok(folded);
+            }
+            match (left.data_type.value_scale(), right.data_type.value_scale()) {
+                (Some(left_scale), Some(right_scale)) => {
+                    site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "node:div");
+                    Ok(typed(
+                        quotient(
+                            (&unscaled(&left.sql, left_scale), left_scale),
+                            (&unscaled(&right.sql, right_scale), right_scale),
+                        ),
+                        HELD,
+                    ))
+                }
+                _ => Err(refused(
+                    kind,
+                    "no rule gives a numeric quotient the scale PostgreSQL chooses for each value \
+                     where an operand's values may each keep a scale of their own"
+                        .to_owned(),
+                )),
+            }
+        }
         ("div", integer) => Ok(typed(format!("({left_sql} // {right_sql})"), integer)),
         (_, PostgresType::Numeric { .. }) => {
             let ((left_precision, left_scale), (right_precision, right_scale)) = (
@@ -158,6 +181,7 @@ pub(crate) fn divide(
                     precision: (whole + scale).max(1),
                     scale,
                     declared: false,
+                    uniform: false,
                 },
             ))
         }
@@ -776,6 +800,7 @@ pub(crate) fn coerced(
                 precision,
                 scale,
                 declared: true,
+                uniform: true,
             }),
             other => CastTarget::Exact(other),
         };
@@ -832,7 +857,7 @@ fn unpadded_constants(left: &Emitted, right: &Emitted) -> Option<(String, String
     }
 }
 
-/// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
+/// Refuses comparing `json` and `jsonpath`, which PostgreSQL cannot, comparing a record, which PostgreSQL compares field by field by each field's own type rather than as its text, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
 pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refusal> {
     let ordering = matches!(
         kind,
@@ -844,6 +869,24 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
         return Err(outside(
             kind,
             "PostgreSQL has no comparison for json".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::JsonPath)
+    {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for jsonpath".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::Record)
+    {
+        return Err(refused(
+            kind,
+            "no rule compares records field by field as PostgreSQL does".to_owned(),
         ));
     }
     if values

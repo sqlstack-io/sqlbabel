@@ -195,7 +195,7 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
-/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included.
+/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included; of a column, read digit by digit, an exponent raising the `size_exponent` divergence.
 pub const SIZE_BYTES_RULE: &str = "rule.postgres.size_bytes";
 /// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
 pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
@@ -214,13 +214,19 @@ pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
     "trim_scale",
     "trunc",
 ];
-/// The JSON functions returning `record`, whose row type PostgreSQL determines only from a column definition list in FROM, so it rejects them anywhere else.
-pub const RECORD_FUNCTIONS: &[&str] = &[
-    "json_to_record",
-    "json_to_recordset",
-    "jsonb_to_record",
-    "jsonb_to_recordset",
-];
+/// What PostgreSQL raises for `ARRAY[...]` of arrays some NULL or of different lengths (SQLSTATE 2202E).
+pub const MATCHING_DIMENSIONS_ERROR: &str =
+    "multidimensional arrays must have array expressions with matching dimensions";
+/// What `array_fill` raises for NULL dimensions, and for a NULL among them (SQLSTATE 22004).
+pub const NULL_DIMENSIONS_ERROR: &str = "dimension array or low bound array cannot be null";
+pub const NULL_DIMENSION_ERROR: &str = "dimension values cannot be null";
+/// The most dimensions and elements a PostgreSQL array has; past them it raises 54000, which no kind matches.
+pub const MAX_ARRAY_DIMENSIONS: usize = 6;
+pub const MAX_ARRAY_SIZE: i64 = 134_217_727;
+/// What converted SQL raises where PostgreSQL raises its array limits, which no kind matches.
+pub const ARRAY_LIMIT_ERROR: &str = "no rule raises PostgreSQL's array limits";
+/// What PostgreSQL's `array_in` raises for array text it cannot read, such as an empty element (SQLSTATE 22P02).
+pub const MALFORMED_ARRAY_ERROR: &str = "malformed array literal";
 /// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.
@@ -229,43 +235,6 @@ pub const STRING_FUNCTION_RULE: &str = "rule.postgres.string_function";
 pub const ARRAY_RULE: &str = "rule.postgres.array";
 /// `json` and `jsonb` as DuckDB's JSON: literals read by PostgreSQL's input rules, text read at run time guarded, the operators `->`, `->>`, `#>`, `#>>`, `?`, `?|`, `?&`, jsonb `-` and `||`, IS JSON, the JSON builders, extractors and set-returning calls.
 pub const JSON_RULE: &str = "rule.postgres.json";
-/// The deepest nesting a JSON literal is read to at convert time; a deeper one is refused.
-pub const JSON_MAX_DEPTH: usize = 64;
-/// The most digits an integer in JSON has where DuckDB's JSON functions keep it as written.
-pub const JSON_MAX_DIGITS: usize = 18;
-/// A JSON string, which the run-time guards blank out before they look between tokens.
-pub const JSON_STRING: &str = r#""(?:[^"\\]|\\.)*""#;
-/// A `\u` escape of a UTF-16 surrogate, which DuckDB's JSON reader rejects unless paired.
-pub const JSON_SURROGATE: &str = r"(?i)\\ud[89a-f]";
-/// Between a JSON text's strings: what DuckDB's reader accepts and PostgreSQL's rejects, a comma before a closing bracket and NaN or Infinity.
-pub const JSON_LENIENT: &str = "(?i),[ \\t\\n\\r]*[]}]|nan|inf";
-/// Between a jsonb text's strings: what DuckDB's JSON does not hold as PostgreSQL's jsonb does: a fraction or exponent, an integer of 19 digits or more, a second key, whose order and repeats jsonb rewrites, and the numbers PostgreSQL rejects.
-pub const JSONB_UNHELD_TOKENS: &str = "(?i)[.]|[0-9]e|[0-9]{19}|:.*:|nan|inf";
-/// Between a json text's strings: the numbers DuckDB's `json()` writes otherwise than as written, a fraction or exponent, `-0` and an integer of 19 digits or more.
-pub const JSON_REWRITTEN_TOKENS: &str = "(?i)[0-9][.e]|-0|[0-9]{19}";
-/// A `\u` escape, which DuckDB's `json()` may write otherwise than PostgreSQL's json functions.
-pub const JSON_UNICODE_ESCAPE: &str = r"\\u";
-/// In a jsonb text: the escapes PostgreSQL's jsonb writes otherwise than as written, `\u0000`, which it rejects, and a control's escape in capitals.
-pub const JSONB_UNHELD_ESCAPES: &str = r"\\u0000|\\u00[01][A-F]";
-/// The controls whose `\u` escapes DuckDB spells in capitals and PostgreSQL in small letters.
-pub const JSON_CONTROLS: &str = r"[\x0B\x0E\x0F\x1A-\x1F]";
-/// A path step PostgreSQL reads as an array index, as `strtol` reads it.
-pub const JSON_INDEX_STEP: &str = r"^[ \t\n\r\x0B\f]*([+-]?[0-9]+)$";
-/// A member whose value is JSON null and a comma follows, or else a whole string, so a global scan never starts inside one; replaced by the string alone.
-pub const NULL_MEMBER: &str = r#""(?:[^"\\]|\\.)*":null,|("(?:[^"\\]|\\.)*")"#;
-/// An object's last member whose value is JSON null, with the comma before it, and the `}` after it, or else a whole string; replaced by the `}` or the string.
-pub const LAST_NULL_MEMBER: &str = r#",?"(?:[^"\\]|\\.)*":null(})|("(?:[^"\\]|\\.)*")"#;
-/// An empty object or array on a line of DuckDB's pretty JSON, after the line's indent and text: PostgreSQL's `jsonb_pretty` breaks it over two lines.
-pub const EMPTY_CONTAINER: &str = r#"(^|\n)( *)((?:[^"\n{\[]|"(?:[^"\\]|\\.)*")*)([{\[])([}\]])"#;
-/// Between JSON tokens outside strings, the `,` and `:` after which PostgreSQL's jsonb text puts a space.
-pub const JSON_RESPACE: &str = r#"((?:"(?:[^"\\]|\\.)*"|[^",:])*)([,:])"#;
-/// The error a JSON literal PostgreSQL rejects raises, read as malformed JSON.
-pub const JSON_TEXT_ERROR: &str = "Malformed JSON: invalid input syntax for type json";
-/// The error of JSON text DuckDB's reading does not match PostgreSQL's in, such as text with spaces between tokens.
-pub const UNREAD_JSON_ERROR: &str = "no rule reads this text as PostgreSQL reads JSON";
-/// The error of text holding a control whose JSON escape DuckDB writes otherwise than PostgreSQL.
-pub const UNREAD_JSON_TEXT_ERROR: &str =
-    "no rule writes this text's controls as PostgreSQL's JSON escapes them";
 /// Several relations in FROM: joined by a comma, CROSS, ON, USING or NATURAL, inner or outer, their merged columns taking the value PostgreSQL takes.
 pub const JOIN_RULE: &str = "rule.postgres.join";
 /// How a joined block's `GROUP BY` keys a merged `USING` column, which no qualified name reads.
@@ -287,6 +256,12 @@ pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
 pub const SET_FUNCTIONS: &[&str] = &[
     "unnest",
+    "jsonb_path_query",
+    "jsonb_path_query_tz",
+    "json_each",
+    "json_each_text",
+    "jsonb_each",
+    "jsonb_each_text",
     "generate_series",
     "generate_subscripts",
     "json_object_keys",
@@ -301,7 +276,23 @@ pub const SET_FUNCTIONS: &[&str] = &[
 ];
 /// The lateral source a set-returning call becomes, and its element and position columns.
 pub const SET_RELATION: &str = "set";
+
+/// The characters that make `record_out` quote a field: a quote, backslash, parenthesis or comma, or C-locale white space, as an RE2 class.
+pub const RECORD_SPECIAL: &str = r#"[",\\() \t\n\r\v\f]"#;
 pub const SET_ELEMENT: &str = "element";
+/// The JSON record functions a `FROM` item reads: an object's record, or one per object of an array.
+pub const FROM_RECORD_FUNCTIONS: &[&str] = &[
+    "json_to_record",
+    "jsonb_to_record",
+    "json_to_recordset",
+    "jsonb_to_recordset",
+    "json_populate_record",
+    "jsonb_populate_record",
+    "json_populate_recordset",
+    "jsonb_populate_recordset",
+];
+/// The name a JSON record function's object goes by while its fields are read.
+pub const RECORD_ELEMENT: &str = "e";
 pub const SET_POSITION: &str = "position";
 /// The number a set-returning call's input rows take, so each one's set rows stay together after ORDER BY, as PostgreSQL keeps them.
 pub const SET_ROW: &str = "row";
@@ -736,6 +727,10 @@ pub const FLOAT_OVERFLOW_ERROR: &str = "value out of range: overflow";
 pub const FLOAT_UNDERFLOW_ERROR: &str = "value out of range: underflow";
 /// The error a division by zero raises, which DuckDB's own messages also start with.
 pub const DIVISION_ERROR: &str = "Division by zero";
+/// The digits after the point every exact quotient and root is held at: PostgreSQL keeps 16 significant digits, so a value from 10^-4 up to 10^18 fits DECIMAL(38, 20) at the scale it chooses.
+pub const HELD_SCALE: u8 = 20;
+/// The divergence raised where an exact quotient or root needs more digits than DECIMAL(38, HELD_SCALE) holds.
+pub const NUMERIC_DIGITS_DIVERGENCE: &str = "numeric_digits";
 /// A run of the characters PostgreSQL's input functions skip at either end, C's `isspace`, as an RE2 class.
 pub const INPUT_SPACE: &str = r"[ \t\n\x0B\f\r]*";
 /// Text both engines read as the same integer: a sign and at most 38 significant digits.
@@ -789,6 +784,79 @@ pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1
 pub const ISO_INTERVAL_TEXT: &str = "^P[-+.0-9T]";
 /// The words PostgreSQL's interval input takes, or skips, cut to its ten-letter tokens; any other last word with no number after it is rejected.
 pub const INTERVAL_WORDS: &str = "(|ago|at|on|infinity|c|cent|centur(y|ies)|d|days?|dec(ades?|s)?|dow|doy|h|hours?|hrs?|isodow|isoyear|j|jd|julian|m|mm|microsecon|mils?|millenni(a|um)|millisecon|min(s|utes?)?|mons?|months?|ms(ecs?|econds)?|qtr|quarter|s|sec(s|onds?)?|timezone|us(ecs?|econds)?|w|weeks?|y|years?|yrs?)";
+/// The letter words of PostgreSQL 18's `datetktbl`, before which `ParseDateTime` ends a field at a digit.
+pub const DATE_TOKENS: &[&str] = &[
+    "ad",
+    "allballs",
+    "am",
+    "apr",
+    "april",
+    "at",
+    "aug",
+    "august",
+    "bc",
+    "d",
+    "dec",
+    "december",
+    "dow",
+    "doy",
+    "dst",
+    "epoch",
+    "feb",
+    "february",
+    "fri",
+    "friday",
+    "h",
+    "infinity",
+    "isodow",
+    "isoyear",
+    "j",
+    "jan",
+    "january",
+    "jd",
+    "jul",
+    "julian",
+    "july",
+    "jun",
+    "june",
+    "m",
+    "mar",
+    "march",
+    "may",
+    "mm",
+    "mon",
+    "monday",
+    "nov",
+    "november",
+    "now",
+    "oct",
+    "october",
+    "on",
+    "pm",
+    "s",
+    "sat",
+    "saturday",
+    "sep",
+    "sept",
+    "september",
+    "sun",
+    "sunday",
+    "t",
+    "thu",
+    "thur",
+    "thurs",
+    "thursday",
+    "today",
+    "tomorrow",
+    "tue",
+    "tues",
+    "tuesday",
+    "wed",
+    "wednesday",
+    "weds",
+    "y",
+    "yesterday",
+];
 /// What text PostgreSQL rejects as an interval raises after the rejected-argument fragment.
 pub const INTERVAL_TEXT_ERROR: &str = "invalid input syntax for type interval";
 /// The error an interval beyond PostgreSQL's raises, an overflow, as PostgreSQL's message reads.
@@ -859,12 +927,23 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
+/// The divergence `pg_size_bytes` of a column relies on: a size written with an exponent, which PostgreSQL reads through `numeric` input and the converted SQL raises on.
+pub const SIZE_EXPONENT_DIVERGENCE: &str = "size_exponent";
+/// The construct the `size_exponent` divergence names.
+pub const SIZE_EXPONENT_CONSTRUCT: &str = "fn:PG_SIZE_BYTES";
 /// The divergence `extract` of a rising field relies on: an infinite timestamp's field is a numeric infinity, which DuckDB's DECIMAL cannot hold.
 pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
 /// What the guard `extract` of a rising field raises for an infinite timestamp says after its divergence's tag.
 pub const INFINITE_FIELD_ERROR: &str = "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
 /// The construct the numeric-infinity divergence is relied on for.
 pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
+/// The divergence `interval * float8` of a float column relies on: an infinite factor, of which PostgreSQL makes an infinite interval, or raises for a zero interval, and DuckDB holds none.
+pub const INFINITE_INTERVAL_DIVERGENCE: &str = "infinite_interval";
+/// The construct the infinite-interval divergence is relied on for: `*` beside an interval.
+pub const INFINITE_INTERVAL_CONSTRUCT: &str = "syntax:datetime_star";
+/// What the guard of an infinite factor raises after its divergence's tag.
+pub const INFINITE_FACTOR_ERROR: &str =
+    "PostgreSQL makes an infinite interval of an infinite factor, which no DuckDB interval holds";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
 pub const INFINITE_AGE_ERROR: &str =
     "no rule holds the infinite interval age gives an infinite timestamp";
@@ -1172,6 +1251,14 @@ pub const JSON_FIRST_PRINTABLE: u32 = 0x20;
 pub const OPTION_NODE: &str = "var";
 /// The JSON constructor option that leaves out NULLs.
 pub const ABSENT_ON_NULL: &str = "ABSENT ON NULL";
+/// The JSON constructor option that keeps NULLs, as a written tree may hold it.
+pub const NULL_ON_NULL: &str = "NULL ON NULL";
+/// The JSON aggregate option that raises for a repeated key.
+pub const UNIQUE_KEYS: &str = "WITH UNIQUE KEYS";
+/// The JSON aggregate option that keeps repeated keys, as a written tree may hold it.
+pub const NOT_UNIQUE_KEYS: &str = "WITHOUT UNIQUE KEYS";
+/// The SQL/JSON calls that aggregate, which PostgreSQL rewrites into `json[b]_agg` and `json[b]_object_agg`.
+pub const JSON_AGGREGATE_KINDS: &[&str] = &["JSON_ARRAYAGG", "JSON_OBJECTAGG"];
 /// The JSON functions this rule converts.
 pub const JSON_FUNCTIONS: &[&str] = &[
     "json_typeof",
@@ -1197,6 +1284,9 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "json_strip_nulls",
     "jsonb_strip_nulls",
     "jsonb_pretty",
+    "jsonb_set",
+    "jsonb_set_lax",
+    "jsonb_insert",
 ];
 
 /// Zero as a DOUBLE, which both signed zeros equal.
@@ -1286,6 +1376,11 @@ const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
     kind: ErrorKind::ConstraintViolation,
     snowflake: &[],
 };
+/// A statement both engines reject before running it, such as a `MERGE` clause reading the side it cannot see, SQLSTATE 42P01.
+const COMPILATION: FailureMode = FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as PostgreSQL does; PostgreSQL errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
@@ -1303,7 +1398,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
-    (MERGE_RULE, &[ARGUMENT]),
+    (MERGE_RULE, &[ARGUMENT, COMPILATION]),
     (
         DATETIME_RULE,
         &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
@@ -1327,8 +1422,59 @@ pub const DDL_RULE: &str = "rule.postgres.ddl";
 pub const DML_RULE: &str = "rule.postgres.dml";
 /// Writing rows to a table holding a UNIQUE, PRIMARY KEY or NOT NULL constraint, or adding a key to one, both engines refusing a row that breaks it.
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
-/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
+/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
+/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
+pub(crate) const PSEUDO_TYPES: [(
+    &str,
+    crate::postgres::conversion::_helpers::support::scope::Pseudo,
+); 7] = {
+    use crate::postgres::conversion::_helpers::support::scope::Pseudo;
+    [
+        ("anyelement", Pseudo::Element),
+        ("anyenum", Pseudo::Enum),
+        ("anyarray", Pseudo::Array),
+        ("anynonarray", Pseudo::NonArray),
+        ("anycompatible", Pseudo::Compatible),
+        ("anycompatiblearray", Pseudo::CompatibleArray),
+        ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
+    ]
+};
+/// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
+pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
+    (PostgresType::Boolean, "BOOLEAN", "boolean"),
+    (PostgresType::SmallInt, "SMALLINT", "smallint"),
+    (PostgresType::Integer, "INTEGER", "integer"),
+    (PostgresType::BigInt, "BIGINT", "bigint"),
+    (PostgresType::Real, "FLOAT", "real"),
+    (PostgresType::Double, "DOUBLE", "double precision"),
+    (PostgresType::Text, "VARCHAR", "text"),
+    (PostgresType::Date, "DATE", "date"),
+    (
+        PostgresType::Timestamp,
+        "TIMESTAMP",
+        "timestamp without time zone",
+    ),
+    (
+        PostgresType::Timestamptz,
+        "TIMESTAMP WITH TIME ZONE",
+        "timestamp with time zone",
+    ),
+    (PostgresType::Interval, "INTERVAL", "interval"),
+    (PostgresType::Uuid, "UUID", "uuid"),
+    (PostgresType::Bytea, "BLOB", "bytea"),
+];
+/// The last year of PostgreSQL's dates and of its timestamps.
+pub const LAST_DATE_YEAR: i64 = 5_874_897;
+pub const LAST_TIMESTAMP_YEAR: i64 = 294_276;
+/// PostgreSQL's first year, 4714 BC, as DuckDB counts years, and its first month and day in it.
+pub const FIRST_YEAR: (i64, i64, i64) = (-4_713, 11, 24);
+/// The parser's kind of a `FROM` function call with a column definition list.
+pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
+/// The lambda parameter holding a polymorphic function call's arguments, each by its position.
+pub const ROUTINE_ARGUMENTS: &str = "routine_arguments";
+/// The function naming the action a `MERGE` row took, which DuckDB reads as a column of its `RETURNING`.
+pub const MERGE_ACTION_FUNCTION: &str = "merge_action";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";
 /// `nextval` and `currval` of a sequence the statement names by a literal.
@@ -1341,6 +1487,8 @@ pub const SESSION_RULE: &str = "rule.postgres.session";
 pub const DEFAULT_KEYWORD: &str = "DEFAULT";
 /// PostgreSQL's default schema, DuckDB's `main`.
 pub const PUBLIC_SCHEMA: &str = "public";
+/// The setting naming the schemas unqualified names resolve in, which `SET SCHEMA` also sets.
+pub const SEARCH_PATH_SETTING: &str = "search_path";
 /// The serial types and the integer each stores.
 pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresType)] = &[
     (
@@ -1423,6 +1571,14 @@ pub const TIME_ZONE_SETTING: &str = "timezone";
 pub const GROUPING_FUNCTION: &str = "GROUPING";
 /// The enum functions, which convert only cast to text or text[] over an enum type an effect script created.
 pub const ENUM_FUNCTIONS: [&str; 3] = ["enum_first", "enum_last", "enum_range"];
+/// The DuckDB type an enum value is held in: its label's position, which orders it as PostgreSQL orders enum values, and the label.
+pub const ENUM_VALUE: &str = "STRUCT(position INTEGER, label VARCHAR)";
+/// The field the catalog pass writes on a cast to an enum type the script created: the type's place among them.
+pub const ENUM_ID: &str = "enum_id";
+/// The field the catalog pass writes on a cast to an enum type the script created: its labels in order.
+pub const ENUM_LABELS: &str = "enum_labels";
+/// What PostgreSQL raises for text that is no label of the enum type (SQLSTATE 22P02).
+pub const ENUM_INPUT_ERROR: &str = "invalid input value for enum";
 /// The parser's name of the `text` type.
 pub const TEXT_TYPE: &str = "text";
 /// The parser's name of a type a script created.
@@ -1526,8 +1682,12 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The verb that returns one setting to its default.
+pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
 pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
+/// The spelling a refused relation named database.schema.table names, so the refusal reaches that one form rather than every form its query uses.
+pub const DATABASE_QUALIFIED_NAME_SYNTAX: &str = "database_qualified_name";
 /// DuckDB's words for a join without a condition.
 pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
 /// The set-returning function a rule converts beyond the select list where its arguments allow.
@@ -1578,7 +1738,7 @@ pub const SIZE_BYTES_UNITS: [(&str, u32); 7] = [
 ];
 /// PostgreSQL's message for a `pg_size_bytes` text with no number or no known unit (SQLSTATE 22023).
 pub const INVALID_SIZE_ERROR: &str = "invalid size";
-/// PostgreSQL's message for a `pg_size_bytes` number its `numeric` input does not read (SQLSTATE 22P02).
+/// PostgreSQL's message for text, such as a `pg_size_bytes` number, its `numeric` input does not read (SQLSTATE 22P02).
 pub const NUMERIC_TEXT_ERROR: &str = "invalid input syntax for type numeric";
 /// The error a `bigint` result too large raises, as PostgreSQL's message reads; DuckDB's kinds read it as an overflow.
 pub const BIGINT_OVERFLOW_ERROR: &str = "bigint out of range";
@@ -1792,3 +1952,9 @@ pub const RUN_NOW_STATEMENTS: &[&str] = &[
     "truncate",
     "utility_statement",
 ];
+/// The array function that builds an array of a value repeated to given dimensions.
+pub const ARRAY_FILL_FUNCTION: &str = "array_fill";
+/// The operator text search reads besides jsonb's path match, which a text left operand reaches.
+pub const TEXT_SEARCH_MATCH: &str = "@@";
+/// The parser's node of a parenthesised list of expressions.
+pub const TUPLE_NODE: &str = "tuple";

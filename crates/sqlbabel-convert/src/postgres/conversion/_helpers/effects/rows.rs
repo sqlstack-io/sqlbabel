@@ -18,7 +18,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    CONSTRAINT_RULE, DML_RULE, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
+    CONSTRAINT_RULE, DML_RULE, MERGE_ACTION_FUNCTION, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -246,7 +246,11 @@ pub(crate) fn merge(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let merge = understood(payload, "merge", &["this", "using", "on", "whens"])?;
+    let merge = understood(
+        payload,
+        "merge",
+        &["this", "using", "on", "whens", "returning"],
+    )?;
     let _rule = log.rule(MERGE_RULE);
     let (target, target_alias) = aliased_table(field(merge, "this"))?;
     let relation = catalog.relation(&target)?.clone();
@@ -318,8 +322,11 @@ pub(crate) fn merge(
         };
         let (head, scope) = match (truth("matched"), truth("source")) {
             (true, _) => ("WHEN MATCHED", both.clone()),
-            (false, false) => ("WHEN NOT MATCHED", sides_scope(&[&source_side])),
-            (false, true) => ("WHEN NOT MATCHED BY SOURCE", sides_scope(&[&target_side])),
+            (false, false) => ("WHEN NOT MATCHED", one_side(&source_side, &target_side)),
+            (false, true) => (
+                "WHEN NOT MATCHED BY SOURCE",
+                one_side(&target_side, &source_side),
+            ),
         };
         let one_sided = |refusal: Refusal| match head {
             "WHEN MATCHED" => refusal,
@@ -348,10 +355,71 @@ pub(crate) fn merge(
         Some(alias) => format!("{} AS {}", written_name(&target), quoted(alias)),
         None => written_name(&target),
     };
+    let returned = match node_kind(field(merge, "returning")) {
+        Some(("returning", returning)) => {
+            let returning = understood(returning, "returning", &["expressions", "into"])?;
+            if !field(returning, "into").is_null() {
+                return Err(refused(
+                    "returning",
+                    "no rule converts RETURNING INTO".to_owned(),
+                ));
+            }
+            list(returning, "expressions")
+        }
+        _ => &[],
+    };
+    let returning = merge_returning(returned, (&target_name, &relation))?;
     Ok(format!(
-        "MERGE INTO {target_sql} USING {source_sql} ON {on} {}",
+        "MERGE INTO {target_sql} USING {source_sql} ON {on} {}{returning}",
         whens.join(" ")
     ))
+}
+
+/// ` RETURNING` of `merge_action()`, DuckDB's `merge_action` column, and of the target's own columns, each qualified by the target's name and of a type DuckDB returns as PostgreSQL does; empty for no `RETURNING`.
+fn merge_returning(
+    items: &[Value],
+    (target, relation): (&str, &Relation),
+) -> Result<String, Refusal> {
+    if items.is_empty() {
+        return Ok(String::new());
+    }
+    let mut written: Vec<String> = Vec::new();
+    for item in items {
+        let returned = match node_kind(item) {
+            Some(("keyword_call", call))
+                if call
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .is_some_and(|kind| kind.eq_ignore_ascii_case(MERGE_ACTION_FUNCTION)) =>
+            {
+                understood(call, "keyword_call", &["kind"])?;
+                Some(MERGE_ACTION_FUNCTION.to_owned())
+            }
+            Some(("column", column)) => {
+                let column = understood(column, "column", &["name", "table"])?;
+                let name = identifier(field(column, "name"))?;
+                let qualifier = match field(column, "table") {
+                    Value::Null => None,
+                    table => Some(identifier(table)?),
+                };
+                relation
+                    .columns
+                    .iter()
+                    .find(|(known, data_type)| *known == name && RETURNED_TYPES.contains(data_type))
+                    .filter(|_| qualifier.as_deref() == Some(target))
+                    .map(|(known, _)| format!("{}.{}", quoted(target), quoted(known)))
+            }
+            _ => None,
+        };
+        let Some(returned) = returned else {
+            return Err(refused(
+                "returning",
+                "no rule converts MERGE RETURNING of anything but merge_action() and the target's qualified integer, text and boolean columns".to_owned(),
+            ));
+        };
+        written.push(returned);
+    }
+    Ok(format!(" RETURNING {}", written.join(", ")))
 }
 
 /// `refusal` from a `WHEN NOT MATCHED [BY SOURCE]` clause, which reads one side of the MERGE alone: a column it cannot resolve, such as the other side's, which PostgreSQL rejects there too, is the MERGE's own scope, so the refusal names the MERGE.
@@ -411,6 +479,13 @@ fn sides_scope(sides: &[&(String, Columns)]) -> Scope {
             )
         }));
     }
+    scope
+}
+
+/// The scope of a `WHEN NOT MATCHED [BY SOURCE]` clause, which reads `own` side alone: a bare name reads `own`, and a name qualified by the `other` side is written as it stands, which PostgreSQL rejects with SQLSTATE 42P01 and DuckDB's binder as a table it cannot find.
+fn one_side(own: &(String, Columns), other: &(String, Columns)) -> Scope {
+    let mut scope = sides_scope(&[own]);
+    scope.joined.push(other.clone());
     scope
 }
 

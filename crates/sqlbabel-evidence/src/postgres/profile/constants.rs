@@ -5,6 +5,8 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// How a recorded `NUMERIC` type starts before its precision and scale.
 pub const NUMERIC_START: &str = "NUMERIC(";
+/// The recorded type of an unconstrained `NUMERIC` read at its widest value's scale, which the comparator may match with a wider DuckDB scale.
+pub const UNCONSTRAINED_NUMERIC_START: &str = "UNCONSTRAINED NUMERIC(";
 /// The unconstrained `NUMERIC` type, whose values keep the scale they were computed with.
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
@@ -78,15 +80,25 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
 /// Input syntax errors whose message names the type without quoting the input, and their kinds.
 pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
     &[("invalid input syntax for type json", ErrorKind::JsonParse)];
+/// Input syntax errors which name no type, by how the message starts: a `text[]` path's key where a jsonb path edit reaches an array, array text `array_in` cannot read, text that is no label of an enum type, and text whose fields a `to_date` or `to_timestamp` template rejects: no number where one is read, too short for a field read to its width, or one field read twice with two values.
+pub const INPUT_SYNTAX_PREFIXES: &[(&str, ErrorKind)] = &[
+    ("path element at position ", ErrorKind::InvalidArgument),
+    ("malformed array literal", ErrorKind::InvalidArgument),
+    ("invalid input value for enum ", ErrorKind::InvalidArgument),
+    ("invalid value \"", ErrorKind::DateText),
+    ("source string too short for \"", ErrorKind::DateText),
+    ("conflicting values for \"", ErrorKind::DateText),
+];
 /// The SQLSTATE of date and time input text a type does not read, named by the type like malformed input.
 pub const DATETIME_SYNTAX_SQLSTATE: &str = "22007";
 /// The SQLSTATE of a date or time out of range, whose kind depends on the message.
 pub const DATETIME_RANGE_SQLSTATE: &str = "22008";
-/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, a result beyond the type, or an argument a function rejects.
+/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, including a template field's number beyond an integer, a result beyond the type, or an argument a function rejects.
 pub const DATETIME_RANGE_KINDS: &[(&str, ErrorKind)] = &[
     ("date/time field value out of range", ErrorKind::DateText),
     ("date field value out of range", ErrorKind::DateText),
     ("time field value out of range", ErrorKind::TimeText),
+    ("value for \"", ErrorKind::DateText),
     ("date out of range", ErrorKind::NumericOverflow),
     ("timestamp out of range", ErrorKind::NumericOverflow),
     ("interval out of range", ErrorKind::NumericOverflow),
@@ -129,9 +141,11 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("21000", ErrorKind::InvalidArgument),
     ("22004", ErrorKind::InvalidArgument),
     ("22030", ErrorKind::InvalidArgument),
+    ("22038", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
     ("23505", ErrorKind::ConstraintViolation),
     ("23502", ErrorKind::ConstraintViolation),
+    ("42P01", ErrorKind::Compilation),
 ];
 
 /// The statement kinds an effect case may run, as the PostgreSQL parser names them; any other is refused.
@@ -203,7 +217,7 @@ pub const PATH_FREE_PROBES: &[CatalogueKind] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, `pg_typeof`, which names its argument's type, `extract`, which reads a field of its argument, `current_time` and `localtime`, which read the transaction's start in the session's zone and may reach a result only as `CLOCK_FUNCTIONS` says, `enum_first`, `enum_last` and `enum_range`, which read only the enum type of their argument, one the case creates, the `populate_record` functions, which read only their JSON argument and the row type of their first, a table the case creates, `setseed` and `random`, which touch only the session's own generator, `lastval`, which reads only the session's own last nextval, `set_config` of the time zone alone, which changes only the session's own zone, and `current_setting` of the time zone alone, which reads it; any other may run SQL text or reach objects by a name in a string, `set_config` of any other setting, such as the search path, changes how names resolve, and `current_setting` of any other may read the server's own state.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval",
     "currval",
@@ -226,6 +240,11 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "enum_first",
     "enum_last",
     "enum_range",
+    "json_populate_record",
+    "jsonb_populate_record",
+    "json_populate_recordset",
+    "jsonb_populate_recordset",
+    "jsonb_populate_record_valid",
     "current_time",
     "localtime",
     "extract",

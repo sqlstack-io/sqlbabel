@@ -91,11 +91,11 @@ no project, and `--project`, `--session`, `--overrides`, `--verified-override` a
 $ echo "SELECT abs(-7) AS total" | sqlbabel convert --dialect postgres
 SELECT abs(-7) AS "total"
 sqlbabel convert: done, converted
-$ echo "SELECT to_char(1, '9') AS t" | sqlbabel convert --dialect postgres
-error[SBL0002]: SQLBabel can't convert TO_CHAR yet
+$ echo "SELECT exp(1.0) AS e" | sqlbabel convert --dialect postgres
+error[SBL0002]: SQLBabel can't convert EXP yet
  --> <stdin>
   |
-  = note: no rule converts to_char of INT4, TEXT
+  = note: PostgreSQL computes exp of numeric in its own decimal arithmetic, to more digits than DuckDB's DOUBLE holds
 sqlbabel convert: refused, 1 refusal
 ```
 

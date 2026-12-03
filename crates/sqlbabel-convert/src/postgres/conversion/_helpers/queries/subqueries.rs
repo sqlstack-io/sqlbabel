@@ -15,9 +15,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, SUBQUERY_COLUMN, SUBQUERY_ROWS_ERROR, SUBQUERY_RULE, SUBQUERY_TABLE,
+    AGGREGATE_NAMES, ARRAY_RULE, SUBQUERY_COLUMN, SUBQUERY_ROWS_ERROR, SUBQUERY_RULE,
+    SUBQUERY_TABLE,
 };
-use crate::postgres::conversion::models::{Emitted, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// The comparisons a quantified or row comparison makes.
 const SYMBOLS: &[(&str, &str)] = &[
@@ -226,8 +227,8 @@ pub(crate) fn row_values(node: &Value, site: Site<'_>) -> Option<Result<Vec<Emit
     Some(items.iter().map(|item| expression(item, site)).collect())
 }
 
-/// The columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
-fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
+/// The named columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
+pub(crate) fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<(String, Emitted)>> {
     let Some(("column", column)) = node_kind(node) else {
         return None;
     };
@@ -257,7 +258,7 @@ fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
                     Some(relation) => format!("{}.{}", quoted(relation), quoted(column)),
                     None => quoted(column),
                 };
-                typed(sql, *data_type)
+                (column.clone(), typed(sql, *data_type))
             })
             .collect(),
     )
@@ -378,7 +379,12 @@ pub(crate) fn row_comparison(
 ) -> Option<Result<Emitted, Refusal>> {
     let left_node = payload.get("left")?;
     let right_node = payload.get("right")?;
-    if let (Some(left), Some(right)) = (whole_row(left_node, site), whole_row(right_node, site)) {
+    let unnamed =
+        |row: Vec<(String, Emitted)>| row.into_iter().map(|(_, value)| value).collect::<Vec<_>>();
+    if let (Some(left), Some(right)) = (
+        whole_row(left_node, site).map(unnamed),
+        whole_row(right_node, site).map(unnamed),
+    ) {
         let _rule = site.log.rule(SUBQUERY_RULE);
         return Some(compare_records(kind, (&left, &right), site));
     }
@@ -467,12 +473,15 @@ fn quantified(test: Quantified<'_>, site: Site<'_>) -> Result<String, Refusal> {
             format!("no rule converts the comparison {op}"),
         ));
     };
-    let _rule = site.log.rule(SUBQUERY_RULE);
-    let inner = inner(query, site)?;
     let word = match any {
         true => "ANY",
         false => "ALL",
     };
+    if !matches!(node_kind(query), Some(("subquery" | "select", _))) {
+        return over_array((symbol, word), this, query, site);
+    }
+    let _rule = site.log.rule(SUBQUERY_RULE);
+    let inner = inner(query, site)?;
     if let Some(row) = row_values(this, site) {
         let condition = compare_rows(op, &row?, &inner_columns(inner.types.len()), &inner.types)?;
         let (hit, miss, empty) = match any {
@@ -505,4 +514,75 @@ fn quantified(test: Quantified<'_>, site: Site<'_>) -> Result<String, Refusal> {
         ),
     };
     Ok(format!("({left} {symbol} {word} {right})"))
+}
+
+/// `x op ANY|SOME|ALL (array)`, the comparison's symbol and word given together, as DuckDB's list comparison, which treats NULL elements and an empty array as PostgreSQL does; a NULL array, which DuckDB reads as empty, gives NULL, so a guard checks for it unless the array is written out.
+fn over_array(
+    (symbol, word): (&str, &str),
+    this: &Value,
+    array: &Value,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    use PostgresType as T;
+    let _rule = site.log.rule(ARRAY_RULE);
+    if row_values(this, site).is_some() {
+        return Err(refused(
+            "any",
+            "no rule compares a row with an array's elements".to_owned(),
+        ));
+    }
+    let value = expression(this, site)?;
+    let list = expression(array, site)?;
+    let written = list.literal.is_some() || matches!(node_kind(array), Some(("array_func", _)));
+    let array_type = match list.data_type {
+        data_type if data_type.element().is_some() => data_type,
+        T::Null => return Ok("CAST(NULL AS BOOLEAN)".to_owned()),
+        _ if matches!(list.literal, Some(Literal::Text(_))) => match value.data_type {
+            T::SmallInt | T::Integer => T::IntegerArray,
+            T::Text | T::Varchar | T::Name => T::TextArray,
+            _ if matches!(value.literal, Some(Literal::Text(_))) => T::TextArray,
+            other => {
+                return Err(refused(
+                    "any",
+                    format!("no rule holds an array of {}", other.name()),
+                ));
+            }
+        },
+        other => {
+            return Err(refused(
+                "any",
+                format!(
+                    "PostgreSQL compares a value with an array, not {}",
+                    other.name()
+                ),
+            ));
+        }
+    };
+    let element = array_type.element().unwrap_or(T::Null);
+    let column = typed(String::new(), element);
+    json_compared(word, &[&value, &column])?;
+    if common_type(word, &[value.clone(), column])? != element
+        && !(value.data_type.is_integral() && element.is_integral())
+    {
+        return Err(refused(
+            "any",
+            format!(
+                "no rule compares {} with the elements of {}",
+                value.data_type.name(),
+                array_type.name()
+            ),
+        ));
+    }
+    let left = match value.data_type {
+        T::Null => format!("CAST(NULL AS {})", element.duckdb_name()),
+        data_type if data_type.is_integral() => value.sql.clone(),
+        _ => coerced(&value, element, word)?,
+    };
+    let right = coerced(&list, array_type, word)?;
+    Ok(match written {
+        true => format!("({left} {symbol} {word}({right}))"),
+        false => {
+            format!("(CASE WHEN {right} IS NOT NULL THEN {left} {symbol} {word}({right}) END)")
+        }
+    })
 }

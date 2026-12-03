@@ -5,16 +5,18 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_set;
-use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_set;
+use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, typed};
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, refused_function, understood,
 };
+use crate::postgres::conversion::_helpers::support::typing::as_numeric;
 use crate::postgres::conversion::constants::{
-    GENERATE_SERIES, JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION,
-    SET_RELATION, SET_RULE, SPLIT_SETS,
+    GENERATE_SERIES, JSON_RULE, MAX_DECIMAL_PRECISION, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT,
+    SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE, SPLIT_SETS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -85,6 +87,10 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         };
         return Ok((format!("unnest({rows})"), typed(element, element_type)));
     }
+    if let Some(set) = jsonpath_set(name, &args) {
+        let _rule = site.log.rule(JSON_RULE);
+        return set.map(|list| (list, typed(element, T::Jsonb)));
+    }
     if let Some(set) = json_set(name, &args, &element) {
         let _rule = site.log.rule(JSON_RULE);
         return set;
@@ -107,6 +113,12 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
                     T::BigInt | T::Integer | T::SmallInt | T::Null,
                     T::BigInt | T::Integer | T::SmallInt | T::Null,
                 ) => T::BigInt,
+                _ if [start, stop]
+                    .iter()
+                    .all(|value| value.data_type.is_exact() || value.data_type == T::Null) =>
+                {
+                    return numeric_series(start, stop, &element).ok_or_else(unsupported);
+                }
                 _ => return Err(unsupported()),
             };
             Ok((
@@ -139,6 +151,56 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         }
         _ => Err(unsupported()),
     }
+}
+
+/// `generate_series(start, stop)` of numerics: `start`, `start + 1` and on while at most `stop`, each at `start`'s scale, as PostgreSQL adds a step of scale 0, in DECIMAL for an integer `start` unless both ends are literals whose sum BIGINT holds. DuckDB's series takes only integers, so it counts the steps, `floor(stop - start)` of them past the first, folded where both are literals, and adds each, the series' `element`, to `start`. A NULL gives no rows.
+fn numeric_series(start: &Emitted, stop: &Emitted, element: &str) -> Option<(String, Emitted)> {
+    let (_, scale) = as_numeric(match start.data_type {
+        PostgresType::Null => stop.data_type,
+        data_type => data_type,
+    })?;
+    let steps = match (&start.literal, &stop.literal) {
+        (Some(Literal::Number(first)), Some(Literal::Number(last))) => {
+            let (first, last) = (Decimal::parse(first)?, Decimal::parse(last)?);
+            let common = first.scale.max(last.scale);
+            let unscaled = |value: &Decimal| match value.rounded(common).digits.parse::<i128>() {
+                Ok(digits) => Some(if value.negative { -digits } else { digits }),
+                Err(_) => None,
+            };
+            let Ok(exponent) = u32::try_from(common) else {
+                return None;
+            };
+            let unit = 10_i128.checked_pow(exponent)?;
+            (unscaled(&last)?.checked_sub(unscaled(&first)?)?)
+                .div_euclid(unit)
+                .to_string()
+        }
+        _ => format!("CAST(floor({} - {}) AS BIGINT)", stop.sql, start.sql),
+    };
+    let data_type = PostgresType::Numeric {
+        precision: MAX_DECIMAL_PRECISION,
+        scale,
+        declared: false,
+        uniform: start.data_type.value_scale().is_some(),
+    };
+    let fits = match (&start.literal, steps.parse::<i64>()) {
+        (Some(Literal::Number(first)), Ok(steps)) => first
+            .parse::<i64>()
+            .is_ok_and(|first| first.checked_add(steps).is_some()),
+        _ => false,
+    };
+    let first = match start.data_type {
+        PostgresType::Numeric { .. } | PostgresType::Null => start.sql.clone(),
+        _ if fits => start.sql.clone(),
+        _ => format!(
+            "CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {scale}))",
+            start.sql
+        ),
+    };
+    Some((
+        format!("generate_series(0, {steps})"),
+        typed(format!("{first} + {element}"), data_type),
+    ))
 }
 
 /// The lateral source of a set-returning call's rows, numbered in the order the call makes them.

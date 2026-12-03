@@ -294,6 +294,13 @@ forms = [
 ]
 
 [[group]]
+id = "database-qualified-name"
+reason = "A relation named database.schema.table. PostgreSQL accepts only the name of the database the session is connected to and raises 0A000, cross-database references are not implemented, for any other (both recorded on 18.6 in the hand cases of this form). A statement converted without the source session cannot know that name, so it cannot tell the accepted qualifier from the rejected one. Since valid PostgreSQL SQL can only name the current database, stripping the qualifier is a possible later conversion, given the database's name as an option; it is declared here until a user corpus shows the form in use."
+forms = [
+  "pg.expressions.ddl-schemas.database-qualified-name",
+]
+
+[[group]]
 id = "erf"
 reason = "DuckDB 2.0 has no erf. PostgreSQL returns the C library's erf of a double; DuckDB SQL could only approximate it with a series or rational function of its own, which rounds differently from the library at some arguments and is long, so its value cannot match."
 forms = [

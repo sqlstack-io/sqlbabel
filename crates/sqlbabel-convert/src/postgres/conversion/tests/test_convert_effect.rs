@@ -14,6 +14,57 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "jsonb_populate_recordset of a literal array fills the row type of the script's table, each member read by its column's type at convert time",
+            setup: &["CREATE TABLE t (a integer, b text)"],
+            statements: &[
+                "INSERT INTO t SELECT * FROM jsonb_populate_recordset(NULL::t, '[{\"a\":\" 7\"},{\"b\":\"x\"}]')",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM (VALUES (7, CAST(NULL AS VARCHAR)), (CAST(NULL AS INTEGER), 'x')) AS \"jsonb_populate_recordset\"(\"a\", \"b\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal object folds at convert time when each member reads as its column, a nested value reading as text",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '{\"a\":\" 7\",\"b\":[1]}') FROM t",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"r\" SELECT \"a\" AS \"a\", TRUE AS \"c2\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal that is no object is false where PostgreSQL reads it as jsonb",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '5') FROM t",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"r\" SELECT \"a\" AS \"a\", FALSE AS \"c2\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "jsonb_populate_record_valid of a literal that is no object and that PostgreSQL's jsonb input rejects",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE r (a integer, v boolean)",
+            ],
+            statements: &[
+                "INSERT INTO r SELECT a, jsonb_populate_record_valid(NULL::t, '\"\\u0000\"') FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule holds this jsonb value as written",
+        },
+        EffectTestCase {
             description: "an enum type is created with its labels in order and dropped",
             setup: &[],
             statements: &[
@@ -54,7 +105,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &[],
             statements: &["DROP TYPE mood"],
             expected_statements: &[],
-            expected_refusal: "only an enum type the script created",
+            expected_refusal: "only an enum or composite type the script created",
         },
         EffectTestCase {
             description: "SET NAMES and SET client_encoding to a name PostgreSQL reads as UTF-8 run nothing",
@@ -174,14 +225,34 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "DROP TYPE mood",
             ],
             expected_statements: &[],
-            expected_refusal: "only an enum type the script created",
+            expected_refusal: "only an enum or composite type the script created",
         },
         EffectTestCase {
-            description: "a composite type, which no probe reads on DuckDB",
+            description: "a composite type is a struct type of the same attributes in order",
             setup: &[],
+            statements: &[
+                "CREATE TYPE pt AS (x integer, \"Y\" numeric(10, 2), z text)",
+                "DROP TYPE pt",
+            ],
+            expected_statements: &[
+                "CREATE TYPE \"pt\" AS STRUCT(\"x\" INTEGER, \"Y\" DECIMAL(10, 2), \"z\" VARCHAR)",
+                "DROP TYPE \"pt\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a composite attribute of a type DuckDB's struct would not read back as PostgreSQL writes it is refused",
+            setup: &[],
+            statements: &["CREATE TYPE pt AS (x time)"],
+            expected_statements: &[],
+            expected_refusal: "no rule holds a composite attribute",
+        },
+        EffectTestCase {
+            description: "a composite type named like an enum type, which PostgreSQL refuses, is refused",
+            setup: &["CREATE TYPE pt AS ENUM ('a')"],
             statements: &["CREATE TYPE pt AS (x integer)"],
             expected_statements: &[],
-            expected_refusal: "no rule converts CREATE TYPE",
+            expected_refusal: "a second type named `pt`",
         },
         EffectTestCase {
             description: "an update reads the row before it",
@@ -229,6 +300,177 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "SELECT current_setting('TimeZone') AS \"TimeZone\"",
             ],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "MERGE RETURNING merge_action() and the target's columns returns DuckDB's merge_action column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &[
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (s.a, s.b) RETURNING merge_action(), d.a",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"t\" AS \"d\" USING \"s\" ON (\"d\".\"a\" = \"s\".\"a\") WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT VALUES (\"s\".\"a\", \"s\".\"b\") RETURNING merge_action, \"d\".\"a\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a polymorphic function is held in the catalog and each call converts inline with the type its arguments resolve",
+            setup: &[
+                "CREATE FUNCTION f(x anyarray) RETURNS anyelement LANGUAGE sql AS 'SELECT x[2]'",
+                "CREATE TABLE t (a integer)",
+            ],
+            statements: &["INSERT INTO t SELECT f(ARRAY[3, 4])"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT list_transform([{'a1': [3, 4]}], lambda routine_arguments: routine_arguments['a1'][2])[1] AS \"c1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an anyenum function compares enum values by their labels' positions, and a label the type lacks raises as PostgreSQL does",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')",
+                "CREATE FUNCTION later(x anyenum, y anyenum) RETURNS boolean LANGUAGE sql AS 'SELECT x > y'",
+                "CREATE TABLE t (r text)",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (later('happy'::mood, 'sad'::mood)::text), (CAST('meh' AS mood)::text)",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (CAST(list_transform([{'a1': {'position': 3, 'label': 'happy'}, 'a2': {'position': 1, 'label': 'sad'}}], lambda routine_arguments: (routine_arguments['a1'] > routine_arguments['a2']))[1] AS VARCHAR)), (CAST(error('argument rejected: invalid input value for enum mood: \"meh\"') AS STRUCT(position INTEGER, label VARCHAR))['label'])",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "anyenum given an integer, which PostgreSQL finds no function for, is refused",
+            setup: &["CREATE FUNCTION f(x anyenum) RETURNS text LANGUAGE sql AS 'SELECT x::text'"],
+            statements: &["SELECT f(5) AS r"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL has no f of INT4",
+        },
+        EffectTestCase {
+            description: "an enum value as a result column, whose type name the result carries, is refused",
+            setup: &["CREATE TYPE mood AS ENUM ('sad', 'ok')"],
+            statements: &["SELECT 'ok'::mood AS r"],
+            expected_statements: &[],
+            expected_refusal: "no rule returns a value of an enum type",
+        },
+        EffectTestCase {
+            description: "values of two enum types compared, which PostgreSQL has no operator for, are refused",
+            setup: &[
+                "CREATE TYPE mood AS ENUM ('sad', 'ok')",
+                "CREATE TYPE size AS ENUM ('s', 'm')",
+                "CREATE TABLE t (r text)",
+            ],
+            statements: &["INSERT INTO t VALUES (('ok'::mood = 's'::size)::text)"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL resolves no one type",
+        },
+        EffectTestCase {
+            description: "anynonarray given an array, which PostgreSQL finds no function for, is refused",
+            setup: &[
+                "CREATE FUNCTION f(x anynonarray) RETURNS anynonarray LANGUAGE sql AS 'SELECT x'",
+            ],
+            statements: &["SELECT f(ARRAY[1])"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL has no f of _INT4",
+        },
+        EffectTestCase {
+            description: "a polymorphic argument PostgreSQL types from an untyped literal is refused",
+            setup: &[
+                "CREATE FUNCTION f(x anyelement) RETURNS anyelement LANGUAGE sql AS 'SELECT x'",
+            ],
+            statements: &["SELECT f('q')"],
+            expected_statements: &[],
+            expected_refusal: "untyped literal or NULL",
+        },
+        EffectTestCase {
+            description: "a polymorphic function keeps its declared result type, cast as PostgreSQL's assignment does",
+            setup: &[
+                "CREATE FUNCTION f(x anyelement, y anyelement) RETURNS boolean LANGUAGE sql AS 'SELECT x = y'",
+                "CREATE TABLE t (b boolean)",
+            ],
+            statements: &["INSERT INTO t SELECT f(3, 4)"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT list_transform([{'a1': 3, 'a2': 4}], lambda routine_arguments: (routine_arguments['a1'] = routine_arguments['a2']))[1] AS \"c1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a void function evaluates its body, so its errors still raise, and returns NULL",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION v(a integer) RETURNS void LANGUAGE sql AS 'SELECT 10 / a'",
+                "SELECT v(2) AS r",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"v\"(\"a\" INTEGER) AS CAST(list_filter([(10 // \"a\")], lambda x: false)[1] AS VARCHAR)",
+                "SELECT \"v\"(2) AS \"r\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a function returning record is a table macro, read in FROM with its column definition list and each column cast as PostgreSQL's assignment does",
+            setup: &["CREATE TABLE t (x integer, y bigint)"],
+            statements: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql STRICT AS 'SELECT a, a + 1'",
+                "INSERT INTO t SELECT * FROM r(1) AS d(x integer, y bigint)",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"r\"(\"a\" INTEGER) AS TABLE SELECT CASE WHEN \"a\" IS NULL THEN NULL ELSE \"a\" END AS \"c1\", CASE WHEN \"a\" IS NULL THEN NULL ELSE (\"a\" + 1) END AS \"c2\"",
+                "INSERT INTO \"t\" SELECT \"x\" AS \"x\", \"y\" AS \"y\" FROM (SELECT \"c1\" AS \"x\", CAST(\"c2\" AS BIGINT) AS \"y\" FROM \"r\"(1)) AS \"d\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column definition list of another width than the body's, which PostgreSQL rejects, is refused",
+            setup: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'",
+            ],
+            statements: &["SELECT * FROM r(1) AS d(x integer)"],
+            expected_statements: &[],
+            expected_refusal: "return type mismatch",
+        },
+        EffectTestCase {
+            description: "a record value outside FROM, which PostgreSQL writes as its parenthesised fields, is refused",
+            setup: &[
+                "CREATE FUNCTION r(a integer) RETURNS record LANGUAGE sql AS 'SELECT a, a + 1'",
+            ],
+            statements: &["SELECT r(1)"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a record value",
+        },
+        EffectTestCase {
+            description: "SET SCHEMA puts a table created after it in that schema, until RESET returns to public",
+            setup: &["CREATE SCHEMA sc"],
+            statements: &[
+                "SET SCHEMA 'sc'",
+                "CREATE TABLE u (n integer)",
+                "RESET search_path",
+                "CREATE TABLE v (n integer)",
+            ],
+            expected_statements: &[
+                "SET search_path = 'sc'",
+                "CREATE TABLE \"sc\".\"u\" (\"n\" INTEGER)",
+                "SET search_path = 'main'",
+                "CREATE TABLE \"v\" (\"n\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a query under a changed search path, whose names PostgreSQL resolves there alone while DuckDB also searches main, is refused",
+            setup: &["CREATE SCHEMA sc", "CREATE TABLE t (n integer)"],
+            statements: &["SET search_path TO sc", "SELECT n FROM t"],
+            expected_statements: &[],
+            expected_refusal: "under a changed search path",
+        },
+        EffectTestCase {
+            description: "a search path naming a schema the script did not create is refused",
+            setup: &[],
+            statements: &["SET search_path TO elsewhere, public"],
+            expected_statements: &[],
+            expected_refusal: "naming `elsewhere`",
         },
         EffectTestCase {
             description: "SHOW of a setting PostgreSQL writes in its own words is refused",
@@ -581,14 +823,14 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no NULL or label cast",
         },
         EffectTestCase {
-            description: "an enum function not cast to text is refused, its enum argument having no DuckDB type",
+            description: "an enum function not cast to text is refused, as its rule folds only the labels' text",
             setup: &[
                 "CREATE TYPE mood AS ENUM ('sad')",
                 "CREATE TABLE u (v text)",
             ],
             statements: &["INSERT INTO u SELECT 'x' WHERE enum_first(NULL::mood) = 'sad'"],
             expected_statements: &[],
-            expected_refusal: "no rule maps this type to DuckDB",
+            expected_refusal: "enum_first converts only cast to text",
         },
         EffectTestCase {
             description: "set_config of the search path is refused",
@@ -785,6 +1027,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         EffectTestCase {
             description: "a serial whose sequence name a table already has is refused",
             setup: &["CREATE TABLE t_id_seq (a integer)"],
+            statements: &["CREATE TABLE t (id serial)"],
+            expected_statements: &[],
+            expected_refusal: "already named `t_id_seq`",
+        },
+        EffectTestCase {
+            description: "a serial whose sequence name a renamed table's serial still owns is refused, as PostgreSQL then names it t_id_seq1",
+            setup: &["CREATE TABLE t (id serial)", "ALTER TABLE t RENAME TO t2"],
             statements: &["CREATE TABLE t (id serial)"],
             expected_statements: &[],
             expected_refusal: "already named `t_id_seq`",
@@ -1334,13 +1583,13 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
             expected_construct: "syntax:stmt_alter_function_set_schema",
         },
         EffectRefusalTestCase {
-            description: "a NOT MATCHED INSERT reading the target, which PostgreSQL rejects too, names the MERGE, not the column",
+            description: "a NOT MATCHED INSERT reading a target column by its bare name, which PostgreSQL rejects too, names the MERGE, not the column",
             setup: &[
-                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE t (a integer, b text, c integer)",
                 "CREATE TABLE s (a integer, b text)",
             ],
             statements: &[
-                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT VALUES (d.a, s.b)",
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT (a) VALUES (c)",
             ],
             expected_construct: "node:merge",
         },

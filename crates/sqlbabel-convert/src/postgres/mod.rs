@@ -2,3 +2,4 @@
 
 pub mod analysis;
 pub mod conversion;
+pub(crate) mod text_formats;

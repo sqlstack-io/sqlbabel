@@ -80,3 +80,4 @@ SBL0407 sqlite_likelihood_argument
 SBL0408 sqlite_scalar_function_over
 SBL0409 sqlite_row_value_misused
 SBL0348 postgres_missing_from_item
+SBL0349 postgres_bytea_trim_without_bytes

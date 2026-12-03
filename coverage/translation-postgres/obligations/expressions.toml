@@ -2106,6 +2106,72 @@ cases = ["cases/translation/expressions/comparison.op-lt-gt.toml#t011_wrong_kind
 required = true
 
 [[obligation]]
+id = "pg.expressions.comparisons.all-array.t001"
+form = "pg.expressions.comparisons.all-array"
+kind = "type_combination"
+target = "integer, integer[]"
+note = "ALL over an integer array held in a column: a NULL array, a NULL element, an empty array and a NULL operand, compared with = and <. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.all-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.all-array.t002"
+form = "pg.expressions.comparisons.all-array"
+kind = "type_combination"
+target = "text, text[]"
+note = "ALL over a text array held in a column and a text constant compared with it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.all-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.all-array.t003"
+form = "pg.expressions.comparisons.all-array"
+kind = "type_combination"
+target = "integer"
+note = "ALL over an array written in the statement, with a NULL element, and over an array literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.all-array.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.any-array.t001"
+form = "pg.expressions.comparisons.any-array"
+kind = "type_combination"
+target = "integer, integer[]"
+note = "ANY over an integer array held in a column: a NULL array, a NULL element, an empty array and a NULL operand, compared with = and <. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.any-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.any-array.t002"
+form = "pg.expressions.comparisons.any-array"
+kind = "type_combination"
+target = "text, text[]"
+note = "ANY over a text array held in a column and a text constant compared with it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.any-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.any-array.t003"
+form = "pg.expressions.comparisons.any-array"
+kind = "type_combination"
+target = "integer"
+note = "ANY over an array written in the statement, with a NULL element, and over an array literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.any-array.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.comparisons.in-list.t001"
 form = "pg.expressions.comparisons.in-list"
 kind = "type_combination"
@@ -2301,6 +2367,39 @@ note = "ROW IS NOT DISTINCT FROM itself Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/comparisons.row-is-not-distinct-from.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.some-array.t001"
+form = "pg.expressions.comparisons.some-array"
+kind = "type_combination"
+target = "integer, integer[]"
+note = "SOME over an integer array held in a column: a NULL array, a NULL element, an empty array and a NULL operand, compared with = and <. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.some-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.some-array.t002"
+form = "pg.expressions.comparisons.some-array"
+kind = "type_combination"
+target = "text, text[]"
+note = "SOME over a text array held in a column and a text constant compared with it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.some-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.some-array.t003"
+form = "pg.expressions.comparisons.some-array"
+kind = "type_combination"
+target = "integer"
+note = "SOME over an array written in the statement, with a NULL element, and over an array literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.some-array.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -2554,6 +2653,182 @@ note = "float(53) of NULL Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype-numeric.float-precision.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyarray.t001"
+form = "pg.expressions.datatype-pseudo.anyarray"
+kind = "effect"
+target = "no input"
+note = "An anyarray parameter with an anyelement result: the second element of an integer and of a text array, and past the end. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyarray.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyarray.t002"
+form = "pg.expressions.datatype-pseudo.anyarray"
+kind = "effect"
+target = "no input"
+note = "anyelement and anyarray resolved together: whether the element is the array's first. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyarray.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatible.t001"
+form = "pg.expressions.datatype-pseudo.anycompatible"
+kind = "effect"
+target = "no input"
+note = "anycompatible parameters resolve to their common type: two integers, and a smallint beside a bigint, whose sum past the largest smallint the bigint holds, with a NULL smallint column. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatible.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblearray.t001"
+form = "pg.expressions.datatype-pseudo.anycompatiblearray"
+kind = "effect"
+target = "no input"
+note = "An anycompatiblearray result appending an anycompatible element: its third and first elements. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblearray.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblenonarray.t001"
+form = "pg.expressions.datatype-pseudo.anycompatiblenonarray"
+kind = "effect"
+target = "no input"
+note = "A STRICT anycompatiblenonarray function adding its arguments: a sum, and NULL for a NULL argument without evaluating the body. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblenonarray.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anycompatiblenonarray.t002"
+form = "pg.expressions.datatype-pseudo.anycompatiblenonarray"
+kind = "effect"
+target = "no input"
+note = "The integer sum past the largest integer raises integer out of range, and the insert adds no row. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anycompatiblenonarray.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyelement.t001"
+form = "pg.expressions.datatype-pseudo.anyelement"
+kind = "effect"
+target = "no input"
+note = "An anyelement function returns the type of each call's argument: an integer, a text and a boolean, each cast to text, and NULL of a typed column. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyelement.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyelement.t002"
+form = "pg.expressions.datatype-pseudo.anyelement"
+kind = "effect"
+target = "no input"
+note = "Two anyelement parameters of one type compared in the body, with a declared boolean result. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyelement.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyenum.t001"
+form = "pg.expressions.datatype-pseudo.anyenum"
+kind = "effect"
+target = "no input"
+note = "An anyenum function comparing two labels by their position in the type, a NULL label giving NULL. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyenum.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyenum.t002"
+form = "pg.expressions.datatype-pseudo.anyenum"
+kind = "effect"
+target = "no input"
+note = "An anyenum function returning its label as text, and one returning anyenum. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyenum.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anyenum.t003"
+form = "pg.expressions.datatype-pseudo.anyenum"
+kind = "effect"
+target = "no input"
+note = "A label the enum does not hold raises before an anyenum function reads it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anyenum.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.anynonarray.t001"
+form = "pg.expressions.datatype-pseudo.anynonarray"
+kind = "effect"
+target = "no input"
+note = "An anynonarray parameter and result: an integer, a text and a boolean pass through with their own type. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.anynonarray.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.record.t001"
+form = "pg.expressions.datatype-pseudo.record"
+kind = "effect"
+target = "no input"
+note = "A function returning record read in FROM with a column definition list, its columns cast to the defined integer and bigint, NULL for a NULL argument. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.record.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.record.t002"
+form = "pg.expressions.datatype-pseudo.record"
+kind = "effect"
+target = "no input"
+note = "A STRICT record function in FROM without an alias, its body raising division by zero for 0. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.record.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.void.t001"
+form = "pg.expressions.datatype-pseudo.void"
+kind = "effect"
+target = "no input"
+note = "A void SQL function returns NULL, a STRICT one too for a NULL argument. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.void.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-pseudo.void.t002"
+form = "pg.expressions.datatype-pseudo.void"
+kind = "effect"
+target = "no input"
+note = "A void function still evaluates its body: division by zero raises, even where only IS NULL of the result is read. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype-pseudo.void.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -3082,6 +3357,50 @@ note = "numeric(2, 2) and numeric(3, 3) columns cast to text, positive, negative
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.numeric.t005"
+form = "pg.expressions.datatype.numeric"
+kind = "type_combination"
+target = "text"
+note = "Text held in a column read as numeric: blanks, signs, an exponent, underscores, hexadecimal, octal and binary integers, and a value at 20 digits before the point and 18 after it. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.numeric.t006"
+form = "pg.expressions.datatype.numeric"
+kind = "type_combination"
+target = "text"
+note = "Text read as numeric(5,2), rounded half away from zero at its scale. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.numeric.t007"
+form = "pg.expressions.datatype.numeric"
+kind = "error_parity"
+target = "text"
+note = "Text read as numeric(5,2) raises for a value of four digits before the point. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.numeric.t008"
+form = "pg.expressions.datatype.numeric"
+kind = "error_parity"
+target = "text"
+note = "Text that is no number raises as PostgreSQL reads it. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.numeric.hand.toml#h006"]
 required = true
 
 [[obligation]]
@@ -3907,6 +4226,28 @@ note = "OVERLAPS of periods given by a start and a length: positive, negative an
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.overlaps-length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.ddl-schemas.database-qualified-name.t001"
+form = "pg.expressions.ddl-schemas.database-qualified-name"
+kind = "type_combination"
+target = "no input"
+note = "A name qualified by the session's own database, sqlbabel, reads that database's relation. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/ddl-schemas.database-qualified-name.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.ddl-schemas.database-qualified-name.t002"
+form = "pg.expressions.ddl-schemas.database-qualified-name"
+kind = "error_parity"
+target = "no input"
+note = "A name qualified by another database raises cross-database references are not implemented. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/ddl-schemas.database-qualified-name.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -5615,40 +5956,18 @@ cases = ["cases/translation/expressions/math.op-bar-slash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t001"
+id = "pg.expressions.math.op-caret.t005"
 form = "pg.expressions.math.op-caret"
 kind = "type_combination"
-target = "numeric, numeric"
-note = "op-caret with arguments of type numeric, numeric."
+target = "double precision, double precision"
+note = "^ of doubles in its domain: fractional, negative and large exponents of positive bases. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t001_types_1"]
+cases = ["cases/translation/expressions/math.op-caret.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t002"
-form = "pg.expressions.math.op-caret"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "op-caret with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t002_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t003"
-form = "pg.expressions.math.op-caret"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "op-caret with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/math.op-caret.toml#t003_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.math.op-caret.t004"
+id = "pg.expressions.math.op-caret.t001"
 form = "pg.expressions.math.op-caret"
 kind = "error_parity"
 target = "text, numeric"

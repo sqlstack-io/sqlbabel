@@ -35,6 +35,30 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::JsonParse),
         },
         FailureKindTestCase {
+            description: "a jsonb path's key that is no integer where the edit reaches an array is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "path element at position 2 is not an integer: \"x\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "array text array_in cannot read is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "malformed array literal: \"{1,,2}\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "text that is no label of an enum type is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "invalid input value for enum mood: \"meh\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "jsonb_path_match of a path selecting no single boolean is an argument rejected",
+            sqlstate: "22038",
+            message: "single boolean result is expected",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a NULL object key is an argument the JSON builders reject",
             sqlstate: "22004",
             message: "null value not allowed for object key",
@@ -50,6 +74,30 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             description: "a date field out of range is date text, whatever type read it",
             sqlstate: "22008",
             message: "date/time field value out of range: \"2024-13-01 00:00\"",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "text a to_date template reads no number from where it reads one is date text, though its SQLSTATE names no type",
+            sqlstate: "22007",
+            message: "invalid value \"a0\" for \"MM\"",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "text too short for a template field read to its width is date text",
+            sqlstate: "22007",
+            message: "source string too short for \"MM\" formatting field",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "one template field read twice with two values is date text",
+            sqlstate: "22007",
+            message: "conflicting values for \"YYYY\" field in formatting string",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "a template field's number beyond an integer is date text, not an overflow, though its SQLSTATE is a range",
+            sqlstate: "22008",
+            message: "value for \"YYYY\" in source string is out of range",
             expected_kind: Some(ErrorKind::DateText),
         },
         FailureKindTestCase {
@@ -129,6 +177,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             sqlstate: "23514",
             message: "new row for relation \"t\" violates check constraint \"t_a_check\"",
             expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a reference to a relation the clause cannot read is a compilation error",
+            sqlstate: "42P01",
+            message: "invalid reference to FROM-clause entry for table \"d\"",
+            expected_kind: Some(ErrorKind::Compilation),
         },
         FailureKindTestCase {
             description: "an unknown SQLSTATE has no kind",

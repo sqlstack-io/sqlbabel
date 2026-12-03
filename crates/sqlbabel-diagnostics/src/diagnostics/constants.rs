@@ -800,6 +800,19 @@ pub const CODES: &[CodeEntry] = &[
         example: r#"echo "CREATE DATABASE shop IS_TEMPLATE = sometimes" | sqlbabel check --dialect postgres"#,
     },
     CodeEntry {
+        code: "SBL0349",
+        name: "postgres_bytea_trim_without_bytes",
+        alias: None,
+        title: "Trim of bytea without the bytes to trim",
+        help: Some(
+            "pass the bytes to trim as the second argument, or write TRIM(BOTH bytes FROM value)",
+        ),
+        explanation: "PostgreSQL has btrim, ltrim and rtrim of bytea, which TRIM of bytea calls, \
+            only with the bytes to trim, and rejects one argument as an unknown function \
+            (SQLSTATE 42883).",
+        example: r#"echo "SELECT btrim(BYTEA 'ab')" | sqlbabel check --dialect postgres"#,
+    },
+    CodeEntry {
         code: "SBL0337",
         name: "postgres_order_by_or_using_column",
         alias: None,
@@ -1240,6 +1253,12 @@ pub const DIALECT_RULE_CODES: &[DialectRuleCode] = &[
         rule: "E287",
         messages: &[],
         code: "SBL0336",
+    },
+    DialectRuleCode {
+        dialect: "postgres",
+        rule: "E288",
+        messages: &[],
+        code: "SBL0349",
     },
     DialectRuleCode {
         dialect: "postgres",

@@ -44,6 +44,22 @@ const SERIAL_TYPES: &[(&str, &str)] = &[
     ("smallserial", "type_smallserial"),
     ("serial2", "type_smallserial"),
 ];
+/// The pseudo-types a function's parameters or result may name, by spelling, and their keys.
+const PSEUDO_TYPES: &[(&str, &str)] = &[
+    ("anyelement", "type_anyelement"),
+    ("anyarray", "type_anyarray"),
+    ("anynonarray", "type_anynonarray"),
+    ("anyenum", "type_anyenum"),
+    ("anyrange", "type_anyrange"),
+    ("anymultirange", "type_anymultirange"),
+    ("anycompatible", "type_anycompatible"),
+    ("anycompatiblearray", "type_anycompatiblearray"),
+    ("anycompatiblenonarray", "type_anycompatiblenonarray"),
+    ("anycompatiblerange", "type_anycompatiblerange"),
+    ("anycompatiblemultirange", "type_anycompatiblemultirange"),
+    ("record", "type_record"),
+    ("void", "type_void"),
+];
 /// The word `TO` of `ROLLBACK TO`.
 const TO_WORD: &str = "to";
 /// The word of a `CREATE TABLE` that makes it `AS` a query.
@@ -55,7 +71,7 @@ const RETURN_WORD: &str = "return";
 /// The word that closes a `BEGIN ATOMIC` body.
 const END_WORD: &str = "end";
 
-/// The statement-form keys of an effect case's statements, separated by `;`.
+/// The statement-form keys of an effect case's statements, separated by `;`, with the serial types of a table and the pseudo-types of a function's signature.
 pub(crate) fn postgres_effect_spellings(sql: &str) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
@@ -67,6 +83,12 @@ pub(crate) fn postgres_effect_spellings(sql: &str) -> BTreeSet<String> {
         keys.extend(statement_key(&top));
         if matches!(top.as_slice(), ["create" | "alter", "table", ..]) {
             keys.extend(all.iter().filter_map(serial_key));
+        }
+        if matches!(
+            top.as_slice(),
+            ["create", "function", ..] | ["create", "or", "replace", "function", ..]
+        ) {
+            keys.extend(all.iter().filter_map(pseudo_key));
         }
         keys.extend(qualified_names(statement));
     }
@@ -279,6 +301,14 @@ fn column_change_key(kind: &str, words: &[&str]) -> Option<&'static str> {
 /// The key of a serial pseudo-type word.
 fn serial_key(word: &&str) -> Option<&'static str> {
     SERIAL_TYPES
+        .iter()
+        .find(|(spelled, _)| spelled == word)
+        .map(|(_, key)| *key)
+}
+
+/// The key of a pseudo-type a function's signature names.
+fn pseudo_key(word: &&str) -> Option<&'static str> {
+    PSEUDO_TYPES
         .iter()
         .find(|(spelled, _)| spelled == word)
         .map(|(_, key)| *key)

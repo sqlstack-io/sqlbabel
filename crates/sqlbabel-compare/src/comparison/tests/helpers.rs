@@ -100,6 +100,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
         snowflake: snowflake.to_owned(),
         duckdb: duckdb.to_owned(),
         reason: "test".to_owned(),
+        wider: Vec::new(),
     };
     ComparatorPolicy {
         column_names: ColumnNameMatching::CaseInsensitive,
@@ -167,6 +168,24 @@ pub(crate) fn databricks_replay_mismatch(
         &recorded(recorded_columns),
         &result_set(replayed_columns),
         order,
+        &policy.comparator,
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
+}
+
+/// [`replay_mismatch`] under the comparator of the PostgreSQL policy itself.
+pub(crate) fn postgres_replay_mismatch(
+    recorded_columns: &[TestColumn],
+    replayed_columns: &[TestColumn],
+) -> Option<MismatchKind> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../sqlbabel-policy/policy-postgres.toml");
+    let policy = load_policy(&path).expect("the PostgreSQL policy loads");
+    compare_with_replay(
+        &recorded(recorded_columns),
+        &result_set(replayed_columns),
+        RowOrder::Ordered,
         &policy.comparator,
     )
     .err()

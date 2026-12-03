@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::arrays::{array_text, lab
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_text;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
@@ -20,8 +21,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, MERGED_KEY, ORDER_RULE,
-    SELECT_RULE, SET_ROW, SUBQUERY_COLUMN,
+    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, JSON_AGGREGATE_KINDS, MAX_DECIMAL_PRECISION,
+    MERGED_KEY, ORDER_RULE, SELECT_RULE, SET_ROW, SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -95,7 +96,7 @@ pub(crate) fn block(
     );
     let mut scope = from_scope(
         (field(select, "from"), field(select, "joins")),
-        &readable,
+        (&readable, routines),
         log,
     )?;
     scope.tables = readable;
@@ -159,6 +160,16 @@ pub(crate) fn block(
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     distinct_names(outputs.iter().map(|(name, _)| name))?;
+    if top
+        && outputs
+            .iter()
+            .any(|(_, value)| matches!(value.data_type, PostgresType::Enum { .. }))
+    {
+        return Err(refused(
+            "select",
+            "no rule returns a value of an enum type the script created, whose type name the result carries".to_owned(),
+        ));
+    }
     if flag(select, "distinct") {
         json_compared(
             "distinct",
@@ -273,6 +284,7 @@ fn rendered(emitted: &Emitted) -> String {
         }
         PostgresType::Json => format!("CAST({} AS VARCHAR)", emitted.sql),
         PostgresType::Jsonb => jsonb_text(&emitted.sql),
+        PostgresType::JsonPath => jsonpath_text(&emitted.sql),
         PostgresType::Numeric {
             scale,
             declared: false,
@@ -569,7 +581,13 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             ));
         };
         if data_type.is_float()
-            || matches!(data_type, PostgresType::Json | PostgresType::JsonText)
+            || matches!(
+                data_type,
+                PostgresType::Json
+                    | PostgresType::JsonText
+                    | PostgresType::JsonPath
+                    | PostgresType::Record
+            )
             || matches!(
                 data_type,
                 PostgresType::Numeric {
@@ -613,6 +631,14 @@ fn aggregates_in(node: &Value) -> bool {
                     .get("name")
                     .and_then(Value::as_str)
                     .is_some_and(|name| AGGREGATE_NAMES.contains(&name)) =>
+            {
+                true
+            }
+            "keyword_call"
+                if value
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .is_some_and(|kind| JSON_AGGREGATE_KINDS.contains(&kind)) =>
             {
                 true
             }
