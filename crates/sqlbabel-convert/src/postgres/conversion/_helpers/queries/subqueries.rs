@@ -227,8 +227,8 @@ pub(crate) fn row_values(node: &Value, site: Site<'_>) -> Option<Result<Vec<Emit
     Some(items.iter().map(|item| expression(item, site)).collect())
 }
 
-/// The columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
-fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
+/// The named columns of the relation a bare name reads as a whole row, as PostgreSQL reads a name no column of the block has but a relation of it does; `None` for any other node.
+pub(crate) fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<(String, Emitted)>> {
     let Some(("column", column)) = node_kind(node) else {
         return None;
     };
@@ -258,7 +258,7 @@ fn whole_row(node: &Value, site: Site<'_>) -> Option<Vec<Emitted>> {
                     Some(relation) => format!("{}.{}", quoted(relation), quoted(column)),
                     None => quoted(column),
                 };
-                typed(sql, *data_type)
+                (column.clone(), typed(sql, *data_type))
             })
             .collect(),
     )
@@ -379,7 +379,11 @@ pub(crate) fn row_comparison(
 ) -> Option<Result<Emitted, Refusal>> {
     let left_node = payload.get("left")?;
     let right_node = payload.get("right")?;
-    if let (Some(left), Some(right)) = (whole_row(left_node, site), whole_row(right_node, site)) {
+    let unnamed = |row: Vec<(String, Emitted)>| row.into_iter().map(|(_, value)| value).collect::<Vec<_>>();
+    if let (Some(left), Some(right)) = (
+        whole_row(left_node, site).map(unnamed),
+        whole_row(right_node, site).map(unnamed),
+    ) {
         let _rule = site.log.rule(SUBQUERY_RULE);
         return Some(compare_records(kind, (&left, &right), site));
     }
@@ -547,7 +551,10 @@ fn over_array(
         other => {
             return Err(refused(
                 "any",
-                format!("PostgreSQL compares a value with an array, not {}", other.name()),
+                format!(
+                    "PostgreSQL compares a value with an array, not {}",
+                    other.name()
+                ),
             ));
         }
     };
@@ -574,8 +581,8 @@ fn over_array(
     let right = coerced(&list, array_type, word)?;
     Ok(match written {
         true => format!("({left} {symbol} {word}({right}))"),
-        false => format!(
-            "(CASE WHEN {right} IS NOT NULL THEN {left} {symbol} {word}({right}) END)"
-        ),
+        false => {
+            format!("(CASE WHEN {right} IS NOT NULL THEN {left} {symbol} {word}({right}) END)")
+        }
     })
 }

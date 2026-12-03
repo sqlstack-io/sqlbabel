@@ -1204,6 +1204,9 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "json_strip_nulls",
     "jsonb_strip_nulls",
     "jsonb_pretty",
+    "jsonb_set",
+    "jsonb_set_lax",
+    "jsonb_insert",
 ];
 
 /// Zero as a DOUBLE, which both signed zeros equal.

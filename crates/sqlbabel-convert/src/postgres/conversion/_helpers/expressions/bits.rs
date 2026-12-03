@@ -50,7 +50,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let right = expression(field(operator, "expression"), site)?;
             return regex_operator(pattern, &left, &right, site);
         }
-        "->" | "->>" | "#>" | "#>>" | "?" | "?|" | "?&" => {
+        "->" | "->>" | "#>" | "#>>" | "#-" | "?" | "?|" | "?&" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             return json_operator(&name, &left, &right, site).unwrap_or_else(|| {

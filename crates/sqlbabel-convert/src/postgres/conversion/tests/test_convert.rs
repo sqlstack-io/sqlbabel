@@ -56,6 +56,15 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Record],
         },
         ConvertTestCase {
+            description: "jsonb_set without create and #- return an empty jsonb before reading the path, as PostgreSQL does; jsonb_set with create reads it",
+            query: "SELECT jsonb_set(CAST(s AS jsonb), '{a}', '1', false) AS a, CAST(s AS jsonb) #- '{a}' AS b, jsonb_set(CAST(s AS jsonb), '{a}', '1') AS c FROM input",
+            expected_sql: &[
+                "IN ('[]', '{}') THEN",
+                "WHEN json_type(",
+            ],
+            expected_types: &[PostgresType::Jsonb, PostgresType::Jsonb, PostgresType::Jsonb],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
             query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
             expected_sql: &[
