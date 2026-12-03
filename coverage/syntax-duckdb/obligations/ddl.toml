@@ -447,6 +447,42 @@ target = "<type-name>"
 note = "a string literal in place of <type-name>"
 
 [[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o057"
+kind = "alternative"
+required = true
+target = "<column-constraints> → PRIMARY KEY"
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o058"
+kind = "alternative"
+required = true
+target = "<column-constraints> → UNIQUE"
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o059"
+kind = "alternative"
+required = true
+target = "<column-constraints> → CHECK"
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o060"
+kind = "alternative"
+required = true
+target = "<column-constraints> → DEFAULT"
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o061"
+kind = "alternative"
+required = true
+target = "<column-constraints> → REFERENCES"
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.o062"
+kind = "alternative"
+required = true
+target = "<column-constraints> → COLLATE"
+
+[[obligation]]
 id = "dd.ddl.alter-table.add-primary-key.o031"
 kind = "required_operand_missing"
 required = true
@@ -784,6 +820,30 @@ kind = "required_operand_missing"
 required = true
 target = "<alter-column-options>"
 note = "omit <alter-column-options>"
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.o037"
+kind = "alternative"
+required = true
+target = "<alter-column-options> → SET DEFAULT"
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.o038"
+kind = "alternative"
+required = true
+target = "<alter-column-options> → DROP DEFAULT"
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.o039"
+kind = "alternative"
+required = true
+target = "<alter-column-options> → SET NOT NULL"
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.o040"
+kind = "alternative"
+required = true
+target = "<alter-column-options> → DROP NOT NULL"
 
 [[obligation]]
 id = "dd.ddl.alter-table.alter.o025"
@@ -4707,6 +4767,54 @@ required = true
 target = "[ <column-constraints> ]"
 
 [[obligation]]
+id = "dd.ddl.create-table.as.o085"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → PRIMARY KEY"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o086"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → UNIQUE"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o087"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → CHECK"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o088"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → DEFAULT"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o089"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → REFERENCES"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o090"
+kind = "alternative"
+required = true
+target = "<column-constraints> in [ <column-constraints> ] → COLLATE"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o091"
+kind = "alternative"
+required = true
+target = "<generated-column> → VIRTUAL"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o092"
+kind = "alternative"
+required = true
+target = "<generated-column> → STORED"
+
+[[obligation]]
 id = "dd.ddl.create-table.as.o041"
 kind = "option_present"
 required = true
@@ -4795,6 +4903,30 @@ id = "dd.ddl.create-table.as.o054"
 kind = "option_absent"
 required = true
 target = "[ , <table-constraints> ]"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o093"
+kind = "alternative"
+required = true
+target = "<table-constraints> in [ , <table-constraints> ] → CHECK"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o094"
+kind = "alternative"
+required = true
+target = "<table-constraints> in [ , <table-constraints> ] → FOREIGN KEY"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o095"
+kind = "alternative"
+required = true
+target = "<table-constraints> in [ , <table-constraints> ] → PRIMARY KEY"
+
+[[obligation]]
+id = "dd.ddl.create-table.as.o096"
+kind = "alternative"
+required = true
+target = "<table-constraints> in [ , <table-constraints> ] → UNIQUE"
 
 [[obligation]]
 id = "dd.ddl.create-table.as.o055"

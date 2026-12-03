@@ -20,12 +20,14 @@ from scripts.grammar_obligations._helpers.cases import (
 from scripts.grammar_obligations._helpers.obligations import family_obligations
 from scripts.grammar_obligations.constants import (
     CASE_CAPTURE_RUN_DATABASE,
+    KIND_ALTERNATIVE,
     KIND_INTERACTION_ALL,
     KIND_OPTION_PRESENT,
 )
 from scripts.grammar_obligations.models import Draft, ReceiptView
 from scripts.grammar_obligations.types import Row
 from tests.unit.scripts.grammar_obligations._test_types import (
+    DefinitionAlternativeTestCase,
     DisprovedExpectationTestCase,
     DisputedFormMarkTestCase,
     PackedRefusalTestCase,
@@ -546,3 +548,75 @@ def test_given_a_catalogued_form_when_building_cases_then_the_case_renders_as_ex
         case["expect"],
         test_case.expected_note in {notes[found] for found in case["obligations"]},
     ) == (test_case.expected_expect, True), test_case.description
+
+
+GADGET_KINDS_CATALOGUE: str = """
+[[form]]
+id = "sf.ddl.show-gadgets"
+family = "ddl"
+source = "doc.gadgets"
+kind = "statement"
+grammar = ["SHOW [ <gadget_kind> ] GADGETS"]
+uses = ["gadget_kind"]
+status = "catalogued"
+
+[[definition]]
+id = "doc.gadgets::gadget_kind"
+source = "doc.gadgets"
+name = "gadget_kind"
+grammar = "<gadget_kind> ::= { USER | SYSTEM | ALL <gadget_scope> }"
+
+[[definition]]
+id = "doc.gadgets::gadget_scope"
+source = "doc.gadgets"
+name = "gadget_scope"
+grammar = "<gadget_scope> ::= { LOCAL | GLOBAL }"
+"""
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DefinitionAlternativeTestCase(
+            description="each keyword of a named definition, and of one it names, gets its own case",
+            catalogue=GADGET_KINDS_CATALOGUE,
+            expected_sql={
+                "USER": "SHOW USER GADGETS ;",
+                "SYSTEM": "SHOW SYSTEM GADGETS ;",
+                "ALL": "SHOW ALL LOCAL GADGETS ;",
+                "<gadget_scope> LOCAL": "SHOW ALL LOCAL GADGETS ;",
+                "<gadget_scope> GLOBAL": "SHOW ALL GLOBAL GADGETS ;",
+            },
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_keyword_branch_renders(
+    tmp_path: Path, test_case: DefinitionAlternativeTestCase
+) -> None:
+    (tmp_path / "catalogue").mkdir()
+    (tmp_path / "catalogue" / "ddl.toml").write_text(test_case.catalogue)
+    (tmp_path / "limits.toml").write_text("")
+
+    cases: list[Row] = family_cases(
+        root=tmp_path,
+        evidence=tmp_path,
+        family="ddl",
+        setups={},
+        held=frozenset(),
+        unpacked=frozenset(),
+    )[0]
+    numbered: list[tuple[str, Draft]] = family_obligations(root=tmp_path, family="ddl")[0]
+
+    branch_of: dict[str, str] = {
+        identifier: draft.target.rpartition(" → ")[2]
+        for identifier, draft in numbered
+        if draft.kind == KIND_ALTERNATIVE and " → " in draft.target
+    }
+    found: dict[str, str] = {
+        branch_of[identifier]: str(case["sql"])
+        for case in cases
+        for identifier in case["obligations"]
+        if identifier in branch_of
+    }
+    assert found == test_case.expected_sql, test_case.description

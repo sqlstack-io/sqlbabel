@@ -117,6 +117,48 @@ target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.transaction_session.begin.o012"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → ISOLATION LEVEL"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o013"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ WRITE"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o014"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ ONLY"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o015"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → SERIALIZABLE"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o016"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → REPEATABLE READ"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o017"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ COMMITTED"
+
+[[obligation]]
+id = "pg.transaction_session.begin.o018"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ UNCOMMITTED"
+
+[[obligation]]
 id = "pg.transaction_session.begin.o009"
 kind = "option_present"
 required = true
@@ -493,6 +535,54 @@ kind = "operand_type_class"
 required = true
 target = "<lockmode> in [ IN <lockmode> MODE ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o029"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → ACCESS SHARE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o030"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → ROW SHARE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o031"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → ROW EXCLUSIVE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o032"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → SHARE UPDATE EXCLUSIVE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o033"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → SHARE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o034"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → SHARE ROW EXCLUSIVE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o035"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → EXCLUSIVE"
+
+[[obligation]]
+id = "pg.transaction_session.lock.o036"
+kind = "alternative"
+required = true
+target = "<lockmode> in [ IN <lockmode> MODE ] → ACCESS EXCLUSIVE"
 
 [[obligation]]
 id = "pg.transaction_session.lock.o017"
@@ -1281,6 +1371,48 @@ target = "<transaction_mode>"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o010"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → ISOLATION LEVEL"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o011"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ WRITE"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o012"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ ONLY"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o013"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → SERIALIZABLE"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o014"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → REPEATABLE READ"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o015"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ COMMITTED"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o016"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ UNCOMMITTED"
+
+[[obligation]]
 id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.o004"
 kind = "option_present"
 required = true
@@ -1336,6 +1468,48 @@ kind = "operand_type_class"
 required = true
 target = "<transaction_mode>"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o007"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → ISOLATION LEVEL"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o008"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ WRITE"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o009"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ ONLY"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o010"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → SERIALIZABLE"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o011"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → REPEATABLE READ"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o012"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ COMMITTED"
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.o013"
+kind = "alternative"
+required = true
+target = "<transaction_mode> → READ UNCOMMITTED"
 
 [[obligation]]
 id = "pg.transaction_session.set-transaction.transaction.o004"
@@ -1804,6 +1978,48 @@ kind = "operand_type_class"
 required = true
 target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o008"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → ISOLATION LEVEL"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o009"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ WRITE"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o010"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ ONLY"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o011"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → SERIALIZABLE"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o012"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → REPEATABLE READ"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o013"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ COMMITTED"
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.o014"
+kind = "alternative"
+required = true
+target = "<transaction_mode> in [ <transaction_mode> [ , ... ] ] → READ UNCOMMITTED"
 
 [[obligation]]
 id = "pg.transaction_session.start-transaction.o005"

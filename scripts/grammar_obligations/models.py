@@ -93,6 +93,7 @@ class Choices:
     path: frozenset[int] = frozenset()
     branch: dict[int, int] = field(default_factory=dict)
     replace: dict[int, str] = field(default_factory=dict)
+    expand: dict[int, str] = field(default_factory=dict)
     drop: frozenset[int] = frozenset()
     quote: str = ""
     absent: int = 0

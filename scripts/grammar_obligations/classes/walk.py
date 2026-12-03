@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import replace
 
+from scripts.grammar_obligations._helpers.definitions import definition_branches
 from scripts.grammar_obligations._helpers.elisions import is_pure_elision
 from scripts.grammar_obligations._helpers.grammar import (
     is_repetition,
@@ -18,6 +19,7 @@ from scripts.grammar_obligations.constants import (
     ACTION_ALL_OPTIONS,
     ACTION_CHOICE_BRANCH,
     ACTION_DROP_NODE,
+    ACTION_EXPAND_NODE,
     ACTION_MIN_OPTIONS,
     ACTION_NEST_OPERANDS,
     ACTION_QUOTE_IDENTIFIERS,
@@ -81,8 +83,12 @@ from scripts.grammar_obligations.models import Draft, FormStyle, Node, Spec
 class Walk:
     """Collects drafts for one form while walking its grammar trees."""
 
-    def __init__(self, form: str, *, unpacked: bool = False) -> None:
+    def __init__(
+        self, form: str, *, unpacked: bool = False, definitions: dict[str, str] | None = None
+    ) -> None:
         self.form: str = form
+        self.definitions: dict[str, str] = definitions or {}
+        self.definition_branches: set[tuple[str, str]] = set()
         self.unpacked: bool = unpacked or form in UNPACKED_FORMS
         self.drafts: list[Draft] = []
         self.seen: Counter[str] = Counter()
@@ -316,6 +322,8 @@ class Walk:
             )
         if template_name(node):
             self._template_alternatives(node=node, suffix=suffix)
+        if name in self.definitions:
+            self._definition_alternatives(node=node, name=name, suffix=suffix)
 
     def _template_alternatives(self, *, node: Node, suffix: str) -> None:
         """One case per alternative written inside a quoted template, such as `'60 hours'`."""
@@ -325,6 +333,20 @@ class Walk:
                 target=self.target(text=f"{node.text}{suffix}", tail=f" → {branch}"),
                 note="",
                 spec=self.spec(action=ACTION_REPLACE_NODE, node=node, payload=text),
+            )
+
+    def _definition_alternatives(self, *, node: Node, name: str, suffix: str) -> None:
+        """One case per keyword-led branch of a choice inside the operand's named definition;
+        a definition the form reaches again adds no branch twice."""
+        for key, label, text in definition_branches(name=name, definitions=self.definitions):
+            if key in self.definition_branches:
+                continue
+            self.definition_branches.add(key)
+            self.add(
+                kind=KIND_ALTERNATIVE,
+                target=self.target(text=f"{node.text}{suffix}", tail=f" → {label}"),
+                note="",
+                spec=self.spec(action=ACTION_EXPAND_NODE, node=node, payload=text),
             )
 
     def _bare_value(self, node: Node) -> bool:

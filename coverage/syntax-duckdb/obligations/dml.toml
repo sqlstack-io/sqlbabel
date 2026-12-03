@@ -413,6 +413,126 @@ target = "<file-name>"
 note = "an unquoted identifier in place of <file-name>"
 
 [[obligation]]
+id = "dd.dml.copy.to.o035"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → FORMAT"
+
+[[obligation]]
+id = "dd.dml.copy.to.o036"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → USE_TMP_FILE"
+
+[[obligation]]
+id = "dd.dml.copy.to.o037"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → OVERWRITE_OR_IGNORE"
+
+[[obligation]]
+id = "dd.dml.copy.to.o038"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → OVERWRITE"
+
+[[obligation]]
+id = "dd.dml.copy.to.o039"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → APPEND"
+
+[[obligation]]
+id = "dd.dml.copy.to.o040"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → FILENAME_PATTERN"
+
+[[obligation]]
+id = "dd.dml.copy.to.o041"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → FILE_EXTENSION"
+
+[[obligation]]
+id = "dd.dml.copy.to.o042"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → PER_THREAD_OUTPUT"
+
+[[obligation]]
+id = "dd.dml.copy.to.o043"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → FILE_SIZE_BYTES"
+
+[[obligation]]
+id = "dd.dml.copy.to.o044"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → PARTITION_BY"
+
+[[obligation]]
+id = "dd.dml.copy.to.o045"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → PARTITION_PATH"
+
+[[obligation]]
+id = "dd.dml.copy.to.o046"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → ORDER_BY"
+
+[[obligation]]
+id = "dd.dml.copy.to.o047"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → PRESERVE_ORDER"
+
+[[obligation]]
+id = "dd.dml.copy.to.o048"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → RETURN_FILES"
+
+[[obligation]]
+id = "dd.dml.copy.to.o049"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → RETURN_STATS"
+
+[[obligation]]
+id = "dd.dml.copy.to.o050"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → WRITE_PARTITION_COLUMNS"
+
+[[obligation]]
+id = "dd.dml.copy.to.o051"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → ASC"
+
+[[obligation]]
+id = "dd.dml.copy.to.o052"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → DESC"
+
+[[obligation]]
+id = "dd.dml.copy.to.o053"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → FIRST"
+
+[[obligation]]
+id = "dd.dml.copy.to.o054"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → LAST"
+
+[[obligation]]
 id = "dd.dml.copy.to.o019"
 kind = "negative_neighbour"
 required = true
@@ -746,6 +866,78 @@ id = "dd.dml.delete.delete-from.o033"
 kind = "option_absent"
 required = true
 target = "[ <table-sample> ]"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o109"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ] [… → CROSS"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o110"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → POSITIONAL"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o111"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ]… → NATURAL"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o112"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ] [… → ASOF"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o113"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> INNER"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o114"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> ANTI"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o115"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> SEMI"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o116"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> LEFT"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o117"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> RIGHT"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o118"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-type> FULL"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o119"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-conditions> ON"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o120"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → <join-conditions> USING"
 
 [[obligation]]
 id = "dd.dml.delete.delete-from.o034"
@@ -3752,6 +3944,78 @@ id = "dd.dml.update.o032"
 kind = "option_absent"
 required = true
 target = "[ <from-node> ]"
+
+[[obligation]]
+id = "dd.dml.update.o050"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-clause> CROSS"
+
+[[obligation]]
+id = "dd.dml.update.o051"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-clause> POSITIONAL"
+
+[[obligation]]
+id = "dd.dml.update.o052"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-clause> NATURAL"
+
+[[obligation]]
+id = "dd.dml.update.o053"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-clause> ASOF"
+
+[[obligation]]
+id = "dd.dml.update.o054"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> INNER"
+
+[[obligation]]
+id = "dd.dml.update.o055"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> ANTI"
+
+[[obligation]]
+id = "dd.dml.update.o056"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> SEMI"
+
+[[obligation]]
+id = "dd.dml.update.o057"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> LEFT"
+
+[[obligation]]
+id = "dd.dml.update.o058"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> RIGHT"
+
+[[obligation]]
+id = "dd.dml.update.o059"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-type> FULL"
+
+[[obligation]]
+id = "dd.dml.update.o060"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-conditions> ON"
+
+[[obligation]]
+id = "dd.dml.update.o061"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-conditions> USING"
 
 [[obligation]]
 id = "dd.dml.update.o033"

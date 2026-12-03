@@ -1992,6 +1992,18 @@ target = "<from_item> in [ FROM <from_item> [ , ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.query.select.select.o272"
+kind = "alternative"
+required = true
+target = "<from_item> in [ FROM <from_item> [ , ... ] ] → ON"
+
+[[obligation]]
+id = "pg.query.select.select.o273"
+kind = "alternative"
+required = true
+target = "<from_item> in [ FROM <from_item> [ , ... ] ] → USING"
+
+[[obligation]]
 id = "pg.query.select.select.o032"
 kind = "option_present"
 required = true
@@ -2081,6 +2093,24 @@ target = "<grouping_element> in [ GROUP BY [ ALL | DISTINCT ] <grouping_element>
 note = "a valid operand"
 
 [[obligation]]
+id = "pg.query.select.select.o274"
+kind = "alternative"
+required = true
+target = "<grouping_element> in [ GROUP BY [ ALL | DISTINCT ] <grouping_element> [ , ... ] ] → ROLLUP"
+
+[[obligation]]
+id = "pg.query.select.select.o275"
+kind = "alternative"
+required = true
+target = "<grouping_element> in [ GROUP BY [ ALL | DISTINCT ] <grouping_element> [ , ... ] ] → CUBE"
+
+[[obligation]]
+id = "pg.query.select.select.o276"
+kind = "alternative"
+required = true
+target = "<grouping_element> in [ GROUP BY [ ALL | DISTINCT ] <grouping_element> [ , ... ] ] → GROUPING SETS"
+
+[[obligation]]
 id = "pg.query.select.select.o038"
 kind = "option_present"
 required = true
@@ -2163,6 +2193,114 @@ id = "pg.query.select.select.o248"
 kind = "option_absent"
 required = true
 target = "[ <window_definition> ]"
+
+[[obligation]]
+id = "pg.query.select.select.o277"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → ASC"
+
+[[obligation]]
+id = "pg.query.select.select.o278"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → DESC"
+
+[[obligation]]
+id = "pg.query.select.select.o279"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → USING"
+
+[[obligation]]
+id = "pg.query.select.select.o280"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → FIRST"
+
+[[obligation]]
+id = "pg.query.select.select.o281"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → LAST"
+
+[[obligation]]
+id = "pg.query.select.select.o282"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> RANGE"
+
+[[obligation]]
+id = "pg.query.select.select.o283"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> ROWS"
+
+[[obligation]]
+id = "pg.query.select.select.o284"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_clause> GROUPS"
+
+[[obligation]]
+id = "pg.query.select.select.o285"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "pg.query.select.select.o286"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
+
+[[obligation]]
+id = "pg.query.select.select.o287"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
+
+[[obligation]]
+id = "pg.query.select.select.o288"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE CURRENT ROW"
+
+[[obligation]]
+id = "pg.query.select.select.o289"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE GROUP"
+
+[[obligation]]
+id = "pg.query.select.select.o290"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE TIES"
+
+[[obligation]]
+id = "pg.query.select.select.o291"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
+
+[[obligation]]
+id = "pg.query.select.select.o292"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "pg.query.select.select.o293"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> CURRENT ROW"
+
+[[obligation]]
+id = "pg.query.select.select.o294"
+kind = "alternative"
+required = true
+target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED FOLLOWING"
 
 [[obligation]]
 id = "pg.query.select.select.o249"

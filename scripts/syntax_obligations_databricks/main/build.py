@@ -8,6 +8,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from scripts.grammar_obligations._helpers.cases import kept_prefixes
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import ReceiptView
 from scripts.grammar_obligations.types import Row
@@ -19,6 +20,7 @@ from scripts.syntax_obligations_databricks._helpers.cases import (
     write_family,
 )
 from scripts.syntax_obligations_databricks.constants import (
+    CASES_DIR,
     DEFAULT_ROOT,
     FAMILIES,
     OBLIGATIONS_DIR,
@@ -63,6 +65,7 @@ def run_build(argv: list[str] | None = None) -> int:
             family=family,
             receipts=receipts,
             runtime_settled=runtime_settled,
+            kept=kept_prefixes(path=evidence / CASES_DIR / f"{family}.jsonl"),
         )
         for family in FAMILIES
     }

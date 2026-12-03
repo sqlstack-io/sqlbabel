@@ -5697,3 +5697,267 @@ note = "an ISOWEEK part"
 anchor = "doc.datetime-functions / `LAST_DAY`"
 sql = "SELECT LAST_DAY ( DATETIME '2024-06-15 00:00:00' , ISOWEEK )"
 context = "raw"
+
+[[suppress]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> FULL"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses MATCH_RECOGNIZE after a join (Expected end of input but got keyword MATCH_RECOGNIZE): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> RIGHT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses MATCH_RECOGNIZE after a join (Expected end of input but got keyword MATCH_RECOGNIZE): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> LEFT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses MATCH_RECOGNIZE after a join (Expected end of input but got keyword MATCH_RECOGNIZE): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.pivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> FULL"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses PIVOT after a join (Expected end of input but got keyword PIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.pivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> LEFT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses PIVOT after a join (Expected end of input but got keyword PIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.pivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> RIGHT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses PIVOT after a join (Expected end of input but got keyword PIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.set-operators"
+kind = "alternative"
+target = "<query_expr> → ASC"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses ORDER BY inside an unparenthesised set-operation operand (Expected end of input but got keyword UNION), so the query_expr definition's ORDER BY direction branches apply only to a parenthesised operand"
+
+[[suppress]]
+form = "bq.query.set-operators"
+kind = "alternative"
+target = "<query_expr> → DESC"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses ORDER BY inside an unparenthesised set-operation operand (Expected end of input but got keyword UNION), so the query_expr definition's ORDER BY direction branches apply only to a parenthesised operand"
+
+[[suppress]]
+form = "bq.query.unpivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> FULL"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses UNPIVOT after a join (Expected end of input but got keyword UNPIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.unpivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> RIGHT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses UNPIVOT after a join (Expected end of input but got keyword UNPIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.query.unpivot"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> LEFT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses UNPIVOT after a join (Expected end of input but got keyword UNPIVOT): the operator follows one table, subquery or parenthesised join, so the from_item definition's join branches do not apply before it"
+
+[[suppress]]
+form = "bq.ddl.alter-column-set-data-type"
+kind = "alternative"
+target = "<column_schema> → REFERENCES"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends SET DATA TYPE at the type (Expected end of input), so the column_schema definition's constraint and identity branches do not apply to it"
+
+[[suppress]]
+form = "bq.ddl.alter-column-set-data-type"
+kind = "alternative"
+target = "<column_schema> → PRIMARY KEY NOT ENFORCED"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends SET DATA TYPE at the type (Expected end of input), so the column_schema definition's constraint and identity branches do not apply to it"
+
+[[suppress]]
+form = "bq.ddl.alter-column-set-data-type"
+kind = "alternative"
+target = "<column_schema> → <identity_column> ALWAYS"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends SET DATA TYPE at the type (Expected end of input), so the column_schema definition's constraint and identity branches do not apply to it"
+
+[[suppress]]
+form = "bq.ddl.alter-column-set-data-type"
+kind = "alternative"
+target = "<column_schema> → <identity_column> BY DEFAULT"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends SET DATA TYPE at the type (Expected end of input), so the column_schema definition's constraint and identity branches do not apply to it"
+
+[[suppress]]
+form = "bq.utility.labels.begin-end"
+kind = "alternative"
+target = "<block_statement_list> → <break_statement_with_label> LEAVE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.begin-end"
+kind = "alternative"
+target = "<block_statement_list> → <break_statement_with_label> BREAK"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.for-in-do-end"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.for-in-do-end"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.for-in-do-end"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.for-in-do-end"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.loop-end-loop"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.loop-end-loop"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.loop-end-loop"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.loop-end-loop"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.repeat-until-end-repeat"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.repeat-until-end-repeat"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.repeat-until-end-repeat"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.repeat-until-end-repeat"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.while-do-end-while"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.while-do-end-while"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.while-do-end-while"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"
+
+[[suppress]]
+form = "bq.utility.labels.while-do-end-while"
+kind = "alternative"
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+note = ""
+disposition = "documented"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) ends each statement of a list with a semicolon (Expected \";\" before END or UNTIL), and the catalogued definition writes the list as comma-joined items with no terminator, so the branch written in place of the statement list is not a statement list; the labelled BREAK, LEAVE, CONTINUE and ITERATE statements are cases of their own forms"

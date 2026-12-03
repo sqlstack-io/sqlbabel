@@ -4718,6 +4718,30 @@ target = "<array_subscript_specifier>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.o005"
+kind = "alternative"
+required = true
+target = "<array_subscript_specifier> → <position_keyword> OFFSET"
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.o006"
+kind = "alternative"
+required = true
+target = "<array_subscript_specifier> → <position_keyword> SAFE_OFFSET"
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.o007"
+kind = "alternative"
+required = true
+target = "<array_subscript_specifier> → <position_keyword> ORDINAL"
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.o008"
+kind = "alternative"
+required = true
+target = "<array_subscript_specifier> → <position_keyword> SAFE_ORDINAL"
+
+[[obligation]]
 id = "bq.expressions.operators.datetime-subtraction.o001"
 kind = "positive"
 required = true
@@ -6955,6 +6979,24 @@ target = "<quantifier>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.expressions.operators.quantified-like-operator.o013"
+kind = "alternative"
+required = true
+target = "<quantifier> → ANY"
+
+[[obligation]]
+id = "bq.expressions.operators.quantified-like-operator.o014"
+kind = "alternative"
+required = true
+target = "<quantifier> → SOME"
+
+[[obligation]]
+id = "bq.expressions.operators.quantified-like-operator.o015"
+kind = "alternative"
+required = true
+target = "<quantifier> → ALL"
+
+[[obligation]]
 id = "bq.expressions.operators.quantified-like-operator.o008"
 kind = "required_operand_missing"
 required = true
@@ -7096,6 +7138,30 @@ kind = "operand_type_class"
 required = true
 target = "<struct_subscript_specifier>"
 note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.o005"
+kind = "alternative"
+required = true
+target = "<struct_subscript_specifier> → <position_keyword> OFFSET"
+
+[[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.o006"
+kind = "alternative"
+required = true
+target = "<struct_subscript_specifier> → <position_keyword> SAFE_OFFSET"
+
+[[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.o007"
+kind = "alternative"
+required = true
+target = "<struct_subscript_specifier> → <position_keyword> ORDINAL"
+
+[[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.o008"
+kind = "alternative"
+required = true
+target = "<struct_subscript_specifier> → <position_keyword> SAFE_ORDINAL"
 
 [[obligation]]
 id = "bq.expressions.operators.with-expression.o001"
@@ -7655,6 +7721,54 @@ target = "<named_window_expression>"
 note = "a valid expression"
 
 [[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o033"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o034"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <window_specification> DESC"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o035"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <rows_range> ROWS"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o036"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <rows_range> RANGE"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o037"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <frame_between> BETWEEN"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o038"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <frame_between> BETWEEN #2"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o039"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <frame_between> BETWEEN #3"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.o040"
+kind = "alternative"
+required = true
+target = "<named_window_expression> → <frame_between> BETWEEN #4"
+
+[[obligation]]
 id = "bq.expressions.window-function-calls.referencing-a-named-window.o015"
 kind = "option_present"
 required = true
@@ -7774,6 +7888,54 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <rows_range> ROWS"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> → <rows_range> RANGE"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o017"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o018"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #2"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o019"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #3"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o020"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #4"
 
 [[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.o008"

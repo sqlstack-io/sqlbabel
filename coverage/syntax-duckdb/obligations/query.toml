@@ -230,6 +230,78 @@ required = true
 target = "[ <table-sample> ]"
 
 [[obligation]]
+id = "dd.query.from.from.o041"
+kind = "alternative"
+required = true
+target = "<join-clause> → CROSS"
+
+[[obligation]]
+id = "dd.query.from.from.o042"
+kind = "alternative"
+required = true
+target = "<join-clause> → POSITIONAL"
+
+[[obligation]]
+id = "dd.query.from.from.o043"
+kind = "alternative"
+required = true
+target = "<join-clause> → NATURAL"
+
+[[obligation]]
+id = "dd.query.from.from.o044"
+kind = "alternative"
+required = true
+target = "<join-clause> → ASOF"
+
+[[obligation]]
+id = "dd.query.from.from.o045"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> INNER"
+
+[[obligation]]
+id = "dd.query.from.from.o046"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> ANTI"
+
+[[obligation]]
+id = "dd.query.from.from.o047"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> SEMI"
+
+[[obligation]]
+id = "dd.query.from.from.o048"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> LEFT"
+
+[[obligation]]
+id = "dd.query.from.from.o049"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> RIGHT"
+
+[[obligation]]
+id = "dd.query.from.from.o050"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-type> FULL"
+
+[[obligation]]
+id = "dd.query.from.from.o051"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-conditions> ON"
+
+[[obligation]]
+id = "dd.query.from.from.o052"
+kind = "alternative"
+required = true
+target = "<join-clause> → <join-conditions> USING"
+
+[[obligation]]
 id = "dd.query.from.from.o017"
 kind = "required_operand_missing"
 required = true
@@ -690,6 +762,42 @@ id = "dd.query.from.nearest-join.o003"
 kind = "option_absent"
 required = true
 target = "[ <join-type> ]"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o018"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → INNER"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o019"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → ANTI"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o020"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → SEMI"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o021"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → LEFT"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o022"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → RIGHT"
+
+[[obligation]]
+id = "dd.query.from.nearest-join.o023"
+kind = "alternative"
+required = true
+target = "<join-type> in [ <join-type> ] → FULL"
 
 [[obligation]]
 id = "dd.query.from.nearest-join.o004"
@@ -3355,6 +3463,210 @@ required = true
 target = "[ <common-table-expr> ]"
 
 [[obligation]]
+id = "dd.query.select.o014"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <distinct-clause> DISTINCT"
+
+[[obligation]]
+id = "dd.query.select.o015"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <distinct-clause> ALL"
+
+[[obligation]]
+id = "dd.query.select.o016"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> CROSS"
+
+[[obligation]]
+id = "dd.query.select.o017"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> POSITIONAL"
+
+[[obligation]]
+id = "dd.query.select.o018"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> NATURAL"
+
+[[obligation]]
+id = "dd.query.select.o019"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> ASOF"
+
+[[obligation]]
+id = "dd.query.select.o020"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> INNER"
+
+[[obligation]]
+id = "dd.query.select.o021"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> ANTI"
+
+[[obligation]]
+id = "dd.query.select.o022"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> SEMI"
+
+[[obligation]]
+id = "dd.query.select.o023"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> LEFT"
+
+[[obligation]]
+id = "dd.query.select.o024"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> RIGHT"
+
+[[obligation]]
+id = "dd.query.select.o025"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-type> FULL"
+
+[[obligation]]
+id = "dd.query.select.o026"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-conditions> ON"
+
+[[obligation]]
+id = "dd.query.select.o027"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-conditions> USING"
+
+[[obligation]]
+id = "dd.query.select.o028"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> CUBE"
+
+[[obligation]]
+id = "dd.query.select.o029"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> ROLLUP"
+
+[[obligation]]
+id = "dd.query.select.o030"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <window-definition> ASC"
+
+[[obligation]]
+id = "dd.query.select.o031"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <window-definition> DESC"
+
+[[obligation]]
+id = "dd.query.select.o032"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <window-definition> FIRST"
+
+[[obligation]]
+id = "dd.query.select.o033"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <window-definition> LAST"
+
+[[obligation]]
+id = "dd.query.select.o034"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> GROUPS"
+
+[[obligation]]
+id = "dd.query.select.o035"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> RANGE"
+
+[[obligation]]
+id = "dd.query.select.o036"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> ROWS"
+
+[[obligation]]
+id = "dd.query.select.o037"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> BETWEEN"
+
+[[obligation]]
+id = "dd.query.select.o038"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "dd.query.select.o039"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> CURRENT ROW"
+
+[[obligation]]
+id = "dd.query.select.o040"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> UNBOUNDED FOLLOWING"
+
+[[obligation]]
+id = "dd.query.select.o041"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> GROUP"
+
+[[obligation]]
+id = "dd.query.select.o042"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> TIES"
+
+[[obligation]]
+id = "dd.query.select.o043"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <frame-spec> NO OTHERS"
+
+[[obligation]]
+id = "dd.query.select.o044"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> ASC"
+
+[[obligation]]
+id = "dd.query.select.o045"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> DESC"
+
+[[obligation]]
+id = "dd.query.select.o046"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> FIRST"
+
+[[obligation]]
+id = "dd.query.select.o047"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <select-node> LAST"
+
+[[obligation]]
 id = "dd.query.select.o004"
 kind = "alternative"
 required = true
@@ -3428,6 +3740,18 @@ id = "dd.query.select-clause.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "dd.query.select-clause.o057"
+kind = "alternative"
+required = true
+target = "<distinct-clause> → DISTINCT"
+
+[[obligation]]
+id = "dd.query.select-clause.o058"
+kind = "alternative"
+required = true
+target = "<distinct-clause> → ALL"
 
 [[obligation]]
 id = "dd.query.select-clause.o002"
@@ -5001,6 +5325,90 @@ kind = "required_operand_missing"
 required = true
 target = "<window-definition>"
 note = "omit <window-definition>"
+
+[[obligation]]
+id = "dd.query.window.o025"
+kind = "alternative"
+required = true
+target = "<window-definition> → ASC"
+
+[[obligation]]
+id = "dd.query.window.o026"
+kind = "alternative"
+required = true
+target = "<window-definition> → DESC"
+
+[[obligation]]
+id = "dd.query.window.o027"
+kind = "alternative"
+required = true
+target = "<window-definition> → FIRST"
+
+[[obligation]]
+id = "dd.query.window.o028"
+kind = "alternative"
+required = true
+target = "<window-definition> → LAST"
+
+[[obligation]]
+id = "dd.query.window.o029"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> GROUPS"
+
+[[obligation]]
+id = "dd.query.window.o030"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> RANGE"
+
+[[obligation]]
+id = "dd.query.window.o031"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> ROWS"
+
+[[obligation]]
+id = "dd.query.window.o032"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> BETWEEN"
+
+[[obligation]]
+id = "dd.query.window.o033"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "dd.query.window.o034"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> CURRENT ROW"
+
+[[obligation]]
+id = "dd.query.window.o035"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> UNBOUNDED FOLLOWING"
+
+[[obligation]]
+id = "dd.query.window.o036"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> GROUP"
+
+[[obligation]]
+id = "dd.query.window.o037"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> TIES"
+
+[[obligation]]
+id = "dd.query.window.o038"
+kind = "alternative"
+required = true
+target = "<window-definition> → <frame-spec> NO OTHERS"
 
 [[obligation]]
 id = "dd.query.window.o006"

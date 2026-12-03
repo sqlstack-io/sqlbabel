@@ -9,6 +9,7 @@ from scripts.grammar_obligations._helpers.elisions import elision_key, is_pure_e
 from scripts.grammar_obligations._helpers.grammar import (
     is_repetition,
     operand_class,
+    parse,
     placeholder_name,
     render,
 )
@@ -17,6 +18,7 @@ from scripts.grammar_obligations.constants import (
     ACTION_ALL_OPTIONS,
     ACTION_CHOICE_BRANCH,
     ACTION_DROP_NODE,
+    ACTION_EXPAND_NODE,
     ACTION_HAND,
     ACTION_NEST_OPERANDS,
     ACTION_QUOTE_IDENTIFIERS,
@@ -193,6 +195,8 @@ class Renderer:
             choices = replace(choices, drop=frozenset({spec.node}))
         elif spec.action == ACTION_REPLACE_NODE:
             choices.replace[spec.node] = spec.payload
+        elif spec.action == ACTION_EXPAND_NODE:
+            choices.expand[spec.node] = spec.payload
         elif spec.action == ACTION_QUOTE_IDENTIFIERS:
             choices = replace(choices, quote=spec.payload)
         else:
@@ -300,14 +304,8 @@ class Renderer:
             after_drop: bool = dropped
             dropped = False
             emitted: int = len(out)
-            if key in choices.replace:
-                text: str = choices.replace[key]
-                name: str = placeholder_name(node)
-                if text in (RESERVED_WORD, f'"{RESERVED_WORD}"'):
-                    self._used.setdefault(name, []).append(text)
-                elif name:
-                    self._token(node=node, choices=Choices())
-                out.append(qualified(prefix=self.style.qualify.get(name, ""), text=text))
+            if key in choices.replace or key in choices.expand:
+                out += self._replaced(node=node, choices=choices)
             elif node.kind == NODE_OPTIONAL:
                 closes: bool = nodes[position + 1 : position + 2] != () and (
                     nodes[position + 1].text == CLOSE_PAREN
@@ -342,6 +340,19 @@ class Renderer:
             if dangling == kept:
                 dangling = -1
         return out
+
+    def _replaced(self, *, node: Node, choices: Choices) -> list[str]:
+        """A replaced operand's text, or an expanded one's grammar rendered in its place."""
+        key: int = id(node)
+        if key in choices.expand:
+            return self._sequence(nodes=parse(choices.expand[key]), choices=Choices())
+        text: str = choices.replace[key]
+        name: str = placeholder_name(node)
+        if text in (RESERVED_WORD, f'"{RESERVED_WORD}"'):
+            self._used.setdefault(name, []).append(text)
+        elif name:
+            self._token(node=node, choices=Choices())
+        return [qualified(prefix=self.style.qualify.get(name, ""), text=text)]
 
     @staticmethod
     def _set_anchor(*, rest: tuple[Node, ...], choices: Choices) -> Choices:

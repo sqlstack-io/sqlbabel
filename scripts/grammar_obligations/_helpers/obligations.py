@@ -153,9 +153,13 @@ def family_obligations(
     list[tuple[str, Draft]], dict[str, list[tuple[Node, ...]]], list[Row], list[Row], list[Row]
 ]:
     """Numbered obligations, parsed productions, withdrawals, withdrawn classes, arity cases."""
-    catalogue: list[Row] = tomllib.loads((root / "catalogue" / f"{family}.toml").read_text())[
-        "form"
-    ]
+    document: Row = tomllib.loads((root / "catalogue" / f"{family}.toml").read_text())
+    catalogue: list[Row] = document["form"]
+    named: dict[str, dict[str, str]] = {}
+    for definition in document.get("definition", []):
+        named.setdefault(str(definition["source"]), {})[str(definition["name"])] = str(
+            definition["grammar"]
+        )
     readings: dict[str, Row] = _readings(path=root / "limits.toml")
     forms: list[Row] = [
         form
@@ -171,6 +175,7 @@ def family_obligations(
             form=str(form["id"]),
             grammar=_grammar_read(form=form, readings=readings),
             unpacked=form["id"] in unpacked,
+            definitions=named.get(str(form.get("source", "")), {}),
         )
         drafts += found
         argument_classes.update(skipped)

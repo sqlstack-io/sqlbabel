@@ -5960,6 +5960,18 @@ target = "<expr> in [ PARTITION BY <expr> [ , ... ] ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "sf.query.match-recognize.match-recognize-pattern-define-as.o148"
+kind = "alternative"
+required = true
+target = "<expr> in [ PARTITION BY <expr> [ , ... ] ] → RUNNING"
+
+[[obligation]]
+id = "sf.query.match-recognize.match-recognize-pattern-define-as.o149"
+kind = "alternative"
+required = true
+target = "<expr> in [ PARTITION BY <expr> [ , ... ] ] → FINAL"
+
+[[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.o006"
 kind = "option_present"
 required = true
