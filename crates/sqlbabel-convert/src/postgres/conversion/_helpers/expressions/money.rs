@@ -2,7 +2,9 @@
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
-use crate::postgres::conversion::constants::{INPUT_SPACE, MONEY_RANGE_ERROR, UNREAD_MONEY_ERROR};
+use crate::postgres::conversion::constants::{
+    CENT_PLACES, INPUT_SPACE, MONEY_RANGE_ERROR, THOUSANDS_DIGITS, UNREAD_MONEY_ERROR,
+};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// The cents one more than the largest money value: 2^63.
@@ -42,7 +44,7 @@ pub(crate) fn money_literal(value: &str) -> Option<Emitted> {
     let (mut value, mut decimals, mut dot) = (0_i64, 0, false);
     while let Some(&byte) = text.get(at) {
         match byte {
-            b'0'..=b'9' if !dot || decimals < 2 => {
+            b'0'..=b'9' if !dot || decimals < CENT_PLACES => {
                 value = value.checked_mul(10)?.checked_sub(i64::from(byte - b'0'))?;
                 if dot {
                     decimals += 1;
@@ -119,8 +121,8 @@ pub(crate) fn money_text(value: &Emitted) -> String {
         let magnitude = i128::from(cents).unsigned_abs();
         let mut dollars = (magnitude / 100).to_string();
         let mut grouped = String::new();
-        while dollars.len() > 3 {
-            let tail = dollars.split_off(dollars.len() - 3);
+        while dollars.len() > THOUSANDS_DIGITS {
+            let tail = dollars.split_off(dollars.len() - THOUSANDS_DIGITS);
             grouped = format!(",{tail}{grouped}");
         }
         let sign = if cents < 0 { "-" } else { "" };

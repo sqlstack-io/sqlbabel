@@ -26,7 +26,7 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
-/// A named operator, `x <op> y`, such as `&`, `|` or `#`. `@?` and `@@` read jsonb, and `@@` also text for text search; PostgreSQL rejects any other left operand, which is refused as outside the rule.
+/// A named operator, `x <op> y`, such as `&`, `|` or `#`. `@?` and `@@` read jsonb, and `@@` also text for text search; PostgreSQL reads a string literal or NULL on the left as the type its candidates take, which is refused for want of a rule, and rejects any other left operand, which is refused as outside the rule.
 pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let operator = understood(payload, "operator", &["this", "operator", "expression"])?;
     let name = match node_kind(field(operator, "operator")) {
@@ -70,7 +70,6 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             let _rule = site.log.rule(JSON_RULE);
-            // PostgreSQL reads a string literal or NULL as the one type its candidates take there.
             let untyped = matches!(left.literal, Some(Literal::Text(_)))
                 || left.data_type == PostgresType::Null;
             let searchable = untyped

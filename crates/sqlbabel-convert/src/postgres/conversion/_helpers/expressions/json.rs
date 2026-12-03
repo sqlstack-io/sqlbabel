@@ -762,7 +762,7 @@ struct Argument {
     variadic: bool,
 }
 
-/// A JSON function of its argument nodes; `None` for other names.
+/// A JSON function of its argument nodes; `None` for other names. A refusal of arguments PostgreSQL rejects is outside the rule; a path editor's refusal of a jsonb, a `text[]` path and a jsonb value, each possibly NULL or an untyped string, keeps its own label, since PostgreSQL takes those arguments.
 pub(crate) fn json_function(
     name: &str,
     nodes: &[Value],
@@ -797,8 +797,6 @@ pub(crate) fn json_function(
             Err(refusal) => return Some(Err(refusal)),
         }
     }
-    // A path editor's refusal of a jsonb, a text[] path and a jsonb value, each possibly NULL or an
-    // untyped string, keeps its own label: PostgreSQL takes those arguments.
     let takes = |at: usize, types: &[PostgresType]| {
         args.get(at).is_some_and(|argument| {
             types.contains(&argument.value.data_type)

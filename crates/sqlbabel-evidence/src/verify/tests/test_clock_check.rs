@@ -388,17 +388,17 @@ fn given_postgres_server_defaults_when_a_result_is_checked_then_only_a_c_lc_mone
         MonetaryDefaultTestCase {
             description: "money written as lc_monetary C writes it",
             lc_monetary: Some("C"),
-            matches: true,
+            expected_matches: true,
         },
         MonetaryDefaultTestCase {
             description: "a server whose money follows another locale",
             lc_monetary: Some("de_DE.utf8"),
-            matches: false,
+            expected_matches: false,
         },
         MonetaryDefaultTestCase {
             description: "defaults recorded before LC_MONETARY was read",
             lc_monetary: None,
-            matches: false,
+            expected_matches: false,
         },
     ];
     for test_case in test_cases {
@@ -409,9 +409,11 @@ fn given_postgres_server_defaults_when_a_result_is_checked_then_only_a_c_lc_mone
             .map(|(key, value)| (key.clone(), value.text()))
             .collect();
         parameters.remove("LC_MONETARY");
-        if let Some(locale) = test_case.lc_monetary {
-            parameters.insert("LC_MONETARY".to_owned(), locale.to_owned());
-        }
+        parameters.extend(
+            test_case
+                .lc_monetary
+                .map(|locale| ("LC_MONETARY".to_owned(), locale.to_owned())),
+        );
         let defaults = SessionDefaults {
             format: 1,
             recorder: "r".to_owned(),
@@ -422,7 +424,7 @@ fn given_postgres_server_defaults_when_a_result_is_checked_then_only_a_c_lc_mone
         let check = session_check(&case, &clock_session_metadata(None), Some(&defaults));
         assert_eq!(
             check == SessionCheck::Matches,
-            test_case.matches,
+            test_case.expected_matches,
             "{}: {check:?}",
             test_case.description
         );

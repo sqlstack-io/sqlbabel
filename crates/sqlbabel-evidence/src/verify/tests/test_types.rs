@@ -251,7 +251,7 @@ pub(crate) struct ClockSessionTestCase {
 pub(crate) struct MonetaryDefaultTestCase {
     pub(crate) description: &'static str,
     pub(crate) lc_monetary: Option<&'static str>,
-    pub(crate) matches: bool,
+    pub(crate) expected_matches: bool,
 }
 
 /// Test-only converter: as `UnchangedSqlForTests`, its conversion relying on the divergence `any_choice`, judged by its group's members, when `members`.

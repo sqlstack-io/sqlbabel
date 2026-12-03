@@ -4,8 +4,9 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::texts::{plain_float, special_float};
 use crate::postgres::conversion::constants::{
-    FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, GEO_EPSILON, INPUT_SPACE, PLAIN_FLOAT_TEXT,
-    SPECIAL_FLOAT_TEXT, UNWRITTEN_FLOAT_ERROR,
+    CLOSED_PATH_FLAG, DOUBLE_ZERO, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, GEO_EPSILON,
+    INPUT_SPACE, PLAIN_FLOAT_TEXT, SHORT_DECIMAL_DIGITS, SPECIAL_FLOAT_TEXT, UNWRITTEN_FLOAT_ERROR,
+    WHOLE_DOUBLE_LIMIT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Shape};
 
@@ -73,11 +74,17 @@ pub(crate) fn number_sql(value: f64, listed: bool) -> String {
     let digits = shown.bytes().filter(u8::is_ascii_digit).count();
     match value {
         value if value.is_nan() => "CAST('NaN' AS DOUBLE)".to_owned(),
-        value if value.is_infinite() && value > 0.0 => "CAST('Infinity' AS DOUBLE)".to_owned(),
+        value if value.is_infinite() && value.is_sign_positive() => {
+            "CAST('Infinity' AS DOUBLE)".to_owned()
+        }
         value if value.is_infinite() => "CAST('-Infinity' AS DOUBLE)".to_owned(),
-        value if value == 0.0 && value.is_sign_negative() => "CAST('-0' AS DOUBLE)".to_owned(),
-        value if value.fract() == 0.0 && value.abs() < 1e15 => format!("{}", value as i64),
-        _ if !listed && !shown.contains('e') && digits <= 15 => shown,
+        value if value == DOUBLE_ZERO && value.is_sign_negative() => {
+            "CAST('-0' AS DOUBLE)".to_owned()
+        }
+        value if value.fract() == DOUBLE_ZERO && value.abs() < WHOLE_DOUBLE_LIMIT => {
+            format!("{}", value as i64)
+        }
+        _ if !listed && !shown.contains('e') && digits <= SHORT_DECIMAL_DIGITS => shown,
         value => format!("{value:e}"),
     }
 }
@@ -114,7 +121,7 @@ fn parse(text: &str, shape: Shape) -> Option<Vec<f64>> {
             }
             let (open, points) = reader.path(true, count, true)?;
             if wrapped {
-                reader.expect(b')')?;
+                reader.take(b')')?;
                 reader.spaces();
             }
             reader.end()?;
@@ -169,7 +176,7 @@ impl Reader<'_> {
     }
 
     /// Takes `byte`, `None` when the text has another.
-    fn expect(&mut self, byte: u8) -> Option<()> {
+    fn take(&mut self, byte: u8) -> Option<()> {
         (self.peek() == Some(byte)).then(|| self.at += 1)
     }
 
@@ -187,28 +194,32 @@ impl Reader<'_> {
         {
             self.at += 1;
         }
-        let token = std::str::from_utf8(&self.text[start..self.at]).ok()?;
+        let Ok(token) = std::str::from_utf8(&self.text[start..self.at]) else {
+            return None;
+        };
         let token = token.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0B' | '\x0C'));
         if let Some(special) = special_float(token) {
             return Some(special);
         }
-        let value: f64 = plain_float(token)?.parse().ok()?;
+        let Ok(value) = plain_float(token)?.parse::<f64>() else {
+            return None;
+        };
         let nonzero = token
             .split(['e', 'E'])
             .next()
             .is_some_and(|mantissa| mantissa.bytes().any(|byte| (b'1'..=b'9').contains(&byte)));
-        (!value.is_infinite() && !(value == 0.0 && nonzero)).then_some(value)
+        (!value.is_infinite() && !(value == DOUBLE_ZERO && nonzero)).then_some(value)
     }
 
     /// `pair_decode`: `x,y` or `(x,y)`; unless `more` follows, the text must end there.
     fn pair(&mut self, more: bool) -> Option<(f64, f64)> {
         self.spaces();
-        let delimited = self.expect(b'(').is_some();
+        let delimited = self.take(b'(').is_some();
         let x = self.number()?;
-        self.expect(b',')?;
+        self.take(b',')?;
         let y = self.number()?;
         if delimited {
-            self.expect(b')')?;
+            self.take(b')')?;
             self.spaces();
         }
         if !more {
@@ -269,13 +280,13 @@ impl Reader<'_> {
     /// `line_in`: `{A,B,C}` with A and B not both zero, or two distinct points, as the line through them.
     fn line(&mut self) -> Option<Vec<f64>> {
         self.spaces();
-        if self.expect(b'{').is_some() {
+        if self.take(b'{').is_some() {
             let a = self.number()?;
-            self.expect(b',')?;
+            self.take(b',')?;
             let b = self.number()?;
-            self.expect(b',')?;
+            self.take(b',')?;
             let c = self.number()?;
-            self.expect(b'}')?;
+            self.take(b'}')?;
             self.spaces();
             self.end()?;
             let zero = |value: f64| value.abs() <= GEO_EPSILON;
@@ -293,7 +304,7 @@ impl Reader<'_> {
         }
         let slope = match () {
             _ if near(x1, x2) => f64::INFINITY,
-            _ if near(y1, y2) => 0.0,
+            _ if near(y1, y2) => DOUBLE_ZERO,
             _ => checked_div(checked(y1 - y2, y1, y2)?, checked(x1 - x2, x1, x2)?)?,
         };
         Some(match slope {
@@ -302,7 +313,7 @@ impl Reader<'_> {
             slope => {
                 let product = checked_mul(slope, x1)?;
                 let c = checked(y1 - product, y1, product)?;
-                vec![slope, -1.0, if c == 0.0 { 0.0 } else { c }]
+                vec![slope, -1.0, if c == DOUBLE_ZERO { 0.0 } else { c }]
             }
         })
     }
@@ -333,7 +344,7 @@ impl Reader<'_> {
             self.at += 1;
         }
         let radius = self.number()?;
-        if radius < 0.0 {
+        if radius < DOUBLE_ZERO {
             return None;
         }
         while depth > 0 {
@@ -368,18 +379,18 @@ fn checked(result: f64, a: f64, b: f64) -> Option<f64> {
 fn checked_mul(a: f64, b: f64) -> Option<f64> {
     let result = a * b;
     let overflow = result.is_infinite() && a.is_finite() && b.is_finite();
-    let underflow = result == 0.0 && a != 0.0 && b != 0.0;
+    let underflow = result == DOUBLE_ZERO && a != DOUBLE_ZERO && b != DOUBLE_ZERO;
     (!overflow && !underflow).then_some(result)
 }
 
 /// `a / b`, `None` where `float8_div` raises.
 fn checked_div(a: f64, b: f64) -> Option<f64> {
-    if b == 0.0 && !a.is_nan() {
+    if b == DOUBLE_ZERO && !a.is_nan() {
         return None;
     }
     let result = a / b;
     let overflow = result.is_infinite() && a.is_finite();
-    let underflow = result == 0.0 && a != 0.0 && b.is_finite();
+    let underflow = result == DOUBLE_ZERO && a != DOUBLE_ZERO && b.is_finite();
     (!overflow && !underflow).then_some(result)
 }
 
@@ -556,7 +567,7 @@ fn written(shape: Shape, coordinates: &[f64]) -> Option<String> {
         Shape::Point | Shape::Box => pairs(&texts),
         Shape::Lseg => format!("[{}]", pairs(&texts)),
         Shape::Line => format!("{{{},{},{}}}", texts[0], texts[1], texts[2]),
-        Shape::Path => match coordinates[0] == 1.0 {
+        Shape::Path => match coordinates[0] == CLOSED_PATH_FLAG {
             true => format!("({})", pairs(&texts[1..])),
             false => format!("[{}]", pairs(&texts[1..])),
         },
@@ -571,14 +582,22 @@ pub(crate) fn float_text(value: f64) -> Option<String> {
         return Some("NaN".to_owned());
     }
     if value.is_infinite() {
-        return Some(if value > 0.0 { "Infinity" } else { "-Infinity" }.to_owned());
+        return Some(
+            match value.is_sign_positive() {
+                true => "Infinity",
+                false => "-Infinity",
+            }
+            .to_owned(),
+        );
     }
     if (TIE_LOW..TIE_HIGH).contains(&value.abs()) {
         return None;
     }
     let shown = format!("{value:e}");
     let (mantissa, exponent) = shown.split_once('e')?;
-    let exponent: i32 = exponent.parse().ok()?;
+    let Ok(exponent) = exponent.parse::<i32>() else {
+        return None;
+    };
     let (sign, mantissa) = match mantissa.strip_prefix('-') {
         Some(rest) => ("-", rest),
         None => ("", mantissa),

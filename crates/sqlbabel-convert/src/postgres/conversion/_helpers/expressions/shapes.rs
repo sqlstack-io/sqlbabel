@@ -16,8 +16,9 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
-    CAST_RULE, DIVISION_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, GEO_EPSILON,
-    GEOMETRY_RULE, GEOMETRY_SIGNATURES,
+    CAST_RULE, CLOSED_PATH_FLAG, DIVISION_ERROR, DOUBLE_ZERO, FLOAT_OVERFLOW_ERROR,
+    FLOAT_UNDERFLOW_ERROR, GEO_EPSILON, GEOMETRY_OVERLOADS, GEOMETRY_RULE, OPEN_PATH_FLAG,
+    OVERLOAD_ONLY, POINT_COORDINATES,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Shape};
 
@@ -169,7 +170,7 @@ fn arith(op: char, a: &Num, b: &Num) -> Num {
             _ => Some(format!("isfinite({})", value.sql())),
         };
         let nonzero = |value: &Num| match value {
-            Num::Known(constant) => (*constant != 0.0).then(String::new),
+            Num::Known(constant) => (*constant != DOUBLE_ZERO).then(String::new),
             _ => Some(format!("{} <> 0", value.sql())),
         };
         let infinite = Some(format!("isinf({result})"));
@@ -178,7 +179,7 @@ fn arith(op: char, a: &Num, b: &Num) -> Num {
         match op {
             '/' => {
                 let zero = match b {
-                    Num::Known(constant) => (*constant == 0.0).then(String::new),
+                    Num::Known(constant) => (*constant == DOUBLE_ZERO).then(String::new),
                     _ => Some(format!("{} = 0", b.sql())),
                 };
                 let number = match a {
@@ -211,7 +212,7 @@ fn arith(op: char, a: &Num, b: &Num) -> Num {
                 }
             }
         }
-        let checks = checks
+        let checks: Vec<(Option<Vec<String>>, &str)> = checks
             .iter()
             .map(|(conditions, error)| (conditions.clone(), error.as_str()))
             .collect();
@@ -228,14 +229,18 @@ fn folded(op: char, x: f64, y: f64) -> Num {
         _ => x / y,
     };
     let error = match op {
-        '/' if y == 0.0 && !x.is_nan() => Some(DIVISION_ERROR),
+        '/' if y == DOUBLE_ZERO && !x.is_nan() => Some(DIVISION_ERROR),
         '/' if result.is_infinite() && !x.is_infinite() => Some(FLOAT_OVERFLOW_ERROR),
-        '/' if result == 0.0 && x != 0.0 && !y.is_infinite() => Some(FLOAT_UNDERFLOW_ERROR),
+        '/' if result == DOUBLE_ZERO && x != DOUBLE_ZERO && !y.is_infinite() => {
+            Some(FLOAT_UNDERFLOW_ERROR)
+        }
         '/' => None,
         _ if result.is_infinite() && !x.is_infinite() && !y.is_infinite() => {
             Some(FLOAT_OVERFLOW_ERROR)
         }
-        '*' if result == 0.0 && x != 0.0 && y != 0.0 => Some(FLOAT_UNDERFLOW_ERROR),
+        '*' if result == DOUBLE_ZERO && x != DOUBLE_ZERO && y != DOUBLE_ZERO => {
+            Some(FLOAT_UNDERFLOW_ERROR)
+        }
         _ => None,
     };
     match error {
@@ -303,7 +308,7 @@ fn order(op: &str, a: &Num, b: &Num) -> Truth {
     Truth::Sql(format!("({} {op} {})", a.sql(), b.sql()))
 }
 
-fn is_nan(a: &Num) -> Truth {
+fn nan_of(a: &Num) -> Truth {
     match a {
         Num::Known(x) => Truth::Known(x.is_nan()),
         Num::Sql(sql) => Truth::Sql(format!("isnan({sql})")),
@@ -311,7 +316,7 @@ fn is_nan(a: &Num) -> Truth {
     }
 }
 
-fn is_inf(a: &Num) -> Truth {
+fn infinite_of(a: &Num) -> Truth {
     match a {
         Num::Known(x) => Truth::Known(x.is_infinite()),
         Num::Sql(sql) => Truth::Sql(format!("isinf({sql})")),
@@ -417,19 +422,19 @@ fn compare(a: &Num, b: &Num, body: impl FnOnce(&Num, &Num) -> Truth) -> Truth {
 
 /// C's `a < b`, false where either is NaN.
 fn c_lt(a: &Num, b: &Num) -> Truth {
-    compare(a, b, |a, b| and(order("<", a, b), not(is_nan(b))))
+    compare(a, b, |a, b| and(order("<", a, b), not(nan_of(b))))
 }
 
 fn c_le(a: &Num, b: &Num) -> Truth {
-    compare(a, b, |a, b| and(order("<=", a, b), not(is_nan(b))))
+    compare(a, b, |a, b| and(order("<=", a, b), not(nan_of(b))))
 }
 
 fn c_gt(a: &Num, b: &Num) -> Truth {
-    compare(a, b, |a, b| and(order(">", a, b), not(is_nan(a))))
+    compare(a, b, |a, b| and(order(">", a, b), not(nan_of(a))))
 }
 
 fn c_ge(a: &Num, b: &Num) -> Truth {
-    compare(a, b, |a, b| and(order(">=", a, b), not(is_nan(a))))
+    compare(a, b, |a, b| and(order(">=", a, b), not(nan_of(a))))
 }
 
 fn epsilon() -> Num {
@@ -440,7 +445,7 @@ fn epsilon() -> Num {
 fn fp_eq(a: &Num, b: &Num) -> Truth {
     compare(a, b, |a, b| {
         or(
-            and(order("=", a, b), not(is_nan(a))),
+            and(order("=", a, b), not(nan_of(a))),
             order("<=", &plain('|', &plain('-', a, b), a), &epsilon()),
         )
     })
@@ -497,7 +502,7 @@ fn hypot(x: &Num, y: &Num) -> Num {
             true => (b.abs(), a.abs()),
             false => (a.abs(), b.abs()),
         };
-        if small == 0.0 {
+        if small == DOUBLE_ZERO {
             return known(large);
         }
         let ratio = small / large;
@@ -534,8 +539,8 @@ fn point_dt(p: &Pt, q: &Pt) -> Num {
 /// point_eq_point: within EPSILON on both axes, or with a NaN coordinate, equal as float8_eq compares.
 fn point_eq(p: &Pt, q: &Pt) -> Truth {
     let any_nan = or(
-        or(is_nan(&p.0), is_nan(&p.1)),
-        or(is_nan(&q.0), is_nan(&q.1)),
+        or(nan_of(&p.0), nan_of(&p.1)),
+        or(nan_of(&q.0), nan_of(&q.1)),
     );
     select_truth(
         &any_nan,
@@ -822,7 +827,7 @@ fn line_through(p: &Pt, q: &Pt) -> Out {
         );
     }
     let construct = |m: &Num| -> Geo {
-        let infinite = is_inf(m);
+        let infinite = infinite_of(m);
         let flat = order("=", m, &known(0.0));
         let rest = mi(&p.1, &mul(m, &p.0));
         Geo::Line([
@@ -856,15 +861,13 @@ fn line_through(p: &Pt, q: &Pt) -> Out {
     };
     match same {
         Truth::Known(_) => Out::Geo(line, Truth::Known(false)),
-        same => {
-            let Geo::Line(parts) = line else {
-                unreachable!("construct builds a line")
-            };
-            Out::Geo(
+        same => match line {
+            Geo::Line(parts) => Out::Geo(
                 Geo::Line(parts.map(|part| select(&same, Num::Raise(error.clone()), part))),
                 Truth::Known(false),
-            )
-        }
+            ),
+            other => Out::Geo(other, Truth::Known(false)),
+        },
     }
 }
 
@@ -929,8 +932,8 @@ fn point_sql(point: &Pt) -> String {
 
 /// `body` over each list's SQL, a list that is not simple bound once by a lambda.
 fn with_lists(lists: &[&Points], body: impl FnOnce(&[String]) -> String) -> String {
-    let mut names = Vec::new();
-    let mut bound = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    let mut bound: Vec<(String, String)> = Vec::new();
     for points in lists {
         let sql = points_sql(points);
         match simple(&sql) {
@@ -1080,10 +1083,13 @@ fn geo_known(geo: &Geo) -> Result<Option<Vec<f64>>, String> {
     if let Some(error) = raised(&numbers) {
         return Err(error);
     }
-    let mut coordinates = Vec::new();
+    let mut coordinates: Vec<f64> = Vec::new();
     match flag {
         Some(Truth::Raise(error)) => return Err(error.clone()),
-        Some(Truth::Known(closed)) => coordinates.push(if *closed { 1.0 } else { 0.0 }),
+        Some(Truth::Known(closed)) => coordinates.push(match closed {
+            true => CLOSED_PATH_FLAG,
+            false => OPEN_PATH_FLAG,
+        }),
         Some(Truth::Sql(_)) => return Ok(None),
         None => {}
     }
@@ -1107,7 +1113,7 @@ fn literal_geo(shape: Shape, coordinates: &[f64]) -> Geo {
         Shape::Lseg => Geo::Lseg([point(0), point(2)]),
         Shape::Line => Geo::Line([number(0), number(1), number(2)]),
         Shape::Box => Geo::Box([point(0), point(2)]),
-        Shape::Path => Geo::Path(Truth::Known(coordinates[0] == 1.0), points(1)),
+        Shape::Path => Geo::Path(Truth::Known(coordinates[0] == CLOSED_PATH_FLAG), points(1)),
         Shape::Polygon => Geo::Polygon(points(0)),
         Shape::Circle => Geo::Circle(point(0), number(2)),
     }
@@ -1190,7 +1196,7 @@ fn related(name: &str, a: &Geo, b: &Geo) -> Option<Truth> {
             "@>" => fp_le(&point_dt(c1, c2), &mi(r1, r2)),
             "<@" => fp_le(&point_dt(c1, c2), &mi(r2, r1)),
             "~=" => then(
-                or(and(is_nan(r1), is_nan(r2)), fp_eq(r1, r2)),
+                or(and(nan_of(r1), nan_of(r2)), fp_eq(r1, r2)),
                 point_eq(c1, c2),
             ),
             _ => return None,
@@ -1206,11 +1212,9 @@ fn related(name: &str, a: &Geo, b: &Geo) -> Option<Truth> {
             _ => return None,
         },
         (Geo::Polygon(one), Geo::Polygon(two)) => {
-            if name == "~=" {
-                return Some(poly_same(one, two));
-            }
             let ([h1, l1], [h2, l2]) = (bound_box(one), bound_box(two));
             match name {
+                "~=" => poly_same(one, two),
                 "<<" => c_lt(&h1.0, &l2.0),
                 "&<" => c_le(&h1.0, &h2.0),
                 ">>" => c_gt(&l1.0, &h2.0),
@@ -1222,14 +1226,22 @@ fn related(name: &str, a: &Geo, b: &Geo) -> Option<Truth> {
                 _ => return None,
             }
         }
-        (Geo::Box(corners), Geo::Point(p)) if name == "@>" => box_holds(corners, p),
-        (Geo::Point(p), Geo::Box(corners)) if name == "<@" => box_holds(corners, p),
-        (Geo::Circle(center, radius), Geo::Point(p)) if name == "@>" => {
-            c_le(&point_dt(center, p), radius)
-        }
-        (Geo::Point(p), Geo::Circle(center, radius)) if name == "<@" => {
-            c_le(&point_dt(center, p), radius)
-        }
+        (Geo::Box(corners), Geo::Point(p)) => match name {
+            "@>" => box_holds(corners, p),
+            _ => return None,
+        },
+        (Geo::Point(p), Geo::Box(corners)) => match name {
+            "<@" => box_holds(corners, p),
+            _ => return None,
+        },
+        (Geo::Circle(center, radius), Geo::Point(p)) => match name {
+            "@>" => c_le(&point_dt(center, p), radius),
+            _ => return None,
+        },
+        (Geo::Point(p), Geo::Circle(center, radius)) => match name {
+            "<@" => c_le(&point_dt(center, p), radius),
+            _ => return None,
+        },
         (Geo::Lseg([p1, q1]), Geo::Lseg([p2, q2])) => match name {
             "?-|" => fp_eq(&point_sl(p1, q1), &point_invsl(p2, q2)),
             "?||" => fp_eq(&point_sl(p1, q1), &point_sl(p2, q2)),
@@ -1405,24 +1417,14 @@ fn computed(name: &str, args: &[Arg]) -> Option<Out> {
     })
 }
 
-/// A geometric function or operator `name` of `args`, `None` where neither an argument is geometric nor the call builds a point from numbers or reads text as a shape.
+/// A geometric function or operator `name` of `args`, `None` where neither an argument is geometric nor the call builds a point from numbers or reads text as a shape. A call PostgreSQL rejects for its argument types is refused as outside them.
 pub(crate) fn geometric(
     name: &str,
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let geometric = |value: &Emitted| matches!(value.data_type, PostgresType::Geometric(_));
-    let overloads = GEOMETRY_SIGNATURES
-        .iter()
-        .find(|(named, _, overloads)| *named == name && overloads[0].len() == args.len());
-    let fits = overloads.is_some_and(|(_, _, overloads)| {
-        overloads.iter().any(|parameters| {
-            parameters
-                .iter()
-                .zip(args)
-                .all(|(parameter, value)| takes(parameter, value))
-        })
-    });
+    let (named, only, fits) = overloads_taking(name, args);
     let outside_types = || {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
         outside_function(
@@ -1431,7 +1433,6 @@ pub(crate) fn geometric(
         )
     };
     if !args.iter().any(geometric) {
-        // A type name called on text, or on an untyped string, reads it as that type.
         if let ([value], Some(shape)) = (
             args,
             Shape::ALL.iter().find(|shape| shape.sql_name() == name),
@@ -1445,18 +1446,13 @@ pub(crate) fn geometric(
                 ),
             );
         }
-        // A name only geometric overloads take this many arguments for, none of which fits: PostgreSQL rejects the call.
-        if overloads.is_some_and(|(_, alone, _)| *alone) && !fits {
+        if only && !fits {
             return Some(Err(outside_types()));
         }
-        if name != "point" || args.len() != 2 {
+        if name != Shape::Point.sql_name() || args.len() != POINT_COORDINATES {
             return None;
         }
     }
-    // A name with geometric overloads, none of which takes these arguments: PostgreSQL rejects the call.
-    let named = GEOMETRY_SIGNATURES
-        .iter()
-        .any(|(named, _, _)| *named == name);
     if named && !fits {
         return Some(Err(outside_types()));
     }
@@ -1464,18 +1460,57 @@ pub(crate) fn geometric(
     Some(evaluate(name, &resolved(name, args)))
 }
 
-/// Whether PostgreSQL passes `value` to a parameter of type `parameter`: the same shape, a number to a double through an implicit cast, or NULL or an untyped string to any.
+/// Whether `name` has a geometric overload, whether only geometric overloads take as many arguments as `args`, and whether one of them takes `args`, as `GEOMETRY_OVERLOADS` lists them. A type name called on text or an untyped string reads it as that type; a call whose name has geometric overloads, none of which takes its arguments, is one PostgreSQL rejects.
+fn overloads_taking(name: &str, args: &[Emitted]) -> (bool, bool, bool) {
+    let (mut named, mut only, mut fits) = (false, false, false);
+    for line in GEOMETRY_OVERLOADS.lines() {
+        let mut fields = line.split('\t');
+        let (Some(overload), Some(scope), Some(parameters)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if overload != name {
+            continue;
+        }
+        named = true;
+        let parameters: Vec<&str> = parameters.split(',').collect();
+        if parameters.len() != args.len() {
+            continue;
+        }
+        only |= scope == OVERLOAD_ONLY;
+        fits |= parameters
+            .iter()
+            .zip(args)
+            .all(|(parameter, value)| takes(parameter, value));
+    }
+    (named, only, fits)
+}
+
+/// Whether PostgreSQL passes `value` to a parameter of type `parameter`: the same shape, a number to a double or a small integer to an integer through an implicit cast, or NULL or an untyped string to any.
 fn takes(parameter: &str, value: &Emitted) -> bool {
     match value.data_type {
         PostgresType::Null => true,
         _ if matches!(value.literal, Some(Literal::Text(_))) => true,
         PostgresType::Geometric(shape) => shape.sql_name() == parameter,
-        data_type if parameter == "double precision" => {
+        data_type if PostgresType::Double.regtype() == Some(parameter) => {
             data_type.is_exact() || data_type.is_float()
         }
-        PostgresType::SmallInt | PostgresType::Integer => parameter == "integer",
+        PostgresType::SmallInt | PostgresType::Integer => {
+            PostgresType::Integer.regtype() == Some(parameter)
+        }
         _ => false,
     }
+}
+
+/// The shape of the first argument besides the one at `index`, if any is a shape.
+fn other_shape(shapes: &[Option<Shape>], index: usize) -> Option<Shape> {
+    for (at, shape) in shapes.iter().enumerate() {
+        if at != index && shape.is_some() {
+            return *shape;
+        }
+    }
+    None
 }
 
 /// `args` with an untyped string literal beside a shape read as the type PostgreSQL resolves it to: a point for `+`, `-`, `*` and `/`, else the other operand's type.
@@ -1490,11 +1525,7 @@ fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
     args.iter()
         .enumerate()
         .map(|(index, value)| {
-            let other = shapes
-                .iter()
-                .enumerate()
-                .find_map(|(at, shape)| (at != index).then_some(*shape).flatten());
-            match (&value.literal, value.data_type, other) {
+            match (&value.literal, value.data_type, other_shape(&shapes, index)) {
                 (Some(Literal::Text(_)), PostgresType::Text | PostgresType::Null, Some(other)) => {
                     let to = match name {
                         "+" | "-" | "*" | "/" => Shape::Point,
@@ -1532,7 +1563,7 @@ fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
             format!("no rule converts {name} of {}", types.join(", ")),
         )
     };
-    let mut values = Vec::new();
+    let mut values: Vec<Arg> = Vec::new();
     for value in args {
         values.push(match (value.data_type, &value.literal) {
             (PostgresType::Geometric(shape), Some(Literal::Shape(bits))) => {

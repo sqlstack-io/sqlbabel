@@ -121,9 +121,11 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
 /// `/` or `%`: integers truncating and raising on a zero divisor, `%` by -1 giving 0, floats raising as PostgreSQL does.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
-    if kind == "div"
-        && let Some(converted) = geometric("/", &[left.clone(), right.clone()], site)
-    {
+    let symbol = match kind {
+        "div" => "/",
+        _ => "%",
+    };
+    if let Some(converted) = geometric(symbol, &[left.clone(), right.clone()], site) {
         return converted;
     }
     if let Some(converted) = interval_scaling(kind, &left, &right, site) {
