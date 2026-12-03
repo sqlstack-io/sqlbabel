@@ -4,22 +4,27 @@ use serde_json::Value;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interval;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
+use crate::postgres::conversion::_helpers::functions::exact_numerics::{
+    self, HELD, VARIANCE_VALUE_DIGITS, quotient, unscaled,
+};
 use crate::postgres::conversion::_helpers::functions::statistics;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_RULE, COLLECTED_AGGREGATES, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
-    MAX_DECIMAL_PRECISION, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG,
-    UNREAD_SQUARES_ERROR,
+    AGGREGATE_ORDER_DIVERGENCE, AGGREGATE_ORDER_ERROR, AGGREGATE_RULE, COLLECTED_AGGREGATES,
+    DAYS_PER_MONTH, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, NUMERIC_DIGITS_DIVERGENCE,
+    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
 /// The value a hypothetical-set aggregate ranks, a literal or NULL, among the group's `key` in its order.
 struct Hypothetical<'a> {
@@ -236,10 +241,13 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     T::Double,
                 ))
             }
+            data_type if let Some(scale) = data_type.value_scale() => {
+                Ok(exact_average(value, scale, &rows, site))
+            }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
                 format!(
-                    "no rule reproduces the scale PostgreSQL gives avg of {}, which depends on the values",
+                    "no rule reproduces the scale PostgreSQL gives avg of {}, whose values may each keep a scale of their own",
                     data_type.name()
                 ),
             )),
@@ -338,10 +346,19 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     .map(|sql| typed(sql, T::Double))
                     .ok_or_else(no_such)
             }
+            data_type if distinct && data_type.value_scale().is_some() => Err(refused_function(
+                &name,
+                format!(
+                    "no rule converts {name}(DISTINCT) of exact values, whose sum of squares would merge a value and its negative"
+                ),
+            )),
+            data_type if let Some(scale) = data_type.value_scale() => {
+                Ok(exact_variance(&name, (value, scale), &rows, site))
+            }
             data_type if data_type.is_exact() => Err(refused_function(
                 &name,
                 format!(
-                    "no rule reproduces the scale PostgreSQL gives {name} of {}, which depends on the values",
+                    "no rule reproduces the scale PostgreSQL gives {name} of {}, whose values may each keep a scale of their own",
                     data_type.name()
                 ),
             )),
@@ -424,6 +441,53 @@ fn float_sum(value: &str, name: &str, over: &str, site: Site<'_>) -> String {
     exact_float_sum(value, "", over, site.log)
 }
 
+/// `avg(value)` of an integer or a numeric whose values share `scale`: the exact sum over the count, divided as numeric `/` is; NULL without rows.
+fn exact_average(value: &Emitted, scale: u8, rows: &Rows<'_>, site: Site<'_>) -> Emitted {
+    site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:AVG");
+    let sum = rows.call("sum", &[unscaled(&value.sql, scale)], "");
+    let count = rows.call("count", std::slice::from_ref(&value.sql), "");
+    typed(
+        format!(
+            "CASE WHEN {count} = 0 THEN NULL ELSE {} END",
+            quotient((&sum, scale), (&count, 0))
+        ),
+        HELD,
+    )
+}
+
+/// A variance or standard deviation `name` of an integer or a numeric whose values share `scale`, from exact sums of the unscaled values and their squares.
+fn exact_variance(
+    name: &str,
+    (value, scale): (&Emitted, u8),
+    rows: &Rows<'_>,
+    site: Site<'_>,
+) -> Emitted {
+    site.log.divergence(
+        NUMERIC_DIGITS_DIVERGENCE,
+        &format!("fn:{}", name.to_ascii_uppercase()),
+    );
+    let x = unscaled(&value.sql, scale);
+    let bound = exact_numerics::ten(&VARIANCE_VALUE_DIGITS.to_string());
+    let sums = exact_numerics::Sums {
+        count: rows.call("count", std::slice::from_ref(&value.sql), ""),
+        sum: rows.call("sum", std::slice::from_ref(&x), ""),
+        squares: rows.call(
+            "sum",
+            &[format!("CASE WHEN abs({x}) < {bound} THEN {x} * {x} END")],
+            "",
+        ),
+        largest: rows.call("max", &[format!("abs({x})")], ""),
+    };
+    typed(
+        exact_numerics::variance(
+            &sums,
+            scale,
+            (!name.ends_with("_pop"), name.starts_with("stddev")),
+        ),
+        HELD,
+    )
+}
+
 /// `sum(value)`, `None` for a type PostgreSQL has no sum of.
 fn sum(
     name: &str,
@@ -437,6 +501,7 @@ fn sum(
         precision: MAX_DECIMAL_PRECISION,
         scale,
         declared: false,
+        uniform: false,
     };
     Some(Ok(match value.data_type {
         T::SmallInt | T::Integer => typed(format!("CAST({} AS BIGINT)", call()), T::BigInt),
@@ -612,10 +677,18 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 "percentile_cont" if float_input(key.data_type) => {
                     Ok(typed(continuous(&sorted(&double(&key)), &f), T::Double))
                 }
-                "percentile_cont" if key.data_type == T::Interval => Err(refused_function(
-                    &name,
-                    "no rule converts percentile_cont of INTERVAL".to_owned(),
-                )),
+                "percentile_cont" if key.data_type == T::Interval => {
+                    site.log
+                        .divergence(AGGREGATE_ORDER_DIVERGENCE, "fn:PERCENTILE_CONT");
+                    let kept = match rows.filter {
+                        Some(filter) => format!("({filter}) AND {} IS NOT NULL", key.sql),
+                        None => format!("{} IS NOT NULL", key.sql),
+                    };
+                    Ok(typed(
+                        interval_continuous(&key.sql, &kept, direction, &f),
+                        T::Interval,
+                    ))
+                }
                 _ => Err(outside_function(
                     &name,
                     format!("PostgreSQL has no {name} of {}", key.data_type.name()),
@@ -673,6 +746,36 @@ fn discrete(sorted: &str, f: &str) -> String {
     format!(
         "list_transform([{sorted}], lambda percentile_values: \
          percentile_values[greatest(CAST(ceil({f} * len(percentile_values)) AS BIGINT), 1)])[1]"
+    )
+}
+
+/// PostgreSQL's `percentile_cont` of the intervals `x` in the rows `kept`, sorted in `direction` by PostgreSQL's interval order, a month as 30 days: `lo + (hi − lo) × f'` by `interval_mi`, `interval_mul` and `interval_pl`. Intervals equal in that order but not in their months, days and time take an order neither engine fixes, so they raise the row-order divergence.
+fn interval_continuous(x: &str, kept: &str, direction: &str, f: &str) -> String {
+    let (months, days, micros) = (
+        format!("(datepart('year', {x}) * 12 + datepart('month', {x}))"),
+        format!("datepart('day', {x})"),
+        format!(
+            "(datepart('hour', {x}) * {MICROS_PER_HOUR} + datepart('minute', {x}) * {MICROS_PER_MINUTE} + datepart('microseconds', {x}))"
+        ),
+    );
+    let position = format!("{f} * (len(percentile_values) - 1)");
+    let at =
+        |round: &str| format!("percentile_values[CAST({round}({position}) AS BIGINT) + 1]['v']");
+    let (lo, hi) = (at("floor"), at("ceil"));
+    let month_micros = DAYS_PER_MONTH * MICROS_PER_DAY;
+    let scaled = scaled_interval(
+        &format!("({hi} - {lo})"),
+        &format!("({position} - floor({position}))"),
+        Scaling::Times,
+    );
+    format!(
+        "list_transform([list_sort(list({{'k': CAST({months} AS HUGEINT) * {month_micros} + CAST({days} AS HUGEINT) * {MICROS_PER_DAY} + {micros}, \
+         'm': {months}, 'd': {days}, 't': {micros}, 'v': {x}}}) FILTER (WHERE {kept}), '{direction}')], lambda percentile_values: \
+         CASE WHEN len(percentile_values) = 0 THEN NULL \
+         WHEN len(list_distinct(list_transform(percentile_values, lambda e: [e['m'], e['d'], e['t']]))) \
+         > len(list_distinct(list_transform(percentile_values, lambda e: e['k']))) \
+         THEN CAST(error('{AGGREGATE_ORDER_DIVERGENCE}: {AGGREGATE_ORDER_ERROR}') AS INTERVAL) \
+         WHEN floor({position}) = ceil({position}) THEN {lo} ELSE {lo} + {scaled} END)[1]"
     )
 }
 

@@ -4,11 +4,12 @@ use crate::replay::models::ReplaySettings;
 use crate::verify::tests::helpers::{
     DUPLICATE_KEY, NOT_A_NUMBER, ORDERED_ROWS, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
     TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
-    receipt_errors_foreign_key_violation, receipt_errors_unique_violation,
-    receipt_normalisation_added, receipt_parameters_edited, receipt_probe_dropped,
-    receipt_probes_edited, receipt_raised_unique_violation, receipt_returned_changed,
-    receipt_returned_dropped, receipt_returned_swapped, receipt_setup_edited,
-    receipt_shows_no_change, receipt_statements_edited, untouched, zone,
+    receipt_errors_foreign_key_violation, receipt_errors_invalid_reference,
+    receipt_errors_unique_violation, receipt_normalisation_added, receipt_parameters_edited,
+    receipt_probe_dropped, receipt_probes_edited, receipt_raised_invalid_reference,
+    receipt_raised_unique_violation, receipt_returned_changed, receipt_returned_dropped,
+    receipt_returned_swapped, receipt_setup_edited, receipt_shows_no_change,
+    receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
 
@@ -253,6 +254,24 @@ fn given_postgres_constraint_errors_when_verifying_then_none_matches_without_a_d
             description: "a recorded duplicate key where DuckDB raises a Conversion Error differs in kind",
             tampered: NOT_A_NUMBER,
             tampering: receipt_errors_unique_violation,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "kind_mismatch",
+        },
+        EffectTestCase {
+            description: "a recorded invalid reference where DuckDB completes the statement fails",
+            tampered: TAMPERED_INSERT,
+            tampering: receipt_raised_invalid_reference,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "the source engine raised an error, but DuckDB completed it",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a recorded invalid reference, a compilation error, where DuckDB raises a Conversion Error differs in kind",
+            tampered: NOT_A_NUMBER,
+            tampering: receipt_errors_invalid_reference,
             dropping: false,
             expected_verdict: "passed",
             expected_reason: "",

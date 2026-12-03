@@ -1,7 +1,7 @@
 use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
     column, column_replay_mismatch, databricks_replay_mismatch, date, decimal, float64, int64,
-    replay_mismatch, text, timestamp_ns, timestamp_us,
+    postgres_replay_mismatch, replay_mismatch, text, timestamp_ns, timestamp_us,
 };
 use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCase};
 
@@ -269,6 +269,95 @@ fn given_the_databricks_policy_when_an_interval_compares_by_its_text_then_anothe
     for test_case in test_cases {
         assert_eq!(
             databricks_replay_mismatch(&test_case.recorded, &test_case.replayed, test_case.order),
+            test_case.expected_mismatch,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_the_postgres_policy_when_a_numeric_is_held_at_a_wider_scale_then_only_exactly_equal_values_match()
+ {
+    // 2.50 and 7.1250 recorded at scale 4, the widest value's; replayed at scale 20 they are the same digits padded with 16 zeros.
+    let padded = 10_i128.pow(16);
+    let test_cases = [
+        ReplayTestCase {
+            description: "equal values at a wider DuckDB scale match",
+            recorded: vec![column(
+                "r",
+                "UNCONSTRAINED NUMERIC(38,4)",
+                decimal(&[Some(25_000), Some(71_250), None], 38, 4),
+            )],
+            replayed: vec![column(
+                "r",
+                "",
+                decimal(
+                    &[Some(25_000 * padded), Some(71_250 * padded), None],
+                    38,
+                    20,
+                ),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "a value differing in the wider scale's last digit is a value difference",
+            recorded: vec![column(
+                "r",
+                "UNCONSTRAINED NUMERIC(38,4)",
+                decimal(&[Some(25_000), Some(71_250), None], 38, 4),
+            )],
+            replayed: vec![column(
+                "r",
+                "",
+                decimal(
+                    &[Some(25_000 * padded), Some(71_250 * padded + 1), None],
+                    38,
+                    20,
+                ),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "a narrower DuckDB scale is a type difference, even where the values are equal",
+            recorded: vec![column(
+                "r",
+                "UNCONSTRAINED NUMERIC(38,4)",
+                decimal(&[Some(25_000)], 38, 4),
+            )],
+            replayed: vec![column("r", "", decimal(&[Some(2_500)], 38, 3))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "a declared NUMERIC(10,2) at a wider DuckDB scale is a type difference",
+            recorded: vec![column("r", "NUMERIC(10,2)", decimal(&[Some(250)], 10, 2))],
+            replayed: vec![column(
+                "r",
+                "",
+                decimal(&[Some(250 * padded * 100)], 38, 20),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "a declared NUMERIC(10,2) at its own precision and scale matches",
+            recorded: vec![column("r", "NUMERIC(10,2)", decimal(&[Some(250)], 10, 2))],
+            replayed: vec![column("r", "", decimal(&[Some(250)], 10, 2))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            postgres_replay_mismatch(&test_case.recorded, &test_case.replayed),
             test_case.expected_mismatch,
             "{}",
             test_case.description

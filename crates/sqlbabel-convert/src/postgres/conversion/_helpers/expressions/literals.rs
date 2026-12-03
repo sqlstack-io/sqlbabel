@@ -1,6 +1,8 @@
 //! Literals and casts: values typed as PostgreSQL types them, and casts folded or performed alike.
 
 use serde_json::Value;
+
+use crate::postgres::conversion::_helpers::effects::enums::{enum_cast, enum_label};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::arrays::labels_text;
@@ -27,6 +29,7 @@ use crate::postgres::conversion::constants::{
     REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{NUMERIC_TEXT_CONSTRUCT, NUMERIC_TEXT_DIVERGENCE};
 
 /// An exact decimal number: its sign, its digits without leading zeros, and how many follow the point.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -239,6 +242,9 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     if let Some(converted) = qualified_interval(cast, site) {
         return converted;
     }
+    if let Some(converted) = enum_cast(cast, site) {
+        return converted;
+    }
     if let Some((data_type, digits)) = timestamp_precision(field(cast, "to")) {
         let source = expression(field(cast, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
@@ -287,6 +293,11 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
+    if let CastTarget::Exact(data_type) = target
+        && let Some(label) = enum_label(&source, data_type)
+    {
+        return Ok(label);
+    }
     if let CastTarget::Bits { length, varying } = target
         && may_be_empty_bits(&source, length, varying)
     {
@@ -303,6 +314,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         )
     })?;
+    if source.data_type == PostgresType::Text
+        && source.literal.is_none()
+        && matches!(
+            target,
+            CastTarget::Numeric | CastTarget::Exact(PostgresType::Numeric { .. })
+        )
+    {
+        site.log
+            .divergence(NUMERIC_TEXT_DIVERGENCE, NUMERIC_TEXT_CONSTRUCT);
+    }
     Ok(match (unpadded, source.literal) {
         (Some(_), Some(Literal::Text(value))) => Emitted {
             literal: Some(Literal::Unpadded(value)),
@@ -377,6 +398,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision: 1,
                     scale: 0,
                     declared: false,
+                    uniform: true,
                 };
                 typed(
                     format!("CAST(NULL AS {})", data_type.duckdb_name()),
@@ -408,6 +430,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision: as_numeric(from)?.0,
                     scale: as_numeric(from)?.1,
                     declared: false,
+                    uniform: from.value_scale().is_some(),
                 },
             )),
             CastTarget::Numeric if from.is_integral() => {
@@ -416,6 +439,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision,
                     scale,
                     declared: false,
+                    uniform: true,
                 };
                 Some(typed(
                     format!("CAST({} AS {})", source.sql, data_type.duckdb_name()),
@@ -536,6 +560,7 @@ fn numeric_sql(decimal: &Decimal) -> (String, PostgresType) {
         precision: u8::try_from(decimal.precision()).unwrap_or(MAX_DECIMAL_PRECISION),
         scale: u8::try_from(decimal.scale).unwrap_or(MAX_DECIMAL_PRECISION),
         declared: false,
+        uniform: true,
     };
     (
         format!("CAST({} AS {})", decimal.text(), data_type.duckdb_name()),

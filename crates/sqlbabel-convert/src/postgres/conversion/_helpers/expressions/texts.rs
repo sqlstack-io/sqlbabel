@@ -2,11 +2,13 @@
 
 use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, bytea_input};
 use crate::postgres::conversion::_helpers::expressions::datetimes::{
     datetime_literal, read_datetime, read_interval,
 };
 use crate::postgres::conversion::_helpers::expressions::json::{fold_json, read_json};
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
@@ -14,11 +16,18 @@ use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
     FLOAT_UNDERFLOW_ERROR, HEX_BYTEA_TEXT, INPUT_SPACE, INTEGER_SPELLINGS, INTEGER_TEXT_ERROR,
-    MAX_FOLDED_LENGTH, MAX_NAME_BYTES, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT,
-    REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR, UNREAD_FLOAT_ERROR,
-    UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS, UUID_TEXT_ERROR,
+    MALFORMED_ARRAY_ERROR, MAX_DECIMAL_PRECISION, MAX_FOLDED_LENGTH, MAX_NAME_BYTES,
+    NUMERIC_OVERFLOW_ERROR, NUMERIC_TEXT_ERROR, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT,
+    PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR,
+    UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS,
+    UUID_TEXT_ERROR,
 };
-use crate::postgres::conversion::models::{Emitted, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
+    NUMERIC_EXPONENT_LIMIT, NUMERIC_EXPONENT_PREFIX, NUMERIC_SCALE_LIMIT, NUMERIC_TEXT,
+    NUMERIC_TEXT_DIVERGENCE, NUMERIC_TEXT_GROUPS, NUMERIC_TEXT_RANGE_ERROR, NUMERIC_TEXT_SCALE,
+    NUMERIC_TEXT_WHOLE, NUMERIC_TOP_PLACE,
+};
 
 /// The bytes PostgreSQL's input functions skip around a value: C's `isspace`.
 fn is_input_space(character: char) -> bool {
@@ -118,7 +127,19 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             }
         }
         CastTarget::Exact(to @ (PostgresType::IntegerArray | PostgresType::TextArray)) => {
-            let items: Option<Vec<String>> = array_items(value)?
+            let Some(items) = array_items(value) else {
+                return malformed_array(value).then(|| {
+                    typed(
+                        format!(
+                            "CAST(error({}) AS {})",
+                            rejected(MALFORMED_ARRAY_ERROR),
+                            to.duckdb_name()
+                        ),
+                        to,
+                    )
+                });
+            };
+            let items: Option<Vec<String>> = items
                 .iter()
                 .map(|item| match (item, to) {
                     (None, _) => Some("NULL".to_owned()),
@@ -132,8 +153,18 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             ))
         }
         CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => fold_json(value, to),
+        CastTarget::Exact(PostgresType::JsonPath) => jsonpath_literal(value),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
+}
+
+/// Whether PostgreSQL's `array_in` rejects `value`, which `array_items` does not read: braces around a body without a nested brace, so neither dimensions nor nesting, where an element is empty, a quote is unclosed or text follows one.
+fn malformed_array(value: &str) -> bool {
+    value
+        .trim_matches(is_input_space)
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+        .is_some_and(|body| !body.contains('{'))
 }
 
 /// An element of an `integer[]` literal, `None` unless it is an integer.
@@ -241,6 +272,40 @@ fn integer_text(text: &str) -> Option<i128> {
     Some(if negative { -value } else { value })
 }
 
+/// `pg_input_is_valid(value, type)` of a literal value, or NULL, and the literal name of an integer type, folded as PostgreSQL reads the text: `true` when it is an integer the type holds, `false` when it is one past its range or holds a character integer input never reads; `None` for any other text, type or argument, which no rule folds.
+pub(crate) fn input_is_valid(value: &Emitted, type_name: &Emitted) -> Option<Emitted> {
+    let Some(Literal::Text(type_name)) = &type_name.literal else {
+        return None;
+    };
+    let (low, high) = match type_name.as_str() {
+        "smallint" | "int2" => (i128::from(i16::MIN), i128::from(i16::MAX)),
+        "integer" | "int" | "int4" => (i128::from(i32::MIN), i128::from(i32::MAX)),
+        "bigint" | "int8" => (i128::from(i64::MIN), i128::from(i64::MAX)),
+        _ => return None,
+    };
+    let text = match (&value.literal, value.data_type) {
+        (Some(Literal::Text(text)), _) => text.trim_matches(is_input_space),
+        (_, PostgresType::Null) => {
+            return Some(typed(
+                "CAST(NULL AS BOOLEAN)".to_owned(),
+                PostgresType::Boolean,
+            ));
+        }
+        _ => return None,
+    };
+    let valid = match integer_text(text) {
+        Some(number) => (low..=high).contains(&number),
+        None if text.chars().any(|character| {
+            !(character.is_ascii_alphanumeric() || matches!(character, '_' | '+' | '-'))
+        }) =>
+        {
+            false
+        }
+        None => return None,
+    };
+    Some(typed(valid.to_string(), PostgresType::Boolean))
+}
+
 /// PostgreSQL's spelling of a special float value, read in any case.
 fn special_float(text: &str) -> Option<f64> {
     match text.to_ascii_lowercase().as_str() {
@@ -340,6 +405,161 @@ fn uuid_text(text: &str) -> Option<String> {
     ))
 }
 
+/// The words `words` lists, each from its shortest abbreviation to the whole word, as quoted SQL strings.
+fn spellings(words: &[(&str, usize)]) -> String {
+    let mut spellings: Vec<String> = Vec::new();
+    for (word, shortest) in words {
+        for length in *shortest..=word.len() {
+            spellings.push(quoted_text(&word[..length]));
+        }
+    }
+    spellings.join(", ")
+}
+
+/// The text `x` without the white space PostgreSQL's input skips around a value, in lower case.
+fn trimmed_lower(x: &str) -> String {
+    format!(
+        "lower(regexp_replace({x}, '^{plus}|{plus}$', '', 'g'))",
+        plus = INPUT_SPACE.replace('*', "+")
+    )
+}
+
+/// SQL true when the text `x`, not NULL, reads as `target` as PostgreSQL reads it and false where PostgreSQL rejects it, as its soft input errors tell; it raises where `read_text` raises for text no rule reads. `None` for a type no rule tells.
+pub(crate) fn text_is_valid(x: &str, target: CastTarget) -> Option<String> {
+    let space = INPUT_SPACE;
+    let matches = |pattern: &str| format!("regexp_full_match({x}, '{space}({pattern}){space}')");
+    match target {
+        CastTarget::Exact(PostgresType::Text | PostgresType::Varchar) => Some("TRUE".to_owned()),
+        CastTarget::Exact(to) if to.is_integral() => Some(format!(
+            "(CASE WHEN {} THEN TRY_CAST(CAST({x} AS DECIMAL(38, 0)) AS {}) IS NOT NULL \
+             WHEN {} THEN CAST(error('{UNREAD_INTEGER_ERROR}') AS BOOLEAN) ELSE FALSE END)",
+            matches(PLAIN_INTEGER_TEXT),
+            to.duckdb_name(),
+            matches(INTEGER_SPELLINGS),
+        )),
+        CastTarget::Exact(PostgresType::Boolean) => Some(format!(
+            "({} IN ({}, {}))",
+            trimmed_lower(x),
+            spellings(TRUE_TEXTS),
+            spellings(FALSE_TEXTS)
+        )),
+        _ => None,
+    }
+}
+
+/// Text read as plain `numeric`, or as `numeric(p, s)` when `declared` gives them, as PostgreSQL's `numeric_in` reads it: one regular expression takes `NaN`, an infinity, a hexadecimal, octal or binary integer, or decimal digits with a point and an exponent, then the digits are placed by the exponent as written. PostgreSQL's own overflows raise as it raises them: an exponent past its limit, more digits after the point than it holds, or a first digit beyond its places. A `numeric(p, s)` rounds half away from zero at `s` and raises where the result needs more than `p - s` places before the point. Plain `numeric` is held as a DECIMAL(38,18), and text whose value it holds only by rounding, or with more places after the point than 18, raises the numeric-text divergence, as do `NaN` and an infinity, which no DuckDB DECIMAL holds.
+fn read_numeric(x: &str, declared: Option<(u8, u8)>) -> Emitted {
+    let part = |name: &str| format!("numeric_parts['{name}']");
+    let bare = |name: &str| format!("replace({}, '_', '')", part(name));
+    let read = |name: &str| format!("numeric_read['{name}']");
+    let written = format!("{} || {}", bare("int"), bare("frac"));
+    let exponent = format!(
+        "CASE WHEN {} = '' THEN 0 ELSE TRY_CAST({} AS BIGINT) END",
+        part("exp"),
+        bare("exp")
+    );
+    let (precision, scale) = declared.unwrap_or((MAX_DECIMAL_PRECISION, NUMERIC_TEXT_SCALE as u8));
+    let data_type = PostgresType::Numeric {
+        precision,
+        scale,
+        declared: declared.is_some(),
+        uniform: declared.is_some(),
+    };
+    let name = data_type.duckdb_name();
+    let raise = |message: &str| format!("CAST(error('{message}') AS {name})");
+    let overflow = raise(NUMERIC_OVERFLOW_ERROR);
+    let diverged = raise(&format!(
+        "{NUMERIC_TEXT_DIVERGENCE}: {NUMERIC_TEXT_RANGE_ERROR}"
+    ));
+    let (whole, too_big) = match declared {
+        Some((precision, scale)) => (i64::from(precision - scale), &overflow),
+        None => (NUMERIC_TEXT_WHOLE as i64, &diverged),
+    };
+    let signed = |value: &str| {
+        format!(
+            "CASE WHEN {} = '-' THEN -{value} ELSE {value} END",
+            part("sign")
+        )
+    };
+    let based = format!(
+        "list_reduce(list_transform(string_split(lower({} || {} || {}), ''), lambda numeric_place: \
+         CAST(strpos('0123456789abcdef', numeric_place) - 1 AS UHUGEINT)), lambda numeric_total, numeric_place: \
+         try(numeric_total * CAST(CASE WHEN {} <> '' THEN 16 WHEN {} <> '' THEN 8 ELSE 2 END AS UHUGEINT) + numeric_place), \
+         CAST(0 AS UHUGEINT))",
+        bare("hex"),
+        bare("oct"),
+        bare("bin"),
+        part("hex"),
+        part("oct"),
+    );
+    let based = format!(
+        "list_transform([{based}], lambda numeric_value: CASE WHEN numeric_value IS NULL \
+         OR numeric_value >= CAST('1{}' AS UHUGEINT) THEN {too_big} ELSE {} END)[1]",
+        "0".repeat(whole as usize),
+        signed(&format!("CAST(numeric_value AS {name})")),
+    );
+    let kept = usize::from(scale) + 1;
+    let digits = read("digits");
+    let places = read("places");
+    let text = format!(
+        "{} || CASE WHEN {digits} = '' THEN '0' WHEN {places} <= 0 THEN '.' || left(repeat('0', least(-{places}, {kept})) || {digits}, {kept}) \
+         WHEN {places} >= length({digits}) THEN {digits} || repeat('0', {places} - length({digits})) \
+         ELSE left({digits}, {places}) || '.' || left(substr({digits}, {places} + 1), {kept}) END",
+        part("sign")
+    );
+    let (special, past, value) = match declared {
+        Some(_) => (
+            &overflow,
+            format!("WHEN {digits} <> '' AND {places} > {whole} THEN {overflow}"),
+            format!(
+                "list_transform([TRY_CAST({text} AS {name})], lambda numeric_value: \
+                 CASE WHEN numeric_value IS NULL THEN {overflow} ELSE numeric_value END)[1]"
+            ),
+        ),
+        None => (
+            &diverged,
+            format!(
+                "WHEN {} > {NUMERIC_TEXT_SCALE} OR {digits} <> '' AND {places} > {whole} THEN {diverged}",
+                read("scale")
+            ),
+            format!("CAST({text} AS {name})"),
+        ),
+    };
+    let empty = ["nan", "inf", "hex", "oct", "bin", "int", "frac"]
+        .iter()
+        .map(|group| format!("{} = ''", part(group)))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    let exponent_overflow = format!(
+        "coalesce(TRY_CAST(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0') AS HUGEINT) > {NUMERIC_EXPONENT_LIMIT}, \
+         length(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0')) > 38)"
+    );
+    typed(
+        format!(
+            "(CASE WHEN {x} IS NOT NULL THEN list_transform([regexp_extract({x}, '{NUMERIC_TEXT}', {NUMERIC_TEXT_GROUPS})], lambda numeric_parts: \
+             list_transform([{{'digits': ltrim({written}, '0'), 'places': length({int}) - length({written}) + length(ltrim({written}, '0')) + ({exponent}), \
+             'exponent': {exponent}, 'scale': greatest(0, length({frac}) - ({exponent}))}}], lambda numeric_read: \
+             CASE WHEN {empty} AND {exponent_overflow} THEN {overflow} \
+             WHEN {empty} THEN CAST(error('{TEXT_NOT_A_NUMBER}: {NUMERIC_TEXT_ERROR}') AS {name}) \
+             WHEN {nan} <> '' THEN {diverged} WHEN {inf} <> '' THEN {special} \
+             WHEN {hex} <> '' OR {oct} <> '' OR {bin} <> '' THEN {based} \
+             WHEN {exponent_read} IS NULL OR abs({exponent_read}) > {NUMERIC_EXPONENT_LIMIT} THEN {overflow} \
+             WHEN {scale_read} > {NUMERIC_SCALE_LIMIT} OR {digits} <> '' AND {places} > {NUMERIC_TOP_PLACE} THEN {overflow} \
+             {past} ELSE {value} END)[1])[1] END)",
+            int = bare("int"),
+            frac = bare("frac"),
+            nan = part("nan"),
+            inf = part("inf"),
+            hex = part("hex"),
+            oct = part("oct"),
+            bin = part("bin"),
+            exponent_read = read("exponent"),
+            scale_read = read("scale"),
+        ),
+        data_type,
+    )
+}
+
 /// The text column `source` read as `target` as PostgreSQL reads it, raising where it rejects the text.
 pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted> {
     let x = &source.sql;
@@ -381,25 +601,13 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             ))
         }
         CastTarget::Exact(PostgresType::Boolean) => {
-            let spelled = |words: &[(&str, usize)]| {
-                let mut spellings: Vec<String> = Vec::new();
-                for (word, shortest) in words {
-                    for length in *shortest..=word.len() {
-                        spellings.push(quoted_text(&word[..length]));
-                    }
-                }
-                spellings.join(", ")
-            };
-            let lowered = format!(
-                "lower(regexp_replace({x}, '^{plus}|{plus}$', '', 'g'))",
-                plus = INPUT_SPACE.replace('*', "+")
-            );
+            let lowered = trimmed_lower(x);
             Some(typed(
                 format!(
                     "(CASE WHEN {lowered} IN ({}) THEN TRUE WHEN {lowered} IN ({}) THEN FALSE \
                      WHEN {x} IS NOT NULL THEN CAST(error('{BOOLEAN_TEXT_ERROR}') AS BOOLEAN) END)",
-                    spelled(TRUE_TEXTS),
-                    spelled(FALSE_TEXTS),
+                    spellings(TRUE_TEXTS),
+                    spellings(FALSE_TEXTS),
                 ),
                 PostgresType::Boolean,
             ))
@@ -410,6 +618,10 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             | PostgresType::Timestamptz
             | PostgresType::Time),
         ) => read_datetime(x, to),
+        CastTarget::Numeric => Some(read_numeric(x, None)),
+        CastTarget::Exact(PostgresType::Numeric {
+            precision, scale, ..
+        }) => Some(read_numeric(x, Some((precision, scale)))),
         CastTarget::Exact(PostgresType::Interval) => Some(read_interval(x)),
         CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => {
             Some(read_json(source, to))

@@ -241,6 +241,24 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "ANY, SOME and ALL after a comparison over anything but a subquery, however parenthesised, key their array forms",
+            sql: "SELECT x = ANY (a), x < SOME ('{1,2}'), x <> ALL (ARRAY[1, 2]), x = ANY ((SELECT y FROM u)), x LIKE ANY (b) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:any_array",
+                "spelling:some_array",
+                "spelling:all_array",
+            ],
+            expected_absent_keys: &["spelling:any_query", "spelling:all_query"],
+        },
+        PostgresSpellingsTestCase {
+            description: "ALL after UNION, INTERSECT or EXCEPT quantifies the set operation, not a comparison with the subquery after it",
+            sql: "SELECT x FROM t UNION ALL (SELECT y FROM u) INTERSECT ALL (SELECT y FROM u) EXCEPT ALL (SELECT y FROM u)",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:all_query", "spelling:all_array"],
+        },
+        PostgresSpellingsTestCase {
             description: "a row beside a comparison keys the row or subquery comparison, IS DISTINCT FROM its row form, and a lone subquery the scalar one",
             sql: "SELECT (x, y) < (1, 2), ROW(x, y) IS NOT DISTINCT FROM ROW(1, NULL), (x, y) = (SELECT 1, 2), (SELECT max(y) FROM u), (x + 1) < (2) FROM t",
             columns: &[],
@@ -299,6 +317,19 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "the SQL/JSON query functions and aggregates key their names, and plain JSON aggregates key none",
+            sql: "SELECT json_exists(x, '$'), JSON_VALUE(x, '$'), json_query(x, '$'), json_arrayagg(x), json_objectagg(k : x), json_agg(x), json_object_agg(k, x) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:sql_json_exists",
+                "spelling:sql_json_value",
+                "spelling:sql_json_query",
+                "spelling:sql_json_arrayagg",
+                "spelling:sql_json_objectagg",
+            ],
+            expected_absent_keys: &["spelling:sql_json_array", "spelling:sql_json_object"],
+        },
+        PostgresSpellingsTestCase {
             description: "a JSON or array column cast or subscripted beside an operator, a CTE's subquery and json_object of arrays key no JSON, array or SQL/JSON form",
             sql: "WITH u AS (SELECT 1), v AS MATERIALIZED (SELECT 2) SELECT 'a' || j::text, 'x' || a[1], json_object(ARRAY['k', 'v']), x UNION DISTINCT (SELECT 2) FROM t",
             columns: &[("j", "jsonb"), ("a", "text[]")],
@@ -309,6 +340,20 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "spelling:sql_json_object",
                 "spelling:scalar_subquery",
             ],
+        },
+        PostgresSpellingsTestCase {
+            description: "merge_action() in MERGE RETURNING keys its own form, which the tree reads as a bare keyword call",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING merge_action(), t.a",
+            columns: &[],
+            expected_keys: &["spelling:merge_action"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "another bare keyword call in MERGE RETURNING, and a column named merge_action, key no merge_action",
+            sql: "MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE RETURNING CURRENT_DATE, current_user, s.merge_action",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:merge_action"],
         },
         PostgresSpellingsTestCase {
             description: "a subquery after SELECT DISTINCT is a scalar subquery",
@@ -412,6 +457,16 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             sql: "CREATE TABLE u (id bigserial, b text);\nCREATE MATERIALIZED VIEW m AS SELECT 1",
             expected_keys: &["spelling:stmt_create_table", "spelling:type_bigserial"],
             expected_absent_keys: &["spelling:type_serial", "spelling:stmt_create_view"],
+        },
+        EffectSpellingsTestCase {
+            description: "a function's signature keys its pseudo-types, a string body's words and a table's columns do not",
+            sql: "CREATE OR REPLACE FUNCTION f(x anyelement, y anycompatiblearray) RETURNS void LANGUAGE sql AS 'SELECT record';\nCREATE TABLE record (void integer)",
+            expected_keys: &[
+                "spelling:type_anyelement",
+                "spelling:type_anycompatiblearray",
+                "spelling:type_void",
+            ],
+            expected_absent_keys: &["spelling:type_record", "spelling:type_anyarray"],
         },
         EffectSpellingsTestCase {
             description: "a BEGIN ATOMIC body's statements and its END stay in the CREATE, even after a CASE ... END",

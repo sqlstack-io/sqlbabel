@@ -17,7 +17,8 @@ use crate::postgres::profile::constants::{
     BC_SUFFIX, CLOCK_FIELD_DIGITS, CLOCK_FIELDS, DECIMAL_POINT, END_OF_DAY_TEXT, FALSE_TEXT,
     FEBRUARY, HOURS_PER_DAY, INFINITE_TEXTS, MAX_DECIMAL_DIGITS, MICROS_PER_DAY,
     MICROSECOND_DIGITS, MINUTES_PER_HOUR, NUMERIC_START, NUMERIC_TYPE, SECONDS_PER_MINUTE,
-    SPECIAL_FLOATS, TEXT_TYPE_STARTS, TEXT_TYPES, TIMESTAMP_TYPES, TRUE_TEXT, UTC_OFFSET, UTC_ZONE,
+    SPECIAL_FLOATS, TEXT_TYPE_STARTS, TEXT_TYPES, TIMESTAMP_TYPES, TRUE_TEXT,
+    UNCONSTRAINED_NUMERIC_START, UTC_OFFSET, UTC_ZONE,
 };
 use crate::results::models::ResultMetadata;
 
@@ -49,7 +50,7 @@ enum Cells {
     Text,
 }
 
-/// A PostgreSQL result's rows, each text column decoded by its declared type, an unconstrained `NUMERIC` named `NUMERIC(38,s)`.
+/// A PostgreSQL result's rows, each text column decoded by its declared type, an unconstrained `NUMERIC` named `UNCONSTRAINED NUMERIC(38,s)`.
 pub(crate) fn text_result(
     metadata: &ResultMetadata,
     rows: &ResultSet,
@@ -110,7 +111,7 @@ pub(crate) fn text_result(
             name: column.name.clone(),
             snowflake_type: match (column.type_name.as_str(), kind) {
                 (NUMERIC_TYPE, Cells::Numeric(Some((precision, scale)))) => {
-                    format!("{NUMERIC_START}{precision},{scale})")
+                    format!("{UNCONSTRAINED_NUMERIC_START}{precision},{scale})")
                 }
                 _ => column.type_name.clone(),
             },

@@ -282,6 +282,19 @@ forms = ["pg.expressions.subquery.all-row"]
 constructs = ["spelling:row_query_comparison"]
 forms = ["pg.expressions.subquery.row-comparison"]
 
+# ANY, SOME and ALL over an array, keyed apart from the subquery forms by what follows them.
+[[link]]
+constructs = ["spelling:any_array"]
+forms = ["pg.expressions.comparisons.any-array"]
+
+[[link]]
+constructs = ["spelling:some_array"]
+forms = ["pg.expressions.comparisons.some-array"]
+
+[[link]]
+constructs = ["spelling:all_array"]
+forms = ["pg.expressions.comparisons.all-array"]
+
 [[no_form]]
 constructs = ["node:subquery", "node:any", "node:all", "spelling:some"]
 reason = "A subquery and the ANY, SOME and ALL quantifiers are part of the subquery forms, which link by the reader's keys for what stands before them (spelling:*_query, spelling:scalar_subquery)."
@@ -323,6 +336,26 @@ forms = ["pg.functions.json.json-array"]
 [[link]]
 constructs = ["node:keyword_call", "spelling:sql_json_object"]
 forms = ["pg.functions.json.json-object-value-format-json-encoding"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_exists"]
+forms = ["pg.functions.json.json-exists"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_value"]
+forms = ["pg.functions.json.json-value"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_query"]
+forms = ["pg.functions.json.json-query"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_arrayagg"]
+forms = ["pg.functions.aggregate.json-arrayagg"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_objectagg"]
+forms = ["pg.functions.aggregate.json-objectagg"]
 
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
@@ -805,6 +838,14 @@ constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
 
 [[no_form]]
+constructs = ["cast:PR"]
+reason = "A cast to pr, the table whose row type the populate_record cases' setup creates, names that case's table rather than a type form; NULL::pr only hands the functions their row type, and the functions link by their names."
+
+[[no_form]]
+constructs = ["node:ordered"]
+reason = "The ORDER BY of an aggregate's own arguments as the parser reads it in JSON_ARRAYAGG: part of that aggregate's grammar, which links by its name."
+
+[[no_form]]
 constructs = ["cast:MOOD"]
 reason = "A cast to mood, the enum type the enum function cases' scripts create, names that script's type rather than a type form; CREATE TYPE ... AS ENUM links by its spelling and the enum functions by their names."
 
@@ -1046,6 +1087,21 @@ forms = ["pg.dml.delete"]
 constructs = ["node:merge"]
 forms = ["pg.dml.merge"]
 
+# A relation named database.schema.table, the spelling convert names when it refuses one.
+[[link]]
+constructs = ["syntax:database_qualified_name"]
+forms = ["pg.expressions.ddl-schemas.database-qualified-name"]
+
+# MERGE ... RETURNING: the clause belongs to the MERGE that carries it.
+[[link]]
+constructs = ["node:merge", "node:returning"]
+forms = ["pg.dml.merge"]
+
+# merge_action(), which the tree reads as a bare keyword call, by the spelling the reader keys for it alone.
+[[link]]
+constructs = ["spelling:merge_action"]
+forms = ["pg.functions.merge-support.merge-action"]
+
 [[link]]
 constructs = ["node:truncate"]
 forms = ["pg.dml.truncate"]
@@ -1165,6 +1221,58 @@ forms = ["pg.expressions.datatype.serial"]
 [[link]]
 constructs = ["spelling:type_bigserial"]
 forms = ["pg.expressions.datatype.bigserial"]
+
+[[link]]
+constructs = ["spelling:type_anyelement"]
+forms = ["pg.expressions.datatype-pseudo.anyelement"]
+
+[[link]]
+constructs = ["spelling:type_anyarray"]
+forms = ["pg.expressions.datatype-pseudo.anyarray"]
+
+[[link]]
+constructs = ["spelling:type_anynonarray"]
+forms = ["pg.expressions.datatype-pseudo.anynonarray"]
+
+[[link]]
+constructs = ["spelling:type_anyenum"]
+forms = ["pg.expressions.datatype-pseudo.anyenum"]
+
+[[link]]
+constructs = ["spelling:type_anyrange"]
+forms = ["pg.expressions.datatype-pseudo.anyrange"]
+
+[[link]]
+constructs = ["spelling:type_anymultirange"]
+forms = ["pg.expressions.datatype-pseudo.anymultirange"]
+
+[[link]]
+constructs = ["spelling:type_anycompatible"]
+forms = ["pg.expressions.datatype-pseudo.anycompatible"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblearray"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblearray"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblenonarray"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblenonarray"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblerange"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblerange"]
+
+[[link]]
+constructs = ["spelling:type_anycompatiblemultirange"]
+forms = ["pg.expressions.datatype-pseudo.anycompatiblemultirange"]
+
+[[link]]
+constructs = ["spelling:type_record"]
+forms = ["pg.expressions.datatype-pseudo.record"]
+
+[[link]]
+constructs = ["spelling:type_void"]
+forms = ["pg.expressions.datatype-pseudo.void"]
 
 [[link]]
 constructs = ["spelling:type_smallserial"]
@@ -1583,6 +1691,14 @@ constructs = ["fn:SAME"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
+constructs = ["fn:LATER"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:LBL"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
 constructs = ["fn:SC.F"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
@@ -1592,6 +1708,42 @@ forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
 constructs = ["fn:SEVEN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CA"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:CN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:H"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:HAS"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:NN"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:R"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:RS"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:V"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:VS"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[no_form]]

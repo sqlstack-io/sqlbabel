@@ -165,6 +165,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
+            Some("jsonpath") => exact(PostgresType::JsonPath),
             _ => Err(refusal("no rule maps this type to DuckDB")),
         },
         "decimal" => match (number("precision"), number("scale")) {
@@ -180,6 +181,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
                             precision,
                             scale,
                             declared: true,
+                            uniform: true,
                         })
                     }
                     _ => Err(refusal(
@@ -231,11 +233,15 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Bytea
             | PostgresType::Name
             | PostgresType::Void
-            | PostgresType::Record => "custom",
+            | PostgresType::Record
+            | PostgresType::JsonPath
+            | PostgresType::Enum { .. } => "custom",
             PostgresType::Bpchar { .. } => "char",
-            PostgresType::IntegerArray | PostgresType::TextArray | PostgresType::NameArray => {
-                "array"
-            }
+            PostgresType::IntegerArray
+            | PostgresType::TextArray
+            | PostgresType::NameArray
+            | PostgresType::IntegerArrayText
+            | PostgresType::TextArrayText => "array",
             PostgresType::Json | PostgresType::JsonText => "json",
             PostgresType::Jsonb => "json_b",
             PostgresType::Date => "date",
@@ -303,9 +309,11 @@ pub(crate) fn covering_numeric(left: PostgresType, right: PostgresType) -> Optio
     let scale = left_scale.max(right_scale);
     let precision = (left_precision - left_scale).max(right_precision - right_scale) + scale;
     let declared = left == right && matches!(left, PostgresType::Numeric { declared: true, .. });
+    let uniform = left.value_scale() == Some(scale) && right.value_scale() == Some(scale);
     (precision <= MAX_DECIMAL_PRECISION).then_some(PostgresType::Numeric {
         precision,
         scale,
         declared,
+        uniform,
     })
 }

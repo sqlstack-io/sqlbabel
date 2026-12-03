@@ -2,6 +2,130 @@
 # replace it. An id listed here is never reused.
 
 [[retired]]
+id = "pg.expressions.math.op-caret.t002"
+form = "pg.expressions.math.op-caret"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-power, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.expressions.math.op-caret.t003"
+form = "pg.expressions.math.op-caret"
+reason = "Its case, argument 2 given NULL, is refused under the signed declared-refusal group numeric-transcendental-power, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.expressions.math.op-caret.t004"
+form = "pg.expressions.math.op-caret"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t001."
+replaced_by = ["pg.expressions.math.op-caret.t001"]
+
+[[retired]]
+id = "pg.functions.formatting.to-date.t002"
+form = "pg.functions.formatting.to-date"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-date, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-date.t003"
+form = "pg.functions.formatting.to-date"
+reason = "Its case, argument 2 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-date, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-date.t004"
+form = "pg.functions.formatting.to-date"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t001."
+replaced_by = ["pg.functions.formatting.to-date.t001"]
+
+[[retired]]
+id = "pg.functions.formatting.to-number.t002"
+form = "pg.functions.formatting.to-number"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-number, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-number.t003"
+form = "pg.functions.formatting.to-number"
+reason = "Its case, argument 2 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-number, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-number.t004"
+form = "pg.functions.formatting.to-number"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t001."
+replaced_by = ["pg.functions.formatting.to-number.t001"]
+
+[[retired]]
+id = "pg.functions.formatting.to-timestamp.t002"
+form = "pg.functions.formatting.to-timestamp"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-timestamp, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-timestamp.t003"
+form = "pg.functions.formatting.to-timestamp"
+reason = "Its case, argument 2 given NULL, is refused under the signed declared-refusal group format-template-in-column-to-timestamp, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.formatting.to-timestamp.t004"
+form = "pg.functions.formatting.to-timestamp"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t001."
+replaced_by = ["pg.functions.formatting.to-timestamp.t001"]
+
+[[retired]]
+id = "pg.functions.math.exp.t003"
+form = "pg.functions.math.exp"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-exp, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.exp.t004"
+form = "pg.functions.math.exp"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
+replaced_by = ["pg.functions.math.exp.t002"]
+
+[[retired]]
+id = "pg.functions.math.ln.t003"
+form = "pg.functions.math.ln"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-ln, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.ln.t004"
+form = "pg.functions.math.ln"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
+replaced_by = ["pg.functions.math.ln.t002"]
+
+[[retired]]
+id = "pg.functions.math.log.t003"
+form = "pg.functions.math.log"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-log, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.log.t004"
+form = "pg.functions.math.log"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
+replaced_by = ["pg.functions.math.log.t002"]
+
+[[retired]]
+id = "pg.functions.math.log10.t003"
+form = "pg.functions.math.log10"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-log10, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.log10.t004"
+form = "pg.functions.math.log10"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
+replaced_by = ["pg.functions.math.log10.t002"]
+
+[[retired]]
+id = "pg.functions.math.power.t003"
+form = "pg.functions.math.power"
+reason = "Its case, argument 1 given NULL, is refused under the signed declared-refusal group numeric-transcendental-power, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.power.t004"
+form = "pg.functions.math.power"
+reason = "Its case, argument 2 given NULL, is refused under the signed declared-refusal group numeric-transcendental-power, which carries the case now; a refused case carries no obligation."
+
+[[retired]]
+id = "pg.functions.math.power.t005"
+form = "pg.functions.math.power"
+reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
+replaced_by = ["pg.functions.math.power.t002"]
+
+[[retired]]
 id = "pg.transaction_session.set.names.t002"
 form = "pg.transaction_session.set.names"
 reason = "Its case, SET NAMES 'LATIN1', is set aside by the signed declared convert-refusal group client-encoding-other-than-utf8."

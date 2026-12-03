@@ -22,7 +22,8 @@ use crate::postgres::conversion::constants::{
     INVALID_SIZE_ERROR, MAX_DECIMAL_PRECISION, MAX_EXACT_FACTORIAL, MAX_FACTORIAL,
     MAX_FOLDED_SIZE_SCALE, MAX_NUMERIC_EXPONENT, NEGATIVE_FACTORIAL_ERROR, NEGATIVE_ROOT_ERROR,
     NUMERIC_OVERFLOW_ERROR, NUMERIC_TEXT_ERROR, RADIANS_PER_DEGREE, ROUNDED_LIMIT, SIZE_BYTES_RULE,
-    SIZE_BYTES_UNITS, SIZE_UNITS, UNREAD_FACTORIAL_ERROR,
+    SIZE_BYTES_UNITS, SIZE_EXPONENT_CONSTRUCT, SIZE_EXPONENT_DIVERGENCE, SIZE_UNITS,
+    UNREAD_FACTORIAL_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -91,6 +92,7 @@ pub(crate) fn rounding(name: &str, value: &Emitted) -> Option<Emitted> {
                 precision: whole,
                 scale: 0,
                 declared: false,
+                uniform: true,
             };
             Some(typed(
                 format!(
@@ -120,6 +122,7 @@ pub(crate) fn sign(value: &Emitted) -> Option<Emitted> {
                 precision: 1,
                 scale: 0,
                 declared: false,
+                uniform: true,
             };
             Some(typed(
                 format!("CAST(sign({}) AS {})", value.sql, data_type.duckdb_name()),
@@ -203,6 +206,7 @@ pub(crate) fn gcd_lcm(name: &str, left: &Emitted, right: &Emitted) -> Option<Emi
         precision,
         scale,
         declared: false,
+        uniform: false,
     };
     let whole_sql = format!("{name}({}, {})", scaled(left), scaled(right));
     let sql = match scale {
@@ -237,6 +241,7 @@ pub(crate) fn div(left: &Emitted, right: &Emitted) -> Option<Emitted> {
         precision,
         scale: 0,
         declared: false,
+        uniform: false,
     };
     Some(typed(
         format!(
@@ -333,6 +338,7 @@ pub(crate) fn factorial(value: &Emitted) -> Option<Emitted> {
         precision: MAX_DECIMAL_PRECISION,
         scale: 0,
         declared: false,
+        uniform: true,
     };
     let name = data_type.duckdb_name();
     let raise = |message: &str| format!("CAST(error({}) AS {name})", quoted_text(message));
@@ -447,7 +453,7 @@ enum SizeBytes {
     BigintOverflow,
 }
 
-/// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; the number is `numeric` at any scale, which no fixed DuckDB decimal type holds, so a column is refused until a rule reads it digit by digit.
+/// `pg_size_bytes(text)` of a literal, folded as PostgreSQL 18 reads it, its errors included; of a column, read digit by digit as `column_size_bytes` writes it.
 pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     let raise = |message: String| {
         typed(
@@ -463,12 +469,16 @@ pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Ref
             ));
         }
         (Some(Literal::Text(text)), _) => text,
+        (_, PostgresType::Text) => {
+            let _rule = site.log.rule(SIZE_BYTES_RULE);
+            site.log
+                .divergence(SIZE_EXPONENT_DIVERGENCE, SIZE_EXPONENT_CONSTRUCT);
+            return Ok(typed(column_size_bytes(&value.sql), PostgresType::BigInt));
+        }
         _ => {
             return Err(outside_function(
                 "pg_size_bytes",
-                "no rule yet converts a size held in a column, whose number PostgreSQL reads as \
-                 numeric at a scale no fixed DuckDB decimal type holds; a literal size folds"
-                    .to_owned(),
+                "no rule converts pg_size_bytes of this type".to_owned(),
             ));
         }
     };
@@ -492,6 +502,45 @@ pub(crate) fn size_bytes(value: &Emitted, site: Site<'_>) -> Result<Emitted, Ref
         SizeBytes::NumericOverflow => raise(NUMERIC_OVERFLOW_ERROR.to_owned()),
         SizeBytes::BigintOverflow => raise(BIGINT_OVERFLOW_ERROR.to_owned()),
     })
+}
+
+/// `pg_size_bytes` of the text `sql` holds, as `dbsize.c` reads a size without an exponent: spaces, a sign, digits with a point, spaces, a unit in any case, spaces. The number is `whole.fraction` at any scale; the result is `whole * unit` plus the fraction times the unit rounded half away from zero, which a right-to-left reduction over the fraction's digits computes exactly in HUGEINT, each step below `20 * unit`. A text with an exponent raises the `size_exponent` divergence, and any other text PostgreSQL's invalid size.
+fn column_size_bytes(sql: &str) -> String {
+    let space = r"[ \t\n\x0B\f\r]";
+    let number = r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)";
+    let units: Vec<String> = SIZE_BYTES_UNITS
+        .iter()
+        .map(|(name, _)| name.to_ascii_lowercase())
+        .collect();
+    let multiplier = format!(
+        "CASE lower(size_parts['unit']) {} ELSE 1 END",
+        SIZE_BYTES_UNITS
+            .iter()
+            .filter(|(_, shift)| *shift > 0)
+            .map(|(name, shift)| format!(
+                "WHEN '{}' THEN {}",
+                name.to_ascii_lowercase(),
+                1_i64 << shift
+            ))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    format!(
+        "list_transform([{sql}], lambda size_text: CASE WHEN size_text IS NULL THEN NULL \
+         WHEN regexp_full_match(size_text, '{space}*{number}[eE]{space}*[+-]?[0-9].*', 's') \
+         THEN CAST(error('{SIZE_EXPONENT_DIVERGENCE}: ' || size_text) AS BIGINT) \
+         WHEN NOT regexp_full_match(size_text, '{space}*{number}{space}*((?i:{}){space}*)?', 's') \
+         THEN CAST(error({} || size_text || '\"') AS BIGINT) \
+         ELSE list_transform([regexp_extract(size_text, '^{space}*([+-]?)([0-9]*)\\.?([0-9]*){space}*([A-Za-z]*)', \
+         ['sign', 'whole', 'fraction', 'unit'])], lambda size_parts: \
+         CASE WHEN length(ltrim(size_parts['whole'], '0')) > {BIGINT_WHOLE_DIGITS} THEN CAST(error('{BIGINT_OVERFLOW_ERROR}') AS BIGINT) \
+         ELSE CAST((CASE size_parts['sign'] WHEN '-' THEN -1 ELSE 1 END) * (CAST(coalesce(nullif(size_parts['whole'], ''), '0') AS HUGEINT) * ({multiplier}) \
+         + (list_reduce(list_reverse(string_split(size_parts['fraction'], '')), lambda twice, digit: \
+         (CAST(coalesce(nullif(digit, ''), '0') AS HUGEINT) * 2 * ({multiplier}) + twice) // 10, CAST(0 AS HUGEINT)) + 1) // 2) AS BIGINT) \
+         END)[1] END)[1]",
+        units.join("|"),
+        quoted_text(&format!("{ARGUMENT_REJECTED}: {INVALID_SIZE_ERROR}: \"")),
+    )
 }
 
 /// What `pg_size_bytes` makes of `text`, read as `dbsize.c` and `numeric_in` read it, in their order of errors; `None` where the number falls outside what this fold computes exactly. The exponent is strtol's: spaces and a sign, then digits, and without digits the `e` starts the unit; `numeric_in` then reads its sign at once after the `e`, overflowing past its limit as it reads digits. Whole digits past `BIGINT_WHOLE_DIGITS` are past bigint whatever the unit.
@@ -667,6 +716,75 @@ fn pretty_units(bytes: i128) -> String {
     }
     let (unit, shift) = SIZE_UNITS[SIZE_UNITS.len() - 1];
     format!("{} {unit}", rounded(bytes / (1_i128 << shift)))
+}
+
+/// `min_scale(n)` of a numeric or an integer, which PostgreSQL casts to one: the digits after the point once its trailing zeros go, which depends only on the value, not on the scale it is held at; a literal folded.
+pub(crate) fn min_scale(value: &Emitted) -> Emitted {
+    if let Some(Literal::Number(number)) = &value.literal
+        && number
+            .chars()
+            .all(|character| character.is_ascii_digit() || character == '.')
+        && let Some(folded) = integer(
+            i128::try_from(
+                number
+                    .split_once('.')
+                    .map_or("", |(_, fraction)| fraction)
+                    .trim_end_matches('0')
+                    .len(),
+            )
+            .unwrap_or_default(),
+            PostgresType::Integer,
+        )
+    {
+        return folded;
+    }
+    typed(
+        format!(
+            "CAST(length(rtrim(split_part(CAST({} AS VARCHAR), '.', 2), '0')) AS INTEGER)",
+            value.sql
+        ),
+        PostgresType::Integer,
+    )
+}
+
+/// `scale(n)` of a numeric or an integer, which PostgreSQL casts to one: the digits after the point it holds the value at, NULL for NULL; a literal folded. `None` where the operand's values may each keep a scale of their own, which a DuckDB DECIMAL does not keep.
+pub(crate) fn scale(value: &Emitted) -> Option<Emitted> {
+    let scale = value.data_type.value_scale()?;
+    match value.literal {
+        Some(Literal::Number(_)) => integer(i128::from(scale), PostgresType::Integer),
+        _ => Some(typed(
+            format!("CASE WHEN {} IS NOT NULL THEN {scale} END", value.sql),
+            PostgresType::Integer,
+        )),
+    }
+}
+
+/// `trim_scale(n)` of a numeric or an integer: the value at the fewest digits after the point that hold it, which PostgreSQL gives each value its own. The value is unchanged and keeps the operand's scale, which no trimmed value exceeds, as a plain `numeric` whose values each keep a scale of their own; a literal folded to its trimmed digits.
+pub(crate) fn trim_scale(value: &Emitted) -> Option<Emitted> {
+    let (precision, scale) = as_numeric(value.data_type)?;
+    if let Some(Literal::Number(number)) = &value.literal
+        && let Some(decimal) = Decimal::parse(number)
+    {
+        let zeros = decimal.digits.len() - decimal.digits.trim_end_matches('0').len();
+        let trimmed = match decimal.digits.as_str() {
+            "0" => 0,
+            _ => decimal.scale - zeros.min(decimal.scale),
+        };
+        let Ok(number) = typed_number(decimal.rounded(trimmed), false) else {
+            return None;
+        };
+        return Some(number);
+    }
+    Some(Emitted {
+        sql: value.sql.clone(),
+        data_type: PostgresType::Numeric {
+            precision,
+            scale,
+            declared: false,
+            uniform: scale == 0,
+        },
+        literal: None,
+    })
 }
 
 /// `width_bucket(operand, low, high, count)` of numbers, as PostgreSQL's `width_bucket_float8` and `width_bucket_numeric`: 0 before the first bound, `count + 1` at or past the second, between them `count` times the operand's share of the range, truncated, plus 1. The `double precision` overload, which a float or only integers pick, clamps that share's bucket to `count` and halves every value where the range overflows; the `numeric` one divides exactly. A NULL gives NULL; a count below 1, a NaN, an infinite bound and equal bounds raise. Constants fold the checks and the range.

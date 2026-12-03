@@ -10,7 +10,7 @@ use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::definitions::{definition_rules, refused_before_body};
 use crate::postgres::profile::constants::{
-    ALL_COLUMNS, FORMAT_JSON, GROUPING_SET_CLAUSES, LARGEST_POSITION,
+    ALL_COLUMNS, BYTEA_TRIM_FUNCTIONS, FORMAT_JSON, GROUPING_SET_CLAUSES, LARGEST_POSITION,
 };
 
 /// The type family of a literal or of a cast to a built-in type, as far as the rules need it.
@@ -147,7 +147,11 @@ fn node_rules(node: &Expression, place: Place, context: LineageContext<'_>) -> V
             node,
         ),
         Expression::KeywordCall(call) => keyword_call_rules(call, context, node),
-        Expression::Function(function) => named_argument_rule(&function.args, context, node),
+        Expression::Function(function) => {
+            let mut found: Vec<NameFinding> = named_argument_rule(&function.args, context, node);
+            found.extend(bytea_trim_rule(&function.name, &function.args, node));
+            found
+        }
         Expression::ArrayFunc(array)
             if array.expressions.is_empty() && place.listed && !place.typed =>
         {
@@ -160,6 +164,25 @@ fn node_rules(node: &Expression, place: Place, context: LineageContext<'_>) -> V
         Expression::Cast(cast) => pseudo_type_rule(&cast.this, &cast.to, node),
         _ => Vec::new(),
     }
+}
+
+/// `btrim`, `ltrim` or `rtrim` of one value cast to bytea, `TRIM` of bytea among them: PostgreSQL has these for bytea only with the bytes to trim (SQLSTATE 42883).
+fn bytea_trim_rule(name: &str, arguments: &[Expression], node: &Expression) -> Option<NameFinding> {
+    let name: String = name.to_ascii_lowercase();
+    let [argument] = arguments else {
+        return None;
+    };
+    let bytea: bool = matches!(
+        bare(argument),
+        Expression::Cast(cast) if matches!(&cast.to, DataType::Custom { name } if name.eq_ignore_ascii_case("bytea"))
+    );
+    (bytea && BYTEA_TRIM_FUNCTIONS.contains(&name.as_str())).then(|| {
+        finding(
+            ("E288", TYPE_PHASE),
+            format!("function {name}(bytea) does not exist"),
+            node,
+        )
+    })
 }
 
 /// A finding about `node`.

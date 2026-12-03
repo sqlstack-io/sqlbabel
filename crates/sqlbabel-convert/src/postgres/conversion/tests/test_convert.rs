@@ -6,8 +6,8 @@ use crate::postgres::analysis::main::analyze::analyze;
 use crate::postgres::conversion::models::PostgresType;
 use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
-    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RecordedCallTestCase,
-    RefuseTestCase,
+    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, ReasonTestCase,
+    RecordedCallTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
@@ -34,6 +34,153 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             query: "SELECT width_bucket(x1, 0, 10, 2147483647) AS a FROM input",
             expected_sql: &["CAST(error('integer out of range') AS INTEGER)"],
             expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "ANY and ALL over an array guard a computed array against NULL, which DuckDB reads as empty, and fold a written or NULL one",
+            query: "SELECT x1 <> ALL(array_append(ARRAY[x1], 2)) AS a, x1 = ANY(ARRAY[x1, 2]) AS b, x1 = ANY(NULL) AS c FROM input",
+            expected_sql: &[
+                " IS NOT NULL THEN \"x1\" <> ALL(",
+                "(\"x1\" = ANY([\"x1\", 2])) AS \"b\"",
+                "CAST(NULL AS BOOLEAN) AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
+            description: "json_each writes a JSON null member as null, where json_each_text gives NULL, each as PostgreSQL's record text",
+            query: "SELECT json_each(CAST('{\"d\":null}' AS json)) AS a FROM input ORDER BY ordinal",
+            expected_sql: &["coalesce(CAST(e['value'] AS VARCHAR), 'null')"],
+            expected_types: &[PostgresType::Record],
+        },
+        ConvertTestCase {
+            description: "jsonb_set without create and #- return an empty jsonb before reading the path, as PostgreSQL does; jsonb_set with create reads it",
+            query: "SELECT jsonb_set(CAST(s AS jsonb), '{a}', '1', false) AS a, CAST(s AS jsonb) #- '{a}' AS b, jsonb_set(CAST(s AS jsonb), '{a}', '1') AS c FROM input",
+            expected_sql: &["IN ('[]', '{}') THEN", "WHEN json_type("],
+            expected_types: &[
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
+            ],
+        },
+        ConvertTestCase {
+            description: "jsonb_set_lax applies its NULL treatment on the rows where a value read at run time is NULL, and edits with the value on the rest",
+            query: "SELECT jsonb_set_lax(CAST('{\"a\":1}' AS jsonb), '{a}', to_jsonb(x1)) AS a FROM input",
+            expected_sql: &["CASE WHEN to_json(\"x1\") IS NULL THEN"],
+            expected_types: &[PostgresType::Jsonb],
+        },
+        ConvertTestCase {
+            description: "jsonb_to_recordset of a value read at run time raises for an element that is no object, as PostgreSQL does",
+            query: "SELECT t.a AS a FROM input, jsonb_to_recordset(CAST(s AS jsonb)) AS t(a integer)",
+            expected_sql: &[
+                "lambda o: CASE WHEN json_type(o) = 'OBJECT' THEN o ELSE CAST(error('argument rejected: argument of jsonb_to_recordset must be an array of objects') AS JSON) END",
+            ],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "array_fill of dimensions read at run time checks them in PostgreSQL's order and builds the nested text from the last dimension out",
+            query: "SELECT array_fill(x1, ARRAY[x1, 2]) AS a FROM input",
+            expected_sql: &[
+                "dimension array or low bound array cannot be null",
+                "dimension values cannot be null",
+                "list_reduce(list_reverse(",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText],
+        },
+        ConvertTestCase {
+            description: "ARRAY[] of arrays whose lengths differ raises as PostgreSQL does, and malformed array text raises as array_in does",
+            query: "SELECT ARRAY[ARRAY[x1], ARRAY[x1, x1]] AS a, CAST('{1,,2}' AS integer[]) AS b FROM input",
+            expected_sql: &[
+                "CAST(error('argument rejected: multidimensional arrays must have array expressions with matching dimensions') AS VARCHAR) AS \"a\"",
+                "CAST(error('argument rejected: malformed array literal') AS INTEGER[])",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText, PostgresType::IntegerArray],
+        },
+        ConvertTestCase {
+            description: "ARRAY[] of arrays read at run time is empty when each is NULL or empty, and raises when only some are",
+            query: "SELECT ARRAY[CAST(NULL AS integer[]), array_remove(ARRAY[x1], x1)] AS a FROM input",
+            expected_sql: &[
+                "(CASE WHEN coalesce(len(CAST(NULL AS INTEGER[])), 0) = 0 AND coalesce(len(",
+                "THEN '{}' WHEN coalesce(len(CAST(NULL AS INTEGER[])), 0) = 0 OR coalesce(len(",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText],
+        },
+        ConvertTestCase {
+            description: "numeric division gives NULL for a NULL dividend over zero, and shifts its digits only while they fit 38",
+            query: "SELECT CAST(NULL AS numeric) / 0 AS a, sqrt(CAST(x1 AS numeric)) AS b FROM input",
+            expected_sql: &[
+                "CASE WHEN struct_extract(pg_div, 'd') = 0 AND struct_extract(pg_div, 'n') IS NOT NULL",
+                "lambda pg_m: CASE WHEN length(CAST(abs(pg_m) AS VARCHAR)) + 2 * pg_rscale - 0 > 38",
+            ],
+            expected_types: &[
+                crate::postgres::conversion::_helpers::functions::exact_numerics::HELD,
+                crate::postgres::conversion::_helpers::functions::exact_numerics::HELD,
+            ],
+        },
+        ConvertTestCase {
+            description: "generate_series of an integer column to a numeric adds in DECIMAL, which a BIGINT start would overflow",
+            query: "SELECT generate_series(x1, 7.5) AS a FROM input ORDER BY x1",
+            expected_sql: &["CAST(CAST(\"x1\" AS DECIMAL(38, 0)) + "],
+            expected_types: &[PostgresType::Numeric {
+                precision: 38,
+                scale: 0,
+                declared: false,
+                uniform: true,
+            }],
+        },
+        ConvertTestCase {
+            description: "generate_series of a literal integer to a literal numeric adds as written when the sum fits BIGINT",
+            query: "SELECT generate_series(1, 3.5) AS a FROM input ORDER BY x1",
+            expected_sql: &["CAST(1 + "],
+            expected_types: &[PostgresType::Numeric {
+                precision: 38,
+                scale: 0,
+                declared: false,
+                uniform: true,
+            }],
+        },
+        ConvertTestCase {
+            description: "a jsonpath selects lax mode's items at run time, jsonb_path_match raising unless they are one boolean or null where @@ gives NULL",
+            query: "SELECT jsonb_path_match(CAST('[true,false]' AS jsonb), '$[*]') AS a, CAST('{\"a\":[1]}' AS jsonb) @@ 'lax $.a' AS b, jsonb_path_query_array(CAST('[1,2]' AS jsonb), '$[*]') AS c FROM input",
+            expected_sql: &[
+                "CAST(error('argument rejected: single boolean result is expected') AS BOOLEAN)",
+                "ELSE CAST(NULL AS BOOLEAN) END",
+                "to_json(list_reduce(CAST(['A'] AS VARCHAR[])",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Jsonb,
+            ],
+        },
+        ConvertTestCase {
+            description: "JSON_VALUE gives the one scalar selected as text, a boolean as t or f, and JSON_QUERY with a conditional wrapper wraps only several items",
+            query: "SELECT json_value(CAST('{\"a\":true}' AS jsonb), '$.a') AS a, json_query(CAST('[1,2]' AS jsonb), '$[*]' WITH CONDITIONAL WRAPPER) AS b, json_exists('{\"a\":1}', '$.b') AS c FROM input",
+            expected_sql: &[
+                "THEN CASE WHEN CAST(path_found[1] AS BOOLEAN) THEN 't' ELSE 'f' END",
+                "WHEN len(path_found) > 1 THEN to_json(path_found) END",
+            ],
+            expected_types: &[
+                PostgresType::Text,
+                PostgresType::Jsonb,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
+            description: "JSON_ARRAYAGG leaves out NULLs unless NULL ON NULL is written, and JSON_OBJECTAGG WITH UNIQUE KEYS raises for a repeated key, as the aggregates PostgreSQL rewrites them into",
+            query: "SELECT json_arrayagg(x1 ORDER BY ordinal) AS a, json_arrayagg(x1 ORDER BY ordinal NULL ON NULL RETURNING jsonb) AS b, json_objectagg(s : x1 WITH UNIQUE KEYS RETURNING jsonb) AS c FROM input",
+            expected_sql: &[
+                "FILTER (WHERE \"x1\" IS NOT NULL), ', ') || ']', '[]')",
+                "to_json(list(to_json(\"x1\") ORDER BY \"ordinal\" ASC NULLS LAST))",
+                "duplicate JSON object key value",
+            ],
+            expected_types: &[
+                PostgresType::JsonText,
+                PostgresType::Jsonb,
+                PostgresType::Jsonb,
+            ],
         },
         ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
@@ -179,6 +326,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 " AS HUGEINT) // 512) > -20479 AND (",
             ],
             expected_types: &[PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "an interval literal PostgreSQL reads as one malformed field folds to its input error",
+            query: "SELECT INTERVAL 'x1' AS a, CAST(' Ab12 ' AS interval) AS b FROM input",
+            expected_sql: &[
+                "CAST(CAST(error('argument rejected: invalid input syntax for type interval') AS INTERVAL) AS VARCHAR)",
+            ],
+            expected_types: &[PostgresType::Interval; 2],
+        },
+        ConvertTestCase {
+            description: "pg_input_is_valid of literal integer text folds: in range, past the range, or with a character integer input never reads",
+            query: "SELECT pg_input_is_valid(' 0x1F ', 'smallint') AS a, pg_input_is_valid('40000', 'smallint') AS b, pg_input_is_valid('12.5', 'integer') AS c FROM input",
+            expected_sql: &["true AS \"a\"", "false AS \"b\"", "false AS \"c\""],
+            expected_types: &[PostgresType::Boolean; 3],
         },
         ConvertTestCase {
             description: "pg_size_bytes of a literal folds exactly at any precision, its three errors included",
@@ -465,6 +626,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 11,
                 scale: 0,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -475,6 +637,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 1,
                 scale: 1,
                 declared: false,
+                uniform: true,
             }],
         },
         ConvertTestCase {
@@ -485,6 +648,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 12,
                 scale: 2,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -495,6 +659,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 precision: 25,
                 scale: 14,
                 declared: false,
+                uniform: false,
             }],
         },
         ConvertTestCase {
@@ -643,9 +808,133 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                     precision: 18,
                     scale: 0,
                     declared: false,
+                    uniform: false,
                 },
                 PostgresType::Double,
             ],
+        },
+        ConvertTestCase {
+            description: "to_char of a timestamp by a literal template is one printf of its patterns, a name padded to nine places unless FM prefixes it, an ordinal after the number",
+            query: "SELECT to_char(TIMESTAMP '2024-03-05 14:07:09', 'YYYY-MM-DD HH24:MI:SS') AS a, to_char(DATE '2024-03-05', 'FMMonth DDth') AS b, to_char(DATE '2024-03-05', '\"week\" Day') AS c FROM input",
+            expected_sql: &[
+                "printf('%04d-%02d-%02d %02d:%02d:%02d', ",
+                "printf('%s %02d%s', monthname(",
+                "printf('week %-9s', dayname(",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "to_char of an integer literal by a run of 9s or 0s is written at convert time, right-aligned behind a sign place, # where it has more digits",
+            query: "SELECT to_char(42, '9999') AS a, to_char(-42, 'FM000') AS b, to_char(12345, '999') AS c, to_char(x1, '999') AS d FROM input",
+            expected_sql: &[
+                "'   42' AS \"a\"",
+                "'-042' AS \"b\"",
+                "' ###' AS \"c\"",
+                "CASE WHEN \"x1\" < -999 THEN '-###' WHEN \"x1\" > 999 THEN ' ###' ELSE printf('%4d', \"x1\") END AS \"d\"",
+            ],
+            expected_types: &[
+                PostgresType::Text,
+                PostgresType::Text,
+                PostgresType::Text,
+                PostgresType::Text,
+            ],
+        },
+        ConvertTestCase {
+            description: "to_date and to_timestamp of literal text fold at convert time as PostgreSQL reads them outside FX mode: unpadded fields, any separator, blanks and trailing text, a missing year as 1 BC, a field it rejects raising",
+            query: "SELECT to_date('2016-7-3xyz', 'YYYY-MM-DD') AS a, to_date(' 2016/07 03', 'YYYY-MM-DD') AS b, to_date('02-30', 'MM-DD') AS c, to_timestamp('2016-07-03 10:11:12', 'YYYY-MM-DD\"T\"HH24:MI:SS') AS d, to_date('2016-02-30', 'YYYY-MM-DD') AS e FROM input",
+            expected_sql: &[
+                "DATE '2016-07-03' AS \"a\"",
+                "DATE '2016-07-03' AS \"b\"",
+                "DATE '0001-03-01 (BC)' AS \"c\"",
+                "TIMESTAMPTZ '2016-07-03 10:11:12+00' AS \"d\"",
+                "CAST(error('invalid date field format: PostgreSQL rejects this text''s fields by the template') AS DATE) AS \"e\"",
+            ],
+            expected_types: &[
+                PostgresType::Date,
+                PostgresType::Date,
+                PostgresType::Date,
+                PostgresType::Timestamptz,
+                PostgresType::Date,
+            ],
+        },
+        ConvertTestCase {
+            description: "to_date of column text reads each field's text with one anchored regular expression, a field read to its width where a digit follows it, then checks the fields as PostgreSQL does",
+            query: "SELECT to_date(s, 'YYYYMMDD') AS a FROM input",
+            expected_sql: &[
+                "regexp_extract(\"s\", '(?s)^(?:[[:space:]]*([+-][0-9]{3}|[0-9]{4})|([[:space:]]*.))?",
+                "['yyyy', 'yyyy_bad', 'mm', 'mm_bad', 'dd']",
+                "template_fields['mm'] NOT BETWEEN 0 AND 12",
+                "make_date(coalesce(template_fields['yyyy'] + CAST(template_fields['yyyy'] < 0 AS INTEGER), 0), greatest(template_fields['mm'], 1), 1) + greatest(template_fields['dd'] - 1, 0)",
+            ],
+            expected_types: &[PostgresType::Date],
+        },
+        ConvertTestCase {
+            description: "to_number of literal text folds at convert time as NUM_processor reads it: a sign before the first digit or after it under S, a character taken per place, digits past the scale dropped, a comma taken only outside FM, overflow raising",
+            query: "SELECT to_number('12-', 'S99') AS a, to_number('1.5x9', '9.99') AS b, to_number('1.55', '9.9') AS c, to_number('1,234', 'FM9,999') AS d, to_number('1234.5', '999.99') AS e FROM input",
+            expected_sql: &[
+                "CAST(-12 AS DECIMAL(2, 0))",
+                "CAST(1.5 AS DECIMAL(3, 2))",
+                "CAST(1.5 AS DECIMAL(2, 1))",
+                "CAST(123 AS DECIMAL(4, 0))",
+                "CAST(error('value out of range: value overflows numeric format') AS DECIMAL(5, 2))",
+            ],
+            expected_types: &[
+                PostgresType::Numeric {
+                    precision: 2,
+                    scale: 0,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 3,
+                    scale: 2,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 2,
+                    scale: 1,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 4,
+                    scale: 0,
+                    declared: false,
+                    uniform: false,
+                },
+                PostgresType::Numeric {
+                    precision: 5,
+                    scale: 2,
+                    declared: false,
+                    uniform: false,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "to_number of column text reduces the template's places over the text padded to its bytes, then casts the digits read, raising where they need more integer places",
+            query: "SELECT to_number(s, 'S9,999.99') AS a FROM input",
+            expected_sql: &[
+                "'([\\x{80}-\\x{7FF}])', '\\1_', 'g')",
+                "list_reduce([0, 3, 0, 0, 0, 1, 0, 0], lambda number_state, number_node:",
+                "WHEN length(ltrim(split_part(number_read['n'], '.', 1), '0')) > 4 THEN CAST(error('value out of range: value overflows numeric format') AS DECIMAL(6, 2))",
+            ],
+            expected_types: &[PostgresType::Numeric {
+                precision: 6,
+                scale: 2,
+                declared: false,
+                uniform: false,
+            }],
+        },
+        ConvertTestCase {
+            description: "min_scale of a numeric counts the digits after the point without trailing zeros, folded for a literal",
+            query: "SELECT min_scale(CAST(x1 AS numeric(10, 2))) AS a, min_scale(2.500) AS b FROM input",
+            expected_sql: &[
+                "CAST(length(rtrim(split_part(CAST(",
+                "AS VARCHAR), '.', 2), '0')) AS INTEGER) AS \"a\"",
+                "1 AS \"b\"",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
         },
         ConvertTestCase {
             description: "a time with time zone literal is written in full, which DuckDB reads, a negative zero offset as +00, and returned as its text with the offset",
@@ -695,6 +984,27 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('empty_bit_string: ",
         },
         DivergenceTestCase {
+            description: "text cast to plain numeric may be NaN, an infinity or a value DECIMAL(38,18) holds only by rounding, which raises rather than round",
+            query: "SELECT CAST(s AS numeric) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: Some(&["cast:DECIMAL"]),
+            expected_sql: "error('numeric_text: ",
+        },
+        DivergenceTestCase {
+            description: "text cast to numeric(p, s) may be NaN, which no DuckDB DECIMAL holds, while a value past its places overflows as PostgreSQL's does",
+            query: "SELECT CAST(s AS numeric(5, 2)) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: Some(&["cast:DECIMAL"]),
+            expected_sql: "THEN CAST(error('value out of range: value overflows numeric format') AS DECIMAL(5, 2))",
+        },
+        DivergenceTestCase {
+            description: "a text literal cast to numeric folds and needs no guard",
+            query: "SELECT CAST('-2.50' AS numeric) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: None,
+            expected_sql: "-2.50",
+        },
+        DivergenceTestCase {
             description: "extract of a timestamp's year may be a numeric infinity, which no DECIMAL holds",
             query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
             divergence: "numeric_infinity",
@@ -702,11 +1012,74 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('numeric_infinity: ",
         },
         DivergenceTestCase {
+            description: "an interval times a double column may meet an infinite factor, whose infinite interval DuckDB cannot hold",
+            query: "SELECT INTERVAL '1 day' * d AS r FROM input",
+            divergence: "infinite_interval",
+            expected_constructs: Some(&["syntax:datetime_star"]),
+            expected_sql: "WHEN isinf(\"d\") THEN CAST(error('infinite_interval: ",
+        },
+        DivergenceTestCase {
+            description: "percentile_cont of intervals equal as PostgreSQL orders them but not in their parts follows an order neither engine fixes",
+            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY INTERVAL '1 day' * x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:PERCENTILE_CONT"]),
+            expected_sql: "THEN CAST(error('aggregate_row_order: ",
+        },
+        DivergenceTestCase {
+            description: "pg_size_bytes of a column may hold a size with an exponent, which the digit-by-digit reading raises on",
+            query: "SELECT pg_size_bytes(s) AS r FROM input",
+            divergence: "size_exponent",
+            expected_constructs: Some(&["fn:PG_SIZE_BYTES"]),
+            expected_sql: "error('size_exponent: ' || size_text)",
+        },
+        DivergenceTestCase {
+            description: "pg_size_bytes of a literal with an exponent folds and needs no guard",
+            query: "SELECT pg_size_bytes('1e3 kB') AS r FROM input",
+            divergence: "size_exponent",
+            expected_constructs: None,
+            expected_sql: "SELECT CAST(1024000 AS BIGINT)",
+        },
+        DivergenceTestCase {
             description: "extract of a timestamp's hour is finite for an infinite timestamp and needs no guard",
             query: "SELECT extract(hour FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
             divergence: "numeric_infinity",
             expected_constructs: None,
             expected_sql: "SELECT CAST(",
+        },
+        DivergenceTestCase {
+            description: "the average of an integer column may need more digits than DECIMAL(38,20) holds, which raises rather than round again",
+            query: "SELECT avg(x1) AS r FROM input",
+            divergence: "numeric_digits",
+            expected_constructs: Some(&["fn:AVG"]),
+            expected_sql: "error('numeric_digits: ",
+        },
+        DivergenceTestCase {
+            description: "a variance of bigints whose exact result passes 38 digits raises rather than return a wrong value",
+            query: "SELECT var_pop(CAST(x1 AS bigint)) AS r FROM input",
+            divergence: "numeric_digits",
+            expected_constructs: Some(&["fn:VAR_POP"]),
+            expected_sql: "error('numeric_digits: ",
+        },
+        DivergenceTestCase {
+            description: "a numeric quotient of a column is rounded at the scale PostgreSQL picks for each value",
+            query: "SELECT x1 / 3.0 AS r FROM input",
+            divergence: "numeric_digits",
+            expected_constructs: Some(&["node:div"]),
+            expected_sql: "error('numeric_digits: ",
+        },
+        DivergenceTestCase {
+            description: "a quotient of literals folds to PostgreSQL's digits at its scale and needs no guard",
+            query: "SELECT 1.0 / 3 AS r FROM input",
+            divergence: "numeric_digits",
+            expected_constructs: None,
+            expected_sql: "SELECT CAST(0.33333333333333333333 AS DECIMAL(38, 20)) AS \"r\"",
+        },
+        DivergenceTestCase {
+            description: "a square root of a literal folds to PostgreSQL's digits at its scale and needs no guard",
+            query: "SELECT sqrt(2.0) AS r FROM input",
+            divergence: "numeric_digits",
+            expected_constructs: None,
+            expected_sql: "SELECT CAST(1.414213562373095 AS DECIMAL(38, 15)) AS \"r\"",
         },
         DivergenceTestCase {
             description: "string_agg without ORDER BY reads rows in an order neither engine fixes",
@@ -795,6 +1168,16 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
             query: "SELECT CAST('' AS bit varying) AS r FROM input",
             expected_construct: "cast:VARBIT",
         },
+        ConstructTestCase {
+            description: "a relation qualified by a database names that spelling alone, not the table node every query uses",
+            query: "SELECT x.amname::text AS r FROM input, db.pg_catalog.pg_am AS x",
+            expected_construct: "syntax:database_qualified_name",
+        },
+        ConstructTestCase {
+            description: "a relation qualified by a schema only is still the table node's refusal",
+            query: "SELECT x.amname::text AS r FROM input, pg_catalog.pg_am AS x",
+            expected_construct: "node:table",
+        },
     ];
     for test_case in test_cases {
         let refusal =
@@ -807,6 +1190,93 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
             Some(test_case.expected_construct),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_to_char_template_outside_the_subset_when_converted_then_the_refusal_names_its_pattern() {
+    let test_cases = [
+        ReasonTestCase {
+            description: "a Roman numeral pattern",
+            query: "SELECT to_char(x1, 'RN') AS r FROM input",
+            expected_reason: "`R`",
+        },
+        ReasonTestCase {
+            description: "the locale prefix",
+            query: "SELECT to_char(DATE '2024-03-05', 'TMMonth') AS r FROM input",
+            expected_reason: "`TM`",
+        },
+        ReasonTestCase {
+            description: "the locale prefix after FM",
+            query: "SELECT to_char(DATE '2024-03-05', 'FMTMMonth') AS r FROM input",
+            expected_reason: "`TM`",
+        },
+        ReasonTestCase {
+            description: "a pattern outside the subset",
+            query: "SELECT to_char(DATE '2024-03-05', 'IYYY') AS r FROM input",
+            expected_reason: "`IYYY`",
+        },
+        ReasonTestCase {
+            description: "an ordinal on a name",
+            query: "SELECT to_char(DATE '2024-03-05', 'MonthTH') AS r FROM input",
+            expected_reason: "`MonthTH`",
+        },
+        ReasonTestCase {
+            description: "a backslash",
+            query: "SELECT to_char(DATE '2024-03-05', 'YYYY\\\"x\\\"') AS r FROM input",
+            expected_reason: "`\\`",
+        },
+        ReasonTestCase {
+            description: "a template held in a column",
+            query: "SELECT to_char(x1, s) AS r FROM input",
+            expected_reason: "held in a column",
+        },
+        ReasonTestCase {
+            description: "a reader pattern outside the six fields",
+            query: "SELECT to_date(s, 'DD Mon YYYY') AS r FROM input",
+            expected_reason: "the to_date template pattern `Mon`",
+        },
+        ReasonTestCase {
+            description: "FX mode, whose reading differs",
+            query: "SELECT to_timestamp(s, 'FXYYYY-MM-DD') AS r FROM input",
+            expected_reason: "the to_timestamp template pattern `FX`",
+        },
+        ReasonTestCase {
+            description: "the 12-hour clock",
+            query: "SELECT to_timestamp('10:11', 'HH:MI') AS r FROM input",
+            expected_reason: "`HH`",
+        },
+        ReasonTestCase {
+            description: "a number sign pattern outside the subset",
+            query: "SELECT to_number(s, '999MI') AS r FROM input",
+            expected_reason: "the to_number template pattern `MI`",
+        },
+        ReasonTestCase {
+            description: "a number template PostgreSQL rejects",
+            query: "SELECT to_number(s, '9.9.9') AS r FROM input",
+            expected_reason: "two decimal points",
+        },
+        ReasonTestCase {
+            description: "a number template with more places than a DuckDB decimal holds",
+            query: "SELECT to_number(s, '999999999999999999999999999999999999999') AS r FROM input",
+            expected_reason: "39 digit places",
+        },
+        ReasonTestCase {
+            description: "a template reader's template held in a column",
+            query: "SELECT to_date(s, s) AS r FROM input",
+            expected_reason: "held in a column",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: expected `{}` in {}",
+            test_case.description,
+            test_case.expected_reason,
+            refusal.reason
         );
     }
 }
@@ -839,6 +1309,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "age of a timestamp and a timestamptz, which PostgreSQL casts in the session's zone",
             query: "SELECT age(TIMESTAMP '2024-01-01', TIMESTAMPTZ '2023-01-01 00:00+00') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "width_bucket of a text operand, which PostgreSQL has no overload for",
+            query: "SELECT width_bucket(s, 0, 10, 2) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "to_char of text, which PostgreSQL has no overload for",
+            query: "SELECT to_char(s, s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "age of text, which PostgreSQL has no age of",
@@ -886,11 +1366,6 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
-            description: "pg_size_bytes of a column, whose number PostgreSQL reads at a precision no DuckDB decimal holds",
-            query: "SELECT pg_size_bytes(s) AS r FROM input",
-            expected_category: RefusalCategory::TypeCondition,
-        },
-        CategoryTestCase {
             description: "a sub-select's aggregate of an enclosing query's column under HAVING, which PostgreSQL computes in that query and no rule reads",
             query: "SELECT 1 AS r FROM input AS t1 GROUP BY x1 HAVING EXISTS (SELECT 1 FROM input AS t2 WHERE t2.x1 < sum(t1.x1))",
             expected_category: RefusalCategory::MissingRule,
@@ -921,11 +1396,6 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "percentile_cont of an interval, which PostgreSQL has and no rule converts",
-            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY interval '1 day') AS r FROM input",
-            expected_category: RefusalCategory::MissingRule,
-        },
-        CategoryTestCase {
             description: "array_append of an integer array and a numeric, which PostgreSQL resolves to a numeric array",
             query: "SELECT array_append(ARRAY[x1], 2.5) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
@@ -936,8 +1406,8 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "to_timestamp of text and its format template, which PostgreSQL has and no rule converts",
-            query: "SELECT to_timestamp(s, 'YYYY-MM-DD') AS r FROM input",
+            description: "to_timestamp of text by a template pattern outside the readers' fields, which PostgreSQL has and no rule converts",
+            query: "SELECT to_timestamp(s, 'DD Mon YYYY') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
@@ -959,6 +1429,11 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             description: "current_setting of a setting DuckDB writes differently",
             query: "SELECT current_setting('DateStyle') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "jsonb_populate_record of an integer, which PostgreSQL rejects as no row type",
+            query: "SELECT jsonb_populate_record(x1, CAST('{}' AS jsonb)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "json_to_record of jsonb, which PostgreSQL has no overload for",
@@ -1018,6 +1493,46 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
 {
     let test_cases = [
         RefuseTestCase {
+            description: "the variance of DISTINCT exact values, whose sums of squares merge a value and its negative",
+            query: "SELECT stddev(DISTINCT CAST(x1 AS numeric)) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "jsonpath values compared, which PostgreSQL has no operator for",
+            query: "SELECT CAST('$.a' AS jsonpath) = CAST('$.a' AS jsonpath) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "records compared, which PostgreSQL compares field by field by each field's type",
+            query: "SELECT jsonb_to_record(CAST(NULL AS jsonb)) = jsonb_to_record(CAST(NULL AS jsonb)) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "records grouped, whose equal values PostgreSQL may write differently",
+            query: "SELECT r FROM (SELECT jsonb_to_record(CAST(NULL AS jsonb)) AS r FROM input) AS q GROUP BY r",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a jsonpath key that is empty or holds a star, which DuckDB's path syntax cannot name",
+            query: "SELECT jsonb_path_query_array(CAST('{\"\": 1}' AS jsonb), '$.\"\"') AS a, CAST('{\"*\": 1}' AS jsonb) @? '$.\"*\"' AS b FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a column definition list with a character column of a length, whose input PostgreSQL checks against it",
+            query: "SELECT t.a FROM input, jsonb_to_record(CAST('{\"a\":\"abcd\"}' AS jsonb)) AS t(a char(3))",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a strict jsonpath, whose structural errors PostgreSQL raises where lax mode reads past them",
+            query: "SELECT jsonb_path_exists(CAST('{}' AS jsonb), 'strict $.a') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "JSON_VALUE with RETURNING, whose cast errors its ON ERROR behaviour takes",
+            query: "SELECT json_value(CAST('{}' AS jsonb), '$.a' RETURNING integer) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
             description: "a time with time zone literal without an offset, which PostgreSQL takes from the session's zone on the current date",
             query: "SELECT '10:00:00'::timetz AS r FROM input",
             expected_refused: true,
@@ -1025,6 +1540,16 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
             query: "SELECT CAST(s AS timetz) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an interval literal whose letters are a date word, which PostgreSQL splits into fields of its own",
+            query: "SELECT INTERVAL 'jan1' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an interval literal starting with P, which PostgreSQL retries as ISO 8601",
+            query: "SELECT INTERVAL 'P1' AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {
@@ -1060,11 +1585,6 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "interval text giving the hours twice, once by its clock",
             query: "SELECT INTERVAL '1 hour 00:30:00' AS r FROM input",
-            expected_refused: true,
-        },
-        RefuseTestCase {
-            description: "an interval times a double column, which may be infinite and make an infinite interval",
-            query: "SELECT INTERVAL '1 day' * d AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

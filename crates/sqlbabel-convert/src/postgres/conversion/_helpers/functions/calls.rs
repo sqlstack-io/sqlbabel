@@ -16,6 +16,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
+use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -26,11 +27,14 @@ use crate::postgres::conversion::_helpers::expressions::patterns::pattern_functi
 use crate::postgres::conversion::_helpers::expressions::strings::{
     literal_integer, string_function,
 };
+use crate::postgres::conversion::_helpers::expressions::templates::template_function;
+use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
+use crate::postgres::conversion::_helpers::functions::exact_numerics;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, div, factorial, gcd_lcm, radians, rounding, sign, size_bytes, size_pretty, sqrt,
-    width_bucket,
+    degrees, div, factorial, gcd_lcm, min_scale, radians, rounding, scale, sign, size_bytes,
+    size_pretty, sqrt, trim_scale, width_bucket,
 };
 use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -40,12 +44,13 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
     CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
-    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, ROW_TYPE_ERROR, SAME_FUNCTION_RULE, SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR,
-    SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
-    WINDOW_ONLY_FUNCTIONS,
+    GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
+    NUMERIC_DIGITS_DIVERGENCE, RANDOM_BOUNDS_ERROR, ROW_TYPE_ERROR, SAME_FUNCTION_RULE,
+    SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{POPULATE_FUNCTIONS, RECORD_FUNCTIONS};
 
 /// The name a call node names, as the parser folded it.
 fn field_name(payload: &Value) -> String {
@@ -233,6 +238,10 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             )),
         };
     }
+    if let Some(converted) = jsonpath_call(&name, args) {
+        let _rule = site.log.rule(JSON_RULE);
+        return converted;
+    }
     for function in [
         array_function,
         bit_function,
@@ -242,6 +251,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         field_function,
         pattern_function,
         string_function,
+        template_function,
     ] {
         if let Some(converted) = function(&name, args, site) {
             return converted;
@@ -318,6 +328,17 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         }
         "json_to_record" | "jsonb_to_record" if untyped_record(&name, args) => {
             Ok(untyped_record_call(&name, args, site))
+        }
+        name if POPULATE_FUNCTIONS.contains(&name)
+            && args.first().is_some_and(|base| {
+                !matches!(base.data_type, PostgresType::Null | PostgresType::Record)
+                    && !matches!(base.literal, Some(Literal::Text(_)))
+            }) =>
+        {
+            Err(outside_function(
+                name,
+                format!("PostgreSQL requires a row type as the first argument of {name}"),
+            ))
         }
         name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
             name,
@@ -585,14 +606,46 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("degrees", [value]) => degrees(value, site),
         ("radians", [value]) => radians(value, site),
         ("sqrt" | "|/", [value]) if !value.data_type.is_numeric() => sqrt(value),
+        ("sqrt" | "|/", [value]) => exact_numerics::folded_root(value).or_else(|| {
+            value.data_type.value_scale().map(|scale| {
+                site.log.divergence(NUMERIC_DIGITS_DIVERGENCE, "fn:SQRT");
+                typed(
+                    exact_numerics::root(&exact_numerics::unscaled(&value.sql, scale), scale),
+                    exact_numerics::HELD,
+                )
+            })
+        }),
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
         ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
         ("pg_size_bytes", [value]) => return size_bytes(value, site),
+        ("pg_input_is_valid", [value, type_name]) => {
+            let _rule = site.log.rule(CAST_RULE);
+            input_is_valid(value, type_name)
+        }
         ("pg_size_pretty", [value]) => size_pretty(value),
+        ("width_bucket", [_, _, _, _])
+            if args[..3]
+                .iter()
+                .any(|value| !number(value) && value.literal.is_none()) =>
+        {
+            return Err(outside_function(
+                name,
+                format!(
+                    "PostgreSQL has no width_bucket of {}",
+                    args.iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
         ("width_bucket", [_, _, _, _]) => width_bucket(args),
+        ("min_scale", [value]) if value.data_type.is_exact() => Some(min_scale(value)),
+        ("scale", [value]) if value.data_type.is_exact() => scale(value),
+        ("trim_scale", [value]) if value.data_type.is_exact() => trim_scale(value),
         _ => {
             return Err(refused_function(
                 name,
@@ -783,6 +836,14 @@ fn plain_sequence(literal: &Literal) -> bool {
 /// `pg_typeof(x)`: the argument's type name as `regtype` output writes it, folded; refused for non-literal text, which may be a `varchar`.
 fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(TYPE_OF_RULE);
+    if let [value] = args
+        && matches!(value.data_type, PostgresType::Enum { .. })
+    {
+        return Err(refused_function(
+            "pg_typeof",
+            "no rule names an enum type the script created".to_owned(),
+        ));
+    }
     let name = match args {
         [value] => match (value.data_type, &value.literal) {
             (PostgresType::Text, Some(Literal::Text(_))) | (PostgresType::Null, _) => {

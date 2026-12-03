@@ -42,6 +42,46 @@ pub(crate) struct Scope {
     pub(crate) routines: Vec<Routine>,
 }
 
+/// A polymorphic pseudo-type of a SQL function's parameter or result, which each call resolves from its arguments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Pseudo {
+    /// `anyelement`: one type all such arguments share.
+    Element,
+    /// `anyarray`: an array of that type.
+    Array,
+    /// `anynonarray`: that type, which may be no array.
+    NonArray,
+    /// `anyenum`: that type, which must be an enum.
+    Enum,
+    /// `anycompatible`: the common type its arguments are cast to.
+    Compatible,
+    /// `anycompatiblearray`: an array of that common type.
+    CompatibleArray,
+    /// `anycompatiblenonarray`: that common type, which may be no array.
+    CompatibleNonArray,
+}
+
+impl Pseudo {
+    /// Whether the pseudo-type is of the `anycompatible` family, resolved apart from the `anyelement` family.
+    pub(crate) fn compatible(self) -> bool {
+        matches!(
+            self,
+            Self::Compatible | Self::CompatibleArray | Self::CompatibleNonArray
+        )
+    }
+}
+
+/// A polymorphic SQL function: its body, which each call converts with the types its arguments resolve, and each parameter's and the result's pseudo-type, `None` for a declared type.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Generic {
+    /// The one expression the body returns, as the tree holds it.
+    pub(crate) body: serde_json::Value,
+    /// Each parameter's pseudo-type, in order.
+    pub(crate) parameters: Vec<Option<Pseudo>>,
+    /// The result's pseudo-type.
+    pub(crate) returns: Option<Pseudo>,
+}
+
 /// A SQL function the script created, as a DuckDB macro of the same name holds it.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Routine {
@@ -57,6 +97,10 @@ pub(crate) struct Routine {
     pub(crate) strict: bool,
     /// For each parameter, whether the body reads it on every evaluation, outside any branch, short circuit or subquery that DuckDB may leave unevaluated.
     pub(crate) evaluated: Vec<bool>,
+    /// For a polymorphic function, its body and pseudo-types: each call is converted inline, so no macro holds it; `None` for a function of declared types.
+    pub(crate) generic: Option<Generic>,
+    /// For a function returning `record`, each column its body selects, as DuckDB SQL with its type: a table macro holds them, read only in `FROM` with a column definition list; `None` for any other function.
+    pub(crate) record: Option<Vec<Emitted>>,
 }
 
 impl Routine {

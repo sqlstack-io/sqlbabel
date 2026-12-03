@@ -1,4 +1,6 @@
-use crate::policy::tests::helpers::{databricks_equality_reason, equality_reason};
+use crate::policy::tests::helpers::{
+    databricks_equality_reason, equality_reason, postgres_equality_reason,
+};
 use crate::policy::tests::test_types::TypeEqualityTestCase;
 
 #[test]
@@ -113,6 +115,60 @@ fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_
                 .is_some_and(|expected| reason.contains(expected))),
             test_case.expected_reason.map(|_| true),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_postgres_numerics_when_matching_then_only_a_scale_read_from_values_may_be_wider() {
+    let test_cases = [
+        TypeEqualityTestCase {
+            description: "an unconstrained numeric at its widest value's scale",
+            snowflake: "UNCONSTRAINED NUMERIC(38,4)",
+            duckdb: "DECIMAL(38,4)",
+            expected_reason: Some("trailing zeros"),
+        },
+        TypeEqualityTestCase {
+            description: "an unconstrained numeric against a wider DuckDB scale",
+            snowflake: "UNCONSTRAINED NUMERIC(38,4)",
+            duckdb: "DECIMAL(38,20)",
+            expected_reason: Some("trailing zeros"),
+        },
+        TypeEqualityTestCase {
+            description: "a narrower DuckDB scale would round, so it is not admitted",
+            snowflake: "UNCONSTRAINED NUMERIC(38,4)",
+            duckdb: "DECIMAL(38,3)",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "an unconstrained numeric needs DuckDB's 38 digits",
+            snowflake: "UNCONSTRAINED NUMERIC(38,4)",
+            duckdb: "DECIMAL(18,4)",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a declared numeric's scale is part of its type, so a wider one is not admitted",
+            snowflake: "NUMERIC(38,4)",
+            duckdb: "DECIMAL(38,6)",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a declared numeric at its own precision and scale",
+            snowflake: "NUMERIC(10,2)",
+            duckdb: "DECIMAL(10,2)",
+            expected_reason: Some("same precision and scale"),
+        },
+    ];
+
+    for test_case in test_cases {
+        let reason = postgres_equality_reason(test_case.snowflake, test_case.duckdb);
+        assert_eq!(
+            reason.as_deref().map(|reason| test_case
+                .expected_reason
+                .is_some_and(|expected| reason.contains(expected))),
+            test_case.expected_reason.map(|_| true),
+            "{}: {reason:?}",
             test_case.description
         );
     }

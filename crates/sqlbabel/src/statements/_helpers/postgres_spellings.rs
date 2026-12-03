@@ -44,6 +44,9 @@ const OPERATORS: &[(&str, &str)] = &[
 /// The comparison operators a row compares with, as written.
 const COMPARISONS: &[&str] = &["=", "<>", "!=", "<", "<=", ">", ">="];
 
+/// Words after which `ALL` quantifies a set operation or a select list, not a comparison with a subquery.
+const SET_QUANTIFIER_WORDS: &[&str] = &["union", "intersect", "except", "select"];
+
 /// Words before `( SELECT` that make it something other than a scalar subquery.
 const QUERY_OPENERS: &[&str] = &[
     "in",
@@ -520,6 +523,7 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         },
         "some" => "some",
         "json" | "json_scalar" | "json_serialize" | "json_array" | "json_object"
+        | "json_exists" | "json_value" | "json_query" | "json_arrayagg" | "json_objectagg"
             if tokens
                 .get(position + 1)
                 .is_some_and(|next| next.kind == TokenKind::Char('('))
@@ -530,6 +534,11 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
                 "json_scalar" => "sql_json_scalar",
                 "json_serialize" => "sql_json_serialize",
                 "json_array" => "sql_json_array",
+                "json_exists" => "sql_json_exists",
+                "json_value" => "sql_json_value",
+                "json_query" => "sql_json_query",
+                "json_arrayagg" => "sql_json_arrayagg",
+                "json_objectagg" => "sql_json_objectagg",
                 _ => "sql_json_object",
             }
         }
@@ -539,6 +548,13 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
                 .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
         {
             "trim_call"
+        }
+        "merge_action"
+            if tokens
+                .get(position + 1)
+                .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+        {
+            "merge_action"
         }
         _ => return None,
     })
@@ -620,7 +636,12 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
         let at = |offset: usize| tokens.get(position + offset).and_then(word);
         let before = position.checked_sub(1);
         match word(token) {
-            Some(name @ ("in" | "any" | "some" | "all")) if opens_query(tokens, position + 1) => {
+            Some(name @ ("in" | "any" | "some" | "all"))
+                if opens_query(tokens, position + 1)
+                    && !before
+                        .and_then(|index| word(&tokens[index]))
+                        .is_some_and(|word| SET_QUANTIFIER_WORDS.contains(&word)) =>
+            {
                 let is_in = matches!(name, "in");
                 let negated = is_in && before.and_then(|index| word(&tokens[index])) == Some("not");
                 let left = position.checked_sub(1 + usize::from(!is_in || negated));
@@ -635,6 +656,15 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
                     ("some", _, true) => "row_some_query",
                     (_, _, false) => "all_query",
                     (_, _, true) => "row_all_query",
+                });
+            }
+            Some(name @ ("any" | "some" | "all"))
+                if before.is_some_and(comparison) && !parenthesised_query(tokens, position + 1) =>
+            {
+                keys.push(match name {
+                    "any" => "any_array",
+                    "some" => "some_array",
+                    _ => "all_array",
                 });
             }
             Some("is") if row_before(before) => match (at(1), at(2)) {
@@ -702,6 +732,18 @@ fn opens_query(tokens: &[Token], open: usize) -> bool {
         .get(open)
         .is_some_and(|token| token.kind == TokenKind::Char('('))
         && tokens.get(open + 1).and_then(word) == Some("select")
+}
+
+/// Whether `open` opens a parenthesis, and any more inside it, around a `SELECT`, as PostgreSQL reads `ANY ((SELECT ...))`; `false` for a parenthesis around any other expression, which `ANY` reads as an array.
+fn parenthesised_query(tokens: &[Token], open: usize) -> bool {
+    let mut at = open;
+    while tokens
+        .get(at)
+        .is_some_and(|token| token.kind == TokenKind::Char('('))
+    {
+        at += 1;
+    }
+    at > open && tokens.get(at).and_then(word) == Some("select")
 }
 
 /// The keys of each `OVERLAPS`: its length form where either period's second value is an interval, a column of that type, an `INTERVAL` string or a cast to it, and its two-ends form otherwise.

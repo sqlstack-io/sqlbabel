@@ -116,3 +116,6 @@ pub(crate) const FORMAT_JSON: &str = "FORMAT JSON";
 
 /// The largest select-list position PostgreSQL reads as a position: an integer constant fits int4.
 pub(crate) const LARGEST_POSITION: usize = 2_147_483_647;
+
+/// The trim functions PostgreSQL gives bytea only with the bytes to trim, as `TRIM` of bytea reads too.
+pub(crate) const BYTEA_TRIM_FUNCTIONS: [&str; 3] = ["btrim", "ltrim", "rtrim"];
