@@ -11432,12 +11432,6 @@ required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.window-call-definition.o038"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
-
-[[obligation]]
 id = "pg.expressions.sql-expressions.window-call-definition.o039"
 kind = "alternative"
 required = true
@@ -11460,12 +11454,6 @@ id = "pg.expressions.sql-expressions.window-call-definition.o042"
 kind = "alternative"
 required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
-
-[[obligation]]
-id = "pg.expressions.sql-expressions.window-call-definition.o043"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
 
 [[obligation]]
 id = "pg.expressions.sql-expressions.window-call-definition.o044"
@@ -11855,12 +11843,6 @@ required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.window-star-definition.o033"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
-
-[[obligation]]
 id = "pg.expressions.sql-expressions.window-star-definition.o034"
 kind = "alternative"
 required = true
@@ -11883,12 +11865,6 @@ id = "pg.expressions.sql-expressions.window-star-definition.o037"
 kind = "alternative"
 required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
-
-[[obligation]]
-id = "pg.expressions.sql-expressions.window-star-definition.o038"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
 
 [[obligation]]
 id = "pg.expressions.sql-expressions.window-star-definition.o039"

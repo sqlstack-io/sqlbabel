@@ -3,6 +3,8 @@
 #
 # [[reading]] replaces a form's grammar for derivation only, bound to the catalogue grammar's
 # sha256; an empty grammar means the form's obligations are all hand-written [[limit]] rows.
+# [[definition_reading]] replaces a named definition's grammar the same way, for the keyword
+# options derived inside it.
 # [[suppress]] withdraws one derived obligation (form, kind, target) with the reason it is not
 # the negative or positive it looks like. [[limit]] is a hand-written obligation with its SQL.
 
@@ -522,6 +524,60 @@ form = "dd.utility.export.export-database"
 grammar_sha256 = "6934e3201fe2eac4b645a0d3458efc9dcb0969f30f32caa4f8a4d726bbc8829d"
 grammar = ["EXPORT DATABASE <directory-name> [ ( <export-option> [ , <export-option> ... ] ) ]"]
 reason = "export.md writes the options as an optional parenthesised list after the directory, with no WITH (EXPORT DATABASE 'target_directory' (FORMAT csv, DELIMITER '|')); the diagram's expandable options reuse the COPY ... TO options diagram, whose WITH 2.0.0 refuses here (export.gram ExportStatement <- 'EXPORT' 'DATABASE' ExportSource? StringLiteral GenericCopyOptionList?), so WITH is a scored reject row; the page documents no catalog before the directory"
+
+[[definition_reading]]
+definition = "doc.sql.query-syntax.from::join-clause"
+grammar_sha256 = "60b7f0c483894ffd344cda9e0c068c830fd2c9f9cb51b24019f3fe60d33a3b84"
+grammar = "<join-clause> ::= <table-or-subquery> { <join-type> JOIN <table-or-subquery> <join-conditions> | ASOF <join-type> JOIN <table-or-subquery> <join-conditions> | NATURAL <join-type> JOIN <table-or-subquery> | CROSS JOIN <table-or-subquery> | POSITIONAL JOIN <table-or-subquery> }"
+reason = "DuckDB 2.0.0 refuses a typed or ASOF join without ON or USING (FROM v1 INNER JOIN v1) and a NATURAL join with one (FROM v1 NATURAL JOIN v1 ON 1), which the diagram's optional join conditions allow; read for the keyword options inside the definition, written once each without the repeated join"
+
+[[definition_reading]]
+definition = "doc.sql.query-syntax.from::join-conditions"
+grammar_sha256 = "ab9fb94841c60516e324f33c00f5e15f50522f1f2f5fbcffea60cf1d797c800a"
+grammar = "<join-conditions> ::= { ON <expr> | USING ( <column-name> [ , <column-name> ... ] ) }"
+reason = "the join conditions are required wherever the join-clause reading writes them; DuckDB 2.0.0 refuses a typed or ASOF join without them"
+
+[[definition_reading]]
+definition = "doc.sql.statements.delete::join-clause"
+grammar_sha256 = "60b7f0c483894ffd344cda9e0c068c830fd2c9f9cb51b24019f3fe60d33a3b84"
+grammar = "<join-clause> ::= <table-or-subquery> { <join-type> JOIN <table-or-subquery> <join-conditions> | ASOF <join-type> JOIN <table-or-subquery> <join-conditions> | NATURAL <join-type> JOIN <table-or-subquery> | CROSS JOIN <table-or-subquery> | POSITIONAL JOIN <table-or-subquery> }"
+reason = "DuckDB 2.0.0 refuses a typed or ASOF join without ON or USING (FROM v1 INNER JOIN v1) and a NATURAL join with one (FROM v1 NATURAL JOIN v1 ON 1), which the diagram's optional join conditions allow; read for the keyword options inside the definition, written once each without the repeated join"
+
+[[definition_reading]]
+definition = "doc.sql.statements.delete::join-conditions"
+grammar_sha256 = "ab9fb94841c60516e324f33c00f5e15f50522f1f2f5fbcffea60cf1d797c800a"
+grammar = "<join-conditions> ::= { ON <expr> | USING ( <column-name> [ , <column-name> ... ] ) }"
+reason = "the join conditions are required wherever the join-clause reading writes them; DuckDB 2.0.0 refuses a typed or ASOF join without them"
+
+[[definition_reading]]
+definition = "doc.sql.statements.select::join-clause"
+grammar_sha256 = "60b7f0c483894ffd344cda9e0c068c830fd2c9f9cb51b24019f3fe60d33a3b84"
+grammar = "<join-clause> ::= <table-or-subquery> { <join-type> JOIN <table-or-subquery> <join-conditions> | ASOF <join-type> JOIN <table-or-subquery> <join-conditions> | NATURAL <join-type> JOIN <table-or-subquery> | CROSS JOIN <table-or-subquery> | POSITIONAL JOIN <table-or-subquery> }"
+reason = "DuckDB 2.0.0 refuses a typed or ASOF join without ON or USING (FROM v1 INNER JOIN v1) and a NATURAL join with one (FROM v1 NATURAL JOIN v1 ON 1), which the diagram's optional join conditions allow; read for the keyword options inside the definition, written once each without the repeated join"
+
+[[definition_reading]]
+definition = "doc.sql.statements.select::join-conditions"
+grammar_sha256 = "ab9fb94841c60516e324f33c00f5e15f50522f1f2f5fbcffea60cf1d797c800a"
+grammar = "<join-conditions> ::= { ON <expr> | USING ( <column-name> [ , <column-name> ... ] ) }"
+reason = "the join conditions are required wherever the join-clause reading writes them; DuckDB 2.0.0 refuses a typed or ASOF join without them"
+
+[[definition_reading]]
+definition = "doc.sql.statements.update::join-clause"
+grammar_sha256 = "60b7f0c483894ffd344cda9e0c068c830fd2c9f9cb51b24019f3fe60d33a3b84"
+grammar = "<join-clause> ::= <table-or-subquery> { <join-type> JOIN <table-or-subquery> <join-conditions> | ASOF <join-type> JOIN <table-or-subquery> <join-conditions> | NATURAL <join-type> JOIN <table-or-subquery> | CROSS JOIN <table-or-subquery> | POSITIONAL JOIN <table-or-subquery> }"
+reason = "DuckDB 2.0.0 refuses a typed or ASOF join without ON or USING (FROM v1 INNER JOIN v1) and a NATURAL join with one (FROM v1 NATURAL JOIN v1 ON 1), which the diagram's optional join conditions allow; read for the keyword options inside the definition, written once each without the repeated join"
+
+[[definition_reading]]
+definition = "doc.sql.statements.update::join-conditions"
+grammar_sha256 = "ab9fb94841c60516e324f33c00f5e15f50522f1f2f5fbcffea60cf1d797c800a"
+grammar = "<join-conditions> ::= { ON <expr> | USING ( <column-name> [ , <column-name> ... ] ) }"
+reason = "the join conditions are required wherever the join-clause reading writes them; DuckDB 2.0.0 refuses a typed or ASOF join without them"
+
+[[definition_reading]]
+definition = "doc.sql.statements.select::common-table-expr"
+grammar_sha256 = "39b25401f40948776437ce3254b4ea11d88a09b7499c6fa89f5b5f5936c78a4d"
+grammar = "<common-table-expr> ::= WITH [ RECURSIVE ] <table-name> [ ( <column-name> [ , <column-name> ... ] ) ] [ USING KEY ( <column-name> [ , <column-name> ... ] ) ] AS [ [ NOT ] MATERIALIZED ] ( <select-node> ) [ , <table-name> [ ( <column-name> [ , <column-name> ... ] ) ] [ USING KEY ( <column-name> [ , <column-name> ... ] ) ] AS [ [ NOT ] MATERIALIZED ] ( <select-node> ) ... ]"
+reason = "DuckDB 2.0.0 refuses a CTE body without parentheses (WITH t1 AS SELECT 1 SELECT 1), which the diagram allows; as the dd.query.with reading, only the parenthesised body is read"
 
 [[suppress]]
 form = "dd.ddl.create-trigger.create-trigger-before-after"
@@ -5398,6 +5454,48 @@ kind = "negative_neighbour"
 target = "<table-name> in [ <table-name> [ ( <column-name> [ , <column-name> ... ] ) ] ]"
 note = "a string literal in place of <table-name>"
 reason = "DuckDB's grammar takes a string literal where it takes this name (create_table.gram QualifiedName and IdentifierOrStringLiteral, select.gram TableAliasAs, ColIdOrString), so the text parses and fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.query.from.nearest-join"
+kind = "alternative"
+target = "<join-type> in [ <join-type> ] → ANTI"
+reason = "DuckDB 2.0.0 refuses NEAREST BY with any join type but INNER and LEFT OUTER (NEAREST BY only supports INNER and LEFT OUTER joins), which the shared join-type definition offers"
+
+[[suppress]]
+form = "dd.query.from.nearest-join"
+kind = "alternative"
+target = "<join-type> in [ <join-type> ] → SEMI"
+reason = "DuckDB 2.0.0 refuses NEAREST BY with any join type but INNER and LEFT OUTER (NEAREST BY only supports INNER and LEFT OUTER joins), which the shared join-type definition offers"
+
+[[suppress]]
+form = "dd.query.from.nearest-join"
+kind = "alternative"
+target = "<join-type> in [ <join-type> ] → RIGHT"
+reason = "DuckDB 2.0.0 refuses NEAREST BY with any join type but INNER and LEFT OUTER (NEAREST BY only supports INNER and LEFT OUTER joins), which the shared join-type definition offers"
+
+[[suppress]]
+form = "dd.query.from.nearest-join"
+kind = "alternative"
+target = "<join-type> in [ <join-type> ] → FULL"
+reason = "DuckDB 2.0.0 refuses NEAREST BY with any join type but INNER and LEFT OUTER (NEAREST BY only supports INNER and LEFT OUTER joins), which the shared join-type definition offers"
+
+[[suppress]]
+form = "dd.ddl.create-table.as"
+kind = "alternative"
+target = "<column-constraints> in [ <column-constraints> ] → COLLATE"
+reason = "DuckDB 2.0.0 takes a collation only on a VARCHAR column (Only VARCHAR columns can have collations), and the form's column type is written INTEGER"
+
+[[suppress]]
+form = "dd.ddl.alter-table.add-primary-key"
+kind = "alternative"
+target = "<column-constraints> → COLLATE"
+reason = "DuckDB 2.0.0 takes a collation only on a VARCHAR column (Only VARCHAR columns can have collations), and the form's column type is written INTEGER"
+
+[[suppress]]
+form = "dd.ddl.create-table.as"
+kind = "alternative"
+target = "<generated-column> → STORED"
+reason = "DuckDB 2.0.0 refuses a STORED generated column (Can not create a STORED generated column), which the diagram offers beside VIRTUAL"
 
 [[limit]]
 form = "dd.ddl.alter-database"

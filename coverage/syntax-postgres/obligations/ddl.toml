@@ -29860,12 +29860,6 @@ required = true
 target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.alter-table.add-column-not-collate.o072"
-kind = "alternative"
-required = true
-target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.alter-table.add-column-not-collate.o073"
 kind = "alternative"
 required = true
@@ -30223,12 +30217,6 @@ required = true
 target = "<table_constraint> → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.alter-table.add-not-valid.o046"
-kind = "alternative"
-required = true
-target = "<table_constraint> → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.alter-table.add-not-valid.o047"
 kind = "alternative"
 required = true
@@ -30265,22 +30253,10 @@ required = true
 target = "<table_constraint> → <referential_action> SET DEFAULT"
 
 [[obligation]]
-id = "pg.ddl.alter-table.add-not-valid.o053"
-kind = "alternative"
-required = true
-target = "<table_constraint> → DEFERRABLE"
-
-[[obligation]]
 id = "pg.ddl.alter-table.add-not-valid.o054"
 kind = "alternative"
 required = true
 target = "<table_constraint> → NOT DEFERRABLE"
-
-[[obligation]]
-id = "pg.ddl.alter-table.add-not-valid.o055"
-kind = "alternative"
-required = true
-target = "<table_constraint> → INITIALLY DEFERRED"
 
 [[obligation]]
 id = "pg.ddl.alter-table.add-not-valid.o056"
@@ -54376,18 +54352,6 @@ required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] | <table_constraint>… → CHECK"
 
 [[obligation]]
-id = "pg.ddl.create-foreign-table.partition-of-server.o101"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → ENFORCED"
-
-[[obligation]]
-id = "pg.ddl.create-foreign-table.partition-of-server.o102"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT ENFORCED"
-
-[[obligation]]
 id = "pg.ddl.create-foreign-table.partition-of-server.o023"
 kind = "option_present"
 required = true
@@ -55155,18 +55119,6 @@ id = "pg.ddl.create-foreign-table.server.o117"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [ COLLATE… → CHECK"
-
-[[obligation]]
-id = "pg.ddl.create-foreign-table.server.o118"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [ COLLATE… → ENFORCED"
-
-[[obligation]]
-id = "pg.ddl.create-foreign-table.server.o119"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ { <column_name> <data_type> [ OPTIONS ( <option> '<value>' [ , ... ] ) ] [… → NOT ENFORCED"
 
 [[obligation]]
 id = "pg.ddl.create-foreign-table.server.o037"
@@ -64025,12 +63977,6 @@ required = true
 target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.of.o132"
-kind = "alternative"
-required = true
-target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.of.o133"
 kind = "alternative"
 required = true
@@ -64169,34 +64115,16 @@ required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.of.o156"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.of.o157"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH SIMPLE"
 
 [[obligation]]
-id = "pg.ddl.create-table.of.o158"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → DEFERRABLE"
-
-[[obligation]]
 id = "pg.ddl.create-table.of.o159"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT DEFERRABLE"
-
-[[obligation]]
-id = "pg.ddl.create-table.of.o160"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY DEFERRED"
 
 [[obligation]]
 id = "pg.ddl.create-table.of.o161"
@@ -65016,12 +64944,6 @@ required = true
 target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.partition-of.o137"
-kind = "alternative"
-required = true
-target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.partition-of.o138"
 kind = "alternative"
 required = true
@@ -65160,34 +65082,16 @@ required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.partition-of.o161"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.partition-of.o162"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → MATCH SIMPLE"
 
 [[obligation]]
-id = "pg.ddl.create-table.partition-of.o163"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → DEFERRABLE"
-
-[[obligation]]
 id = "pg.ddl.create-table.partition-of.o164"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → NOT DEFERRABLE"
-
-[[obligation]]
-id = "pg.ddl.create-table.partition-of.o165"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ ( { <column_name> [ WITH OPTIONS ] [ <column_constraint> [ ... ] ] |… → INITIALLY DEFERRED"
 
 [[obligation]]
 id = "pg.ddl.create-table.partition-of.o166"
@@ -66166,12 +66070,6 @@ required = true
 target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.table-name.o159"
-kind = "alternative"
-required = true
-target = "<column_constraint> in [ <column_constraint> [ ... ] ] → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.table-name.o160"
 kind = "alternative"
 required = true
@@ -66310,34 +66208,16 @@ required = true
 target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH FULL"
 
 [[obligation]]
-id = "pg.ddl.create-table.table-name.o183"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH PARTIAL"
-
-[[obligation]]
 id = "pg.ddl.create-table.table-name.o184"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → MATCH SIMPLE"
 
 [[obligation]]
-id = "pg.ddl.create-table.table-name.o185"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → DEFERRABLE"
-
-[[obligation]]
 id = "pg.ddl.create-table.table-name.o186"
 kind = "alternative"
 required = true
 target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN |… → NOT DEFERRABLE"
-
-[[obligation]]
-id = "pg.ddl.create-table.table-name.o187"
-kind = "alternative"
-required = true
-target = "<table_constraint> in [ { <column_name> <data_type> [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN… → INITIALLY DEFERRED"
 
 [[obligation]]
 id = "pg.ddl.create-table.table-name.o188"

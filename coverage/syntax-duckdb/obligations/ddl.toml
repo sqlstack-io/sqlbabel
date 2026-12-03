@@ -477,12 +477,6 @@ required = true
 target = "<column-constraints> → REFERENCES"
 
 [[obligation]]
-id = "dd.ddl.alter-table.add-primary-key.o062"
-kind = "alternative"
-required = true
-target = "<column-constraints> → COLLATE"
-
-[[obligation]]
 id = "dd.ddl.alter-table.add-primary-key.o031"
 kind = "required_operand_missing"
 required = true
@@ -4797,22 +4791,10 @@ required = true
 target = "<column-constraints> in [ <column-constraints> ] → REFERENCES"
 
 [[obligation]]
-id = "dd.ddl.create-table.as.o090"
-kind = "alternative"
-required = true
-target = "<column-constraints> in [ <column-constraints> ] → COLLATE"
-
-[[obligation]]
 id = "dd.ddl.create-table.as.o091"
 kind = "alternative"
 required = true
 target = "<generated-column> → VIRTUAL"
-
-[[obligation]]
-id = "dd.ddl.create-table.as.o092"
-kind = "alternative"
-required = true
-target = "<generated-column> → STORED"
 
 [[obligation]]
 id = "dd.ddl.create-table.as.o041"

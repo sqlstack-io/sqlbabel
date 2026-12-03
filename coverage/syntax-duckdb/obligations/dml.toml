@@ -868,16 +868,10 @@ required = true
 target = "[ <table-sample> ]"
 
 [[obligation]]
-id = "dd.dml.delete.delete-from.o109"
+id = "dd.dml.delete.delete-from.o112"
 kind = "alternative"
 required = true
-target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ] [… → CROSS"
-
-[[obligation]]
-id = "dd.dml.delete.delete-from.o110"
-kind = "alternative"
-required = true
-target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → POSITIONAL"
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ] [… → ASOF"
 
 [[obligation]]
 id = "dd.dml.delete.delete-from.o111"
@@ -886,10 +880,16 @@ required = true
 target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ]… → NATURAL"
 
 [[obligation]]
-id = "dd.dml.delete.delete-from.o112"
+id = "dd.dml.delete.delete-from.o121"
 kind = "alternative"
 required = true
-target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [ <table-alias> ] [… → ASOF"
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → CROSS JOIN"
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.o122"
+kind = "alternative"
+required = true
+target = "<join-clause> in [ USING { { <table-reference> | <table-function> | <subquery> | <values> } [… → POSITIONAL JOIN"
 
 [[obligation]]
 id = "dd.dml.delete.delete-from.o113"
@@ -3946,16 +3946,10 @@ required = true
 target = "[ <from-node> ]"
 
 [[obligation]]
-id = "dd.dml.update.o050"
+id = "dd.dml.update.o053"
 kind = "alternative"
 required = true
-target = "<from-node> in [ <from-node> ] → <join-clause> CROSS"
-
-[[obligation]]
-id = "dd.dml.update.o051"
-kind = "alternative"
-required = true
-target = "<from-node> in [ <from-node> ] → <join-clause> POSITIONAL"
+target = "<from-node> in [ <from-node> ] → <join-clause> ASOF"
 
 [[obligation]]
 id = "dd.dml.update.o052"
@@ -3964,10 +3958,16 @@ required = true
 target = "<from-node> in [ <from-node> ] → <join-clause> NATURAL"
 
 [[obligation]]
-id = "dd.dml.update.o053"
+id = "dd.dml.update.o062"
 kind = "alternative"
 required = true
-target = "<from-node> in [ <from-node> ] → <join-clause> ASOF"
+target = "<from-node> in [ <from-node> ] → <join-clause> CROSS JOIN"
+
+[[obligation]]
+id = "dd.dml.update.o063"
+kind = "alternative"
+required = true
+target = "<from-node> in [ <from-node> ] → <join-clause> POSITIONAL JOIN"
 
 [[obligation]]
 id = "dd.dml.update.o054"

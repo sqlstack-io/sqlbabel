@@ -3,6 +3,7 @@ receipts disprove."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -574,9 +575,51 @@ grammar = "<gadget_scope> ::= { LOCAL | GLOBAL }"
 """
 
 
+BARE_KIND_DEFINITION: str = "gadget_kind ::= { USER | SYSTEM }"
+
+BARE_HEAD_CATALOGUE: str = GADGET_KINDS_CATALOGUE.replace(
+    '"<gadget_kind> ::= { USER | SYSTEM | ALL <gadget_scope> }"', f'"{BARE_KIND_DEFINITION}"'
+)
+
+ELIDED_KIND_CATALOGUE: str = GADGET_KINDS_CATALOGUE.replace(
+    '"<gadget_kind> ::= { USER | SYSTEM | ALL <gadget_scope> }"',
+    '"gadget_kind ::= ... { USER | SYSTEM } ..."',
+)
+
+KIND_READING: str = f"""
+[[definition_reading]]
+definition = "doc.gadgets::gadget_kind"
+grammar_sha256 = "{hashlib.sha256(BARE_KIND_DEFINITION.encode()).hexdigest()}"
+grammar = "<gadget_kind> ::= {{ SYSTEM | ALL }}"
+reason = "only SYSTEM and ALL are taken"
+"""
+
+
 @pytest.mark.parametrize(
     "test_case",
     (
+        DefinitionAlternativeTestCase(
+            description="a definition written with a bare head expands without its head",
+            catalogue=BARE_HEAD_CATALOGUE,
+            expected_sql={
+                "<gadget_kind> in [ <gadget_kind> ] → USER": "SHOW USER GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → SYSTEM": "SHOW SYSTEM GADGETS ;",
+            },
+        ),
+        DefinitionAlternativeTestCase(
+            description="an elided fragment of another clause is not expanded",
+            catalogue=ELIDED_KIND_CATALOGUE,
+            expected_sql={},
+        ),
+        DefinitionAlternativeTestCase(
+            description="a definition reading replaces the definition's branches",
+            catalogue=BARE_HEAD_CATALOGUE,
+            limits=KIND_READING,
+            expected_sql={
+                "<gadget_kind> in [ <gadget_kind> ] → SYSTEM": "SHOW SYSTEM GADGETS ;",
+                "<gadget_kind> in [ <gadget_kind> ] → ALL": "SHOW ALL GADGETS ;",
+            },
+        ),
         DefinitionAlternativeTestCase(
             description="each keyword of a named definition, and of one it names, gets its own case",
             catalogue=GADGET_KINDS_CATALOGUE,
@@ -596,7 +639,7 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
 ) -> None:
     (tmp_path / "catalogue").mkdir()
     (tmp_path / "catalogue" / "ddl.toml").write_text(test_case.catalogue)
-    (tmp_path / "limits.toml").write_text("")
+    (tmp_path / "limits.toml").write_text(test_case.limits)
 
     cases: list[Row] = family_cases(
         root=tmp_path,

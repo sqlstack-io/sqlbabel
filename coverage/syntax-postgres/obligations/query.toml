@@ -2255,12 +2255,6 @@ required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_start> CURRENT ROW"
 
 [[obligation]]
-id = "pg.query.select.select.o287"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_start> UNBOUNDED FOLLOWING"
-
-[[obligation]]
 id = "pg.query.select.select.o288"
 kind = "alternative"
 required = true
@@ -2283,12 +2277,6 @@ id = "pg.query.select.select.o291"
 kind = "alternative"
 required = true
 target = "<window_definition> in [ <window_definition> ] → <frame_exclusion> EXCLUDE NO OTHERS"
-
-[[obligation]]
-id = "pg.query.select.select.o292"
-kind = "alternative"
-required = true
-target = "<window_definition> in [ <window_definition> ] → <frame_end> UNBOUNDED PRECEDING"
 
 [[obligation]]
 id = "pg.query.select.select.o293"

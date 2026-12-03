@@ -164,7 +164,7 @@ The BigQuery style also places each form where it can stand:
   with a fill of its own kind, and window functions with an `ORDER BY` where they need one.
 
 `limits.toml` holds the hand-written inputs:
-- `[[reading]]` rows (68) replace a grammar for derivation only, bound to the grammar's
+- `[[reading]]` rows (71) replace a grammar for derivation only, bound to the grammar's
   sha256. They record how the notation reads where it is ambiguous or wrong: CREATE
   FUNCTION's doubled parameter list, the CREATE TABLE choice inside parentheses, MERGE's
   repeated clauses, `LIKE`/`COPY`/`CLONE`, the graph subquery braces, the ML option-list
@@ -172,13 +172,23 @@ The BigQuery style also places each form where it can stand:
   operation modifiers, the label `%` and `|` operators. An empty grammar means a form's
   obligations are all `[[limit]]` rows: the `FORMAT` specifiers and the two pipe comparison
   examples read that way.
-- `[[suppress]]` rows (584) each carry a `disposition` and a reason for their group. Being
-  taken by GoogleSQL's parser does not make a text another BigQuery form, so only the 16
-  `documented` rows withdraw a derived obligation, each because the text left is another
-  documented BigQuery form: the graph path mode and quantifier, `GROUP BY ( c1 )`, CREATE
-  FUNCTION and CREATE SCHEMA, DROP VIEW, `DROP TABLE f1`, implicit aliases and empty comments.
-  The other 568 are `observe`: the obligation stays and its reject texts become `observe`
-  cases, which the engine's receipts settle. Their groups: a table-valued function documented
+- `[[definition_reading]]` rows (4) replace a named definition's grammar the same way, for
+  the keyword options derived inside it, for every form on its page or, with `form`, for one
+  form: the labelled BREAK, LEAVE, CONTINUE and ITERATE end with `;` like the statements around
+  them; MATCH_RECOGNIZE takes a join only in parentheses; a set operation's operand is written
+  in parentheses so its ORDER BY options apply to it.
+- `[[suppress]]` rows (612) each carry a `disposition` and a reason for their group. Being
+  taken by GoogleSQL's parser does not make a text another BigQuery form, so only the 26
+  `documented` rows withdraw a derived obligation. Sixteen withdraw a text because the text
+  left is another documented BigQuery form: the graph path mode and quantifier,
+  `GROUP BY ( c1 )`, CREATE FUNCTION and CREATE SCHEMA, DROP VIEW, `DROP TABLE f1`, implicit
+  aliases and empty comments. Ten withdraw a keyword option of a named definition that the
+  form's own documentation rules out or a recorded BigQuery receipt refuses: PIVOT and UNPIVOT
+  after a join, whose pages allow only a table, a subquery or a table-valued function result
+  as the from_item (6), and the constraint and identity options of ALTER COLUMN SET DATA TYPE,
+  which BigQuery refuses while parsing (4).
+  The other 586 are `observe`: the obligation stays and its reject texts become `observe`
+  cases, which the engine's receipts settle. Among them: a table-valued function documented
   only with its MODEL or TABLE argument (143), or with that argument unnamed (139); an operand
   that leaves a unary operator, a shorter call or a literal (72); a dropped keyword or clause
   (55); an empty `OPTIONS ( )` (50); a column, field or parameter list missing its name or

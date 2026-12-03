@@ -230,16 +230,10 @@ required = true
 target = "[ <table-sample> ]"
 
 [[obligation]]
-id = "dd.query.from.from.o041"
+id = "dd.query.from.from.o044"
 kind = "alternative"
 required = true
-target = "<join-clause> → CROSS"
-
-[[obligation]]
-id = "dd.query.from.from.o042"
-kind = "alternative"
-required = true
-target = "<join-clause> → POSITIONAL"
+target = "<join-clause> → ASOF"
 
 [[obligation]]
 id = "dd.query.from.from.o043"
@@ -248,10 +242,16 @@ required = true
 target = "<join-clause> → NATURAL"
 
 [[obligation]]
-id = "dd.query.from.from.o044"
+id = "dd.query.from.from.o053"
 kind = "alternative"
 required = true
-target = "<join-clause> → ASOF"
+target = "<join-clause> → CROSS JOIN"
+
+[[obligation]]
+id = "dd.query.from.from.o054"
+kind = "alternative"
+required = true
+target = "<join-clause> → POSITIONAL JOIN"
 
 [[obligation]]
 id = "dd.query.from.from.o045"
@@ -770,34 +770,10 @@ required = true
 target = "<join-type> in [ <join-type> ] → INNER"
 
 [[obligation]]
-id = "dd.query.from.nearest-join.o019"
-kind = "alternative"
-required = true
-target = "<join-type> in [ <join-type> ] → ANTI"
-
-[[obligation]]
-id = "dd.query.from.nearest-join.o020"
-kind = "alternative"
-required = true
-target = "<join-type> in [ <join-type> ] → SEMI"
-
-[[obligation]]
 id = "dd.query.from.nearest-join.o021"
 kind = "alternative"
 required = true
 target = "<join-type> in [ <join-type> ] → LEFT"
-
-[[obligation]]
-id = "dd.query.from.nearest-join.o022"
-kind = "alternative"
-required = true
-target = "<join-type> in [ <join-type> ] → RIGHT"
-
-[[obligation]]
-id = "dd.query.from.nearest-join.o023"
-kind = "alternative"
-required = true
-target = "<join-type> in [ <join-type> ] → FULL"
 
 [[obligation]]
 id = "dd.query.from.nearest-join.o004"
@@ -3475,16 +3451,10 @@ required = true
 target = "<common-table-expr> in [ <common-table-expr> ] → <distinct-clause> ALL"
 
 [[obligation]]
-id = "dd.query.select.o016"
+id = "dd.query.select.o019"
 kind = "alternative"
 required = true
-target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> CROSS"
-
-[[obligation]]
-id = "dd.query.select.o017"
-kind = "alternative"
-required = true
-target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> POSITIONAL"
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> ASOF"
 
 [[obligation]]
 id = "dd.query.select.o018"
@@ -3493,10 +3463,16 @@ required = true
 target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> NATURAL"
 
 [[obligation]]
-id = "dd.query.select.o019"
+id = "dd.query.select.o048"
 kind = "alternative"
 required = true
-target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> ASOF"
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> CROSS JOIN"
+
+[[obligation]]
+id = "dd.query.select.o049"
+kind = "alternative"
+required = true
+target = "<common-table-expr> in [ <common-table-expr> ] → <join-clause> POSITIONAL JOIN"
 
 [[obligation]]
 id = "dd.query.select.o020"

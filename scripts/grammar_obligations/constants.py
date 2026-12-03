@@ -521,6 +521,8 @@ PACKET_KEYS: tuple[str, ...] = ("case_id", "sql", "sql_sha256", "capture", "expe
 
 GRAMMAR_DEFINITION: re.Pattern[str] = re.compile(r"^\s*<[^<>]+>\s*::=\s*")
 
+DEFINITION_HEAD: re.Pattern[str] = re.compile(r"^\s*(?:<[^<>]+>|[^<>:\s][^<>:]*?)\s*::=\s*")
+
 QUOTED_PLACEHOLDER: re.Pattern[str] = re.compile(r"'<([^<>]+)>'")
 
 CLOSERS: dict[str, str] = {OPEN_OPTIONAL: CLOSE_OPTIONAL, OPEN_CHOICE: CLOSE_CHOICE}

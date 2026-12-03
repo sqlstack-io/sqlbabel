@@ -3659,3 +3659,35 @@ ids = [
   "pg.dml.insert.o048",
   "pg.dml.insert.o084",
 ]
+
+[[retired]]
+retired_in = "pending"
+reason = "alternatives derived from the keyword options inside named definitions whose generated SQL PostgreSQL refuses while parsing: MATCH PARTIAL, DEFERRABLE or INITIALLY DEFERRED on a CHECK constraint, ENFORCED or NOT ENFORCED on a NOT NULL constraint, and the frame bounds the page rules out; each is suppressed in limits.toml"
+ids = [
+  "pg.ddl.alter-table.add-column-not-collate.o072",
+  "pg.ddl.alter-table.add-not-valid.o046",
+  "pg.ddl.alter-table.add-not-valid.o053",
+  "pg.ddl.alter-table.add-not-valid.o055",
+  "pg.ddl.create-foreign-table.partition-of-server.o101",
+  "pg.ddl.create-foreign-table.partition-of-server.o102",
+  "pg.ddl.create-foreign-table.server.o118",
+  "pg.ddl.create-foreign-table.server.o119",
+  "pg.ddl.create-table.of.o132",
+  "pg.ddl.create-table.of.o156",
+  "pg.ddl.create-table.of.o158",
+  "pg.ddl.create-table.of.o160",
+  "pg.ddl.create-table.partition-of.o137",
+  "pg.ddl.create-table.partition-of.o161",
+  "pg.ddl.create-table.partition-of.o163",
+  "pg.ddl.create-table.partition-of.o165",
+  "pg.ddl.create-table.table-name.o159",
+  "pg.ddl.create-table.table-name.o183",
+  "pg.ddl.create-table.table-name.o185",
+  "pg.ddl.create-table.table-name.o187",
+  "pg.expressions.sql-expressions.window-call-definition.o038",
+  "pg.expressions.sql-expressions.window-call-definition.o043",
+  "pg.expressions.sql-expressions.window-star-definition.o033",
+  "pg.expressions.sql-expressions.window-star-definition.o038",
+  "pg.query.select.select.o287",
+  "pg.query.select.select.o292",
+]

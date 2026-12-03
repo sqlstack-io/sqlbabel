@@ -71,6 +71,7 @@ class DefinitionAlternativeTestCase:
     description: str
     catalogue: str
     expected_sql: dict[str, str]
+    limits: str = ""
 
 
 @dataclass(frozen=True)

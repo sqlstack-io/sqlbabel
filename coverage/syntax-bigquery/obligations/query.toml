@@ -4494,6 +4494,24 @@ required = true
 target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
 
 [[obligation]]
+id = "bq.query.match-recognize.o102"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> FULL"
+
+[[obligation]]
+id = "bq.query.match-recognize.o103"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> LEFT"
+
+[[obligation]]
+id = "bq.query.match-recognize.o104"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> RIGHT"
+
+[[obligation]]
 id = "bq.query.match-recognize.o096"
 kind = "alternative"
 required = true
@@ -7373,6 +7391,18 @@ id = "bq.query.set-operators.o094"
 kind = "alternative"
 required = true
 target = "<query_expr> → <unpivot_operator> EXCLUDE NULLS"
+
+[[obligation]]
+id = "bq.query.set-operators.o095"
+kind = "alternative"
+required = true
+target = "<query_expr> → ASC"
+
+[[obligation]]
+id = "bq.query.set-operators.o096"
+kind = "alternative"
+required = true
+target = "<query_expr> → DESC"
 
 [[obligation]]
 id = "bq.query.set-operators.o015"
