@@ -226,6 +226,18 @@ fn given_one_form_written_in_different_ways_when_parsing_then_each_tree_keeps_wh
             expected_distinct_trees: 2,
         },
         DistinctTreesTestCase {
+            description: "SHOW FUNCTIONS of each function kind, with a schema and a pattern",
+            written: &[
+                "SHOW FUNCTIONS",
+                "SHOW USER FUNCTIONS",
+                "SHOW SYSTEM FUNCTIONS",
+                "SHOW ALL FUNCTIONS",
+                "SHOW ALL FUNCTIONS IN s1 LIKE 'f*'",
+                "SHOW SYSTEM FUNCTIONS FROM s1 'f*'",
+            ],
+            expected_distinct_trees: 6,
+        },
+        DistinctTreesTestCase {
             description: "MINUS and EXCEPT",
             written: &["SELECT 1 MINUS SELECT 2", "SELECT 1 EXCEPT SELECT 2"],
             expected_distinct_trees: 2,

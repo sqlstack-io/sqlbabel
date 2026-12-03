@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::queries::models::With;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::constants::{STATEMENT_STARTS, STATEMENT_STARTS_MORE};
+use crate::parse::constants::{FUNCTIONS, STATEMENT_STARTS, STATEMENT_STARTS_MORE};
 
 impl Parser<'_> {
     /// One statement.
@@ -18,6 +18,9 @@ impl Parser<'_> {
             }
             if parser.kw("DENY") {
                 return parser.deny_statement();
+            }
+            if parser.kw("SHOW") && parser.kw_at(1, "ALL") && parser.kw_at(2, FUNCTIONS) {
+                return parser.show_statement();
             }
             if let Some(statement) = parser.documented_statement() {
                 return statement;
