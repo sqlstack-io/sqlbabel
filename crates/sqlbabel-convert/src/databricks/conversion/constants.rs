@@ -1582,8 +1582,12 @@ pub const ZONE_INSTANT_READERS: &[&str] = &["HOUR", "TO_DATE"];
 pub const ZONE_RECORDED_INSTANT: &str = "TIMESTAMP_SECONDS";
 /// The node kinds of a call, whose `name` ZONE_RECORDED_READS is matched against.
 pub const CALL_KINDS: &[&str] = &["function", "aggregate_function"];
-/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under a session zone.
-pub const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number", "date"];
+/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under any session zone: epoch seconds, an instant.
+pub const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number"];
+/// The literal kind TIMESTAMP reads as the start of its day in the session zone, recorded only under ZONE_RECORDED_MIDNIGHTS.
+pub const ZONE_MIDNIGHT_ARGUMENT: &str = "date";
+/// The session zones recorded reading a DATE's start of day as DuckDB does: zones whose local midnight is never repeated. Where a transition repeats midnight, DuckDB takes the later offset and Java's start of day probably the earlier one.
+pub const ZONE_RECORDED_MIDNIGHTS: &[&str] = &["Asia/Kolkata"];
 /// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
 pub const SCRIPT_ZONE_DETAIL: &str =
     "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";

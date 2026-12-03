@@ -539,6 +539,24 @@ fn given_a_zone_the_script_sets_when_converted_then_only_the_recorded_time_reads
             expected_refusal: None,
         },
         ZoneTestCase {
+            description: "TIMESTAMP of a DATE literal stays refused where the zone repeats midnight",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO flags SELECT timestamp(DATE '2026-11-01') = timestamp(1793505600) AS b",
+            ],
+            expected_refusal: Some(SCRIPT_ZONE),
+        },
+        ZoneTestCase {
+            description: "TIMESTAMP of numbers converts where the zone repeats midnight",
+            setup: &["CREATE TABLE flags (b BOOLEAN)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO flags SELECT timestamp(1793505600) = timestamp(1793505600) AS b",
+            ],
+            expected_refusal: None,
+        },
+        ZoneTestCase {
             description: "a column default reading FROM_UNIXTIME converts",
             setup: &[
                 "CREATE TABLE log (id INT, z STRING DEFAULT from_unixtime(0)) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",

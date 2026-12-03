@@ -17,8 +17,9 @@ use crate::databricks::conversion::_helpers::effects::session::{declare, set, ut
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
-    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, ZONE_INSTANT_READERS, ZONE_RECORDED_INSTANT,
-    ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT,
+    ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -148,31 +149,39 @@ fn zone_read_recorded(payload: &Value, catalog: &Catalog) -> bool {
                 .map(|variable| variable.name.as_str()),
         )
         .collect();
-    defaults && zone_recorded(payload, &timed)
+    let midnights = catalog
+        .zone
+        .as_deref()
+        .is_some_and(|zone| ZONE_RECORDED_MIDNIGHTS.contains(&zone));
+    defaults && zone_recorded(payload, &timed, midnights)
 }
 
-/// Whether `node` reads times only as recorded under a session zone: through ZONE_RECORDED_READS, TIMESTAMP_SECONDS of a literal only as the argument of ZONE_INSTANT_READERS, TIMESTAMP of a literal only on both sides of `=`, and no TIMESTAMP type or literal and no name among `timed`.
-pub(crate) fn zone_recorded(node: &Value, timed: &[&str]) -> bool {
+/// Whether `node` reads times only as recorded under a session zone: through ZONE_RECORDED_READS, TIMESTAMP_SECONDS of a literal only as the argument of ZONE_INSTANT_READERS, TIMESTAMP of a literal only on both sides of `=`, a DATE literal there only where `midnights` says the zone is among ZONE_RECORDED_MIDNIGHTS, and no TIMESTAMP type or literal and no name among `timed`.
+pub(crate) fn zone_recorded(node: &Value, timed: &[&str], midnights: bool) -> bool {
     match node {
         Value::Object(fields) => {
             if let Some(("eq", pair)) = node_kind(node)
                 && [field_of(pair, "left"), field_of(pair, "right")]
                     .iter()
-                    .all(|side| literal_call(side, TIMESTAMP_TYPE_NODE))
+                    .all(|side| literal_call(side, TIMESTAMP_TYPE_NODE, midnights))
             {
                 return true;
             }
             fields
                 .iter()
                 .all(|(key, value)| match (key.as_str(), value) {
-                    (kind, call) if CALL_KINDS.contains(&kind) => recorded_call(call, timed),
+                    (kind, call) if CALL_KINDS.contains(&kind) => {
+                        recorded_call(call, timed, midnights)
+                    }
                     ("data_type", Value::String(name)) => name != TIMESTAMP_TYPE_NODE,
                     ("literal_type", Value::String(kind)) => !kind.starts_with(TIMESTAMP_TYPE_NODE),
                     ("name", Value::String(name)) => !names_timed(name, timed),
-                    _ => zone_recorded(value, timed),
+                    _ => zone_recorded(value, timed, midnights),
                 })
         }
-        Value::Array(items) => items.iter().all(|item| zone_recorded(item, timed)),
+        Value::Array(items) => items
+            .iter()
+            .all(|item| zone_recorded(item, timed, midnights)),
         _ => true,
     }
 }
@@ -191,27 +200,30 @@ fn call_name(call: &Value) -> String {
 }
 
 /// Whether the call `call` is among ZONE_RECORDED_READS, each argument recorded or, for ZONE_INSTANT_READERS, TIMESTAMP_SECONDS of a literal.
-fn recorded_call(call: &Value, timed: &[&str]) -> bool {
+fn recorded_call(call: &Value, timed: &[&str], midnights: bool) -> bool {
     let name = call_name(call);
     let args = call.get("args").and_then(Value::as_array);
     ZONE_RECORDED_READS.contains(&name.as_str())
         && args.is_none_or(|args| {
             args.iter().all(|arg| {
                 (ZONE_INSTANT_READERS.contains(&name.as_str())
-                    && literal_call(arg, ZONE_RECORDED_INSTANT))
-                    || zone_recorded(arg, timed)
+                    && literal_call(arg, ZONE_RECORDED_INSTANT, false))
+                    || zone_recorded(arg, timed, midnights)
             })
         })
 }
 
-/// Whether `node` calls `function`, compared without case, of one or more literals among ZONE_RECORDED_TIMESTAMP_ARGUMENTS, each possibly negated.
-fn literal_call(node: &Value, function: &str) -> bool {
+/// Whether `node` calls `function`, compared without case, of one or more literals among ZONE_RECORDED_TIMESTAMP_ARGUMENTS, or ZONE_MIDNIGHT_ARGUMENT where `midnights`, each possibly negated.
+fn literal_call(node: &Value, function: &str, midnights: bool) -> bool {
     let literal = |arg: &Value| {
         let arg = field_of(arg, "neg").get("this").unwrap_or(arg);
         field_of(arg, "literal")
             .get("literal_type")
             .and_then(Value::as_str)
-            .is_some_and(|kind| ZONE_RECORDED_TIMESTAMP_ARGUMENTS.contains(&kind))
+            .is_some_and(|kind| {
+                ZONE_RECORDED_TIMESTAMP_ARGUMENTS.contains(&kind)
+                    || (midnights && kind == ZONE_MIDNIGHT_ARGUMENT)
+            })
     };
     CALL_KINDS.iter().any(|kind| {
         node.get(kind).is_some_and(|call| {

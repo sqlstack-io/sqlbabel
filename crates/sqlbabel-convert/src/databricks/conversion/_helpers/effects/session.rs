@@ -154,7 +154,7 @@ pub(crate) fn declare(
         Some(kind) => Some(variable_type(kind)?),
         None => None,
     };
-    let default_zoned = zone_recorded(field(item, "default"), &[]);
+    let default_zoned = zone_recorded(field(item, "default"), &[], false);
     let default = match field(item, "default") {
         Value::Null => None,
         node => Some(value(node, (catalog, log))?),

@@ -176,7 +176,7 @@ pub(crate) fn column_definition(
     )?;
     let name = plain_name(&identifier(field(column, "name"))?, "column")?;
     let data_type = stored_type(field(column, "data_type"))?;
-    let default_zoned = zone_recorded(field(column, "default"), &[]);
+    let default_zoned = zone_recorded(field(column, "default"), &[], false);
     let default = match field(column, "default") {
         Value::Null => None,
         _ if !defaults => {
