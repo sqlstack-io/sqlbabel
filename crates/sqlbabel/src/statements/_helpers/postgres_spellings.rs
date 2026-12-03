@@ -549,6 +549,13 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         {
             "trim_call"
         }
+        "merge_action"
+            if tokens
+                .get(position + 1)
+                .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+        {
+            "merge_action"
+        }
         _ => return None,
     })
 }

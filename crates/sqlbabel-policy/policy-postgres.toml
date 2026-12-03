@@ -36,7 +36,13 @@ reason = "Both are 64-bit signed integers."
 [[comparator.type_equality]]
 snowflake = "NUMERIC(p,s)"
 duckdb = "DECIMAL(p,s)"
-reason = "Fixed-point numbers with the same precision and scale hold the same values. An unconstrained numeric column is recorded as NUMERIC(38,s), s its widest value's scale, the decimal its values are read as."
+reason = "Fixed-point numbers with the same precision and scale hold the same values. A declared numeric's scale is part of its type, so it must be equal."
+
+[[comparator.type_equality]]
+snowflake = "UNCONSTRAINED NUMERIC(38,s)"
+duckdb = "DECIMAL(38,s)"
+wider = ["s"]
+reason = "An unconstrained numeric column carries each value at the scale PostgreSQL gave it and is recorded as UNCONSTRAINED NUMERIC(38,s), s its widest value's scale. A DuckDB DECIMAL(38,t) with t at least s holds every recorded value exactly, padded with trailing zeros, and values compare exactly; a narrower scale would round, so it is not admitted."
 
 [[comparator.type_equality]]
 snowflake = "FLOAT4"
@@ -214,6 +220,30 @@ failure = "loud"
 reason = "PostgreSQL's extract gives a numeric infinity for the year, decade, century, millennium, isoyear and epoch of an infinite timestamp. No DuckDB DECIMAL holds an infinity, so the converted SQL raises for an infinite timestamp. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: numeric_infinity: *"]
 
+[divergences.numeric_digits]
+constructs = ["fn:AVG", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:SQRT", "node:div"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL rounds a numeric quotient, average, variance or square root at a scale it picks for each value, at least 16 significant digits. The converted SQL holds each result exactly as a DuckDB DECIMAL(38,20), so a result needing more than 20 digits after the point or 18 before it raises rather than round again, as does a variance over a million rows or of a value of 10^12 or more in its last digit's units, whose exact sums could pass 128 bits. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: numeric_digits: *"]
+
+[divergences.size_exponent]
+constructs = ["fn:PG_SIZE_BYTES"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL's pg_size_bytes reads a size written with an exponent, such as '1e3 kB', through its numeric input, which shifts the decimal point by up to a billion places. The converted SQL of a size held in a column reads sizes without an exponent exactly, digit by digit, and raises for one with an exponent rather than shift its digits at run time. The failure is loud, never a wrong value; a literal size folds exactly, exponent included."
+native_errors = ["Invalid Input Error: size_exponent: *"]
+
+[divergences.infinite_interval]
+constructs = ["syntax:datetime_star"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL 17 and later hold infinite intervals: an interval times an infinite double is +infinity or -infinity by the signs, and a zero interval times one raises interval out of range. DuckDB's INTERVAL holds no infinity, so the converted SQL raises for an infinite factor held in a column. The failure is loud, never a wrong value; a literal infinite factor is refused."
+native_errors = ["Invalid Input Error: infinite_interval: *"]
+
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
@@ -239,7 +269,7 @@ reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, a
 native_errors = ["Invalid Input Error: window_row_order: *"]
 
 [divergences.aggregate_row_order]
-constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT"]
+constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:PERCENTILE_CONT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -277,3 +307,4 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.var-samp.toml#t003_types_3" = "float_sum_order"
 "translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"
 "translation/functions/datetime.extract.toml#t006_boundary_2" = "numeric_infinity"
+"translation/expressions/datetime.op-star.toml#t007_boundary_4" = "infinite_interval"

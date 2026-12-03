@@ -195,7 +195,7 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
-/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included.
+/// `pg_size_bytes` of a literal size, folded as PostgreSQL reads it, its invalid size, numeric input and range errors included; of a column, read digit by digit, an exponent raising the `size_exponent` divergence.
 pub const SIZE_BYTES_RULE: &str = "rule.postgres.size_bytes";
 /// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
 pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
@@ -352,8 +352,6 @@ pub const FROM_RECORD_FUNCTIONS: &[&str] = &[
 ];
 /// The name a JSON record function's object goes by while its fields are read.
 pub const RECORD_ELEMENT: &str = "e";
-/// The keyword call the parser wraps around a `FROM` function under a column definition list.
-pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
 pub const SET_POSITION: &str = "position";
 /// The number a set-returning call's input rows take, so each one's set rows stay together after ORDER BY, as PostgreSQL keeps them.
 pub const SET_ROW: &str = "row";
@@ -788,6 +786,10 @@ pub const FLOAT_OVERFLOW_ERROR: &str = "value out of range: overflow";
 pub const FLOAT_UNDERFLOW_ERROR: &str = "value out of range: underflow";
 /// The error a division by zero raises, which DuckDB's own messages also start with.
 pub const DIVISION_ERROR: &str = "Division by zero";
+/// The digits after the point every exact quotient and root is held at: PostgreSQL keeps 16 significant digits, so a value from 10^-4 up to 10^18 fits DECIMAL(38, 20) at the scale it chooses.
+pub const HELD_SCALE: u8 = 20;
+/// The divergence raised where an exact quotient or root needs more digits than DECIMAL(38, HELD_SCALE) holds.
+pub const NUMERIC_DIGITS_DIVERGENCE: &str = "numeric_digits";
 /// A run of the characters PostgreSQL's input functions skip at either end, C's `isspace`, as an RE2 class.
 pub const INPUT_SPACE: &str = r"[ \t\n\x0B\f\r]*";
 /// Text both engines read as the same integer: a sign and at most 38 significant digits.
@@ -841,6 +843,79 @@ pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1
 pub const ISO_INTERVAL_TEXT: &str = "^P[-+.0-9T]";
 /// The words PostgreSQL's interval input takes, or skips, cut to its ten-letter tokens; any other last word with no number after it is rejected.
 pub const INTERVAL_WORDS: &str = "(|ago|at|on|infinity|c|cent|centur(y|ies)|d|days?|dec(ades?|s)?|dow|doy|h|hours?|hrs?|isodow|isoyear|j|jd|julian|m|mm|microsecon|mils?|millenni(a|um)|millisecon|min(s|utes?)?|mons?|months?|ms(ecs?|econds)?|qtr|quarter|s|sec(s|onds?)?|timezone|us(ecs?|econds)?|w|weeks?|y|years?|yrs?)";
+/// The letter words of PostgreSQL 18's `datetktbl`, before which `ParseDateTime` ends a field at a digit.
+pub const DATE_TOKENS: &[&str] = &[
+    "ad",
+    "allballs",
+    "am",
+    "apr",
+    "april",
+    "at",
+    "aug",
+    "august",
+    "bc",
+    "d",
+    "dec",
+    "december",
+    "dow",
+    "doy",
+    "dst",
+    "epoch",
+    "feb",
+    "february",
+    "fri",
+    "friday",
+    "h",
+    "infinity",
+    "isodow",
+    "isoyear",
+    "j",
+    "jan",
+    "january",
+    "jd",
+    "jul",
+    "julian",
+    "july",
+    "jun",
+    "june",
+    "m",
+    "mar",
+    "march",
+    "may",
+    "mm",
+    "mon",
+    "monday",
+    "nov",
+    "november",
+    "now",
+    "oct",
+    "october",
+    "on",
+    "pm",
+    "s",
+    "sat",
+    "saturday",
+    "sep",
+    "sept",
+    "september",
+    "sun",
+    "sunday",
+    "t",
+    "thu",
+    "thur",
+    "thurs",
+    "thursday",
+    "today",
+    "tomorrow",
+    "tue",
+    "tues",
+    "tuesday",
+    "wed",
+    "wednesday",
+    "weds",
+    "y",
+    "yesterday",
+];
 /// What text PostgreSQL rejects as an interval raises after the rejected-argument fragment.
 pub const INTERVAL_TEXT_ERROR: &str = "invalid input syntax for type interval";
 /// The error an interval beyond PostgreSQL's raises, an overflow, as PostgreSQL's message reads.
@@ -911,12 +986,23 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
+/// The divergence `pg_size_bytes` of a column relies on: a size written with an exponent, which PostgreSQL reads through `numeric` input and the converted SQL raises on.
+pub const SIZE_EXPONENT_DIVERGENCE: &str = "size_exponent";
+/// The construct the `size_exponent` divergence names.
+pub const SIZE_EXPONENT_CONSTRUCT: &str = "fn:PG_SIZE_BYTES";
 /// The divergence `extract` of a rising field relies on: an infinite timestamp's field is a numeric infinity, which DuckDB's DECIMAL cannot hold.
 pub const NUMERIC_INFINITY_DIVERGENCE: &str = "numeric_infinity";
 /// What the guard `extract` of a rising field raises for an infinite timestamp says after its divergence's tag.
 pub const INFINITE_FIELD_ERROR: &str = "PostgreSQL gives a numeric infinity for this field of an infinite timestamp, which no DuckDB DECIMAL holds";
 /// The construct the numeric-infinity divergence is relied on for.
 pub const NUMERIC_INFINITY_CONSTRUCT: &str = "fn:EXTRACT";
+/// The divergence `interval * float8` of a float column relies on: an infinite factor, of which PostgreSQL makes an infinite interval, or raises for a zero interval, and DuckDB holds none.
+pub const INFINITE_INTERVAL_DIVERGENCE: &str = "infinite_interval";
+/// The construct the infinite-interval divergence is relied on for: `*` beside an interval.
+pub const INFINITE_INTERVAL_CONSTRUCT: &str = "syntax:datetime_star";
+/// What the guard of an infinite factor raises after its divergence's tag.
+pub const INFINITE_FACTOR_ERROR: &str =
+    "PostgreSQL makes an infinite interval of an infinite factor, which no DuckDB interval holds";
 /// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
 pub const INFINITE_AGE_ERROR: &str =
     "no rule holds the infinite interval age gives an infinite timestamp";
@@ -1349,6 +1435,11 @@ const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
     kind: ErrorKind::ConstraintViolation,
     snowflake: &[],
 };
+/// A statement both engines reject before running it, such as a `MERGE` clause reading the side it cannot see, SQLSTATE 42P01.
+const COMPILATION: FailureMode = FailureMode {
+    kind: ErrorKind::Compilation,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as PostgreSQL does; PostgreSQL errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
@@ -1366,7 +1457,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
-    (MERGE_RULE, &[ARGUMENT]),
+    (MERGE_RULE, &[ARGUMENT, COMPILATION]),
     (
         DATETIME_RULE,
         &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
@@ -1390,8 +1481,78 @@ pub const DDL_RULE: &str = "rule.postgres.ddl";
 pub const DML_RULE: &str = "rule.postgres.dml";
 /// Writing rows to a table holding a UNIQUE, PRIMARY KEY or NOT NULL constraint, or adding a key to one, both engines refusing a row that breaks it.
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
-/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
+/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
+/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
+pub(crate) const PSEUDO_TYPES: [(
+    &str,
+    crate::postgres::conversion::_helpers::support::scope::Pseudo,
+); 6] = {
+    use crate::postgres::conversion::_helpers::support::scope::Pseudo;
+    [
+        ("anyelement", Pseudo::Element),
+        ("anyarray", Pseudo::Array),
+        ("anynonarray", Pseudo::NonArray),
+        ("anycompatible", Pseudo::Compatible),
+        ("anycompatiblearray", Pseudo::CompatibleArray),
+        ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
+    ]
+};
+/// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
+pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
+    (PostgresType::Boolean, "BOOLEAN", "boolean"),
+    (PostgresType::SmallInt, "SMALLINT", "smallint"),
+    (PostgresType::Integer, "INTEGER", "integer"),
+    (PostgresType::BigInt, "BIGINT", "bigint"),
+    (PostgresType::Real, "FLOAT", "real"),
+    (PostgresType::Double, "DOUBLE", "double precision"),
+    (PostgresType::Text, "VARCHAR", "text"),
+    (PostgresType::Date, "DATE", "date"),
+    (
+        PostgresType::Timestamp,
+        "TIMESTAMP",
+        "timestamp without time zone",
+    ),
+    (
+        PostgresType::Timestamptz,
+        "TIMESTAMP WITH TIME ZONE",
+        "timestamp with time zone",
+    ),
+    (PostgresType::Interval, "INTERVAL", "interval"),
+    (PostgresType::Uuid, "UUID", "uuid"),
+    (PostgresType::Bytea, "BLOB", "bytea"),
+];
+/// Writing a date, timestamp or integer by a literal `to_char` template, pattern by pattern.
+pub const TEMPLATE_RULE: &str = "rule.postgres.template";
+/// The functions that read a format template: `to_char` writes by one, the others read text by one.
+pub(crate) const TEMPLATE_FUNCTIONS: &[&str] = &["to_char", "to_date", "to_number", "to_timestamp"];
+/// The one template function that writes a value by its template rather than reading text by one.
+pub(crate) const TO_CHAR_FUNCTION: &str = "to_char";
+/// PostgreSQL's datetime template patterns in the order of its keyword table, `DCH_keywords`, whose first match at a place is the pattern there; every one is matched so that one outside the subset is refused rather than read as text.
+pub(crate) const DATETIME_PATTERNS: &[&str] = &[
+    "A.D.", "A.M.", "AD", "AM", "B.C.", "BC", "CC", "DAY", "DDD", "DD", "DY", "Day", "Dy", "D",
+    "FF1", "FF2", "FF3", "FF4", "FF5", "FF6", "FX", "HH24", "HH12", "HH", "IDDD", "ID", "IW",
+    "IYYY", "IYY", "IY", "I", "J", "MI", "MM", "MONTH", "MON", "MS", "Month", "Mon", "OF", "P.M.",
+    "PM", "Q", "RM", "SSSSS", "SSSS", "SS", "TZH", "TZM", "TZ", "US", "WW", "W", "Y,YYY", "YYYY",
+    "YYY", "YY", "Y", "a.d.", "a.m.", "ad", "am", "b.c.", "bc", "cc", "day", "ddd", "dd", "dy",
+    "d", "ff1", "ff2", "ff3", "ff4", "ff5", "ff6", "fx", "hh24", "hh12", "hh", "iddd", "id", "iw",
+    "iyyy", "iyy", "iy", "i", "j", "mi", "mm", "month", "mon", "ms", "of", "p.m.", "pm", "q", "rm",
+    "sssss", "ssss", "ss", "tzh", "tzm", "tz", "us", "ww", "w", "y,yyy", "yyyy", "yyy", "yy", "y",
+];
+/// The fill-mode prefix of a template pattern, which drops its padding.
+pub(crate) const FILL_MODE_PREFIXES: &[&str] = &["FM", "fm"];
+/// The ordinal suffixes of a numeric template pattern, and whether each writes capitals.
+pub(crate) const ORDINAL_SUFFIXES: &[(&str, bool)] = &[("TH", true), ("th", false)];
+/// The template prefixes no rule converts: `TM`, which writes names in the server's locale.
+pub(crate) const UNSUPPORTED_AFFIXES: &[&str] = &["TM", "tm"];
+/// The `printf` conversion of a month or day name PostgreSQL pads to nine characters.
+pub(crate) const NAME_WIDTH: &str = "%-9s";
+/// The parser's kind of a `FROM` function call with a column definition list.
+pub const COLUMN_DEFINITIONS: &str = "COLUMN DEFINITIONS";
+/// The lambda parameter holding a polymorphic function call's arguments, each by its position.
+pub const ROUTINE_ARGUMENTS: &str = "routine_arguments";
+/// The function naming the action a `MERGE` row took, which DuckDB reads as a column of its `RETURNING`.
+pub const MERGE_ACTION_FUNCTION: &str = "merge_action";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";
 /// `nextval` and `currval` of a sequence the statement names by a literal.
@@ -1404,6 +1565,8 @@ pub const SESSION_RULE: &str = "rule.postgres.session";
 pub const DEFAULT_KEYWORD: &str = "DEFAULT";
 /// PostgreSQL's default schema, DuckDB's `main`.
 pub const PUBLIC_SCHEMA: &str = "public";
+/// The setting naming the schemas unqualified names resolve in, which `SET SCHEMA` also sets.
+pub const SEARCH_PATH_SETTING: &str = "search_path";
 /// The serial types and the integer each stores.
 pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresType)] = &[
     (
@@ -1589,8 +1752,12 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The verb that returns one setting to its default.
+pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
 pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
+/// The spelling a refused relation named database.schema.table names, so the refusal reaches that one form rather than every form its query uses.
+pub const DATABASE_QUALIFIED_NAME_SYNTAX: &str = "database_qualified_name";
 /// DuckDB's words for a join without a condition.
 pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
 /// The set-returning function a rule converts beyond the select list where its arguments allow.

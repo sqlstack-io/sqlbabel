@@ -98,6 +98,16 @@ fn equality_problems(equality: &TypeEquality) -> Vec<String> {
                     unbound.join(", ")
                 ));
             }
+            let named = variables(&duckdb);
+            found.extend(
+                equality
+                    .wider
+                    .iter()
+                    .filter(|name| !bound.contains(name.as_str()) || !named.contains(name.as_str()))
+                    .map(|name| {
+                        format!("{label} lets `{name}` be wider, which both sides do not bind")
+                    }),
+            );
         }
         (snowflake, duckdb) => {
             found.extend(snowflake.err().map(|error| format!("{label}: {error}")));

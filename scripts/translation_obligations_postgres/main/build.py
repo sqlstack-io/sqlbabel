@@ -8,15 +8,18 @@ import sys
 from pathlib import Path
 
 from scripts.translation_obligations_postgres._helpers.obligations import (
+    committed_rows,
     family_entries,
     family_text,
     live_forms,
+    retired_ids,
     set_aside_statements,
 )
 from scripts.translation_obligations_postgres.constants import (
     DEFAULT_CATALOGUE,
     DEFAULT_DECLARED,
     DEFAULT_OUT,
+    DEFAULT_RETIRED,
     DEFAULT_REVIEW,
 )
 from scripts.translation_obligations_postgres.types import Entry
@@ -43,6 +46,7 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
     parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW)
+    parser.add_argument("--retired", type=Path, default=DEFAULT_RETIRED)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
@@ -52,8 +56,13 @@ def run_build(argv: list[str] | None = None) -> int:
         live=live_forms(catalogue=arguments.catalogue),
         set_aside=set_aside_statements(declared=arguments.declared, review=arguments.review),
     )
+    retired: set[str] = retired_ids(retired=arguments.retired)
     texts: dict[Path, str] = {
-        arguments.out / f"{family}.toml": family_text(family=family, entries=entries)
+        arguments.out / f"{family}.toml": family_text(
+            family=family,
+            entries=entries,
+            history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
+        )
         for family, entries in sorted(families.items())
     }
     if arguments.check:

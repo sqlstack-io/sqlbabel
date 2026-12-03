@@ -5,6 +5,8 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// How a recorded `NUMERIC` type starts before its precision and scale.
 pub const NUMERIC_START: &str = "NUMERIC(";
+/// The recorded type of an unconstrained `NUMERIC` read at its widest value's scale, which the comparator may match with a wider DuckDB scale.
+pub const UNCONSTRAINED_NUMERIC_START: &str = "UNCONSTRAINED NUMERIC(";
 /// The unconstrained `NUMERIC` type, whose values keep the scale they were computed with.
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
@@ -138,6 +140,7 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22001", ErrorKind::StringTooLong),
     ("23505", ErrorKind::ConstraintViolation),
     ("23502", ErrorKind::ConstraintViolation),
+    ("42P01", ErrorKind::Compilation),
 ];
 
 /// The statement kinds an effect case may run, as the PostgreSQL parser names them; any other is refused.

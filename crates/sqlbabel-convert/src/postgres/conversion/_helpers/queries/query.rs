@@ -96,7 +96,7 @@ pub(crate) fn block(
     );
     let mut scope = from_scope(
         (field(select, "from"), field(select, "joins")),
-        &readable,
+        (&readable, routines),
         log,
     )?;
     scope.tables = readable;

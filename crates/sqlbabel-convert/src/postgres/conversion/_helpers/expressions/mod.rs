@@ -16,5 +16,6 @@ pub(crate) mod periods;
 pub(crate) mod qualifiers;
 pub(crate) mod spellings;
 pub(crate) mod strings;
+pub(crate) mod templates;
 pub(crate) mod texts;
 pub(crate) mod windows;

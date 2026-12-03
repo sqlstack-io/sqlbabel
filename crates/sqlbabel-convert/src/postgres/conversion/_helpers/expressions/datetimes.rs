@@ -14,9 +14,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     CLOCK_CALLS, CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS,
-    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR,
-    DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
+    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATE_TOKENS, DATETIME_RULE,
+    DATETIME_STAR, DAYS_PER_MONTH, DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR,
     EPOCH_SECONDS_RANGE, EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR,
+    INFINITE_FACTOR_ERROR, INFINITE_INTERVAL_CONSTRUCT, INFINITE_INTERVAL_DIVERGENCE,
     INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR,
     INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS,
     MAKE_TIMESTAMPTZ, MAX_OFFSET_HOURS, MAX_TIMESTAMP_PRECISION, MICROS_PER_DAY, MICROS_PER_HOUR,
@@ -297,11 +298,35 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
                 .map(|text| typed(format!("CAST({} AS TIMETZ)", quoted_text(&text)), to));
         }
         PostgresType::Interval => {
-            return interval_parts(value).map(|parts| typed(interval_constant(parts), to));
+            return match (interval_parts(value), malformed_interval(value)) {
+                (Some(parts), _) => Some(typed(interval_constant(parts), to)),
+                (None, true) => Some(typed(
+                    format!(
+                        "CAST(error('{ARGUMENT_REJECTED}: {INTERVAL_TEXT_ERROR}') AS INTERVAL)"
+                    ),
+                    to,
+                )),
+                (None, false) => None,
+            };
         }
         _ => return None,
     };
     plain.then(|| typed(format!("{} {}", to.duckdb_name(), quoted_text(value)), to))
+}
+
+/// Whether PostgreSQL's interval input rejects `text` as one malformed field: letters then a digit, then letters and digits, between spaces. `ParseDateTime` reads it as one date field unless its letters are a word of `datetktbl`, and `DecodeInterval`'s number reading stops at its first letter; the ISO 8601 retry needs a `P` first.
+fn malformed_interval(text: &str) -> bool {
+    let field =
+        text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'));
+    let letters = field.bytes().take_while(u8::is_ascii_alphabetic).count();
+    letters > 0
+        && field
+            .as_bytes()
+            .get(letters)
+            .is_some_and(u8::is_ascii_digit)
+        && field.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        && !text.starts_with('P')
+        && !DATE_TOKENS.contains(&field[..letters].to_ascii_lowercase().as_str())
 }
 
 /// The text column `x` read as the date or time type `to`: the spellings both engines read alike, raising on the rest.
@@ -415,7 +440,7 @@ pub(crate) fn interval_scaling(
         ("div", PostgresType::Interval, _) if factor_type(right) => (left, right, Scaling::Over),
         _ => return None,
     };
-    if op == Scaling::Times && factor.data_type.is_float() && !literal.is_some_and(f64::is_finite) {
+    if op == Scaling::Times && literal.is_some_and(f64::is_infinite) {
         return Some(Err(outside_syntax(
             DATETIME_STAR,
             "PostgreSQL makes an infinite interval of an infinite factor, and DuckDB holds none"
@@ -432,27 +457,7 @@ pub(crate) fn interval_scaling(
     };
     let i = &interval.sql;
     let raise = |message: &str| format!("CAST(error('{message}') AS INTERVAL)");
-    let fits = |x: &str| format!("{x} >= -2147483648 AND {x} < 2147483648");
-    let p = |part: &str| format!("(v['{part}'] {op} v['f'])");
-    let (pm, pd, pt) = (p("m"), p("d"), p("t"));
-    let scaled = format!(
-        "list_transform([{{'m': CAST(datepart('year', {i}) * 12 + datepart('month', {i}) AS DOUBLE), \
-         'd': CAST(datepart('day', {i}) AS DOUBLE), \
-         't': CAST(datepart('hour', {i}) * {MICROS_PER_HOUR} + datepart('minute', {i}) * {MICROS_PER_MINUTE} \
-         + datepart('microseconds', {i}) AS DOUBLE), 'f': {f}}}], lambda v: \
-         CASE WHEN NOT ({months} AND {days}) THEN {range} ELSE \
-         list_transform([{{'m': trunc({pm}), 'd': trunc({pd}), \
-         'r': round_even(({pm} - trunc({pm})) * {DAYS_PER_MONTH} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}}}], lambda w: \
-         list_transform([round_even(({pd} - w['d'] + w['r'] - trunc(w['r'])) * {SECONDS_PER_DAY} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}], lambda s: \
-         list_transform([{{'d': w['d'] + trunc(s / {SECONDS_PER_DAY}) + trunc(w['r']), \
-         't': round_even({pt} + (s - trunc(s / {SECONDS_PER_DAY}) * {SECONDS_PER_DAY}) * {MICROS_PER_SECOND}, 0)}}], lambda y: \
-         CASE WHEN NOT ({total_days} AND y['t'] >= -9223372036854775808 AND y['t'] < 9223372036854775808) THEN {range} \
-         ELSE to_months(CAST(w['m'] AS INTEGER)) + to_days(CAST(y['d'] AS INTEGER)) + to_microseconds(CAST(y['t'] AS BIGINT)) END)[1])[1])[1] END)[1]",
-        months = fits(&pm),
-        days = fits(&pd),
-        total_days = fits("y['d']"),
-        range = raise(INTERVAL_RANGE_ERROR),
-    );
+    let scaled = scaled_interval(i, &f, op);
     if literal == Some(0.0) && op == Scaling::Over {
         return Some(Ok(typed(
             format!(
@@ -471,6 +476,16 @@ pub(crate) fn interval_scaling(
             "WHEN isnan({f}) THEN {}",
             raise(INTERVAL_RANGE_ERROR)
         ));
+        if op == Scaling::Times {
+            site.log
+                .divergence(INFINITE_INTERVAL_DIVERGENCE, INFINITE_INTERVAL_CONSTRUCT);
+            guards.push(format!(
+                "WHEN isinf({f}) THEN {}",
+                raise(&format!(
+                    "{INFINITE_INTERVAL_DIVERGENCE}: {INFINITE_FACTOR_ERROR}"
+                ))
+            ));
+        }
     }
     let sql = match guards.is_empty() {
         true => scaled,
@@ -480,6 +495,32 @@ pub(crate) fn interval_scaling(
         ),
     };
     Some(Ok(typed(sql, PostgresType::Interval)))
+}
+
+/// The interval `i` times or over the DOUBLE `f`, as PostgreSQL's `interval_mul` computes it: months and days truncated, their fractions carried down as days and then seconds rounded to microseconds, raising past the interval's range; `f` is neither NaN nor infinite.
+pub(crate) fn scaled_interval(i: &str, f: &str, op: Scaling) -> String {
+    let raise = |message: &str| format!("CAST(error('{message}') AS INTERVAL)");
+    let fits = |x: &str| format!("{x} >= -2147483648 AND {x} < 2147483648");
+    let p = |part: &str| format!("(v['{part}'] {op} v['f'])");
+    let (pm, pd, pt) = (p("m"), p("d"), p("t"));
+    format!(
+        "list_transform([{{'m': CAST(datepart('year', {i}) * 12 + datepart('month', {i}) AS DOUBLE), \
+         'd': CAST(datepart('day', {i}) AS DOUBLE), \
+         't': CAST(datepart('hour', {i}) * {MICROS_PER_HOUR} + datepart('minute', {i}) * {MICROS_PER_MINUTE} \
+         + datepart('microseconds', {i}) AS DOUBLE), 'f': {f}}}], lambda v: \
+         CASE WHEN NOT ({months} AND {days}) THEN {range} ELSE \
+         list_transform([{{'m': trunc({pm}), 'd': trunc({pd}), \
+         'r': round_even(({pm} - trunc({pm})) * {DAYS_PER_MONTH} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}}}], lambda w: \
+         list_transform([round_even(({pd} - w['d'] + w['r'] - trunc(w['r'])) * {SECONDS_PER_DAY} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}], lambda s: \
+         list_transform([{{'d': w['d'] + trunc(s / {SECONDS_PER_DAY}) + trunc(w['r']), \
+         't': round_even({pt} + (s - trunc(s / {SECONDS_PER_DAY}) * {SECONDS_PER_DAY}) * {MICROS_PER_SECOND}, 0)}}], lambda y: \
+         CASE WHEN NOT ({total_days} AND y['t'] >= -9223372036854775808 AND y['t'] < 9223372036854775808) THEN {range} \
+         ELSE to_months(CAST(w['m'] AS INTEGER)) + to_days(CAST(y['d'] AS INTEGER)) + to_microseconds(CAST(y['t'] AS BIGINT)) END)[1])[1])[1] END)[1]",
+        months = fits(&pm),
+        days = fits(&pd),
+        total_days = fits("y['d']"),
+        range = raise(INTERVAL_RANGE_ERROR),
+    )
 }
 
 /// An interval's months, days and microseconds of time as BIGINT, as DuckDB's `datepart` splits them.

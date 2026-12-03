@@ -21,7 +21,7 @@ use crate::postgres::conversion::constants::{
     UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS,
     UUID_TEXT_ERROR,
 };
-use crate::postgres::conversion::models::{Emitted, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// The bytes PostgreSQL's input functions skip around a value: C's `isspace`.
 fn is_input_space(character: char) -> bool {
@@ -264,6 +264,40 @@ fn integer_text(text: &str) -> Option<i128> {
         return None;
     };
     Some(if negative { -value } else { value })
+}
+
+/// `pg_input_is_valid(value, type)` of a literal value, or NULL, and the literal name of an integer type, folded as PostgreSQL reads the text: `true` when it is an integer the type holds, `false` when it is one past its range or holds a character integer input never reads; `None` for any other text, type or argument, which no rule folds.
+pub(crate) fn input_is_valid(value: &Emitted, type_name: &Emitted) -> Option<Emitted> {
+    let Some(Literal::Text(type_name)) = &type_name.literal else {
+        return None;
+    };
+    let (low, high) = match type_name.as_str() {
+        "smallint" | "int2" => (i128::from(i16::MIN), i128::from(i16::MAX)),
+        "integer" | "int" | "int4" => (i128::from(i32::MIN), i128::from(i32::MAX)),
+        "bigint" | "int8" => (i128::from(i64::MIN), i128::from(i64::MAX)),
+        _ => return None,
+    };
+    let text = match (&value.literal, value.data_type) {
+        (Some(Literal::Text(text)), _) => text.trim_matches(is_input_space),
+        (_, PostgresType::Null) => {
+            return Some(typed(
+                "CAST(NULL AS BOOLEAN)".to_owned(),
+                PostgresType::Boolean,
+            ));
+        }
+        _ => return None,
+    };
+    let valid = match integer_text(text) {
+        Some(number) => (low..=high).contains(&number),
+        None if text.chars().any(|character| {
+            !(character.is_ascii_alphanumeric() || matches!(character, '_' | '+' | '-'))
+        }) =>
+        {
+            false
+        }
+        None => return None,
+    };
+    Some(typed(valid.to_string(), PostgresType::Boolean))
 }
 
 /// PostgreSQL's spelling of a special float value, read in any case.

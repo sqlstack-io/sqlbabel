@@ -7136,70 +7136,125 @@ required = true
 id = "pg.functions.formatting.to-char.t001"
 form = "pg.functions.formatting.to-char"
 kind = "type_combination"
-target = "integer, text"
-note = "to_char with arguments of type integer, text."
+target = "timestamp"
+note = "Numeric date and clock patterns padded to their widths: infinity and NULL giving NULL. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t001_types_1"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h001"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t002"
 form = "pg.functions.formatting.to-char"
 kind = "type_combination"
-target = "numeric, text"
-note = "to_char with arguments of type numeric, text."
+target = "timestamp"
+note = "The 12-hour clock and its AM and PM markers in each case, at midnight, noon and the afternoon. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t002_types_2"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h002"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t003"
 form = "pg.functions.formatting.to-char"
 kind = "type_combination"
-target = "double precision, text"
-note = "to_char with arguments of type double precision, text."
+target = "timestamp"
+note = "Month and day names padded to nine characters in capitals, initial capitals and lower case, and their three-letter forms. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t003_types_3"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h003"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t004"
 form = "pg.functions.formatting.to-char"
 kind = "type_combination"
-target = "bigint, text"
-note = "to_char with arguments of type bigint, text."
+target = "timestamp"
+note = "FM drops the padding of the pattern after it only, and TH and th append the ordinal suffix, teens taking th. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t004_types_4"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h004"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t005"
 form = "pg.functions.formatting.to-char"
-kind = "null_argument"
-target = "integer, text"
-note = "to_char with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+kind = "type_combination"
+target = "timestamp"
+note = "Lower-case numeric patterns, double-quoted text kept as written, a percent sign and characters no pattern starts with. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t005_null_1"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h005"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t006"
 form = "pg.functions.formatting.to-char"
-kind = "null_argument"
-target = "integer, text"
-note = "to_char with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+kind = "type_combination"
+target = "date"
+note = "A date column: its clock patterns read midnight, and infinity gives NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-char.toml#t006_null_2"]
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h006"]
 required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-char.t007"
+form = "pg.functions.formatting.to-char"
+kind = "type_combination"
+target = "timestamp with time zone"
+note = "A timestamp with time zone column written in the session's UTC zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.functions.formatting.to-char.t008"
+form = "pg.functions.formatting.to-char"
+kind = "type_combination"
+target = "timestamp"
+note = "A template without patterns gives its text for a finite value and NULL for infinity and NULL; an empty template gives NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h008"]
+required = true
+
+[[obligation]]
+id = "pg.functions.formatting.to-char.t009"
+form = "pg.functions.formatting.to-char"
+kind = "type_combination"
+target = "integer"
+note = "Integers by a run of 9s or 0s, after FM or not: right-aligned behind a sign place, zero-padded, and # in every place past the run. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h009"]
+required = true
+
+[[obligation]]
+id = "pg.functions.formatting.to-char.t010"
+form = "pg.functions.formatting.to-char"
+kind = "type_combination"
+target = "bigint, smallint"
+note = "A bigint and a smallint by runs wider than their largest values, and a literal integer written at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h010"]
+required = true
+
+[[obligation]]
+id = "pg.functions.formatting.to-char.t011"
+form = "pg.functions.formatting.to-char"
+kind = "type_combination"
+target = "integer"
+note = "Years outside four digits, made from an integer year: a BC year written without its sign, as YYYY, YY, FM and with th, on a timestamp, a date and a timestamp with time zone, and a five-digit year. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/formatting.to-char.hand.toml#h012"]
+required = true
+
+[[obligation]]
+id = "pg.functions.formatting.to-char.t012"
 form = "pg.functions.formatting.to-char"
 kind = "error_parity"
 target = "text, text"
@@ -7212,39 +7267,6 @@ required = true
 [[obligation]]
 id = "pg.functions.formatting.to-date.t001"
 form = "pg.functions.formatting.to-date"
-kind = "type_combination"
-target = "text, text"
-note = "to_date with arguments of type text, text."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-date.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-date.t002"
-form = "pg.functions.formatting.to-date"
-kind = "null_argument"
-target = "text, text"
-note = "to_date with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-date.toml#t002_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-date.t003"
-form = "pg.functions.formatting.to-date"
-kind = "null_argument"
-target = "text, text"
-note = "to_date with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-date.toml#t003_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-date.t004"
-form = "pg.functions.formatting.to-date"
 kind = "error_parity"
 target = "integer[], text"
 note = "to_date with a integer[] value where the page documents text."
@@ -7256,39 +7278,6 @@ required = true
 [[obligation]]
 id = "pg.functions.formatting.to-number.t001"
 form = "pg.functions.formatting.to-number"
-kind = "type_combination"
-target = "text, text"
-note = "to_number with arguments of type text, text."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-number.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-number.t002"
-form = "pg.functions.formatting.to-number"
-kind = "null_argument"
-target = "text, text"
-note = "to_number with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-number.toml#t002_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-number.t003"
-form = "pg.functions.formatting.to-number"
-kind = "null_argument"
-target = "text, text"
-note = "to_number with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-number.toml#t003_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-number.t004"
-form = "pg.functions.formatting.to-number"
 kind = "error_parity"
 target = "integer[], text"
 note = "to_number with a integer[] value where the page documents text."
@@ -7299,39 +7288,6 @@ required = true
 
 [[obligation]]
 id = "pg.functions.formatting.to-timestamp.t001"
-form = "pg.functions.formatting.to-timestamp"
-kind = "type_combination"
-target = "text, text"
-note = "to_timestamp with arguments of type text, text."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-timestamp.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-timestamp.t002"
-form = "pg.functions.formatting.to-timestamp"
-kind = "null_argument"
-target = "text, text"
-note = "to_timestamp with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-timestamp.toml#t002_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-timestamp.t003"
-form = "pg.functions.formatting.to-timestamp"
-kind = "null_argument"
-target = "text, text"
-note = "to_timestamp with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/formatting.to-timestamp.toml#t003_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.functions.formatting.to-timestamp.t004"
 form = "pg.functions.formatting.to-timestamp"
 kind = "error_parity"
 target = "integer[], text"
@@ -7372,6 +7328,17 @@ note = "current_schemas with and without the implicit schemas, on the default se
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/info.current-schemas.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.pg-input-is-valid.t001"
+form = "pg.functions.info.pg-input-is-valid"
+kind = "type_combination"
+target = "no input"
+note = "pg_input_is_valid of integer text for each integer type: a sign, spaces, an underscore, a hexadecimal prefix, past the type's range, a fraction and two numbers. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.pg-input-is-valid.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10865,17 +10832,6 @@ required = true
 id = "pg.functions.math.exp.t001"
 form = "pg.functions.math.exp"
 kind = "type_combination"
-target = "numeric"
-note = "exp with arguments of type numeric."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.exp.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.exp.t002"
-form = "pg.functions.math.exp"
-kind = "type_combination"
 target = "double precision"
 note = "exp with arguments of type double precision."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -10884,18 +10840,7 @@ cases = ["cases/translation/functions/math.exp.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.exp.t003"
-form = "pg.functions.math.exp"
-kind = "null_argument"
-target = "numeric"
-note = "exp with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.exp.toml#t003_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.exp.t004"
+id = "pg.functions.math.exp.t002"
 form = "pg.functions.math.exp"
 kind = "error_parity"
 target = "text"
@@ -11181,18 +11126,18 @@ cases = ["cases/translation/functions/math.lgamma.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t001"
+id = "pg.functions.math.ln.t005"
 form = "pg.functions.math.ln"
 kind = "type_combination"
-target = "numeric"
-note = "ln with arguments of type numeric."
+target = "double precision"
+note = "ln of positive doubles, the C library's log of each, from 7e-200 to 1e300, 1 included. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.ln.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.ln.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t002"
+id = "pg.functions.math.ln.t001"
 form = "pg.functions.math.ln"
 kind = "type_combination"
 target = "double precision"
@@ -11203,18 +11148,7 @@ cases = ["cases/translation/functions/math.ln.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t003"
-form = "pg.functions.math.ln"
-kind = "null_argument"
-target = "numeric"
-note = "ln with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.ln.toml#t003_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.ln.t004"
+id = "pg.functions.math.ln.t002"
 form = "pg.functions.math.ln"
 kind = "error_parity"
 target = "text"
@@ -11225,18 +11159,18 @@ cases = ["cases/translation/functions/math.ln.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t001"
+id = "pg.functions.math.log.t005"
 form = "pg.functions.math.log"
 kind = "type_combination"
-target = "numeric"
-note = "log with arguments of type numeric."
+target = "double precision"
+note = "log of positive doubles, the base-10 logarithm, from 7e-200 to 1e300, powers of ten included. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.log.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t002"
+id = "pg.functions.math.log.t001"
 form = "pg.functions.math.log"
 kind = "type_combination"
 target = "double precision"
@@ -11247,18 +11181,7 @@ cases = ["cases/translation/functions/math.log.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t003"
-form = "pg.functions.math.log"
-kind = "null_argument"
-target = "numeric"
-note = "log with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log.toml#t003_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.log.t004"
+id = "pg.functions.math.log.t002"
 form = "pg.functions.math.log"
 kind = "error_parity"
 target = "text"
@@ -11269,18 +11192,18 @@ cases = ["cases/translation/functions/math.log.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t001"
+id = "pg.functions.math.log10.t005"
 form = "pg.functions.math.log10"
 kind = "type_combination"
-target = "numeric"
-note = "log10 with arguments of type numeric."
+target = "double precision"
+note = "log10 of positive doubles, from 7e-200 to 1e300, powers of ten included. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log10.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.log10.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t002"
+id = "pg.functions.math.log10.t001"
 form = "pg.functions.math.log10"
 kind = "type_combination"
 target = "double precision"
@@ -11291,18 +11214,7 @@ cases = ["cases/translation/functions/math.log10.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t003"
-form = "pg.functions.math.log10"
-kind = "null_argument"
-target = "numeric"
-note = "log10 with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.log10.toml#t003_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.log10.t004"
+id = "pg.functions.math.log10.t002"
 form = "pg.functions.math.log10"
 kind = "error_parity"
 target = "text"
@@ -11423,18 +11335,18 @@ cases = ["cases/translation/functions/math.pi.toml#t001_literal"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t001"
+id = "pg.functions.math.power.t006"
 form = "pg.functions.math.power"
 kind = "type_combination"
-target = "numeric, numeric"
-note = "power with arguments of type numeric, numeric."
+target = "double precision, double precision"
+note = "power of doubles in its domain: fractional, negative and large exponents of positive bases. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.power.toml#t001_types_1"]
+cases = ["cases/translation/functions/math.power.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t002"
+id = "pg.functions.math.power.t001"
 form = "pg.functions.math.power"
 kind = "type_combination"
 target = "double precision, double precision"
@@ -11445,29 +11357,7 @@ cases = ["cases/translation/functions/math.power.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t003"
-form = "pg.functions.math.power"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "power with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.power.toml#t003_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.power.t004"
-form = "pg.functions.math.power"
-kind = "null_argument"
-target = "numeric, numeric"
-note = "power with NULL as argument 2."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/math.power.toml#t004_null_2"]
-required = true
-
-[[obligation]]
-id = "pg.functions.math.power.t005"
+id = "pg.functions.math.power.t002"
 form = "pg.functions.math.power"
 kind = "error_parity"
 target = "text, numeric"
@@ -12135,6 +12025,17 @@ note = "width_bucket with a text value where the page documents numeric."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.width-bucket.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.merge-support.merge-action.t001"
+form = "pg.functions.merge-support.merge-action"
+kind = "effect"
+target = "no input"
+note = "MERGE RETURNING merge_action() names the action each source row took: UPDATE, DELETE and INSERT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/merge-support.merge-action.hand.toml#h001"]
 required = true
 
 [[obligation]]

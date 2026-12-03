@@ -21,7 +21,7 @@ from scripts.translation_obligations_postgres.constants import (
     REFUSED_SUBJECT,
     TRANSLATION_DIR,
 )
-from scripts.translation_obligations_postgres.types import Case, Entry
+from scripts.translation_obligations_postgres.types import Case, Entry, History
 
 
 def live_forms(*, catalogue: Path) -> set[str]:
@@ -92,16 +92,57 @@ def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[
     return families
 
 
-def family_text(*, family: str, entries: list[Entry]) -> str:
-    """The obligations file of one family, numbered per form in case order."""
-    numbers: Counter[str] = Counter()
+def retired_ids(*, retired: Path) -> set[str]:
+    """The obligation ids the retired list withdraws, which no new obligation takes."""
+    if not retired.exists():
+        return set()
+    return {str(row["id"]) for row in tomllib.loads(retired.read_text()).get("retired", [])}
+
+
+def committed_rows(*, path: Path) -> list[Case]:
+    """The obligations a committed family file holds, or none."""
+    return tomllib.loads(path.read_text()).get("obligation", []) if path.exists() else []
+
+
+def _number(*, obligation_id: str) -> int:
+    """The per-form number of an id such as `pg.functions.math.abs.t003`."""
+    return int(obligation_id.rsplit(".", 1)[1].removeprefix("t"))
+
+
+def _stable_ids(*, keys: list[tuple[str, str]], history: History) -> dict[tuple[str, str], str]:
+    """Each case's committed id, else its form's next number past every committed or retired id."""
+    committed, retired = history
+    kept: dict[tuple[str, str], str] = {
+        (str(row["form"]), str(row["cases"][0])): str(row["id"])
+        for row in committed
+        if len(row.get("cases", [])) == 1
+    }
+    last: Counter[str] = Counter()
+    for obligation_id in {str(row["id"]) for row in committed} | retired:
+        form: str = obligation_id.rsplit(".", 1)[0]
+        last[form] = max(last[form], _number(obligation_id=obligation_id))
+    ids: dict[tuple[str, str], str] = {}
+    for key in keys:
+        if key in kept:
+            ids[key] = kept[key]
+            continue
+        last[key[0]] += 1
+        ids[key] = f"{key[0]}.t{last[key[0]]:03d}"
+    return ids
+
+
+def family_text(*, family: str, entries: list[Entry], history: History = ([], set())) -> str:
+    """The obligations file of one family in case order, each id kept from `history` or new."""
+    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
+    ids: dict[tuple[str, str], str] = _stable_ids(
+        keys=[(form, reference) for form, reference, _, _ in ordered], history=history
+    )
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
-    for form, reference, case, (kind, catches) in sorted(entries, key=lambda e: (e[0], e[1])):
-        numbers[form] += 1
+    for form, reference, case, (kind, catches) in ordered:
         columns: list[dict[str, str]] = case.get("columns", [])
         target: str = ", ".join(column["type"] for column in columns) or NO_INPUT
         fields: list[tuple[str, str]] = [
-            ("id", f"{form}.t{numbers[form]:03d}"),
+            ("id", ids[(form, reference)]),
             ("form", form),
             ("kind", kind),
             ("target", target),

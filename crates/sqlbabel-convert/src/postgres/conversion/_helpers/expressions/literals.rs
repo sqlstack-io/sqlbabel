@@ -377,6 +377,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision: 1,
                     scale: 0,
                     declared: false,
+                    uniform: true,
                 };
                 typed(
                     format!("CAST(NULL AS {})", data_type.duckdb_name()),
@@ -408,6 +409,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision: as_numeric(from)?.0,
                     scale: as_numeric(from)?.1,
                     declared: false,
+                    uniform: from.value_scale().is_some(),
                 },
             )),
             CastTarget::Numeric if from.is_integral() => {
@@ -416,6 +418,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     precision,
                     scale,
                     declared: false,
+                    uniform: true,
                 };
                 Some(typed(
                     format!("CAST({} AS {})", source.sql, data_type.duckdb_name()),
@@ -536,6 +539,7 @@ fn numeric_sql(decimal: &Decimal) -> (String, PostgresType) {
         precision: u8::try_from(decimal.precision()).unwrap_or(MAX_DECIMAL_PRECISION),
         scale: u8::try_from(decimal.scale).unwrap_or(MAX_DECIMAL_PRECISION),
         declared: false,
+        uniform: true,
     };
     (
         format!("CAST({} AS {})", decimal.text(), data_type.duckdb_name()),

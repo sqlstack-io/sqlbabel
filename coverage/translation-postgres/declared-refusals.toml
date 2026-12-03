@@ -19,6 +19,14 @@ statements = [
   "translation/functions/datetime.extract.toml#t006_boundary_2",
 ]
 
+[[declared]]
+id = "infinite-interval"
+divergence = "infinite_interval"
+reason = "DuckDB holds no infinite interval. PostgreSQL makes an infinite interval of an interval times an infinite double; no DuckDB INTERVAL holds an infinity, so the converted SQL raises rather than return another value."
+statements = [
+  "translation/expressions/datetime.op-star.toml#t007_boundary_4",
+]
+
 [[refused]]
 id = "alter-table-add-check-foreign-key"
 refusal = "SBL0002"
@@ -31,4 +39,159 @@ receipts = [
 statements = [
   "translation/ddl/alter-table.add-not-valid.hand.toml#h003",
   "translation/ddl/alter-table.add-not-valid.hand.toml#h004",
+]
+
+[[refused]]
+id = "numeric-transcendental-exp"
+refusal = "SBL0002"
+construct = "fn:EXP"
+reason = "exp of a numeric. PostgreSQL computes it in its own decimal arithmetic and rounds the result at a scale it picks for each value (exp(1.0) is 2.7182818284590452, exp(50.0) has one decimal place). DuckDB 2.0 has exp only over DOUBLE, whose 17 significant digits round differently (2.718281828459045), and no column type holds a scale that changes from row to row, so convert refuses it; exp of a double converts."
+receipts = [
+  "translation/functions/math.exp.hand.toml#h001",
+]
+statements = [
+  "translation/functions/math.exp.hand.toml#h001",
+  "translation/functions/math.exp.toml#t001_types_1",
+  "translation/functions/math.exp.toml#t003_null_1",
+]
+
+[[refused]]
+id = "numeric-transcendental-ln"
+refusal = "SBL0002"
+construct = "fn:LN"
+reason = "ln of a numeric. PostgreSQL computes it in its own decimal arithmetic and rounds the result at a scale it picks for each value (ln(3.25) is 1.1786549963416461). DuckDB 2.0 has ln only over DOUBLE, which gives 1.1786549963416462, and no column type holds a scale that changes from row to row, so convert refuses it; ln of a double converts."
+receipts = [
+  "translation/functions/math.ln.hand.toml#h001",
+]
+statements = [
+  "translation/functions/math.ln.hand.toml#h001",
+  "translation/functions/math.ln.toml#t001_types_1",
+  "translation/functions/math.ln.toml#t003_null_1",
+]
+
+[[refused]]
+id = "numeric-transcendental-log"
+refusal = "SBL0002"
+construct = "fn:LOG"
+reason = "log of a numeric. PostgreSQL computes it in its own decimal arithmetic and rounds the result at a scale it picks for each value (log(13.0) is 1.1139433523068368). DuckDB 2.0 has the base-10 logarithm only over DOUBLE, which gives 1.1139433523068367, and no column type holds a scale that changes from row to row, so convert refuses it; log of a double converts."
+receipts = [
+  "translation/functions/math.log.hand.toml#h001",
+]
+statements = [
+  "translation/functions/math.log.hand.toml#h001",
+  "translation/functions/math.log.toml#t001_types_1",
+  "translation/functions/math.log.toml#t003_null_1",
+]
+
+[[refused]]
+id = "numeric-transcendental-log10"
+refusal = "SBL0002"
+construct = "fn:LOG10"
+reason = "log10 of a numeric. PostgreSQL computes it in its own decimal arithmetic and rounds the result at a scale it picks for each value (log10(3.0) is 0.4771212547196624). DuckDB 2.0 has log10 only over DOUBLE, which gives 0.47712125471966244, and no column type holds a scale that changes from row to row, so convert refuses it; log10 of a double converts."
+receipts = [
+  "translation/functions/math.log10.hand.toml#h001",
+]
+statements = [
+  "translation/functions/math.log10.hand.toml#h001",
+  "translation/functions/math.log10.toml#t001_types_1",
+  "translation/functions/math.log10.toml#t003_null_1",
+]
+
+[[refused]]
+id = "numeric-transcendental-power"
+refusal = "SBL0002"
+construct = "fn:POWER"
+reason = "power or ^ of numerics. PostgreSQL computes it in its own decimal arithmetic and rounds the result at a scale it picks for each value (power(2.0, 0.5) is 1.4142135623730950). DuckDB 2.0 has power only over DOUBLE, which gives 1.4142135623730951, and no column type holds a scale that changes from row to row, so convert refuses it; power of doubles converts."
+receipts = [
+  "translation/expressions/math.op-caret.hand.toml#h001",
+  "translation/functions/math.power.hand.toml#h001",
+]
+statements = [
+  "translation/expressions/math.op-caret.hand.toml#h001",
+  "translation/expressions/math.op-caret.toml#t001_types_1",
+  "translation/expressions/math.op-caret.toml#t002_null_1",
+  "translation/expressions/math.op-caret.toml#t003_null_2",
+  "translation/functions/math.power.hand.toml#h001",
+  "translation/functions/math.power.toml#t001_types_1",
+  "translation/functions/math.power.toml#t003_null_1",
+  "translation/functions/math.power.toml#t004_null_2",
+]
+
+[[refused]]
+id = "format-template-in-column-to-char"
+refusal = "SBL0002"
+construct = "fn:TO_CHAR"
+reason = "A format template held in a column, read by to_char only when the statement runs. Which characters of a template are patterns, which are text and which pattern each run of letters is, PostgreSQL decides by its own keyword table as it reads the template (to_char(12, '2016-07-30') writes 2 016-17-32: every letter run PostgreSQL knows is a pattern, wherever it stands). Convert writes a template's patterns as DuckDB SQL from a literal; from a column it would have to carry PostgreSQL's template reader into DuckDB SQL, so it refuses the call."
+receipts = [
+  "translation/functions/formatting.to-char.hand.toml#h011",
+]
+statements = [
+  "translation/functions/formatting.to-char.hand.toml#h011",
+  "translation/functions/formatting.to-char.toml#t001_types_1",
+  "translation/functions/formatting.to-char.toml#t002_types_2",
+  "translation/functions/formatting.to-char.toml#t003_types_3",
+  "translation/functions/formatting.to-char.toml#t004_types_4",
+  "translation/functions/formatting.to-char.toml#t005_null_1",
+  "translation/functions/formatting.to-char.toml#t006_null_2",
+  "translation/functions/formatting.to-char.toml#t007_boundary_1",
+  "translation/functions/formatting.to-char.toml#t008_boundary_2",
+  "translation/functions/formatting.to-char.toml#t009_boundary_3",
+  "translation/functions/formatting.to-char.toml#t010_boundary_4",
+]
+
+[[refused]]
+id = "format-template-in-column-to-date"
+refusal = "SBL0002"
+construct = "fn:TO_DATE"
+reason = "A format template held in a column, read by to_date only when the statement runs. Which characters of a template are patterns, which are text and which pattern each run of letters is, PostgreSQL decides by its own keyword table as it reads the template (to_date('2016-07-30', '2016-07-30') reads 0001-01-01 BC). Convert writes a template's patterns as DuckDB SQL from a literal; from a column it would have to carry PostgreSQL's template reader into DuckDB SQL, so it refuses the call."
+receipts = [
+  "translation/functions/formatting.to-date.hand.toml#h001",
+]
+statements = [
+  "translation/functions/formatting.to-date.hand.toml#h001",
+  "translation/functions/formatting.to-date.toml#t001_types_1",
+  "translation/functions/formatting.to-date.toml#t002_null_1",
+  "translation/functions/formatting.to-date.toml#t003_null_2",
+  "translation/functions/formatting.to-date.toml#t004_boundary_1",
+  "translation/functions/formatting.to-date.toml#t005_boundary_2",
+  "translation/functions/formatting.to-date.toml#t006_boundary_3",
+  "translation/functions/formatting.to-date.toml#t007_boundary_4",
+]
+
+[[refused]]
+id = "format-template-in-column-to-number"
+refusal = "SBL0002"
+construct = "fn:TO_NUMBER"
+reason = "A format template held in a column, read by to_number only when the statement runs. Which characters of a template are patterns, which are text and which pattern each run of letters is, PostgreSQL decides by its own keyword table as it reads the template (to_number('2016-07-30', '2016-07-30') reads 0). Convert writes a template's patterns as DuckDB SQL from a literal; from a column it would have to carry PostgreSQL's template reader into DuckDB SQL, so it refuses the call."
+receipts = [
+  "translation/functions/formatting.to-number.hand.toml#h001",
+]
+statements = [
+  "translation/functions/formatting.to-number.hand.toml#h001",
+  "translation/functions/formatting.to-number.toml#t001_types_1",
+  "translation/functions/formatting.to-number.toml#t002_null_1",
+  "translation/functions/formatting.to-number.toml#t003_null_2",
+  "translation/functions/formatting.to-number.toml#t004_boundary_1",
+  "translation/functions/formatting.to-number.toml#t005_boundary_2",
+  "translation/functions/formatting.to-number.toml#t006_boundary_3",
+  "translation/functions/formatting.to-number.toml#t007_boundary_4",
+]
+
+[[refused]]
+id = "format-template-in-column-to-timestamp"
+refusal = "SBL0002"
+construct = "fn:TO_TIMESTAMP"
+reason = "A format template held in a column, read by to_timestamp only when the statement runs. Which characters of a template are patterns, which are text and which pattern each run of letters is, PostgreSQL decides by its own keyword table as it reads the template (to_timestamp('2016-07-30', '2016-07-30') reads 0001-01-01 00:00:00+00 BC). Convert writes a template's patterns as DuckDB SQL from a literal; from a column it would have to carry PostgreSQL's template reader into DuckDB SQL, so it refuses the call."
+receipts = [
+  "translation/functions/formatting.to-timestamp.hand.toml#h001",
+]
+statements = [
+  "translation/functions/formatting.to-timestamp.hand.toml#h001",
+  "translation/functions/formatting.to-timestamp.toml#t001_types_1",
+  "translation/functions/formatting.to-timestamp.toml#t002_null_1",
+  "translation/functions/formatting.to-timestamp.toml#t003_null_2",
+  "translation/functions/formatting.to-timestamp.toml#t004_boundary_1",
+  "translation/functions/formatting.to-timestamp.toml#t005_boundary_2",
+  "translation/functions/formatting.to-timestamp.toml#t006_boundary_3",
+  "translation/functions/formatting.to-timestamp.toml#t007_boundary_4",
 ]
