@@ -1303,3 +1303,32 @@ note = "Read in full at 870649879 under review brief v3 by an independent read-o
 
 [review.definitions]
 "db.query.select-pipeop" = "ad1f8276ad1fdef0a4aea1866421af90ea361f8caac9f7ba1770cfe4948a0cd3"
+
+[[review]]
+id = "db-query-060"
+family = "query"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T18:17:14Z"
+verdict = "approved"
+forms = [
+  "db.query.query",
+  "db.query.select-hints",
+  "db.query.select-join",
+  "db.query.select-match-recognize",
+  "db.query.select-table-reference",
+]
+note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence 9d77cf37) changed these forms' cases and definitions, against the pinned documentation pages, the obligations, the cases with their receipts and the local parse trees. Every required obligation is satisfied and every scored case agrees with its receipt. No two cases of a form parse to one tree, and the one-token screen of every accepted case of these forms flags no variant. The cases removed since main were checked one by one against their receipts: the INT identity columns, the interval texts that do not fit their qualifier and the SQL-line Python options are refills, each option now written with a fill the warehouse takes; the repeated procedure characteristics are suppressed with the recorded DUPLICATE_CLAUSES refusal. The parse-time refusals kept as observed rows (TABLE without a name, SYSTEM_TIMESTAMP AS OF without FOR) are refused locally too. MSCK and FSCK: the object-list reading matches the recorded refusal of MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES (PARSE_SYNTAX_ERROR at VIEW), each MSCK object kind and each FSCK VERIFY mode parses to its own tree, and the parser change clears the 8 disagreements the main parser has on these receipts. percent_rank's one-argument documented example, window's grouping uses and UNIX_NANOS's nanosecond operands now have receipts (UNIX_NANOS's are unsupported_feature, so they count for syntax only)."
+
+[review.fingerprints]
+"db.query.query" = "27b41aafe3a2ac0c433045e16b9266b309c90b97d817fbcef77b9dcef7a3feaf"
+"db.query.select-hints" = "5c1209bc6bc95b5c8d182b70f4eb3d0923bd7e0c24c269e7708064e138eb6dc8"
+"db.query.select-join" = "28024e88b77dc55d3184b448340b99f61321f41d7213303366a6e6c8b544c931"
+"db.query.select-match-recognize" = "241c67f84458534f129ac7d40dcfbad31420141d676efa9c5d78d33403a4d70f"
+"db.query.select-table-reference" = "a17e6a43be1b2afe77c106d01b23ce8cdafb3e851fc43a777fa62834063384b8"
+
+[review.definitions]
+"db.query.query" = "7a3ea8b946c91c754c4337fbda7a929c30846ec823302d6279323c4096003b4f"
+"db.query.select-hints" = "f6dc0dfddcaec970efbc20ea4c7b36625fa4d29b019b9bf168a07536a683ac88"
+"db.query.select-join" = "bae6bbe8ed2d7776ac8ca49de5c84c0ecd260c50a36a13fabf255ac8b18b2dbb"
+"db.query.select-match-recognize" = "19194899019897ae540985399026cc827ff11f9177a8abb4b12c8b8ec4075e6c"
+"db.query.select-table-reference" = "7885b70c3fe0045f0c16440618fb61acca9d7a91ad42d47ae47f8f3f2052265d"

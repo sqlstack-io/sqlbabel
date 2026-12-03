@@ -6767,6 +6767,7 @@
     "db.functions.date-format": "refused",
     "db.functions.date-from-unix-date": "refused",
     "db.functions.date-part": "matching",
+    "db.functions.date-part.datepart": "unmeasured",
     "db.functions.date-sub": "matching",
     "db.functions.date-trunc": "matching",
     "db.functions.dateadd": "matching",

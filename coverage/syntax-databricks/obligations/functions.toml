@@ -9000,6 +9000,13 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "db.functions.current-snapshot-version.o004"
+kind = "positive"
+required = true
+anchor = "doc.functions.current_snapshot_version / Syntax"
+note = "the documented use: inside the FROM SNAPSHOT ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow that declares WITH VERSION ( ... ), as the page's example writes it; the warehouse's answer settles it"
+
+[[obligation]]
 id = "db.functions.current-time.o001"
 kind = "positive"
 required = true
@@ -9647,6 +9654,52 @@ note = "the form without its required ("
 
 [[obligation]]
 id = "db.functions.date-part.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o002"
+kind = "required_operand_missing"
+required = true
+target = "<field_str>"
+note = "omit <field_str>"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o003"
+kind = "operand_type_class"
+required = true
+target = "<field_str>"
+note = "a valid operand"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o004"
+kind = "required_operand_missing"
+required = true
+target = "<expr>"
+note = "omit <expr>"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o005"
+kind = "operand_type_class"
+required = true
+target = "<expr>"
+note = "a valid expression"
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o006"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "db.functions.date-part.datepart.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
@@ -18134,6 +18187,13 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "db.functions.last-snapshot-version.o004"
+kind = "positive"
+required = true
+anchor = "doc.functions.last_snapshot_version / Syntax"
+note = "the documented use: inside the WITH VERSION ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow, reading the previously processed version; the warehouse's answer settles it"
+
+[[obligation]]
 id = "db.functions.last-value.o001"
 kind = "positive"
 required = true
@@ -24012,6 +24072,13 @@ id = "db.functions.percent-rank.o003"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "db.functions.percent-rank.o004"
+kind = "positive"
+required = true
+anchor = "doc.functions.percent_rank / Examples"
+note = "the page's only example passes one argument, percent_rank(b) OVER (PARTITION BY a ORDER BY b), where its Syntax and Arguments take none; the warehouse's answer settles which is right"
 
 [[obligation]]
 id = "db.functions.percentile.o001"
@@ -41654,6 +41721,20 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "db.functions.unix-nanos.o005"
+kind = "positive"
+required = true
+anchor = "doc.functions.unix_nanos / Syntax"
+note = "the documented use: a TIMESTAMP_NTZ(9) operand (the page's expr is a TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression with p from 7 through 9); the warehouse's answer settles it"
+
+[[obligation]]
+id = "db.functions.unix-nanos.o006"
+kind = "positive"
+required = true
+anchor = "doc.functions.unix_nanos / Syntax"
+note = "the documented use: a TIMESTAMP_LTZ(9) operand, the page's example literal cast to nanosecond precision; the warehouse's answer settles it"
+
+[[obligation]]
 id = "db.functions.unix-seconds.o001"
 kind = "positive"
 required = true
@@ -43106,6 +43187,20 @@ id = "db.functions.window.o014"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "db.functions.window.o015"
+kind = "positive"
+required = true
+anchor = "doc.functions.window / Examples"
+note = "the documented use: a grouping expression, the GROUP BY column named window, as the page's example groups rows into tumbling windows of their timestamp; the warehouse's answer settles it"
+
+[[obligation]]
+id = "db.functions.window.o016"
+kind = "positive"
+required = true
+anchor = "doc.functions.window / Examples"
+note = "the documented use with a slide and a start, as the page's example groups rows into overlapping windows: GROUP BY window(stamp, '2 MINUTES 30 SECONDS', '1 MINUTE', ...); the warehouse's answer settles it"
 
 [[obligation]]
 id = "db.functions.window-time.o001"

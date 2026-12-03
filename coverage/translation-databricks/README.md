@@ -28,7 +28,9 @@ file lists only what differs.
   case's schema as `{{case_schema}}`, which the recorder replaces with that schema's own name, not
   followed by anything. The journal names the schema, the home catalog and every created
   name. A case recording returned rows needs those names; for any other case they are optional.
-  Import writes them back as the case's own in error messages and returned rows, masks URLs and
+  A failed statement's error carries the SQLSTATE the server returned for it, when it returned
+  one: import uses it when the message names none, and leaves the case pending when neither does.
+  Import writes the names back as the case's own in error messages and returned rows, masks URLs and
   storage paths, addresses, principals and workspace, cluster, warehouse, pipeline and request ids
   in error messages, and leaves a case pending when a returned cell holds any of them, when its
   rows hold an owner, creator or compute id column, or when a message names another run's schema.

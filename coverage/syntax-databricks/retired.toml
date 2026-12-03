@@ -2913,3 +2913,53 @@ ids = [
   "db.ddl.create-recipient.o070",
   "db.ddl.create-recipient.o073",
 ]
+
+[[retired]]
+retired_in = "8cad5c6f8d10e1bd3b1e079a7a4965d962003e6f"
+reason = "options Databricks SQL 2026.47 refuses at parse (session 1 receipts): a table argument's ORDER BY and SORT BY, SYSTEM_TIMESTAMP AS OF without FOR, COLLATE on an INT column in REPLACE TABLE and TABLE without its name are suppressed and kept as observed limit rows; the query-backed view reads with_clause as its schema binding, so the bare and parenthesised METRICS and SCHEMA branches leave it"
+ids = [
+  "db.ddl.create-table-using.o167",
+  "db.ddl.create-view.view-as.o192",
+  "db.ddl.create-view.view-as.o193",
+  "db.ddl.create-view.view-as.o196",
+  "db.ddl.create-view.view-as.o197",
+  "db.ddl.create-view.view-as.o198",
+  "db.ddl.create-view.view-as.o199",
+  "db.expressions.function-invocation.o065",
+  "db.expressions.function-invocation.o066",
+  "db.expressions.names.identifier.syntax.o050",
+  "db.query.query.o058",
+]
+
+[[retired]]
+retired_in = "12bef5468840d99aa3b0f02c706142ebf5a8b580"
+reason = "derived alternatives whose rendered SQL Databricks SQL 2026.47 refused for a reason other than the alternative (session 1 receipts): INT identity columns, interval texts that do not fit their qualifier, ROW FORMAT without STORED AS and the Python function options on the SQL function's line are written as [[limit]] rows with SQL that fits them; procedure characteristics repeating the line's own, LANGUAGE PYTHON, SCALA or JAVA with a RETURN body and a DESC bucket sort order are suppressed with the recorded refusal"
+ids = [
+  "db.ddl.create-procedure.o048",
+  "db.ddl.create-procedure.o049",
+  "db.ddl.create-procedure.o054",
+  "db.ddl.create-procedure.o055",
+  "db.ddl.create-sql-function.o228",
+  "db.ddl.create-sql-function.o229",
+  "db.ddl.create-sql-function.o230",
+  "db.ddl.create-sql-function.o232",
+  "db.ddl.create-sql-function.o233",
+  "db.ddl.create-sql-function.o234",
+  "db.ddl.create-sql-function.o237",
+  "db.ddl.create-sql-function.o238",
+  "db.ddl.create-table-like.o030",
+  "db.ddl.create-table-using.o169",
+  "db.ddl.create-table-using.o173",
+  "db.ddl.create-table-using.o174",
+  "db.ddl.create-table-using.o175",
+  "db.ddl.create-table-using.o176",
+  "db.ddl.create-table-using.o186",
+  "db.expressions.interval-type.interval.literals.o011",
+  "db.expressions.interval-type.interval.literals.o012",
+  "db.expressions.interval-type.interval.literals.o013",
+  "db.expressions.interval-type.interval.literals.o014",
+  "db.expressions.interval-type.interval.literals.o015",
+  "db.expressions.interval-type.interval.literals.o016",
+  "db.expressions.interval-type.interval.o011",
+  "db.expressions.interval-type.interval.o012",
+]

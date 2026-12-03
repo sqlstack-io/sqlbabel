@@ -521,6 +521,8 @@ impl Parser<'_> {
             source,
             options: Vec::new(),
         });
+        let mut row_format: Option<usize> = None;
+        let mut stored: bool = false;
         loop {
             let start: usize = self.offset();
             if self.eat_kw("USING") {
@@ -543,13 +545,21 @@ impl Parser<'_> {
                 let properties: Expression = self.properties_node(false)?;
                 node.properties.push(properties);
             } else if self.kw("ROW") && self.kw_at(1, "FORMAT") {
+                row_format = Some(start);
                 let format: Expression = self.row_format()?;
                 node.properties.push(format);
             } else if self.kw("STORED") && self.kw_in(1, &["AS", "BY"]) {
+                stored = true;
                 match self.create_file_format()? {
                     Some(format) => node.properties.push(format),
                     None => self.gap("stored_as", start),
                 }
+            } else if let Some(position) = row_format.filter(|_| !stored) {
+                return Err(self.error_with(
+                    "'ROW FORMAT' must be used with 'STORED AS'.",
+                    position,
+                    true,
+                ));
             } else {
                 return Ok(Expression::CreateTable(Box::new(node)));
             }

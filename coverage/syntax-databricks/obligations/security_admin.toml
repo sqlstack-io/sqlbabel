@@ -697,6 +697,12 @@ required = true
 target = "<object> → TABLE"
 
 [[obligation]]
+id = "db.security_admin.msck.o013"
+kind = "alternative"
+required = true
+target = "<object> → VIEW"
+
+[[obligation]]
 id = "db.security_admin.msck.o009"
 kind = "alternative"
 required = true

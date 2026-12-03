@@ -118,7 +118,7 @@ pub(crate) fn recorded_failure(
     names: &[(&str, &str)],
 ) -> Result<RecordedFailure, String> {
     let message = error.message.as_str();
-    let sqlstate = sqlstate(message);
+    let sqlstate = sqlstate(message).or_else(|| error.sqlstate.as_deref().and_then(valid_sqlstate));
     let environment = ENVIRONMENT_ERRORS
         .iter()
         .find(|(opening, _)| match opening.is_empty() {
@@ -224,9 +224,13 @@ pub(crate) fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
 /// The SQLSTATE a Databricks message names after its error class.
 fn sqlstate(message: &str) -> Option<String> {
     let (_, rest) = message.split_once(SQLSTATE_MARKER)?;
-    let state: String = rest.chars().take(SQLSTATE_LENGTH).collect();
+    valid_sqlstate(&rest.chars().take(SQLSTATE_LENGTH).collect::<String>())
+}
+
+/// `state` when it is a SQLSTATE: five letters or digits.
+fn valid_sqlstate(state: &str) -> Option<String> {
     let valid = state.len() == SQLSTATE_LENGTH && state.chars().all(|c| c.is_ascii_alphanumeric());
-    valid.then_some(state)
+    valid.then(|| state.to_owned())
 }
 
 /// An Arrow IPC file of `rows`, one text column per column `described`, and the rows it holds.

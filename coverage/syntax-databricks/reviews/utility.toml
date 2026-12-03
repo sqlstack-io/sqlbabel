@@ -981,3 +981,26 @@ note = "Read in full at c0cf1d70b under review brief v3 by eight independent rea
 "db.utility.show-shares-in-provider" = "fcef1dc9b08ca73f28bde76344b3c2dbffa9b4704d0d7c5e83d83b03403df088"
 "db.utility.show-users" = "df97d59e5a4ec09be074a4c37519ab216e8426d0672468958f56a783a19fc2c7"
 "db.utility.show-volumes" = "085e98842817aa7d82cf57b205953f5065305a040f6e9d605108cc17dc45b388"
+
+[[review]]
+id = "db-utility-044"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T18:17:14Z"
+verdict = "approved"
+forms = [
+  "db.utility.fsck",
+  "db.utility.restore",
+  "db.utility.show-functions",
+]
+note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence 9d77cf37) changed these forms' cases and definitions, against the pinned documentation pages, the obligations, the cases with their receipts and the local parse trees. Every required obligation is satisfied and every scored case agrees with its receipt. No two cases of a form parse to one tree, and the one-token screen of every accepted case of these forms flags no variant. The cases removed since main were checked one by one against their receipts: the INT identity columns, the interval texts that do not fit their qualifier and the SQL-line Python options are refills, each option now written with a fill the warehouse takes; the repeated procedure characteristics are suppressed with the recorded DUPLICATE_CLAUSES refusal. The parse-time refusals kept as observed rows (TABLE without a name, SYSTEM_TIMESTAMP AS OF without FOR) are refused locally too. MSCK and FSCK: the object-list reading matches the recorded refusal of MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES (PARSE_SYNTAX_ERROR at VIEW), each MSCK object kind and each FSCK VERIFY mode parses to its own tree, and the parser change clears the 8 disagreements the main parser has on these receipts. percent_rank's one-argument documented example, window's grouping uses and UNIX_NANOS's nanosecond operands now have receipts (UNIX_NANOS's are unsupported_feature, so they count for syntax only)."
+
+[review.fingerprints]
+"db.utility.fsck" = "d8ec5d92dfbed7927f1336b5dcc8460551d06c563ebc55f8825526267a601b86"
+"db.utility.restore" = "de2f650a072a48f49e8d18efad4270808778c58f72091d705238394f55df81a5"
+"db.utility.show-functions" = "298eed2ce76eb6f7bfe392c71bf3d4b5f4d17ebf669f52a55a35ad6e52f88cf0"
+
+[review.definitions]
+"db.utility.fsck" = "bdd49a9fbfc8dcb98491ff47b0b3b3fdd6709e891fba796bf742243ba6401a72"
+"db.utility.restore" = "0628bfb21477d48f5cf49166c7f29f9b97312547d88179d647d24f841b75e8d9"
+"db.utility.show-functions" = "80c298e1b1a8815c34e4edc5dd23272caae7e285d929f8fab6a52139e54839e9"
