@@ -15821,6 +15821,13 @@ anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
 note = "a parameter with NOT NULL, which the page does not document, the control for its ! spelling"
 
 [[obligation]]
+id = "db.ddl.create-sql-function.o225"
+kind = "positive"
+required = true
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
+note = "RETURNS TABLE with LANGUAGE PYTHON, which the page's Parameters support for polymorphic UDTFs (Databricks Runtime 18.1 and above); the warehouse's answer settles it"
+
+[[obligation]]
 id = "db.ddl.create-streaming-table.o001"
 kind = "positive"
 required = true

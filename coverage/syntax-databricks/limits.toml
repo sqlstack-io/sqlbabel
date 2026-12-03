@@ -8289,3 +8289,53 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-constraint / Syntax"
 sql = "CREATE TABLE t3 ( c1 INT , UNIQUE ( c1 ) INITIALLY DEFERRED )"
 context = "raw"
 expect = "observe"
+
+[[limit]]
+form = "db.functions.unix-nanos"
+kind = "positive"
+target = ""
+note = "the documented use: a TIMESTAMP_NTZ(9) operand (the page's expr is a TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression with p from 7 through 9); the warehouse's answer settles it"
+anchor = "doc.functions.unix_nanos / Syntax"
+sql = "SELECT UNIX_NANOS ( CAST ( '2024-01-01 12:00:00.123456789' AS TIMESTAMP_NTZ ( 9 ) ) )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.functions.unix-nanos"
+kind = "positive"
+target = ""
+note = "the documented use: a TIMESTAMP_LTZ(9) operand, the page's example literal cast to nanosecond precision; the warehouse's answer settles it"
+anchor = "doc.functions.unix_nanos / Syntax"
+sql = "SELECT UNIX_NANOS ( CAST ( TIMESTAMP '1970-01-01 00:00:01.123456789Z' AS TIMESTAMP_LTZ ( 9 ) ) )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.functions.current-snapshot-version"
+kind = "positive"
+target = ""
+note = "the documented use: inside the FROM SNAPSHOT ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow that declares WITH VERSION ( ... ), as the page's example writes it; the warehouse's answer settles it"
+anchor = "doc.functions.current_snapshot_version / Syntax"
+sql = "CREATE FLOW f1 AS AUTO CDC INTO t2 FROM SNAPSHOT ( SELECT * FROM t1 WHERE c1 = ( SELECT version FROM CURRENT_SNAPSHOT_VERSION ( ) ) ) WITH VERSION ( SELECT 1 AS version ) KEYS ( c1 )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.functions.last-snapshot-version"
+kind = "positive"
+target = ""
+note = "the documented use: inside the WITH VERSION ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow, reading the previously processed version; the warehouse's answer settles it"
+anchor = "doc.functions.last_snapshot_version / Syntax"
+sql = "CREATE FLOW f1 AS AUTO CDC INTO t2 FROM SNAPSHOT ( SELECT * FROM t1 ) WITH VERSION ( SELECT coalesce ( ( SELECT version FROM LAST_SNAPSHOT_VERSION ( ) ) , 0 ) + 1 AS version ) KEYS ( c1 )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-sql-function"
+kind = "positive"
+target = ""
+note = "RETURNS TABLE with LANGUAGE PYTHON, which the page's Parameters support for polymorphic UDTFs (Databricks Runtime 18.1 and above); the warehouse's answer settles it"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
+sql = "CREATE FUNCTION f1 ( x INT ) RETURNS TABLE ( c INT ) LANGUAGE PYTHON HANDLER 'F1' AS $$\nclass F1:\n    def eval(self, x):\n        yield (x,)\n$$"
+context = "raw"
+expect = "observe"

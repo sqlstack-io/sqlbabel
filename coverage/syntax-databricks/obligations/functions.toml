@@ -9000,6 +9000,13 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "db.functions.current-snapshot-version.o004"
+kind = "positive"
+required = true
+anchor = "doc.functions.current_snapshot_version / Syntax"
+note = "the documented use: inside the FROM SNAPSHOT ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow that declares WITH VERSION ( ... ), as the page's example writes it; the warehouse's answer settles it"
+
+[[obligation]]
 id = "db.functions.current-time.o001"
 kind = "positive"
 required = true
@@ -18132,6 +18139,13 @@ id = "db.functions.last-snapshot-version.o003"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "db.functions.last-snapshot-version.o004"
+kind = "positive"
+required = true
+anchor = "doc.functions.last_snapshot_version / Syntax"
+note = "the documented use: inside the WITH VERSION ( ... ) clause of an AUTO CDC ... FROM SNAPSHOT flow, reading the previously processed version; the warehouse's answer settles it"
 
 [[obligation]]
 id = "db.functions.last-value.o001"
@@ -41652,6 +41666,20 @@ id = "db.functions.unix-nanos.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "db.functions.unix-nanos.o005"
+kind = "positive"
+required = true
+anchor = "doc.functions.unix_nanos / Syntax"
+note = "the documented use: a TIMESTAMP_NTZ(9) operand (the page's expr is a TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression with p from 7 through 9); the warehouse's answer settles it"
+
+[[obligation]]
+id = "db.functions.unix-nanos.o006"
+kind = "positive"
+required = true
+anchor = "doc.functions.unix_nanos / Syntax"
+note = "the documented use: a TIMESTAMP_LTZ(9) operand, the page's example literal cast to nanosecond precision; the warehouse's answer settles it"
 
 [[obligation]]
 id = "db.functions.unix-seconds.o001"
