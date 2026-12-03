@@ -8714,7 +8714,7 @@ form = "db.ddl.create-table-like"
 kind = "alternative"
 target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
 note = ""
-reason = "ROW FORMAT without STORED AS, which the warehouse refuses ('ROW FORMAT' must be used with 'STORED AS', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+reason = "ROW FORMAT without STORED AS, which the warehouse refuses ('ROW FORMAT' must be used with 'STORED AS', recorded in session 1 on Databricks SQL 2026.47); kept as two observed [[limit]] rows: one with the STORED AS it requires, and one without, which settles to reject"
 
 [[limit]]
 form = "db.ddl.create-table-like"
@@ -8723,6 +8723,16 @@ target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
 note = "ROW FORMAT with the STORED AS the warehouse requires"
 anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
 sql = "CREATE TABLE t3 LIKE t1 ROW FORMAT DELIMITED STORED AS TEXTFILE"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-table-like"
+kind = "alternative"
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+note = "ROW FORMAT without STORED AS, as the page's table_clauses offer it; the warehouse refuses it at parse ('ROW FORMAT' must be used with 'STORED AS'), so the row settles to reject"
+anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
+sql = "CREATE TABLE t3 LIKE t1 ROW FORMAT SERDE 'org.example.Serde'"
 context = "raw"
 expect = "observe"
 

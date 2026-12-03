@@ -627,6 +627,16 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
+            description: "CREATE TABLE LIKE refuses a row format without STORED AS",
+            sql: "CREATE TABLE t4 LIKE t3 ROW FORMAT SERDE 's1'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "CREATE TABLE LIKE takes STORED AS before its row format",
+            sql: "CREATE TABLE t4 LIKE t3 STORED AS TEXTFILE ROW FORMAT DELIMITED",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
             description: "a storage handler's SERDEPROPERTIES, which no node holds, stay a gap",
             sql: "CREATE TABLE t3 STORED BY 'h1' WITH SERDEPROPERTIES ( 'k' = 'v' )",
             expected_verdict: ExpectedVerdict::Accepted { opaque: true },

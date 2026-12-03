@@ -21320,6 +21320,14 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
 note = "ROW FORMAT with the STORED AS the warehouse requires"
 
 [[obligation]]
+id = "db.ddl.create-table-like.o033"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
+note = "ROW FORMAT without STORED AS, as the page's table_clauses offer it; the warehouse refuses it at parse ('ROW FORMAT' must be used with 'STORED AS'), so the row settles to reject"
+
+[[obligation]]
 id = "db.ddl.create-table-using.o001"
 kind = "positive"
 required = true
