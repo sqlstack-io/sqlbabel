@@ -47,6 +47,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "text that is no label of an enum type is an argument rejected, though its SQLSTATE is malformed input",
+            sqlstate: "22P02",
+            message: "invalid input value for enum mood: \"meh\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "jsonb_path_match of a path selecting no single boolean is an argument rejected",
             sqlstate: "22038",
             message: "single boolean result is expected",
