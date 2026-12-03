@@ -1138,18 +1138,6 @@ required = true
 target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_partitioning> DISTRIBUTE"
 
 [[obligation]]
-id = "db.expressions.function-invocation.o065"
-kind = "alternative"
-required = true
-target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
-
-[[obligation]]
-id = "db.expressions.function-invocation.o066"
-kind = "alternative"
-required = true
-target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
-
-[[obligation]]
 id = "db.expressions.function-invocation.o043"
 kind = "operand_type_class"
 required = true
@@ -1363,6 +1351,22 @@ required = true
 target = "<named_parameter>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which the reserved-words page does not disallow as an identifier, unquoted and in backticks (both expected acceptance)"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o067"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+note = "a table argument ordered with ORDER BY, as the page documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o068"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+note = "a table argument ordered with SORT BY, as the page documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.expressions.geography-type.o001"
@@ -3193,12 +3197,6 @@ target = "<temporal_spec> in [ <temporal_spec> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.names.identifier.syntax.o050"
-kind = "alternative"
-required = true
-target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
-
-[[obligation]]
 id = "db.expressions.names.identifier.syntax.o051"
 kind = "alternative"
 required = true
@@ -3294,6 +3292,14 @@ required = true
 target = "<table_identifier>"
 anchor = "doc.sql-ref-names / Syntax"
 note = "omit <table_identifier>; the warehouse parses the text, so its answer is recorded rather than expected"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o054"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
+anchor = "doc.sql-ref-names / Syntax"
+note = "SYSTEM_TIMESTAMP AS OF without FOR, as the page documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.expressions.names.subscript.o001"

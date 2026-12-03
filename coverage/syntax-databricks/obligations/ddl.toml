@@ -21462,12 +21462,6 @@ required = true
 target = "<table_specification> in [ <table_specification> ] → <column_properties> NOT NULL"
 
 [[obligation]]
-id = "db.ddl.create-table-using.o167"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
-
-[[obligation]]
 id = "db.ddl.create-table-using.o168"
 kind = "alternative"
 required = true
@@ -22185,6 +22179,14 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-using / Syntax"
 note = "OPTIONS on a temporary table created from a query"
 
 [[obligation]]
+id = "db.ddl.create-table-using.o187"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Syntax"
+note = "a collation on an INT column, as the page documents, which the warehouse refuses"
+
+[[obligation]]
 id = "db.ddl.create-view.temporary-view-using.o001"
 kind = "positive"
 required = true
@@ -22499,18 +22501,6 @@ target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT CO
 note = "a valid operand"
 
 [[obligation]]
-id = "db.ddl.create-view.view-as.o192"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → WITH METRICS"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o193"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → WITH"
-
-[[obligation]]
 id = "db.ddl.create-view.view-as.o194"
 kind = "alternative"
 required = true
@@ -22521,30 +22511,6 @@ id = "db.ddl.create-view.view-as.o195"
 kind = "alternative"
 required = true
 target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION… → <schema_binding> COMPENSATION"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o196"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → SCHEMA"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o197"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → METRICS"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o198"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → BINDING"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o199"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → COMPENSATION"
 
 [[obligation]]
 id = "db.ddl.create-view.view-as.o026"
@@ -23382,6 +23348,30 @@ required = true
 target = "OR REPLACE GLOBAL TEMPORARY with DEFAULT COLLATION"
 anchor = "doc.sql-ref-syntax-ddl-create-view / Parameters"
 note = "a global temporary query view; GLOBAL TEMPORARY carries 'Applies to: Databricks Runtime' (the page's GLOBAL TEMPORARY parameter), and the pinned engine is a Databricks SQL warehouse, so it is observed"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o200"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( METRICS ) the with_clause definition documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o201"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( SCHEMA BINDING ) the with_clause definition documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o202"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( SCHEMA COMPENSATION ) the with_clause definition documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.ddl.create-volume.o001"

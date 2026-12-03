@@ -8446,3 +8446,131 @@ kind = "alternative"
 target = "<column_identifier> → UNSET TAGS"
 note = ""
 reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[definition_reading]]
+form = "db.ddl.create-view.view-as"
+definition = "doc.sql-ref-syntax-ddl-create-view::with_clause"
+grammar_sha256 = "e9e88958e7f6a34786d3bbd6e7d0c727e7b97a1d51c83bdd0f198f7b3e599330"
+grammar = "<with_clause> ::= <schema_binding>"
+reason = "the form's reading gives WITH METRICS to the metric view, which needs LANGUAGE YAML and a $$ body; the parenthesised WITH ( ... ) the definition also documents is refused by the warehouse at parse (PARSE_SYNTAX_ERROR at '(', recorded in session 1 on Databricks SQL 2026.47), so the query-backed view reads with_clause as its schema binding and keeps the parenthesised spellings as observed [[limit]] rows"
+
+[[definition_reading]]
+definition = "doc.security-msck::object"
+grammar_sha256 = "ccecffc94103aa94618f0562cd1ba3c9e3c7a07391136c8c8f096547fe7e60c8"
+grammar = "<object> ::= { [ SCHEMA | DATABASE ] <schema_name> | FUNCTION <function_name> | TABLE <table_name> | VIEW <view_name> | ANONYMOUS FUNCTION | ANY FILE }"
+reason = "the page's object list writes TABLE <table_name> VIEW <view_name> without the | between them, which every other branch has; read as two branches, since MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES is refused at parse (PARSE_SYNTAX_ERROR at 'VIEW', recorded in session 1 on Databricks SQL 2026.47)"
+
+[[suppress]]
+form = "db.expressions.function-invocation"
+kind = "alternative"
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
+note = ""
+reason = "a table argument ordered with ORDER BY: the warehouse refuses it at parse (PARSE_SYNTAX_ERROR at 'ORDER', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.expressions.function-invocation"
+kind = "alternative"
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
+note = "a table argument ordered with ORDER BY, as the page documents, which the warehouse refuses"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+sql = "SELECT * FROM abs ( TABLE ( t1 ) ORDER BY 1 )"
+context = "raw"
+expect = "observe"
+
+[[suppress]]
+form = "db.expressions.function-invocation"
+kind = "alternative"
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
+note = ""
+reason = "a table argument ordered with SORT BY: the warehouse refuses it at parse (PARSE_SYNTAX_ERROR at 'SORT', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.expressions.function-invocation"
+kind = "alternative"
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
+note = "a table argument ordered with SORT BY, as the page documents, which the warehouse refuses"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+sql = "SELECT * FROM abs ( TABLE ( t1 ) SORT BY 1 )"
+context = "raw"
+expect = "observe"
+
+[[suppress]]
+form = "db.expressions.names.identifier.syntax"
+kind = "alternative"
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
+note = ""
+reason = "SYSTEM_TIMESTAMP AS OF without FOR: the warehouse refuses it at parse (PARSE_SYNTAX_ERROR at 'AS', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.expressions.names.identifier.syntax"
+kind = "alternative"
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
+note = "SYSTEM_TIMESTAMP AS OF without FOR, as the page documents, which the warehouse refuses"
+anchor = "doc.sql-ref-names / Syntax"
+sql = "SELECT * FROM t3 SYSTEM_TIMESTAMP AS OF '2026-01-01'"
+context = "raw"
+expect = "observe"
+
+[[suppress]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
+note = ""
+reason = "a collation on an INT column: the warehouse refuses it at parse (PARSE_SYNTAX_ERROR at 'COLLATE', recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.ddl.create-table-using"
+kind = "alternative"
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
+note = "a collation on an INT column, as the page documents, which the warehouse refuses"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Syntax"
+sql = "REPLACE TABLE t3 ( c1 INT COLLATE UTF8_BINARY )"
+context = "raw"
+expect = "observe"
+
+[[suppress]]
+form = "db.query.query"
+kind = "alternative"
+target = "<subquery> → TABLE"
+note = ""
+reason = "TABLE without the table name the page marks optional: the warehouse refuses it at parse (PARSE_SYNTAX_ERROR at end of input, recorded in session 1 on Databricks SQL 2026.47); kept as an observed [[limit]] row"
+
+[[limit]]
+form = "db.query.query"
+kind = "alternative"
+target = "<subquery> → TABLE"
+note = "TABLE without the table name the page marks optional, as the page documents, which the warehouse refuses"
+anchor = "doc.sql-ref-syntax-qry-query / Syntax"
+sql = "TABLE"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-view.view-as"
+kind = "option_present"
+target = "<with_clause>"
+note = "the parenthesised WITH ( METRICS ) the with_clause definition documents, which the warehouse refuses"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+sql = "CREATE OR REPLACE VIEW v3 WITH ( METRICS ) AS SELECT 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-view.view-as"
+kind = "option_present"
+target = "<with_clause>"
+note = "the parenthesised WITH ( SCHEMA BINDING ) the with_clause definition documents, which the warehouse refuses"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+sql = "CREATE OR REPLACE VIEW v3 WITH ( SCHEMA BINDING ) AS SELECT 1"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "db.ddl.create-view.view-as"
+kind = "option_present"
+target = "<with_clause>"
+note = "the parenthesised WITH ( SCHEMA COMPENSATION ) the with_clause definition documents, which the warehouse refuses"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+sql = "CREATE OR REPLACE VIEW v3 WITH ( SCHEMA COMPENSATION ) AS SELECT 1"
+context = "raw"
+expect = "observe"

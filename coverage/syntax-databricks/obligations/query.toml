@@ -205,12 +205,6 @@ required = true
 target = "<subquery> → VALUES"
 
 [[obligation]]
-id = "db.query.query.o058"
-kind = "alternative"
-required = true
-target = "<subquery> → TABLE"
-
-[[obligation]]
 id = "db.query.query.o059"
 kind = "alternative"
 required = true
@@ -492,6 +486,14 @@ required = true
 target = "DISTRIBUTE BY"
 anchor = "doc.sql-ref-syntax-qry-query / Syntax"
 note = "the DISTRIBUTE BY and SORT BY branch taken"
+
+[[obligation]]
+id = "db.query.query.o060"
+kind = "alternative"
+required = true
+target = "<subquery> → TABLE"
+anchor = "doc.sql-ref-syntax-qry-query / Syntax"
+note = "TABLE without the table name the page marks optional, as the page documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.query.select.o001"

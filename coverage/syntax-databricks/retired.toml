@@ -2913,3 +2913,20 @@ ids = [
   "db.ddl.create-recipient.o070",
   "db.ddl.create-recipient.o073",
 ]
+
+[[retired]]
+retired_in = "8cad5c6f8d10e1bd3b1e079a7a4965d962003e6f"
+reason = "options Databricks SQL 2026.47 refuses at parse (session 1 receipts): a table argument's ORDER BY and SORT BY, SYSTEM_TIMESTAMP AS OF without FOR, COLLATE on an INT column in REPLACE TABLE and TABLE without its name are suppressed and kept as observed limit rows; the query-backed view reads with_clause as its schema binding, so the bare and parenthesised METRICS and SCHEMA branches leave it"
+ids = [
+  "db.ddl.create-table-using.o167",
+  "db.ddl.create-view.view-as.o192",
+  "db.ddl.create-view.view-as.o193",
+  "db.ddl.create-view.view-as.o196",
+  "db.ddl.create-view.view-as.o197",
+  "db.ddl.create-view.view-as.o198",
+  "db.ddl.create-view.view-as.o199",
+  "db.expressions.function-invocation.o065",
+  "db.expressions.function-invocation.o066",
+  "db.expressions.names.identifier.syntax.o050",
+  "db.query.query.o058",
+]
