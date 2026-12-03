@@ -37,6 +37,8 @@ pub(crate) struct Relation {
     pub(crate) query: Option<String>,
     /// For a table, whether a column was given a default or `NOT NULL`, which a copy of its rows would drop.
     pub(crate) defined: bool,
+    /// For a typed table, the composite type it is of.
+    pub(crate) typed: Option<String>,
 }
 
 impl Relation {

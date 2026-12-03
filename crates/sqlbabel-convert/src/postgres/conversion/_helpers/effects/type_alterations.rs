@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 };
 use crate::postgres::conversion::_helpers::effects::objects::attribute_type;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
+use crate::postgres::conversion::_helpers::effects::typed_tables::untyped_tables;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::support::scope::Columns;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -215,6 +216,7 @@ pub(crate) fn alter_type(
             )));
         }
     };
+    untyped_tables(name, catalog)?;
     if catalog.relations.iter().any(Relation::reads)
         || !catalog.routines.is_empty()
         || !catalog.prepared.is_empty()

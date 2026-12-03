@@ -1471,10 +1471,18 @@ pub const CURRVAL_FUNCTION: &str = "currval";
 pub const INDEX_KIND: &str = "INDEX";
 /// The object kind `ALTER SEQUENCE` and `DROP SEQUENCE` name.
 pub const SEQUENCE_KIND: &str = "SEQUENCE";
+/// The object kind `ALTER TABLE` names.
+pub const TABLE_KIND: &str = "TABLE";
 /// The `ALTER` action moving an object to another schema.
 pub const SET_SCHEMA: &str = "SET SCHEMA";
 /// The `ALTER` action renaming a column.
 pub const RENAME_COLUMN: &str = "RENAME COLUMN";
+/// The `ALTER` action renaming the object itself.
+pub const RENAME_TABLE: &str = "RENAME";
+/// The table property, and the `ALTER TABLE` change, tying a table to a composite type.
+pub const TYPED_TABLE: &str = "OF";
+/// The `ALTER TABLE` change freeing a typed table from its type.
+pub const NOT_TYPED_TABLE: &str = "NOT OF";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
 /// The name the parser gives a call of the GROUPING keyword, in capitals, apart from a user function named grouping.

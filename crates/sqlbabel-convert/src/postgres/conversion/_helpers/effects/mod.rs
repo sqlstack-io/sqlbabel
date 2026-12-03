@@ -12,3 +12,4 @@ pub(crate) mod sequences;
 pub(crate) mod session;
 pub(crate) mod statements;
 pub(crate) mod type_alterations;
+pub(crate) mod typed_tables;

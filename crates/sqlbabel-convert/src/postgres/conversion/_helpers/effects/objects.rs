@@ -21,6 +21,7 @@ use crate::postgres::conversion::_helpers::effects::routines::{
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::effects::type_alterations::alter_type;
+use crate::postgres::conversion::_helpers::effects::typed_tables::{create_typed, untyped_tables};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
@@ -45,7 +46,13 @@ pub(crate) fn create_table(
     let table = understood(
         payload,
         "create_table",
-        &["name", "columns", "as_select", "if_not_exists"],
+        &[
+            "name",
+            "columns",
+            "as_select",
+            "if_not_exists",
+            "properties",
+        ],
     )?;
     let _rule = log.rule(DDL_RULE);
     let name = object_name(field(table, "name"))?;
@@ -73,6 +80,11 @@ pub(crate) fn create_table(
             }
         }
     };
+    if !list(table, "properties").is_empty() {
+        let (sql, relation) = create_typed(&name, table, catalog)?;
+        catalog.add(relation)?;
+        return Ok(sql);
+    }
     let if_not_exists = match flag(table, "if_not_exists") {
         true => "IF NOT EXISTS ",
         false => "",
@@ -1306,6 +1318,7 @@ fn drop_type(
         _ => String::new(),
     };
     let if_exists = flag(object, "if_exists");
+    untyped_tables(&name, catalog)?;
     let known = catalog.holds_type(&name);
     if flag(object, "cascade") || name.is_empty() || name.contains('.') || !(known || if_exists) {
         return Err(refused(

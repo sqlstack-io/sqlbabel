@@ -7,12 +7,13 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Index, Relation, keyword_tuple, written_name,
 };
 use crate::postgres::conversion::_helpers::effects::session::skipped;
+use crate::postgres::conversion::_helpers::effects::typed_tables::typed_change;
 use crate::postgres::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, quoted, refused,
 };
 use crate::postgres::conversion::constants::{
     INDEX_KIND, MATERIALIZED_KIND, PUBLIC_SCHEMA, RENAME_COLUMN, SEQUENCE_KIND, SET_SCHEMA,
-    VIEW_KIND,
+    TABLE_KIND, VIEW_KIND,
 };
 
 /// A refusal of the `ALTER` statement for `reason`.
@@ -300,7 +301,7 @@ fn move_materialized(
     ))
 }
 
-/// The DuckDB statements of an `ALTER` this module converts, and the catalog after them: an index's rename, a sequence's `SET LOGGED` or `SET UNLOGGED`, a view's column rename, or a move of a table, view or materialized view; `None` for any other `ALTER`.
+/// The DuckDB statements of an `ALTER` this module converts, and the catalog after them: an index's rename, a sequence's `SET LOGGED` or `SET UNLOGGED`, a table's `OF` or `NOT OF`, a view's column rename, or a move of a table, view or materialized view; `None` for any other `ALTER`, refused for a typed table's columns.
 pub(crate) fn relocate(
     (kind, name): (&str, &str),
     alter: &Payload,
@@ -316,6 +317,13 @@ pub(crate) fn relocate(
     }
     if kind == SEQUENCE_KIND && action.is_none() {
         let sql = sequence_persistence(name, operands, catalog)?;
+        return Ok(Some((sql, changed)));
+    }
+    if kind == TABLE_KIND
+        && let Some((sql, typed)) =
+            typed_change(catalog.relation(name)?, (action, operands), catalog)?
+    {
+        *changed.relation_mut(name)? = typed;
         return Ok(Some((sql, changed)));
     }
     let (view, materialized) = (kind == VIEW_KIND, kind == MATERIALIZED_KIND);
