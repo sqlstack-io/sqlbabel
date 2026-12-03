@@ -538,15 +538,16 @@ target/debug/syntax-coverage summary --root coverage/syntax-databricks --evidenc
 `validate` prints `valid, 1232 forms, 20504 receipts (0 superseded or withdrawn)`. A form
 verifies only when every required obligation is met and a current family review covers its
 fingerprint. `summary` prints `checked 1232 forms, 0 problems` and
-`1203 of 1219 forms verified (98.69%)`, with obligations 14751/14938. The 13 retired forms, absent
-from the pinned pages, are not counted. The other 16:
+`1028 of 1219 forms verified (84.33%)`, with obligations 14751/14938. The 13 retired forms, absent
+from the pinned pages, are not counted. The other 191, some in more than one group:
 
-- 7 forms have changes requested. Three are functions whose documented use needs a context or a
-  type the warehouse does not offer by default: the two snapshot-version table functions and
-  `unix_nanos`, which takes a nanosecond timestamp.
-- 12 forms await an observation: their positive cases are Runtime-only syntax or need a feature
-  the warehouse has not enabled, which it refuses as `unsupported_feature`. Three of them also have
-  changes requested.
+- 176 forms have a stale review. Most are functions whose valid cases now fill each typed
+  argument with a value of its documented type and were recorded again; they verify once a
+  review of the new cases covers their fingerprints.
+- 6 forms have changes requested.
+- 11 forms await an observation: their positive cases are Runtime-only syntax or need a feature
+  the warehouse has not enabled, which it refuses as `unsupported_feature`.
+- 1 form lacks a receipt for one of its cases.
 - 1 form is unreviewed; it also awaits an observation.
 
 ### Trees of written forms
