@@ -527,6 +527,10 @@ fn read_numeric(x: &str, declared: Option<(u8, u8)>) -> Emitted {
         .map(|group| format!("{} = ''", part(group)))
         .collect::<Vec<_>>()
         .join(" AND ");
+    let exponent_overflow = format!(
+        "coalesce(TRY_CAST(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0') AS HUGEINT) > {NUMERIC_EXPONENT_LIMIT}, \
+         length(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0')) > 38)"
+    );
     typed(
         format!(
             "(CASE WHEN {x} IS NOT NULL THEN list_transform([regexp_extract({x}, '{NUMERIC_TEXT}', {NUMERIC_TEXT_GROUPS})], lambda numeric_parts: \
@@ -539,10 +543,6 @@ fn read_numeric(x: &str, declared: Option<(u8, u8)>) -> Emitted {
              WHEN {exponent_read} IS NULL OR abs({exponent_read}) > {NUMERIC_EXPONENT_LIMIT} THEN {overflow} \
              WHEN {scale_read} > {NUMERIC_SCALE_LIMIT} OR {digits} <> '' AND {places} > {NUMERIC_TOP_PLACE} THEN {overflow} \
              {past} ELSE {value} END)[1])[1] END)",
-            exponent_overflow = format!(
-                "coalesce(TRY_CAST(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0') AS HUGEINT) > {NUMERIC_EXPONENT_LIMIT}, \
-                 length(ltrim(replace(regexp_extract({x}, '{NUMERIC_EXPONENT_PREFIX}', 1), '_', ''), '0')) > 38)"
-            ),
             int = bare("int"),
             frac = bare("frac"),
             nan = part("nan"),

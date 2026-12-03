@@ -364,13 +364,16 @@ fn raised(failure: Failure, result: &PostgresType) -> String {
     )
 }
 
-/// The regular expression reading the nodes up to the last field, anchored at the text's start, and each field's groups: its name, the field it sets, and whether a second group holds text it rejects; `None` when the template has no field.
-fn pattern(nodes: &[Node]) -> Option<(String, Vec<(String, usize, bool)>)> {
+/// A field's capture groups in the reading pattern: its name, the field it sets, and whether a second group holds text it rejects.
+type FieldGroup = (String, usize, bool);
+
+/// The regular expression reading the nodes up to the last field, anchored at the text's start, and each field's groups; `None` when the template has no field.
+fn pattern(nodes: &[Node]) -> Option<(String, Vec<FieldGroup>)> {
     let last = nodes
         .iter()
         .rposition(|node| matches!(node, Node::Field { .. }))?;
     let mut regex = "(?s)^".to_owned();
-    let mut groups: Vec<(String, usize, bool)> = Vec::new();
+    let mut groups: Vec<FieldGroup> = Vec::new();
     let mut gap: Vec<Node> = Vec::new();
     let mut after_field = false;
     for node in &nodes[..=last] {
