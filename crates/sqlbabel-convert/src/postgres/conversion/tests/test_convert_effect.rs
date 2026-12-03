@@ -1587,13 +1587,20 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
         EffectRefusalTestCase {
             description: "CREATE DOMAIN with a CHECK constraint names CREATE DOMAIN, not the table, insert or comparison beside it",
             setup: &["CREATE TABLE t (a integer)"],
-            statements: &["CREATE DOMAIN pos AS integer CHECK (VALUE > 0)", "INSERT INTO t VALUES (1)"],
+            statements: &[
+                "CREATE DOMAIN pos AS integer CHECK (VALUE > 0)",
+                "INSERT INTO t VALUES (1)",
+            ],
             expected_construct: "syntax:stmt_create_domain",
         },
         EffectRefusalTestCase {
             description: "DROP DOMAIN of a domain a column uses names DROP DOMAIN",
             setup: &[],
-            statements: &["CREATE DOMAIN d AS integer", "CREATE TABLE u (a d)", "DROP DOMAIN d"],
+            statements: &[
+                "CREATE DOMAIN d AS integer",
+                "CREATE TABLE u (a d)",
+                "DROP DOMAIN d",
+            ],
             expected_construct: "syntax:stmt_drop_domain",
         },
         EffectRefusalTestCase {
