@@ -28,9 +28,10 @@ use crate::replay::main::replay_reading_clock::replay_reading_clock;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
+use crate::results::main::with_case_names::with_case_names;
 use crate::results::models::{
-    EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults,
-    StatementOutcome, StatementResult, StoredResult,
+    EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, ReturnedNormalisation,
+    SessionDefaults, StatementOutcome, StatementResult, StoredResult,
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
@@ -112,6 +113,9 @@ fn judge_stored(
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     (converter, failure_modes): (&dyn CaseConverter, &FailureModes),
 ) -> Judged {
+    if let Some(unproven) = environment_verdict(&stored) {
+        return (unproven, None, None);
+    }
     if case.role == CaseRole::Typing {
         return match stored.metadata.outcome {
             RecordedOutcome::Error => (
@@ -521,7 +525,8 @@ fn divergence_verdict(
         },
         (None, _) => Verdict::Failed {
             reason: format!(
-                "the case expects divergence `{divergence}`, but Snowflake raised an error"
+                "the case expects divergence `{divergence}`, but {} raised an error",
+                stored.metadata.source_dialect.title()
             ),
         },
         (Some(_), replayed) => match replayed_verdict(case, (stored, replayed), comparator, raises)
@@ -586,6 +591,9 @@ fn judge_pair(
             };
         }
     };
+    if let Some(unproven) = environment_verdict(&canonical) {
+        return unproven;
+    }
     match (&stored.rows, &canonical.rows) {
         (Some(source), Some(canonical)) => {
             match compare_recordings(source, canonical, case.order) {
@@ -603,6 +611,14 @@ fn judge_pair(
     }
 }
 
+/// Unproven where `result` recorded an error answering the recording's environment rather than the case, which shows nothing about a conversion.
+fn environment_verdict(result: &StoredResult) -> Option<Verdict> {
+    let why = result.metadata.error.as_ref()?.environment.as_deref()?;
+    Some(Verdict::Unproven {
+        reason: format!("the recording answers its environment, not the case: {why}"),
+    })
+}
+
 fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
     let error = result.metadata.error.as_ref()?;
     Some((error.errno, error.sqlstate.clone()))
@@ -618,7 +634,8 @@ fn replayed_verdict(
         (None, Err(_)) => Verdict::Passed,
         (None, Ok(_)) => Verdict::Failed {
             reason: format!(
-                "Snowflake raised error {}, but DuckDB returned rows",
+                "{} raised error {}, but DuckDB returned rows",
+                stored.metadata.source_dialect.title(),
                 stored.metadata.error.as_ref().map_or_else(
                     || "unknown".to_owned(),
                     |error| format!(
@@ -879,6 +896,12 @@ fn receipt_problem(case: &LoadedCase, loaded: &LoadedReceipt) -> Option<String> 
             }
         ));
     }
+    if receipt.returned_normalisation.is_some() && !effect.returning {
+        return Some(
+            "the effect receipt says how it wrote the names in rows its statements returned, which the case does not record"
+                .to_owned(),
+        );
+    }
     let changed = loaded
         .probes
         .iter()
@@ -946,8 +969,14 @@ fn replayed_judgement(
         );
         if let (Some(recorded_rows), replayed_rows) = returned {
             let checked_rows = match replayed_rows {
-                Some(rows) => compare_with_replay(recorded_rows, rows, RowOrder::Bag, &comparator)
-                    .map_err(|mismatch| format!("the rows it returned: {mismatch}")),
+                Some(rows) => match loaded.receipt.returned_normalisation {
+                    Some(ReturnedNormalisation::CaseNames) => with_case_names(rows).map(Cow::Owned),
+                    None => Ok(Cow::Borrowed(rows)),
+                }
+                .and_then(|rows| {
+                    compare_with_replay(recorded_rows, &rows, case.order, &comparator)
+                        .map_err(|mismatch| format!("the rows it returned: {mismatch}"))
+                }),
                 None => Err(format!(
                     "the source engine returned rows, but DuckDB {}",
                     match replayed {

@@ -2,13 +2,14 @@ use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::verify::tests::helpers::{
-    DUPLICATE_KEY, NOT_A_NUMBER, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
+    DUPLICATE_KEY, NOT_A_NUMBER, ORDERED_ROWS, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
     TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
     receipt_errors_foreign_key_violation, receipt_errors_invalid_reference,
-    receipt_errors_unique_violation, receipt_parameters_edited, receipt_probe_dropped,
-    receipt_probes_edited, receipt_raised_invalid_reference, receipt_raised_unique_violation,
-    receipt_returned_changed, receipt_returned_dropped, receipt_setup_edited,
-    receipt_shows_no_change, receipt_statements_edited, untouched, zone,
+    receipt_errors_unique_violation, receipt_normalisation_added, receipt_parameters_edited,
+    receipt_probe_dropped, receipt_probes_edited, receipt_raised_invalid_reference,
+    receipt_raised_unique_violation, receipt_returned_changed, receipt_returned_dropped,
+    receipt_returned_swapped, receipt_setup_edited, receipt_shows_no_change,
+    receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
 
@@ -58,6 +59,42 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
             dropping: false,
             expected_verdict: "failed",
             expected_reason: "statement 1: the rows it returned",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "rows a case compares in order pass in that order",
+            tampered: ORDERED_ROWS,
+            tampering: untouched,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "rows a case compares in order fail with two swapped, as a DESCRIBE listing two columns swapped",
+            tampered: ORDERED_ROWS,
+            tampering: receipt_returned_swapped,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "statement 1: the rows it returned",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "rows a case compares as a bag pass in another order",
+            tampered: SELECT_ROWS,
+            tampering: receipt_returned_swapped,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a receipt declaring how it wrote names in rows a case does not record is stale",
+            tampered: TAMPERED_INSERT,
+            tampering: receipt_normalisation_added,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "says how it wrote the names",
             expected_error_check: "",
         },
         EffectTestCase {

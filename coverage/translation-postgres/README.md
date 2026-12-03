@@ -45,18 +45,20 @@ file lists only what differs.
   documented statement form each one is (`spelling:stmt_*`), its serial column types and its
   schema-qualified names, since one statement node covers several forms.
   `uncounted_statements` in the policy names `TRUNCATE TABLE`, whose command tag carries no count.
-- `not-translatable.toml`: fourteen groups, signed off in `reviews/results.toml`. The geometric,
+- `not-translatable.toml`: groups of forms DuckDB has no counterpart for, each leaving the
+  denominator once `reviews/results.toml` signs it off. A form whose values the documentation fully
+  defines without server, catalogue or storage state is emulated instead of declared. The geometric,
   network and range types are not in a group: each is a fixed algorithm DuckDB can compute, so
   their forms count as translatable.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case, and per effect case, of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
   committed file differs from its build. Boundary cases are not cited; the report lists them as
-  uncited. An obligation keeps the id its committed file gives it, matched by its own case; a new
+  uncited. An obligation keeps the id its committed file gives it, matched by its one case; a new
   one takes its form's next number after every committed and retired id, so adding a case never
-  renumbers another.
+  renumbers another (`scripts/obligation_ids`, shared with Databricks).
 - `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
-  `reason` and the live obligations that carry its case now (`replaced_by`); no id here is issued
+  `reason` and, where obligations replace it, `replaced_by`. The build never issues a listed id
   again.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.

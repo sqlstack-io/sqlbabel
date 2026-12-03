@@ -7,12 +7,11 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
 from scripts.translation_obligations_postgres._helpers.obligations import (
-    committed_rows,
     family_entries,
     family_text,
     live_forms,
-    retired_ids,
     set_aside_statements,
 )
 from scripts.translation_obligations_postgres.constants import (

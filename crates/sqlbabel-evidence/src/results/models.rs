@@ -101,6 +101,17 @@ pub struct EffectReceipt {
     pub outcomes: Vec<StatementOutcome>,
     /// Each probe's rows, in the case's order.
     pub probes: Vec<ProbeReceipt>,
+    /// How the names in the rows its statements returned were written, for a case recording them where the engine ran the case under names of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub returned_normalisation: Option<ReturnedNormalisation>,
+}
+
+/// How a receipt writes the names in the rows statements returned, which the replay's rows are read the same way to compare.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReturnedNormalisation {
+    /// In name columns, a whole cell or dot-separated part naming the schema the case ran in is `<case_schema>`, the catalog it ran in `<home_catalog>`, and a schema or catalog the case created the case's own `s<n>` or `c<n>`.
+    CaseNames,
 }
 
 /// What one effect statement did.
@@ -189,6 +200,9 @@ pub struct RecordedFailure {
     /// The warehouse's message without its query ID; absent from results recorded before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// Why the error answers the recording's environment rather than the case's SQL, such as a setting, a permission, a memory limit or an engine fault; such a recording shows nothing about a conversion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<String>,
 }
 
 /// A loaded effect receipt and each probe's rows before and after the statements.

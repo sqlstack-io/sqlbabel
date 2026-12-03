@@ -133,7 +133,7 @@ pub(crate) fn ungrouped_column(items: &[Value]) -> bool {
 }
 
 /// Whether `node` holds a node of one of `kinds`.
-fn holds(node: &Value, kinds: &[&str]) -> bool {
+pub(crate) fn holds(node: &Value, kinds: &[&str]) -> bool {
     match node {
         Value::Object(fields) => fields
             .iter()

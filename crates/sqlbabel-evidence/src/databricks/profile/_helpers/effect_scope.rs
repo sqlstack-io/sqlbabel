@@ -1,13 +1,24 @@
 //! The scope of a Databricks effect case: every statement it runs is one the allow-list names, names only objects of the schema it runs in, and calls only functions the allow-list names.
 
+use std::collections::BTreeSet;
+
 use serde_json::Value;
 
 use crate::cases::models::CaseDefinition;
+use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::constants::{
-    ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, EFFECT_FUNCTIONS,
-    EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, FORMAT_PROPERTY, SET_NODE, TABLE_FORMAT,
-    TABLE_PROPERTIES, UTILITY_NODE,
+    ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, CREATE_SCHEMA_NODE,
+    DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
+    FORMAT_PROPERTY, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_UTILITIES, SET_NODE, SHOW_LISTS,
+    TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
 };
+
+/// What one statement of an effect case may reach: the schemas and catalogs the case creates, and whether it is a statement under test of a case recording the rows it returns.
+#[derive(Clone, Copy)]
+struct Scope<'a> {
+    created: &'a BTreeSet<String>,
+    returning: bool,
+}
 
 /// Why `case`'s setup, statements or probes could reach outside the one schema it runs in, each statement read with the Databricks parser.
 pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
@@ -15,13 +26,24 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         return Vec::new();
     };
     let mut problems: Vec<String> = Vec::new();
-    for statement in case.setup.iter().chain(&effect.statements) {
+    let mut trees: Vec<(&String, Value, bool)> = Vec::new();
+    let under_test = effect.statements.iter().map(|statement| (statement, true));
+    for (statement, tested) in case
+        .setup
+        .iter()
+        .map(|statement| (statement, false))
+        .chain(under_test)
+    {
+        if statement.contains(MARK_OPENING) {
+            problems.push(format!(
+                "{label}: `{statement}` holds `{MARK_OPENING}`, which opens the recorder's marks"
+            ));
+            continue;
+        }
         match sqlbabel_syntax_databricks::parse_strict(statement) {
             Ok(parsed) if parsed.statements.len() == 1 && parsed.gaps.is_empty() => {
                 let tree = serde_json::to_value(&parsed.statements[0]).unwrap_or_default();
-                if let Some(reason) = statement_problem(&tree).or_else(|| reach_problem(&tree)) {
-                    problems.push(format!("{label}: `{statement}` {reason}"));
-                }
+                trees.push((statement, tree, tested));
             }
             Ok(_) => problems.push(format!(
                 "{label}: the Databricks parser does not read `{statement}` as one whole statement"
@@ -29,6 +51,21 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
             Err(error) => problems.push(format!(
                 "{label}: the Databricks parser cannot read `{statement}`: {error:?}"
             )),
+        }
+    }
+    let created: BTreeSet<String> = trees
+        .iter()
+        .filter_map(|(_, tree, _)| created_name(tree))
+        .collect();
+    for (statement, tree, tested) in &trees {
+        let scope = Scope {
+            created: &created,
+            returning: effect.returning && *tested,
+        };
+        if let Some(reason) =
+            statement_problem(tree, scope).or_else(|| reach_problem(tree, &created))
+        {
+            problems.push(format!("{label}: `{statement}` {reason}"));
         }
     }
     for table in effect
@@ -44,9 +81,114 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
     problems
 }
 
+/// The schema or catalog a statement creates, where it is one the case names as its own, `s<n>` or `c<n>`.
+fn created_name(tree: &Value) -> Option<String> {
+    let name = match tree.as_object()?.iter().next()? {
+        (node, payload) if node == CREATE_SCHEMA_NODE => payload
+            .get("name")?
+            .as_array()?
+            .last()?
+            .get("name")?
+            .as_str()?,
+        (node, payload)
+            if node == UTILITY_NODE && payload.get("kind")?.as_str()? == NAMESPACE_UTILITIES[0] =>
+        {
+            payload.pointer("/operands/0/table/name/name")?.as_str()?
+        }
+        _ => return None,
+    };
+    is_case_name(name).then(|| name.to_owned())
+}
+
+/// Every name under `tree`: each `name` text it holds.
+fn names_under(tree: &Value) -> Vec<String> {
+    match tree {
+        Value::Object(fields) => fields
+            .iter()
+            .flat_map(|(key, value)| match (key.as_str(), value) {
+                ("name", Value::String(name)) => vec![name.clone()],
+                _ => names_under(value),
+            })
+            .collect(),
+        Value::Array(items) => items.iter().flat_map(names_under).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Why a statement on schemas or catalogs, or one returning rows, is outside the allow-list, if it is; `None` too for any other statement, which `statement_problem` judges.
+fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option<String>> {
+    let text = |key: &str| payload.get(key).and_then(Value::as_str).unwrap_or_default();
+    let (named, reason): (Vec<&Value>, Option<String>) = match kind {
+        "show" | "describe" if !scope.returning => (
+            Vec::new(),
+            Some(format!(
+                "is a {kind} statement, which only a statement under test of a case recording the rows it returns may run"
+            )),
+        ),
+        "show" if !SHOW_LISTS.contains(&text("this")) => (
+            Vec::new(),
+            Some(format!("shows {}, outside the case's own objects", text("this"))),
+        ),
+        "show" if LIKE_PATTERN_LISTS.contains(&text("this")) => {
+            let pattern = payload
+                .pointer("/like/literal/value")
+                .and_then(Value::as_str)
+                .filter(|pattern| scope.created.contains(*pattern));
+            let reason = pattern.is_none().then(|| {
+                format!(
+                    "shows {} without a pattern naming exactly one the case creates, `s<n>` or `c<n>`",
+                    text("this")
+                )
+            });
+            (["scope", "db"].iter().filter_map(|key| payload.get(*key)).collect(), reason)
+        }
+        "show" => (["scope", "db"].iter().filter_map(|key| payload.get(*key)).collect(), None),
+        "describe" if !DESCRIBE_KINDS.contains(&text("kind")) || payload.get("extended").is_some_and(|extended| extended == true) => (
+            Vec::new(),
+            Some("describes something other than a table or a query, or describes it extended, which reads an owner and a storage location".to_owned()),
+        ),
+        "describe" => (Vec::new(), None),
+        "create_schema" => {
+            let plain = payload
+                .get("properties")
+                .and_then(Value::as_array)
+                .is_none_or(|properties| properties.iter().all(|property| property.get("schema_comment_property").is_some()));
+            (
+                payload.get("name").into_iter().collect(),
+                (!plain).then(|| "creates a schema with a location or properties, which reach outside the case".to_owned()),
+            )
+        }
+        "drop_schema" => (payload.get("name").into_iter().collect(), None),
+        UTILITY_NODE if NAMESPACE_UTILITIES.contains(&text("kind")) => {
+            let operands: &[Value] = payload.get("operands").and_then(Value::as_array).map_or(&[], Vec::as_slice);
+            let cascade = |operand: &Value| operand.pointer("/property/this/var/this").and_then(Value::as_str) == Some("CASCADE");
+            let plain = match operands {
+                [_] => true,
+                [_, last] => text("kind") == NAMESPACE_UTILITIES[1] && cascade(last),
+                _ => false,
+            };
+            (
+                operands.first().into_iter().collect(),
+                (!plain).then(|| "creates or drops a catalog with options, which reach outside the case".to_owned()),
+            )
+        }
+        _ => return None,
+    };
+    if reason.is_some() {
+        return Some(reason);
+    }
+    let names: Vec<String> = named.into_iter().flat_map(names_under).collect();
+    Some(names.into_iter().find(|name| !scope.created.contains(name)).map(|name| {
+        format!("names schema or catalog `{name}`, where an effect case names only its own, `s<n>` or `c<n>`, which it creates")
+    }))
+}
+
 /// Why a statement is outside the allow-list, if it is.
-fn statement_problem(tree: &Value) -> Option<String> {
+fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
+    if let Some(problem) = namespace_problem(kind, payload, scope) {
+        return problem;
+    }
     let keywords = payload
         .get("kind")
         .and_then(Value::as_str)
@@ -139,10 +281,16 @@ fn property_allowed(property: &Value) -> bool {
     })
 }
 
-/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema, a relation's `WITH (options)`, or a call the allow-list does not name.
-fn reach_problem(tree: &Value) -> Option<String> {
+/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema the case does not create, a relation's `WITH (options)`, or a call the allow-list does not name.
+fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
+    let own = |qualifier: &Value| {
+        qualifier
+            .get("name")
+            .and_then(Value::as_str)
+            .is_some_and(|name| created.contains(name))
+    };
     match tree {
-        Value::Array(items) => items.iter().find_map(reach_problem),
+        Value::Array(items) => items.iter().find_map(|item| reach_problem(item, created)),
         Value::Object(fields) => {
             if fields
                 .get("table")
@@ -157,17 +305,27 @@ fn reach_problem(tree: &Value) -> Option<String> {
             }
             if fields
                 .get("catalog")
-                .is_some_and(|catalog| !catalog.is_null())
+                .is_some_and(|catalog| !catalog.is_null() && !own(catalog))
             {
                 return Some("names an object of a catalog".to_owned());
             }
             if let Some(schema) = fields
                 .get("schema")
+                .filter(|schema| !own(schema))
                 .and_then(|schema| schema.get("name"))
                 .and_then(Value::as_str)
             {
                 return Some(format!(
                     "names schema `{schema}`, where an effect case names only objects of the one it runs in"
+                ));
+            }
+            if let Some(qualifier) = fields
+                .get("dot")
+                .and_then(dotted_column_qualifier)
+                .filter(|qualifier| created.contains(*qualifier))
+            {
+                return Some(format!(
+                    "qualifies a column with `{qualifier}`, a schema or catalog the case creates, which the recorder renames only where it names a relation; qualify the column by its table alone"
                 ));
             }
             if let Some(name) = CALL_NODES
@@ -183,8 +341,19 @@ fn reach_problem(tree: &Value) -> Option<String> {
             {
                 return Some(format!("calls `{name}`, which no effect case may call"));
             }
-            fields.values().find_map(reach_problem)
+            fields
+                .values()
+                .find_map(|value| reach_problem(value, created))
         }
         _ => None,
     }
+}
+
+/// The first qualifier of a column reference written with more parts than a table and a column, such as `s1` in `s1.u.a`, which the parser reads as a field of column `u` of table `s1`.
+fn dotted_column_qualifier(dot: &Value) -> Option<&str> {
+    let mut base = dot.get("this")?;
+    while let Some(inner) = base.get("dot") {
+        base = inner.get("this")?;
+    }
+    base.pointer("/column/table/name")?.as_str()
 }

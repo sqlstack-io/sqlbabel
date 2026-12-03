@@ -131,6 +131,7 @@ fn imported_effect(
         parameters_sha256: parts.parameters_sha256.clone(),
         outcomes,
         probes,
+        returned_normalisation: None,
     };
     Ok(ImportedEffect {
         metadata: ResultMetadata {
@@ -177,6 +178,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             affected_rows: None,
             command: None,
             error: Some(RecordedFailure {
+                environment: None,
                 errno: Some(error.code),
                 sqlstate: None,
                 message: Some(error.message.clone()),

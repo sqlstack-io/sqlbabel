@@ -7,14 +7,13 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
 from scripts.translation_obligations_databricks._helpers.obligations import (
-    committed_rows,
     declared_failures,
     family_entries,
     family_text,
     grammar_obligations,
     live_forms,
-    retired_ids,
 )
 from scripts.translation_obligations_databricks.constants import (
     DEFAULT_CATALOGUE,

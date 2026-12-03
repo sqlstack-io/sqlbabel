@@ -12,7 +12,36 @@ pub const TEXT_TYPE_STARTS: &[&str] = &[
     "INTERVAL",
     "GEOMETRY",
     "GEOGRAPHY",
+    "FILE",
 ];
+/// How an instant's year starts when Databricks writes it with a sign: a year before 1 or after 9999.
+pub const EXPANDED_YEAR_SIGNS: [char; 2] = ['+', '-'];
+/// The fewest digits of a year Databricks writes after a plus sign: one past 9999.
+pub const PLUS_YEAR_DIGITS: usize = 5;
+/// The fewest digits of a year Databricks writes after a minus sign, before year 1, which Java pads to four.
+pub const MINUS_YEAR_DIGITS: usize = 4;
+/// The most digits of a signed year read, well past any timestamp either engine holds.
+pub const MOST_YEAR_DIGITS: usize = 9;
+/// The days of each month in a year that is not a leap year.
+pub const MONTH_DAYS: [i64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/// The sign Databricks writes before a year after 9999.
+pub const PLUS_YEAR_SIGN: &str = "+";
+/// The sign Databricks writes before a year before 1.
+pub const MINUS_YEAR_SIGN: &str = "-";
+/// February, the month a leap year lengthens, and the last month a March-based year counts in the year before.
+pub const FEBRUARY: i64 = 2;
+/// The last hour, minute and second of a time of day.
+pub const LAST_HOUR: i64 = 23;
+/// The last minute of an hour.
+pub const LAST_MINUTE: i64 = 59;
+/// The last second of a minute; Databricks writes no leap second.
+pub const LAST_SECOND: i64 = 59;
+/// The years of the Gregorian calendar between leap years.
+pub const LEAP_YEARS: i64 = 4;
+/// The years of a century, whose first year is no leap year unless the 400-year cycle's.
+pub const CENTURY_YEARS: i64 = 100;
+/// The years of the Gregorian calendar's cycle, whose first year is a leap year.
+pub const CYCLE_YEARS: i64 = 400;
 /// How Databricks marks a nested field that holds no NULL in the recorded rows, which no conversion claims.
 pub const NOT_NULL_MARKER: &str = " NOT NULL";
 /// How a decimal type starts, before its precision and scale.
@@ -157,7 +186,7 @@ pub const FORMAT_PROPERTY: &str = "file_format_property";
 pub const TABLE_FORMAT: &str = "DELTA";
 /// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
-/// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone`, which reads only the session's time zone; any other may read files, secrets, the caller's identity or the workspace.
+/// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone` and the time functions, which read only their arguments and the session's time zone; any other may read files, secrets, the caller's identity or the workspace.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "abs",
     "lower",
@@ -170,6 +199,11 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "coalesce",
     "array",
     "current_timezone",
+    "from_unixtime",
+    "timestamp_seconds",
+    "timestamp",
+    "hour",
+    "to_date",
 ];
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
@@ -180,3 +214,33 @@ pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'vie
 pub const SESSION_PROBE_SQL: &str = "SELECT 'timezone' AS name, current_timezone() AS value";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+
+/// How the pending statements of a Databricks effect case mark a schema or catalog it names as its own, `{}` standing for `s<n>` or `c<n>`; the recorder writes the name it created in its place.
+pub const CASE_NAME_MARK: &str = "{{{}}}";
+/// A name the parser reads wherever `s<n>` or `c<n>` stands, written in its place to find where the parser puts that name.
+pub const PROBE_NAME: &str = "sqbcaseprobe";
+/// The fields of a name that hold its qualifiers: the schema and the catalog.
+pub const QUALIFIER_FIELDS: &[&str] = &["schema", "catalog"];
+/// The kinds of `DESCRIBE` and `ALTER` whose target is a schema or a catalog.
+pub const NAMESPACE_DESCRIBE_KINDS: &[&str] = &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG"];
+/// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.
+pub const CREATE_SCHEMA_NODE: &str = "create_schema";
+/// The key of a statement's first operand in the path to a node, where a statement kept by its keywords names its catalog.
+pub const FIRST_OPERAND: &str = "0";
+/// The statements kept by their keywords whose first operand names a catalog.
+pub const NAMESPACE_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
+/// What `SHOW` lists where its pattern matches schema or catalog names.
+pub const LIKE_PATTERN_LISTS: &[&str] = &["SCHEMAS", "DATABASES", "CATALOGS"];
+/// What opens a mark in a pending statement, which a case's own text never holds.
+pub const MARK_OPENING: &str = "{{";
+/// What `SHOW` an effect case recording returned rows may run: lists of the case's own tables, views and columns, and of its own schemas and catalogs through a pattern naming one.
+pub const SHOW_LISTS: &[&str] = &[
+    "TABLES",
+    "VIEWS",
+    "COLUMNS",
+    "SCHEMAS",
+    "DATABASES",
+    "CATALOGS",
+];
+/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns and a query's; a schema's or a catalog's description reads its owner and its storage location.
+pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY"];

@@ -24,7 +24,8 @@ CONSTANT = re.compile(r"pub const (\w+): &str =\s*" + STRING + r";", re.S)
 ENTRY = re.compile(r"CodeEntry \{(.*?)\n    \},", re.S)
 RAW = r'r#"(.*?)"#'
 FIELD = re.compile(
-    r"(\w+): (Some\(\s*" + STRING + r",?\s*\)|None|" + STRING + r"|" + RAW + r"|\w+),", re.S
+    r"(\w+): (Some\(\s*(?:" + STRING + r"|(\w+)),?\s*\)|None|" + STRING + r"|" + RAW + r"|\w+),",
+    re.S,
 )
 
 GROUPS = [
@@ -56,11 +57,11 @@ def entries(source: str) -> list[dict[str, str | None]]:
     found = []
     for body in ENTRY.findall(source.split("pub const CODES")[1]):
         entry: dict[str, str | None] = {}
-        for name, raw, some, plain, verbatim in FIELD.findall(body):
+        for name, raw, some, some_constant, plain, verbatim in FIELD.findall(body):
             if raw == "None":
                 entry[name] = None
             elif raw.startswith("Some("):
-                entry[name] = literal(some)
+                entry[name] = constants[some_constant] if some_constant else literal(some)
             elif raw.startswith('"'):
                 entry[name] = literal(plain)
             elif raw.startswith('r#"'):

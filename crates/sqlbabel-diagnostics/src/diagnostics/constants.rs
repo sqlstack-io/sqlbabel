@@ -35,6 +35,15 @@ pub const REPEATED_RESULT_NAME_HELP: &str =
 pub const FUNCTION_OPERAND_HELP: &str = "the label names the operand types this function covers; \
     cast the operand to one of them where that keeps the statement's meaning, such as \
     `CAST(x AS TIMESTAMP_NTZ)` for a TIMESTAMP_LTZ in a UTC session";
+/// The help of a type condition in Snowflake SQL, whose project sources may declare column types.
+pub const TYPE_CONDITION_HELP: &str = "declare the columns' Snowflake types in the project's sources, \
+    or cast the values to a type it supports; for a function, cast them to a type the label names";
+/// The help of a function's type condition in another source dialect, without the Snowflake cast FUNCTION_OPERAND_HELP shows.
+pub const DIALECT_FUNCTION_OPERAND_HELP: &str = "the label names the operand types this function \
+    covers; cast the operand to one of them where that keeps the statement's meaning";
+/// The help of a type condition in another source dialect, which reads no project sources, after "cast the values to the" and the dialect's name.
+pub const DIALECT_TYPE_CONDITION_HELP: &str = "types it supports; for a function, cast them to a \
+    type the label names, where that keeps the statement's meaning";
 /// The words of a refusal reading a TIMESTAMP_TZ's local time, which needs the offset DuckDB drops.
 pub const ZONED_LOCAL_TIME: &str =
     "which reads the local time of an offset DuckDB's TIMESTAMPTZ drops";
@@ -148,10 +157,7 @@ pub const CODES: &[CodeEntry] = &[
         name: "type_condition",
         alias: None,
         title: "SQLBabel can't convert this for these types",
-        help: Some(
-            "declare the columns' Snowflake types in the project's sources, or cast the values to \
-             a type it supports; for a function, cast them to a type the label names",
-        ),
+        help: Some(TYPE_CONDITION_HELP),
         explanation: "SQLBabel converts the construct at the span only for the types checked \
             against Snowflake, and the values here have other types, or types SQLBabel could not \
             work out. Declaring the relation's columns and types in the project's sources often \

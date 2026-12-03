@@ -118,6 +118,13 @@ pub(crate) struct ScriptTestCase {
     pub(crate) expected_mention: &'static str,
 }
 
+pub(crate) struct ZoneScriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) table: &'static str,
+    pub(crate) expected_rows: &'static [&'static str],
+}
+
 pub(crate) struct ConvertedRunTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
@@ -438,6 +445,20 @@ pub(crate) struct SetChainTestCase {
     pub(crate) branches: usize,
     /// The deepest bracket nesting of the compact converted SQL, which must not grow with `branches`.
     pub(crate) expected_depth: i64,
+}
+
+/// An epoch count run on DuckDB: its typed value, or `Err(true)` where its guard raises.
+pub(crate) struct EpochCountTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_value: Result<&'static str, bool>,
+}
+
+/// A Databricks statement whose length argument is near the longest string the JVM allocates, and the error DuckDB raises for it, if any.
+pub(crate) struct JvmLimitTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_raise: Option<&'static str>,
 }
 
 /// A statement whose converted SQL returns one text value on DuckDB.

@@ -11,7 +11,9 @@ use crate::cases::main::load_cases::load_cases;
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::journal::models::ImportSummary;
-use crate::databricks::journal::tests::test_types::{MicrosecondRead, Outcome, Refusal};
+use crate::databricks::journal::tests::test_types::{
+    MicrosecondRead, Outcome, Refusal, ReturnedImport,
+};
 use crate::errors::EvidenceError;
 use crate::pending::main::write_pending::write_pending;
 use crate::results::main::content_sha256::content_sha256;
@@ -108,8 +110,12 @@ pub(crate) fn outcome_of(fields: &serde_json::Value, fragment: Option<&str>) -> 
     let first = import(directory.path(), fields);
     let second = import(directory.path(), fields);
     let stored = load_result(&directory.path().join("results"), CASE_HASH).expect("readable");
+    let error = stored.and_then(|stored| stored.metadata.error);
     Outcome {
-        sqlstate: stored.and_then(|stored| stored.metadata.error?.sqlstate),
+        environment: error
+            .as_ref()
+            .is_some_and(|error| error.environment.is_some()),
+        sqlstate: error.and_then(|error| error.sqlstate),
         pending_reason: first.not_recordable.first().map(|(_, reason)| {
             fragment
                 .filter(|fragment| reason.contains(fragment))
@@ -224,8 +230,12 @@ state = [{ table = "t" }]
 /// The client an effect journal names, which the result's metadata keeps.
 const EFFECT_CONNECTOR: &str = "databricks-sql-connector 4.2.5";
 
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and its metadata names the journal's connector.
-pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, bool, bool) {
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, each failing with `statement_error` where one is given, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and its metadata names the journal's connector.
+pub(crate) fn effect_import(
+    outcomes: usize,
+    own_hash: bool,
+    statement_error: Option<&str>,
+) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation").join("dml");
@@ -242,8 +252,15 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         panic!("the form holds two cases");
     };
     let column = serde_json::json!([{ "name": "a", "type_name": "INT", "type_text": "INT" }]);
-    let statement =
-        serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 });
+    let statement = statement_error.map_or_else(
+        || serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 }),
+        |message| {
+            serde_json::json!({
+                "state": "FAILED",
+                "error": { "error_code": "BAD_REQUEST", "message": message },
+            })
+        },
+    );
     let line = serde_json::json!({
         "key": format!("p:{}", first.reference),
         "construct": first.construct,
@@ -287,4 +304,186 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         results.join(format!("{}.json", second.hash)).exists(),
         receipt,
     )
+}
+
+/// A Databricks effect case recording the rows its statement returns: SHOW SCHEMAS through a pattern naming the schema it creates.
+const RETURNING_FORM: &str = r#"
+category = "effect"
+construct = "db.utility.show-schemas"
+session_profile = "dbx-default-v1"
+
+[[case]]
+id = "e001"
+description = "the schema the case creates, listed"
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"]
+tags = ["effect"]
+
+[case.effect]
+statements = ["SHOW SCHEMAS LIKE 's1'"]
+unchanged = true
+returning = true
+state = [{ table = "t" }]
+"#;
+
+/// The schema the recorder runs the returning case in.
+const RUN_SCHEMA: &str = "sqb_e2_r1_a0001";
+
+/// Imports one journal line answering the returning case, its statement returning `rows` under `columns` and the recorder naming its runs as `names` (none when null): the returned rows as the receipt's Arrow file holds them, a null cell as `NULL`, and why the line records no result, if it does not.
+pub(crate) fn returned_import(
+    columns: &[&str],
+    rows: &[&[Option<&str>]],
+    names: serde_json::Value,
+) -> ReturnedImport {
+    let typed: Vec<serde_json::Value> = columns
+        .iter()
+        .map(|name| serde_json::json!({ "name": name, "type_name": "STRING", "type_text": "STRING" }))
+        .collect();
+    let statement = serde_json::json!({
+        "state": "SUCCEEDED",
+        "command": "SHOW",
+        "returned": { "columns": typed, "rows": rows, "row_count": rows.len() },
+    });
+    let (directory, hash, refusals) = returning_line_import(&statement, names);
+    let written = directory
+        .path()
+        .join("results")
+        .join(format!("{hash}.s0.arrow"));
+    let rows: Vec<Vec<String>> = written_files(directory.path(), &written)
+        .iter()
+        .flat_map(|path| arrow_rows(path))
+        .collect();
+    ReturnedImport { rows, refusals }
+}
+
+/// Imports one journal line answering the returning case, its statement failing with `message` and the recorder naming its runs as `names` (none when null): the message the receipt stores, as its one row, and why the line records no result, if it does not.
+pub(crate) fn failed_import(message: &str, names: serde_json::Value) -> ReturnedImport {
+    let statement = serde_json::json!({ "state": "FAILED", "error": { "message": message } });
+    let (directory, hash, refusals) = returning_line_import(&statement, names);
+    let receipt = directory
+        .path()
+        .join("results")
+        .join(format!("{hash}.effect.json"));
+    let rows: Vec<Vec<String>> = written_files(directory.path(), &receipt)
+        .iter()
+        .map(|path| std::fs::read_to_string(path).expect("the receipt reads"))
+        .map(|text| serde_json::from_str::<serde_json::Value>(&text).expect("the receipt is JSON"))
+        .map(|receipt| {
+            vec![
+                receipt["outcomes"][0]["error"]["message"]
+                    .as_str()
+                    .expect("the statement's error has a message")
+                    .to_owned(),
+            ]
+        })
+        .collect();
+    ReturnedImport { rows, refusals }
+}
+
+/// `path` when the import under `root` wrote it, else nothing.
+fn written_files(root: &Path, path: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(root.join("results"))
+        .expect("the results directory reads")
+        .map(|entry| entry.expect("a results entry").path())
+        .filter(|written| written == path)
+        .collect()
+}
+
+/// Imports one journal line answering the returning case with `statement` under the recorder's `names`: the directory it wrote into, the case's hash, and why the line records no result, if it does not.
+fn returning_line_import(
+    statement: &serde_json::Value,
+    names: serde_json::Value,
+) -> (tempfile::TempDir, String, Vec<String>) {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases_dir = root.join("cases").join("translation").join("utility");
+    std::fs::create_dir_all(&cases_dir).expect("cases directory");
+    std::fs::write(cases_dir.join("show-schemas.toml"), RETURNING_FORM).expect("case file");
+    let policy_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&policy_path).expect("the Databricks policy is valid");
+    let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
+    let (results, pending) = (root.join("results"), root.join("pending"));
+    std::fs::create_dir_all(&results).expect("results directory");
+    write_pending(&cases, &results, &pending, "v2.0.0").expect("pending written");
+    let [case] = cases.as_slice() else {
+        panic!("the form holds one case");
+    };
+    let probe = serde_json::json!([{ "columns": [{ "name": "a", "type_name": "INT", "type_text": "INT" }], "rows": [], "row_count": 0 }]);
+    let effect = serde_json::json!({
+        "case_hash": case.hash,
+        "names": names,
+        "statements": [statement],
+        "before": probe,
+        "after": probe,
+    });
+    let line = serde_json::json!({
+        "key": format!("p:{}", case.reference),
+        "construct": case.construct,
+        "kind": "effect",
+        "case_hash": "recording-tool-hash",
+        "sql_sha256": content_sha256(case.source_sql.as_bytes()),
+        "statement_id_sha256": "ab",
+        "recorded_at": "2026-12-03T00:00:00+00:00",
+        "state": "SUCCEEDED",
+        "connector": EFFECT_CONNECTOR,
+        "effect": effect,
+    });
+    let journal = root.join("journal.jsonl");
+    std::fs::write(&journal, line.to_string()).expect("journal written");
+    let summary = import_databricks_journal(&[journal], (&pending, &results), "2026.47")
+        .expect("the journal imports");
+    let refusals: Vec<String> = summary
+        .not_recordable
+        .iter()
+        .map(|(_, reason)| reason.clone())
+        .collect();
+    let hash = case.hash.clone();
+    (directory, hash, refusals)
+}
+
+/// The message a translation case's result stores after importing `fields`' line, or none when the line records no result.
+pub(crate) fn stored_message(fields: &serde_json::Value) -> Option<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    import(directory.path(), fields);
+    let stored = load_result(&directory.path().join("results"), CASE_HASH).expect("readable");
+    stored.and_then(|stored| stored.metadata.error?.message)
+}
+
+/// The rows of the Arrow file at `path`, each cell as text and a null as `NULL`.
+fn arrow_rows(path: &Path) -> Vec<Vec<String>> {
+    let file = std::fs::File::open(path).expect("the returned rows are written");
+    let reader = arrow::ipc::reader::FileReader::try_new(file, None).expect("an Arrow file");
+    let options = arrow::util::display::FormatOptions::new().with_null("NULL");
+    let mut read: Vec<Vec<String>> = Vec::new();
+    for batch in reader {
+        let batch = batch.expect("a batch");
+        let cells: Vec<arrow::util::display::ArrayFormatter> = batch
+            .columns()
+            .iter()
+            .map(|column| {
+                arrow::util::display::ArrayFormatter::try_new(column.as_ref(), &options)
+                    .expect("a column formats as text")
+            })
+            .collect();
+        for row in 0..batch.num_rows() {
+            read.push(
+                cells
+                    .iter()
+                    .map(|cell| cell.value(row).to_string())
+                    .collect(),
+            );
+        }
+    }
+    read
+}
+
+/// The names the recorder ran the returning case under, its schema `s1` created as its run schema followed by `_s1`.
+pub(crate) fn run_names() -> serde_json::Value {
+    serde_json::json!({
+        "home_catalog": "workspace",
+        "schema": RUN_SCHEMA,
+        "created": { "s1": format!("{RUN_SCHEMA}_s1") },
+    })
 }

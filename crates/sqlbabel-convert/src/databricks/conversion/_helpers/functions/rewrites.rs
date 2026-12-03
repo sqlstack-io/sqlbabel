@@ -12,7 +12,9 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::functions::arrays::{
     array_length_rewrite, array_rewrite,
 };
-use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
+use crate::databricks::conversion::_helpers::functions::dates::{
+    date_plus_days, date_rewrite, epoch_bounded,
+};
 use crate::databricks::conversion::_helpers::functions::digests::digest_rewrite;
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::{
@@ -30,7 +32,9 @@ use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
 };
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
-use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
+use crate::databricks::conversion::_helpers::functions::strings::{
+    digest, jvm_bounded, lpad_reaches_window, string_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
@@ -40,10 +44,10 @@ use crate::databricks::conversion::_helpers::support::tree::{outside_function, r
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_RULE, ASSERTION_MESSAGE, COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR,
-    FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR,
-    IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
-    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
-    STRUCT_RULE,
+    EPOCH_FUNCTIONS, EPOCH_RANGE, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES,
+    INDEX_RULE, INT_COUNT_ERROR, IP_RULE, LPAD_FUNCTION, LPAD_WINDOW, MAP_RULE,
+    NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE, REWRITE_RULE,
+    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE, STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -149,6 +153,12 @@ pub(crate) fn applied(
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
     }
+    if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values) {
+        site.log.divergence(EPOCH_RANGE, &format!("fn:{name}"));
+    }
+    if name == LPAD_FUNCTION && lpad_reaches_window(values) {
+        site.log.divergence(LPAD_WINDOW, "fn:LPAD");
+    }
     if rule == REGEX_RULE
         && values
             .get(1)
@@ -212,15 +222,24 @@ fn left(values: &[Emitted]) -> Option<Emitted> {
     }
 }
 
-/// `REPEAT(s, n)`, '' for a zero or negative count in both engines.
+/// `REPEAT(s, n)`, '' for a zero or negative count in both engines, raising as Spark does where the repeated string has more bytes than the JVM allocates.
 fn repeat(values: &[Emitted]) -> Option<Emitted> {
     let [text, count] = values else { return None };
     let count = &int_count(count)?;
     match (text.data_type, small_integer(count.data_type)) {
-        (DatabricksType::String, true) => Some(typed(
-            format!("repeat({}, {})", text.sql, count.sql),
-            DatabricksType::String,
-        )),
+        (DatabricksType::String, true) => {
+            let (s, n) = (&text.sql, &count.sql);
+            Some(typed(
+                format!(
+                    "(CASE WHEN {n} <= 1 THEN repeat({s}, {n}) ELSE {} END)",
+                    jvm_bounded(
+                        &format!("CAST(strlen({s}) AS BIGINT) * {n}"),
+                        &format!("repeat({s}, {n})")
+                    ),
+                ),
+                DatabricksType::String,
+            ))
+        }
         _ => None,
     }
 }

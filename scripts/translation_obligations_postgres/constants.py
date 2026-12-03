@@ -6,9 +6,9 @@ from pathlib import Path
 
 DEFAULT_CATALOGUE: Path = Path("coverage/syntax-postgres/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-postgres/obligations")
+DEFAULT_RETIRED: Path = Path("coverage/translation-postgres/retired-obligations.toml")
 DEFAULT_DECLARED: Path = Path("coverage/translation-postgres/declared-refusals.toml")
 DEFAULT_REVIEW: Path = Path("coverage/translation-postgres/reviews/results.toml")
-DEFAULT_RETIRED: Path = Path("coverage/translation-postgres/retired-obligations.toml")
 DECLARED_SUBJECT: str = "declared-refusal:"
 REFUSED_SUBJECT: str = "declared-convert-refusal:"
 TRANSLATION_DIR: str = "translation"

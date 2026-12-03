@@ -1,30 +1,13 @@
-import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { sqlbabelDark, sqlbabelLight } from './src/code-themes.mjs';
 import { redirects, sidebar } from './src/navigation.mjs';
 import { figuresIntegration } from './src/figures.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { inlineCodeSpaces } from './src/inline-code.mjs';
-
-// The homepage and the playground link public/styles.css, which keeps its name; a version from its
-// content makes browsers fetch it again whenever it changes.
-const versionStyles = {
-	name: 'version-styles',
-	hooks: {
-		'astro:build:done': async ({ dir }) => {
-			const version = createHash('sha256').update(await readFile(new URL('styles.css', dir))).digest('hex').slice(0, 8);
-			for (const path of ['index.html', 'playground/index.html']) {
-				const page = new URL(path, dir);
-				const html = await readFile(page, 'utf8');
-				if (!html.includes('href="/styles.css"')) throw new Error(`${path} no longer links href="/styles.css"`);
-				await writeFile(page, html.replace('href="/styles.css"', `href="/styles.css?v=${version}"`));
-			}
-		},
-	},
-};
+import fingerprintAssets from './src/fingerprint-assets.mjs';
 
 export default defineConfig({
 	site: 'https://sqlbabel.io',
@@ -32,7 +15,7 @@ export default defineConfig({
 	markdown: { processor: satteri({ hastPlugins: [inlineCodeSpaces] }) },
 	integrations: [
 		figuresIntegration(),
-		versionStyles,
+		fingerprintAssets(),
 		starlight({
 			title: 'SQLBabel',
 			description: 'Evidence-backed SQL translation: convert Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL, or refuse it with coded diagnostics.',
@@ -43,6 +26,11 @@ export default defineConfig({
 			},
 			favicon: '/favicon.svg?v=yellow-mark-1',
 			head: [
+				// Fetch the fonts with the page, so text doesn't paint in a fallback and then swap.
+				{ tag: 'link', attrs: { rel: 'preload', href: '/fonts/inter-latin-wght-normal.woff2', as: 'font', type: 'font/woff2', crossorigin: '' } },
+				{ tag: 'link', attrs: { rel: 'preload', href: '/fonts/ibm-plex-mono-latin-400-normal.woff2', as: 'font', type: 'font/woff2', crossorigin: '' } },
+				{ tag: 'link', attrs: { rel: 'preload', href: '/fonts/ibm-plex-mono-latin-500-normal.woff2', as: 'font', type: 'font/woff2', crossorigin: '' } },
+				{ tag: 'link', attrs: { rel: 'preload', href: '/fonts/space-grotesk-latin-wght-normal.woff2', as: 'font', type: 'font/woff2', crossorigin: '' } },
 				{ tag: 'link', attrs: { rel: 'icon', type: 'image/png', sizes: '128x128', href: '/favicon.png?v=yellow-mark-1', media: '(prefers-color-scheme: light)' } },
 				{ tag: 'link', attrs: { rel: 'icon', type: 'image/png', sizes: '128x128', href: '/favicon-dark.png?v=yellow-mark-1', media: '(prefers-color-scheme: dark)' } },
 				{ tag: 'link', attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png?v=yellow-mark-1' } },
@@ -69,12 +57,17 @@ export default defineConfig({
 			customCss: ['./src/styles/fonts.css', './src/styles/sqlbabel.css'],
 			expressiveCode: {
 				themes: [sqlbabelDark, sqlbabelLight],
+				plugins: [pluginLineNumbers()],
 				defaultProps: {
-					// Plain boxes for shell snippets, without the fake terminal title bar.
-					overridesByLang: { 'bash,sh,shell,zsh,console,powershell': { frame: 'none' } },
+					showLineNumbers: true,
+					// Plain boxes for shell snippets, without the fake terminal title bar. Command output has no line numbers.
+					overridesByLang: {
+						'bash,sh,shell,zsh,powershell': { frame: 'none' },
+						'console,text,txt,plaintext,ansi': { frame: 'none', showLineNumbers: false },
+					},
 				},
 				styleOverrides: {
-					borderRadius: '2px',
+					borderRadius: '0',
 					borderWidth: '1px',
 					codeFontFamily: 'var(--sl-font-mono)',
 					codeFontSize: '13px',

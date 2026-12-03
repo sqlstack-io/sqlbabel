@@ -130,6 +130,7 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
     ];
     for test_case in test_cases {
         let failure = RecordedFailure {
+            environment: None,
             errno: None,
             sqlstate: Some("22000".to_owned()),
             message: test_case.message.map(str::to_owned),
@@ -164,6 +165,7 @@ fn given_a_recorded_user_raised_error_when_duckdb_fails_then_only_its_own_raise_
         ..Provenance::default()
     };
     let recorded = RecordedFailure {
+        environment: None,
         errno: None,
         sqlstate: Some("P0001".to_owned()),
         message: Some("[USER_RAISED_EXCEPTION] boom SQLSTATE: P0001".to_owned()),

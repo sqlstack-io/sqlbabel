@@ -16,12 +16,16 @@ pub(crate) fn effect_problems(
     let mut problems: Vec<String> = Vec::new();
     if case.expression.is_some()
         || case.query.is_some()
-        || case.order.is_some()
         || case.canonical.is_some()
         || !case.functions.is_empty()
     {
         problems.push(format!(
-            "{label}: an effect case has no `expression`, `query`, `order`, `canonical` or functions"
+            "{label}: an effect case has no `expression`, `query`, `canonical` or functions"
+        ));
+    }
+    if case.order.is_some() && !effect.returning {
+        problems.push(format!(
+            "{label}: only an effect case recording the rows its statements return gives their `order`"
         ));
     }
     if effect.statements.is_empty() {

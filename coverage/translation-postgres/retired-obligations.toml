@@ -124,3 +124,8 @@ id = "pg.functions.math.power.t005"
 form = "pg.functions.math.power"
 reason = "Its wrong-kind case is unchanged; the obligation build numbers a form's obligations by position, so once the form's refused cases left it the case's obligation became t002."
 replaced_by = ["pg.functions.math.power.t002"]
+
+[[retired]]
+id = "pg.transaction_session.set.names.t002"
+form = "pg.transaction_session.set.names"
+reason = "Its case, SET NAMES 'LATIN1', is set aside by the signed declared convert-refusal group client-encoding-other-than-utf8."

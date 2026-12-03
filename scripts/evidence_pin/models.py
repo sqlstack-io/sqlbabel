@@ -20,3 +20,13 @@ class ChangedPath:
 
     status: str
     path: str
+
+
+@dataclass(frozen=True)
+class RecordedRewrite:
+    """A rewrite of recorded evidence: `lines` maps each path to before/after line SHA-256s."""
+
+    reason: str
+    parent: str
+    commit: str
+    lines: dict[str, frozenset[tuple[str, str]]]

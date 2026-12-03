@@ -15,10 +15,11 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use crate::constants::{
     EVIDENCE_FORMAT, METADATA_EXTENSION, RECORDABLE_SQLSTATE_CLASSES, SESSION_DEPENDENT_SQLSTATES,
 };
+use crate::databricks::journal::_helpers::messages::published_message;
 use crate::databricks::journal::constants::{
-    DATABRICKS_CONNECTOR, ERROR_CLASS_OPEN, FAILED, IMPORTER, RECORDABLE_ERROR_CLASSES,
-    RECORDABLE_UNCLASSED_MESSAGES, RECORDABLE_UNCLASSED_OPENINGS, SQLSTATE_CLASS_LENGTH,
-    SQLSTATE_LENGTH, SQLSTATE_MARKER, SUCCEEDED,
+    DATABRICKS_CONNECTOR, ENVIRONMENT_ERRORS, ERROR_CLASS_OPEN, FAILED, IMPORTER,
+    RECORDABLE_ERROR_CLASSES, RECORDABLE_UNCLASSED_MESSAGES, RECORDABLE_UNCLASSED_OPENINGS,
+    SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SQLSTATE_MARKER, SUCCEEDED,
 };
 use crate::databricks::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::databricks::profile::constants::ARROW_STREAM;
@@ -94,7 +95,7 @@ pub(crate) fn imported(
         (FAILED, Some(error)) => Ok(Imported {
             metadata: metadata(
                 (case, row),
-                Some(recorded_failure(error)?),
+                Some(recorded_failure(error, &[])?),
                 (None, warehouse_version),
             ),
             arrow: None,
@@ -111,10 +112,28 @@ fn error_class(message: &str) -> &str {
         .unwrap_or_default()
 }
 
-/// `error` as a recorded failure, or why it is no case outcome: an error a session or the warehouse's state could cause.
-pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
+/// `error` as a recorded failure, its message with the names in `names` written as the case's own and what is not public masked: the case's own, or one answering the recording's environment, which records why; or why it is no case outcome: an error a session, the warehouse's state or the account's privileges could cause, or one naming another run's objects.
+pub(crate) fn recorded_failure(
+    error: &JournalFailure,
+    names: &[(&str, &str)],
+) -> Result<RecordedFailure, String> {
     let message = error.message.as_str();
     let sqlstate = sqlstate(message);
+    let environment = ENVIRONMENT_ERRORS
+        .iter()
+        .find(|(opening, _)| match opening.is_empty() {
+            true => message.trim().is_empty(),
+            false => message.starts_with(opening),
+        })
+        .map(|(_, why)| (*why).to_owned());
+    if environment.is_some() {
+        return Ok(RecordedFailure {
+            errno: None,
+            sqlstate,
+            message: Some(published_message(message, names)?),
+            environment,
+        });
+    }
     let recordable = match sqlstate.as_deref() {
         Some(state) => {
             (RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
@@ -138,9 +157,10 @@ pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure
         ));
     }
     Ok(RecordedFailure {
+        environment: None,
         errno: None,
         sqlstate,
-        message: Some(error.message.clone()),
+        message: Some(published_message(message, names)?),
     })
 }
 

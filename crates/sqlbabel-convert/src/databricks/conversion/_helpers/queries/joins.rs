@@ -37,27 +37,23 @@ enum Combined {
     Filtered(String),
 }
 
-/// The scope and DuckDB `FROM` of `first` joined in turn with each source, by its join node or, for `None`, a comma; `reads_values` when any reads rows of inline VALUES or a table, and `derived` when a column may read an expression a query defines.
+/// The scope and DuckDB `FROM` of `first` joined in turn with each source, by its join node or, for `None`, a comma, with the reading flags of `flags`, a scope of no relation: `reads_values`, `derived` and `folds_null`.
 pub(crate) fn joined(
     first: Source,
     rest: Vec<(Source, Option<&Value>)>,
     laterals: &[Value],
-    (log, reads_values, derived): (&ProvenanceLog, bool, bool),
+    (log, flags): (&ProvenanceLog, Scope),
 ) -> Result<(Scope, String), Refusal> {
     if rest.is_empty() && laterals.is_empty() {
         let scope = Scope {
-            reads_values,
-            derived,
+            reads_values: flags.reads_values,
+            derived: flags.derived,
+            folds_null: flags.folds_null,
             ..Scope::reading(Some(first.name), first.columns)
         };
         return Ok((scope, first.sql));
     }
-    let empty = Scope {
-        reads_values,
-        derived,
-        ..Scope::default()
-    };
-    let mut scope = added(empty, &first);
+    let mut scope = added(flags, &first);
     let mut sql = first.sql.clone();
     for (right, join) in rest {
         let _rule = log.rule(JOIN_RULE);

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from scripts.grammar_obligations import constants as shared
-from scripts.grammar_obligations._helpers import derive, grammar, ids, obligations
+from scripts.grammar_obligations._helpers import derive, grammar, ids, obligations, render
 from scripts.grammar_obligations.classes import renderer, walk
 from scripts.grammar_obligations.classes.renderer import Renderer
 from scripts.grammar_obligations.classes.walk import Walk
@@ -48,6 +48,7 @@ from scripts.syntax_obligations_databricks.constants import (
     FORM_CONTEXTS,
     FORM_ELISIONS,
     FORM_FILLS,
+    FORM_OPERAND_FILLS,
     FORM_PREFIX,
     FORM_QUALIFY,
     IDENTIFIER_QUOTE,
@@ -65,6 +66,7 @@ _shared_walk_token: Callable[..., None] = Walk.token
 _shared_class_note: Callable[..., str] = derive._class_note  # noqa: SLF001
 _shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
 _shared_choices: Callable[..., Choices] = Renderer._choices  # noqa: SLF001
+_shared_style_of: Callable[..., FormStyle] = render.style_of
 _shared_derive_trees: Callable[..., tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]] = (
     derive.derive_trees
 )
@@ -92,6 +94,13 @@ def style(*, form: str, family: str) -> FormStyle:
         terminate=False,
         qualify=FORM_QUALIFY.get(_longest(form=form, keys=set(FORM_QUALIFY)), {}),
     )
+
+
+def db_style_of(*, family: str, form: str) -> FormStyle:
+    """The shared style of the form, with the typed fills of its own operands, by its id exactly."""
+    found: FormStyle = _shared_style_of(family=family, form=form)
+    typed: dict[str, str] | None = FORM_OPERAND_FILLS.get(form)
+    return dataclasses.replace(found, fills={**found.fills, **typed}) if typed else found
 
 
 def db_limit_drafts(*, path: Path, family: str, forms: set[str]) -> list[Draft]:
@@ -316,3 +325,4 @@ def install() -> None:
     setattr(derive, "_class_note", db_class_note)  # noqa: B010
     setattr(Renderer, "_choices", db_choices)  # noqa: B010
     setattr(obligations, "derive_trees", db_derive_trees)  # noqa: B010
+    setattr(obligations, "style_of", db_style_of)  # noqa: B010

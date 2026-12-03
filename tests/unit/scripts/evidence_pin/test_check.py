@@ -11,23 +11,33 @@ from tests.unit.scripts.evidence_pin._test_types import (
     EvidenceRepositories,
     PinCheckTestCase,
     PinMoveTestCase,
+    RecordedRewriteTestCase,
 )
 from tests.unit.scripts.evidence_pin.helpers import (
+    KEPT_RECEIPT,
+    MASKED_RECEIPT,
     append_receipt,
     delete_receipt,
     edit_case,
     evidence_repositories,
     leave_placeholder,
     malform_commit,
+    other_commit,
     pin_check_after,
     pin_main,
     pin_side_branch,
     pin_unfetched_offline,
     point_at,
+    recorded_rewrite_check,
     replace_history,
+    rewrite_commit,
     rewrite_inputs,
     rewrite_receipt,
     tamper_with_snapshot,
+)
+
+_REWRITTEN: str = (
+    "syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten"
 )
 
 
@@ -143,6 +153,68 @@ def test_given_pin_move_when_checking_then_only_forward_appends_pass(
 
     return_code: int = pin_check_after(
         repositories=repositories, change=test_case.change, monkeypatch=monkeypatch
+    )
+
+    error: str = capsys.readouterr().err
+    assert return_code == test_case.expected_return_code
+    assert test_case.expected_fragment in error
+    assert len(error.splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RecordedRewriteTestCase(
+            description="the recorded rewrite, with a line appended after it, passes",
+            later=f'{MASKED_RECEIPT}{KEPT_RECEIPT}{{"case_id": "query.later"}}\n',
+            key=rewrite_commit,
+            expected_return_code=0,
+            expected_fragment="evidence pin: passed",
+        ),
+        RecordedRewriteTestCase(
+            description="the recorded rewrite and another changed line fails",
+            later=f'{MASKED_RECEIPT}{{"case_id": "query.edited"}}\n',
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+        RecordedRewriteTestCase(
+            description="a recorded line rewritten to other text fails",
+            later=f'{{"case_id": "query.other"}}\n{KEPT_RECEIPT}',
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+        RecordedRewriteTestCase(
+            description="the rewritten line moved to another position fails",
+            later=f"{KEPT_RECEIPT}{MASKED_RECEIPT}",
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+        RecordedRewriteTestCase(
+            description="the same rewrite made by a commit other than the recorded one fails",
+            later=f"{MASKED_RECEIPT}{KEPT_RECEIPT}",
+            key=other_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_recorded_rewrite_when_checking_then_only_its_lines_may_differ(
+    test_case: RecordedRewriteTestCase,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repositories: EvidenceRepositories = evidence_repositories(tmp_path)
+
+    return_code: int = recorded_rewrite_check(
+        repositories=repositories,
+        monkeypatch=monkeypatch,
+        later=test_case.later,
+        key=test_case.key,
     )
 
     error: str = capsys.readouterr().err

@@ -1,6 +1,7 @@
 //! Date and timestamp functions: fields such as DAY and HOUR, and arithmetic in whole days and months.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -381,13 +382,19 @@ fn unix_date(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
+/// Whether an epoch function's conversion of `values` can reach the bound's raise: a count wider than INT, as an INT count stays inside the bound and text is read without it.
+pub(crate) fn epoch_bounded(values: &[Emitted]) -> bool {
+    let [count] = values else { return false };
+    !small_integer(count.data_type) && count.data_type != DatabricksType::String
+}
+
 /// `TIMESTAMP_SECONDS`, `_MILLIS` or `_MICROS` of an INT; of a BIGINT, and for seconds a DECIMAL to microseconds or a truncated DOUBLE, within the epoch bound.
 pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
     let [count] = values else { return None };
     let x = &count.sql;
     let timestamp = |micros: String| {
         typed(
-            format!("CAST(make_timestamp({micros}) AS TIMESTAMPTZ)"),
+            format!("(make_timestamp({micros}) AT TIME ZONE 'UTC')"),
             DatabricksType::Timestamp,
         )
     };
@@ -395,10 +402,11 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
         return Some(timestamp(format!("CAST({x} AS BIGINT) * {unit}")));
     }
     let bound = EPOCH_SECONDS_BOUND * (MICROS_PER_SECOND / unit);
+    let epoch_raise = raised(EPOCH_RANGE_ERROR);
     let bounded = |test: String, micros: String| {
         timestamp(format!(
             "(CASE WHEN {x} IS NULL THEN NULL WHEN {test} THEN {micros} \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS BIGINT) END)"
+             ELSE {epoch_raise} END)"
         ))
     };
     match count.data_type {
@@ -417,7 +425,7 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
         DatabricksType::Double if unit == MICROS_PER_SECOND => Some(timestamp(format!(
             "(CASE WHEN {x} IS NULL OR isnan({x}) OR isinf({x}) THEN NULL \
              WHEN abs({x}) < {bound} THEN CAST(trunc({x} * {unit}) AS BIGINT) \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS BIGINT) END)"
+             ELSE {epoch_raise} END)"
         ))),
         _ => None,
     }
@@ -704,7 +712,7 @@ fn next_day(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `FROM_UNIXTIME(n)` of an integer in Databricks's default `yyyy-MM-dd HH:mm:ss` and UTC session, raising past year 9999.
+/// `FROM_UNIXTIME(n)` of an integer in Databricks's default `yyyy-MM-dd HH:mm:ss`, written in the session's zone, raising outside years 1 to 9999 there.
 fn from_unixtime(values: &[Emitted]) -> Option<Emitted> {
     let [seconds] = values else { return None };
     if !seconds.data_type.is_integral() {
@@ -712,10 +720,12 @@ fn from_unixtime(values: &[Emitted]) -> Option<Emitted> {
     }
     let (first, last) = UNIX_SECONDS_YEARS_1_TO_9999;
     let n = as_type(seconds, DatabricksType::BigInt);
+    let instant = format!("(make_timestamp({n} * {MICROS_PER_SECOND}) AT TIME ZONE 'UTC')");
     Some(typed(
         format!(
             "CASE WHEN {n} IS NULL THEN NULL WHEN {n} BETWEEN {first} AND {last} \
-             THEN strftime(make_timestamp({n} * {MICROS_PER_SECOND}), '%Y-%m-%d %H:%M:%S') \
+             AND year({instant}) BETWEEN 1 AND 9999 \
+             THEN strftime({instant}, '%Y-%m-%d %H:%M:%S') \
              ELSE CAST(error('{UNFORMATTED_YEAR_ERROR}') AS VARCHAR) END"
         ),
         DatabricksType::String,
@@ -915,9 +925,10 @@ fn parse_timestamp(values: &[Emitted], try_read: bool) -> Option<Emitted> {
     Some(typed(
         format!(
             "(CASE WHEN {x} IS NULL THEN CAST(NULL AS TIMESTAMPTZ) WHEN {x} < 0 THEN {} \
-             WHEN {x} <= {EPOCH_SECONDS_BOUND} THEN CAST(make_timestamp({micros}) AS TIMESTAMPTZ) \
-             ELSE CAST(error('{EPOCH_RANGE_ERROR}') AS TIMESTAMPTZ) END)",
-            failed(NEGATIVE_EPOCH_ERROR)
+             WHEN {x} <= {EPOCH_SECONDS_BOUND} THEN (make_timestamp({micros}) AT TIME ZONE 'UTC') \
+             ELSE {epoch_raise} END)",
+            failed(NEGATIVE_EPOCH_ERROR),
+            epoch_raise = raised(EPOCH_RANGE_ERROR)
         ),
         DatabricksType::Timestamp,
     ))
