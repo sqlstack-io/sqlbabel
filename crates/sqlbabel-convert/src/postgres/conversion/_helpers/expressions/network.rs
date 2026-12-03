@@ -6,7 +6,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::postgres::conversion::constants::NETWORK_RULE;
+use crate::postgres::conversion::constants::{NETWORK_RULE, WHOLE_ADDRESS_MASK};
 use crate::postgres::conversion::models::{Address, Emitted, Literal, Net, PostgresType};
 
 /// The error an address operation past the family's addresses raises, as PostgreSQL's message reads it.
@@ -16,7 +16,7 @@ const UNREAD_NETWORK_ERROR: &str = "no rule reads this text as PostgreSQL reads 
 /// The error `abbrev` of an IPv6 cidr raises where no rule shows how PostgreSQL abbreviates it.
 const UNWRITTEN_CIDR_ERROR: &str = "no rule abbreviates an IPv6 cidr as PostgreSQL does";
 /// Every bit of a UHUGEINT, from which a family's masks are shifted.
-const ALL_BITS: &str = "~CAST(0 AS UHUGEINT)";
+const ALL_BITS: &str = "~ CAST(0 AS UHUGEINT)";
 /// The bits of an IPv4 and an IPv6 address.
 const IPV4_BITS: u32 = 32;
 const IPV6_BITS: u32 = 128;
@@ -28,6 +28,21 @@ const MAC8_PREFIX: u64 = 0xFFFF_FF00_0000_0000;
 const MAC_BITS: u64 = 0xFFFF_FFFF_FFFF;
 /// The operands of a binary operator.
 pub(crate) const BINARY: usize = 2;
+/// The functions every PostgreSQL overload of which takes only network arguments.
+const NETWORK_FUNCTIONS: &[&str] = &[
+    "abbrev",
+    "broadcast",
+    "family",
+    "host",
+    "hostmask",
+    "inet_merge",
+    "inet_same_family",
+    "macaddr8_set7bit",
+    "masklen",
+    "netmask",
+    "network",
+    "set_masklen",
+];
 /// The largest octet.
 const OCTET_MAX: u32 = 255;
 /// The octets of an IPv4 address, the bytes of an IPv6 one, and of a macaddr8.
@@ -55,6 +70,27 @@ enum Read<T> {
     Unread,
 }
 
+/// `name` of typed values, none a string literal or NULL, where every overload of `name` takes one of the types `names` belong to: PostgreSQL rejects it, since no text, number or other type casts implicitly to a network, range or multirange type. `None` for any other name or a string literal or NULL argument, whose type PostgreSQL resolves from the call.
+pub(crate) fn off_family(
+    name: &str,
+    args: &[Emitted],
+    (names, rule): (&[&str], &'static str),
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let typed = args.iter().all(|value| {
+        !matches!(value.literal, Some(Literal::Text(_))) && value.data_type != PostgresType::Null
+    });
+    if !names.contains(&name) || args.is_empty() || !typed {
+        return None;
+    }
+    let _rule = site.log.rule(rule);
+    let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
+    Some(Err(outside_function(
+        name,
+        format!("PostgreSQL has no {name} of {}", types.join(", ")),
+    )))
+}
+
 /// An operator or function on network values, `None` where no argument is one, so the caller's rules apply.
 pub(crate) fn network(
     name: &str,
@@ -66,7 +102,9 @@ pub(crate) fn network(
         _ => None,
     };
     let kinds: Vec<Option<Net>> = args.iter().map(net).collect();
-    let first = kinds.iter().flatten().next().copied()?;
+    let Some(first) = kinds.iter().flatten().next().copied() else {
+        return off_family(name, args, (NETWORK_FUNCTIONS, NETWORK_RULE), site);
+    };
     let _rule = site.log.rule(NETWORK_RULE);
     let outside = || {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
@@ -548,11 +586,12 @@ fn set_masklen(x: &Emitted, n: &Emitted) -> Emitted {
             message = rejected("invalid mask length: "),
             result = built(v, "net_bits", &address)
         );
-        format!(
-            "list_transform([if({n} = -1, {max}, {n})], lambda net_bits: {checked})[1]",
-            n = n.sql,
-            max = v.max()
-        )
+        let bits = match &n.literal {
+            Some(Literal::Number(number)) if number == WHOLE_ADDRESS_MASK => v.max().to_string(),
+            Some(Literal::Number(_)) => n.sql.clone(),
+            _ => format!("if({} = -1, {}, {})", n.sql, v.max(), n.sql),
+        };
+        format!("list_transform([{bits}], lambda net_bits: {checked})[1]")
     });
     typed(sql, PostgresType::Network(net))
 }

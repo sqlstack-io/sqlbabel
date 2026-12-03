@@ -1978,5 +1978,7 @@ pub const OVERLOAD_ONLY: &str = "only";
 pub const POINT_COORDINATES: usize = 2;
 /// Network addresses: `inet`, `cidr`, `macaddr` and `macaddr8`, read, written and computed as network.c, mac.c and mac8.c do.
 pub const NETWORK_RULE: &str = "rule.postgres.network";
+/// The mask length `set_masklen` reads as the family's whole address, as a number literal writes it.
+pub const WHOLE_ADDRESS_MASK: &str = "-1";
 /// Ranges and multiranges of integers, numerics and dates, read, written and computed as rangetypes.c and multirangetypes.c do.
 pub const RANGE_RULE: &str = "rule.postgres.range";

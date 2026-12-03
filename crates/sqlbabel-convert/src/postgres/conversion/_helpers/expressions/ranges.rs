@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quoted_text, typed};
-use crate::postgres::conversion::_helpers::expressions::network::{BINARY, plain};
+use crate::postgres::conversion::_helpers::expressions::network::{BINARY, off_family, plain};
 use crate::postgres::conversion::_helpers::expressions::texts::{integer_text, numeric_text};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -61,6 +61,17 @@ const KNOWN: &[&str] = &[
     "*",
     "lower",
     "upper",
+    "isempty",
+    "lower_inc",
+    "upper_inc",
+    "lower_inf",
+    "upper_inf",
+    "range_merge",
+    "multirange",
+];
+
+/// The functions every PostgreSQL overload of which takes only range or multirange arguments.
+const RANGE_FUNCTIONS: &[&str] = &[
     "isempty",
     "lower_inc",
     "upper_inc",
@@ -136,7 +147,9 @@ pub(crate) fn ranges(
         let _rule = site.log.rule(RANGE_RULE);
         return Some(multirange_constructor(name, *sub, args));
     }
-    let first = args.iter().find_map(|value| subtype(value.data_type))?;
+    let Some(first) = args.iter().find_map(|value| subtype(value.data_type)) else {
+        return off_family(name, args, (RANGE_FUNCTIONS, RANGE_RULE), site);
+    };
     let _rule = site.log.rule(RANGE_RULE);
     let types = || {
         args.iter()
