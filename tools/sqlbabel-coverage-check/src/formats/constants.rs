@@ -116,6 +116,8 @@ pub const GIT_TREE_LENGTH: usize = 40;
 pub const HTTPS: &str = "https://";
 /// Text that would identify an account, host or person; never allowed in a receipt.
 pub const RECEIPT_FORBIDDEN_TEXT: [&str; 3] = ["@", "snowflakecomputing", "://"];
+/// The lengths of a query id's hyphen-joined hex groups, which a published receipt never holds.
+pub const QUERY_ID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
 /// What an importer writes in place of a URL or stage location a message echoes.
 pub const REDACTED_LOCATION: &str = "<location>";
 

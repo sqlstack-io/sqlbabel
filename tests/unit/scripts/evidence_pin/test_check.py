@@ -19,6 +19,7 @@ from tests.unit.scripts.evidence_pin._test_types import (
 from tests.unit.scripts.evidence_pin.helpers import (
     KEPT_RECEIPT,
     MASKED_RECEIPT,
+    STORED_RECEIPT,
     append_receipt,
     commit_evidence,
     delete_receipt,
@@ -31,7 +32,6 @@ from tests.unit.scripts.evidence_pin.helpers import (
     move_one_past_new_evidence,
     move_other_to_main,
     other_behind_a_rewrite,
-    other_commit,
     pin,
     pin_both,
     pin_check_after,
@@ -44,6 +44,7 @@ from tests.unit.scripts.evidence_pin.helpers import (
     remove_other,
     replace_history,
     rewrite_commit,
+    rewrite_commit_elsewhere,
     rewrite_inputs,
     rewrite_receipt,
     rewrite_then_pin_other,
@@ -52,6 +53,8 @@ from tests.unit.scripts.evidence_pin.helpers import (
     tamper_with_snapshot,
 )
 
+_RAW: str = f"{STORED_RECEIPT}{KEPT_RECEIPT}"
+_MASKED: str = f"{MASKED_RECEIPT}{KEPT_RECEIPT}"
 _REWRITTEN: str = (
     "syntax/receipts/stored.jsonl: recorded evidence is append-only, but it was rewritten"
 )
@@ -277,7 +280,8 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
     (
         RecordedRewriteTestCase(
             description="the recorded rewrite, with a line appended after it, passes",
-            later=f'{MASKED_RECEIPT}{KEPT_RECEIPT}{{"case_id": "query.later"}}\n',
+            history=(_RAW, _MASKED, f'{_MASKED}{{"case_id": "query.later"}}\n'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=0,
             expected_fragment="evidence pin: passed",
@@ -285,7 +289,8 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
         ),
         RecordedRewriteTestCase(
             description="the recorded rewrite and another changed line fails",
-            later=f'{MASKED_RECEIPT}{{"case_id": "query.edited"}}\n',
+            history=(_RAW, _MASKED, f'{MASKED_RECEIPT}{{"case_id": "query.edited"}}\n'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
@@ -293,7 +298,8 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
         ),
         RecordedRewriteTestCase(
             description="a recorded line rewritten to other text fails",
-            later=f'{{"case_id": "query.other"}}\n{KEPT_RECEIPT}',
+            history=(_RAW, _MASKED, f'{{"case_id": "query.other"}}\n{KEPT_RECEIPT}'),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
@@ -301,7 +307,8 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
         ),
         RecordedRewriteTestCase(
             description="the rewritten line moved to another position fails",
-            later=f"{KEPT_RECEIPT}{MASKED_RECEIPT}",
+            history=(_RAW, _MASKED, f"{KEPT_RECEIPT}{MASKED_RECEIPT}"),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
@@ -309,7 +316,8 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
         ),
         RecordedRewriteTestCase(
             description="both dialects moving over the recorded rewrite from their own pins pass",
-            later=f"{MASKED_RECEIPT}{KEPT_RECEIPT}",
+            history=(_RAW, _MASKED, _MASKED),
+            pinned=0,
             key=rewrite_commit,
             expected_return_code=0,
             expected_fragment="evidence pin: passed",
@@ -317,8 +325,31 @@ def test_given_one_dialect_pin_moved_when_make_reads_evidence_then_each_reads_it
         ),
         RecordedRewriteTestCase(
             description="the same rewrite made by a commit other than the recorded one fails",
-            later=f"{MASKED_RECEIPT}{KEPT_RECEIPT}",
-            key=other_commit,
+            history=(_RAW, _MASKED, _MASKED),
+            pinned=0,
+            key=rewrite_commit_elsewhere,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
+        ),
+        RecordedRewriteTestCase(
+            description="a recorded pair rewriting a second, identical line fails",
+            history=(
+                f"{STORED_RECEIPT}{_RAW}",
+                f"{MASKED_RECEIPT}{_RAW}",
+                f"{MASKED_RECEIPT}{_MASKED}",
+            ),
+            pinned=0,
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=_REWRITTEN,
+            other=leave_unpinned,
+        ),
+        RecordedRewriteTestCase(
+            description="a move from a pin after the recorded commit that restored the line fails",
+            history=(_RAW, _MASKED, _RAW, _MASKED),
+            pinned=2,
+            key=rewrite_commit,
             expected_return_code=1,
             expected_fragment=_REWRITTEN,
             other=leave_unpinned,
@@ -337,7 +368,8 @@ def test_given_recorded_rewrite_when_checking_then_only_its_lines_may_differ(
     return_code: int = recorded_rewrite_check(
         repositories=repositories,
         monkeypatch=monkeypatch,
-        later=test_case.later,
+        history=test_case.history,
+        pinned=test_case.pinned,
         key=test_case.key,
         other=test_case.other,
     )

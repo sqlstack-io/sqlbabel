@@ -32,6 +32,20 @@ fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_ow
             expected_refusals: &[],
         },
         ReturnedImportTestCase {
+            description: "the functions SHOW USER FUNCTIONS lists import qualified by the case's own names",
+            columns: &["function"],
+            rows: &[
+                &[Some("workspace.sqb_e2_r1_a0001.f")],
+                &[Some("workspace.sqb_e2_r1_a0001_s1.f1")],
+            ],
+            names: run_names(),
+            expected_rows: &[
+                &["<home_catalog>.<case_schema>.f"],
+                &["<home_catalog>.s1.f1"],
+            ],
+            expected_refusals: &[],
+        },
+        ReturnedImportTestCase {
             description: "a column naming no schema keeps its text, even the home catalog's name",
             columns: &["col_name", "s1"],
             rows: &[

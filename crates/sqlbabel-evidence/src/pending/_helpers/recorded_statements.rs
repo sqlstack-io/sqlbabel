@@ -14,10 +14,16 @@ pub(crate) fn pending_effect(case: &LoadedCase) -> Result<Option<PendingEffect>,
     let invalid =
         |reason: String| EvidenceError::InvalidCases(vec![format!("{}: {reason}", case.reference)]);
     let profile = evidence_profile(case.source_dialect).map_err(invalid)?;
+    let run: Vec<String> = case
+        .setup
+        .iter()
+        .chain(&effect.statements)
+        .cloned()
+        .collect();
     let probes = effect
         .state
         .iter()
-        .map(|probe| profile.probe_sql(probe))
+        .map(|probe| profile.effect_probe_sql(probe, &run))
         .collect::<Result<Vec<String>, String>>()
         .map_err(invalid)?;
     let statements = effect
