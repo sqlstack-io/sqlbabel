@@ -478,7 +478,7 @@ fn quantified(test: Quantified<'_>, site: Site<'_>) -> Result<String, Refusal> {
         false => "ALL",
     };
     if !matches!(node_kind(query), Some(("subquery" | "select", _))) {
-        return over_array(symbol, word, this, query, site);
+        return over_array((symbol, word), this, query, site);
     }
     let _rule = site.log.rule(SUBQUERY_RULE);
     let inner = inner(query, site)?;
@@ -516,10 +516,9 @@ fn quantified(test: Quantified<'_>, site: Site<'_>) -> Result<String, Refusal> {
     Ok(format!("({left} {symbol} {word} {right})"))
 }
 
-/// `x op ANY|SOME|ALL (array)` as DuckDB's list comparison, which treats NULL elements and an empty array as PostgreSQL does; a NULL array, which DuckDB reads as empty, gives NULL, so a guard checks for it unless the array is written out.
+/// `x op ANY|SOME|ALL (array)`, the comparison's symbol and word given together, as DuckDB's list comparison, which treats NULL elements and an empty array as PostgreSQL does; a NULL array, which DuckDB reads as empty, gives NULL, so a guard checks for it unless the array is written out.
 fn over_array(
-    symbol: &str,
-    word: &str,
+    (symbol, word): (&str, &str),
     this: &Value,
     array: &Value,
     site: Site<'_>,

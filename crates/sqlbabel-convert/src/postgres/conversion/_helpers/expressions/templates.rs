@@ -7,11 +7,11 @@ use crate::postgres::conversion::_helpers::expressions::numbers::to_number;
 use crate::postgres::conversion::_helpers::expressions::readers::reader;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::postgres::conversion::constants::{
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
     DATETIME_PATTERNS, FILL_MODE_PREFIXES, NAME_WIDTH, ORDINAL_SUFFIXES, READER_FUNCTIONS,
     TEMPLATE_FUNCTIONS, TEMPLATE_RULE, TO_CHAR_FUNCTION, TO_NUMBER_FUNCTION, UNSUPPORTED_AFFIXES,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// One piece of a datetime template: text copied as written, or a pattern with its fill-mode prefix and ordinal suffix.
 #[derive(Debug, PartialEq)]
@@ -26,7 +26,7 @@ enum Piece {
     },
 }
 
-/// `to_char` of a date, timestamp or integer and a literal template; the refusal of a template other than one text literal for any type a template function reads; `None` for any other call.
+/// `to_char` of a date, timestamp or integer and a literal template; the refusal of a template other than one text literal for any type a template function reads; `None` for any other call. `to_date` and `to_number` read only text, which char also casts to; PostgreSQL has neither for another type, so any other argument is refused as outside the rule.
 pub(crate) fn template_function(
     name: &str,
     args: &[Emitted],
@@ -67,7 +67,6 @@ pub(crate) fn template_function(
             ),
         )));
     }
-    // to_date and to_number read only text, which char also casts to; PostgreSQL has neither for another type.
     let textual = |data_type: PostgresType| {
         data_type.is_text() || matches!(data_type, PostgresType::Bpchar { .. } | PostgresType::Null)
     };

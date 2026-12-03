@@ -26,9 +26,10 @@ use crate::postgres::conversion::_helpers::support::typing::{
 use crate::postgres::conversion::constants::{
     CAST_RULE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, EMPTY_BITS_CONSTRUCT,
     EMPTY_BITS_DIVERGENCE, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS, NUMBER_LITERAL,
-    NUMERIC_TEXT_CONSTRUCT, NUMERIC_TEXT_DIVERGENCE, REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
+    REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{NUMERIC_TEXT_CONSTRUCT, NUMERIC_TEXT_DIVERGENCE};
 
 /// An exact decimal number: its sign, its digits without leading zeros, and how many follow the point.
 #[derive(Clone, Debug, PartialEq, Eq)]

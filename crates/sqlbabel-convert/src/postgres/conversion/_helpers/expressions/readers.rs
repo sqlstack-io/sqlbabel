@@ -1,16 +1,21 @@
 //! `to_date` and `to_timestamp` of text by a literal template, read as PostgreSQL's `DCH_from_char` reads it outside FX mode: the fields `YYYY`, `MM`, `DD`, `HH24`, `MI` and `SS`, each read to its width when a digit follows it and else as far as its digits go; blanks skipped before each field and after it; each separator or blank of the template matching one separator or blank of the text, or nothing; any other template character taking one character of the text unless blanks after the field before it stand for it; and the text past the last field ignored. A literal text folds at convert time; any other is matched by one anchored regular expression whose groups hold each field's text. Any other pattern is refused by name.
 
+use crate::postgres::text_formats::constants::TO_TIMESTAMP_FUNCTION;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::support::tree::refused_function;
 use crate::postgres::conversion::constants::{
-    BLANK_CLASS, DATE_RANGE, DATE_RANGE_ERROR, DATETIME_PATTERNS, DUCKDB_LAST_EPOCH_SECONDS,
-    FILL_MODE_PREFIXES, FIRST_YEAR, LAST_DATE_YEAR, LAST_TIMESTAMP_YEAR, ORDINAL_SUFFIXES,
-    READER_PATTERNS, SEPARATOR_CLASS, TEMPLATE_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
-    UNREAD_STAMP_ERROR, UNSUPPORTED_AFFIXES,
+    DATE_RANGE, DATE_RANGE_ERROR, DUCKDB_LAST_EPOCH_SECONDS, FIRST_YEAR, LAST_DATE_YEAR,
+    LAST_TIMESTAMP_YEAR, TIMESTAMP_RANGE_ERROR, UNREAD_STAMP_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
+    BLANK_CLASS, DATETIME_PATTERNS, FILL_MODE_PREFIXES, ORDINAL_SUFFIXES, READER_PATTERNS,
+    SEPARATOR_CLASS, TEMPLATE_FIELD_ERROR, UNSUPPORTED_AFFIXES,
+};
+use crate::postgres::text_formats::main::_civil_from_days::civil_from_days;
+use crate::postgres::text_formats::main::_days_from_civil::days_from_civil;
 
 /// The fields a reader template sets, by their order in `READER_PATTERNS`.
 const YEAR: usize = 0;
@@ -45,7 +50,7 @@ enum Failure {
 
 /// `to_date` or `to_timestamp` of `value`, a text, by the literal `template`: a literal text folded, any other read by one regular expression.
 pub(crate) fn reader(name: &str, value: &Emitted, template: &str) -> Result<Emitted, Refusal> {
-    let stamp = name == "to_timestamp";
+    let stamp = name == TO_TIMESTAMP_FUNCTION;
     let result = match stamp {
         true => PostgresType::Timestamptz,
         false => PostgresType::Date,
@@ -228,13 +233,10 @@ fn read(nodes: &[Node], text: &str) -> Option<[i64; 6]> {
                             .count()
                     }
                 };
-                let value = i64::from(
-                    rest.get(..used)?
-                        .iter()
-                        .collect::<String>()
-                        .parse::<i32>()
-                        .ok()?,
-                );
+                let value = match rest.get(..used)?.iter().collect::<String>().parse::<i32>() {
+                    Ok(value) => i64::from(value),
+                    Err(_) => return None,
+                };
                 if fields[field] != 0 && fields[field] != value {
                     return None;
                 }
@@ -298,33 +300,6 @@ fn moment(fields: [i64; 6], stamp: bool) -> Result<i64, Failure> {
         true => Err(Failure::Unread),
         false => Ok(seconds),
     }
-}
-
-/// The days from 1970-01-01 to the first of `month` in `year`, years counted as DuckDB counts them, 0 for 1 BC.
-fn days_from_civil(year: i64, month: i64) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let of_era = year - era * 400;
-    let of_year = (153 * ((month + 9) % 12) + 2) / 5;
-    era * 146_097 + of_era * 365 + of_era / 4 - of_era / 100 + of_year - 719_468
-}
-
-/// The year, month and day of the day `days` after 1970-01-01.
-fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let days = days + 719_468;
-    let era = days.div_euclid(146_097);
-    let of_era = days - era * 146_097;
-    let year_of_era = (of_era - of_era / 1_460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted = (5 * of_year + 2) / 153;
-    let day = of_year - (153 * shifted + 2) / 5 + 1;
-    let month = if shifted < 10 {
-        shifted + 3
-    } else {
-        shifted - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    (year, month, day)
 }
 
 /// The DuckDB literal of the date or UTC timestamp `seconds` after 1970, a year before 1 written as DuckDB writes BC.

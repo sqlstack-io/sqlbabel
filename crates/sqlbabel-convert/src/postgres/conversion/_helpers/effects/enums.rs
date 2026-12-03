@@ -209,7 +209,10 @@ pub(crate) fn mark_enum_casts(node: &Value, catalog: &Catalog) -> Result<Value, 
 /// `CAST(x AS e)` to an enum type the catalog pass marked: a label literal folded to its value, or raising as PostgreSQL does for text that is no label; a NULL of the type; a value of the type kept. `None` for any other target.
 pub(crate) fn enum_cast(cast: &Payload, site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
     let to = field(cast, "to");
-    let id = u8::try_from(to.get(ENUM_ID)?.as_u64()?).ok()?;
+    let id = match u8::try_from(to.get(ENUM_ID)?.as_u64()?) {
+        Ok(id) => id,
+        Err(_) => return None,
+    };
     let labels: Vec<&str> = to
         .get(ENUM_LABELS)?
         .as_array()?

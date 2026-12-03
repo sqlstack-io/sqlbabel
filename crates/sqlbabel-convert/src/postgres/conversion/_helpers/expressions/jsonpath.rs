@@ -8,10 +8,10 @@ use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, 
 use crate::postgres::conversion::_helpers::support::tree::{
     outside_function, refused, refused_function,
 };
-use crate::postgres::conversion::constants::{
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
     JSONPATH_ALL, JSONPATH_INDEX, JSONPATH_KEY, JSONPATH_VALUES, SINGLE_BOOLEAN_ERROR,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// The steps of the jsonpath `text` as DuckDB list items: `K` and the key, `A` for `[*]`, `W` for `.*`, `I` and the subscript; `None` for a path outside the accessors in lax mode, or one PostgreSQL rejects.
 pub(crate) fn jsonpath_steps(text: &str) -> Option<Vec<String>> {

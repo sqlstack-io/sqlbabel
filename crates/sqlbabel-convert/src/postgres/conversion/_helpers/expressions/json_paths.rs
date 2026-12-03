@@ -1,5 +1,6 @@
 //! jsonb edits at a `text[]` path: `jsonb_set`, `jsonb_set_lax`, `jsonb_insert` and `#-`, walked as PostgreSQL's `setPath` walks the path: each key in an object, each integer in an array, the containers rebuilt from the innermost out.
 
+use crate::postgres::text_formats::constants::SET_LAX_FUNCTION;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
@@ -7,8 +8,15 @@ use crate::postgres::conversion::_helpers::expressions::json::{as_jsonb, is_keys
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::texts::array_items;
 use crate::postgres::conversion::_helpers::support::tree::refused_function;
-use crate::postgres::conversion::constants::JSON_INDEX_STEP;
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::JSON_INDEX_STEP;
+
+/// An edit and what it writes: the value's SQL, and the flag `create` or `insert_after` gives.
+struct Change<'a> {
+    edit: Edit,
+    v: &'a str,
+    flag: &'a Flag,
+}
 
 /// What an edit does at the path's last step.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,7 +39,12 @@ fn literal_index(key: &str) -> Option<i32> {
     let trimmed = key.trim_start_matches([' ', '\t', '\n', '\r', '\x0B', '\x0C']);
     let digits = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
     match !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
-        true => trimmed.parse::<i32>().ok(),
+        true => {
+            let Ok(index) = trimmed.parse::<i32>() else {
+                return None;
+            };
+            Some(index)
+        }
         false => None,
     }
 }
@@ -97,7 +110,8 @@ fn replaced(c: &str, j: &str, v: &str) -> String {
 }
 
 /// The last step's edit of the container `c`: of an object by its key, of an array by its index, counted from the end when negative; a literal key that is no integer edits only an object, as an array raises first.
-fn last_step(edit: Edit, c: &str, step: &Step, v: &str, flag: &Flag) -> String {
+fn last_step(change: &Change<'_>, c: &str, step: &Step) -> String {
+    let Change { edit, v, flag } = *change;
     let (k, i) = (&step.k, &step.i);
     let e = format!("json_extract({c}, '$[*]')");
     let n = format!("len({e})");
@@ -162,11 +176,9 @@ fn last_step(edit: Edit, c: &str, step: &Step, v: &str, flag: &Flag) -> String {
 
 /// The edit of `x` at the path, with the checks that raise before it: a NULL key, or a key no integer, where the walk reaches it. A literal path of one key edits `x` itself; any other path finds each step's container by descending from `x`, leaves `x` unchanged where the path leaves the containers before its last step, and rebuilds the containers around the last step's edit.
 fn walked(
-    edit: Edit,
+    change: &Change<'_>,
     x: &str,
     p: &str,
-    v: &str,
-    flag: &Flag,
     keys: Option<&[Option<String>]>,
 ) -> (Vec<(String, String)>, String) {
     let null_key = rejected("path element is null");
@@ -185,7 +197,7 @@ fn walked(
                     Some(_) => Vec::new(),
                     None => vec![(format!("json_type({x}) = 'ARRAY'"), not_integer)],
                 };
-                return (checks, last_step(edit, x, &step, v, flag));
+                return (checks, last_step(change, x, &step));
             }
             _ => {}
         }
@@ -248,7 +260,7 @@ fn walked(
             &format!("({}) - 1", slot("cs[l]", &at("q[l]"))),
             "r"
         ),
-        last_step(edit, "cs[len(q)]", &at("q[len(q)]"), v, flag)
+        last_step(change, "cs[len(q)]", &at("q[len(q)]"))
     );
     let body = format!(
         "CASE WHEN len(q) = 0 OR NOT list_bool_and(list_transform(cs[1:len(q)], lambda c: coalesce(json_type(c) IN ('OBJECT', 'ARRAY'), false))) THEN {x} ELSE {up} END"
@@ -277,7 +289,7 @@ pub(crate) fn json_delete_path(x: &Emitted, path: &Emitted) -> Result<Emitted, R
     path_edit("#-", Edit::Delete, (x, path, None), &Flag::Literal(false))
 }
 
-/// One of the three functions, its optional arguments read: `create` or `insert_after`, a boolean, and `jsonb_set_lax`'s literal `null_value_treatment`.
+/// One of the three functions, its optional arguments read: `create` or `insert_after`, a boolean, and `jsonb_set_lax`'s literal `null_value_treatment`. A `jsonb_set_lax` value held in a column is NULL on some rows only: those rows take the treatment, the rest the edit.
 fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Refusal> {
     use PostgresType as T;
     let unsupported = || {
@@ -293,7 +305,7 @@ fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Ref
             ),
         )
     };
-    let lax = name == "jsonb_set_lax";
+    let lax = name == SET_LAX_FUNCTION;
     let (x, path, value, flag, treatment) = match values {
         [x, path, value] => (*x, *path, *value, None, None),
         [x, path, value, flag] => (*x, *path, *value, Some(*flag), None),
@@ -305,9 +317,11 @@ fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Ref
     let flag_sql = match flag {
         None => Flag::Literal(edit == Edit::Set),
         Some(flag) if flag.data_type != T::Boolean => return Err(unsupported()),
-        Some(flag) if flag.sql == "TRUE" => Flag::Literal(true),
-        Some(flag) if flag.sql == "FALSE" => Flag::Literal(false),
-        Some(flag) => Flag::Column(flag.sql.clone()),
+        Some(flag) => match flag.sql.as_str() {
+            "TRUE" => Flag::Literal(true),
+            "FALSE" => Flag::Literal(false),
+            _ => Flag::Column(flag.sql.clone()),
+        },
     };
     let treatment = match treatment.map(|treatment| &treatment.literal) {
         None => "use_json_null",
@@ -343,7 +357,6 @@ fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Ref
         ),
         _ => return Err(unsupported()),
     };
-    // A value held in a column is NULL only on some rows: those take the treatment, the rest the edit.
     let sql = if value.data_type == T::Null {
         treated
     } else {
@@ -401,7 +414,8 @@ fn path_edit(
     let v = new
         .as_ref()
         .map_or("NULL".to_owned(), |value| value.sql.clone());
-    let (checks, body) = walked(edit, &held.sql, &p.sql, &v, flag, keys.as_deref());
+    let change = Change { edit, v: &v, flag };
+    let (checks, body) = walked(&change, &held.sql, &p.sql, keys.as_deref());
     let mut body = guarded(&[], &checks, &body, "JSON");
     let empty = format!("CAST({} AS VARCHAR) IN ('[]', '{{}}')", held.sql);
     let unchanged = match (edit, flag) {

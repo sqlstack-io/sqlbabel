@@ -23,30 +23,35 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 /// A record function's rows as a DuckDB subquery, the name that qualifies its columns, and its columns.
 pub(crate) type RecordSource = (String, String, Columns);
 
+/// A `FROM` source that holds a function call: the call, its alias, its column aliases and its column definitions.
+struct FromCall<'a> {
+    call: &'a Value,
+    alias: Option<&'a Value>,
+    renamed: Vec<&'a Value>,
+    definitions: Vec<&'a Value>,
+}
+
 /// The rows of a JSON record function in `FROM`, its arguments read in `site`, which holds the `FROM` items before it; `None` for any other source.
 pub(crate) fn record_source(
     source: &Value,
     site: Site<'_>,
     tables: &[(String, Columns)],
 ) -> Option<Result<RecordSource, Refusal>> {
-    let (call, alias, renamed, definitions) = parts(source)?;
-    let name = call.get("name").and_then(Value::as_str)?.to_owned();
+    let from_call = parts(source)?;
+    let name = from_call
+        .call
+        .get("name")
+        .and_then(Value::as_str)?
+        .to_owned();
     if !FROM_RECORD_FUNCTIONS.contains(&name.as_str()) {
         return None;
     }
     let _rule = site.log.rule(JSON_RULE);
-    Some(rows(
-        &name,
-        call,
-        (alias, renamed, definitions),
-        site,
-        tables,
-    ))
+    Some(rows(&name, from_call, site, tables))
 }
 
-/// A `FROM` source as a function call, its alias, its column aliases and its column definitions; `None` when it holds no function call.
-#[allow(clippy::type_complexity)]
-fn parts(source: &Value) -> Option<(&Value, Option<&Value>, Vec<&Value>, Vec<&Value>)> {
+/// A `FROM` source's function call and the names around it; `None` when it holds no function call.
+fn parts(source: &Value) -> Option<FromCall<'_>> {
     fn call(node: &Value) -> Option<&Value> {
         match node_kind(node) {
             Some(("function", call)) => Some(call),
@@ -54,16 +59,21 @@ fn parts(source: &Value) -> Option<(&Value, Option<&Value>, Vec<&Value>, Vec<&Va
         }
     }
     match node_kind(source)? {
-        ("function", payload) => Some((payload, None, Vec::new(), Vec::new())),
-        ("alias", payload) => Some((
-            call(payload.get("this")?)?,
-            payload.get("alias"),
-            payload
+        ("function", payload) => Some(FromCall {
+            call: payload,
+            alias: None,
+            renamed: Vec::new(),
+            definitions: Vec::new(),
+        }),
+        ("alias", payload) => Some(FromCall {
+            call: call(payload.get("this")?)?,
+            alias: payload.get("alias"),
+            renamed: payload
                 .get("column_aliases")
                 .and_then(Value::as_array)
                 .map_or_else(Vec::new, |names| names.iter().collect()),
-            Vec::new(),
-        )),
+            definitions: Vec::new(),
+        }),
         ("keyword_call", payload)
             if payload.get("kind").and_then(Value::as_str) == Some(COLUMN_DEFINITIONS) =>
         {
@@ -75,15 +85,15 @@ fn parts(source: &Value) -> Option<(&Value, Option<&Value>, Vec<&Value>, Vec<&Va
                     Some(("identifier", alias)) => Some(alias),
                     _ => None,
                 });
-            Some((
-                call(operands.first()?)?,
+            Some(FromCall {
+                call: call(operands.first()?)?,
                 alias,
-                Vec::new(),
-                payload
+                renamed: Vec::new(),
+                definitions: payload
                     .get("options")
                     .and_then(Value::as_array)
                     .map_or_else(Vec::new, |options| options.iter().collect()),
-            ))
+            })
         }
         _ => None,
     }
@@ -92,8 +102,12 @@ fn parts(source: &Value) -> Option<(&Value, Option<&Value>, Vec<&Value>, Vec<&Va
 /// The rows of `name` called as `call`: one record from an object, or one per object of an array, each field read from the member its column names as `->>` gives it, then by its type's input.
 fn rows(
     name: &str,
-    call: &Value,
-    (alias, renamed, definitions): (Option<&Value>, Vec<&Value>, Vec<&Value>),
+    FromCall {
+        call,
+        alias,
+        renamed,
+        definitions,
+    }: FromCall<'_>,
     site: Site<'_>,
     tables: &[(String, Columns)],
 ) -> Result<RecordSource, Refusal> {
@@ -133,7 +147,7 @@ fn rows(
     let from = expression(from, site)?;
     let null = from.data_type == T::Null;
     let written: Option<Value> = match &from.literal {
-        Some(Literal::Text(text)) => serde_json::from_str(text).ok(),
+        Some(Literal::Text(text)) => parsed_json(text),
         _ => None,
     };
     let from = match (&from.literal, from.data_type) {
@@ -277,10 +291,7 @@ fn renamed_columns(name: &str, columns: &Columns, renamed: &[&Value]) -> Result<
     columns
         .iter()
         .enumerate()
-        .map(|(index, (column, data_type))| match renamed.get(index) {
-            Some(alias) => identifier(alias).map(|alias| (alias, *data_type)),
-            None => Ok((column.clone(), *data_type)),
-        })
+        .map(|(index, (column, data_type))| renamed_column(renamed.get(index), column, *data_type))
         .collect()
 }
 
@@ -417,7 +428,10 @@ fn table_row_type(base: &Value, tables: &[(String, Columns)]) -> Option<Columns>
     let Some(("cast", cast)) = node_kind(base) else {
         return None;
     };
-    let cast = understood(cast, "cast", &["this", "to"]).ok()?;
+    let cast = match understood(cast, "cast", &["this", "to"]) {
+        Ok(cast) => cast,
+        Err(_) => return None,
+    };
     if !matches!(node_kind(field(cast, "this")), Some(("null", _)))
         || field(cast, "to").get("data_type").and_then(Value::as_str) != Some(CUSTOM_TYPE)
     {
@@ -542,4 +556,24 @@ fn member_text(member: &str, text: &str, data_type: PostgresType) -> String {
         | PostgresType::Name => text.to_owned(),
         _ => format!("json_extract_string({member}, '$')"),
     }
+}
+
+/// A record column under its column alias, when one is written, or its own name.
+fn renamed_column(
+    alias: Option<&&Value>,
+    column: &str,
+    data_type: PostgresType,
+) -> Result<(String, PostgresType), Refusal> {
+    match alias {
+        Some(alias) => Ok((identifier(alias)?, data_type)),
+        None => Ok((column.to_owned(), data_type)),
+    }
+}
+
+/// The JSON value a literal's text holds, or `None` for text that is no JSON, which the run-time reading rejects.
+fn parsed_json(text: &str) -> Option<Value> {
+    let Ok(value) = serde_json::from_str(text) else {
+        return None;
+    };
+    Some(value)
 }

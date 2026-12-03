@@ -1,5 +1,9 @@
 //! JSON: `json` and `jsonb` as DuckDB's JSON, literals read at convert time by PostgreSQL's input rules, text read at run time guarded, and the operators, functions and tests that read them.
 
+use crate::postgres::conversion::constants::TUPLE_NODE;
+use crate::postgres::text_formats::constants::{
+    JSON_QUERY_KIND, POPULATE_VALID_FUNCTION, ROW_TO_JSON_FUNCTION,
+};
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -20,14 +24,17 @@ use crate::postgres::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::postgres::conversion::constants::{
-    ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_AGGREGATE_KINDS, JSON_CONTROLS, JSON_FIRST_PRINTABLE,
-    JSON_FUNCTIONS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
-    JSON_REWRITTEN_TOKENS, JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
-    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER,
-    MINUS_ZERO_DIGITS, NOT_UNIQUE_KEYS, NULL_KEY_ERROR, NULL_MEMBER, NULL_ON_NULL, OPTION_NODE,
-    RECORD_SPECIAL, UNIQUE_KEYS, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    ABSENT_ON_NULL, JSON_AGGREGATE_KINDS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS, JSON_RULE,
+    MINUS_ZERO_DIGITS, NOT_UNIQUE_KEYS, NULL_KEY_ERROR, NULL_ON_NULL, OPTION_NODE, RECORD_SPECIAL,
+    UNIQUE_KEYS, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::{
+    EMPTY_CONTAINER, JSON_CONTROLS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS,
+    JSON_RESPACE, JSON_REWRITTEN_TOKENS, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
+    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER, NULL_MEMBER,
+    UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR,
+};
 
 /// A JSON value as PostgreSQL's input reads it, its strings decoded.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -767,7 +774,7 @@ pub(crate) fn json_function(
         let _rule = site.log.rule(JSON_RULE);
         return Some(row.and_then(|fields| row_json(name, &fields, &nodes[1..], site)));
     }
-    if name == "jsonb_populate_record_valid"
+    if name == POPULATE_VALID_FUNCTION
         && let Some(valid) = record_valid(nodes, site)
     {
         return Some(valid);
@@ -793,16 +800,19 @@ pub(crate) fn json_function(
     Some(json_call(name, &args).map_err(|refusal| outside_function(name, refusal.reason)))
 }
 
+/// A row constructor's values named as PostgreSQL names them, `f1`, `f2` and so on.
+fn positional_fields(values: Vec<Emitted>) -> Vec<(String, Emitted)> {
+    values
+        .into_iter()
+        .enumerate()
+        .map(|(at, value)| (format!("f{}", at + 1), value))
+        .collect()
+}
+
 /// The named fields of a row constructor, as PostgreSQL names them `f1`, `f2` and so on, or of a relation's whole row; `None` for any other node. A whole row an outer join may leave NULL is refused.
 fn row_fields(node: &Value, site: Site<'_>) -> Option<Result<Vec<(String, Emitted)>, Refusal>> {
     if let Some(values) = row_values(node, site) {
-        return Some(values.map(|values| {
-            values
-                .into_iter()
-                .enumerate()
-                .map(|(at, value)| (format!("f{}", at + 1), value))
-                .collect()
-        }));
+        return Some(values.map(positional_fields));
     }
     let row = whole_row(node, site)?;
     Some(match site.scope.outer {
@@ -823,7 +833,7 @@ fn row_json(
 ) -> Result<Emitted, Refusal> {
     let separator = match rest {
         [] => ",",
-        [pretty] if name == "row_to_json" => match expression(pretty, site)?.sql.as_str() {
+        [pretty] if name == ROW_TO_JSON_FUNCTION => match expression(pretty, site)?.sql.as_str() {
             "TRUE" => ",\n ",
             "FALSE" => ",",
             _ => {
@@ -1150,7 +1160,7 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
     if let ("JSON_EXISTS" | "JSON_VALUE" | "JSON_QUERY", [x, path]) = (kind, operands) {
         let wrapper = match list(call, "options") {
             [] => "NONE",
-            [option] if kind == "JSON_QUERY" => match clause(option) {
+            [option] if kind == JSON_QUERY_KIND => match clause(option) {
                 Some(("WRAPPER", [chosen])) => var_text(chosen).unwrap_or_default(),
                 _ => "",
             },
@@ -1208,7 +1218,7 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
 /// An option written as a clause, `(KEYWORDS, value, ...)`: its keywords and values.
 fn clause(option: &Value) -> Option<(&str, &[Value])> {
     let (kind, tuple) = node_kind(option)?;
-    if kind != "tuple" {
+    if kind != TUPLE_NODE {
         return None;
     }
     let (head, values) = tuple.get("expressions")?.as_array()?.split_first()?;
@@ -1269,7 +1279,7 @@ fn json_aggregate(
     let (base, args) = match (kind, operands) {
         ("JSON_ARRAYAGG", [value]) => ("agg", vec![value.clone()]),
         ("JSON_OBJECTAGG", [pair]) => match node_kind(pair).and_then(|(kind, tuple)| {
-            (kind == "tuple").then(|| tuple.get("expressions")?.as_array())?
+            (kind == TUPLE_NODE).then(|| tuple.get("expressions")?.as_array())?
         }) {
             Some(pair) => ("object_agg", pair.clone()),
             None => return Err(unread()),

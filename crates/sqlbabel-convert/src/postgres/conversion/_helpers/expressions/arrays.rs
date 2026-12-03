@@ -1,5 +1,6 @@
 //! Arrays: `integer[]` and `text[]` of one dimension from 1, as DuckDB lists, their functions, operators, subscripts and slices, and PostgreSQL's text of them.
 
+use crate::postgres::conversion::constants::ARRAY_FILL_FUNCTION;
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
@@ -79,7 +80,7 @@ pub(crate) fn array_function(
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
-    if name == "array_fill" {
+    if name == ARRAY_FILL_FUNCTION {
         let _rule = site.log.rule(ARRAY_RULE);
         return Some(array_fill(args));
     }
@@ -689,7 +690,7 @@ fn array_fill(args: &[Emitted]) -> Result<Emitted, Refusal> {
         };
         let Some(counts) = items
             .iter()
-            .map(|item| item.as_ref().map(|count| count.trim().parse::<i64>()))
+            .map(|item| item.as_deref().map(dimension))
             .collect::<Option<Result<Vec<i64>, _>>>()
         else {
             return Ok(raise(NULL_DIMENSION_ERROR));
@@ -733,4 +734,9 @@ fn array_fill(args: &[Emitted]) -> Result<Emitted, Refusal> {
         ),
         held,
     ))
+}
+
+/// One dimension of `array_fill`'s written dimensions, read as `array_in` reads an integer element, blanks around it.
+fn dimension(count: &str) -> Result<i64, std::num::ParseIntError> {
+    count.trim().parse::<i64>()
 }

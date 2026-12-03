@@ -5,10 +5,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::support::tree::refused_function;
-use crate::postgres::conversion::constants::{
-    MAX_DECIMAL_PRECISION, NUMBER_PATTERNS, NUMERIC_OVERFLOW_ERROR,
-};
+use crate::postgres::conversion::constants::{MAX_DECIMAL_PRECISION, NUMERIC_OVERFLOW_ERROR};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::text_formats::constants::NUMBER_PATTERNS;
 
 /// One node of a number template that reads the text.
 #[derive(Clone, Copy, Debug, PartialEq)]
