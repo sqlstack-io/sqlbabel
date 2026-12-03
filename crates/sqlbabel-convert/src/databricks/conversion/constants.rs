@@ -2,7 +2,9 @@
 
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
-use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
+use crate::databricks::conversion::models::{
+    DatabricksType, Element, InertValue, IntervalField, Signature,
+};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -1546,6 +1548,14 @@ pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' E
 pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 /// DuckDB's time zone, as the Databricks session probe reads it.
 pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, current_setting('TimeZone') AS value";
+/// The settings that change only how the warehouse splits files, reuses cached results or labels queries, never a statement's result, so their SET and RESET change nothing on DuckDB: each with whether its value is a boolean.
+pub const INERT_SETTINGS: &[(&str, InertValue)] = &[
+    ("MAX_PARTITION_BYTES", InertValue::ByteSize),
+    ("USE_CACHED_RESULT", InertValue::Boolean),
+    ("QUERY_TAGS", InertValue::Tag),
+];
+/// The units a byte size may end with, compared without case.
+pub const BYTE_SIZE_UNITS: &[&str] = &["", "b", "k", "kb", "m", "mb", "g", "gb", "t", "tb"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
 pub const INERT_STATEMENT: &str = "CHECKPOINT";
 /// The longest table, view or variable name an effect case defines.
