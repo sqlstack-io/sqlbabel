@@ -152,6 +152,18 @@ fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written()
             expected_texts: &["(1,\"a b\")", "(,)"],
         },
         RecordedTextTestCase {
+            description: "a geometric value keeps its points as PostgreSQL wrote them",
+            type_name: "POLYGON",
+            cells: &["((0,0),(1,1),(1,0))", "((-1.5,2e-05),(3,4))"],
+            expected_texts: &["((0,0),(1,1),(1,0))", "((-1.5,2e-05),(3,4))"],
+        },
+        RecordedTextTestCase {
+            description: "money keeps its currency sign and separators",
+            type_name: "MONEY",
+            cells: &["$1,234.50", "-$0.01"],
+            expected_texts: &["$1,234.50", "-$0.01"],
+        },
+        RecordedTextTestCase {
             description: "void, what pg_sleep returns, is the empty text",
             type_name: "VOID",
             cells: &[""],

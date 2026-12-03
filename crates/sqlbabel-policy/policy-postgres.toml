@@ -203,6 +203,8 @@ EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
 SERVER_ENCODING = "UTF8"
+# money's text: `$`, `,` between thousands and two places, as lc_monetary C writes it.
+LC_MONETARY = "C"
 
 [divergences.empty_bit_string]
 constructs = ["cast:VARBIT"]

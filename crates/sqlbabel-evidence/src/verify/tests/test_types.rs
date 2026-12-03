@@ -247,6 +247,13 @@ pub(crate) struct ClockSessionTestCase {
     pub(crate) expected_check: SessionCheck,
 }
 
+/// The `LC_MONETARY` a PostgreSQL recording's server defaults report, and the check of a result recorded under them.
+pub(crate) struct MonetaryDefaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) lc_monetary: Option<&'static str>,
+    pub(crate) matches: bool,
+}
+
 /// Test-only converter: as `UnchangedSqlForTests`, its conversion relying on the divergence `any_choice`, judged by its group's members, when `members`.
 #[derive(Debug)]
 pub(crate) struct MembersForTests {
