@@ -203,3 +203,71 @@ construct = "syntax:set_statement"
 reason = "SET NAMES converts for the names PostgreSQL reads as UTF-8. Any other client encoding, such as LATIN1, changes how the server reads and writes text for the client; DuckDB reads and writes only UTF-8, so convert refuses it."
 receipts = ["translation/transaction_session/set.names.hand.toml#h002"]
 statements = ["translation/transaction_session/set.names.hand.toml#h002"]
+
+[[declared]]
+id = "numeric-text"
+divergence = "numeric_text"
+reason = "Text read at run time as a plain numeric. PostgreSQL keeps every digit written, NaN and the infinities included; the converted SQL holds the value as a DuckDB DECIMAL(38,18), which holds every value of at most 20 digits before the point and 18 after it exactly, and raises for any other text, NaN or an infinity rather than round or return another value."
+statements = [
+  "translation/expressions/datatype.numeric.hand.toml#h007",
+  "translation/expressions/datatype.numeric.hand.toml#h008",
+  "translation/expressions/datatype.numeric.hand.toml#h009",
+  "translation/expressions/datatype.numeric.toml#t002_boundary_1",
+  "translation/expressions/datatype.numeric.toml#t003_boundary_2",
+]
+
+[[refused]]
+id = "numeric-special-input"
+refusal = "SBL0002"
+construct = "cast:DECIMAL"
+reason = "A numeric written in the statement as NaN or with more than 38 significant digits, such as 123456789012345678901234567890.123456789. PostgreSQL's numeric holds both; DuckDB's widest DECIMAL holds 38 digits and no NaN, and a DOUBLE would round the value, so convert refuses the literal rather than return another value."
+receipts = [
+  "translation/expressions/datatype.numeric.hand.toml#h007",
+  "translation/expressions/datatype.numeric.hand.toml#h009",
+]
+statements = [
+  "translation/expressions/math.op-caret.toml#t004_boundary_1",
+  "translation/expressions/math.op-caret.toml#t005_boundary_2",
+  "translation/expressions/math.op-caret.toml#t006_boundary_3",
+  "translation/expressions/math.op-caret.toml#t007_boundary_4",
+  "translation/functions/math.ceil.toml#t004_boundary_1",
+  "translation/functions/math.ceil.toml#t005_boundary_2",
+  "translation/functions/math.ceiling.toml#t004_boundary_1",
+  "translation/functions/math.ceiling.toml#t005_boundary_2",
+  "translation/functions/math.div.toml#t004_boundary_1",
+  "translation/functions/math.div.toml#t005_boundary_2",
+  "translation/functions/math.div.toml#t006_boundary_3",
+  "translation/functions/math.div.toml#t007_boundary_4",
+  "translation/functions/math.exp.toml#t004_boundary_1",
+  "translation/functions/math.exp.toml#t005_boundary_2",
+  "translation/functions/math.floor.toml#t004_boundary_1",
+  "translation/functions/math.floor.toml#t005_boundary_2",
+  "translation/functions/math.ln.toml#t004_boundary_1",
+  "translation/functions/math.ln.toml#t005_boundary_2",
+  "translation/functions/math.log.toml#t004_boundary_1",
+  "translation/functions/math.log.toml#t005_boundary_2",
+  "translation/functions/math.log10.toml#t004_boundary_1",
+  "translation/functions/math.log10.toml#t005_boundary_2",
+  "translation/functions/math.min-scale.toml#t003_boundary_1",
+  "translation/functions/math.min-scale.toml#t004_boundary_2",
+  "translation/functions/math.power.toml#t005_boundary_1",
+  "translation/functions/math.power.toml#t006_boundary_2",
+  "translation/functions/math.power.toml#t007_boundary_3",
+  "translation/functions/math.power.toml#t008_boundary_4",
+  "translation/functions/math.round.toml#t004_boundary_1",
+  "translation/functions/math.round.toml#t005_boundary_2",
+  "translation/functions/math.scale.toml#t003_boundary_1",
+  "translation/functions/math.scale.toml#t004_boundary_2",
+  "translation/functions/math.sign.toml#t004_boundary_1",
+  "translation/functions/math.sign.toml#t005_boundary_2",
+  "translation/functions/math.sqrt.toml#t004_boundary_1",
+  "translation/functions/math.sqrt.toml#t005_boundary_2",
+  "translation/functions/math.trim-scale.toml#t003_boundary_1",
+  "translation/functions/math.trim-scale.toml#t004_boundary_2",
+  "translation/functions/math.trunc.toml#t004_boundary_1",
+  "translation/functions/math.trunc.toml#t005_boundary_2",
+  "translation/functions/math.width-bucket.toml#t007_boundary_1",
+  "translation/functions/math.width-bucket.toml#t008_boundary_2",
+  "translation/functions/math.width-bucket.toml#t009_boundary_3",
+  "translation/functions/math.width-bucket.toml#t010_boundary_4",
+]
