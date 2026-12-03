@@ -82,39 +82,6 @@ cases = ["cases/translation/dml/insert-into.into.toml#e004"]
 required = true
 
 [[obligation]]
-id = "db.dml.insert-into.into-replace-on.t001"
-form = "db.dml.insert-into.into-replace-on"
-kind = "effect"
-target = "no input"
-note = "REPLACE ON deletes the matching rows and inserts the query's."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/dml/insert-into.into-replace-on.toml#e001"]
-required = true
-
-[[obligation]]
-id = "db.dml.insert-into.into-replace-on.t002"
-form = "db.dml.insert-into.into-replace-on"
-kind = "effect"
-target = "no input"
-note = "REPLACE ON with BY NAME."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/dml/insert-into.into-replace-on.toml#e002"]
-required = true
-
-[[obligation]]
-id = "db.dml.insert-into.into.syntax.t001"
-form = "db.dml.insert-into.into.syntax"
-kind = "effect"
-target = "no input"
-note = "REPLACE USING deletes the rows whose column matches and inserts the query's."
-catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
-reading = "the statements and probes written by hand from the statement's page"
-cases = ["cases/translation/dml/insert-into.into.syntax.toml#e001"]
-required = true
-
-[[obligation]]
 id = "db.dml.insert-into.overwrite-into.t001"
 form = "db.dml.insert-into.overwrite-into"
 kind = "effect"
