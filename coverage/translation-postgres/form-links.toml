@@ -1787,3 +1787,226 @@ cases = [
   "translation/functions/aggregate.var-samp.toml#t003_types_3",
   "translation/functions/aggregate.variance.toml#t003_types_3",
 ]
+
+# Geometric operators. The reader keys an operator beside a point, lseg, line, box, path, polygon or
+# circle operand by that class (syntax:geometry_*). The converter names a geometric operator it refuses,
+# and a unary one it converts, by its spelling (fn:#, fn:@-@, ...). Each spelling linked here is
+# geometric alone, or for # also bitwise, whose refusals name node:operator instead; the + - * / && <<
+# >> &< &> @> <@ a geometric refusal names link to no form, so it counts against every form the
+# statement links to.
+[[link]]
+constructs = ["syntax:geometry_plus"]
+forms = ["pg.expressions.geometry.op-plus"]
+
+[[link]]
+constructs = ["syntax:geometry_minus"]
+forms = ["pg.expressions.geometry.op-minus"]
+
+[[link]]
+constructs = ["syntax:geometry_star"]
+forms = ["pg.expressions.geometry.op-star"]
+
+[[link]]
+constructs = ["syntax:geometry_slash"]
+forms = ["pg.expressions.geometry.op-slash"]
+
+[[link]]
+constructs = ["syntax:geometry_hash"]
+forms = ["pg.expressions.geometry.op-hash"]
+
+[[link]]
+constructs = ["syntax:geometry_at_minus_at"]
+forms = ["pg.expressions.geometry.op-at-minus-at"]
+
+[[link]]
+constructs = ["syntax:geometry_at_at"]
+forms = ["pg.expressions.geometry.op-at-at"]
+
+[[link]]
+constructs = ["syntax:geometry_hash_hash"]
+forms = ["pg.expressions.geometry.op-hash-hash"]
+
+[[link]]
+constructs = ["syntax:geometry_lt_minus_gt"]
+forms = ["pg.expressions.geometry.op-lt-minus-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_amp_amp"]
+forms = ["pg.expressions.geometry.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:geometry_lt_lt"]
+forms = ["pg.expressions.geometry.op-lt-lt"]
+
+[[link]]
+constructs = ["syntax:geometry_gt_gt"]
+forms = ["pg.expressions.geometry.op-gt-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_amp_lt"]
+forms = ["pg.expressions.geometry.op-amp-lt"]
+
+[[link]]
+constructs = ["syntax:geometry_amp_gt"]
+forms = ["pg.expressions.geometry.op-amp-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_lt_lt_bar"]
+forms = ["pg.expressions.geometry.op-lt-lt-bar"]
+
+[[link]]
+constructs = ["syntax:geometry_bar_gt_gt"]
+forms = ["pg.expressions.geometry.op-bar-gt-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_amp_lt_bar"]
+forms = ["pg.expressions.geometry.op-amp-lt-bar"]
+
+[[link]]
+constructs = ["syntax:geometry_bar_amp_gt"]
+forms = ["pg.expressions.geometry.op-bar-amp-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_lt_caret"]
+forms = ["pg.expressions.geometry.op-lt-caret"]
+
+[[link]]
+constructs = ["syntax:geometry_gt_caret"]
+forms = ["pg.expressions.geometry.op-gt-caret"]
+
+[[link]]
+constructs = ["syntax:geometry_qmark_hash"]
+forms = ["pg.expressions.geometry.op-qmark-hash"]
+
+[[link]]
+constructs = ["syntax:geometry_tilde_eq"]
+forms = ["pg.expressions.geometry.op-tilde-eq"]
+
+[[link]]
+constructs = ["syntax:geometry_at_gt"]
+forms = ["pg.expressions.geometry.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:geometry_lt_at"]
+forms = ["pg.expressions.geometry.op-lt-at"]
+
+[[link]]
+constructs = ["syntax:geometry_qmark_minus"]
+forms = ["pg.expressions.geometry.op-qmark-minus"]
+
+[[link]]
+constructs = ["syntax:geometry_qmark_bar"]
+forms = ["pg.expressions.geometry.op-qmark-bar"]
+
+[[link]]
+constructs = ["syntax:geometry_qmark_minus_bar"]
+forms = ["pg.expressions.geometry.op-qmark-minus-bar"]
+
+[[link]]
+constructs = ["syntax:geometry_qmark_bar_bar"]
+forms = ["pg.expressions.geometry.op-qmark-bar-bar"]
+
+[[link]]
+constructs = ["fn:#"]
+forms = ["pg.expressions.geometry.op-hash"]
+
+[[link]]
+constructs = ["fn:@-@"]
+forms = ["pg.expressions.geometry.op-at-minus-at"]
+
+[[link]]
+constructs = ["fn:@@"]
+forms = ["pg.expressions.geometry.op-at-at"]
+
+[[link]]
+constructs = ["fn:##"]
+forms = ["pg.expressions.geometry.op-hash-hash"]
+
+[[link]]
+constructs = ["fn:?#"]
+forms = ["pg.expressions.geometry.op-qmark-hash"]
+
+[[link]]
+constructs = ["fn:?-"]
+forms = ["pg.expressions.geometry.op-qmark-minus"]
+
+[[link]]
+constructs = ["fn:?|"]
+forms = ["pg.expressions.geometry.op-qmark-bar"]
+
+[[link]]
+constructs = ["fn:<->"]
+forms = ["pg.expressions.geometry.op-lt-minus-gt"]
+
+[[link]]
+constructs = ["fn:<<|"]
+forms = ["pg.expressions.geometry.op-lt-lt-bar"]
+
+[[link]]
+constructs = ["fn:|>>"]
+forms = ["pg.expressions.geometry.op-bar-gt-gt"]
+
+[[link]]
+constructs = ["fn:&<|"]
+forms = ["pg.expressions.geometry.op-amp-lt-bar"]
+
+[[link]]
+constructs = ["fn:|&>"]
+forms = ["pg.expressions.geometry.op-bar-amp-gt"]
+
+[[link]]
+constructs = ["fn:<^"]
+forms = ["pg.expressions.geometry.op-lt-caret"]
+
+[[link]]
+constructs = ["fn:>^"]
+forms = ["pg.expressions.geometry.op-gt-caret"]
+
+[[link]]
+constructs = ["fn:~="]
+forms = ["pg.expressions.geometry.op-tilde-eq"]
+
+[[link]]
+constructs = ["fn:?-|"]
+forms = ["pg.expressions.geometry.op-qmark-minus-bar"]
+
+[[link]]
+constructs = ["fn:?||"]
+forms = ["pg.expressions.geometry.op-qmark-bar-bar"]
+
+# The geometric, money and "char" types as cast targets.
+[[link]]
+constructs = ["cast:POINT"]
+forms = ["pg.expressions.datatype.point"]
+
+[[link]]
+constructs = ["cast:LSEG"]
+forms = ["pg.expressions.datatype.lseg"]
+
+[[link]]
+constructs = ["cast:LINE"]
+forms = ["pg.expressions.datatype.line"]
+
+[[link]]
+constructs = ["cast:BOX"]
+forms = ["pg.expressions.datatype.box"]
+
+[[link]]
+constructs = ["cast:PATH"]
+forms = ["pg.expressions.datatype.path"]
+
+[[link]]
+constructs = ["cast:POLYGON"]
+forms = ["pg.expressions.datatype.polygon"]
+
+[[link]]
+constructs = ["cast:CIRCLE"]
+forms = ["pg.expressions.datatype.circle"]
+
+[[link]]
+constructs = ["cast:MONEY"]
+forms = ["pg.expressions.datatype.money"]
+
+[[link]]
+constructs = ["cast:\"CHAR\""]
+forms = ["pg.expressions.datatype-character.char"]

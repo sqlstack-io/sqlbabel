@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     HELD, folded_quotient, quotient, unscaled,
 };
@@ -34,6 +35,14 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
+    let symbol = match kind {
+        "add" => "+",
+        "sub" => "-",
+        _ => "*",
+    };
+    if let Some(converted) = geometric(symbol, &[left.clone(), right.clone()], site) {
+        return converted;
+    }
     if matches!(kind, "sub")
         && let Some(converted) = json_minus(&left, &right, site)
     {
@@ -49,11 +58,6 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         return converted;
     }
     let (left, right) = resolved(kind, left, right)?;
-    let symbol = match kind {
-        "add" => "+",
-        "sub" => "-",
-        _ => "*",
-    };
     let target = numeric_operands(kind, &left, &right)?;
     if target.is_float() {
         return float_arithmetic(symbol, (&left, &right), target, site);
@@ -117,6 +121,13 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
 /// `/` or `%`: integers truncating and raising on a zero divisor, `%` by -1 giving 0, floats raising as PostgreSQL does.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
+    let symbol = match kind {
+        "div" => "/",
+        _ => "%",
+    };
+    if let Some(converted) = geometric(symbol, &[left.clone(), right.clone()], site) {
+        return converted;
+    }
     if let Some(converted) = interval_scaling(kind, &left, &right, site) {
         return converted;
     }

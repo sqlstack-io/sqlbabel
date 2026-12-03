@@ -267,6 +267,14 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                         ),
                     ));
                 }
+                T::Enum { .. } => {
+                    return Err(refused_function(
+                        &name,
+                        format!(
+                            "no rule converts {name} of an enum, which PostgreSQL orders by its labels' declared order"
+                        ),
+                    ));
+                }
                 _ => return Err(no_such()),
             };
             let x = match result {

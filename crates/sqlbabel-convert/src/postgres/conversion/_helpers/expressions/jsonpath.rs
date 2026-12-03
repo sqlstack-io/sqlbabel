@@ -13,7 +13,7 @@ use crate::postgres::text_formats::constants::{
     JSONPATH_ALL, JSONPATH_INDEX, JSONPATH_KEY, JSONPATH_VALUES, SINGLE_BOOLEAN_ERROR,
 };
 
-/// The steps of the jsonpath `text` as DuckDB list items: `K` and the key, `A` for `[*]`, `W` for `.*`, `I` and the subscript; `None` for a path outside the accessors in lax mode, or one PostgreSQL rejects.
+/// The steps of the jsonpath `text` as DuckDB list items: `K` and the key, `A` for `[*]`, `W` for `.*`, `I` and the subscript; `None` for a path outside the accessors in lax mode, or one PostgreSQL rejects, such as a subscript with a leading zero.
 pub(crate) fn jsonpath_steps(text: &str) -> Option<Vec<String>> {
     let mut rest = text.trim_start();
     if let Some(after) = rest.strip_prefix("lax")
@@ -64,6 +64,11 @@ pub(crate) fn jsonpath_steps(text: &str) -> Option<Vec<String>> {
                 let inside = inside.trim();
                 match inside {
                     "*" => steps.push(JSONPATH_ALL.to_owned()),
+                    _ if inside.trim_start_matches(['+', '-']).len() > 1
+                        && inside.trim_start_matches(['+', '-']).starts_with('0') =>
+                    {
+                        return None;
+                    }
                     _ => steps.push(format!("{JSONPATH_INDEX}{}", inside.parse::<i32>().ok()?)),
                 }
                 rest = after;

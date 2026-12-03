@@ -30,9 +30,9 @@ file lists only what differs.
   a row comparison and `IS [NOT] DISTINCT FROM` between rows from their scalar forms, and a scalar
   subquery from a set one. The `json` and `jsonb` types and the SQL/JSON keyword calls (`JSON`,
   `JSON_SCALAR`, `JSON_SERIALIZE`, `JSON_ARRAY`, `JSON_OBJECT`) each key their own form. An
-  operator whose datetime, JSON or array operand the case's input types show links to that type's
-  operator form, so a refused `interval * double precision` counts against the interval `*`, not
-  the `*` of numbers. Other operators link by how they are written.
+  operator whose datetime, JSON, array or geometric operand the case's input types show links to
+  that type's operator form, so a refused `interval * double precision` counts against the interval
+  `*`, not the `*` of numbers. Other operators link by how they are written.
   A call to a variadic function written with `VARIADIC` links to that function's form.
 - Effect cases (category `effect`, tagged `effect`): DDL, DML, transaction, session and prepared
   statements, each case's statements run after its setup in a fresh database owned by an

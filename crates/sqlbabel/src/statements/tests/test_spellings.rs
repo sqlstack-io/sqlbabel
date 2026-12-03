@@ -222,6 +222,23 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "an operator beside a geometric column or typed string keys its geometric form, unary ones included, and not beside a number",
+            sql: "SELECT p <-> point '(1,2)', b ?# b, @-@ l, # p, n << 2, n # 3 FROM t",
+            columns: &[
+                ("p", "point"),
+                ("b", "box"),
+                ("l", "lseg"),
+                ("n", "integer"),
+            ],
+            expected_keys: &[
+                "syntax:geometry_lt_minus_gt",
+                "syntax:geometry_qmark_hash",
+                "syntax:geometry_at_minus_at",
+                "syntax:geometry_hash",
+            ],
+            expected_absent_keys: &["syntax:geometry_lt_lt"],
+        },
+        PostgresSpellingsTestCase {
             description: "IN, NOT IN, ANY, SOME and ALL over a subquery key their value or row form; IN over a list keys the list form",
             sql: "SELECT x IN (SELECT y FROM u), (x, y) NOT IN (SELECT y, x FROM u), x <> ANY (SELECT y FROM u), ROW(x, y) = SOME (SELECT y, x FROM u), coalesce(x, y) < ALL (SELECT y FROM u), x NOT IN (1, 2) FROM t",
             columns: &[],
