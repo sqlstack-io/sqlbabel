@@ -101,6 +101,52 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
+            description: "FSCK verifies every file",
+            sql: "FSCK REPAIR TABLE t1 VERIFY ALL FILES DRY RUN",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "FSCK's window bounds end at AND, as BETWEEN's do",
+            sql: "FSCK REPAIR TABLE t1 VERIFY FILES MODIFIED BETWEEN \
+                  current_timestamp() - INTERVAL 1 DAY AND current_timestamp()",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "FSCK's window needs its end",
+            sql: "FSCK REPAIR TABLE t1 VERIFY FILES MODIFIED BETWEEN 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "MSCK repairs a schema's privileges",
+            sql: "MSCK REPAIR SCHEMA s1 PRIVILEGES",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "MSCK's schema keyword is optional",
+            sql: "MSCK REPAIR s1 PRIVILEGES",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "MSCK repairs the privileges on any file",
+            sql: "MSCK REPAIR ANY FILE PRIVILEGES",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "MSCK repairs anonymous functions' privileges",
+            sql: "MSCK REPAIR ANONYMOUS FUNCTION PRIVILEGES",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "MSCK repairs one object",
+            sql: "MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "MSCK REPAIR of a schema needs PRIVILEGES",
+            sql: "MSCK REPAIR SCHEMA s1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "SHOW TABLES DROPPED takes a LIMIT",
             sql: "SHOW TABLES DROPPED FROM s1 LIMIT 1",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

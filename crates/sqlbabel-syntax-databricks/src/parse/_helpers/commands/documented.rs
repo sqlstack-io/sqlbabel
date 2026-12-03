@@ -467,7 +467,9 @@ const FORMS: &[Form] = &[
     Form {
         construct: "fsck",
         leads: &[&["FSCK"]],
-        patterns: &["FSCK REPAIR TABLE name [ METADATA ONLY ] [ DRY RUN ]"],
+        patterns: &["FSCK REPAIR TABLE name \
+             [ METADATA ONLY | VERIFY ALL FILES | VERIFY FILES MODIFIED BETWEEN value AND value ] \
+             [ DRY RUN ]"],
     },
     Form {
         construct: "generate",
@@ -636,9 +638,11 @@ const FORMS: &[Form] = &[
     },
     Form {
         construct: "msck",
-        leads: &[&["MSCK", "REPAIR", "TABLE"]],
+        leads: &[&["MSCK", "REPAIR"]],
         patterns: &[
             "MSCK REPAIR TABLE table [ { ADD | DROP | SYNC } PARTITIONS | SYNC METADATA | PRIVILEGES ]",
+            "MSCK REPAIR { [ SCHEMA | DATABASE ] name | FUNCTION name | VIEW name \
+             | ANONYMOUS FUNCTION | ANY FILE } PRIVILEGES",
         ],
     },
     Form {
