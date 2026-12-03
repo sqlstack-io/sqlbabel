@@ -26,6 +26,8 @@ class ChecksTestCase:
 class DigestTestCase:
     description: str
     edited: str
+    text: str
+    dialect: str
     expected_changed: bool
 
 

@@ -35,10 +35,10 @@ from tests.unit.scripts.evidence_pin.helpers import (
     "test_case",
     (
         ScriptTestCase(
-            description="path refuses while nothing is pinned",
+            description="path refuses a dialect with no pin, falling back to none",
             scenario=path_while_unpinned,
             expected_return_code=2,
-            expected_fragment="no evidence is pinned yet",
+            expected_fragment="pins no evidence for snowflake",
         ),
         ScriptTestCase(
             description="pin writes the commit and the content hash of its files",

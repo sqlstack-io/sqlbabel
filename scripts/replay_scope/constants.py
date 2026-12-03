@@ -5,7 +5,6 @@ from __future__ import annotations
 FULL_REPLAY_PATHS: tuple[str, ...] = (
     "Cargo.lock",
     "rust-toolchain.toml",
-    "evidence.toml",
     "uv.lock",
     ".cargo/config.toml",
     ".github/workflows/ci.yml",
@@ -19,7 +18,9 @@ FULL_REPLAY_PATHS: tuple[str, ...] = (
     "python/src/sqlbabel/python_runtime/",
     "scripts/replay_scope/",
 )
+PIN_FILE: str = "evidence.toml"
 REPLAY_INPUT_PATHS: tuple[str, ...] = (
+    PIN_FILE,
     "Cargo.toml",
     "Makefile",
     "coverage/sql-size/",

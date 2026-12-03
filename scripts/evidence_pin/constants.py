@@ -7,7 +7,10 @@ from pathlib import Path
 from scripts.evidence_pin.models import RecordedRewrite
 
 PIN_FILE: str = "evidence.toml"
-PIN_KEYS: frozenset[str] = frozenset({"repository", "commit", "content_sha256"})
+PIN_FILE_KEYS: frozenset[str] = frozenset({"repository", "pins"})
+PIN_KEYS: frozenset[str] = frozenset({"commit", "content_sha256"})
+SINGLE_PIN_KEYS: frozenset[str] = frozenset({"repository", "commit", "content_sha256"})
+DIALECT_PATTERN: str = r"[a-z][a-z0-9_]*"
 COMMIT_PATTERN: str = r"[0-9a-f]{40}"
 CONTENT_SHA256_PATTERN: str = r"[0-9a-f]{64}"
 PLACEHOLDER_COMMIT: str = "0" * 40

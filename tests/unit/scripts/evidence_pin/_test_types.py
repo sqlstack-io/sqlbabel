@@ -47,6 +47,7 @@ class RecordedRewriteTestCase:
     key: RewriteKey
     expected_return_code: int
     expected_fragment: str
+    other: Preparation
 
 
 @dataclass(frozen=True)
@@ -71,3 +72,20 @@ class ContentHashTestCase:
     files: dict[str, bytes]
     links: dict[str, str]
     expected_files_hashed: int
+
+
+@dataclass(frozen=True)
+class DialectPinTestCase:
+    description: str
+    base: Preparation
+    move: Preparation
+    expected_return_code: int
+    expected_fragment: str
+
+
+@dataclass(frozen=True)
+class MakeRootsTestCase:
+    description: str
+    moved: str
+    target: str
+    expected_unmoved: tuple[str, ...]

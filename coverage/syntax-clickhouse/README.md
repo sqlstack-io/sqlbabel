@@ -37,7 +37,7 @@ its pin unless `--repin` is given.
 python -m scripts.fetch_syntax_docs_clickhouse /tmp/ch-pin --docker 'sudo -n docker'
 python -m scripts.build_syntax_catalogue_clickhouse --cache /tmp/ch-pin
 python -m scripts.audit_syntax_catalogue_clickhouse --cache /tmp/ch-pin
-python -m scripts.build_syntax_obligations_clickhouse --evidence "$(scripts/evidence.sh path)/syntax/clickhouse"
+python -m scripts.build_syntax_obligations_clickhouse --evidence "$(scripts/evidence.sh path clickhouse)/syntax/clickhouse"
 ```
 
 The fetch writes into an empty directory: the pinned reference tree and parser sources (each file
@@ -268,7 +268,7 @@ recorded later on a Cloud service, so those forms stay `MissingReceipt` until th
 To record again, from the repository root, with Docker reachable as `sudo -n docker`:
 
 ```sh
-E="$(scripts/evidence.sh path)/syntax/clickhouse"
+E="$(scripts/evidence.sh path clickhouse)/syntax/clickhouse"
 python -m scripts.build_syntax_obligations_clickhouse --evidence "$E"
 CLICKHOUSE_REFEREE_DOCKER="sudo -n docker" python -m scripts.run_clickhouse_receipts run \
   --cases "$E"/cases/*.jsonl --out "$E/receipts" --private <private dir> \
