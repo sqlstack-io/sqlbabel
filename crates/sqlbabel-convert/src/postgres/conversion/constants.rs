@@ -1547,7 +1547,19 @@ pub const WIDENED_TYPES: &[(
     ),
 ];
 /// The objects a `DROP` converts.
-pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX", "TYPE"];
+pub const DROPPED_KINDS: &[&str] = &[
+    "TABLE",
+    "VIEW",
+    "MATERIALIZED VIEW",
+    "SEQUENCE",
+    "SCHEMA",
+    "INDEX",
+    "TYPE",
+];
+/// The object kind of `ALTER` and `DROP MATERIALIZED VIEW`, which DuckDB holds as a table.
+pub const MATERIALIZED_KIND: &str = "MATERIALIZED VIEW";
+/// The utility statement that runs a materialized view's query again.
+pub const REFRESH_UTILITY: &str = "REFRESH MATERIALIZED VIEW";
 /// The kind a `CREATE TYPE` or `DROP TYPE` names.
 pub const TYPE_KIND: &str = "TYPE";
 /// The object kind of `CREATE`, `ALTER` and `DROP DOMAIN`.

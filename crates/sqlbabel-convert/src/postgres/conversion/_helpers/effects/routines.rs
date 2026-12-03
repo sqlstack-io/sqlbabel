@@ -8,7 +8,7 @@ use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_b
 use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::postgres_builtin_function;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, object_name, row_site, written_name,
+    Catalog, Relation, object_name, row_site, written_name,
 };
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
@@ -145,7 +145,7 @@ pub(crate) fn create_function(
             let existing = &catalog.routines[index];
             let narrowed = (0..existing.parameters.len())
                 .any(|parameter| existing.evaluates(parameter) && !routine.evaluates(parameter));
-            if narrowed && catalog.relations.iter().any(|relation| relation.view) {
+            if narrowed && catalog.relations.iter().any(Relation::reads) {
                 return Err(refused(
                     "create_function",
                     format!(
@@ -456,7 +456,7 @@ fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
 
 /// Refuses the statement whose spelling is `syntax`, as the statement reader keys it, of a function while a view exists, saying `why`: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
 fn unviewed(catalog: &Catalog, (syntax, why): (&str, &str)) -> Result<(), Refusal> {
-    match catalog.relations.iter().any(|relation| relation.view) {
+    match catalog.relations.iter().any(Relation::reads) {
         true => Err(refused_syntax(
             syntax,
             format!("no rule converts a function {why}"),

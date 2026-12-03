@@ -31,6 +31,29 @@ pub(crate) struct Relation {
     pub(crate) keys: Vec<(bool, Vec<String>)>,
     /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key; never by a SET NOT NULL, which PostgreSQL rejects where a row holds NULL the script does not show.
     pub(crate) not_null: Vec<String>,
+    /// For a materialized view, held as a table, the DuckDB query it was created with, which `REFRESH` runs again.
+    pub(crate) materialized: Option<String>,
+}
+
+impl Relation {
+    /// Whether its definition reads relations, types and functions by name: a view, or a materialized view, whose `REFRESH` reads them again.
+    pub(crate) fn reads(&self) -> bool {
+        self.view || self.materialized.is_some()
+    }
+
+    /// Refused, for the statement `node`, where the relation is a materialized view, which PostgreSQL changes only by `REFRESH` and DuckDB holds as a table any statement changes.
+    pub(crate) fn unmaterialized(&self, node: &str) -> Result<(), Refusal> {
+        match self.materialized {
+            Some(_) => Err(refused(
+                node,
+                format!(
+                    "`{}` is a materialized view, which PostgreSQL refuses to change and DuckDB holds as a table",
+                    self.name
+                ),
+            )),
+            None => Ok(()),
+        }
+    }
 }
 
 /// A domain the case created without constraints: its name as `schema.name` or `name`, its base type, and whether a column was created with it, after which PostgreSQL refuses to drop it.
@@ -84,6 +107,8 @@ pub(crate) struct Catalog {
     pub(crate) domains: Vec<Domain>,
     /// The collations the case created.
     pub(crate) collations: Vec<Collation>,
+    /// Whether the script created a materialized view, which PostgreSQL's catalogue lists apart from tables and views.
+    pub(crate) materialized_views: bool,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
@@ -254,7 +279,7 @@ impl Catalog {
         match self
             .relations
             .iter()
-            .any(|relation| relation.view && relation.name != name)
+            .any(|relation| relation.reads() && relation.name != name)
         {
             true => Err(refused("drop_object", why.to_owned())),
             false => Ok(()),
@@ -267,7 +292,7 @@ impl Catalog {
         let outside_view = self
             .relations
             .iter()
-            .any(|relation| relation.view && !relation.name.starts_with(&prefix));
+            .any(|relation| relation.reads() && !relation.name.starts_with(&prefix));
         let serial = self
             .relations
             .iter()

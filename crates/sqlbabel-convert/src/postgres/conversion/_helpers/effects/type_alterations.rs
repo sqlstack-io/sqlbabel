@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, literal_text, written_name,
+    Catalog, Relation, literal_text, written_name,
 };
 use crate::postgres::conversion::_helpers::effects::objects::attribute_type;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
@@ -215,7 +215,7 @@ pub(crate) fn alter_type(
             )));
         }
     };
-    if catalog.relations.iter().any(|relation| relation.view)
+    if catalog.relations.iter().any(Relation::reads)
         || !catalog.routines.is_empty()
         || !catalog.prepared.is_empty()
     {

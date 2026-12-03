@@ -28,9 +28,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
     BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
-    DROPPED_KINDS, INDEX_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS,
-    ROW_SECURITY_OFF, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND,
-    WIDENED_TYPES,
+    DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY,
+    PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND,
+    UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -175,11 +175,27 @@ pub(crate) fn create_view(
     let view = understood(
         payload,
         "create_view",
-        &["name", "query", "security_sql_style", "or_replace"],
+        &[
+            "name",
+            "query",
+            "security_sql_style",
+            "or_replace",
+            "materialized",
+        ],
     )?;
     let _rule = log.rule(DDL_RULE);
     let name = object_name(field(view, "name"))?;
     let (sql, columns) = query(field(view, "query"), (catalog, log))?;
+    if flag(view, "materialized") {
+        catalog.add(Relation {
+            name: name.clone(),
+            columns,
+            materialized: Some(sql.clone()),
+            ..Relation::default()
+        })?;
+        catalog.materialized_views = true;
+        return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
+    }
     let or_replace = flag(view, "or_replace");
     if or_replace && let Ok(existing) = catalog.relation(&name) {
         if !existing.view || !columns.starts_with(&existing.columns) {
@@ -213,6 +229,45 @@ pub(crate) fn create_view(
     Ok(format!(
         "CREATE {replace}VIEW {} AS {sql}",
         written_name(&name)
+    ))
+}
+
+/// `ALTER MATERIALIZED VIEW name SET SCHEMA schema`, into a schema the case created or `public`: DuckDB moves no table, so a copy of its rows is created there and the view dropped; refused where another definition reads it by name, an index or comment is on it, or the name is taken.
+fn move_materialized(name: &str, schema: &str, catalog: &mut Catalog) -> Result<String, Refusal> {
+    let plain = name.rsplit('.').next().unwrap_or(name);
+    let moved = match schema {
+        PUBLIC_SCHEMA => plain.to_owned(),
+        schema => format!("{schema}.{plain}"),
+    };
+    let known = schema == PUBLIC_SCHEMA || catalog.schemas.iter().any(|known| known == schema);
+    if moved == name || !known || catalog.relation(&moved).is_ok() {
+        return Err(refused(
+            "alter_object",
+            format!(
+                "no rule moves `{name}` to schema `{schema}`, which PostgreSQL refuses or DuckDB names otherwise"
+            ),
+        ));
+    }
+    catalog.unviewed(
+        name,
+        "a view may read the materialized view, which follows a move in PostgreSQL and breaks in DuckDB",
+    )?;
+    catalog.unindexed(name, None)?;
+    catalog.untyped(&moved)?;
+    let relation = catalog.relation_mut(name)?;
+    if relation.commented {
+        return Err(refused(
+            "alter_object",
+            "a comment is on the materialized view, which DuckDB's copy drops and PostgreSQL keeps"
+                .to_owned(),
+        ));
+    }
+    relation.name.clone_from(&moved);
+    Ok(format!(
+        "CREATE TABLE {} AS SELECT * FROM {}; DROP TABLE {}",
+        written_name(&moved),
+        written_name(name),
+        written_name(name)
     ))
 }
 
@@ -362,7 +417,7 @@ pub(crate) fn alter(
         return Ok(sql);
     }
     let view = match kind {
-        "TABLE" => false,
+        "TABLE" | MATERIALIZED_KIND => false,
         "VIEW" => true,
         kind => {
             return Err(refused(
@@ -371,13 +426,19 @@ pub(crate) fn alter(
             ));
         }
     };
-    if catalog.relation(&name)?.view != view {
+    let materialized = kind == MATERIALIZED_KIND;
+    let relation = catalog.relation(&name)?;
+    if relation.view != view || relation.materialized.is_some() != materialized {
         return Err(refused(
             "alter_object",
             format!("`{name}` is no {}", kind.to_ascii_lowercase()),
         ));
     }
-    let head = format!("ALTER {kind} {}", written_name(&name));
+    let head = format!(
+        "ALTER {} {}",
+        [kind, "TABLE"][usize::from(materialized)],
+        written_name(&name)
+    );
     let operands = list(alter, "operands");
     if matches!(
         field(alter, "action").as_str(),
@@ -442,7 +503,11 @@ pub(crate) fn alter(
                 quoted(&new)
             ))
         }
-        (None, [operand]) if !view => {
+        (Some("SET SCHEMA"), [schema]) if materialized => {
+            let schema = identifier(node_kind(schema).map_or(schema, |(_, payload)| payload))?;
+            move_materialized(&name, &schema, catalog)
+        }
+        (None, [operand]) if !view && !materialized => {
             if let Ok((ROW_SECURITY_OFF, [])) = keyword_tuple(operand)
                 .as_ref()
                 .map(|(keyword, rest)| (keyword.as_str(), *rest))
@@ -1180,7 +1245,7 @@ pub(crate) fn drop_object(
         catalog.composites.retain(|(existing, _)| *existing != name);
         return Ok(sql);
     }
-    let relations = matches!(kind, "TABLE" | "VIEW");
+    let relations = matches!(kind, "TABLE" | "VIEW" | MATERIALIZED_KIND);
     let names: Vec<String> = match list(object, "objects") {
         [] => vec![object_name(field(object, "name"))?],
         listed if relations => listed.iter().map(listed_name).collect::<Result<_, _>>()?,
@@ -1197,6 +1262,15 @@ pub(crate) fn drop_object(
     let cascade = flag(object, "cascade");
     let mut written: Vec<String> = Vec::new();
     for name in &names {
+        if relations
+            && let Ok(relation) = catalog.relation(name)
+            && relation.materialized.is_some() != (kind == MATERIALIZED_KIND)
+        {
+            return Err(refused(
+                "drop_object",
+                format!("PostgreSQL refuses DROP {kind} of `{name}`, which is of another kind"),
+            ));
+        }
         if relations {
             catalog.drop_relation(name, (names.len(), if_exists))?;
         }
@@ -1221,7 +1295,8 @@ pub(crate) fn drop_object(
             catalog.drop_routine_schema(name)?;
         }
         written.push(format!(
-            "DROP {kind} {}{}{}",
+            "DROP {} {}{}{}",
+            [kind, "TABLE"][usize::from(kind == MATERIALIZED_KIND)],
             ["", "IF EXISTS "][usize::from(if_exists)],
             written_name(name),
             ["", " CASCADE"][usize::from(cascade)]
@@ -1320,6 +1395,7 @@ pub(crate) fn comment(
         }
     };
     let relation = catalog.relation(&name)?;
+    relation.unmaterialized("comment")?;
     if column.is_none() && relation.view != (kind == VIEW_KIND) {
         return Err(outside(
             "comment",

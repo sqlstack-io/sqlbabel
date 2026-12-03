@@ -5,15 +5,15 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, LastSequence, keyword_tuple, literal_text,
+    Catalog, LastSequence, keyword_tuple, literal_text, object_name, written_name,
 };
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
     CLIENT_ENCODING_SETTING, DEFAULT_ISOLATION, DEFAULT_SCHEMAS, DISCARD_ALL, DISCARD_PLANS,
-    DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA, RESET_ALL, RESET_VERB,
-    SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB,
+    DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA, REFRESH_UTILITY, RESET_ALL,
+    RESET_VERB, SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB,
     SESSION_RULE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB,
     SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
     TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
@@ -61,6 +61,7 @@ pub(crate) fn utility(
             Ok(sql)
         }
         ("SHOW", [name]) => show(name),
+        (REFRESH_UTILITY, [view]) => refresh(view, catalog),
         ("DEALLOCATE", [name]) => {
             let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
             catalog.prepared.retain(|(existing, _)| *existing != name);
@@ -71,6 +72,34 @@ pub(crate) fn utility(
             format!("no rule converts {kind}, which DuckDB has no counterpart of"),
         )),
     }
+}
+
+/// `REFRESH MATERIALIZED VIEW name` as DuckDB's `CREATE OR REPLACE TABLE` of the view's query, its columns named as the view's are now; refused where an index or comment is on it, which DuckDB's new table drops and PostgreSQL keeps.
+fn refresh(view: &Value, catalog: &Catalog) -> Result<String, Refusal> {
+    let name = object_name(node_kind(view).map_or(view, |(_, payload)| payload))?;
+    let relation = catalog.relation(&name)?;
+    let Some(query) = &relation.materialized else {
+        return Err(refused(
+            "refresh",
+            format!("`{name}` is no materialized view, which PostgreSQL refuses to refresh"),
+        ));
+    };
+    if relation.commented || catalog.indexes.iter().any(|index| index.table == name) {
+        return Err(refused(
+            "refresh",
+            "an index or comment is on the materialized view, which DuckDB's new table drops and PostgreSQL keeps".to_owned(),
+        ));
+    }
+    let columns: Vec<String> = relation
+        .columns
+        .iter()
+        .map(|(column, _)| quoted(column))
+        .collect();
+    Ok(format!(
+        "CREATE OR REPLACE TABLE {} AS SELECT * FROM ({query}) AS refreshed({})",
+        written_name(&name),
+        columns.join(", ")
+    ))
 }
 
 /// `SHOW TimeZone` as the one row PostgreSQL returns, the setting in a text column named `TimeZone`; other settings PostgreSQL writes in its own words, which DuckDB has no setting for.
