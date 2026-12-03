@@ -257,6 +257,24 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("reads names through the search path the case moves"),
         },
         LoadTestCase {
+            description: "a type the case creates may move to a schema the case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TYPE mood AS ENUM ('a')\"]\n\n[case.effect]\nstatements = [\"ALTER TYPE mood RENAME TO feeling\", \"ALTER TYPE feeling SET SCHEMA sc\"]\nstate = [{ catalogue = \"types\", names = [\"mood\", \"feeling\"] }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "moving a table the case creates to a schema it does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET SCHEMA other\"]\nstate = [{ catalogue = \"tables\" }]",
+            expected_problem: Some("uses SET SCHEMA, which reaches outside the case"),
+        },
+        LoadTestCase {
+            description: "moving an object the case does not create is outside it, even to a schema the case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER VIEW t SET SCHEMA sc\", \"ALTER TYPE mood SET SCHEMA sc\"]\nstate = [{ catalogue = \"tables\" }]",
+            expected_problem: Some("`ALTER VIEW t SET SCHEMA sc` uses SET SCHEMA, which reaches outside the case"),
+        },
+        LoadTestCase {
             description: "a comments probe after SET SCHEMA is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET SCHEMA 'sc'\"]\nstate = [{ catalogue = \"comments\", table = \"t\" }]",

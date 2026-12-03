@@ -46,9 +46,14 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .flat_map(|(_, tree)| routine_names(tree))
         .collect();
+    let objects: BTreeSet<(String, String)> = trees
+        .iter()
+        .filter_map(|(_, tree)| created_object(tree))
+        .collect();
     let scope = Reach {
         schemas: &schemas,
         routines: &routines,
+        objects: &objects,
     };
     for (statement, tree) in &trees {
         let unknown_drop = dropped_schemas(tree)
@@ -405,7 +410,8 @@ fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
             }
             if let Some(action) = fields.get("action").and_then(Value::as_str)
                 && OUTSIDE_ALTERATIONS.contains(&action)
-                && !(action == ROUTINE_SCHEMA_ACTION && routine_kind(fields.get("kind")))
+                && !(action == ROUTINE_SCHEMA_ACTION
+                    && (routine_kind(fields.get("kind")) || moves_own_object(fields, scope)))
             {
                 return Some(format!("uses {action}, which reaches outside the case"));
             }
@@ -542,6 +548,62 @@ fn call_problem(call: &Value, scope: Reach<'_>) -> Option<String> {
 struct Reach<'a> {
     schemas: &'a BTreeSet<String>,
     routines: &'a BTreeSet<String>,
+    objects: &'a BTreeSet<(String, String)>,
+}
+
+/// The kind and lower-case name of the object a statement creates outside the routines, or the new name `ALTER ... RENAME TO` gives one: a table, a view or materialized view, or what `CREATE kind` makes, such as a type, domain or collation; never a schema.
+fn created_object(tree: &Value) -> Option<(String, String)> {
+    let (node, payload) = tree.as_object()?.iter().next()?;
+    let kind = match node.as_str() {
+        "create_table" => "TABLE".to_owned(),
+        "create_view" if payload.get("materialized") == Some(&Value::Bool(true)) => {
+            "MATERIALIZED VIEW".to_owned()
+        }
+        "create_view" => "VIEW".to_owned(),
+        "create_object" | ALTER_NODE => payload.get("kind")?.as_str()?.to_owned(),
+        _ => return None,
+    };
+    if kind == SCHEMA_KIND || routine_kind(payload.get("kind")) {
+        return None;
+    }
+    let name = match node.as_str() {
+        ALTER_NODE
+            if payload.get("action").and_then(Value::as_str) == Some(ROUTINE_RENAME_ACTION) =>
+        {
+            payload
+                .get("operands")?
+                .as_array()?
+                .last()?
+                .get("identifier")?
+                .get("name")?
+                .as_str()?
+                .to_ascii_lowercase()
+        }
+        ALTER_NODE => return None,
+        _ => name_of(payload.get("name")?)?,
+    };
+    Some((kind, name))
+}
+
+/// Whether an `ALTER kind name SET SCHEMA schema` moves an object the case created, or renamed to that name, of that kind, into a schema the case creates. A name pg_catalog also holds, which an unqualified name may find first, cannot move what the case does not own, since the recorder's role owns no object outside the case's database.
+fn moves_own_object(fields: &serde_json::Map<String, Value>, scope: Reach<'_>) -> bool {
+    let kind = fields
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let name = fields.get("name").and_then(name_of);
+    let schema = fields
+        .get("operands")
+        .and_then(Value::as_array)
+        .and_then(|operands| operands.last())
+        .and_then(|operand| operand.get("identifier")?.get("name")?.as_str())
+        .map(str::to_ascii_lowercase);
+    match (name, schema) {
+        (Some(name), Some(schema)) => {
+            scope.schemas.contains(&schema) && scope.objects.contains(&(kind.to_owned(), name))
+        }
+        _ => false,
+    }
 }
 
 /// Whether an object kind names a function: `FUNCTION` or `ROUTINE`.
