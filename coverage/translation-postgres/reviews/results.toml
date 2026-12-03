@@ -271,3 +271,9 @@ subject = "not-translatable:renames-duckdb-lacks"
 sha256 = "dc4553ec6a5e1dcacb9a2592e5b0ef77c6da47767af06f3f12af9c842680769e"
 scope = "full"
 reviewed_utc = "2026-12-03T02:12:07Z"
+
+[[signoff]]
+subject = "not-translatable:inheritance-partitions-tablespaces"
+sha256 = "276aa6f202b7072da5c9198a20566c463e550779664693f67a560c5aa7656165"
+scope = "full"
+reviewed_utc = "2026-12-03T02:14:16Z"
