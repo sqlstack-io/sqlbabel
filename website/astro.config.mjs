@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
@@ -9,23 +7,7 @@ import { redirects, sidebar } from './src/navigation.mjs';
 import { figuresIntegration } from './src/figures.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { inlineCodeSpaces } from './src/inline-code.mjs';
-
-// The homepage and the playground link public/styles.css, which keeps its name; a version from its
-// content makes browsers fetch it again whenever it changes.
-const versionStyles = {
-	name: 'version-styles',
-	hooks: {
-		'astro:build:done': async ({ dir }) => {
-			const version = createHash('sha256').update(await readFile(new URL('styles.css', dir))).digest('hex').slice(0, 8);
-			for (const path of ['index.html', 'playground/index.html']) {
-				const page = new URL(path, dir);
-				const html = await readFile(page, 'utf8');
-				if (!html.includes('href="/styles.css"')) throw new Error(`${path} no longer links href="/styles.css"`);
-				await writeFile(page, html.replace('href="/styles.css"', `href="/styles.css?v=${version}"`));
-			}
-		},
-	},
-};
+import fingerprintAssets from './src/fingerprint-assets.mjs';
 
 export default defineConfig({
 	site: 'https://sqlbabel.io',
@@ -33,7 +15,7 @@ export default defineConfig({
 	markdown: { processor: satteri({ hastPlugins: [inlineCodeSpaces] }) },
 	integrations: [
 		figuresIntegration(),
-		versionStyles,
+		fingerprintAssets(),
 		starlight({
 			title: 'SQLBabel',
 			description: 'Evidence-backed SQL translation: convert Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL, or refuse it with coded diagnostics.',
