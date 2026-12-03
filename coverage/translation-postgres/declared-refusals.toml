@@ -32,3 +32,11 @@ statements = [
   "translation/ddl/alter-table.add-not-valid.hand.toml#h003",
   "translation/ddl/alter-table.add-not-valid.hand.toml#h004",
 ]
+
+[[refused]]
+id = "client-encoding-other-than-utf8"
+refusal = "SBL0002"
+construct = "syntax:set_statement"
+reason = "SET NAMES converts for the names PostgreSQL reads as UTF-8. Any other client encoding, such as LATIN1, changes how the server reads and writes text for the client; DuckDB reads and writes only UTF-8, so convert refuses it."
+receipts = ["translation/transaction_session/set.names.hand.toml#h002"]
+statements = ["translation/transaction_session/set.names.hand.toml#h002"]
