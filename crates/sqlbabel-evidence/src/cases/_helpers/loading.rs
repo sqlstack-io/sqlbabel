@@ -266,9 +266,11 @@ fn evidence_problems(relative: &str, file: &CaseFile, case: &CaseDefinition) -> 
     problems
 }
 
+/// How a case's rows compare: a query's as it declares, an expression's in order, and the rows an effect case's statements return as a bag unless it declares them `ordered`.
 fn row_order(case: &CaseDefinition) -> RowOrder {
-    match (&case.expression, case.order) {
-        (None, Some(QueryOrder::Bag)) => RowOrder::Bag,
+    match (&case.expression, &case.effect, case.order) {
+        (None, Some(_), Some(QueryOrder::Ordered)) => RowOrder::Ordered,
+        (None, Some(_), _) | (None, None, Some(QueryOrder::Bag)) => RowOrder::Bag,
         _ => RowOrder::Ordered,
     }
 }

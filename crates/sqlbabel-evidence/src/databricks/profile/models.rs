@@ -4,6 +4,7 @@ use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
+use crate::databricks::profile::_helpers::case_names::marked_statement;
 use crate::databricks::profile::_helpers::cells::text_result;
 use crate::databricks::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::databricks::profile::_helpers::failures::databricks_kind;
@@ -26,6 +27,10 @@ impl EvidenceProfile for DatabricksEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         effect_scope_problems(label, case)
+    }
+
+    fn pending_statement(&self, statement: &str) -> Result<String, String> {
+        marked_statement(statement)
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {

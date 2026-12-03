@@ -48,7 +48,7 @@ pub struct CaseDefinition {
     /// In equivalence files: the canonical spelling of `expression` or `query`.
     #[serde(default)]
     pub canonical: Option<String>,
-    /// For queries: `ordered` when the query fixes the row order, else `bag`.
+    /// For queries, and effect cases recording the rows their statements return: `ordered` when the statement fixes the row order, else `bag`.
     #[serde(default)]
     pub order: Option<QueryOrder>,
     /// The edge-case inputs the case covers.

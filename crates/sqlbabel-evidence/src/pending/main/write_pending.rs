@@ -3,12 +3,11 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::models::LoadedCase;
 use crate::constants::{CASE_HASH_LENGTH, EVIDENCE_FORMAT, METADATA_EXTENSION};
-use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::errors::EvidenceError;
-use crate::pending::models::{PendingCase, PendingEffect, PendingSummary};
+use crate::pending::_helpers::recorded_statements::{pending_effect, pending_setup};
+use crate::pending::models::{PendingCase, PendingSummary};
 
 /// Writes `<hash>.json` into `out` for each unrecorded case and removes stale pending files.
 pub fn write_pending(
@@ -39,7 +38,7 @@ pub fn write_pending(
             compile_error: case.compile_error.then_some(true),
             expected_error: case.expected_error.then_some(true),
             setup_sql: case.setup_sql.clone(),
-            setup: case.setup.clone(),
+            setup: pending_setup(case)?,
             effect: pending_effect(case)?,
             bindings: case.bindings.clone(),
             clock: case.clock,
@@ -54,28 +53,6 @@ pub fn write_pending(
     }
     summary.removed = remove_stale(out, &wanted)?;
     Ok(summary)
-}
-
-/// What the recorder runs for effect case `case`: its statements and its probes in the source engine's SQL; `None` for any other case.
-fn pending_effect(case: &LoadedCase) -> Result<Option<PendingEffect>, EvidenceError> {
-    let (Some(effect), Some(parts)) = (&case.effect, effect_parts(case)) else {
-        return Ok(None);
-    };
-    let invalid =
-        |reason: String| EvidenceError::InvalidCases(vec![format!("{}: {reason}", case.reference)]);
-    let profile = evidence_profile(case.source_dialect).map_err(invalid)?;
-    let probes = effect
-        .state
-        .iter()
-        .map(|probe| profile.probe_sql(probe))
-        .collect::<Result<Vec<String>, String>>()
-        .map_err(invalid)?;
-    Ok(Some(PendingEffect {
-        statements: effect.statements.clone(),
-        probes,
-        returning: effect.returning,
-        parts,
-    }))
 }
 
 fn remove_stale(out: &Path, wanted: &BTreeSet<String>) -> Result<usize, EvidenceError> {

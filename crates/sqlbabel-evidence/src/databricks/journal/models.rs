@@ -1,5 +1,7 @@
 //! A Databricks recording journal's lines, and what importing them did.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 
 /// One statement of a Databricks recording journal, as the statement API answered it.
@@ -60,6 +62,22 @@ pub struct JournalEffect {
     pub before: Vec<JournalProbe>,
     /// Each probe's rows after the statements, in the case's order.
     pub after: Vec<JournalProbe>,
+    /// The names the case ran under, which import writes as the case's own in its error messages and in the rows its statements return.
+    #[serde(default)]
+    pub names: Option<RunNames>,
+}
+
+/// The names one recording ran a case under, which import writes back as the case's own in the rows its statements returned.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunNames {
+    /// The catalog the case ran in.
+    pub home_catalog: String,
+    /// The schema the case ran in, the recorder's prefix followed by its run and case number.
+    pub schema: String,
+    /// Each schema `s<n>` or catalog `c<n>` the case names, by that name, as the recorder created it: the case's schema followed by `_s<n>` or `_c<n>`.
+    #[serde(default)]
+    pub created: BTreeMap<String, String>,
 }
 
 /// One effect statement as the statement API answered it.
@@ -77,6 +95,9 @@ pub struct JournalStatement {
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,
+    /// The rows a succeeded statement returned, for a case recording them.
+    #[serde(default)]
+    pub returned: Option<JournalProbe>,
 }
 
 /// One probe's rows as the statement API returned them.

@@ -40,6 +40,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         }
     }
 
+    /// An effect case's setup or statement as the recorder runs it, such as with the schemas and catalogs the case names as its own marked for the recorder to name; the statement itself where the warehouse marks none.
+    fn pending_statement(&self, statement: &str) -> Result<String, String> {
+        Ok(statement.to_owned())
+    }
+
     /// `probe` as a query in the warehouse's SQL whose columns and row order match the DuckDB probe; a profile that records no effect cases reads none.
     fn probe_sql(&self, _probe: &StateProbe) -> Result<String, String> {
         Err("this warehouse's evidence records no effect cases, so it reads no probes".to_owned())
