@@ -218,11 +218,22 @@ pub enum Subtype {
     Num,
     /// `daterange`, discrete.
     Date,
+    /// `tsrange`, continuous.
+    Ts,
+    /// `tstzrange`, continuous; its bounds are instants, written in the session's time zone.
+    Tstz,
 }
 
 impl Subtype {
     /// Every subtype held.
-    pub const ALL: [Subtype; 4] = [Subtype::Int4, Subtype::Int8, Subtype::Num, Subtype::Date];
+    pub const ALL: [Subtype; 6] = [
+        Subtype::Int4,
+        Subtype::Int8,
+        Subtype::Num,
+        Subtype::Date,
+        Subtype::Ts,
+        Subtype::Tstz,
+    ];
 
     /// The range type's name, as `pg_type` spells it.
     pub fn range_name(self) -> &'static str {
@@ -231,6 +242,8 @@ impl Subtype {
             Subtype::Int8 => "int8range",
             Subtype::Num => "numrange",
             Subtype::Date => "daterange",
+            Subtype::Ts => "tsrange",
+            Subtype::Tstz => "tstzrange",
         }
     }
 
@@ -241,6 +254,8 @@ impl Subtype {
             Subtype::Int8 => "int8multirange",
             Subtype::Num => "nummultirange",
             Subtype::Date => "datemultirange",
+            Subtype::Ts => "tsmultirange",
+            Subtype::Tstz => "tstzmultirange",
         }
     }
 
@@ -251,6 +266,8 @@ impl Subtype {
             Subtype::Int8 => "BIGINT",
             Subtype::Num => "DECIMAL(38, 18)",
             Subtype::Date => "DATE",
+            Subtype::Ts => "TIMESTAMP",
+            Subtype::Tstz => "TIMESTAMPTZ",
         }
     }
 
@@ -260,13 +277,15 @@ impl Subtype {
             Subtype::Int4 => Some(PostgresType::Integer),
             Subtype::Int8 => Some(PostgresType::BigInt),
             Subtype::Date => Some(PostgresType::Date),
+            Subtype::Ts => Some(PostgresType::Timestamp),
+            Subtype::Tstz => Some(PostgresType::Timestamptz),
             Subtype::Num => None,
         }
     }
 
     /// Whether PostgreSQL holds the range in its canonical `[)` form.
     pub fn discrete(self) -> bool {
-        self != Subtype::Num
+        matches!(self, Subtype::Int4 | Subtype::Int8 | Subtype::Date)
     }
 
     /// The DuckDB type of a range: its lower and upper bound, each a struct DuckDB orders as range_cmp_bounds does, and for numrange the scale of each bound's value.
@@ -561,8 +580,8 @@ pub(crate) enum Literal {
     Shape(Vec<u64>),
     /// A money constant folded at convert time, in cents.
     Money(i64),
-    /// A range or multirange constant read at convert time, by the text PostgreSQL writes for it.
-    Range(String),
+    /// A range or multirange constant read at convert time, with the text PostgreSQL writes for it, `None` where the session's time zone writes it.
+    Range(Option<String>),
     /// An `inet` or `cidr` constant folded at convert time.
     Address(Address),
     /// A `macaddr` or `macaddr8` constant folded at convert time, its bytes in the low bits.
