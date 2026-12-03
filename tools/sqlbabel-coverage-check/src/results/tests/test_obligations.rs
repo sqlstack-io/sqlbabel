@@ -13,13 +13,14 @@ use crate::results::models::{
 use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
-    declared_signoff, declared_state, iff_obligation, measure_declared, measure_linked,
-    measure_obligations, measure_tolerant, obligation, statement, tree,
+    declared_signoff, declared_state, iff_obligation, measure_declared, measure_declared_citing,
+    measure_linked, measure_obligations, measure_tolerant, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
     ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
-    ObligationsCliTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
+    ObligationsCliTestCase, RefusalObligationTestCase, ResultsArgumentsTestCase,
+    ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -1411,6 +1412,102 @@ fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_
         assert!(
             problems.contains(test_case.expected_problem),
             "{}: {problems}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_obligation_citing_a_refused_case_when_measuring_then_only_a_signed_group_makes_it_a_declared_refusal_never_matching()
+ {
+    use StatementOutcome::{Matching, Refused};
+    const CODE: &str = "SBL0003";
+    const KEY: &str = "fn:COUNT_IF";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    let declared = convert_refused((CODE, KEY), &[RECEIPT], &[DIVERGED]);
+    let review = convert_refused_signoff((CODE, KEY), &[RECEIPT], &[DIVERGED]);
+    let statements = |extra: Option<(&'static str, StatementOutcome)>| {
+        let mut statements = vec![
+            (COUNT_IF_CASE, Matching, "", ""),
+            (DIVERGED, Refused, CODE, KEY),
+            (RECEIPT, Matching, "", ""),
+        ];
+        statements.extend(extra.map(|(reference, outcome)| (reference, outcome, "", "")));
+        statements
+    };
+    let test_cases = [
+        RefusalObligationTestCase {
+            description: "citing only the signed group's statement: a declared refusal, the form matching apart from it",
+            statements: statements(None),
+            cited: vec![DIVERGED],
+            signed: true,
+            expected: (
+                ObligationState::DeclaredRefusal,
+                ResultState::MatchingWithDeclaredRefusals,
+            ),
+        },
+        RefusalObligationTestCase {
+            description: "the same group unsigned leaves the obligation unmet",
+            statements: statements(None),
+            cited: vec![DIVERGED],
+            signed: false,
+            expected: (ObligationState::Unmet, ResultState::Refused),
+        },
+        RefusalObligationTestCase {
+            description: "a matching case beside the signed refusal is mixed: the obligation stays unmet and the form never matches",
+            statements: statements(None),
+            cited: vec![COUNT_IF_CASE, DIVERGED],
+            signed: true,
+            expected: (ObligationState::Unmet, ResultState::UnmetObligations),
+        },
+        RefusalObligationTestCase {
+            description: "a refused case outside the group beside the signed refusal leaves the obligation unmet",
+            statements: statements(Some((MATCHING, Refused))),
+            cited: vec![DIVERGED, MATCHING],
+            signed: true,
+            expected: (ObligationState::Unmet, ResultState::Refused),
+        },
+        RefusalObligationTestCase {
+            description: "an obligation citing only matching cases stays met while the signed group sets its own statement aside",
+            statements: statements(None),
+            cited: vec![COUNT_IF_CASE],
+            signed: true,
+            expected: (
+                ObligationState::Met,
+                ResultState::MatchingWithDeclaredRefusals,
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let statements: Vec<RecordedStatement> = test_case
+            .statements
+            .iter()
+            .map(|(reference, outcome, code, construct)| RecordedStatement {
+                codes: vec![(*code).to_owned()],
+                refused: vec![(*construct).to_owned()],
+                ..statement(reference, *outcome, &["fn:COUNT_IF"])
+            })
+            .collect();
+        let review = match test_case.signed {
+            true => review.as_str(),
+            false => "",
+        };
+
+        let report = measure_declared_citing(statements, (&declared, review), &test_case.cited)
+            .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .expect("COUNT_IF's form is measured");
+        assert_eq!(
+            (
+                report.obligation_states["sf.functions.count-if.t001"],
+                form.state
+            ),
+            test_case.expected,
+            "{}",
             test_case.description
         );
     }
