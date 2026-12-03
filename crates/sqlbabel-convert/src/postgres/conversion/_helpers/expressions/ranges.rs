@@ -5,12 +5,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quoted_text, typed};
-use crate::postgres::conversion::_helpers::expressions::network::plain;
+use crate::postgres::conversion::_helpers::expressions::network::{BINARY, plain};
 use crate::postgres::conversion::_helpers::expressions::texts::{integer_text, numeric_text};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
-    BIGINT_OVERFLOW_ERROR, DATE_RANGE_ERROR, INTEGER_OVERFLOW_ERROR, RANGE_RULE,
+    BIGINT_OVERFLOW_ERROR, CLOCK_FIELD_DIGITS, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, HOURS_PER_DAY,
+    INTEGER_OVERFLOW_ERROR, MINUTES_PER_HOUR, RANGE_RULE, SECONDS_PER_MINUTE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Subtype};
 
@@ -29,12 +30,45 @@ const ZONELESS: &str = "zoneless";
 const MICROS_PER_SECOND: i128 = 1_000_000;
 const MICROS_PER_DAY: i128 = 86_400 * MICROS_PER_SECOND;
 const FIRST_DAY: i128 = -719_162;
+/// The most digits of a second's fraction, and the most hours an offset names.
+const FRACTION_DIGITS: u32 = 6;
+const OFFSET_HOURS: i128 = 16;
 /// The digits after the point of the decimal holding a `numrange` bound.
 const NUMERIC_SCALE: u32 = 18;
 /// The most digits before the point that decimal holds.
 const NUMERIC_WHOLE: usize = 20;
 /// The day count of 1970-01-01 from 0000-03-01, where the civil calendar sum starts.
 const EPOCH_DAYS: i128 = 719_468;
+/// The places of the dashes in `YYYY-MM-DD`.
+const YEAR_DASH: usize = 4;
+const MONTH_DASH: usize = 7;
+/// February, the last month the civil calendar sums, which start in March, count with the year before.
+const FEBRUARY: i128 = 2;
+/// The months from March before the civil year turns.
+const MONTHS_TO_JANUARY: i128 = 10;
+/// The operators and functions PostgreSQL has on ranges and multiranges of one subtype.
+const KNOWN: &[&str] = &[
+    "&&",
+    "@>",
+    "<@",
+    "<<",
+    ">>",
+    "&<",
+    "&>",
+    "-|-",
+    "+",
+    "-",
+    "*",
+    "lower",
+    "upper",
+    "isempty",
+    "lower_inc",
+    "upper_inc",
+    "lower_inf",
+    "upper_inf",
+    "range_merge",
+    "multirange",
+];
 
 /// One bound as DuckDB holds it; `value` is the integer, the numeric scaled by 10^18, or the date's day from 1970, `i128::MAX` and `MIN` for its infinities.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,7 +153,6 @@ pub(crate) fn ranges(
             format!("no rule converts {name} of a bare NULL"),
         )));
     }
-    // A string literal beside a range reads as that range's type, as PostgreSQL resolves an unknown operand.
     let kind = args
         .iter()
         .map(|value| value.data_type)
@@ -127,7 +160,7 @@ pub(crate) fn ranges(
     let args: Vec<Emitted> = args
         .iter()
         .map(|value| match &value.literal {
-            Some(Literal::Text(text)) if args.len() == 2 => range_literal(text, kind),
+            Some(Literal::Text(text)) if args.len() == BINARY => range_literal(text, kind),
             _ => value.clone(),
         })
         .collect();
@@ -153,30 +186,6 @@ pub(crate) fn ranges(
         })
     }))
 }
-
-/// The operators and functions PostgreSQL has on ranges and multiranges of one subtype.
-const KNOWN: &[&str] = &[
-    "&&",
-    "@>",
-    "<@",
-    "<<",
-    ">>",
-    "&<",
-    "&>",
-    "-|-",
-    "+",
-    "-",
-    "*",
-    "lower",
-    "upper",
-    "isempty",
-    "lower_inc",
-    "upper_inc",
-    "lower_inf",
-    "upper_inf",
-    "range_merge",
-    "multirange",
-];
 
 /// Whether `value` is of `sub`'s bound type, which `anyelement` beside a range or multirange must be exactly.
 fn element_of(value: &Emitted, sub: Subtype) -> bool {
@@ -288,17 +297,21 @@ fn pick(condition: &str, a: (&str, &str), b: (&str, &str)) -> Pick {
     )
 }
 
-/// The lesser (`least`) or greater bound of two, ties going to the second as `range_union_internal` and `range_intersect_internal` pick; `numrange` picks by `condition` so the scale goes with its bound.
-fn extreme(
-    sub: Subtype,
-    function: &str,
-    condition: &str,
-    a: (&str, &str),
-    b: (&str, &str),
-) -> Pick {
+/// Two bounds, each with its scale, and the condition under which the first is the one picked.
+struct Choice<'a> {
+    condition: String,
+    first: (&'a str, &'a str),
+    second: (&'a str, &'a str),
+}
+
+/// The lesser (`least`) or greater bound of a choice; `numrange` picks by its condition, as `range_union_internal` and `range_intersect_internal` pick, so the scale goes with its bound.
+fn extreme(sub: Subtype, function: &str, choice: Choice<'_>) -> Pick {
     match sub {
-        Subtype::Num => pick(condition, a, b),
-        _ => (format!("{function}({}, {})", a.0, b.0), String::new()),
+        Subtype::Num => pick(&choice.condition, choice.first, choice.second),
+        _ => (
+            format!("{function}({}, {})", choice.first.0, choice.second.0),
+            String::new(),
+        ),
     }
 }
 
@@ -339,16 +352,20 @@ fn intersection(sub: Subtype, a: &Parts, b: &Parts) -> String {
     let lo = extreme(
         sub,
         "greatest",
-        &format!("{} >= {}", a.lo, b.lo),
-        (&a.lo, &a.lo_scale),
-        (&b.lo, &b.lo_scale),
+        Choice {
+            condition: format!("{} >= {}", a.lo, b.lo),
+            first: (&a.lo, &a.lo_scale),
+            second: (&b.lo, &b.lo_scale),
+        },
     );
     let hi = extreme(
         sub,
         "least",
-        &format!("{} <= {}", a.hi, b.hi),
-        (&a.hi, &a.hi_scale),
-        (&b.hi, &b.hi_scale),
+        Choice {
+            condition: format!("{} <= {}", a.hi, b.hi),
+            first: (&a.hi, &a.hi_scale),
+            second: (&b.hi, &b.hi_scale),
+        },
     );
     format!(
         "CASE {} WHEN TRUE THEN {} WHEN FALSE THEN {} END",
@@ -363,16 +380,20 @@ fn span(sub: Subtype, a: &Parts, b: &Parts) -> String {
     let lo = extreme(
         sub,
         "least",
-        &format!("{} < {}", a.lo, b.lo),
-        (&a.lo, &a.lo_scale),
-        (&b.lo, &b.lo_scale),
+        Choice {
+            condition: format!("{} < {}", a.lo, b.lo),
+            first: (&a.lo, &a.lo_scale),
+            second: (&b.lo, &b.lo_scale),
+        },
     );
     let hi = extreme(
         sub,
         "greatest",
-        &format!("{} > {}", a.hi, b.hi),
-        (&a.hi, &a.hi_scale),
-        (&b.hi, &b.hi_scale),
+        Choice {
+            condition: format!("{} > {}", a.hi, b.hi),
+            first: (&a.hi, &a.hi_scale),
+            second: (&b.hi, &b.hi_scale),
+        },
     );
     built(sub, (&lo.0, &lo.1), (&hi.0, &hi.1))
 }
@@ -481,7 +502,10 @@ fn range_function(name: &str, x: &Emitted, sub: Subtype) -> Option<Result<Emitte
     };
     match name {
         "lower" | "upper" => {
-            let side = if name == "lower" { "lo" } else { "hi" };
+            let side = match name {
+                "lower" => "lo",
+                _ => "hi",
+            };
             Some(
                 value_type
                     .map(|to| typed(sql(&|r| format!("{r}['{side}']['value']")), to))
@@ -623,16 +647,20 @@ fn multi_intersection(sub: Subtype, a: &str, b: &str) -> String {
     let lo = extreme(
         sub,
         "greatest",
-        &format!("{} >= {}", r.lo, s.lo),
-        (&r.lo, &r.lo_scale),
-        (&s.lo, &s.lo_scale),
+        Choice {
+            condition: format!("{} >= {}", r.lo, s.lo),
+            first: (&r.lo, &r.lo_scale),
+            second: (&s.lo, &s.lo_scale),
+        },
     );
     let hi = extreme(
         sub,
         "least",
-        &format!("{} <= {}", r.hi, s.hi),
-        (&r.hi, &r.hi_scale),
-        (&s.hi, &s.hi_scale),
+        Choice {
+            condition: format!("{} <= {}", r.hi, s.hi),
+            first: (&r.hi, &r.hi_scale),
+            second: (&s.hi, &s.hi_scale),
+        },
     );
     format!(
         "list_filter(flatten(list_transform({a}, lambda rg_r: list_transform({b}, lambda rg_s: CASE WHEN {} THEN {} END))), lambda rg_p: rg_p IS NOT NULL)",
@@ -648,16 +676,20 @@ fn canonical(sub: Subtype, list: &str) -> String {
     let lo = extreme(
         sub,
         "least",
-        &format!("{} < {}", last.lo, r.lo),
-        (&last.lo, &last.lo_scale),
-        (&r.lo, &r.lo_scale),
+        Choice {
+            condition: format!("{} < {}", last.lo, r.lo),
+            first: (&last.lo, &last.lo_scale),
+            second: (&r.lo, &r.lo_scale),
+        },
     );
     let hi = extreme(
         sub,
         "greatest",
-        &format!("{} > {}", last.hi, r.hi),
-        (&last.hi, &last.hi_scale),
-        (&r.hi, &r.hi_scale),
+        Choice {
+            condition: format!("{} > {}", last.hi, r.hi),
+            first: (&last.hi, &last.hi_scale),
+            second: (&r.hi, &r.hi_scale),
+        },
     );
     format!(
         "list_reduce(list_sort(list_filter({list}, lambda rg_r: rg_r['lo']['inf'] <> 2)), lambda rg_acc, rg_r: \
@@ -695,7 +727,7 @@ pub(crate) fn range_aggregate(name: &str, data_type: PostgresType, list: &str) -
     Some(typed(sql, result))
 }
 
-/// A range constructor, `int4range(lower, upper[, flags])` and its kin, as `range_constructor2` and `3` build one.
+/// A range constructor, `int4range(lower, upper[, flags])` and its kin, as `range_constructor2` and `3` build one: a discrete range moves an exclusive lower and an inclusive upper bound up by one, as its canonical function does.
 fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let (bounds, flags) = match args {
         [lo, hi] => ([lo, hi], "[)".to_owned()),
@@ -758,12 +790,15 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         match (&value.literal, value.data_type) {
             (_, PostgresType::Null) => Some(None),
             (Some(Literal::Number(digits)), _) => number_bound(digits, sub).map(Some),
-            (Some(Literal::Text(text)), _) => bound_value(text, sub).ok().map(Some),
+            (Some(Literal::Text(text)), _) => match bound_value(text, sub) {
+                Ok(bound) => Some(Some(bound)),
+                Err(_) => None,
+            },
             _ => None,
         }
     };
     if let (Some(lo), Some(hi)) = (constant(bounds[0]), constant(bounds[1])) {
-        let range = made(sub, lo, lo_inc, hi, hi_inc);
+        let range = made(sub, (lo, lo_inc), (hi, hi_inc));
         return Ok(constant_range(range, sub));
     }
     if sub == Subtype::Num
@@ -806,7 +841,6 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         }
         _ => inclusive_step.to_string(),
     };
-    // A discrete range moves an exclusive lower and an inclusive upper bound up by one, as its canonical function does.
     let bound = |x: &str, lower: bool, inclusive: bool| {
         let (inf, exclusive) = if lower { (-1, 1) } else { (1, -1) };
         let (value, step) = match (sub.discrete(), lower, inclusive) {
@@ -892,7 +926,9 @@ fn multirange_constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<
 fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
     match sub {
         Subtype::Int4 | Subtype::Int8 => {
-            let value: i128 = digits.parse().ok()?;
+            let Ok(value) = digits.parse::<i128>() else {
+                return None;
+            };
             Some((value, 0))
         }
         Subtype::Num => {
@@ -905,11 +941,15 @@ fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
 
 /// A decimal as a `numrange` bound's value, scaled by 10^18, with its scale; `None` past what DuckDB's decimal holds.
 fn scaled(decimal: &Decimal) -> Option<(i128, u32)> {
-    let scale = u32::try_from(decimal.scale).ok()?;
+    let Ok(scale) = u32::try_from(decimal.scale) else {
+        return None;
+    };
     if scale > NUMERIC_SCALE || decimal.digits.len().saturating_sub(decimal.scale) > NUMERIC_WHOLE {
         return None;
     }
-    let unscaled: i128 = decimal.digits.parse().ok()?;
+    let Ok(unscaled) = decimal.digits.parse::<i128>() else {
+        return None;
+    };
     let value = unscaled.checked_mul(10_i128.pow(NUMERIC_SCALE - scale))?;
     Some((if decimal.negative { -value } else { value }, scale))
 }
@@ -922,16 +962,24 @@ fn date_bound(text: &str) -> Option<(i128, u32)> {
         _ => {}
     }
     let bytes = text.as_bytes();
-    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+    if bytes.len() != DATE_TEXT_LENGTH || bytes[YEAR_DASH] != b'-' || bytes[MONTH_DASH] != b'-' {
         return None;
     }
     let field = |range: std::ops::Range<usize>| -> Option<i128> {
         let part = &text[range];
-        part.bytes()
-            .all(|byte| byte.is_ascii_digit())
-            .then(|| part.parse().ok())?
+        if !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        let Ok(value) = part.parse::<i128>() else {
+            return None;
+        };
+        Some(value)
     };
-    let (year, month, day) = (field(0..4)?, field(5..7)?, field(8..10)?);
+    let (year, month, day) = (
+        field(0..YEAR_DASH)?,
+        field(YEAR_DASH + 1..MONTH_DASH)?,
+        field(MONTH_DASH + 1..DATE_TEXT_LENGTH)?,
+    );
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let days_in = match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
@@ -943,7 +991,7 @@ fn date_bound(text: &str) -> Option<(i128, u32)> {
     if year < 1 || day < 1 || day > days_in {
         return None;
     }
-    let shifted = if month <= 2 { year - 1 } else { year };
+    let shifted = if month <= FEBRUARY { year - 1 } else { year };
     let era = shifted.div_euclid(400);
     let of_era = shifted - era * 400;
     let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
@@ -965,22 +1013,20 @@ fn date_text(days: i128) -> String {
     let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let shifted_month = (5 * of_year + 2) / 153;
     let day = of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 {
+    let month = if shifted_month < MONTHS_TO_JANUARY {
         shifted_month + 3
     } else {
         shifted_month - 9
     };
-    let year = year_of_era + era * 400 + i128::from(month <= 2);
+    let year = year_of_era + era * 400 + i128::from(month <= FEBRUARY);
     format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// The range `make_range` builds from its bounds, or the SQL of the error PostgreSQL raises: a lower bound past the upper raises, equal bounds not both inclusive are empty, and a discrete range moves an exclusive lower and an inclusive upper bound up by one.
 fn made(
     sub: Subtype,
-    lo: Option<(i128, u32)>,
-    lo_inc: bool,
-    hi: Option<(i128, u32)>,
-    hi_inc: bool,
+    (lo, lo_inc): (Option<(i128, u32)>, bool),
+    (hi, hi_inc): (Option<(i128, u32)>, bool),
 ) -> Result<Range, String> {
     if let (Some((l, _)), Some((h, _))) = (lo, hi) {
         if l > h {
@@ -1204,7 +1250,13 @@ fn malformed(kind: &str, text: &str) -> String {
 
 /// Range text read as `range_parse` and `range_in` read it.
 fn read_range(text: &str, sub: Subtype) -> Result<Range, String> {
-    let Some((lower, lo_inc, upper, hi_inc)) = range_parts(text)? else {
+    let Some(Parsed {
+        lower,
+        lo_inc,
+        upper,
+        hi_inc,
+    }) = range_parts(text)?
+    else {
         return Ok(Range::Empty);
     };
     let value = |bound: Option<String>| -> Result<Option<(i128, u32)>, String> {
@@ -1213,12 +1265,19 @@ fn read_range(text: &str, sub: Subtype) -> Result<Range, String> {
             Some(bound) => bound_value(&bound, sub).map(Some),
         }
     };
-    made(sub, value(lower)?, lo_inc, value(upper)?, hi_inc)
+    made(sub, (value(lower)?, lo_inc), (value(upper)?, hi_inc))
 }
 
-/// The parts of range text as `range_parse` reads them: each bound's text, `None` where infinite, and whether it is inclusive; `None` for an empty range.
-#[allow(clippy::type_complexity)]
-fn range_parts(text: &str) -> Result<Option<(Option<String>, bool, Option<String>, bool)>, String> {
+/// Range text's parts: each bound's text, `None` where infinite, and whether it is inclusive.
+struct Parsed {
+    lower: Option<String>,
+    lo_inc: bool,
+    upper: Option<String>,
+    hi_inc: bool,
+}
+
+/// The parts of range text as `range_parse` reads them, `None` for an empty range.
+fn range_parts(text: &str) -> Result<Option<Parsed>, String> {
     let bytes = text.as_bytes();
     let space = |byte: u8| matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | b'\x0B' | b'\x0C');
     let at = bytes.iter().take_while(|byte| space(**byte)).count();
@@ -1248,7 +1307,12 @@ fn range_parts(text: &str) -> Result<Option<(Option<String>, bool, Option<String
     if !bytes[after_upper + 1..].iter().all(|byte| space(*byte)) {
         return Err(malformed("range", text));
     }
-    Ok(Some((lower, lo_inc, upper, hi_inc)))
+    Ok(Some(Parsed {
+        lower,
+        lo_inc,
+        upper,
+        hi_inc,
+    }))
 }
 
 /// A `tstzrange` literal whose bound has no offset, built at run time as `tstzrange` builds one from its bounds, which the session's zone reads.
@@ -1264,7 +1328,13 @@ fn zoneless_range(text: &str, sub: Subtype) -> Emitted {
             target,
         )
     };
-    let Ok(Some((lower, lo_inc, upper, hi_inc))) = range_parts(text) else {
+    let Ok(Some(Parsed {
+        lower,
+        lo_inc,
+        upper,
+        hi_inc,
+    })) = range_parts(text)
+    else {
         return raise();
     };
     let element = sub.element().unwrap_or(PostgresType::Timestamptz);
@@ -1294,12 +1364,11 @@ fn zoneless_range(text: &str, sub: Subtype) -> Emitted {
 }
 
 /// One bound's text from `at`, as `range_parse_bound` reads it: `None` for an infinite bound; and where reading stops.
-#[allow(clippy::type_complexity)]
 fn parsed_bound(bytes: &[u8], mut at: usize) -> Option<(Option<String>, usize)> {
     if matches!(bytes.get(at), Some(b',' | b')' | b']')) {
         return Some((None, at));
     }
-    let mut text = Vec::new();
+    let mut text: Vec<u8> = Vec::new();
     let mut quoted = false;
     loop {
         let byte = *bytes.get(at)?;
@@ -1321,7 +1390,10 @@ fn parsed_bound(bytes: &[u8], mut at: usize) -> Option<(Option<String>, usize)> 
             _ => text.push(byte),
         }
     }
-    Some((Some(String::from_utf8(text).ok()?), at))
+    let Ok(text) = String::from_utf8(text) else {
+        return None;
+    };
+    Some((Some(text), at))
 }
 
 /// A bound's text as the subtype's input function reads it, or the SQL of the error it raises.
@@ -1359,7 +1431,7 @@ fn bound_value(text: &str, sub: Subtype) -> Result<(i128, u32), String> {
     }
 }
 
-/// A timestamp's text, `YYYY-MM-DD` then optionally ` HH:MM[:SS[.ffffff]]`, as microseconds from 1970, or an infinity; for `timestamptz` an offset `+HH[:MM]` must follow, else `Some(None)`: the session's zone reads it, at run time. `None` for any other text.
+/// A timestamp's text, `YYYY-MM-DD` then optionally ` HH:MM[:SS[.ffffff]]`, as microseconds from 1970, or an infinity; for `timestamptz` an offset `+HH[:MM]` must follow, else `Some(None)`: the session's zone reads it, at run time. `24:00:00` is the next day's midnight, as PostgreSQL reads it. `None` for any other text, and for a moment before the year 1, which DuckDB and PostgreSQL write differently.
 fn stamp_bound(text: &str, zoned: bool) -> Option<Option<i128>> {
     match text.to_ascii_lowercase().as_str() {
         "infinity" | "+infinity" => return Some(Some(i128::MAX)),
@@ -1373,35 +1445,38 @@ fn stamp_bound(text: &str, zoned: bool) -> Option<Option<i128>> {
         Some(at) if zoned => (&clock[..at], Some(&clock[at..])),
         _ => (clock, None),
     };
+    let (hour, minute, second) = (
+        i128::from(HOURS_PER_DAY),
+        i128::from(MINUTES_PER_HOUR),
+        i128::from(SECONDS_PER_MINUTE),
+    );
     let two = |field: &str, below: i128| -> Option<i128> {
-        let value: i128 = field.parse().ok()?;
-        (field.len() == 2 && field.bytes().all(|b| b.is_ascii_digit()) && value < below)
-            .then_some(value)
+        if field.len() != CLOCK_FIELD_DIGITS || !field.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let Ok(value) = field.parse::<i128>() else {
+            return None;
+        };
+        (value < below).then_some(value)
     };
     let mut parts = clock.split(':');
     let micros = match clock {
         "" => 0,
         _ => {
-            let hours = two(parts.next()?, 25)?;
-            let minutes = two(parts.next()?, 60)?;
+            let hours = two(parts.next()?, hour + 1)?;
+            let minutes = two(parts.next()?, minute)?;
             let (seconds, fraction) = match parts.next() {
                 None => (0, 0),
                 Some(field) => {
-                    let (whole, fraction) = field.split_once('.').unwrap_or((field, "0"));
-                    let valid = (1..=6).contains(&fraction.len())
-                        && fraction.bytes().all(|b| b.is_ascii_digit());
-                    (
-                        two(whole, 60)?,
-                        valid.then(|| fraction.parse::<i128>().ok())??
-                            * 10_i128.pow(6 - fraction.len() as u32),
-                    )
+                    let (whole, digits) = field.split_once('.').unwrap_or((field, "0"));
+                    (two(whole, second)?, fraction_micros(digits)?)
                 }
             };
-            // 24:00:00 is the next day's midnight, as PostgreSQL reads it.
-            if parts.next().is_some() || hours == 24 && (minutes, seconds, fraction) != (0, 0, 0) {
+            if parts.next().is_some() || hours == hour && (minutes, seconds, fraction) != (0, 0, 0)
+            {
                 return None;
             }
-            ((hours * 60 + minutes) * 60 + seconds) * MICROS_PER_SECOND + fraction
+            ((hours * minute + minutes) * second + seconds) * MICROS_PER_SECOND + fraction
         }
     };
     let shift = match offset {
@@ -1409,7 +1484,9 @@ fn stamp_bound(text: &str, zoned: bool) -> Option<Option<i128>> {
         None => 0,
         Some(offset) => {
             let (hours, minutes) = offset[1..].split_once(':').unwrap_or((&offset[1..], "00"));
-            let shift = (two(hours, 16)? * 60 + two(minutes, 60)?) * 60 * MICROS_PER_SECOND;
+            let shift = (two(hours, OFFSET_HOURS)? * minute + two(minutes, minute)?)
+                * second
+                * MICROS_PER_SECOND;
             if offset.starts_with('-') {
                 -shift
             } else {
@@ -1418,8 +1495,21 @@ fn stamp_bound(text: &str, zoned: bool) -> Option<Option<i128>> {
         }
     };
     let micros = days * MICROS_PER_DAY + micros - shift;
-    // DuckDB and PostgreSQL write a moment before the year 1 differently.
     (micros >= FIRST_DAY * MICROS_PER_DAY).then_some(Some(micros))
+}
+
+/// A fraction of a second's digits, one to six, as microseconds.
+fn fraction_micros(digits: &str) -> Option<i128> {
+    let Ok(count) = u32::try_from(digits.len()) else {
+        return None;
+    };
+    if !(1..=FRACTION_DIGITS).contains(&count) || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let Ok(value) = digits.parse::<i128>() else {
+        return None;
+    };
+    Some(value * 10_i128.pow(FRACTION_DIGITS - count))
 }
 
 /// A timestamp bound's text as DuckDB SQL both engines read alike: a moment with an offset in UTC, and a `timestamptz` without one in the session's zone.
@@ -1464,14 +1554,13 @@ fn stamp_text(micros: i128) -> String {
 
 /// Multirange text read as `multirange_in` reads it: its ranges, canonical.
 fn read_multirange(text: &str, sub: Subtype) -> Result<Vec<Range>, String> {
-    let mut ranges = Vec::new();
+    let mut spans: Vec<(Bound, Bound)> = Vec::new();
     for piece in multirange_pieces(text)? {
-        let range = read_range(&piece, sub)?;
-        if range != Range::Empty {
-            ranges.push(range);
+        if let Range::Span(lo, hi) = read_range(&piece, sub)? {
+            spans.push((lo, hi));
         }
     }
-    Ok(canonical_ranges(ranges))
+    Ok(canonical_ranges(spans))
 }
 
 /// The text of each range multirange text lists, as `multirange_in` splits it, `empty` included.
@@ -1484,7 +1573,7 @@ fn multirange_pieces(text: &str) -> Result<Vec<String>, String> {
         return Err(bad());
     }
     at += 1;
-    let mut pieces = Vec::new();
+    let mut pieces: Vec<String> = Vec::new();
     loop {
         while bytes.get(at).is_some_and(|byte| space(*byte)) {
             at += 1;
@@ -1537,18 +1626,10 @@ fn multirange_pieces(text: &str) -> Result<Vec<String>, String> {
 }
 
 /// Ranges as `multirange_canonicalize` leaves them: sorted, merged where they overlap or touch.
-fn canonical_ranges(mut ranges: Vec<Range>) -> Vec<Range> {
-    let bounds = |range: &Range| match range {
-        Range::Span(lo, hi) => (*lo, *hi),
-        Range::Empty => unreachable!("empty ranges are dropped before canonicalising"),
-    };
-    ranges.sort_by_key(|range| {
-        let (lo, hi) = bounds(range);
-        (lo.key(), hi.key())
-    });
+fn canonical_ranges(mut spans: Vec<(Bound, Bound)>) -> Vec<Range> {
+    spans.sort_by_key(|(lo, hi)| (lo.key(), hi.key()));
     let mut merged: Vec<(Bound, Bound)> = Vec::new();
-    for range in &ranges {
-        let (lo, hi) = bounds(range);
+    for &(lo, hi) in &spans {
         match merged.last_mut() {
             Some((last_lo, last_hi))
                 if lo.key() <= last_hi.key()

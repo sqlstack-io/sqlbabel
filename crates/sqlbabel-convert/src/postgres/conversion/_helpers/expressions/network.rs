@@ -26,6 +26,27 @@ const MAC_PREFIX: u64 = 0xFFFF_FF00_0000;
 const MAC8_PREFIX: u64 = 0xFFFF_FF00_0000_0000;
 /// Every bit of a `macaddr`.
 const MAC_BITS: u64 = 0xFFFF_FFFF_FFFF;
+/// The operands of a binary operator.
+pub(crate) const BINARY: usize = 2;
+/// The largest octet.
+const OCTET_MAX: u32 = 255;
+/// The octets of an IPv4 address, the bytes of an IPv6 one, and of a macaddr8.
+const IPV4_OCTETS: usize = 4;
+const IPV6_BYTES: usize = 16;
+const MAC8_BYTES: usize = 8;
+/// The bytes of an IPv6 group, and the most hexadecimal digits one takes.
+const GROUP_BYTES: usize = 2;
+const GROUP_DIGITS: u32 = 4;
+/// The hexadecimal digits of a byte.
+const BYTE_DIGITS: u32 = 2;
+/// The most mask digits the IPv4 readers take, past which C's int may wrap.
+const MASK_DIGITS: u32 = 9;
+/// The first octet of a class D address, whose class mask is 4 bits.
+const MULTICAST_OCTET: u8 = 224;
+/// The shortest run of zero groups inet_net_ntop writes as `::`.
+const ZERO_RUN: usize = 2;
+/// The groups above the IPv4 address in an IPv4-mapped IPv6 one.
+const V4_MAPPED: u128 = 0xFFFF;
 
 /// How text reads as a network value: its value, rejected as PostgreSQL rejects it, or unread where no rule shows how PostgreSQL reads it.
 enum Read<T> {
@@ -63,11 +84,10 @@ pub(crate) fn network(
             format!("no rule converts {name} of a bare NULL"),
         )));
     }
-    // A string literal beside a network value reads as that value's type, as PostgreSQL resolves an unknown operand.
     let args: Vec<Emitted> = args
         .iter()
         .map(|value| match &value.literal {
-            Some(Literal::Text(text)) if args.len() == 2 => network_literal(text, first),
+            Some(Literal::Text(text)) if args.len() == BINARY => network_literal(text, first),
             _ => value.clone(),
         })
         .collect();
@@ -83,7 +103,10 @@ pub(crate) fn network(
             built(v, &v.bits, &format!("xor({}, {})", v.address, v.all()))
         }))),
         ("&" | "|", [x, y]) if address(x) && address(y) => {
-            let verb = if name == "&" { "AND" } else { "OR" };
+            let verb = match name {
+                "&" => "AND",
+                _ => "OR",
+            };
             Some(Ok(on_addresses(x, y, |a, b| {
                 let bits = match (&a.known, &b.known) {
                     (Some(p), Some(q)) => p.bits.max(q.bits).to_string(),
@@ -142,7 +165,10 @@ pub(crate) fn network(
             built(v, &v.max(), &v.host_mask(&v.bits))
         }))),
         ("family" | "masklen", [x]) if address(x) => {
-            let field = if name == "family" { "family" } else { "bits" };
+            let field = match name {
+                "family" => "family",
+                _ => "bits",
+            };
             let sql = bind(x, "net_a", |v| match field {
                 "family" => v.family.clone(),
                 _ => v.bits.clone(),
@@ -152,10 +178,9 @@ pub(crate) fn network(
         ("host" | "text", [x]) if address(x) => Some(Ok(typed(
             address_text(
                 x,
-                if name == "host" {
-                    Suffix::None
-                } else {
-                    Suffix::Always
+                match name {
+                    "host" => Suffix::None,
+                    _ => Suffix::Always,
                 },
             ),
             PostgresType::Text,
@@ -389,7 +414,15 @@ fn same_family(a: &Fields, b: &Fields, message: &str, result: String) -> String 
 /// `x + n` or, where `minus`, `x - n` with `n` a bigint: PostgreSQL's `internal_inetpl`, which raises past the family's addresses and negates the smallest bigint to itself.
 fn offset(x: &Emitted, n: &Emitted, minus: bool) -> Result<Emitted, Refusal> {
     let known = match &n.literal {
-        Some(Literal::Number(digits)) => digits.parse::<i64>().ok(),
+        Some(Literal::Number(digits)) => {
+            let Ok(known) = digits.parse::<i64>() else {
+                return Err(refused_function(
+                    if minus { "-" } else { "+" },
+                    format!("no rule adds the number {digits} to an address"),
+                ));
+            };
+            Some(known)
+        }
         _ => None,
     };
     let sql = bind(x, "net_a", |v| {
@@ -424,7 +457,7 @@ fn offset(x: &Emitted, n: &Emitted, minus: bool) -> Result<Emitted, Refusal> {
             ),
         };
         let result = built(v, &v.bits, &address);
-        let mut checks = Vec::new();
+        let mut checks: Vec<String> = Vec::new();
         if v.known.is_none() {
             checks.push(format!("{} IS NOT NULL", v.family));
         }
@@ -653,7 +686,7 @@ fn ipv6_text(value: u128) -> String {
     let words: Vec<u32> = (0..8)
         .map(|at| ((value >> (112 - 16 * at)) & 0xFFFF) as u32)
         .collect();
-    if value >> 32 == 0xFFFF {
+    if value >> IPV4_BITS == V4_MAPPED {
         return format!("::ffff:{}", ipv4_text(value as u32));
     }
     if value >> 32 == 0 && value >> 16 != 0 {
@@ -679,7 +712,7 @@ fn ipv6_text(value: u128) -> String {
             .collect::<Vec<String>>()
             .join(":")
     };
-    match best.1 >= 2 {
+    match best.1 >= ZERO_RUN {
         true => format!(
             "{}::{}",
             hex(&words[..best.0]),
@@ -910,7 +943,7 @@ fn ipv4_bits(src: &[u8], mut i: usize, limit: u32) -> Read<u32> {
     loop {
         bits = bits * 10 + u32::from(ch - b'0');
         digits += 1;
-        if digits > 9 {
+        if digits > MASK_DIGITS {
             return Read::Unread;
         }
         ch = at(src, i);
@@ -939,7 +972,7 @@ fn ipv4_net_pton(src: &[u8]) -> Read<(u128, u32)> {
         let mut tmp: u32 = 0;
         loop {
             tmp = tmp * 10 + u32::from(ch - b'0');
-            if tmp > 255 {
+            if tmp > OCTET_MAX {
                 return Read::Rejected;
             }
             ch = at(src, i);
@@ -948,7 +981,7 @@ fn ipv4_net_pton(src: &[u8]) -> Read<(u128, u32)> {
                 break;
             }
         }
-        if dst.len() == 4 {
+        if dst.len() == IPV4_OCTETS {
             return Read::Rejected;
         }
         dst.push(tmp as u8);
@@ -973,7 +1006,7 @@ fn ipv4_net_pton(src: &[u8]) -> Read<(u128, u32)> {
     }
     let bits = match bits {
         Some(bits) => bits,
-        None if dst.len() == 4 => IPV4_BITS,
+        None if dst.len() == IPV4_OCTETS => IPV4_BITS,
         None => return Read::Rejected,
     };
     if bits / 8 > dst.len() as u32 {
@@ -999,8 +1032,8 @@ fn ipv4_cidr_pton(src: &[u8]) -> Read<(u128, u32)> {
             let n = hex_value(ch);
             tmp = if dirty == 0 { n } else { (tmp << 4) | n };
             dirty += 1;
-            if dirty == 2 {
-                if dst.len() == 4 {
+            if dirty == BYTE_DIGITS {
+                if dst.len() == IPV4_OCTETS {
                     return Read::Rejected;
                 }
                 dst.push(tmp as u8);
@@ -1008,7 +1041,7 @@ fn ipv4_cidr_pton(src: &[u8]) -> Read<(u128, u32)> {
             }
         }
         if dirty != 0 {
-            if dst.len() == 4 {
+            if dst.len() == IPV4_OCTETS {
                 return Read::Rejected;
             }
             dst.push((tmp << 4) as u8);
@@ -1018,7 +1051,7 @@ fn ipv4_cidr_pton(src: &[u8]) -> Read<(u128, u32)> {
             let mut tmp: u32 = 0;
             loop {
                 tmp = tmp * 10 + u32::from(ch - b'0');
-                if tmp > 255 {
+                if tmp > OCTET_MAX {
                     return Read::Rejected;
                 }
                 ch = at(src, i);
@@ -1027,7 +1060,7 @@ fn ipv4_cidr_pton(src: &[u8]) -> Read<(u128, u32)> {
                     break;
                 }
             }
-            if dst.len() == 4 {
+            if dst.len() == IPV4_OCTETS {
                 return Read::Rejected;
             }
             dst.push(tmp as u8);
@@ -1068,7 +1101,7 @@ fn ipv4_cidr_pton(src: &[u8]) -> Read<(u128, u32)> {
             _ => 8,
         };
         match class.max(written) {
-            8 if dst[0] == 224 => 4,
+            8 if dst[0] == MULTICAST_OCTET => 4,
             bits => bits,
         }
     });
@@ -1097,9 +1130,10 @@ fn ipv6_bits(src: &[u8]) -> Option<u32> {
     (!src.is_empty()).then_some(value)
 }
 
-/// getv4: the dotted decimal IPv4 address ending an IPv6 one, octets without leading zeros, written to `dst`, and any `/bits` after it.
-fn ipv6_tail_v4(src: &[u8], dst: &mut [u8]) -> Option<Option<u32>> {
+/// getv4: the dotted decimal IPv4 address ending an IPv6 one, octets without leading zeros, and any `/bits` after it.
+fn ipv6_tail_v4(src: &[u8]) -> Option<([u8; IPV4_OCTETS], Option<u32>)> {
     let (mut value, mut digits, mut written) = (0u32, 0, 0);
+    let mut octets: [u8; IPV4_OCTETS] = [0; IPV4_OCTETS];
     for (i, ch) in src.iter().enumerate() {
         match ch {
             b'0'..=b'9' => {
@@ -1108,29 +1142,29 @@ fn ipv6_tail_v4(src: &[u8], dst: &mut [u8]) -> Option<Option<u32>> {
                 }
                 digits += 1;
                 value = value * 10 + u32::from(ch - b'0');
-                if value > 255 {
+                if value > OCTET_MAX {
                     return None;
                 }
             }
             b'.' | b'/' => {
-                if written > 3 {
+                if written >= IPV4_OCTETS {
                     return None;
                 }
-                dst[written] = value as u8;
+                octets[written] = value as u8;
                 written += 1;
                 if *ch == b'/' {
-                    return ipv6_bits(&src[i + 1..]).map(Some);
+                    return ipv6_bits(&src[i + 1..]).map(|bits| (octets, Some(bits)));
                 }
                 (value, digits) = (0, 0);
             }
             _ => return None,
         }
     }
-    if digits == 0 || written > 3 {
+    if digits == 0 || written >= IPV4_OCTETS {
         return None;
     }
-    dst[written] = value as u8;
-    Some(None)
+    octets[written] = value as u8;
+    Some((octets, None))
 }
 
 /// inet_cidr_pton_ipv6: groups of up to four hexadecimal digits, at most one `::`, an optional dotted IPv4 tail, then `/bits`.
@@ -1157,7 +1191,7 @@ fn ipv6_pton(src: &[u8]) -> Read<(u128, u32)> {
         if ch.is_ascii_hexdigit() {
             val = (val << 4) | hex_value(ch);
             digits += 1;
-            if digits > 4 {
+            if digits > GROUP_DIGITS {
                 return Read::Rejected;
             }
             saw_xdigit = true;
@@ -1172,7 +1206,7 @@ fn ipv6_pton(src: &[u8]) -> Read<(u128, u32)> {
                 colonp = Some(tp);
                 continue;
             }
-            if at(src, i) == 0 || tp + 2 > 16 {
+            if at(src, i) == 0 || tp + GROUP_BYTES > IPV6_BYTES {
                 return Read::Rejected;
             }
             tmp[tp] = (val >> 8) as u8;
@@ -1181,14 +1215,15 @@ fn ipv6_pton(src: &[u8]) -> Read<(u128, u32)> {
             (saw_xdigit, digits, val) = (false, 0, 0);
             continue;
         }
-        if ch == b'.' && tp + 4 <= 16 {
-            let end = src.len();
-            if let Some(read) = ipv6_tail_v4(&src[curtok..end], &mut tmp[tp..tp + 4]) {
-                bits = read;
-                tp += 4;
-                saw_xdigit = false;
-                break;
-            }
+        if ch == b'.'
+            && tp + IPV4_OCTETS <= IPV6_BYTES
+            && let Some((octets, read)) = ipv6_tail_v4(&src[curtok..])
+        {
+            tmp[tp..tp + IPV4_OCTETS].copy_from_slice(&octets);
+            bits = read;
+            tp += IPV4_OCTETS;
+            saw_xdigit = false;
+            break;
         }
         if ch == b'/'
             && let Some(read) = ipv6_bits(&src[i..])
@@ -1199,7 +1234,7 @@ fn ipv6_pton(src: &[u8]) -> Read<(u128, u32)> {
         return Read::Rejected;
     }
     if saw_xdigit {
-        if tp + 2 > 16 {
+        if tp + GROUP_BYTES > IPV6_BYTES {
             return Read::Rejected;
         }
         tmp[tp] = (val >> 8) as u8;
@@ -1208,16 +1243,16 @@ fn ipv6_pton(src: &[u8]) -> Read<(u128, u32)> {
     }
     if let Some(colon) = colonp {
         let n = tp - colon;
-        if tp == 16 {
+        if tp == IPV6_BYTES {
             return Read::Rejected;
         }
         for k in 1..=n {
-            tmp[16 - k] = tmp[colon + n - k];
+            tmp[IPV6_BYTES - k] = tmp[colon + n - k];
             tmp[colon + n - k] = 0;
         }
-        tp = 16;
+        tp = IPV6_BYTES;
     }
-    if tp != 16 {
+    if tp != IPV6_BYTES {
         return Read::Rejected;
     }
     Read::Value((u128::from_be_bytes(tmp), bits.unwrap_or(IPV6_BITS)))
@@ -1264,7 +1299,7 @@ fn read_mac8(src: &[u8]) -> Read<u64> {
     }
     let (mut bytes, mut spacer): (Vec<u8>, u8) = (Vec::new(), 0);
     while at(src, i) != 0 && at(src, i + 1) != 0 {
-        if bytes.len() == 8 {
+        if bytes.len() == MAC8_BYTES {
             return Read::Rejected;
         }
         let (high, low) = (at(src, i), at(src, i + 1));

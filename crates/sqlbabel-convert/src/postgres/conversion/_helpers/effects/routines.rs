@@ -26,6 +26,21 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
+/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
+const PSEUDO_TYPES: [(&str, Pseudo); 11] = [
+    ("anyelement", Pseudo::Element),
+    ("anyenum", Pseudo::Enum),
+    ("anyarray", Pseudo::Array),
+    ("anynonarray", Pseudo::NonArray),
+    ("anyrange", Pseudo::Range),
+    ("anymultirange", Pseudo::Multirange),
+    ("anycompatible", Pseudo::Compatible),
+    ("anycompatiblearray", Pseudo::CompatibleArray),
+    ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
+    ("anycompatiblerange", Pseudo::CompatibleRange),
+    ("anycompatiblemultirange", Pseudo::CompatibleMultirange),
+];
+
 /// `CREATE [OR REPLACE] FUNCTION` of a SQL function whose body is one result expression, as a typed DuckDB macro; `OR REPLACE` only of a function with the same parameters and result, where PostgreSQL replaces its body.
 pub(crate) fn create_function(
     payload: &Value,
@@ -596,21 +611,6 @@ fn generic_creatable(
     }
     free_name(name, catalog)
 }
-
-/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
-const PSEUDO_TYPES: [(&str, Pseudo); 11] = [
-    ("anyelement", Pseudo::Element),
-    ("anyenum", Pseudo::Enum),
-    ("anyarray", Pseudo::Array),
-    ("anynonarray", Pseudo::NonArray),
-    ("anyrange", Pseudo::Range),
-    ("anymultirange", Pseudo::Multirange),
-    ("anycompatible", Pseudo::Compatible),
-    ("anycompatiblearray", Pseudo::CompatibleArray),
-    ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
-    ("anycompatiblerange", Pseudo::CompatibleRange),
-    ("anycompatiblemultirange", Pseudo::CompatibleMultirange),
-];
 
 /// The polymorphic pseudo-type a parameter or result type names, `None` for any other type.
 fn pseudo(node: &Value) -> Option<Pseudo> {

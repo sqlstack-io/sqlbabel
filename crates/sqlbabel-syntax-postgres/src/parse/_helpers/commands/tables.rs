@@ -578,14 +578,13 @@ impl Parser<'_> {
         Ok(parts)
     }
 
-    /// `REFERENCES qualified_name opt_column_list key_match key_actions`, after the keyword.
+    /// `REFERENCES qualified_name opt_column_list key_match key_actions`, after the keyword. `MATCH PARTIAL` reads, which PostgreSQL's grammar refuses only as an unsupported feature (0A000).
     fn references(&mut self, period: bool) -> Parsing<Vec<Expression>> {
         let mut parts: Vec<Expression> = Vec::new();
         parts.push(Expression::Table(Box::new(table(self.table_name()?))));
         if self.is_char('(') {
             parts.push(self.column_list(period)?);
         }
-        // PostgreSQL's grammar reads MATCH PARTIAL and raises that it is not implemented only as an unsupported feature (0A000).
         if self.eat_kw("match") {
             match self.keyword_at(0) {
                 Some("full") => parts.push(var("MATCH FULL")),
