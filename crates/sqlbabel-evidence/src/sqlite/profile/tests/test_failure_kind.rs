@@ -79,6 +79,7 @@ fn given_a_recorded_sqlite_error_when_read_then_its_code_and_message_name_the_ki
     ];
     for test_case in test_cases {
         let failure = RecordedFailure {
+            environment: None,
             errno: Some(test_case.code),
             sqlstate: None,
             message: Some(test_case.message.to_owned()),

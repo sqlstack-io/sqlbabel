@@ -271,6 +271,7 @@ DB_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("table_name", "t1"): "t2",
     ("column_name", "c1"): "c2",
     ("col_name", "c1"): "c2",
+    ("col1", "c1"): "c2",
     ("column_identifier", "c1"): "c2",
     ("table_alias", "a1"): "a2",
     ("column_alias", "a1"): "a2",
@@ -674,6 +675,260 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
 }
 FORM_ELISIONS: dict[str, dict[str, str]] = {}
+POINT_FILL: str = "ST_GEOMFROMTEXT ( 'POINT(1 1)' , 4326 )"
+LINE_FILL: str = "ST_GEOMFROMTEXT ( 'LINESTRING(0 0, 1 1)' , 4326 )"
+LONG_LINE_FILL: str = "ST_GEOMFROMTEXT ( 'LINESTRING(0 0, 1 1, 2 2)' , 4326 )"
+POLYGON_FILL: str = (
+    "ST_GEOMFROMTEXT ( 'POLYGON((0 0, 2 0, 2 2, 0 2, 0 0), (1 1, 1.5 1, 1.5 1.5, 1 1))' , 4326 )"
+)
+DATE_FILL: str = "DATE '2024-01-01'"
+TIMESTAMP_FILL: str = "TIMESTAMP '2024-01-01 12:00:00'"
+TIME_FILL: str = "TIME '12:00:00'"
+BYTES_FILL: str = "X'0102'"
+ARRAY_FILL: str = "array ( 1 , 2 )"
+STRUCT_FILL: str = "named_struct ( 'a' , 1 )"
+VARIANT_FILL: str = "parse_json ( '{\"a\": 1}' )"
+AES_KEY_FILL: str = "'abcdefghijklmnop'"
+HLL_SKETCH_FILL: str = "( SELECT hll_sketch_agg ( c1 ) FROM t1 )"
+H3_CELLS_FILL: str = "array ( 599686042433355775 )"
+GEOMETRY_FORMS: dict[str, str] = {
+    **dict.fromkeys(
+        (
+            "area",
+            "asbinary",
+            "asewkb",
+            "asewkt",
+            "asgeojson",
+            "astext",
+            "aswkb",
+            "aswkt",
+            "boundary",
+            "buffer",
+            "centroid",
+            "concavehull",
+            "convexhull",
+            "dimension",
+            "dump",
+            "envelope",
+            "estimatesrid",
+            "flipcoordinates",
+            "force2d",
+            "geohash",
+            "geometryn",
+            "geometrytype",
+            "isempty",
+            "isvalid",
+            "m",
+            "multi",
+            "ndims",
+            "npoints",
+            "numgeometries",
+            "numpoints",
+            "pointonsurface",
+            "reverse",
+            "srid",
+            "x",
+            "xmax",
+            "xmin",
+            "y",
+            "ymax",
+            "ymin",
+            "z",
+            "zmax",
+            "zmin",
+        ),
+        POINT_FILL,
+    ),
+    **dict.fromkeys(("endpoint", "length", "pointn", "startpoint"), LINE_FILL),
+    "removepoint": LONG_LINE_FILL,
+    **dict.fromkeys(
+        ("exteriorring", "interiorringn", "nrings", "numinteriorrings", "perimeter"), POLYGON_FILL
+    ),
+}
+PAIRED_GEOMETRY_FORMS: tuple[str, ...] = (
+    "azimuth",
+    "closestpoint",
+    "contains",
+    "covers",
+    "difference",
+    "disjoint",
+    "distance",
+    "distancesphere",
+    "distancespheroid",
+    "dwithin",
+    "equals",
+    "intersection",
+    "intersects",
+)
+DATE_FORMS: tuple[str, ...] = (
+    "day",
+    "dayname",
+    "dayofmonth",
+    "dayofweek",
+    "dayofyear",
+    "last-day",
+    "monthname",
+    "quarter",
+    "unix-date",
+    "weekday",
+    "weekofyear",
+    "year",
+)
+TIMESTAMP_FORMS: tuple[str, ...] = (
+    "hour",
+    "minute",
+    "month",
+    "second",
+    "unix-micros",
+    "unix-millis",
+    "unix-nanos",
+    "unix-seconds",
+    "window",
+)
+BOOLEAN_FORMS: tuple[str, ...] = ("any", "bool-and", "bool-or", "count-if", "every", "some")
+WINDOW_FORMS: tuple[str, ...] = ("dense-rank", "ntile", "percent-rank", "rank", "row-number")
+TABLE_FUNCTION_FORMS: tuple[str, ...] = (
+    "collations",
+    "current-snapshot-version",
+    "last-snapshot-version",
+    "list-secrets",
+    "sql-keywords",
+)
+FUNCTION_PREFIX: str = "db.functions."
+OPERAND_FILLS_BY_FUNCTION: dict[str, dict[str, str]] = {
+    **{f"st-{name}": {"geo_expr": fill} for name, fill in GEOMETRY_FORMS.items()},
+    **{
+        f"st-{name}": {"geo_expr1": POINT_FILL, "geo_expr2": POINT_FILL}
+        for name in PAIRED_GEOMETRY_FORMS
+    },
+    "st-asbinary": {"geo_expr": POINT_FILL, "endianness_expr": "'NDR'"},
+    "st-asewkb": {"geo_expr": POINT_FILL, "endianness_expr": "'NDR'"},
+    "st-aswkb": {"geo_expr": POINT_FILL, "endianness_expr": "'NDR'"},
+    "st-concavehull": {
+        "geo_expr": POINT_FILL,
+        "length_ratio_expr": "0.5",
+        "allow_holes_expr": "TRUE",
+    },
+    "st-geohash": {"geo_expr": POINT_FILL, "precision_expr": "5"},
+    "st-addpoint": {"geo1_expr": LINE_FILL, "geo2_expr": POINT_FILL, "index_expr": "1"},
+    "st-setpoint": {"geo1_expr": LINE_FILL, "geo2_expr": POINT_FILL, "index_expr": "1"},
+    "st-geogfromwkb": {"wkb_expr": "X'0101000000000000000000F03F000000000000F03F'"},
+    "st-geomfromwkb": {
+        "wkb_expr": "X'0101000000000000000000F03F000000000000F03F'",
+        "srid_expr": "4326",
+    },
+    "st-geomfromewkb": {"ewkb_expr": "X'0101000020E6100000000000000000F03F000000000000F03F'"},
+    **{name: {"expr": DATE_FILL} for name in DATE_FORMS},
+    **{name: {"expr": TIMESTAMP_FILL} for name in TIMESTAMP_FORMS},
+    **{name: {"expr": "TRUE", "cond": "TRUE"} for name in BOOLEAN_FORMS},
+    **{
+        name: {"start_date": DATE_FILL, "num_days": "1"}
+        for name in ("date-add", "date-sub", "dateadd2")
+    },
+    "add-months": {"start_date": DATE_FILL, "num_months": "1"},
+    **{
+        name: {"unit": "DAY", "value": "1", "expr": TIMESTAMP_FILL}
+        for name in ("date-add3", "dateadd", "timestampadd")
+    },
+    **{
+        name: {"unit": "DAY", "start": TIMESTAMP_FILL, "end": TIMESTAMP_FILL}
+        for name in ("datediff3", "timediff", "timestampdiff")
+    },
+    "date-diff": {
+        "end_date": DATE_FILL,
+        "start_date": DATE_FILL,
+        "unit": "DAY",
+        "start": TIMESTAMP_FILL,
+        "end": TIMESTAMP_FILL,
+    },
+    "datediff": {"end_date": DATE_FILL, "start_date": DATE_FILL},
+    "date-part": {"field_str": "'YEAR'", "expr": DATE_FILL},
+    "date-trunc": {"unit": "'MONTH'", "expr": TIMESTAMP_FILL},
+    "months-between": {"expr1": TIMESTAMP_FILL, "expr2": TIMESTAMP_FILL, "round_off": "TRUE"},
+    **{
+        name: {"expr": TIME_FILL}
+        for name in ("time-to-micros", "time-to-millis", "time-to-seconds")
+    },
+    "time": {"expr": "'12:00:00'"},
+    "date": {"expr": "'2024-01-01'"},
+    **{name: {"expr": "'12:00:00'", "fmt": "'HH:mm:ss'"} for name in ("to-time", "try-to-time")},
+    "to-unix-timestamp": {"expr": "'2024-01-01 00:00:00'", "fmt": "'yyyy-MM-dd HH:mm:ss'"},
+    "aes-encrypt": {
+        "expr": "'Spark'",
+        "key": AES_KEY_FILL,
+        "mode": "'GCM'",
+        "padding": "'DEFAULT'",
+        "iv": "unhex ( '000000000000000000000000' )",
+        "aad": "''",
+    },
+    **{
+        name: {
+            "expr": f"aes_encrypt ( 'Spark' , {AES_KEY_FILL} )",
+            "key": AES_KEY_FILL,
+            "mode": "'GCM'",
+            "padding": "'DEFAULT'",
+            "aad": "''",
+        }
+        for name in ("aes-decrypt", "try-aes-decrypt")
+    },
+    **{name: {"expr": BYTES_FILL} for name in ("base64", "crc32", "md5", "sha", "sha1")},
+    "bitmap-count": {"expr": "X'10'"},
+    **{name: {"expr": "X'10'", "cond": "TRUE"} for name in ("bitmap-and-agg", "bitmap-or-agg")},
+    "hll-sketch-estimate": {"expr": HLL_SKETCH_FILL},
+    "hll-union": {
+        "expr1": HLL_SKETCH_FILL,
+        "expr2": HLL_SKETCH_FILL,
+        "allow_different_lg_config_k": "FALSE",
+    },
+    "hll-union-agg": {"expr": HLL_SKETCH_FILL, "allow_different_lg_config_k": "FALSE"},
+    "zstd-compress": {"value": "'Spark'", "level": "3", "streaming_mode": "FALSE"},
+    **{
+        name: {"value": "zstd_compress ( 'Spark' )"}
+        for name in ("zstd-decompress", "try-zstd-decompress")
+    },
+    **{name: {"expr": ARRAY_FILL} for name in ("cardinality", "shuffle", "size")},
+    "exists": {"expr": ARRAY_FILL, "func": "x -> x > 0"},
+    "flatten": {"expr": "array ( array ( 1 ) , array ( 2 ) )"},
+    "h3-compact": {"h3_cell_ids_expr": H3_CELLS_FILL},
+    "h3-uncompact": {"h3_cell_ids_expr": H3_CELLS_FILL, "resolution_expr": "6"},
+    "map-from-entries": {"expr": "array ( struct ( 1 , 'a' ) )"},
+    "map-filter": {"expr": "map ( 1 , 2 )", "func": "( k , v ) -> k > v"},
+    "reduce": {
+        "expr": ARRAY_FILL,
+        "start": "0",
+        "merge": "( acc , x ) -> acc + x",
+        "finish": "acc -> acc",
+    },
+    "sort-array": {"expr": "array ( 2 , 1 )", "ascending_order": "TRUE"},
+    "zip-with": {"expr1": ARRAY_FILL, "expr2": ARRAY_FILL, "func": "( x , y ) -> x + y"},
+    **{
+        name: {"expr": STRUCT_FILL, "options": "map ( 'timestampFormat' , 'dd/MM/yyyy' )"}
+        for name in ("to-csv", "to-json")
+    },
+    "to-xml": {"expr": STRUCT_FILL, "options": "map ( 'rowTag' , 'r' )"},
+    "to-variant-object": {"expr": STRUCT_FILL},
+    "ai-similarity": {"expr1": "'Apache Spark'", "expr2": "'Apache Spark SQL'"},
+    "collation": {"str_expr": "'Spark'"},
+    "get-json-object": {"expr": "'{\"a\": 1}'", "path": "'$.a'"},
+    "soundex": {"expr": "'Spark'"},
+    "str-to-map": {"expr": "'a:1,b:2'", "pair_delim": "','", "key_value_delim": "':'"},
+    **{name: {"variant_expr": VARIANT_FILL} for name in ("is-variant-null", "schema-of-variant")},
+    "schema-of-variant-agg": {"variant_expr": VARIANT_FILL, "cond": "TRUE"},
+    **{
+        name: {"variant_expr": VARIANT_FILL, "path": "'$.a'", "type": "'int'"}
+        for name in ("try-variant-get", "variant-get")
+    },
+    "kll-sketch-agg-double": {"expr": "CAST ( 1 AS DOUBLE )", "k": "200"},
+    "kll-sketch-agg-float": {"expr": "CAST ( 1 AS FLOAT )", "k": "200"},
+    "cube": {"expr1": "c1"},
+    "grouping": {"col": "c1"},
+    "grouping-id": {"col1": "c1"},
+    "ntile": {"n": "2"},
+    "list-secrets": {"scope_str": "'s1'"},
+}
+FORM_OPERAND_FILLS: dict[str, dict[str, str]] = {
+    f"{FUNCTION_PREFIX}{name}": fills for name, fills in OPERAND_FILLS_BY_FUNCTION.items()
+}
 FORM_QUALIFY: dict[str, dict[str, str]] = dict.fromkeys(
     ("db.ddl.alter-table-manage-column.", "db.dml.update"), {"field_name": "c1."}
 )
@@ -815,6 +1070,18 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         VALUE_CONTEXT,
     ),
     "db.functions.vector-search": ("", ""),
+    **dict.fromkeys(
+        (f"{FUNCTION_PREFIX}{name}" for name in WINDOW_FORMS),
+        ("SELECT ", " OVER ( ORDER BY c1 ) FROM t1"),
+    ),
+    **dict.fromkeys(
+        (f"{FUNCTION_PREFIX}{name}" for name in ("grouping", "grouping-id")),
+        ("SELECT ", " FROM t1 GROUP BY ROLLUP ( c1 , c2 )"),
+    ),
+    f"{FUNCTION_PREFIX}cube": ("SELECT c1 FROM t1 GROUP BY ", ""),
+    **dict.fromkeys(
+        (f"{FUNCTION_PREFIX}{name}" for name in TABLE_FUNCTION_FORMS), RELATION_CONTEXT
+    ),
     "db.ddl.alter-materialized-view.column-comment-set-mask": ("ALTER MATERIALIZED VIEW mv1 ", ""),
     "db.ddl.alter-streaming-table.column-comment-set-mask": ("ALTER STREAMING TABLE st1 ", ""),
     **dict.fromkeys(

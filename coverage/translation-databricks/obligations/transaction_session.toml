@@ -82,6 +82,72 @@ cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.toml#e003
 required = true
 
 [[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t004"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "from_unixtime stored after the session sets a zone other than UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t005"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "The hour of an instant stored after the session sets a zone other than UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t006"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "The date of an instant stored as text after the session sets a zone other than UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t007"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "from_unixtime stored while a zone other than UTC set in the setup holds. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t008"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "Function-style TIMESTAMP casts compared after the session sets a zone other than UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e005"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t009"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "A write relying on a time column default after the session sets a zone other than UTC. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e006"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.declare-variable.t001"
 form = "db.transaction_session.declare-variable"
 kind = "effect"
@@ -200,6 +266,28 @@ note = "SET VAR of two variables at once."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/set-variable.set-default.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set-default.t003"
+form = "db.transaction_session.set-variable.set-default"
+kind = "effect"
+target = "no input"
+note = "A variable with a time default reset to it after the session sets a zone other than UTC, then stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-default.zone.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set-default.t004"
+form = "db.transaction_session.set-variable.set-default"
+kind = "effect"
+target = "no input"
+note = "A variable set from an instant while a zone other than UTC set in the setup holds, then stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-default.zone.hand.toml#e002"]
 required = true
 
 [[obligation]]

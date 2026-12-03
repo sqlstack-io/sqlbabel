@@ -2160,13 +2160,6 @@ note = "omit <path_element>"
 reason = "Spark's generic configuration SET takes any text after SET (SqlBaseParser #setConfiguration: SET configKey (EQ .*?)?, and SET .*?), so the text without the operand parses as a configuration SET"
 
 [[suppress]]
-form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags"
-kind = "required_operand_missing"
-target = "<tag_value>"
-note = "omit <tag_value>"
-reason = "Spark's generic configuration SET takes any text after SET (SqlBaseParser #setConfiguration: SET configKey (EQ .*?)?, and SET .*?), so the text without the operand parses as a configuration SET"
-
-[[suppress]]
 form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags.syntax"
 kind = "negative_neighbour"
 target = ""
@@ -5007,13 +5000,6 @@ kind = "negative_neighbour"
 target = "<resource_name> in [ <resource_name> [ ... ] ]"
 note = "a string literal in place of <resource_name>"
 reason = "the derived negative 'LIST FILE 'v1'' parses; Spark's parser takes any text after the resource type (SqlBaseParser #manageResource: (ADD | LIST) identifier .*?), and the page's examples quote the resource (ADD FILE '/another/test.txt'), so a string literal in place of the resource parses"
-
-[[suppress]]
-form = "db.transaction_session.conf-mgmt-set-query-tags.query-tags"
-kind = "required_operand_missing"
-target = "<tag_value> in [ , QUERY_TAGS [ <tag_key> ] = <tag_value> ... ]"
-note = "omit <tag_value>"
-reason = "the derived negative 'SET QUERY_TAGS [ 'k' ] = 'v' , QUERY_TAGS [ 'k2' ] =' parses; Spark's generic configuration SET takes any text after SET (SqlBaseParser #setConfiguration: SET configKey (EQ .*?)?, and SET .*?), so the text without the operand parses as a configuration SET"
 
 [[limit]]
 form = "db.security_admin.create-group"

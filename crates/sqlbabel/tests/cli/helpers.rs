@@ -210,6 +210,42 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
+/// The rows of `table` after the Databricks script `sql`, converted and run on DuckDB from a UTC session, each its columns as text joined by `|`, or why it was not converted or failed to run.
+pub(crate) fn databricks_script_rows(sql: &str, table: &str) -> Result<Vec<String>, String> {
+    let (converted, stderr) = convert_streams(sql, &["--no-config", "--dialect", "databricks"]);
+    let converted = (!converted.trim().is_empty())
+        .then_some(converted)
+        .ok_or(stderr)?;
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    connection
+        .execute_batch("SET TimeZone = 'UTC'")
+        .expect("UTC session");
+    connection
+        .execute_batch(&converted)
+        .map_err(|error| error.to_string())?;
+    let mut statement = connection
+        .prepare(&format!(
+            "SELECT CAST(COLUMNS(*) AS VARCHAR) FROM \"{table}\""
+        ))
+        .map_err(|error| error.to_string())?;
+    statement
+        .query_map([], |row| {
+            let columns = row.as_ref().column_count();
+            (0..columns)
+                .map(|index| row.get::<_, Option<String>>(index))
+                .collect::<Result<Vec<_>, _>>()
+                .map(|values| {
+                    values
+                        .into_iter()
+                        .map(|value| value.unwrap_or_else(|| "NULL".to_owned()))
+                        .collect::<Vec<_>>()
+                        .join("|")
+                })
+        })
+        .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
+        .map_err(|error| error.to_string())
+}
+
 /// The first value the converted `sql` returns over the source file `sources`, its tables made by `setup` on DuckDB.
 pub(crate) fn converted_value_over(sql: &str, tables: (&str, &str)) -> String {
     converted_result_over(sql, tables).expect("the converted statement returns a text value")

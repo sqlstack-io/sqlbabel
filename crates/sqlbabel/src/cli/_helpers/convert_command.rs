@@ -8,7 +8,10 @@ use std::process::ExitCode;
 use sqlbabel_blocks::layout::main::layout_sql::layout_sql;
 use sqlbabel_blocks::macros::main::explain_helper::explain_helper;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
-use sqlbabel_diagnostics::diagnostics::constants::{CODES, SESSION_PARAMETERS};
+use sqlbabel_diagnostics::diagnostics::constants::{
+    CODES, DIALECT_FUNCTION_OPERAND_HELP, DIALECT_TYPE_CONDITION_HELP, FUNCTION_OPERAND_HELP,
+    SESSION_PARAMETERS, TYPE_CONDITION_HELP,
+};
 use sqlbabel_diagnostics::diagnostics::main::diagnose::diagnose;
 use sqlbabel_diagnostics::diagnostics::main::explain_code::explain_code;
 use sqlbabel_diagnostics::diagnostics::main::render_styled_diagnostics::render_styled_diagnostics;
@@ -960,7 +963,7 @@ fn dialect_report(
             profile: reporting.profile.to_owned(),
             refusals: rejections
                 .iter()
-                .zip(diagnose(&rejections, sql))
+                .zip(retitled(diagnose(&rejections, sql), reporting.title))
                 .map(convert_refusal)
                 .collect(),
             ..empty_report()
@@ -1019,11 +1022,25 @@ fn dialect_report(
         warnings,
         refusals: refusals
             .iter()
-            .zip(diagnose(&refusals, sql))
+            .zip(retitled(diagnose(&refusals, sql), reporting.title))
             .map(convert_refusal)
             .collect(),
         ..empty_report()
     })
+}
+
+/// `diagnostics` of a source dialect other than Snowflake, whose type-condition help names that dialect's types rather than declared Snowflake columns or Snowflake casts, as it reads no project sources.
+fn retitled(mut diagnostics: Vec<Diagnostic>, title: &str) -> Vec<Diagnostic> {
+    for diagnostic in &mut diagnostics {
+        diagnostic.help = match diagnostic.help.as_deref() {
+            Some(TYPE_CONDITION_HELP) => Some(format!(
+                "cast the values to the {title} {DIALECT_TYPE_CONDITION_HELP}"
+            )),
+            Some(FUNCTION_OPERAND_HELP) => Some(DIALECT_FUNCTION_OPERAND_HELP.to_owned()),
+            _ => diagnostic.help.take(),
+        };
+    }
+    diagnostics
 }
 
 /// The converted SQL and the known differences it relies on, or the refusals: the conversion's own, else one for each use of a known difference `choices` refuses.

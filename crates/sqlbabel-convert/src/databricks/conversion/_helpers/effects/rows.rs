@@ -101,9 +101,16 @@ pub(crate) fn insert(
         }
     };
     let by_name = flag(insert, "by_name");
+    let variable_row = match by_name {
+        true => None,
+        false => variable_row(field(insert, "query"), catalog)?,
+    };
     let rows = match (field(insert, "query"), list(insert, "values")) {
         (Value::Null, rows) if !by_name && !rows.is_empty() => {
             value_rows(rows, &targets, (catalog, log))?
+        }
+        (_, []) if let Some(row) = variable_row => {
+            value_rows(&[Value::Array(row)], &targets, (catalog, log))?
         }
         (query, []) if !query.is_null() => {
             let (sql, selected) = defined_query(query, log, &catalog.readable())?;
@@ -141,6 +148,48 @@ pub(crate) fn insert(
         true => format!("DELETE FROM {table}; {head}"),
         false => head,
     })
+}
+
+/// The values of `query` when it is a `SELECT value, ...` without FROM that reads a declared variable: one row, which Databricks stores as it stores a VALUES row; such a SELECT with any other clause is refused.
+fn variable_row(query: &Value, catalog: &Catalog) -> Result<Option<Vec<Value>>, Refusal> {
+    let Some(("select", payload)) = node_kind(query) else {
+        return Ok(None);
+    };
+    let from = payload.get("from").unwrap_or(&Value::Null);
+    if !from.is_null() || !names_variable(payload, catalog) {
+        return Ok(None);
+    }
+    let select = understood(payload, "select", &["expressions"])?;
+    let mut row: Vec<Value> = Vec::new();
+    for item in list(select, "expressions") {
+        row.push(match node_kind(item) {
+            Some(("alias", alias)) => {
+                field(understood(alias, "alias", &["this", "alias"])?, "this").clone()
+            }
+            _ => item.clone(),
+        });
+    }
+    Ok(Some(row))
+}
+
+/// Whether `node` holds an unqualified column naming a declared variable.
+fn names_variable(node: &Value, catalog: &Catalog) -> bool {
+    match node {
+        Value::Object(fields) => {
+            let named = match node_kind(node) {
+                Some(("column", column)) => {
+                    understood(column, "column", &["name"]).is_ok_and(|column| {
+                        identifier(field(column, "name"))
+                            .is_ok_and(|name| catalog.variable(&name).is_some())
+                    })
+                }
+                _ => false,
+            };
+            named || fields.values().any(|value| names_variable(value, catalog))
+        }
+        Value::Array(items) => items.iter().any(|item| names_variable(item, catalog)),
+        _ => false,
+    }
 }
 
 /// The table's columns a BY NAME query writes, one per column it selects, by name.

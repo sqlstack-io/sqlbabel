@@ -9938,6 +9938,28 @@ cases = ["cases/translation/functions/format-number.int.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.format-number.t019"
+form = "db.functions.format-number"
+kind = "type_combination"
+target = "INT, INT"
+note = "The length of FORMAT_NUMBER with the most places whose pattern the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t001_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.format-number.t020"
+form = "db.functions.format-number"
+kind = "type_combination"
+target = "INT, INT"
+note = "The length of FORMAT_NUMBER with one place more. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t002_above_limit"]
+required = true
+
+[[obligation]]
 id = "db.functions.format-number.t005"
 form = "db.functions.format-number"
 kind = "type_combination"
@@ -19255,6 +19277,61 @@ cases = ["cases/translation/functions/lower.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.lpad.t008"
+form = "db.functions.lpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of LPAD at the longest space-padded string Databricks returns, 2^31-8 bytes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t001_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.lpad.t009"
+form = "db.functions.lpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of LPAD one past the longest string the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.lpad.t010"
+form = "db.functions.lpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of LPAD with a two-byte pad at the longest string Databricks returns. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t003_multibyte_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.lpad.t011"
+form = "db.functions.lpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of LPAD with a two-byte pad to one character more. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t004_multibyte_above_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.lpad.t012"
+form = "db.functions.lpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of LPAD with a two-byte pad to more bytes than INT holds but fewer characters. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t005_multibyte_past_int"]
+required = true
+
+[[obligation]]
 id = "db.functions.lpad.t001"
 form = "db.functions.lpad"
 kind = "type_combination"
@@ -24029,6 +24106,105 @@ cases = ["cases/translation/functions/pipesign.syntax.syntax.toml#t007_wrong_kin
 required = true
 
 [[obligation]]
+id = "db.functions.plussign.t012"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal on the left of a sum whose rows overflow. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-aggregate.hand.toml#t001_null_left_sum"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t013"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal on the left of a window sum whose rows overflow. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-aggregate.hand.toml#t002_null_left_window_sum"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t014"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "A NULL literal on the left of a cast that rejects its text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t001_null_left_cast"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t015"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal on the left of an overflowing sum. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t002_null_left_overflow"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t016"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "A NULL literal beside a cast that rejects its text, on rows of a join. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t003_join_cast"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t017"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A NULL literal beside an overflowing sum, on rows of a join. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t004_join_overflow"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t018"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal beside an overflowing sum, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t019"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal on the left of a cast that rejects its text, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t020"
+form = "db.functions.plussign"
+kind = "effect"
+target = "no input"
+note = "A NULL literal beside a cast that rejects its text, on rows of a table, stored. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/plussign.null-operand-table.hand.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
 kind = "type_combination"
@@ -26339,6 +26515,72 @@ cases = ["cases/translation/functions/regr-syy.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.repeat.t007"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "The length of REPEAT of one byte to the most bytes the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t001_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t008"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "The length of REPEAT of one byte to one more. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t002_above_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t009"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "The length of REPEAT of two bytes to the most bytes the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t003_multibyte_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t010"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "The length of REPEAT of two bytes to two bytes more. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t004_multibyte_above_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t011"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "The length of REPEAT of two bytes to more bytes than INT holds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t005_multibyte_past_int"]
+required = true
+
+[[obligation]]
+id = "db.functions.repeat.t012"
+form = "db.functions.repeat"
+kind = "type_combination"
+target = "INT"
+note = "REPEAT of a NULL literal an overflowing number of times. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/repeat.null-first.hand.toml#t001_null_first"]
+required = true
+
+[[obligation]]
 id = "db.functions.repeat.t001"
 form = "db.functions.repeat"
 kind = "type_combination"
@@ -26820,6 +27062,50 @@ note = "row_number in an expression, counted after WHERE. Hand-written for the p
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/row-number.pd3.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.rpad.t008"
+form = "db.functions.rpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of RPAD at the longest string the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t001_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.rpad.t009"
+form = "db.functions.rpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of RPAD one past the longest string the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t002_above_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.rpad.t010"
+form = "db.functions.rpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of RPAD with a two-byte pad to the most bytes the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t003_multibyte_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.rpad.t011"
+form = "db.functions.rpad"
+kind = "type_combination"
+target = "INT"
+note = "The length of RPAD with a two-byte pad to one character more. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t004_multibyte_above_limit"]
 required = true
 
 [[obligation]]
@@ -28745,6 +29031,28 @@ note = "soundex with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/soundex.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.space.t006"
+form = "db.functions.space"
+kind = "type_combination"
+target = "INT"
+note = "The length of SPACE at the longest string the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t001_below_limit"]
+required = true
+
+[[obligation]]
+id = "db.functions.space.t007"
+form = "db.functions.space"
+kind = "type_combination"
+target = "INT"
+note = "The length of SPACE one past the longest string the JVM allocates. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t002_above_limit"]
 required = true
 
 [[obligation]]

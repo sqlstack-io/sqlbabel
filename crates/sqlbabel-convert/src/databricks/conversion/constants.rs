@@ -250,6 +250,22 @@ pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
     "ARRAY",
     "translation/functions/vector-norm.toml#t003_boundary_1",
 )];
+/// The operators and functions whose recorded cases show Databricks returning NULL, as DuckDB does, for a NULL literal as the first operand beside one that can raise, on rows a block reads: Databricks evaluates the NULL first and never the other operand. Each with such a case.
+pub const NULL_FIRST_RECORDED: &[(&str, &str)] = &[
+    (
+        "add",
+        "translation/functions/plussign.null-operand-left-join.hand.toml#t001_null_left_cast",
+    ),
+    (
+        "REPEAT",
+        "translation/functions/repeat.null-first.hand.toml#t001_null_first",
+    ),
+];
+/// The operators whose recorded cases show Databricks folding a NULL literal operand away, as DuckDB does, on rows of a join or of a table an effect case stores, before it evaluates the other operand. Each with such a case.
+pub const NULL_FOLDED_RECORDED: &[(&str, &str)] = &[(
+    "add",
+    "translation/functions/plussign.null-operand-left-join.hand.toml#t004_join_overflow",
+)];
 /// The parse tree's name for the TIMESTAMP type, which reads the session's time zone.
 pub const TIMESTAMP_TYPE_NODE: &str = "timestamp";
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
@@ -446,6 +462,19 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
     ("URL_DECODE", "url_decode_invalid_utf8"),
     ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
 ];
+/// The functions whose conversion of a count wider than INT raises beyond the epoch bound, relying on the divergence EPOCH_RANGE.
+pub const EPOCH_FUNCTIONS: &[&str] = &[
+    "TIMESTAMP_SECONDS",
+    "TIMESTAMP_MILLIS",
+    "PARSE_TIMESTAMP",
+    "TRY_PARSE_TIMESTAMP",
+];
+/// The divergence an epoch count beyond the timestamps DuckDB holds relies on.
+pub const EPOCH_RANGE: &str = "epoch_count_range";
+/// The function that relies on LPAD_WINDOW.
+pub const LPAD_FUNCTION: &str = "LPAD";
+/// The divergence LPAD relies on when its length can reach the bytes below the JVM's limit where Databricks fails unpredictably.
+pub const LPAD_WINDOW: &str = "lpad_jvm_window";
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
@@ -810,10 +839,10 @@ pub const FLOAT_OVERFLOW: &str = "3.4028235677973366e38";
 /// The error a DOUBLE beyond FLOAT's range raises when cast to FLOAT.
 pub const FLOAT_RANGE_ERROR: &str =
     "no rule narrows a DOUBLE just beyond FLOAT's range as Databricks does";
-/// The seconds from the epoch within which a BIGINT, DECIMAL or DOUBLE count converts: about 31,000 years, well inside both engines' timestamps.
-pub const EPOCH_SECONDS_BOUND: i64 = 1_000_000_000_000;
-/// The error an epoch count beyond the bound raises; Databricks reaches further, and saturates DOUBLE seconds.
-pub const EPOCH_RANGE_ERROR: &str = "no rule reads an epoch count beyond 31,000 years from 1970";
+/// The seconds from the epoch within which a BIGINT, DECIMAL or DOUBLE count converts: DuckDB's earliest timestamp, 290309-12-22 BC, about 292,000 years before 1970, and as far after, so the count in microseconds is a timestamp in both engines.
+pub const EPOCH_SECONDS_BOUND: i64 = 9_223_372_022_400;
+/// The error an epoch count beyond the bound raises, tagged with its divergence; Databricks reaches further, and saturates DOUBLE seconds. It holds no quote, as it is written inside a SQL string.
+pub const EPOCH_RANGE_ERROR: &str = "epoch_count_range: an epoch count beyond the timestamps DuckDB holds, about 292,000 years from 1970, which Databricks reads further";
 /// The most fraction digits a DECIMAL count of seconds may have: microseconds, which Databricks keeps exactly.
 pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
@@ -959,6 +988,9 @@ pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 /// Node kinds whose columns an ungrouped-column check cannot place: windows, lambdas and subqueries.
 pub const UNGROUPED_SKIPS: &[&str] = &[WINDOW_KIND, LAMBDA_KIND, "subquery", "select"];
 
+/// Node kinds another operator computes before an operator beside them reads the result: windows and subqueries.
+pub const OWN_OPERATOR_KINDS: &[&str] = &[WINDOW_KIND, "subquery", "select"];
+
 /// The node kind of a window frame, which a frame's refusal names.
 pub const FRAME_KIND: &str = "frame";
 
@@ -1005,6 +1037,22 @@ pub const ASSERTION_MESSAGE: &str = "the assertion is not true";
 pub const ARRAY_LENGTH_ERROR: &str = "the array would hold more elements than an array holds";
 /// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
 pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
+/// The longest array of bytes the JVM allocates, HotSpot's limit of Int.MaxValue - 2: a longer string raises "Requested array size exceeds VM limit" on any machine, as recorded on either side of it for SPACE, REPEAT and RPAD.
+pub const JVM_ARRAY_LIMIT: i64 = 2_147_483_645;
+/// What a string longer than the JVM allocates raises, as Databricks rejects the length.
+pub const JVM_ARRAY_ERROR: &str = "the string would hold more bytes than the JVM allocates";
+/// The most bytes LPAD is converted to return, 2^31 - 17, the most Databricks returned before failing unpredictably.
+pub const LPAD_WINDOW_LIMIT: i64 = 2_147_483_631;
+/// The longest LPAD length whose string can never pass LPAD_WINDOW_LIMIT, as no character takes more than four bytes.
+pub const LPAD_SAFE_LENGTH: i64 = LPAD_WINDOW_LIMIT / 4;
+/// What LPAD raises past LPAD_WINDOW_LIMIT, relying on LPAD_WINDOW. It holds no quote, as it is written inside a SQL string.
+pub const LPAD_WINDOW_ERROR: &str =
+    "lpad_jvm_window: Databricks fails unpredictably between 2^31-17 bytes and the JVM limit";
+/// What a string whose length in bytes INT cannot hold raises, as Spark's exact INT arithmetic on the length does. It holds no quote, as it is written inside a SQL string.
+pub const JVM_LENGTH_OVERFLOW_ERROR: &str =
+    "the length in bytes of the string is out of range of INT";
+/// The length of FORMAT_NUMBER's pattern before its decimal places, `#,###,###,###,###,###,##0.`, which it builds with one more character per place.
+pub const FORMAT_NUMBER_PATTERN_LENGTH: i64 = 26;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
@@ -1520,11 +1568,27 @@ pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
 ];
 /// The spellings of the time zone setting in `SET`.
 pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
+/// ICU's placeholder for a zone it does not know: DuckDB sets it without an error and reads times in UTC there.
+pub const UNKNOWN_ICU_ZONE: &str = "Etc/Unknown";
 /// The zone both engines name alike besides `Area/Place` names.
 pub const UTC_ZONE: &str = "UTC";
 /// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
 pub const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
-/// Why, after the zone: the conversions of times hold for a UTC session only.
+/// The functions a statement may call under a session zone other than UTC: those recorded reading times in that zone as DuckDB, set to it, reads them.
+pub const ZONE_RECORDED_READS: &[&str] = &["FROM_UNIXTIME", "HOUR", "TO_DATE"];
+/// The calls of ZONE_RECORDED_READS recorded reading ZONE_RECORDED_INSTANT of a literal under a session zone.
+pub const ZONE_INSTANT_READERS: &[&str] = &["HOUR", "TO_DATE"];
+/// The instant ZONE_INSTANT_READERS are recorded reading under a session zone.
+pub const ZONE_RECORDED_INSTANT: &str = "TIMESTAMP_SECONDS";
+/// The node kinds of a call, whose `name` ZONE_RECORDED_READS is matched against.
+pub const CALL_KINDS: &[&str] = &["function", "aggregate_function"];
+/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under any session zone: epoch seconds, an instant.
+pub const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number"];
+/// The literal kind TIMESTAMP reads as the start of its day in the session zone, recorded only under ZONE_RECORDED_MIDNIGHTS.
+pub const ZONE_MIDNIGHT_ARGUMENT: &str = "date";
+/// The session zones recorded reading a DATE's start of day as DuckDB does: zones whose local midnight is never repeated. Where a transition repeats midnight, DuckDB takes the later offset and Java's start of day probably the earlier one.
+pub const ZONE_RECORDED_MIDNIGHTS: &[&str] = &["Asia/Kolkata"];
+/// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
 pub const SCRIPT_ZONE_DETAIL: &str =
     "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
 /// The node of the keyword `DEFAULT` written in a value's place.

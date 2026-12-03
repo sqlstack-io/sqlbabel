@@ -9725,3 +9725,636 @@ note = "Documented use untested (required call context missing): page grouping(c
 
 [review.definitions]
 "db.functions.grouping" = "7bb0e96d31855c159d00fe6891946db83435ac9ac406dedce7d1336d6c3ad3f9"
+
+[[review]]
+id = "db-functions-278"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.current-snapshot-version",
+]
+note = "Documented use untested: page says it returns a single-column relation and is valid only inside FROM SNAPSHOT (...); the refilled case SELECT * FROM CURRENT_SNAPSHOT_VERSION ( ) is refused UNRESOLVABLE_TABLE_VALUED_FUNCTION on 2026.47, and no case calls it in that context."
+
+[review.fingerprints]
+"db.functions.current-snapshot-version" = "e68157d03163b3cebd3915c9c69f798ca8b186af7a21aa70b7de562b94acd2bb"
+
+[review.definitions]
+"db.functions.current-snapshot-version" = "0a02e7c24cd25d323b17c18fa0761afda07dd15d52826c5e22487aaf2d532455"
+
+[[review]]
+id = "db-functions-279"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.last-snapshot-version",
+]
+note = "Documented use untested: page says it returns a single-column relation; the refilled case SELECT * FROM LAST_SNAPSHOT_VERSION ( ) is refused UNRESOLVABLE_TABLE_VALUED_FUNCTION on 2026.47, and no case calls it in the context that resolves it."
+
+[review.fingerprints]
+"db.functions.last-snapshot-version" = "1edeabfb9c05b4ffa7d053810a5c9baeb28abb12b27ba8de252cc900503259df"
+
+[review.definitions]
+"db.functions.last-snapshot-version" = "47bcd2fb9bfe9f1ac742d16698892f8fd187917a4850612eeb18bcf498f96115"
+
+[[review]]
+id = "db-functions-280"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-02T20:35:33Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-nanos",
+]
+note = "Documented use untested: page asks for a TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression with p in 7 to 9; the refilled case UNIX_NANOS ( TIMESTAMP '2024-01-01 12:00:00' ) is refused 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, and a nanosecond cast is refused 56038 FEATURE_NOT_ENABLED on a default 2026.47 warehouse."
+
+[review.fingerprints]
+"db.functions.unix-nanos" = "0c729617f44c46489b083223b2c2357f195bcc212a055ec014851791dfb49119"
+
+[review.definitions]
+"db.functions.unix-nanos" = "619c887f9762cb56415d9f6c4a840de3a09836e76e7acb9ddb759b7d25a27383"
+
+
+[[review]]
+id = "db-functions-281"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-03T02:15:34Z"
+verdict = "approved"
+forms = [
+  "db.functions.add-months",
+  "db.functions.aes-decrypt",
+  "db.functions.aes-encrypt",
+  "db.functions.ai-similarity",
+  "db.functions.any",
+  "db.functions.base64",
+  "db.functions.bitmap-and-agg",
+  "db.functions.bitmap-count",
+  "db.functions.bitmap-or-agg",
+  "db.functions.bool-and",
+  "db.functions.bool-or",
+  "db.functions.cardinality",
+  "db.functions.collation",
+  "db.functions.collations",
+  "db.functions.count-if",
+  "db.functions.crc32",
+  "db.functions.cube",
+  "db.functions.date",
+  "db.functions.date-add",
+  "db.functions.date-add3",
+  "db.functions.date-diff",
+  "db.functions.date-sub",
+  "db.functions.date-trunc",
+  "db.functions.dateadd",
+  "db.functions.dateadd2",
+  "db.functions.datediff",
+  "db.functions.datediff3",
+  "db.functions.day",
+  "db.functions.dayname",
+  "db.functions.dayofmonth",
+  "db.functions.dayofweek",
+  "db.functions.dayofyear",
+  "db.functions.dense-rank",
+  "db.functions.every",
+  "db.functions.exists",
+  "db.functions.flatten",
+  "db.functions.get-json-object",
+  "db.functions.grouping",
+  "db.functions.grouping-id",
+  "db.functions.h3-compact",
+  "db.functions.h3-uncompact",
+  "db.functions.hll-sketch-estimate",
+  "db.functions.hll-union",
+  "db.functions.hll-union-agg",
+  "db.functions.hour",
+  "db.functions.is-variant-null",
+  "db.functions.kll-sketch-agg-double",
+  "db.functions.kll-sketch-agg-float",
+  "db.functions.last-day",
+  "db.functions.list-secrets",
+  "db.functions.map-filter",
+  "db.functions.map-from-entries",
+  "db.functions.md5",
+  "db.functions.minute",
+  "db.functions.month",
+  "db.functions.monthname",
+  "db.functions.months-between",
+  "db.functions.ntile",
+  "db.functions.quarter",
+  "db.functions.rank",
+  "db.functions.reduce",
+  "db.functions.row-number",
+  "db.functions.schema-of-variant",
+  "db.functions.schema-of-variant-agg",
+  "db.functions.second",
+  "db.functions.sha",
+  "db.functions.sha1",
+  "db.functions.shuffle",
+  "db.functions.size",
+  "db.functions.some",
+  "db.functions.sort-array",
+  "db.functions.soundex",
+  "db.functions.sql-keywords",
+  "db.functions.st-addpoint",
+  "db.functions.st-area",
+  "db.functions.st-asbinary",
+  "db.functions.st-asewkb",
+  "db.functions.st-asewkt",
+  "db.functions.st-asgeojson",
+  "db.functions.st-astext",
+  "db.functions.st-aswkb",
+  "db.functions.st-aswkt",
+  "db.functions.st-azimuth",
+  "db.functions.st-boundary",
+  "db.functions.st-buffer",
+  "db.functions.st-centroid",
+  "db.functions.st-closestpoint",
+  "db.functions.st-concavehull",
+  "db.functions.st-contains",
+  "db.functions.st-convexhull",
+  "db.functions.st-covers",
+  "db.functions.st-difference",
+  "db.functions.st-dimension",
+  "db.functions.st-disjoint",
+  "db.functions.st-distance",
+  "db.functions.st-distancesphere",
+  "db.functions.st-distancespheroid",
+  "db.functions.st-dump",
+  "db.functions.st-dwithin",
+  "db.functions.st-endpoint",
+  "db.functions.st-envelope",
+  "db.functions.st-equals",
+  "db.functions.st-estimatesrid",
+  "db.functions.st-exteriorring",
+  "db.functions.st-flipcoordinates",
+  "db.functions.st-force2d",
+  "db.functions.st-geogfromwkb",
+  "db.functions.st-geohash",
+  "db.functions.st-geometryn",
+  "db.functions.st-geometrytype",
+  "db.functions.st-geomfromewkb",
+  "db.functions.st-geomfromwkb",
+  "db.functions.st-interiorringn",
+  "db.functions.st-intersection",
+  "db.functions.st-intersects",
+  "db.functions.st-isempty",
+  "db.functions.st-isvalid",
+  "db.functions.st-length",
+  "db.functions.st-m",
+  "db.functions.st-multi",
+  "db.functions.st-ndims",
+  "db.functions.st-npoints",
+  "db.functions.st-nrings",
+  "db.functions.st-numgeometries",
+  "db.functions.st-numinteriorrings",
+  "db.functions.st-numpoints",
+  "db.functions.st-perimeter",
+  "db.functions.st-pointn",
+  "db.functions.st-pointonsurface",
+  "db.functions.st-removepoint",
+  "db.functions.st-reverse",
+  "db.functions.st-setpoint",
+  "db.functions.st-srid",
+  "db.functions.st-startpoint",
+  "db.functions.st-x",
+  "db.functions.st-xmax",
+  "db.functions.st-xmin",
+  "db.functions.st-y",
+  "db.functions.st-ymax",
+  "db.functions.st-ymin",
+  "db.functions.st-z",
+  "db.functions.st-zmax",
+  "db.functions.st-zmin",
+  "db.functions.str-to-map",
+  "db.functions.time",
+  "db.functions.time-to-micros",
+  "db.functions.time-to-millis",
+  "db.functions.time-to-seconds",
+  "db.functions.timediff",
+  "db.functions.timestampadd",
+  "db.functions.timestampdiff",
+  "db.functions.to-csv",
+  "db.functions.to-json",
+  "db.functions.to-time",
+  "db.functions.to-unix-timestamp",
+  "db.functions.to-variant-object",
+  "db.functions.to-xml",
+  "db.functions.try-aes-decrypt",
+  "db.functions.try-to-time",
+  "db.functions.try-variant-get",
+  "db.functions.try-zstd-decompress",
+  "db.functions.unix-date",
+  "db.functions.unix-micros",
+  "db.functions.unix-millis",
+  "db.functions.unix-seconds",
+  "db.functions.variant-get",
+  "db.functions.weekday",
+  "db.functions.weekofyear",
+  "db.functions.year",
+  "db.functions.zip-with",
+  "db.functions.zstd-compress",
+  "db.functions.zstd-decompress",
+]
+note = "Independent review of the forms the typed-fill regeneration changed, read in full at 3481dbf2a: each form's catalogue grammar against the pinned page's Syntax block and its article, every obligation and case, the Databricks SQL 2026.47 receipts of evidence 8fa4e1c4, and SQLBabel's tree of every accepted case. Each grammar has a slot for every argument and optional part the page documents; at least one valid case calls the form as the page documents it, in the context it needs (OVER for ranking functions, GROUP BY ROLLUP or CUBE for grouping functions, FROM for table functions, aggregate position for aggregates) with operands of the types the page names, and the warehouse ran it; every fill is of the right kind; every tree keeps the keywords and arguments the SQL wrote; and every invalid case is invalid per the page and raised PARSE_SYNTAX_ERROR. A 'synonym for' sentence naming a function with its own page and form, and the OVER clause any aggregate takes, were not counted as missing aliases or arguments."
+
+[review.fingerprints]
+"db.functions.add-months" = "15c2c7c622b3166c281d12b253c849a30fe4233265dca90315269f71b595caf7"
+"db.functions.aes-decrypt" = "57f0754877542338a443abd906884f6d9bedb4dbb1c3615fba9b5d3758214533"
+"db.functions.aes-encrypt" = "071943338f0ba10274f5bbb62581360609a96b160dc6c190ba1a71c87ce98125"
+"db.functions.ai-similarity" = "17ae554a0dee40b996c4d439a6b05a953ed5706a85d35f724dacf6aad231d9c9"
+"db.functions.any" = "be0bb3bb63ab60054b3cc2abc99b1a226739e4304e2d04cfb491b17d971e68f5"
+"db.functions.base64" = "2238344989449046e6d0b40b713841b919fe88de6d6af61760565db6d033a3ab"
+"db.functions.bitmap-and-agg" = "32e742de14953d46ddb6ed6d7096c76700ed37fa6f2547edb850ae646dddf5a7"
+"db.functions.bitmap-count" = "47abc52914a130aa4501701351891ba6c2b28580006d4fc8978a13f56bce4c52"
+"db.functions.bitmap-or-agg" = "f858fde32c932b42f48e43def2914d799ca58e6a71cabc54f800200874d8409a"
+"db.functions.bool-and" = "de53c3707152bc2dcf8772757f8af1cf3b39532b1b8004482e204ebf752a131e"
+"db.functions.bool-or" = "08bc561827fdd3031d7d8a6dc7ff04de2f715189ae2f50cedff41ebc2db8e38c"
+"db.functions.cardinality" = "d8694151da43a14125b737159efcd9e9e04dabee30c6f6a68fcfba6450dba963"
+"db.functions.collation" = "c7c084fce01c809111872aa15a4e222c6270b391a555f34a05a4461dac97ec57"
+"db.functions.collations" = "26e2522081b047c7e2aa7b0931f3196d95b5f11e23d5c6fb7b5c87e257462420"
+"db.functions.count-if" = "e3d187d48a2769ba089310fc682bd4541ff31c2e6146192dde6df51f90d4bb14"
+"db.functions.crc32" = "2b8f24bfcbb74de952a40a35ae76fdb77a020f6e0379d92d8808689cf5bcf45c"
+"db.functions.cube" = "167eb9b4b94d223303c681b8e4b1ca21ade8605a61d89387b02b9461472b2501"
+"db.functions.date" = "b272c107e220f3b4b6ae7fc4ee4161c7582f9acf17e48f0b3ba8a5c6000cd66f"
+"db.functions.date-add" = "3e65eaab27b251cb481aa1f90ac9ea30571feece31fcc1135782903b134b7644"
+"db.functions.date-add3" = "dc5cc9e5022aedc73313f8d8d432ce18a6a71769c278c819faf3b43e6978dcb5"
+"db.functions.date-diff" = "ba04a3cc0addae07e82a50eed704a9fb94deef22d9c4c187990d013726e8eb06"
+"db.functions.date-sub" = "e7e40f8d93693cc1ae6f502f61418dbc9388488adb37153acf5d307319adbd78"
+"db.functions.date-trunc" = "d6562894ac6072ccc9f8857eba5365af6f94c56bbe95d81c0a8a3ffed8dcbae6"
+"db.functions.dateadd" = "b9ec21451430873ca37ef2e0054b62f9e52604293d265be29439abc0c7a52a97"
+"db.functions.dateadd2" = "622b140708120f2708d972ab7afb9117fa7bf7e9684f56dafd75c2329038dcfc"
+"db.functions.datediff" = "faf18c9b612128fa44c44801527ce7a0742fc4ff0438eab6933e851e74b12f2e"
+"db.functions.datediff3" = "b550aafc0d6393e03accc891036e5236f826edca6d8e4c308e98ab44d35a94d2"
+"db.functions.day" = "48393c938ec6acb12c5df7acee4dbf2f997ddce0ec7c83ac0a051e0d2d3f672d"
+"db.functions.dayname" = "3c447699c77e031018fbcd929f571d58c622698b6a95e9f35fc0dbe01fe23533"
+"db.functions.dayofmonth" = "b569f100a77dd9f866d6b28423aeb3ce2c41a42aaea452e21a8330f31d59da27"
+"db.functions.dayofweek" = "0fd86cf8e480e9d01d5dc0158a40d414f2b62366d20ff872fe98ed5ac115d966"
+"db.functions.dayofyear" = "aa48aee07dd38e9acf822bc3261f0afaf008521cc664bf668a61b6d313278314"
+"db.functions.dense-rank" = "358eaa6ee51765c93ffb76844a22a733d3601e3cb6a23cad7afe12ca5610fdc6"
+"db.functions.every" = "dbad1f75b514ecae02868c3b8971f956f40643b9081ff2438f38f53bd5a24794"
+"db.functions.exists" = "377f89cc1cf0999b437f791d1961b2281a990173d9a605c9047408e74fd33f8f"
+"db.functions.flatten" = "505ec994c219d700353af89e1f0d71780fe088076505f334d93a09184b00510b"
+"db.functions.get-json-object" = "1f057c673c5c69f6358dc23e5ecfc2c96ae8912817c2132a2665594019488062"
+"db.functions.grouping" = "eb72af1776b5bc0a327f730758e56242aeb18d31c16fd85187c0b972c7f570a8"
+"db.functions.grouping-id" = "b08fb006e974b2cbc23668cd4d39d7b804a038d06ca186e21fe672a32c76ecac"
+"db.functions.h3-compact" = "cef83ff11a1d1273d2d9a736132ba4a66a89caeb533315a32c60afebcfc1f2b6"
+"db.functions.h3-uncompact" = "90e717fa0be5f5bb45a7a181fc7ca0b52cfda02b48bfd3e60aa9806b09315140"
+"db.functions.hll-sketch-estimate" = "a208ea5626d09828552565b17d5f5a5cdab78780b5af96e81a81e26d1b17d4b3"
+"db.functions.hll-union" = "519ed945ab3f69a97aa639645020d9c7c84d8b897e56fcff0d6775f0d684d9d6"
+"db.functions.hll-union-agg" = "eb54181f983491651e8bf1fa1446a2d917bebd527962cd5a5b339cf45406c185"
+"db.functions.hour" = "939b94aea3966e19943564382d992c8e6d8cd16bbe6adfde477a127be3fda6a5"
+"db.functions.is-variant-null" = "f07a8ec5b95fa3fcecb3e0c48f789b37709b1266ea7287b1695b4b2eba2dbf5b"
+"db.functions.kll-sketch-agg-double" = "23d48fe6eed7f9e501475ea964ad7f14f8012531e8c78482246b3918a4aad3da"
+"db.functions.kll-sketch-agg-float" = "42b28bb18c415956a939816405118d34f3431b88f726527dee6c3ccb0695a060"
+"db.functions.last-day" = "009678c73a968f6e72f5f1816d433f2cf9926c70498fc57de3407d8632eb2c1d"
+"db.functions.list-secrets" = "d31c2185801db9b3839b65c6af2995d471da0cb94376bb8d9e404a8861add0e0"
+"db.functions.map-filter" = "2266fcf53bc744822ced7a2fed5da3cdc7f20aeecdcb251241504b11d9105d2f"
+"db.functions.map-from-entries" = "dafbc80f0e9a917e722726dbebd82487b19c7028947c46aaa7c7685f90722328"
+"db.functions.md5" = "85bc3fa70984acfe27420fa4cbc94d216be2c158a78e61b2eebc52f918d00b40"
+"db.functions.minute" = "8a06be3e9770af5bad92f36307b2c7d332728e44ead66508ed04f408fb358e60"
+"db.functions.month" = "6ba637855d0e40241a3fa7e1e3c2f3a5d4660e1c4590adac802b3572910a8178"
+"db.functions.monthname" = "1e120eb75a692534bbb0e7955f11ea7d92961b7b319a830c4a350d11523fce34"
+"db.functions.months-between" = "070481ae9e1063d9ef3878005ac5ee1077ec54c080176312e25edd1fccc254ed"
+"db.functions.ntile" = "1dfb1ebc66db8ad94862d2e9e40bb625b7629ecc73b08f0d094dc9721ab6abce"
+"db.functions.quarter" = "185cbc581d28d3b57cd3f80e4308c99722dc6602259d925ca74bb06c90fb3121"
+"db.functions.rank" = "458d4ad3ecc90b63ec69886b53bdf983ff7a3544b68f7379c3db11383ab1ec9c"
+"db.functions.reduce" = "5dcdd11a814c601d491b5d5b47efcb70210d6ca2253a23f106f708635106ddfa"
+"db.functions.row-number" = "2e710d91ff9512ca535d5d139c246c0fe6e57135f12e22b5ec0e2afeecd13a38"
+"db.functions.schema-of-variant" = "3e8d63b524a1f3939650b150ce44a1891f8cb4e6f6187303622c8c6fc407fcd3"
+"db.functions.schema-of-variant-agg" = "d1e5c09a86c17205b93350cd7bee427d662a996a4f502bab43968b6d3190cc1e"
+"db.functions.second" = "28ae1fb052f370d3f5bf2566b6cbc6a52d7e2cd82e42af185bc8ebe72c354566"
+"db.functions.sha" = "84a15c7606cb583db349334c8424f2a61dcd1a03ea9dba770c98f44fe94ed5b5"
+"db.functions.sha1" = "05358d0ceff652db7ebdabba838c6b574e1cabbdea8b4397e36d3eb2dafae7e9"
+"db.functions.shuffle" = "28f8685285886f38185287807e97e4bf012a16e778e1729871726142e46255c9"
+"db.functions.size" = "2d267f3a800a68f784390c93e74441dc86d44d0b9e394d8dcb8ad9fa47976ff3"
+"db.functions.some" = "71ebecb56582428698a1d9b92809f4a82879454c900b711ba020f8c793d648a7"
+"db.functions.sort-array" = "b606e297705e1325c223598a52f026cce95b5f00ce5d68bf2e78134d625884b6"
+"db.functions.soundex" = "0b5282986804ac74f6f0a9ee75b8961205624f782ab92e87718d647bb0ea0b6f"
+"db.functions.sql-keywords" = "7a270569a43942fbd4aa922004047686b2bac92bb07b46f4116dc14eb5b0f9e3"
+"db.functions.st-addpoint" = "842e6e74563afe85f19fd500505a36f922f087b50a69d14c2e8bd436cb644736"
+"db.functions.st-area" = "0af75caf70721d0327429f135fea124faacb429e50f07d5a460fc5f0a4dc06b5"
+"db.functions.st-asbinary" = "87afc8ef0312fe97fb48b4fec28a500df27465aed39a7a021e7ba12d4bbaad3d"
+"db.functions.st-asewkb" = "ba7dddeb5801cfce212073e4e4be30e6ffcfab4844a76ec9370f54b8547992dc"
+"db.functions.st-asewkt" = "42c3c5d78f5c180d556731c4c3d8edbd7c027066570204fdc75f65e14c29304a"
+"db.functions.st-asgeojson" = "dbe69399a042b0301ecfa843f7bc2987d2a339b33daa4f5eaae1114d0683c831"
+"db.functions.st-astext" = "55da56d52e63e518e60fb45e838f10ff7b8395181445c35658f4f096992903ee"
+"db.functions.st-aswkb" = "fb1c88ae62c4e7832a2368de479650e377fbdd7f267b9dab9e863b618d5f346b"
+"db.functions.st-aswkt" = "b2d21004eb9acb1471cd9e9c370c483c9c7f9c35c395da5cd6e481a4388d3a6f"
+"db.functions.st-azimuth" = "1f54562fd449ceeb0b1e339960fc7072eb5a6eba829c18433a7369c008499af2"
+"db.functions.st-boundary" = "6c159404cbe1bdd7fecd9afd276c5d9619e9585d9b190eaf90ba970d76c73cde"
+"db.functions.st-buffer" = "eb31dbdf38d4abaca695f95fd4ebc73a7f9035bcb0205f1222a3d3005e21bfff"
+"db.functions.st-centroid" = "511e82e75ee18074aa68a83cf59fbe2ff9a9994f97d3d6fd0129957668347a16"
+"db.functions.st-closestpoint" = "a1927ca4b99512d6d69221570b3d09330edd43d9feac2f8e0b057128aa6688ef"
+"db.functions.st-concavehull" = "e3b8bbc978da121dc419ffb5dc910f1447db7b95a155c88a2bf3bc75a7fa6810"
+"db.functions.st-contains" = "51f1619da4edfec652babf468f0cda5af123956ceec05a7c9c37ffdf332a5cb7"
+"db.functions.st-convexhull" = "44afc55f0cfab9256638a222cbe9b850573960988e2bcccffd4ccc46a0ed1ed3"
+"db.functions.st-covers" = "f98357a7f28d98a872aca0482b0c7669a9744dc3c320b5254fc094fa3f308f92"
+"db.functions.st-difference" = "e302098c9320066fc2ed3999545f55c2bb8d18eb1d79668b514cdae14ba2d82a"
+"db.functions.st-dimension" = "764735696f8ddb349adc5040900429d7bba836ae97282622c7a5848f90e299c9"
+"db.functions.st-disjoint" = "dfeec1250dcf3d970a13fb2908ffd846d814a6ae2db48bebb51d450318f3329c"
+"db.functions.st-distance" = "08148c6e7fd7c9c312aeada01dc1a68575d3f5fe48a9e0fb0c4a4a055188abcd"
+"db.functions.st-distancesphere" = "33b8fd7e8ae20b7a4520b5a85d02c4fc4f5fe6aea029374ac919c124adf6ed33"
+"db.functions.st-distancespheroid" = "eb977279c4bec5a4bf9d350308b942087d67743fa3511855d88e7717a23fc266"
+"db.functions.st-dump" = "6bdec29a3a9e4213d2c1a5d5533baf9187508289fea41ed9699ae3d26a65d94d"
+"db.functions.st-dwithin" = "324eb5c1e223a44fa33eca443a499f3cb2d5d38bb2d4e4da38286595f39a59d9"
+"db.functions.st-endpoint" = "7389a794956a4d3b728986bced089f0c8c216e2901554e3ec4cf2fd48b2bcaa2"
+"db.functions.st-envelope" = "972d9c2bf0c9aff6b02cfd45a27d55a9987e0f9b0dac33b0936578213b979f8e"
+"db.functions.st-equals" = "f5a815fbdb10a1d232f441dc2d5cf8f1c3cf61c5a29cfded5e28e33e91c4a527"
+"db.functions.st-estimatesrid" = "8358edbcf5bf19514b06158f2568ab4f91f3966ad7cd429a94386f52351487a2"
+"db.functions.st-exteriorring" = "fcfdb98ddf4db6bab4050e0399e89dd9d1078941d1c486111a193c5fd2e4e14c"
+"db.functions.st-flipcoordinates" = "87f84d9051c0251d27432f737a6ece8fb7e46a65a5ef62f37d8d02bfa2a562a1"
+"db.functions.st-force2d" = "a5a4f3d7803854f21c6303595aa103b2fe5fce1815611900e1a3c6e2743b43af"
+"db.functions.st-geogfromwkb" = "9c0ab499f44584f25b99010da5c6cbc478f709774a3fcecc269edecd681c20d1"
+"db.functions.st-geohash" = "e33128c7e5a83f1c94ccd207ebcd8dc625f50f7c13351da08ed1a99404bd5018"
+"db.functions.st-geometryn" = "21ee1013b1684002dbb1e8adb414285c73d1c9ce3965b8eda79f0ee1ac176950"
+"db.functions.st-geometrytype" = "2366e0ba7c7bc471a1694776d7947baca3dba846116c2a7a95c5072242838b02"
+"db.functions.st-geomfromewkb" = "76f35b145bf54ef1f5f189283607999014779b09f3d43d07caa0733cbc774277"
+"db.functions.st-geomfromwkb" = "daaadbadcdf58670d56748cdb363ab282bbc580188311f5a54140f40064e6192"
+"db.functions.st-interiorringn" = "6a133e04740a8add6a853dc1010119abdf2a960cf9bbf655e8736a56ae69b371"
+"db.functions.st-intersection" = "12b91b69aba4019f92abe5e560aff84e7b86e14d3dd73fd3bebb17fbb068c36d"
+"db.functions.st-intersects" = "58e4feffc67e581ee7b9c41f5d47bfd3d363a90bb412973db514399aef7b60fb"
+"db.functions.st-isempty" = "af919b54197f3ce02aee9f85624126319525095c1af2688d07a738589126934f"
+"db.functions.st-isvalid" = "5685e5a48f635d574112610c960576ab94b16431a4200f7ce2222e7fdce025fc"
+"db.functions.st-length" = "1be19882f46a324bfbaf04e2edafb87c102353881d717b9d7e155bdfffa76270"
+"db.functions.st-m" = "1fdc07db9051ed856d9bcf65f733380009778fd82ce98319bb3e6fc185fa9520"
+"db.functions.st-multi" = "c125d96495dd4e35399262433666217e880f5d922cf30587fe20dab88a0035f3"
+"db.functions.st-ndims" = "51843fadbce43949c27e721bc242b287c3cd73446d82abedeef5faa810d4a86e"
+"db.functions.st-npoints" = "dd0c52c76b4af0a5e754152531bb884483ea5076207aef9bb8039b0092b33c2d"
+"db.functions.st-nrings" = "1fbd1db31b7aee491a2173e587265be242885e9f19965368e2b2cb4aa65dd185"
+"db.functions.st-numgeometries" = "222da7f6a7cfa5fec05e547376c104fd8cf90e8cad6e378b919f2b29d8ce29a6"
+"db.functions.st-numinteriorrings" = "65da29cca7463bc677a90539dda2ebf0ef2dfb1b829d53a1669a1184ca321ac1"
+"db.functions.st-numpoints" = "f01a594a580e51e66a5a5eea67e9ae10192a96904d015fdbbb2edd90687d7d60"
+"db.functions.st-perimeter" = "584bec779e6ef4c5c8cff8d47c437729ce9a01f07f6cf28fc09b9230b29230ca"
+"db.functions.st-pointn" = "1f86ff25614baa87255712297e374c1880882211a9f00b98e3f0c477296772fe"
+"db.functions.st-pointonsurface" = "e711761c77a1f4e96b3ca2a7fbd6daf539ba4af366f9711f5fc38cc4929bcce1"
+"db.functions.st-removepoint" = "46d7f7cb6d4476f2de59c88e026b0d99b17a69461c90e2f6037fb3f9fbd7ff19"
+"db.functions.st-reverse" = "8bbbf41313a0ba364fd1588432657c2bc367e2fb4777facae8953d8f5b7c509c"
+"db.functions.st-setpoint" = "65c8401b27c7a30e9c9fed1bfc5d042d417c29d90a9d44080e5ba9e58f3596fe"
+"db.functions.st-srid" = "64996844f9c5d88e5c09a75cb5af4e76a242dfb649c790f0792b23b215d24818"
+"db.functions.st-startpoint" = "2d19a73e3e05d128f147c8ca00a3f3e683b8f47c9fcf8e6bc91924a0fe251bfd"
+"db.functions.st-x" = "b7920b6fb707b666616ee42e2942600ef153887101cb597b479ae0f668f163d3"
+"db.functions.st-xmax" = "53307aad42e8f6ec23fa10807267f16fc37a2066f7e4b3f76d2f6ede4e5a1b5c"
+"db.functions.st-xmin" = "2aab02dcd0057960efa88cfafc4b2f04e5149441b24a37a720eb1baae856fefa"
+"db.functions.st-y" = "c73edfe25d4303a7edbdcb260f13bafc54674dda4302580be3a7b54c1a2c4178"
+"db.functions.st-ymax" = "67f61900551733acbc8034d857ce39b1f019579c32213174fb8f160e197d677c"
+"db.functions.st-ymin" = "eb9ec31121f3e18e9359382e03c268c8328eb7290af06b75b23e5676c89c959d"
+"db.functions.st-z" = "347ba7d07331532bc572486ab1431236d1456e09217072d6f70824af906193fd"
+"db.functions.st-zmax" = "15306afe01e58ed0352aae0f778ee54d8108b8122783729ac2cba0ca30835620"
+"db.functions.st-zmin" = "e8ccdb9af33d323d1e396ac0a178fcae01a7fc857ea596bbf06c8a90451b0413"
+"db.functions.str-to-map" = "04a6e76799de0bc13fc1b77bd02d459878679a37730b7a91bc0c11ebe3b06749"
+"db.functions.time" = "4d8d3a47c3216982e93e03adb4c320588227a6262ac64b3c503f11d24a31c435"
+"db.functions.time-to-micros" = "be33aee7304702fb4705dfade4d31d80a73c58e13a968f709a05a3013bc14b5b"
+"db.functions.time-to-millis" = "d6ef1490f5b571691bef64d808f866b2e2303fce36444cf7355ed4bd47ee8862"
+"db.functions.time-to-seconds" = "6f2b3484dd9014821e9594a94f8258789b517fa84e3a0fc18aaf6bdb7549a259"
+"db.functions.timediff" = "ebbee7865840ecb9959d446eaa7360f63fb394216a621b1f781b81c99cc4caed"
+"db.functions.timestampadd" = "8f41f7a957e1b0215340ee25ba8e7c2482f953d25a457a546d38fa7d6e42c606"
+"db.functions.timestampdiff" = "4792ad9b88ffe51d16315d27b3eca1417226747b7c23ad2ce3d747ecdc60aed0"
+"db.functions.to-csv" = "046273c2d0c1089428ef3d235052f38d3a72db8f111c05ea45eb8f8e0cb89421"
+"db.functions.to-json" = "6ce5f37e58c44e36f8cda2f5a6f8b7b04e7a0c4c20e19440b68ee9d8e32b944c"
+"db.functions.to-time" = "e8aaf7fa27d869c2eb220620334c90876c4995f07ec80d97c6bed75584968c59"
+"db.functions.to-unix-timestamp" = "6c45f03e1ba78a4f4a20769987c121c36b75c49b1c12a66b8b0de75fdfc84e75"
+"db.functions.to-variant-object" = "efd5ecd01b9b87b1752b0f9563e86ce2c6444296d0b98a297f47e13fac2d9625"
+"db.functions.to-xml" = "e08c1cc0885f701ef51f53e80732811f06adf313849e3a566ea75995787c9953"
+"db.functions.try-aes-decrypt" = "b8f63534dac3b47ee8915f24c3231a3b37680930ea2efa91bf0d4a56aa3f8af6"
+"db.functions.try-to-time" = "63eac885431dd41c2098377307739e35c77b4a57dbcadf1354fbf57459a17a59"
+"db.functions.try-variant-get" = "004417934934b92d7aa45e56a042cc846f5bc2e29f171100fafa114704ecfe91"
+"db.functions.try-zstd-decompress" = "4a28ac89b9cc0b07569b36a7d87320a0de3549bff272a3f440fde5ae7eee17f7"
+"db.functions.unix-date" = "28b539ecf75553a2aad4449d96715fc5411e433ecb1160788afea851da166de7"
+"db.functions.unix-micros" = "c6a58b8bb79f19b546efb0e8148bc75763246f1fa752e460ce0d4023ffda6b80"
+"db.functions.unix-millis" = "a730d0fafa7db4dd5310d77e5222b1f02867c14fdfb5d8a77f8b2184ceb2a9a4"
+"db.functions.unix-seconds" = "bfafc2ba1b6bd79c20b0511df3dfb8647310bfe2311f10c58e0e3e87eef62449"
+"db.functions.variant-get" = "50f29499dd1c83ff8ff269b53f31a21ff72ba4f091a44e6f1b0ff932a314de2b"
+"db.functions.weekday" = "f4c41b1549c9880da20b48512387f66bd86b8f8b3e204bb0924cfe6aee2d182e"
+"db.functions.weekofyear" = "d1f58ec91fa779b8bdf4f7bdd8fcd6da045bd2e953f7b0be7ceceaadf0cc6337"
+"db.functions.year" = "e19e44c4a3c3782e568d6949971a25570ea24a3e8753037c97e0f4010ea5b308"
+"db.functions.zip-with" = "977e141d87493495a647e1820007a04c418ce55576a7e1331b9830102dc7a148"
+"db.functions.zstd-compress" = "59c0582de8183738690141dd41d1617cb38cf57455ea70ab4ea90398e770a95e"
+"db.functions.zstd-decompress" = "ab8501814e8451385dc1d7ba5699640bae070cc9cfd42b46f5ca063faccc7c86"
+
+[review.definitions]
+"db.functions.add-months" = "35f1746637aa684d381e95fd2e4c8b91318da14e2cd287f3231f0e860fbe95e4"
+"db.functions.aes-decrypt" = "a024b8519f74d1fc6256d09569455820eb480796bef81fa06d9e64f1541b3ba0"
+"db.functions.aes-encrypt" = "e5e8ef747731d0da7b73c51de959efa0bc51f554f1cad357e176984cb58b913a"
+"db.functions.ai-similarity" = "bc35924e7ff7ec39775471a44be1b7e97d52c3562aa4c1125298c1aabec9ecb4"
+"db.functions.any" = "93d1d9f040cfe1cf49266e78a3c88aaaa93e6393470747f647c2c23639128a95"
+"db.functions.base64" = "ca5bd7d023c82707023b0332ddf4a5cf3f896d4bbb50e32980ef299e4fd4916f"
+"db.functions.bitmap-and-agg" = "8de8c588145f1c1a53903fdc65962d8ae70c2f42ef398dd985ec1a78e4f483b5"
+"db.functions.bitmap-count" = "cdb0f9435404feafba3a6977078e67d433996bd65c282445d89ba564d2732003"
+"db.functions.bitmap-or-agg" = "dd79b6eac15d8a5aa412606bf1de6779c446f25bc7458eb2dbe7e33e768a1296"
+"db.functions.bool-and" = "18090c13d2fd977a2f0e5dcfd2a67fd725bc0b249f45831e82285fc88883b8d7"
+"db.functions.bool-or" = "747e6df00b2a3d8328a2ee581c6419ff738a12a1ad4d66f78220de163a3b8ed9"
+"db.functions.cardinality" = "9188dca154b733721dfadc519f63380138ff4c5eef70fdf9ad0bb656078e827f"
+"db.functions.collation" = "c60d1132dbab26b322938e09a13f4d00889c1f07b49cb2b777d7ef371fc9a60b"
+"db.functions.collations" = "e60759cc07754eb6f78f60236cad7c2c8fc0d7bb7b98347c4e4ffc4b79ac4505"
+"db.functions.count-if" = "4ac823858044a104a004158e3a4c588c4ed02dbfed212769d103664c01fbeaed"
+"db.functions.crc32" = "3270ef1559db31fb5888447da7476070c4c35ed4d9914b94f0b51281d6b9db0a"
+"db.functions.cube" = "9a75386131e8d53bfd2ca2818c1d58cfe4150447aa3d47f75f83c663ec96d5aa"
+"db.functions.date" = "f9a7176d7c13b9092e92a6f7d41becabfb70c71958074bbf6236f40fd8523727"
+"db.functions.date-add" = "272b114c353b02b25847c98e27e54c6aff1103edb540098f4ee0d4e8282bef3b"
+"db.functions.date-add3" = "f23c56753f66432a350b2db8611716be10c77d2a518131c0c041f2eafb6f02d4"
+"db.functions.date-diff" = "64f69e10569e01a564af34cf20ada8ad777028801331c4229dce8f5f87e63a9b"
+"db.functions.date-sub" = "65d5dad981281afe633f5a1b21b6d0770bcdfb25cf8f11ecbc17422f01543da9"
+"db.functions.date-trunc" = "aec151d1179fe9d887a06740754e69fab852ff750f5dc605c156e4107d41de91"
+"db.functions.dateadd" = "9bb95e7cefe8ccd0f4559853b771d31105c6b8efc2ffec87383ce40b478e08ba"
+"db.functions.dateadd2" = "1d20dbce0e9befa8ffc41ffd1eccb85a97ad1c02e29b99ad737eac64b16340d9"
+"db.functions.datediff" = "532307f947b79909bfae5ce1af6ed0566ad4a8517c6c83d411d4e589b71b2387"
+"db.functions.datediff3" = "027a64b51ea1c587ecda658d00858e8c942e184b292e99523ad53fd2db29d5ec"
+"db.functions.day" = "4a73fedc5299aafe7ba38c34187562fd385aef21364aa876514ff103d648f101"
+"db.functions.dayname" = "4fac9f870adab0803d2e3f05e041f0e51e02c01c8b04f81dafa6dd3a5a0bb7bf"
+"db.functions.dayofmonth" = "3d971b2f2a34b89c04282b424b0a05e3cef44fb28898ea3c57d6e3a917af94b6"
+"db.functions.dayofweek" = "6b27a1bf148de827cd032c86fc1c997ebfaf20135636c37e713eb4146c7f2ac1"
+"db.functions.dayofyear" = "e827d64b9ef7b7b1b37bd5afa5aa51a74187b58bf37eaad045b14296fc17471d"
+"db.functions.dense-rank" = "dc70dcef6c2b4511562ca01e8fdfe9c470ff8931855cd91c550b7657a4d2640a"
+"db.functions.every" = "9925ecc4b25727df4213a693b7112e14bede7e0c41afeca1249c85faffcb0e00"
+"db.functions.exists" = "bb29af76a30527bad555f9d7c0fa94b714e4b7c7cf118558bc60ecb3181bcf5c"
+"db.functions.flatten" = "929d4ea695e67d4d1a99c7798e18036715bee78fb29e4159d0c855ba2e909245"
+"db.functions.get-json-object" = "4426600d407f2cb15881a0466792cb86d591929681f9ad4db749ee9a8a69e213"
+"db.functions.grouping" = "7bb0e96d31855c159d00fe6891946db83435ac9ac406dedce7d1336d6c3ad3f9"
+"db.functions.grouping-id" = "20f5b56842da189e2ca3c5483335798ffb71b3107a33e7bfd9832443747de663"
+"db.functions.h3-compact" = "acca5f4a248acc71c4b670d050b6bec940a05e479b9f4d6fea24b63bff9704cf"
+"db.functions.h3-uncompact" = "0bfc3a462e417f97effb230d3f97678307ceb3d75cb908e3c2a34c479e177fa3"
+"db.functions.hll-sketch-estimate" = "9971d41e85d56c6d5588d54a375536c75794304f187e93487b534e8055c6c916"
+"db.functions.hll-union" = "6ccf0f21f89067096c56efd967bbdfc707c7077135d9bfec9e8de036da972e5d"
+"db.functions.hll-union-agg" = "55e0740098a08411a3eac37ae74853c5432aeeb4f39579aedcee7986de5de551"
+"db.functions.hour" = "140c189821c148a6e7a886231a98eb106f9acb7112e541c95bec89d6b893ac98"
+"db.functions.is-variant-null" = "33e0ecc3cb48695f684417113688bbf5e52e8f50b6cca7177fd0f3f02ffb7176"
+"db.functions.kll-sketch-agg-double" = "1d91092dc5f95120042dc388772885edda988f97f2f72009be9149c025f57fda"
+"db.functions.kll-sketch-agg-float" = "523015fc096e5069c7a4735a1cb99c52bed067ba4eb44d3e80aa7fbbdd040706"
+"db.functions.last-day" = "6b4f10ad21bcf879fb7b35242880504505df9d4617f87b375268564671b7ff92"
+"db.functions.list-secrets" = "19884dfe366050f4a42e74b7ed7af6b85ecd31aa8ebd2511ff46cbfc84efb015"
+"db.functions.map-filter" = "75a0eac35c0479a2b81c6c14f03d3d4dd71d4c1fc76757fc442cdca7420178e1"
+"db.functions.map-from-entries" = "c072176737571f6244c73a36fa2132f892a158e0a3d75c3c63463a65e1ffe1c8"
+"db.functions.md5" = "d7a1fff0f47230fed734c4c69b33ffe8e058c69847a7934ea6d0358def4ca252"
+"db.functions.minute" = "a52c544a2e1c9f865459fac527d729fdb66aa81aa9ef9f382ec3ad66204d00b1"
+"db.functions.month" = "5e51e764c55091c791d990daf9748eb81918ba048ba5f11a03492fbd96b57685"
+"db.functions.monthname" = "4b15c2a5deb41439e2657fb75722b45440c85fd9b7697624de5f15c9edf2e2e0"
+"db.functions.months-between" = "5cacd67d8a6329fd2deb943e99a9bb4544194c37f285632a358afdbb77eb949e"
+"db.functions.ntile" = "2d3db440cf87fd713ead6ecfe566d4ce406fa06fe70cf3697dd09ad351ab9d58"
+"db.functions.quarter" = "33d9ada5656bd4d16c74fadcbf8d8fb950db562b5f18415467a66d38f18ee1c4"
+"db.functions.rank" = "f20f50439a1ea24dfe19899b0151da87d2fd2e526e31efe54f96caa61650c427"
+"db.functions.reduce" = "de342772c71f0fbc0a06cbfa51bd05d813e1afb10fbc9c058b7f1c990047c11d"
+"db.functions.row-number" = "782994d2755841423b4556467af948a4f6b404f139c70c418d19b35d12ecbc4e"
+"db.functions.schema-of-variant" = "b765c5d55d0ad749ab8729729f55c901455b35c85fe3d35a86739d188d14d93c"
+"db.functions.schema-of-variant-agg" = "266b457c60ec436f98b3dfe3ec88d7f257f0fab14579c397719e54f289849d1b"
+"db.functions.second" = "0f08858009f5cd26b6fbe58386d6ca1b977d018dc867540773257ddf4f7cb137"
+"db.functions.sha" = "60fe5a4b4ad5a9037e2489b7aa4d9fa2c00c2a312189abc395de0b88e218859d"
+"db.functions.sha1" = "640ffff47c0a07baf5da2d5483281dc5284e9d16b61b4c5efa4d15b27f1dc5c7"
+"db.functions.shuffle" = "28873ae0ce2e06b77bdb318a2c8cfdb428d862966fbb2ccb61079c22e46a2679"
+"db.functions.size" = "2f9810a94d90c6d4001693b3e9aa946a2b4905c6e0d4f4b00914d5c74762bbba"
+"db.functions.some" = "cb64a405344fb9ad71a247e8945ddc823162dbe6254ffa63c7a056a76dfb4f7c"
+"db.functions.sort-array" = "3557fb19b498b31b1d047aa655d9e7b34cd3535cd896d22ce5eebe1f433ffc9a"
+"db.functions.soundex" = "4de5d674147c26f9eb3437096c38d08e9c5591e7fa4ab08163d31f5f038b5442"
+"db.functions.sql-keywords" = "b43518e1e0e90cc105016a163900eaa7762a798c9ad5081bcce914b11779744e"
+"db.functions.st-addpoint" = "68ffd4652b75383cbb3ec25a673e7624c9d286beaa9a17b16934f5029171d378"
+"db.functions.st-area" = "dfd3cf7ebaacef9f217e732368022ac7af4c157a1992168a0b7cf4a8871c0f32"
+"db.functions.st-asbinary" = "eb080f061e6c5557630dd0374e244f1313ce7863a62cc1f3ed422a688cf4f54b"
+"db.functions.st-asewkb" = "2e12175b559ec9bcc37c217791921aa82b9efa2db105e618a610bd3dfa0b5494"
+"db.functions.st-asewkt" = "c5878b4f9a8e3703d3839ec31dc75c82c757e3eacd71c033ef328720e61e5486"
+"db.functions.st-asgeojson" = "b870a7d5d27f95d1b851c379f9bdf2fb8110b3a654961816beb0d274983d1707"
+"db.functions.st-astext" = "16eacc29cba2f6c348cbeb65aae92bd16f8b062fcd28123fe960409df047fae1"
+"db.functions.st-aswkb" = "11cd2defc7f6848f948a8af244f1d5420b9a7db097d8beefd8b7724bfe8d6e5e"
+"db.functions.st-aswkt" = "22543b2c0b5009abdf7ec4c3cb8588a97131d2dcd70322db499eddb659b75def"
+"db.functions.st-azimuth" = "b135465bbc50fc36dc530e15c1e28bc10e27c985e1533bd39ec2d543973b040e"
+"db.functions.st-boundary" = "22d0b6fd73e7f60336bb33403844a088a75ef2106e87f7ecae7ec1941edea97b"
+"db.functions.st-buffer" = "111579857cdf4420b0a6211a6c004da4af869f3e0d263566c957600b973b27b7"
+"db.functions.st-centroid" = "5059c0357e59e433680f26b32e8f87dde5e6df317785bbfab4156b2822c5675c"
+"db.functions.st-closestpoint" = "919397fce185940a21f77c23360fdb4ed2b38a4aa45684ca163806ebc85f85ec"
+"db.functions.st-concavehull" = "8d4426b7994c8636a3158e270d11c10cc7ca6d35e280fb70ded0272bd26cb890"
+"db.functions.st-contains" = "957442dff9d4454d916fde1379a6c55e7daaf3ef98c0fe72a7d7d069ec3c3e7d"
+"db.functions.st-convexhull" = "45be65bb227c986a5243efba1bbd51e54badf527c3639e838fc94fa3323ab41d"
+"db.functions.st-covers" = "f933707bfdc772e004f84df094d08079e3e1eb820b0cc8694eb72b7cf51e3a96"
+"db.functions.st-difference" = "1ea14c0652a4a638c746531e50c0b278112bbf2c12978fe47d85d1ce9936f1ad"
+"db.functions.st-dimension" = "15a5a7a6999c6b02d88e1a55c80f8eaa6bb66ba64e96d168e9a8acfec2e166a7"
+"db.functions.st-disjoint" = "e18457423d1fddfd8ebf2dbe91b4b8c7b37ead89d77d99c9a618544be6457ca2"
+"db.functions.st-distance" = "b4662a16ead23069aba98ff255c4ca3241a3d716acdc3b97dd595460e99b59f4"
+"db.functions.st-distancesphere" = "57e5d9b5b5dc2dfa9039017eee77cece346fee62d21a502021573530bb7a78e0"
+"db.functions.st-distancespheroid" = "b443907bcf30f70701c00c7b2f44d87cae46338ad9dd3e22b4cf562d2733446d"
+"db.functions.st-dump" = "8a37329e12e89b28f4db71900e3c392bf0e0aa99537603ded43478bf7ce432a3"
+"db.functions.st-dwithin" = "5eb87904ce3143951d83c4e0efe1a3bf80eeb105d51310a4d1b26bc5334fa971"
+"db.functions.st-endpoint" = "9f683d4c04b2117fe3ed2e6aeee353132f20d640dc7439d8602f3037b1491d25"
+"db.functions.st-envelope" = "6f02c012b08867bb766d3008d143c4d0a17fbca2d5fd2c44a57a02b39c392eb9"
+"db.functions.st-equals" = "e561002aedbc17db8a2e6f9052c279eaa5984b9731645fbb3f0db3431c0dd0c3"
+"db.functions.st-estimatesrid" = "a40d308312e9004fbb1bc59dcccd8b24db31c7b026090558a4f28555a53d9573"
+"db.functions.st-exteriorring" = "486a40034f41a5af4fb49feab794ec63ae119071b4d9592d513db87d745bf446"
+"db.functions.st-flipcoordinates" = "88db9c52036c9cdca6089d0a04f785cad1ceced1fe80484a9bc31ff4701cde8c"
+"db.functions.st-force2d" = "21cb799d56ce2492e185e14f06f458468b0a409267d553bd4052cabe972cab2c"
+"db.functions.st-geogfromwkb" = "103d6ce3afaa8c721117409530c88726066e8b6c5d63674389bf7e4c8a8ca1e9"
+"db.functions.st-geohash" = "c2f3165ee854c2bb007726ab38affcc2ab40db74d3243f4d2bc2c6665705ea46"
+"db.functions.st-geometryn" = "fa2e605a6cdc36a552ff104c092df9b2b0424a0227a2806b81e79b17c71039bf"
+"db.functions.st-geometrytype" = "c1e7d23a4fb72622794e21137af2326fbe188f412e5dd1c0e50af80dc174372f"
+"db.functions.st-geomfromewkb" = "33f6cd2246564beee7413018ace96efa54e72a7d5e77210414bd157ad503075a"
+"db.functions.st-geomfromwkb" = "70f2e8d2f321e664d4f78441c2ae4907c2a37b66baeed4cbf0bcfe47f676f5ea"
+"db.functions.st-interiorringn" = "00fba86474c133795e0507be5e01e5b223895f1239242330d167ec78748e0cc2"
+"db.functions.st-intersection" = "05d9454a7374d07a045ea0abe1c29cab7dad2e30944c1f3f5eaaf53d3474468b"
+"db.functions.st-intersects" = "f7346f5d41379ee7a3de4cfa86fd9d23a989200db6ce6095037a93258664c2d1"
+"db.functions.st-isempty" = "8456a6df42d971d1b9ef0384ab9190d42baf1e309a2d7ac66bc383f1aea5cc01"
+"db.functions.st-isvalid" = "5d5255ceb59ace6fda3855ff903ddc08c6c22ddd4e7a4e2de724ba2a4932546a"
+"db.functions.st-length" = "4f513e1755a4a736bf8d392c47e0c06ceee04e0aaaba77e5f4824a7be154f64c"
+"db.functions.st-m" = "632a591ade7291875604e38b280d7998e524bb5715e64f7cb8ecd1aba763d0db"
+"db.functions.st-multi" = "1784bb2aa68c87686cb685fc99468b45c91d1ce82c82b1c86a5bcae897d4b5ab"
+"db.functions.st-ndims" = "035d4582237dbb2a01ce98ad4238ab96cd37b697544c5db52c3cacfc5fa45b3c"
+"db.functions.st-npoints" = "677a462be87c3e31831959d5aaae054d02a212cfb583e691aead49e60b18a752"
+"db.functions.st-nrings" = "7ad4f6db1b38b7572c472c57ceda758cb39ab10a33a7c25b2275bd891f0bf2b7"
+"db.functions.st-numgeometries" = "763aa4cfe4a22c4631f56acb6cb6d93f7554e780713eaa3b48ffcb59eb58b486"
+"db.functions.st-numinteriorrings" = "303adb41921e1ac477c126513fae4fabab13582c1675c95bf9661672614890ad"
+"db.functions.st-numpoints" = "6595e068a16a7b6334886778e00015afe2813fe03e46423789decfaf73664493"
+"db.functions.st-perimeter" = "b6e428ce467d674d67bbc39e903f28e1342ceff0f3b5c31bfe085f3fa81cb340"
+"db.functions.st-pointn" = "58f763b7ddf257262eba6fe13893e563a3cdb06f1cb588107083e06fd8467aba"
+"db.functions.st-pointonsurface" = "6582340eb61ad1a4fdc2b281bc538a8edb0104a4aebc05f3535acfbfc33712fc"
+"db.functions.st-removepoint" = "4060c08f46e58d8be89ec9ee8e69e998c96f585c4a6e3e40497ae87b3bf640f3"
+"db.functions.st-reverse" = "5ada89965f247c1265a27011335ea7775183e7dd17f87ea5fb2eb2e0ebd731c7"
+"db.functions.st-setpoint" = "4468315563b21d49aec47115a07de18648158bba8cdfd9f3dd28afebb93a481f"
+"db.functions.st-srid" = "c1bc45ebdd5bff5bd94419b771e38814636ef2734ecb3ce1b2b741d992ac7d44"
+"db.functions.st-startpoint" = "d7078b378b2d380951a1e7c067e6bf3400af0cb8c056fcb5ed458710b72db055"
+"db.functions.st-x" = "eb4a1c55b826e7abb8a8b681b8d6c05cda987f6641e3ddace9401c184953a994"
+"db.functions.st-xmax" = "93e2fdadda718c7b9d659126496b2722e6d28456411104556f28bcd24dc8a94c"
+"db.functions.st-xmin" = "24e69aabc9843586b0f2eb2ef0b4bd1101f8e356e7bac701aa1cad868aed7a32"
+"db.functions.st-y" = "cc3cacf8bf6caaf628248fcb8236b6d0536c75543f3e63d47ff173fbae2a88dd"
+"db.functions.st-ymax" = "684635beb933d3ff7a39a39ec3af07f607e80011a350291ff37eabbd99bf3f7a"
+"db.functions.st-ymin" = "3b5fea5c1fdaa0a3d6ff8d6edde15f54e1f2606658f835a5e5ad11c7dd21017c"
+"db.functions.st-z" = "b794fd084fc10465d53071c58834aa46a54b20fbdf3a3a3d52b08162c08c0247"
+"db.functions.st-zmax" = "99c91114dc7fa8486133d6b2ae44b3042a3700de80024c9be2bcac8b0f3b1f48"
+"db.functions.st-zmin" = "77bf79b46d4a0c6ef0020a17220a1c681f9dccc5edd7f71b546654150691db01"
+"db.functions.str-to-map" = "1182132f34d195c18cc00dc351ae704a74534ba625c270193de4a8677e3b2331"
+"db.functions.time" = "4574c4fe3dc406eabb0d4edbee655b5744248b8d9ba4ef18894fbd67b73abde3"
+"db.functions.time-to-micros" = "644948bfb10360be40dd90bbb32548e7382485fdd8c88489c369c009ad4add2c"
+"db.functions.time-to-millis" = "f60eff5c8e5d3dd520c559b7418e7ef7c0a87a1f411370dbbcab7135461692fc"
+"db.functions.time-to-seconds" = "1ff321e93e0c5afe87d8b5ee343871ca578d335ee259e037af3b54873d80081f"
+"db.functions.timediff" = "d6f316518c5e302a52086a24f5f3b3d59c87a5064bf7bc55195ab1e0feefdecf"
+"db.functions.timestampadd" = "f58c107de2b542ebd2767fa0a8d4d40eed3a25eb1e34ec72ea3b71fa04d43f9f"
+"db.functions.timestampdiff" = "63e6885bc6c689197f96a8cad97b1853bf8fadfd19740d8e49ba23df6f4f5ce7"
+"db.functions.to-csv" = "d08b6b5d818490b55994a1a9e8bbc9d2ab0b2cfd2da6b7bbcf28aa1d1bd80937"
+"db.functions.to-json" = "9fa646ab8146e36e478aa9d7fff553f8b8ad61f665ed5d7655eff13f6607547a"
+"db.functions.to-time" = "e3373d6dc6032b29ab8e4e7460abc670a128d0408ef27604780e72bbaac43ec8"
+"db.functions.to-unix-timestamp" = "3f9dc7fb715560db445d14c34f56d234b3a9af31cc1c2d54be3f2cd904fd56d7"
+"db.functions.to-variant-object" = "c5e3e71bda4df1582458db0ff3f97cf30ce9ac2217d477c1bef99e40e4a07382"
+"db.functions.to-xml" = "1cbecefba8406a85e81f3b7cde1f6419f7534e5e25814254343cfde53eebc46d"
+"db.functions.try-aes-decrypt" = "7b214f888539abc9b34aa3490bbc9ede393d9fe598d1e0567784da985e1e543b"
+"db.functions.try-to-time" = "adf2e9b736a4395b9821030d293fdd5fa0bed1119666ef0825b0de2e544b1f98"
+"db.functions.try-variant-get" = "0f20d2901cb8e77d3fd144497f1a2955ea4314558453257f9ae19dee30eecdea"
+"db.functions.try-zstd-decompress" = "1973f00da556e5d003c554bd6164763c57fc430179552bd84b549b7ffc8878d9"
+"db.functions.unix-date" = "4ae3f471bc61f4b1b52189b29fea901d6d6698078f76a11c1038c75f69f4a7cc"
+"db.functions.unix-micros" = "ad7bc5a14a77c610f751c5efbc1882ac9cf037d3e01a07e2baf4415b8f92153e"
+"db.functions.unix-millis" = "dc1afdc3867a4546a3f20f44da8a8f8dc228a8043fd81357f2242856323174a6"
+"db.functions.unix-seconds" = "c70c704478ec80a95eb18b217d7fb23336a6b539e6cc56f08471dcd2fe934045"
+"db.functions.variant-get" = "3dc0bf682fc70f0bd70845f5f8ca401fe9cb2a71efd514592d45aeb087fc455c"
+"db.functions.weekday" = "85d83731d8c461f073fd7d820219c37effc054de267e0a61d7e9d7f17648bb09"
+"db.functions.weekofyear" = "c780ec9bd1863f2664a24f7ca9d9d52b17336358fe05c688afb490db2e2c6788"
+"db.functions.year" = "a47c276648e8d5b6659306b1c42177474fd7c464e7f73a632a1f1f4fa869a1b3"
+"db.functions.zip-with" = "4f20280818a3c3cceb5e47a88afbbcc1851ea4a63d339a5760239a2f7cb0db37"
+"db.functions.zstd-compress" = "82fe2a1d56a244c02b797fc539c1f0d485e485d664f03955a322784d383afc3f"
+"db.functions.zstd-decompress" = "f668a4b69c1934e99bbe1dbcea7a364e8ca961d36535c210b6a2df3d5a6142c4"
+
+[[review]]
+id = "db-functions-282"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-03T02:15:34Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-part",
+]
+note = "Alias untested: the page says datepart is an alias for date_part, but the grammar is only DATE_PART ( <field_str> , <expr> ) and no catalogued form covers the DATEPART spelling."
+
+[review.fingerprints]
+"db.functions.date-part" = "83d45903b08fad48bdbf9c5bee3981590a8a24f4411c64fff7eb70bd4e45f480"
+
+[review.definitions]
+"db.functions.date-part" = "89b971aaf95e8363ea134f0517c169ccf28f5ad4113aa8e2668173667343a7c1"
+
+[[review]]
+id = "db-functions-283"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-03T02:15:34Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.percent-rank",
+]
+note = "The page contradicts itself: its Syntax and Arguments say percent_rank takes no arguments, but its only example calls percent_rank ( b ) OVER ( PARTITION BY a ORDER BY b ). No case records the one-argument call, so no receipt settles whether the example is valid; record it, and give the grammar the argument slot if the warehouse accepts it."
+
+[review.fingerprints]
+"db.functions.percent-rank" = "bbad65c08c3f920df736d46e2c5dab29d13f1bd82e009e0d11472bdd1a77ce06"
+
+[review.definitions]
+"db.functions.percent-rank" = "7fca4f3b7170f42b0e20b9c3e5f8ec6ef6396699f479d482e52df81b27ca9891"
+
+[[review]]
+id = "db-functions-284"
+family = "functions"
+parser_tree = "1748cf64542c2b80aa013235db1c16cc2bd7a4a7"
+reviewed_utc = "2026-12-03T02:15:34Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.window",
+]
+note = "Documented use untested: the page calls window a grouping expression whose GROUP BY column is named window, and its only example groups by window ( stamp , ... ); every valid case calls WINDOW ( TIMESTAMP '2024-01-01 12:00:00' , '5 minutes' ) bare in a SELECT list with no FROM or GROUP BY, so the documented use is never tested."
+
+[review.fingerprints]
+"db.functions.window" = "7113b5861fb3d6fc1f47098ee7fc3790c58574c319ab04eb641e786dd8c99d4b"
+
+[review.definitions]
+"db.functions.window" = "bdbe813c4fad4403d376199f801aa60ff68ad82cccc46a4ab50f40e9a8971a16"
