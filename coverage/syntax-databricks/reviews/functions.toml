@@ -10358,3 +10358,26 @@ note = "Documented use untested: the page calls window a grouping expression who
 
 [review.definitions]
 "db.functions.window" = "bdbe813c4fad4403d376199f801aa60ff68ad82cccc46a4ab50f40e9a8971a16"
+
+[[review]]
+id = "db-functions-285"
+family = "functions"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T18:17:14Z"
+verdict = "approved"
+forms = [
+  "db.functions.percent-rank",
+  "db.functions.unix-nanos",
+  "db.functions.window",
+]
+note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence 9d77cf37) changed these forms' cases and definitions, against the pinned documentation pages, the obligations, the cases with their receipts and the local parse trees. Every required obligation is satisfied and every scored case agrees with its receipt. No two cases of a form parse to one tree, and the one-token screen of every accepted case of these forms flags no variant. The cases removed since main were checked one by one against their receipts: the INT identity columns, the interval texts that do not fit their qualifier and the SQL-line Python options are refills, each option now written with a fill the warehouse takes; the repeated procedure characteristics are suppressed with the recorded DUPLICATE_CLAUSES refusal. The parse-time refusals kept as observed rows (TABLE without a name, SYSTEM_TIMESTAMP AS OF without FOR) are refused locally too. MSCK and FSCK: the object-list reading matches the recorded refusal of MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES (PARSE_SYNTAX_ERROR at VIEW), each MSCK object kind and each FSCK VERIFY mode parses to its own tree, and the parser change clears the 8 disagreements the main parser has on these receipts. percent_rank's one-argument documented example, window's grouping uses and UNIX_NANOS's nanosecond operands now have receipts (UNIX_NANOS's are unsupported_feature, so they count for syntax only)."
+
+[review.fingerprints]
+"db.functions.percent-rank" = "0f2963f5c15f96e29cc6f87b01e6f495e063267818598bf3ba6af8774b84e9d9"
+"db.functions.unix-nanos" = "3c9edcf38cc4f3ef26b4ea44e44e13702c1e649d52584d4f35c193e2f5f3e6dd"
+"db.functions.window" = "e14bb3d02debf600171493445a5a094449e0cad66580cc5a59350814726638fa"
+
+[review.definitions]
+"db.functions.percent-rank" = "2fddbb7437b0eb1532084a2821f8d290e746eebf26972bd30748a984f585a11f"
+"db.functions.unix-nanos" = "ddfb9aa4c43161ffbc0db2c4deaea8f98dcce45cdb2b49aa8b634f85efed40c8"
+"db.functions.window" = "f49bb107cc4d66c1420fe97ebe5df71fd3e989e539caa4be1bc5e0713e83d926"
