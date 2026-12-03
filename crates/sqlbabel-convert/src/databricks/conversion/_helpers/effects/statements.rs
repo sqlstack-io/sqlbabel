@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
-use crate::databricks::conversion::_helpers::effects::session::{declare, set, utility};
+use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
@@ -57,6 +57,7 @@ pub(crate) fn effect_statement(
         "truncate" => truncate,
         "declare" => declare,
         "set_statement" => set,
+        "reset_statement" => reset,
         "utility_statement" => utility,
         kind => {
             return Err(refused(

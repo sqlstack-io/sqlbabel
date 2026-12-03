@@ -145,13 +145,14 @@ pub const REPLAY_CACHE_FORMAT: &str = "sqlbabel-replay-cache/1";
 pub const CASE_SCHEMA: &str = "<case_schema>";
 /// What a receipt writes for the catalog an effect case ran in, in the rows its statements returned.
 pub const HOME_CATALOG: &str = "<home_catalog>";
-/// The result columns whose cells name schemas and catalogs, compared without case: those `SHOW` and `DESCRIBE` return, and DuckDB's for the same reads.
+/// The result columns whose cells name schemas and catalogs, compared without case: those `SHOW` and `DESCRIBE` return, a function's qualified name among them, and DuckDB's for the same reads.
 pub const NAME_COLUMNS: &[&str] = &[
     "catalog",
     "catalog_name",
     "database",
     "database_description_value",
     "databasename",
+    "function",
     "info_value",
     "namespace",
     "schema_name",

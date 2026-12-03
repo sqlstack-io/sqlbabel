@@ -13,9 +13,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    QUERY_ROW_NAME, SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
+    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, SESSION_RULE,
+    TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
 
 /// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK` and `DROP TEMPORARY VARIABLE [IF EXISTS] name`.
 pub(crate) fn utility(
@@ -221,7 +222,7 @@ fn small_number(text: &str) -> Option<u8> {
     }
 }
 
-/// `SET TIME ZONE 'zone'`, `SET TIMEZONE = 'zone'`, or `SET VAR name = value | DEFAULT, ...`.
+/// `SET TIME ZONE 'zone'`, `SET TIMEZONE = 'zone'`, `SET VAR name = value | DEFAULT, ...`, or a setting that changes nothing on DuckDB, which converts to nothing.
 pub(crate) fn set(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -236,6 +237,9 @@ pub(crate) fn set(
     let mut written: Vec<String> = Vec::new();
     for item in items {
         let item = understood(item, "set_item", &["kind", "name", "value"])?;
+        if field(item, "kind").is_null() && inert_setting(item)? {
+            continue;
+        }
         written.push(match field(item, "kind") {
             Value::Null => {
                 let zone = time_zone(item)?;
@@ -246,7 +250,81 @@ pub(crate) fn set(
             _ => set_variable(item, (catalog, log))?,
         });
     }
-    Ok(written.join("; "))
+    match written.is_empty() {
+        true => Ok(INERT_STATEMENT.to_owned()),
+        false => Ok(written.join("; ")),
+    }
+}
+
+/// `RESET` of a setting that changes nothing on DuckDB, which converts to nothing; resetting any other setting is refused.
+pub(crate) fn reset(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let reset = understood(payload, "reset_statement", &["name"])?;
+    let _rule = log.rule(SESSION_RULE);
+    catalog.outside_transaction("reset_statement")?;
+    let named = field(reset, "name")
+        .pointer("/identifier/name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match inert_kind(named) {
+        Some(_) => Ok(INERT_STATEMENT.to_owned()),
+        None => Err(refused(
+            "reset_statement",
+            format!("no rule converts resetting `{named}`"),
+        )),
+    }
+}
+
+/// What value the setting `named` takes, if it is one that changes nothing on DuckDB.
+fn inert_kind(named: &str) -> Option<InertValue> {
+    INERT_SETTINGS
+        .iter()
+        .find(|(setting, _)| setting.eq_ignore_ascii_case(named))
+        .map(|(_, kind)| *kind)
+}
+
+/// Whether one SET item sets a setting that changes nothing on DuckDB to a value Databricks accepts; refused when it gives such a setting a value Databricks may reject.
+fn inert_setting(item: &serde_json::Map<String, Value>) -> Result<bool, Refusal> {
+    let name = field(item, "name");
+    let (named, key) = match name.get("subscript") {
+        Some(subscript) => (
+            subscript.pointer("/this/identifier/name"),
+            subscript.get("index").and_then(string_literal),
+        ),
+        None => (name.pointer("/identifier/name"), None),
+    };
+    let Some(kind) = named.and_then(Value::as_str).and_then(inert_kind) else {
+        return Ok(false);
+    };
+    let value = field(item, "value");
+    let written = value.pointer("/var/this").and_then(Value::as_str);
+    let accepted = match kind {
+        InertValue::Boolean => written.is_some_and(|text| {
+            text.eq_ignore_ascii_case("true") || text.eq_ignore_ascii_case("false")
+        }),
+        InertValue::ByteSize => written.is_some_and(byte_size),
+        InertValue::Tag => key.is_some() && string_literal(value).is_some(),
+    };
+    match accepted {
+        true => Ok(true),
+        false => Err(refused(
+            "set_statement",
+            "the SET gives a setting that changes nothing on DuckDB a value Databricks may reject"
+                .to_owned(),
+        )),
+    }
+}
+
+/// Whether `text` is a whole number of bytes, optionally followed by a unit.
+fn byte_size(text: &str) -> bool {
+    let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+    let (number, unit) = text.split_at(digits);
+    !number.is_empty()
+        && BYTE_SIZE_UNITS
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(unit))
 }
 
 /// The time zone one SET item sets, for DuckDB's `TimeZone`; only `UTC` and `Area/Place` names, which both engines read alike.

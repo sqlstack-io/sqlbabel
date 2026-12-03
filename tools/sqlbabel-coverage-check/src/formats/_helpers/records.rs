@@ -11,8 +11,8 @@ use crate::formats::_helpers::ids::{
 };
 use crate::formats::constants::{
     DCM_LINE, DCM_POSITION, DEFINITION_SEPARATOR, GRAMMAR_JOIN, HTTPS, INTERACTION_MEMBERS,
-    PROSE_HASH_PREFIX, RECEIPT_FORBIDDEN_TEXT, RECEIPT_FORMAT_ENGINE, RECEIPT_FORMAT_PUBLIC,
-    REDACTED_LOCATION,
+    PROSE_HASH_PREFIX, QUERY_ID_GROUPS, RECEIPT_FORBIDDEN_TEXT, RECEIPT_FORMAT_ENGINE,
+    RECEIPT_FORMAT_PUBLIC, REDACTED_LOCATION,
 };
 use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
@@ -35,6 +35,20 @@ fn identifying(text: &str, engine: bool) -> bool {
             (true, "@") => address_at(&lower),
             _ => lower.contains(forbidden),
         })
+}
+
+/// Whether `text` holds a query id: hex groups of `QUERY_ID_GROUPS`' lengths joined by hyphens.
+fn holds_query_id(text: &str) -> bool {
+    for token in text.split(|character: char| !character.is_ascii_hexdigit() && character != '-') {
+        let groups: Vec<usize> = token.split('-').map(str::len).collect();
+        if groups
+            .windows(QUERY_ID_GROUPS.len())
+            .any(|five| five == QUERY_ID_GROUPS)
+        {
+            return true;
+        }
+    }
+    false
 }
 
 /// Whether an `@` in `text` has a word character on both sides.
@@ -485,6 +499,19 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
     {
         problems.push(format!(
             "receipt {id}: holds an account, host, URL or address"
+        ));
+    }
+    let mut bases = [
+        Some(&receipt.phase_basis),
+        receipt.reason_category_basis.as_ref(),
+    ]
+    .into_iter()
+    .flatten()
+    .chain(settings.iter().map(|(_, setting)| &setting.basis));
+    if public && bases.any(|basis| holds_query_id(basis)) {
+        problems.push(format!(
+            "receipt {id}: format /3 names a query id in a basis; it carries only its SHA-256 as \
+             query_id_sha256"
         ));
     }
     problems

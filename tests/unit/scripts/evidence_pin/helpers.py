@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.evidence_pin._helpers import history
+from scripts.evidence_pin._helpers import history as history_module
 from scripts.evidence_pin._helpers.content_hash import content_sha256
 from scripts.evidence_pin.constants import EVIDENCE_SCRIPT, PIN_FILE
 from scripts.evidence_pin.main.check import run_pin_check
@@ -31,7 +31,7 @@ PIN_HEADER: str = (
 DIALECT: str = "snowflake"
 OTHER: str = "postgres"
 _SOME_HASH: str = "0" * 64
-_STORED_RECEIPT: str = '{"case_id": "query.stored"}\n'
+STORED_RECEIPT: str = '{"case_id": "query.stored"}\n'
 _STORED_RECEIPTS_FILE: str = "syntax/receipts/stored.jsonl"
 KEPT_RECEIPT: str = '{"case_id": "query.kept"}\n'
 MASKED_RECEIPT: str = '{"case_id": "query.masked"}\n'
@@ -71,7 +71,7 @@ def evidence_repositories(tmp_path: Path) -> EvidenceRepositories:
         repositories,
         files={
             "cases/query.sql": "select 1;\n",
-            _STORED_RECEIPTS_FILE: _STORED_RECEIPT,
+            _STORED_RECEIPTS_FILE: STORED_RECEIPT,
             "translation/inputs.jsonl": '{"input": 1}\n',
         },
     )
@@ -299,7 +299,7 @@ def _refresh(
             == (0, "tampered\n"),
             "refreshing succeeds": refreshed.returncode == 0,
             "refreshing fetches": fetched,
-            "refreshing extracts again": receipts.read_text() == _STORED_RECEIPT,
+            "refreshing extracts again": receipts.read_text() == STORED_RECEIPT,
             "the snapshot is read-only again": _read_only(receipts.parent),
             "refreshing prints the snapshot": refreshed.stdout
             == offline.stdout
@@ -338,7 +338,7 @@ def path_after_clone_changes(repositories: EvidenceRepositories) -> ScriptOutcom
             "the pinned hash holds": content_sha256(pinned)
             == pin_value(repositories, "content_sha256"),
             "no newer file": not (pinned / "syntax/receipts/newer.jsonl").exists(),
-            "no local edit": (pinned / _STORED_RECEIPTS_FILE).read_text() == _STORED_RECEIPT,
+            "no local edit": (pinned / _STORED_RECEIPTS_FILE).read_text() == STORED_RECEIPT,
         },
     )
 
@@ -448,7 +448,7 @@ def append_receipt(repositories: EvidenceRepositories) -> str:
     commit_evidence(
         repositories,
         files={
-            _STORED_RECEIPTS_FILE: f'{_STORED_RECEIPT}{{"case_id": "query.later"}}\n',
+            _STORED_RECEIPTS_FILE: f'{STORED_RECEIPT}{{"case_id": "query.later"}}\n',
             "translation/results/new.json": "{}\n",
         },
     )
@@ -482,7 +482,7 @@ def rewrite_inputs(repositories: EvidenceRepositories) -> str:
 def replace_history(repositories: EvidenceRepositories) -> str:
     """Force-pushes a main that keeps every file but does not descend from the pinned commit."""
     git(repositories.author, "checkout", "--quiet", "--orphan", "replacement")
-    commit_evidence(repositories, files={"syntax/receipts/later.jsonl": _STORED_RECEIPT})
+    commit_evidence(repositories, files={"syntax/receipts/later.jsonl": STORED_RECEIPT})
     return "origin/main"
 
 
@@ -490,7 +490,7 @@ def pin_side_branch(repositories: EvidenceRepositories) -> str:
     """Appends on a branch other than main, and pins that."""
     git(repositories.author, "checkout", "--quiet", "-b", "side")
     commit_evidence(
-        repositories, files={"syntax/receipts/side.jsonl": _STORED_RECEIPT}, branch="side"
+        repositories, files={"syntax/receipts/side.jsonl": STORED_RECEIPT}, branch="side"
     )
     return "origin/side"
 
@@ -593,31 +593,35 @@ def recorded_rewrite_check(
     *,
     repositories: EvidenceRepositories,
     monkeypatch: pytest.MonkeyPatch,
-    later: str,
+    history: tuple[str, ...],
+    pinned: int,
     key: RewriteKey,
     other: Preparation,
 ) -> int:
-    """Check a move over a rewrite of a pinned line, recorded under `key`'s commit, then `later`.
+    """Commit each of `history`'s receipts files, pin the one at `pinned`, record the first line
+    `history[1]` rewrote under `key`'s commit, and check the move to the last.
 
-    `other` runs for the other dialect before the rewrite and again after `later`.
+    `other` runs for the other dialect before the move and again after it.
     """
-    commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: _STORED_RECEIPT + KEPT_RECEIPT})
+    shas: list[str] = [
+        commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: text})
+        for text in history[: pinned + 1]
+    ]
     other(repositories)
 
     def change(changed: EvidenceRepositories) -> str:
-        parent: str = git(changed.author, "rev-parse", "HEAD")
-        commit: str = commit_evidence(
-            changed, files={_STORED_RECEIPTS_FILE: MASKED_RECEIPT + KEPT_RECEIPT}
+        shas.extend(
+            commit_evidence(changed, files={_STORED_RECEIPTS_FILE: text})
+            for text in history[pinned + 1 :]
         )
-        pair: tuple[str, str] = (_line_sha256(_STORED_RECEIPT), _line_sha256(MASKED_RECEIPT))
+        pair: tuple[str, str] = (_line_sha256(STORED_RECEIPT), _line_sha256(MASKED_RECEIPT))
         rewrite: RecordedRewrite = RecordedRewrite(
             reason="a test rewrite",
-            parent=parent,
-            commit=key(commit),
+            parent=shas[0],
+            commit=key(shas[1]),
             lines={_STORED_RECEIPTS_FILE: frozenset({pair})},
         )
-        monkeypatch.setattr(history, "QUERY_ID_MASK", rewrite)
-        commit_evidence(changed, files={_STORED_RECEIPTS_FILE: later})
+        monkeypatch.setattr(history_module, "QUERY_ID_MASK", rewrite)
         other(changed)
         return "origin/main"
 
@@ -634,6 +638,6 @@ def rewrite_commit(commit: str) -> str:
     return commit
 
 
-def other_commit(_commit: str) -> str:
+def rewrite_commit_elsewhere(_commit: str) -> str:
     """Records the rewrite under a commit no move spans, as if another commit had made it."""
     return _UNKNOWN_COMMIT
