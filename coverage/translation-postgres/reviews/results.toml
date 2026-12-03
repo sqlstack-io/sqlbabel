@@ -1,6 +1,6 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the thirty not-translatable groups, the two
-# declared-refusal groups and the declared convert-refusal group are signed.
+# in form-links.toml and the function links are unreviewed; the forty-two not-translatable groups, the
+# two declared-refusal groups and the two declared convert-refusal groups are signed.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"

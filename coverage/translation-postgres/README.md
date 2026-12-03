@@ -55,7 +55,8 @@ file lists only what differs.
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
   committed file differs from its build. Boundary cases are not cited; the report lists them as
   uncited.
-- `retired-obligations.toml`: empty.
+- `retired-obligations.toml`: withdrawn obligation ids, each with its form and reason; an id listed
+  there is never reused.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 
