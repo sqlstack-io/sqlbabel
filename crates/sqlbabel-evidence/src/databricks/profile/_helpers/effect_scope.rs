@@ -5,15 +5,17 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::cases::models::CaseDefinition;
+use crate::databricks::profile::_helpers::case_names::executed_literal;
 use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::constants::{
-    ALTER_OBJECT_NODE, ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS,
-    CREATE_SCHEMA_NODE, CREATE_TABLE_NODE, CURRENT_SCHEMA_UTILITIES, DESCRIBE_KINDS,
-    EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, FORMAT_PROPERTY,
-    IDENTIFYING_PROPERTY_TEXT, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
-    NAMESPACE_OPTIONS, NAMESPACE_UTILITIES, PARTITION_PROPERTIES, RESERVED_PROPERTY_KEYS,
-    RESET_NODE, SCHEMA_ACTIONS, SCHEMA_OPERANDS, SET_NODE, SHOW_LISTS, TABLE_FORMAT,
-    TABLE_PROPERTIES, USE_NODE, UTILITY_NODE,
+    ALTER_OBJECT_NODE, ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, BLOCK_STATEMENT_POINTER,
+    CALL_NODES, COMMENT_KINDS, CREATE_SCHEMA_NODE, CREATE_TABLE_NODE, CURRENT_SCHEMA_UTILITIES,
+    DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
+    EXECUTE_IMMEDIATE, FORMAT_PROPERTY, IDENTIFYING_PROPERTY_TEXT, LIKE_PATTERN_LISTS,
+    MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_OPTIONS, NAMESPACE_UTILITIES,
+    PARTITION_PROPERTIES, RESERVED_PROPERTY_KEYS, RESET_NODE, SCHEMA_ACTIONS, SCHEMA_OPERANDS,
+    SCRIPTING_BLOCK_NODE, SET_NODE, SHOW_LISTS, TABLE_FORMAT, TABLE_PROPERTIES, USE_NODE,
+    UTILITY_NODE,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, whether it is a statement under test of a case recording the rows it returns, and whether its case records them at all.
@@ -47,7 +49,14 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         match sqlbabel_syntax_databricks::parse_strict(statement) {
             Ok(parsed) if parsed.statements.len() == 1 && parsed.gaps.is_empty() => {
                 let tree = serde_json::to_value(&parsed.statements[0]).unwrap_or_default();
-                trees.push((statement, tree, tested));
+                match executed_statements(tree, false) {
+                    Ok(executed) => trees.extend(
+                        executed
+                            .into_iter()
+                            .map(|(tree, nested)| (statement, tree, tested && !nested)),
+                    ),
+                    Err(reason) => problems.push(format!("{label}: `{statement}` {reason}")),
+                }
             }
             Ok(_) => problems.push(format!(
                 "{label}: the Databricks parser does not read `{statement}` as one whole statement"
@@ -61,10 +70,10 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .filter_map(|(_, tree, _)| created_name(tree))
         .collect();
-    for (statement, tree, tested) in &trees {
+    for (statement, tree, returns) in &trees {
         let scope = Scope {
             created: &created,
-            returning: effect.returning && *tested,
+            returning: effect.returning && *returns,
             case_returning: effect.returning,
         };
         if let Some(reason) =
@@ -84,6 +93,67 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         ));
     }
     problems
+}
+
+/// The statements `tree` runs, each with whether it is nested: itself, or each plain statement of a `BEGIN ATOMIC` body or the statement of an `EXECUTE IMMEDIATE` string literal, in turn; why not, when a block holds more than plain statements or an `EXECUTE IMMEDIATE`, or `EXECUTE IMMEDIATE` runs anything but one literal statement.
+pub(crate) fn executed_statements(tree: Value, nested: bool) -> Result<Vec<(Value, bool)>, String> {
+    let Some((node, payload)) = tree.as_object().and_then(|fields| fields.iter().next()) else {
+        return Ok(vec![(tree, nested)]);
+    };
+    if node == SCRIPTING_BLOCK_NODE && payload.get("atomic").and_then(Value::as_bool) == Some(true)
+    {
+        let body: &[Value] = payload
+            .get("body")
+            .and_then(Value::as_array)
+            .map_or(&[], Vec::as_slice);
+        let mut executed: Vec<(Value, bool)> = Vec::new();
+        for item in body {
+            let statement = item.pointer(BLOCK_STATEMENT_POINTER).ok_or_else(|| {
+                "runs something other than plain statements inside BEGIN ATOMIC, which an effect case may not".to_owned()
+            })?;
+            if executed_literal(statement).is_some() {
+                return Err(format!(
+                    "runs {EXECUTE_IMMEDIATE} inside BEGIN ATOMIC, where the recorder cannot mark the names it holds"
+                ));
+            }
+            executed.extend(executed_statements(statement.clone(), true)?);
+        }
+        return Ok(executed);
+    }
+    if node == UTILITY_NODE
+        && payload.get("kind").and_then(Value::as_str) == Some(EXECUTE_IMMEDIATE)
+    {
+        let text = executed_literal(&tree).ok_or_else(|| {
+            format!("runs {EXECUTE_IMMEDIATE} of something other than one string literal, whose statement the case cannot judge")
+        })?;
+        let inner = match sqlbabel_syntax_databricks::parse_strict(text) {
+            Ok(parsed) if parsed.statements.len() == 1 && parsed.gaps.is_empty() => {
+                serde_json::to_value(&parsed.statements[0]).unwrap_or_default()
+            }
+            _ => {
+                return Err(format!(
+                    "runs {EXECUTE_IMMEDIATE} of `{text}`, which the Databricks parser does not read as one whole statement"
+                ));
+            }
+        };
+        return executed_statements(inner, true);
+    }
+    Ok(vec![(tree, nested)])
+}
+
+/// Whether the Databricks parser reads `statement` as one whole `BEGIN ATOMIC` block, whose grammar needs `;` between the statements it runs.
+pub(crate) fn atomic_block(statement: &str) -> bool {
+    let Ok(parsed) = sqlbabel_syntax_databricks::parse_strict(statement) else {
+        return false;
+    };
+    let ([statement], true) = (parsed.statements.as_slice(), parsed.gaps.is_empty()) else {
+        return false;
+    };
+    serde_json::to_value(statement).is_ok_and(|tree| {
+        tree.pointer(&format!("/{SCRIPTING_BLOCK_NODE}/atomic"))
+            .and_then(Value::as_bool)
+            == Some(true)
+    })
 }
 
 /// The schema or catalog a statement creates, where it is one the case names as its own, `s<n>` or `c<n>`.

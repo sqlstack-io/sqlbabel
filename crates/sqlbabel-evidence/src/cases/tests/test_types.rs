@@ -28,12 +28,12 @@ pub(crate) struct LoadTestCase {
     pub(crate) expected_problem: Option<&'static str>,
 }
 
-/// An effect case's variant and the statements and probe queries the recorder gets for its effect case.
+/// An effect case's variant and the statements and probe queries the recorder gets for its effect case, or a fragment of why they cannot be written.
 pub(crate) struct PendingProbeTestCase {
     pub(crate) description: &'static str,
     pub(crate) with: &'static str,
-    pub(crate) expected_statements: &'static [&'static str],
-    pub(crate) expected_probes: &'static [&'static str],
+    pub(crate) expected_effect:
+        Result<(&'static [&'static str], &'static [&'static str]), &'static str>,
 }
 
 pub(crate) struct SourceSqlTestCase {

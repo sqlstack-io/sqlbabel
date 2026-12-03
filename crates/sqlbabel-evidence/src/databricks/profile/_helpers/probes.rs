@@ -2,6 +2,7 @@
 
 use crate::cases::models::{CatalogueKind, StateProbe};
 use crate::databricks::profile::_helpers::case_names::parsed_tree;
+use crate::databricks::profile::_helpers::effect_scope::executed_statements;
 use crate::databricks::profile::constants::{
     CASE_SCHEMA_MARK, QUALIFIED_TABLES_PROBE_SQL, SESSION_PROBE_SQL, TABLES_PROBE_SQL,
     TIME_ZONE_SETTING, USE_NODE,
@@ -26,13 +27,15 @@ pub(crate) fn databricks_probe(probe: &StateProbe, qualified: bool) -> Result<St
     }
 }
 
-/// Whether any of `statements` runs `USE`, which moves the session to another schema before the probes read it.
+/// Whether any of `statements`, or a statement one runs nested, is `USE`, which moves the session to another schema before the probes read it.
 pub(crate) fn moves_schema(statements: &[String]) -> Result<bool, String> {
     for statement in statements {
-        if parsed_tree(statement)?
-            .as_ref()
-            .and_then(|tree| tree.as_object())
-            .is_some_and(|fields| fields.contains_key(USE_NODE))
+        let Some(tree) = parsed_tree(statement)? else {
+            continue;
+        };
+        if executed_statements(tree, false)?
+            .iter()
+            .any(|(executed, _)| executed.get(USE_NODE).is_some())
         {
             return Ok(true);
         }

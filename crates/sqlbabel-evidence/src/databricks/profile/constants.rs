@@ -166,7 +166,7 @@ pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PART
 pub const ALTER_VIEW_ACTIONS: &[&str] = &["Rename", "AsSelect"];
 /// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
 pub const UTILITY_NODE: &str = "utility_statement";
-/// The statements kept by their keywords that an effect case may run: transactions and dropping a session variable.
+/// The statements kept by their keywords that an effect case may run: transactions, dropping a session variable, the collation and maintaining the case's tables.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
     "BEGIN TRANSACTION",
@@ -276,6 +276,14 @@ pub const PROBE_NAME: &str = "sqbcaseprobe";
 pub const QUALIFIER_FIELDS: &[&str] = &["schema", "catalog"];
 /// The kinds of `DESCRIBE` and `ALTER` whose target is a schema or a catalog.
 pub const NAMESPACE_DESCRIBE_KINDS: &[&str] = &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG"];
+/// The parser's node of a `BEGIN ... END` block, which an effect case runs only `ATOMIC`, of plain statements.
+pub const SCRIPTING_BLOCK_NODE: &str = "scripting_block";
+/// The keywords of `EXECUTE IMMEDIATE`, which an effect case runs only of one string literal, its statement judged and marked as the case's own.
+pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
+/// The path from a `BEGIN ATOMIC` body item to the plain statement it runs.
+pub const BLOCK_STATEMENT_POINTER: &str = "/sql/statement";
+/// The parser's type of a string literal, the one operand `EXECUTE IMMEDIATE` may run.
+pub const STRING_LITERAL: &str = "string";
 /// The node of `CREATE TABLE`, whose `CLONE` form a case recording returned rows may not run.
 pub const CREATE_TABLE_NODE: &str = "create_table";
 /// The parser's node of `CREATE SCHEMA` and `CREATE DATABASE`, whose last name part is the schema it creates.

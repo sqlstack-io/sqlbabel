@@ -1212,6 +1212,80 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES IN other COMPUTE STATISTICS\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("which an effect case may not run"),
         },
+        LoadTestCase {
+            description: "each statement of BEGIN ATOMIC is judged as the case's own",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC INSERT INTO t VALUES (1); UPDATE t SET a = 2; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a statement inside BEGIN ATOMIC is refused as it would be alone",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC GRANT SELECT ON TABLE t TO u; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a grant statement, which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "a name inside BEGIN ATOMIC still reaches only the case's schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC INSERT INTO other.t VALUES (1); END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`"),
+        },
+        LoadTestCase {
+            description: "the statement of an EXECUTE IMMEDIATE literal is judged as the case's own",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE 'INSERT INTO t VALUES (1)'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "the statement of an EXECUTE IMMEDIATE literal is refused as it would be alone",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE \\\"INSERT INTO t SELECT * FROM read_files('/x')\\\"\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `read_files`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a literal holding a doubled quote is read as several joined literals, whose statement the case cannot judge",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE 'INSERT INTO t SELECT * FROM read_files(''/x'')'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("something other than one string literal"),
+        },
+        LoadTestCase {
+            description: "a function an EXECUTE IMMEDIATE literal calls is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE \\\"INSERT INTO t SELECT current_user()\\\"\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `current_user`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "EXECUTE IMMEDIATE of a variable runs a statement the case cannot judge",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"DECLARE VARIABLE v STRING DEFAULT 'SELECT 1'\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE v\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("of something other than one string literal"),
+        },
+        LoadTestCase {
+            description: "EXECUTE IMMEDIATE with arguments runs a statement the case cannot judge",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE 'INSERT INTO t VALUES (?)' USING 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("of something other than one string literal"),
+        },
+        LoadTestCase {
+            description: "EXECUTE IMMEDIATE inside BEGIN ATOMIC holds names the recorder cannot mark",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC EXECUTE IMMEDIATE 'INSERT INTO t VALUES (1)'; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("inside BEGIN ATOMIC, where the recorder cannot mark"),
+        },
+        LoadTestCase {
+            description: "SHOW inside BEGIN ATOMIC returns rows nothing records",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC SHOW TABLES; END\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "which only a statement under test of a case recording the rows it returns may run",
+            ),
+        },
+        LoadTestCase {
+            description: "a block that is not atomic is no statement an effect case runs",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN INSERT INTO t VALUES (1); END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -1744,42 +1818,70 @@ fn given_a_databricks_effect_case_running_use_when_pending_then_its_probes_read_
         PendingProbeTestCase {
             description: "without USE, probes read the session's schema, which is the case's",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
-            expected_statements: &["INSERT INTO t VALUES (1)"],
-            expected_probes: &[
-                "SELECT * FROM t ORDER BY ALL",
-                "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2",
-            ],
+            expected_effect: Ok((
+                &["INSERT INTO t VALUES (1)"],
+                &[
+                    "SELECT * FROM t ORDER BY ALL",
+                    "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2",
+                ],
+            )),
         },
         PendingProbeTestCase {
             description: "after USE, probes name the case's schema, which the recorder fills in",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\", \"USE SCHEMA s1\"]\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
-            expected_statements: &["INSERT INTO t VALUES (1)", "USE SCHEMA {{s1}}"],
-            expected_probes: &[
-                "SELECT * FROM {{case_schema}}.t ORDER BY ALL",
-                "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2",
-            ],
+            expected_effect: Ok((
+                &["INSERT INTO t VALUES (1)", "USE SCHEMA {{s1}}"],
+                &[
+                    "SELECT * FROM {{case_schema}}.t ORDER BY ALL",
+                    "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2",
+                ],
+            )),
+        },
+        PendingProbeTestCase {
+            description: "a schema the case creates is marked inside BEGIN ATOMIC and inside an EXECUTE IMMEDIATE literal, and USE there qualifies the probes too",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"BEGIN ATOMIC CREATE SCHEMA s1; CREATE TABLE s1.u (a INT); END\", \"EXECUTE IMMEDIATE \\\"INSERT INTO s1.u VALUES (1)\\\"\", \"EXECUTE IMMEDIATE 'USE SCHEMA s1'\"]\nstate = [{ table = \"t\" }]",
+            expected_effect: Ok((
+                &[
+                    "BEGIN ATOMIC CREATE SCHEMA {{s1}}; CREATE TABLE {{s1}}.u (a INT); END",
+                    "EXECUTE IMMEDIATE \"INSERT INTO {{s1}}.u VALUES (1)\"",
+                    "EXECUTE IMMEDIATE 'USE SCHEMA {{s1}}'",
+                ],
+                &["SELECT * FROM {{case_schema}}.t ORDER BY ALL"],
+            )),
+        },
+        PendingProbeTestCase {
+            description: "a literal escaping a quote cannot carry a mark the recorder rewrites",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\", \"CREATE TABLE s1.u (a STRING)\"]\n\n[case.effect]\nstatements = [\"EXECUTE IMMEDIATE 'INSERT INTO s1.u VALUES (\\\\'x\\\\')'\"]\nstate = [{ table = \"t\" }]",
+            expected_effect: Err("inside a literal that escapes characters"),
         },
     ];
     for test_case in test_cases {
-        let effects = pending_effects_in(
-            "databricks",
-            (
-                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-                test_case.with,
-            ),
-        );
         let owned = |items: &[&str]| {
             items
                 .iter()
                 .map(|item| (*item).to_owned())
                 .collect::<Vec<_>>()
         };
+        let observed = pending_effects_in(
+            "databricks",
+            (
+                "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+                test_case.with,
+            ),
+            test_case.expected_effect.err(),
+        )
+        .map(|effects| {
+            effects
+                .into_iter()
+                .next()
+                .map(|effect| (effect.statements, effect.probes))
+        });
         assert_eq!(
-            effects.first(),
-            Some(&(
-                owned(test_case.expected_statements),
-                owned(test_case.expected_probes)
-            )),
+            observed,
+            test_case
+                .expected_effect
+                .map(|(statements, probes)| Some((owned(statements), owned(probes))))
+                .map_err(str::to_owned),
             "{}",
             test_case.description
         );
