@@ -241,6 +241,20 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "ANY, SOME and ALL after a comparison over anything but a subquery, however parenthesised, key their array forms",
+            sql: "SELECT x = ANY (a), x < SOME ('{1,2}'), x <> ALL (ARRAY[1, 2]), x = ANY ((SELECT y FROM u)), x LIKE ANY (b) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:any_array",
+                "spelling:some_array",
+                "spelling:all_array",
+            ],
+            expected_absent_keys: &[
+                "spelling:any_query",
+                "spelling:all_query",
+            ],
+        },
+        PostgresSpellingsTestCase {
             description: "a row beside a comparison keys the row or subquery comparison, IS DISTINCT FROM its row form, and a lone subquery the scalar one",
             sql: "SELECT (x, y) < (1, 2), ROW(x, y) IS NOT DISTINCT FROM ROW(1, NULL), (x, y) = (SELECT 1, 2), (SELECT max(y) FROM u), (x + 1) < (2) FROM t",
             columns: &[],

@@ -637,6 +637,15 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
                     (_, _, true) => "row_all_query",
                 });
             }
+            Some(name @ ("any" | "some" | "all"))
+                if before.is_some_and(comparison) && !parenthesised_query(tokens, position + 1) =>
+            {
+                keys.push(match name {
+                    "any" => "any_array",
+                    "some" => "some_array",
+                    _ => "all_array",
+                });
+            }
             Some("is") if row_before(before) => match (at(1), at(2)) {
                 (Some("distinct"), _) => keys.push("row_distinct"),
                 (Some("not"), Some("distinct")) => keys.push("row_not_distinct"),
@@ -702,6 +711,18 @@ fn opens_query(tokens: &[Token], open: usize) -> bool {
         .get(open)
         .is_some_and(|token| token.kind == TokenKind::Char('('))
         && tokens.get(open + 1).and_then(word) == Some("select")
+}
+
+/// Whether `open` opens a parenthesis, and any more inside it, around a `SELECT`, as PostgreSQL reads `ANY ((SELECT ...))`; `false` for a parenthesis around any other expression, which `ANY` reads as an array.
+fn parenthesised_query(tokens: &[Token], open: usize) -> bool {
+    let mut at = open;
+    while tokens
+        .get(at)
+        .is_some_and(|token| token.kind == TokenKind::Char('('))
+    {
+        at += 1;
+    }
+    at > open && tokens.get(at).and_then(word) == Some("select")
 }
 
 /// The keys of each `OVERLAPS`: its length form where either period's second value is an interval, a column of that type, an `INTERVAL` string or a cast to it, and its two-ends form otherwise.

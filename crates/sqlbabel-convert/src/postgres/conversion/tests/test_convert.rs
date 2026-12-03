@@ -36,6 +36,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Integer],
         },
         ConvertTestCase {
+            description: "ANY and ALL over an array guard a computed array against NULL, which DuckDB reads as empty, and fold a written or NULL one",
+            query: "SELECT x1 <> ALL(array_append(ARRAY[x1], 2)) AS a, x1 = ANY(ARRAY[x1, 2]) AS b, x1 = ANY(NULL) AS c FROM input",
+            expected_sql: &[
+                " IS NOT NULL THEN \"x1\" <> ALL(",
+                "(\"x1\" = ANY([\"x1\", 2])) AS \"b\"",
+                "CAST(NULL AS BOOLEAN) AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
             query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
             expected_sql: &[

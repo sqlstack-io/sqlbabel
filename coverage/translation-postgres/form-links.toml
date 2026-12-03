@@ -282,6 +282,19 @@ forms = ["pg.expressions.subquery.all-row"]
 constructs = ["spelling:row_query_comparison"]
 forms = ["pg.expressions.subquery.row-comparison"]
 
+# ANY, SOME and ALL over an array, keyed apart from the subquery forms by what follows them.
+[[link]]
+constructs = ["spelling:any_array"]
+forms = ["pg.expressions.comparisons.any-array"]
+
+[[link]]
+constructs = ["spelling:some_array"]
+forms = ["pg.expressions.comparisons.some-array"]
+
+[[link]]
+constructs = ["spelling:all_array"]
+forms = ["pg.expressions.comparisons.all-array"]
+
 [[no_form]]
 constructs = ["node:subquery", "node:any", "node:all", "spelling:some"]
 reason = "A subquery and the ANY, SOME and ALL quantifiers are part of the subquery forms, which link by the reader's keys for what stands before them (spelling:*_query, spelling:scalar_subquery)."
