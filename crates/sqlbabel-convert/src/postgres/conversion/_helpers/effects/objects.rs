@@ -10,6 +10,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 };
 use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
+use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::effects::type_alterations::alter_type;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
@@ -21,8 +22,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
     BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND,
-    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE,
-    TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF,
+    SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -419,6 +420,13 @@ pub(crate) fn alter(
             ))
         }
         (None, [operand]) if !view => {
+            if let Ok((ROW_SECURITY_OFF, [])) = keyword_tuple(operand)
+                .as_ref()
+                .map(|(keyword, rest)| (keyword.as_str(), *rest))
+            {
+                catalog.relation(&name)?;
+                return Ok(skipped(&format!("ALTER TABLE {ROW_SECURITY_OFF}")));
+            }
             if let Ok(("ADD", [constraint])) = keyword_tuple(operand)
                 .as_ref()
                 .map(|(keyword, rest)| (keyword.as_str(), *rest))

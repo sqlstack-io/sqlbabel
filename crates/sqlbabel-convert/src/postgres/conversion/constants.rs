@@ -1677,6 +1677,8 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The ALTER TABLE action turning off row-level security, which no case turns on: ENABLE is refused, so it changes nothing PostgreSQL's owner reads.
+pub const ROW_SECURITY_OFF: &str = "DISABLE ROW LEVEL SECURITY";
 /// The verbs the parser writes first for `SET TRANSACTION` and `SET SESSION CHARACTERISTICS AS TRANSACTION`.
 pub const SET_TRANSACTION_VERB: &str = "SET TRANSACTION";
 pub const SESSION_CHARACTERISTICS_VERB: &str = "SET SESSION CHARACTERISTICS";
