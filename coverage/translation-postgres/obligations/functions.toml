@@ -11126,7 +11126,7 @@ cases = ["cases/translation/functions/math.lgamma.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t001"
+id = "pg.functions.math.ln.t005"
 form = "pg.functions.math.ln"
 kind = "type_combination"
 target = "double precision"
@@ -11137,7 +11137,7 @@ cases = ["cases/translation/functions/math.ln.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t002"
+id = "pg.functions.math.ln.t001"
 form = "pg.functions.math.ln"
 kind = "type_combination"
 target = "double precision"
@@ -11148,7 +11148,7 @@ cases = ["cases/translation/functions/math.ln.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.ln.t003"
+id = "pg.functions.math.ln.t002"
 form = "pg.functions.math.ln"
 kind = "error_parity"
 target = "text"
@@ -11159,7 +11159,7 @@ cases = ["cases/translation/functions/math.ln.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t001"
+id = "pg.functions.math.log.t005"
 form = "pg.functions.math.log"
 kind = "type_combination"
 target = "double precision"
@@ -11170,7 +11170,7 @@ cases = ["cases/translation/functions/math.log.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t002"
+id = "pg.functions.math.log.t001"
 form = "pg.functions.math.log"
 kind = "type_combination"
 target = "double precision"
@@ -11181,7 +11181,7 @@ cases = ["cases/translation/functions/math.log.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log.t003"
+id = "pg.functions.math.log.t002"
 form = "pg.functions.math.log"
 kind = "error_parity"
 target = "text"
@@ -11192,7 +11192,7 @@ cases = ["cases/translation/functions/math.log.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t001"
+id = "pg.functions.math.log10.t005"
 form = "pg.functions.math.log10"
 kind = "type_combination"
 target = "double precision"
@@ -11203,7 +11203,7 @@ cases = ["cases/translation/functions/math.log10.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t002"
+id = "pg.functions.math.log10.t001"
 form = "pg.functions.math.log10"
 kind = "type_combination"
 target = "double precision"
@@ -11214,7 +11214,7 @@ cases = ["cases/translation/functions/math.log10.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.log10.t003"
+id = "pg.functions.math.log10.t002"
 form = "pg.functions.math.log10"
 kind = "error_parity"
 target = "text"
@@ -11335,7 +11335,7 @@ cases = ["cases/translation/functions/math.pi.toml#t001_literal"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t001"
+id = "pg.functions.math.power.t006"
 form = "pg.functions.math.power"
 kind = "type_combination"
 target = "double precision, double precision"
@@ -11346,7 +11346,7 @@ cases = ["cases/translation/functions/math.power.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t002"
+id = "pg.functions.math.power.t001"
 form = "pg.functions.math.power"
 kind = "type_combination"
 target = "double precision, double precision"
@@ -11357,7 +11357,7 @@ cases = ["cases/translation/functions/math.power.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.math.power.t003"
+id = "pg.functions.math.power.t002"
 form = "pg.functions.math.power"
 kind = "error_parity"
 target = "text, numeric"

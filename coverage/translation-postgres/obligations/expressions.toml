@@ -5780,7 +5780,7 @@ cases = ["cases/translation/expressions/math.op-bar-slash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t001"
+id = "pg.expressions.math.op-caret.t005"
 form = "pg.expressions.math.op-caret"
 kind = "type_combination"
 target = "double precision, double precision"
@@ -5791,7 +5791,7 @@ cases = ["cases/translation/expressions/math.op-caret.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.math.op-caret.t002"
+id = "pg.expressions.math.op-caret.t001"
 form = "pg.expressions.math.op-caret"
 kind = "error_parity"
 target = "text, numeric"

@@ -52,8 +52,12 @@ file lists only what differs.
   error-parity case, and per effect case, of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
   committed file differs from its build. Boundary cases are not cited; the report lists them as
-  uncited.
-- `retired-obligations.toml`: empty.
+  uncited. An obligation keeps the id its committed file gives it, matched by its own case; a new
+  one takes its form's next number after every committed and retired id, so adding a case never
+  renumbers another.
+- `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
+  `reason` and the live obligations that carry its case now (`replaced_by`); no id here is issued
+  again.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 
