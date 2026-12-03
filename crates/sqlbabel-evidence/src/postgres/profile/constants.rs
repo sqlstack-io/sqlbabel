@@ -179,24 +179,46 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
 ];
 /// The object kinds an effect case may create, alter, drop or comment on: `create_object`, `alter_object`, `drop_object` and `comment` nodes.
 pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
-    ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
+    (
+        "create_object",
+        &["INDEX", "SEQUENCE", "SCHEMA", "TYPE", "DOMAIN", "COLLATION"],
+    ),
     (
         "alter_object",
         &[
-            "TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE", "FUNCTION", "ROUTINE",
+            "TABLE",
+            "VIEW",
+            "INDEX",
+            "SEQUENCE",
+            "TYPE",
+            "FUNCTION",
+            "ROUTINE",
+            "DOMAIN",
+            "COLLATION",
+            "MATERIALIZED VIEW",
         ],
     ),
     (
         "drop_object",
         &[
-            "TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE", "FUNCTION", "ROUTINE",
+            "TABLE",
+            "VIEW",
+            "INDEX",
+            "SEQUENCE",
+            "SCHEMA",
+            "TYPE",
+            "FUNCTION",
+            "ROUTINE",
+            "DOMAIN",
+            "COLLATION",
+            "MATERIALIZED VIEW",
         ],
     ),
     ("comment", &["TABLE", "VIEW", "COLUMN"]),
 ];
 /// The object kind of a column comment, whose name ends with the column after its relation.
 pub const COLUMN_KIND: &str = "COLUMN";
-/// The utility statements an effect case may run: transactions, prepared statements, and SET, RESET and SHOW of a named setting.
+/// The utility statements an effect case may run: transactions, prepared statements, SET, RESET and SHOW of a named setting, REFRESH of a materialized view, and cursors, which live only in the case's own session.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
     "START TRANSACTION",
@@ -209,6 +231,11 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "DISCARD",
     "SET",
     "SHOW",
+    "REFRESH MATERIALIZED VIEW",
+    "DECLARE CURSOR",
+    "FETCH",
+    "MOVE",
+    "CLOSE",
 ];
 /// The settings an effect case may SET, RESET or SHOW, each changing only how its own session reads or writes values; never a role or an authorization, and the path only as [`SEARCH_PATH_SETTING`] allows.
 pub const EFFECT_SETTINGS: &[&str] = &[
@@ -327,6 +354,8 @@ pub const UTILITY_NODE: &str = "utility_statement";
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
 /// The object kind of a schema, which an effect case may create and then qualify names with.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The `data_type` of a type named rather than built in, whose name is written whole, `schema.name` when qualified.
+pub const CUSTOM_TYPE: &str = "custom";
 
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";

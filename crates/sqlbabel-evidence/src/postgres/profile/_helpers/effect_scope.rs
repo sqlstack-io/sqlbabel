@@ -8,7 +8,7 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
     ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CAST_NODE, CATALOGUE_TABLE_START,
-    CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, DISCARD_ALL,
+    CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, CUSTOM_TYPE, DISCARD_ALL,
     DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
     EFFECT_STATEMENTS, EFFECT_UTILITIES, EQUALITY_NODE, FIELD_FUNCTION, OUTSIDE_ALTERATIONS,
     PATH_FREE_PROBES, PUBLIC_SCHEMA, RESET_ALL_VERB, RETURN_NODE, ROUTINE_ACTIONS,
@@ -276,7 +276,7 @@ fn statement_problem(tree: &Value, schemas: &BTreeSet<String>, compared: bool) -
         .unwrap_or_default();
     let allowed = match kind.as_str() {
         UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload, schemas),
-        "create_view" => payload.get("materialized") != Some(&Value::Bool(true)),
+        "create_view" => true,
         "select" => compared || !payload.get("into").is_none_or(Value::is_null),
         "create_function" => true,
         kind if EFFECT_STATEMENTS.contains(&kind) => true,
@@ -403,7 +403,7 @@ fn discards_all(tree: &Value) -> bool {
         && discarded.is_some_and(|what| what.eq_ignore_ascii_case(DISCARD_ALL))
 }
 
-/// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
+/// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a type so qualified, as `DROP DOMAIN` and `DROP TYPE` name theirs, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
 fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
     let schemas = scope.schemas;
     match tree {
@@ -433,6 +433,18 @@ fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
                     })
             {
                 return Some("names a table of the system catalogue".to_owned());
+            }
+            if let Some(name) = fields
+                .get("data_type")
+                .filter(|kind| kind.as_str() == Some(CUSTOM_TYPE))
+                .and(fields.get("name"))
+                .and_then(Value::as_str)
+                && let Some((schema, _)) = name.to_ascii_lowercase().rsplit_once('.')
+                && !schemas.contains(schema)
+            {
+                return Some(format!(
+                    "names type `{name}` outside the schemas the case creates"
+                ));
             }
             if let Some(this) = fields
                 .get("var")

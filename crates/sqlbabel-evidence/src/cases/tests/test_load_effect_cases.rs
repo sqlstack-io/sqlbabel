@@ -233,12 +233,6 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("uses OWNER TO"),
         },
         LoadTestCase {
-            description: "a materialized view is no object an effect case creates",
-            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("which an effect case may not run"),
-        },
-        LoadTestCase {
             description: "SET NAMES of any encoding changes only the case's own session",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET NAMES 'LATIN1'\", \"SET client_encoding TO 'UTF8'\"]\nstate = [{ table = \"t\" }]",
@@ -612,6 +606,88 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             description: "a transaction mode set for the database, outside the case's own session, is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER DATABASE current SET default_transaction_read_only = on\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "a domain the case creates may be altered, used and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE DOMAIN d AS integer CHECK (VALUE > 0)\", \"ALTER DOMAIN d ADD CONSTRAINT d_max CHECK (VALUE < 100)\", \"CREATE TABLE u (a d)\", \"DROP TABLE u\", \"DROP DOMAIN d\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a collation the case creates, from a locale or a built-in one, may be renamed and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE COLLATION c1 (provider = libc, locale = 'C')\", \"CREATE COLLATION c2 FROM \\\"C\\\"\", \"ALTER COLLATION c1 RENAME TO c3\", \"DROP COLLATION c3, c2\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a materialized view the case creates may be refreshed, renamed and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT a FROM t\", \"INSERT INTO t VALUES (1)\", \"REFRESH MATERIALIZED VIEW mv\", \"ALTER MATERIALIZED VIEW mv RENAME TO mv2\", \"DROP MATERIALIZED VIEW mv2\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "cursors, which live only in the case's own session, may be declared, fetched, moved and closed",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DECLARE c CURSOR FOR SELECT a FROM t\", \"FETCH 2 FROM c\", \"MOVE NEXT IN c\", \"CLOSE c\", \"DECLARE h CURSOR WITH HOLD FOR SELECT a FROM t\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a domain created in the setup in a schema the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE DOMAIN other.d AS integer\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "`CREATE DOMAIN other.d AS integer` names schema `other`, which the case does not create",
+            ),
+        },
+        LoadTestCase {
+            description: "dropping a domain of a schema the case does not create is refused, though DROP DOMAIN writes its name as a type",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP DOMAIN other.d\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names type `other.d` outside the schemas the case creates"),
+        },
+        LoadTestCase {
+            description: "dropping a type of pg_catalog is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP TYPE pg_catalog.mood\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names type `pg_catalog.mood` outside the schemas the case creates",
+            ),
+        },
+        LoadTestCase {
+            description: "altering a collation of pg_catalog is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER COLLATION pg_catalog.\\\"C\\\" RENAME TO c9\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `pg_catalog`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "refreshing a materialized view of another database is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"REFRESH MATERIALIZED VIEW db.s.mv\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names an object of another database"),
+        },
+        LoadTestCase {
+            description: "a cursor over the system catalogue is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DECLARE c CURSOR FOR SELECT relname FROM pg_class\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names a table of the system catalogue"),
+        },
+        LoadTestCase {
+            description: "moving a materialized view to another tablespace is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT 1\", \"ALTER MATERIALIZED VIEW mv SET TABLESPACE ts\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("uses SET TABLESPACE, which reaches outside the case"),
+        },
+        LoadTestCase {
+            description: "a utility still off the list, LISTEN, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"LISTEN ch\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "an object kind still off the list, a conversion, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE CONVERSION cv FOR 'LATIN1' TO 'UTF8' FROM iso8859_1_to_utf8\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("which an effect case may not run"),
         },
         LoadTestCase {
