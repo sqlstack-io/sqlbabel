@@ -1341,6 +1341,17 @@ grammar = [
 basis = "section"
 article_sha256 = "fbd75eb9f445838a860926792b493ba6c41a2a7d40df3b7c4eb17afb3063c123"
 
+[[form]]
+page = "functions/date_part"
+anchor = "date_part function"
+kind = "call"
+label = "datepart"
+grammar = [
+  "DATEPART ( <field_str> , <expr> )",
+]
+basis = "prose"
+article_sha256 = "7968f9e049c4c47e8bc82360c9ebadd31bf8d918a65958c943115fdcecf27ee5"
+
 [[reading]]
 page = "sql-ref-syntax-aux-describe-provider"
 written = "[ DESC | DESCRIBE ] PROVIDER <provider_name>"

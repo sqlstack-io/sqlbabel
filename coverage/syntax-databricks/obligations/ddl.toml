@@ -14001,18 +14001,6 @@ target = "<characteristic> in [ <characteristic> [ ... ] ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.ddl.create-procedure.o048"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE SQL"
-
-[[obligation]]
-id = "db.ddl.create-procedure.o049"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL SECURITY"
-
-[[obligation]]
 id = "db.ddl.create-procedure.o050"
 kind = "alternative"
 required = true
@@ -14035,18 +14023,6 @@ id = "db.ddl.create-procedure.o053"
 kind = "alternative"
 required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ] → MODIFIES SQL DATA"
-
-[[obligation]]
-id = "db.ddl.create-procedure.o054"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → INVOKER"
-
-[[obligation]]
-id = "db.ddl.create-procedure.o055"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFINER"
 
 [[obligation]]
 id = "db.ddl.create-procedure.o017"
@@ -15351,46 +15327,10 @@ required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFAULT COLLATION"
 
 [[obligation]]
-id = "db.ddl.create-sql-function.o228"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o229"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o230"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
-
-[[obligation]]
 id = "db.ddl.create-sql-function.o231"
 kind = "alternative"
 required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o232"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → PYTHON"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o233"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → SCALA"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o234"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → JAVA"
 
 [[obligation]]
 id = "db.ddl.create-sql-function.o235"
@@ -15403,18 +15343,6 @@ id = "db.ddl.create-sql-function.o236"
 kind = "alternative"
 required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ] → READS SQL DATA"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o237"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
-
-[[obligation]]
-id = "db.ddl.create-sql-function.o238"
-kind = "alternative"
-required = true
-target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
 
 [[obligation]]
 id = "db.ddl.create-sql-function.o047"
@@ -16413,6 +16341,53 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
 note = "a parameter with NOT NULL, which the page does not document, the control for its ! spelling"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o239"
+kind = "positive"
+required = true
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Syntax"
+note = "RETURNS TABLE with LANGUAGE PYTHON, which the page's Parameters support for polymorphic UDTFs (Databricks Runtime 18.1 and above); the warehouse's answer settles it"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o240"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "PARAMETER STYLE PANDAS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o241"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "CREDENTIALS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o242"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "a DEFAULT service credential on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o243"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "an aliased service credential on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o244"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "SECRETS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
 
 [[obligation]]
 id = "db.ddl.create-streaming-table.o001"
@@ -21245,12 +21220,6 @@ required = true
 target = "<table_clauses> in [ <table_clauses> ] → TBLPROPERTIES"
 
 [[obligation]]
-id = "db.ddl.create-table-like.o030"
-kind = "alternative"
-required = true
-target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
-
-[[obligation]]
 id = "db.ddl.create-table-like.o031"
 kind = "alternative"
 required = true
@@ -21341,6 +21310,22 @@ required = true
 target = "STORED AS INPUTFORMAT ... OUTPUTFORMAT ..."
 anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
 note = "STORED AS with an input and an output format: 'Alternatively, you can specify your own input and output formats through INPUTFORMAT and OUTPUTFORMAT' (the page's STORED AS parameter; SqlBaseParser fileFormat)"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o032"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
+note = "ROW FORMAT with the STORED AS the warehouse requires"
+
+[[obligation]]
+id = "db.ddl.create-table-like.o033"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → ROW FORMAT"
+anchor = "doc.sql-ref-syntax-ddl-create-table-like / Parameters"
+note = "ROW FORMAT without STORED AS, as the page's table_clauses offer it; the warehouse refuses it at parse ('ROW FORMAT' must be used with 'STORED AS'), so the row settles to reject"
 
 [[obligation]]
 id = "db.ddl.create-table-using.o001"
@@ -21455,22 +21440,10 @@ required = true
 target = "<table_specification> in [ <table_specification> ] → <column_properties> NOT NULL"
 
 [[obligation]]
-id = "db.ddl.create-table-using.o167"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
-
-[[obligation]]
 id = "db.ddl.create-table-using.o168"
 kind = "alternative"
 required = true
 target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED ALWAYS AS"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o169"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
 
 [[obligation]]
 id = "db.ddl.create-table-using.o170"
@@ -21489,30 +21462,6 @@ id = "db.ddl.create-table-using.o172"
 kind = "alternative"
 required = true
 target = "<table_specification> in [ <table_specification> ] → <column_properties> MASK"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o173"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o174"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o175"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o176"
-kind = "alternative"
-required = true
-target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
 
 [[obligation]]
 id = "db.ddl.create-table-using.o022"
@@ -21612,12 +21561,6 @@ id = "db.ddl.create-table-using.o185"
 kind = "alternative"
 required = true
 target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> ASC"
-
-[[obligation]]
-id = "db.ddl.create-table-using.o186"
-kind = "alternative"
-required = true
-target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> DESC"
 
 [[obligation]]
 id = "db.ddl.create-table-using.o059"
@@ -22178,6 +22121,54 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-using / Syntax"
 note = "OPTIONS on a temporary table created from a query"
 
 [[obligation]]
+id = "db.ddl.create-table-using.o187"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> COLLATE"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Syntax"
+note = "a collation on an INT column, as the page documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o188"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "GENERATED ALWAYS AS IDENTITY on the BIGINT column an identity column needs"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o189"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> ALWAYS"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "GENERATED ALWAYS AS IDENTITY on the BIGINT column an identity column needs"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o190"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "GENERATED BY DEFAULT AS IDENTITY on the BIGINT column an identity column needs"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o191"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an identity START WITH on the BIGINT column an identity column needs"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o192"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an identity INCREMENT BY on the BIGINT column an identity column needs"
+
+[[obligation]]
 id = "db.ddl.create-view.temporary-view-using.o001"
 kind = "positive"
 required = true
@@ -22492,18 +22483,6 @@ target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT CO
 note = "a valid operand"
 
 [[obligation]]
-id = "db.ddl.create-view.view-as.o192"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → WITH METRICS"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o193"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → WITH"
-
-[[obligation]]
 id = "db.ddl.create-view.view-as.o194"
 kind = "alternative"
 required = true
@@ -22514,30 +22493,6 @@ id = "db.ddl.create-view.view-as.o195"
 kind = "alternative"
 required = true
 target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION… → <schema_binding> COMPENSATION"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o196"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> | TBLPROPERTIES… → SCHEMA"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o197"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → METRICS"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o198"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → BINDING"
-
-[[obligation]]
-id = "db.ddl.create-view.view-as.o199"
-kind = "alternative"
-required = true
-target = "<with_clause> in [ <with_clause> | COMMENT <view_comment> | DEFAULT COLLATION <collation_name> |… → COMPENSATION"
 
 [[obligation]]
 id = "db.ddl.create-view.view-as.o026"
@@ -23375,6 +23330,30 @@ required = true
 target = "OR REPLACE GLOBAL TEMPORARY with DEFAULT COLLATION"
 anchor = "doc.sql-ref-syntax-ddl-create-view / Parameters"
 note = "a global temporary query view; GLOBAL TEMPORARY carries 'Applies to: Databricks Runtime' (the page's GLOBAL TEMPORARY parameter), and the pinned engine is a Databricks SQL warehouse, so it is observed"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o200"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( METRICS ) the with_clause definition documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o201"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( SCHEMA BINDING ) the with_clause definition documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o202"
+kind = "option_present"
+required = true
+target = "<with_clause>"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
+note = "the parenthesised WITH ( SCHEMA COMPENSATION ) the with_clause definition documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.ddl.create-volume.o001"

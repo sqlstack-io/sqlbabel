@@ -138,6 +138,9 @@ pub struct JournalFailure {
     pub error_code: Option<String>,
     /// The message, starting with the error class and holding the SQLSTATE.
     pub message: String,
+    /// The SQLSTATE the server returned for the statement, which the recorder keeps because some messages name none.
+    #[serde(default)]
+    pub sqlstate: Option<String>,
 }
 
 /// What importing a Databricks recording journal did.

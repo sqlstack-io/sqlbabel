@@ -497,3 +497,23 @@ note = "Read in full at 987bbba34 under review brief v3 by three independent rea
 
 [review.definitions]
 "db.transaction_session.conf-mgmt-set-query-tags.query-tags" = "ae7ef4d05993daa85db947923e00b82bf6422c1dee6915d7498b1053acea9537"
+
+[[review]]
+id = "db-transaction_session-024"
+family = "transaction_session"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T18:17:14Z"
+verdict = "approved"
+forms = [
+  "db.transaction_session.conf-mgmt-set-path",
+  "db.transaction_session.conf-mgmt-set-query-tags.query-tags",
+]
+note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence 9d77cf37) changed these forms' cases and definitions, against the pinned documentation pages, the obligations, the cases with their receipts and the local parse trees. Every required obligation is satisfied and every scored case agrees with its receipt. No two cases of a form parse to one tree, and the one-token screen of every accepted case of these forms flags no variant. The cases removed since main were checked one by one against their receipts: the INT identity columns, the interval texts that do not fit their qualifier and the SQL-line Python options are refills, each option now written with a fill the warehouse takes; the repeated procedure characteristics are suppressed with the recorded DUPLICATE_CLAUSES refusal. The parse-time refusals kept as observed rows (TABLE without a name, SYSTEM_TIMESTAMP AS OF without FOR) are refused locally too. MSCK and FSCK: the object-list reading matches the recorded refusal of MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES (PARSE_SYNTAX_ERROR at VIEW), each MSCK object kind and each FSCK VERIFY mode parses to its own tree, and the parser change clears the 8 disagreements the main parser has on these receipts. percent_rank's one-argument documented example, window's grouping uses and UNIX_NANOS's nanosecond operands now have receipts (UNIX_NANOS's are unsupported_feature, so they count for syntax only)."
+
+[review.fingerprints]
+"db.transaction_session.conf-mgmt-set-path" = "451324fe0c4f85b4b182e92f927fe48de29ec187e862e84e5e9df3a5520a40bc"
+"db.transaction_session.conf-mgmt-set-query-tags.query-tags" = "4fbd389ae3c049f4685d934af31c7538ac1651eb5b5b0d7ed7db35986b87b317"
+
+[review.definitions]
+"db.transaction_session.conf-mgmt-set-path" = "5aa6c93eb1bf74cd6f2f1e27aa61dd4f850608a44adb811bfa40cef96680a1c0"
+"db.transaction_session.conf-mgmt-set-query-tags.query-tags" = "1e27e4f8e53486fa8462c628d00385d8859825b6ce60028caa19dd94972a8294"

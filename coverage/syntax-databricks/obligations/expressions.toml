@@ -1138,18 +1138,6 @@ required = true
 target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_partitioning> DISTRIBUTE"
 
 [[obligation]]
-id = "db.expressions.function-invocation.o065"
-kind = "alternative"
-required = true
-target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
-
-[[obligation]]
-id = "db.expressions.function-invocation.o066"
-kind = "alternative"
-required = true
-target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
-
-[[obligation]]
 id = "db.expressions.function-invocation.o043"
 kind = "operand_type_class"
 required = true
@@ -1363,6 +1351,22 @@ required = true
 target = "<named_parameter>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which the reserved-words page does not disallow as an identifier, unquoted and in backticks (both expected acceptance)"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o067"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+note = "a table argument ordered with ORDER BY, as the page documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o068"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
+anchor = "doc.sql-ref-function-invocation / Syntax"
+note = "a table argument ordered with SORT BY, as the page documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.expressions.geography-type.o001"
@@ -1730,16 +1734,20 @@ target = "<year_month_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.o011"
+id = "db.expressions.interval-type.interval.o013"
 kind = "alternative"
 required = true
 target = "<year_month_interval_qualifier> → YEAR"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the YEAR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.o012"
+id = "db.expressions.interval-type.interval.o014"
 kind = "alternative"
 required = true
 target = "<year_month_interval_qualifier> → MONTH"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the MONTH qualifier's own format"
 
 [[obligation]]
 id = "db.expressions.interval-type.interval.literals.o001"
@@ -1807,40 +1815,52 @@ target = "<day_time_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o011"
+id = "db.expressions.interval-type.interval.literals.o017"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → DAY"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o012"
+id = "db.expressions.interval-type.interval.literals.o018"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → HOUR"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the HOUR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o013"
+id = "db.expressions.interval-type.interval.literals.o019"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → MINUTE"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the MINUTE qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o014"
+id = "db.expressions.interval-type.interval.literals.o020"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → SECOND"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the SECOND qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o015"
+id = "db.expressions.interval-type.interval.literals.o021"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → HOUR #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY TO HOUR qualifier's own format"
 
 [[obligation]]
-id = "db.expressions.interval-type.interval.literals.o016"
+id = "db.expressions.interval-type.interval.literals.o022"
 kind = "alternative"
 required = true
 target = "<day_time_interval_qualifier> → MINUTE #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "an interval text in the DAY TO MINUTE qualifier's own format"
 
 [[obligation]]
 id = "db.expressions.json-path-expression.o001"
@@ -3193,12 +3213,6 @@ target = "<temporal_spec> in [ <temporal_spec> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.expressions.names.identifier.syntax.o050"
-kind = "alternative"
-required = true
-target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
-
-[[obligation]]
 id = "db.expressions.names.identifier.syntax.o051"
 kind = "alternative"
 required = true
@@ -3294,6 +3308,14 @@ required = true
 target = "<table_identifier>"
 anchor = "doc.sql-ref-names / Syntax"
 note = "omit <table_identifier>; the warehouse parses the text, so its answer is recorded rather than expected"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o054"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
+anchor = "doc.sql-ref-names / Syntax"
+note = "SYSTEM_TIMESTAMP AS OF without FOR, as the page documents, which the warehouse refuses"
 
 [[obligation]]
 id = "db.expressions.names.subscript.o001"

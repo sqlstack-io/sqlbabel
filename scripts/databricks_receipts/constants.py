@@ -125,6 +125,8 @@ PARSER_CLASSES: frozenset[str] = frozenset(
         "INVALID_TYPED_LITERAL",
         "UNSUPPORTED_TYPED_LITERAL",
         "SYNTAX_DISCONTINUED.BANG_EQUALS_NOT",
+        "IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE",
+        "INVALID_INTERVAL_FORMAT.UNMATCHED_FORMAT_STRING_WITH_NOTICE",
     }
 )
 PARSER_CLASS_SQLSTATES: dict[str, str] = {"SYNTAX_DISCONTINUED.BANG_EQUALS_NOT": "42601"}
@@ -233,10 +235,16 @@ LATER_PHASES: dict[str, str] = {
     "INVALID_FIELD_NAME": SEMANTIC_ERROR,
     "UNEXPECTED_INPUT_TYPE": SEMANTIC_ERROR,
     "DELTA_TIMESTAMP_EARLIER_THAN_COMMIT_RETENTION": SEMANTIC_ERROR,
+    "DELTA_CANNOT_RESTORE_TIMESTAMP_EARLIER": SEMANTIC_ERROR,
     "ROUTINE_ALREADY_EXISTS": SEMANTIC_ERROR,
     "PARTITIONS_NOT_FOUND": SEMANTIC_ERROR,
     "ISOLATION_ENVIRONMENT_USER_ERROR.UC_VOLUME_NO_MATCHING_DISTRIBUTION": RUNTIME_ERROR,
     "DELTA_OPERATION_NOT_ALLOWED_DETAIL": UNSUPPORTED_FEATURE,
+    "DELTA_OPERATION_NOT_ALLOWED": UNSUPPORTED_FEATURE,
+    "INVALID_INTERVAL_FORMAT.INVALID_UNIT": SEMANTIC_ERROR,
+    "INVALID_INTERVAL_FORMAT.INVALID_VALUE": SEMANTIC_ERROR,
+    "DELTA_CLUSTER_BY_SCHEMA_NOT_PROVIDED": SEMANTIC_ERROR,
+    "CLUSTER_BY_AUTO_UNSUPPORTED_TABLE_TYPE_ERROR": UNSUPPORTED_FEATURE,
     "DELTA_TRUNCATE_TABLE_PARTITION_NOT_SUPPORTED": UNSUPPORTED_FEATURE,
     "DELTA_CLUSTER_BY_EXPRESSIONS_NOT_SUPPORTED": UNSUPPORTED_FEATURE,
     "DELTA_UNSUPPORTED_DROP_COLUMN.ENABLE_COLUMN_MAPPING": UNSUPPORTED_FEATURE,
@@ -357,6 +365,7 @@ UNCLASSED_PARSER: tuple[re.Pattern[str], ...] = (
     re.compile(r"^Directory path and 'path' in OPTIONS should be specified one, but not both\."),
     re.compile(r"^Invalid time zone displacement value\.$", re.M),
     re.compile(r"^Expected keyword 'FOREIGN'\.$", re.M),
+    re.compile(r"^'ROW FORMAT' must be used with 'STORED AS'\.$", re.M),
 )
 UNCLASSED_PARSER_UNSUPPORTED: tuple[re.Pattern[str], ...] = (
     re.compile(r"^[A-Z][A-Z ]+ command is not enabled here\.+$", re.M),
@@ -369,6 +378,7 @@ UNCLASSED_LATER: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"^Cannot access non /Workspace local filesystem path: "), RUNTIME_ERROR),
     (re.compile(r"^QUALIFY must be used with at least one window function"), SEMANTIC_ERROR),
+    (re.compile(r"^[A-Z_]+ Hint expects a partition number as a parameter\.$"), SEMANTIC_ERROR),
     (
         re.compile(r"^The number of columns produced by the RETURN clause \(num: `\d+`\) "),
         SEMANTIC_ERROR,

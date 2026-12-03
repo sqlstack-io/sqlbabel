@@ -291,6 +291,31 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             expected_outcome: pending("SQLSTATE unknown"),
         },
         OutcomeTestCase {
+            description: "a classed message naming no SQLSTATE takes the one the server returned",
+            fields: json!({"state": "FAILED", "error": {"error_code": "DELTA_OPERATION_NOT_ALLOWED_DETAIL", "message": "[DELTA_OPERATION_NOT_ALLOWED_DETAIL] Operation not allowed: `ALTER TABLE ADD PARTITION` is not supported for Delta tables", "sqlstate": "0AKDC"}}),
+            expected_outcome: Outcome {
+                sqlstate: Some("0AKDC".to_owned()),
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
+        },
+        OutcomeTestCase {
+            description: "the SQLSTATE a message names wins over the one the server returned",
+            fields: json!({"state": "FAILED", "error": {"error_code": "CAST_INVALID_INPUT", "message": "[CAST_INVALID_INPUT] The value 'q' cannot be cast. SQLSTATE: 22018", "sqlstate": "42000"}}),
+            expected_outcome: Outcome {
+                sqlstate: Some("22018".to_owned()),
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
+        },
+        OutcomeTestCase {
+            description: "a classed message naming no SQLSTATE stays pending when the server returned none",
+            fields: json!({"state": "FAILED", "error": {"error_code": "DELTA_OPERATION_NOT_ALLOWED_DETAIL", "message": "[DELTA_OPERATION_NOT_ALLOWED_DETAIL] Operation not allowed: `ALTER TABLE ADD PARTITION` is not supported for Delta tables"}}),
+            expected_outcome: pending("SQLSTATE unknown"),
+        },
+        OutcomeTestCase {
             description: "an error the case raises itself is its outcome, though its SQLSTATE class is not",
             fields: failed("[USER_RAISED_EXCEPTION] x SQLSTATE: P0001"),
             expected_outcome: Outcome {
