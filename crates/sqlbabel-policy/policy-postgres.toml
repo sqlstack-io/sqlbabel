@@ -184,6 +184,51 @@ snowflake = "VOID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of void, empty for a value, which the conversion writes after DuckDB's call returns."
 
+[[comparator.type_equality]]
+snowflake = "CHAR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of \"char\", its one byte, a byte past ASCII written as a \\ooo octal escape, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "POINT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a point, (x,y), each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "LSEG"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a line segment, [(x1,y1),(x2,y2)], each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "LINE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a line, {A,B,C}, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "BOX"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a box, its upper right corner first, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "PATH"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a path, [...] when open and (...) when closed, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "POLYGON"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a polygon, ((x1,y1),...), each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "CIRCLE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a circle, <(x,y),r>, each number as float8out writes it with extra_float_digits 1, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "MONEY"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of money under lc_monetary C, such as -$1,234.56, which the conversion writes from whole cents."
+
 [session_profiles.pg-default-v1]
 description = "PostgreSQL defaults in a UTF8 database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
@@ -203,6 +248,8 @@ EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
 SERVER_ENCODING = "UTF8"
+# money's text: `$`, `,` between thousands and two places, as lc_monetary C writes it.
+LC_MONETARY = "C"
 
 [divergences.empty_bit_string]
 constructs = ["cast:VARBIT"]

@@ -2,15 +2,16 @@
 
 use arrow::datatypes::{DataType, TimeUnit};
 
+use crate::results::models::SessionDefaults;
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::tests::helpers::{
     DAY, NOON, clock_bound_problem, clock_case_problem, clock_members_reason,
     clock_readings_between, clock_session_case, clock_session_metadata, float_clock_problem,
-    next_float, shown_fragment, single_clock_problem,
+    next_float, postgres_policy, shown_fragment, single_clock_problem,
 };
 use crate::verify::tests::test_types::{
     ClockBoundTestCase, ClockMembersTestCase, ClockSessionTestCase, ClockTestCase,
-    FloatClockTestCase, SingleClockColumnTestCase,
+    FloatClockTestCase, MonetaryDefaultTestCase, SingleClockColumnTestCase,
 };
 
 #[test]
@@ -370,6 +371,61 @@ fn given_a_clock_case_judged_by_its_group_s_members_when_verified_then_it_fails_
         assert_eq!(
             clock_members_failure, test_case.expected_clock_members_failure,
             "{}: {reason:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_postgres_server_defaults_when_a_result_is_checked_then_only_a_c_lc_monetary_proves_it() {
+    let policy = postgres_policy();
+    let pinned = policy
+        .session_profiles
+        .get("pg-default-v1")
+        .map(|profile| profile.pinned.clone())
+        .expect("the PostgreSQL policy has the pg-default-v1 profile");
+    let test_cases = [
+        MonetaryDefaultTestCase {
+            description: "money written as lc_monetary C writes it",
+            lc_monetary: Some("C"),
+            expected_matches: true,
+        },
+        MonetaryDefaultTestCase {
+            description: "a server whose money follows another locale",
+            lc_monetary: Some("de_DE.utf8"),
+            expected_matches: false,
+        },
+        MonetaryDefaultTestCase {
+            description: "defaults recorded before LC_MONETARY was read",
+            lc_monetary: None,
+            expected_matches: false,
+        },
+    ];
+    for test_case in test_cases {
+        let mut case = clock_session_case(false, (None, true));
+        case.pinned_parameters.clone_from(&pinned);
+        let mut parameters: std::collections::BTreeMap<String, String> = pinned
+            .iter()
+            .map(|(key, value)| (key.clone(), value.text()))
+            .collect();
+        parameters.remove("LC_MONETARY");
+        parameters.extend(
+            test_case
+                .lc_monetary
+                .map(|locale| ("LC_MONETARY".to_owned(), locale.to_owned())),
+        );
+        let defaults = SessionDefaults {
+            format: 1,
+            recorder: "r".to_owned(),
+            recorded_at: "1970-01-01T00:00:00Z".to_owned(),
+            parameters,
+            parameters_sha256: String::new(),
+        };
+        let check = session_check(&case, &clock_session_metadata(None), Some(&defaults));
+        assert_eq!(
+            check == SessionCheck::Matches,
+            test_case.expected_matches,
+            "{}: {check:?}",
             test_case.description
         );
     }

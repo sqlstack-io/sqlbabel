@@ -10,7 +10,7 @@ use crate::postgres::conversion::constants::{
     ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
     MAX_TIMESTAMP_PRECISION, VARYING_BITS_TYPE,
 };
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{PostgresType, Shape};
 
 /// What a cast converts to: a type with fixed values, or plain `numeric`, whose scale each value keeps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -166,6 +166,12 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
             Some("jsonpath") => exact(PostgresType::JsonPath),
+            Some("money") => exact(PostgresType::Money),
+            Some("char" | "\"char\"") => exact(PostgresType::Char),
+            Some(name) => match Shape::ALL.iter().find(|shape| shape.sql_name() == name) {
+                Some(shape) => exact(PostgresType::Geometric(*shape)),
+                None => Err(refusal("no rule maps this type to DuckDB")),
+            },
             _ => Err(refusal("no rule maps this type to DuckDB")),
         },
         "decimal" => match (number("precision"), number("scale")) {
@@ -235,7 +241,10 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             | PostgresType::Void
             | PostgresType::Record
             | PostgresType::JsonPath
-            | PostgresType::Enum { .. } => "custom",
+            | PostgresType::Enum { .. }
+            | PostgresType::Geometric(_)
+            | PostgresType::Money
+            | PostgresType::Char => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray
             | PostgresType::TextArray

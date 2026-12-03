@@ -2513,6 +2513,28 @@ cases = ["cases/translation/expressions/datatype-boolean.boolean-literal.hand.to
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-character.char.t001"
+form = "pg.expressions.datatype-character.char"
+kind = "type_combination"
+target = "text"
+note = "Text read as \"char\": its first byte, a byte past ASCII written as an octal escape, empty text kept empty. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-character.char.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-character.char.t002"
+form = "pg.expressions.datatype-character.char"
+kind = "type_combination"
+target = "integer"
+note = "String literals read as \"char\", folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-character.char.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-character.name.t001"
 form = "pg.expressions.datatype-character.name"
 kind = "type_combination"
@@ -2953,6 +2975,61 @@ cases = ["cases/translation/expressions/datatype.boolean.toml#t003_invalid_text"
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.box.t001"
+form = "pg.expressions.datatype.box"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings box input reads, written back as PostgreSQL writes a box. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.box.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.box.t002"
+form = "pg.expressions.datatype.box"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which box input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.box.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.box.t003"
+form = "pg.expressions.datatype.box"
+kind = "type_combination"
+target = "integer"
+note = "box literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.box.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.box.t004"
+form = "pg.expressions.datatype.box"
+kind = "type_combination"
+target = "text"
+note = "Text cast to box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.box.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.box.t005"
+form = "pg.expressions.datatype.box"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to box."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.box.toml#t002_null_1"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.bytea.t001"
 form = "pg.expressions.datatype.bytea"
 kind = "type_combination"
@@ -3016,6 +3093,72 @@ note = "NULL cast to character varying."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.character-varying.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t001"
+form = "pg.expressions.datatype.circle"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings circle input reads, written back as PostgreSQL writes a circle. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t002"
+form = "pg.expressions.datatype.circle"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which circle input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t003"
+form = "pg.expressions.datatype.circle"
+kind = "type_combination"
+target = "integer"
+note = "circle literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t004"
+form = "pg.expressions.datatype.circle"
+kind = "type_combination"
+target = "text"
+note = "A circle of negative radius, which circle input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t005"
+form = "pg.expressions.datatype.circle"
+kind = "type_combination"
+target = "text"
+note = "Text cast to circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.circle.t006"
+form = "pg.expressions.datatype.circle"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to circle."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.circle.toml#t002_null_1"]
 required = true
 
 [[obligation]]
@@ -3349,6 +3492,215 @@ cases = ["cases/translation/expressions/datatype.jsonb.toml#t004_invalid_text"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.line.t001"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings line input reads, written back as PostgreSQL writes a line. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t002"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which line input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t003"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "integer"
+note = "line literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t004"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "text"
+note = "A line whose A and B are both zero, which line input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t005"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "integer"
+note = "Lines written as two points, folded at convert time to A, B and C. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t006"
+form = "pg.expressions.datatype.line"
+kind = "type_combination"
+target = "text"
+note = "Text cast to line."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.line.t007"
+form = "pg.expressions.datatype.line"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to line."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.line.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.lseg.t001"
+form = "pg.expressions.datatype.lseg"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings lseg input reads, written back as PostgreSQL writes a lseg. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.lseg.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.lseg.t002"
+form = "pg.expressions.datatype.lseg"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which lseg input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.lseg.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.lseg.t003"
+form = "pg.expressions.datatype.lseg"
+kind = "type_combination"
+target = "integer"
+note = "lseg literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.lseg.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.lseg.t004"
+form = "pg.expressions.datatype.lseg"
+kind = "type_combination"
+target = "text"
+note = "Text cast to lseg."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.lseg.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.lseg.t005"
+form = "pg.expressions.datatype.lseg"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to lseg."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.lseg.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t001"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "text"
+note = "Text read as money under lc_monetary C: rounding half up at the third decimal, signs, parentheses, $ and grouping commas, the range ends. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t002"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "text"
+note = "Text with an exponent, which money input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t003"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "text"
+note = "Text one cent past the largest money value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t004"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "money"
+note = "A money column written as text. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t005"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "integer"
+note = "Money literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t006"
+form = "pg.expressions.datatype.money"
+kind = "type_combination"
+target = "text"
+note = "Text cast to money."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.money.t007"
+form = "pg.expressions.datatype.money"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to money."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.money.toml#t002_null_1"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.numeric.t001"
 form = "pg.expressions.datatype.numeric"
 kind = "type_combination"
@@ -3434,6 +3786,171 @@ note = "Text numeric does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.numeric.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.path.t001"
+form = "pg.expressions.datatype.path"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings path input reads, written back as PostgreSQL writes a path. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.path.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.path.t002"
+form = "pg.expressions.datatype.path"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which path input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.path.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.path.t003"
+form = "pg.expressions.datatype.path"
+kind = "type_combination"
+target = "integer"
+note = "path literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.path.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.path.t004"
+form = "pg.expressions.datatype.path"
+kind = "type_combination"
+target = "text"
+note = "Text cast to path."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.path.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.path.t005"
+form = "pg.expressions.datatype.path"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to path."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.path.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.point.t001"
+form = "pg.expressions.datatype.point"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings point input reads, written back as PostgreSQL writes a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.point.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.point.t002"
+form = "pg.expressions.datatype.point"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which point input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.point.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.point.t003"
+form = "pg.expressions.datatype.point"
+kind = "type_combination"
+target = "integer"
+note = "point literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.point.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.point.t004"
+form = "pg.expressions.datatype.point"
+kind = "type_combination"
+target = "text"
+note = "Text cast to point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.point.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.point.t005"
+form = "pg.expressions.datatype.point"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to point."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.point.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.polygon.t001"
+form = "pg.expressions.datatype.polygon"
+kind = "type_combination"
+target = "text"
+note = "Text in the spellings polygon input reads, written back as PostgreSQL writes a polygon. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.polygon.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.polygon.t002"
+form = "pg.expressions.datatype.polygon"
+kind = "type_combination"
+target = "text"
+note = "Text with no number, which polygon input rejects. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.polygon.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.polygon.t003"
+form = "pg.expressions.datatype.polygon"
+kind = "type_combination"
+target = "integer"
+note = "polygon literals folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.polygon.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.polygon.t004"
+form = "pg.expressions.datatype.polygon"
+kind = "type_combination"
+target = "text"
+note = "Text cast to polygon."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.polygon.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.polygon.t005"
+form = "pg.expressions.datatype.polygon"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to polygon."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.polygon.toml#t002_null_1"]
 required = true
 
 [[obligation]]
@@ -4259,6 +4776,2437 @@ note = "a table in a created schema, named with its schema."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/expressions/ddl-schemas.schema-qualified-name.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t001"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "type_combination"
+target = "box, box"
+note = "Whether boxes overlap. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t002"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "type_combination"
+target = "circle, circle"
+note = "Whether circles overlap. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t003"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "type_combination"
+target = "box, box"
+note = "op-amp-amp with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t004"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-amp-amp with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t005"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t006"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-amp.t007"
+form = "pg.expressions.geometry.op-amp-amp"
+kind = "error_parity"
+target = "text, box"
+note = "op-amp-amp with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-amp.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t001"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "&> between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t002"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "type_combination"
+target = "box, box"
+note = "&> between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t003"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "&> between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t004"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "type_combination"
+target = "box, box"
+note = "op-amp-gt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t005"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-amp-gt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t006"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t007"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-gt.t008"
+form = "pg.expressions.geometry.op-amp-gt"
+kind = "error_parity"
+target = "text, box"
+note = "op-amp-gt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-gt.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t001"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "type_combination"
+target = "circle, circle"
+note = "&< between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t002"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "type_combination"
+target = "box, box"
+note = "&< between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t003"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "&< between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t004"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "type_combination"
+target = "box, box"
+note = "op-amp-lt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t005"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-amp-lt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t006"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-lt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t007"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-lt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt.t008"
+form = "pg.expressions.geometry.op-amp-lt"
+kind = "error_parity"
+target = "text, box"
+note = "op-amp-lt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t001"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "type_combination"
+target = "circle, circle"
+note = "&<| between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t002"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "type_combination"
+target = "box, box"
+note = "&<| between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t003"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "&<| between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t004"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "type_combination"
+target = "box, box"
+note = "op-amp-lt-bar with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t005"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-amp-lt-bar with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t006"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-lt-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t007"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "null_argument"
+target = "box, box"
+note = "op-amp-lt-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-amp-lt-bar.t008"
+form = "pg.expressions.geometry.op-amp-lt-bar"
+kind = "error_parity"
+target = "text, box"
+note = "op-amp-lt-bar with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-amp-lt-bar.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t001"
+form = "pg.expressions.geometry.op-at-at"
+kind = "type_combination"
+target = "lseg"
+note = "The center of segments. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t002"
+form = "pg.expressions.geometry.op-at-at"
+kind = "type_combination"
+target = "polygon"
+note = "The center of polygons, the mean of their points. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t003"
+form = "pg.expressions.geometry.op-at-at"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t004"
+form = "pg.expressions.geometry.op-at-at"
+kind = "type_combination"
+target = "box"
+note = "op-at-at with arguments of type box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t005"
+form = "pg.expressions.geometry.op-at-at"
+kind = "type_combination"
+target = "circle"
+note = "op-at-at with arguments of type circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t006"
+form = "pg.expressions.geometry.op-at-at"
+kind = "null_argument"
+target = "box"
+note = "op-at-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-at.t007"
+form = "pg.expressions.geometry.op-at-at"
+kind = "error_parity"
+target = "text"
+note = "op-at-at with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-at.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t001"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "type_combination"
+target = "circle, point"
+note = "Whether circles hold points, the documented example first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t002"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "type_combination"
+target = "box, point"
+note = "Whether boxes hold points, without EPSILON. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t003"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "type_combination"
+target = "box, box"
+note = "Whether boxes hold boxes, within EPSILON. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t004"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "type_combination"
+target = "box, box"
+note = "op-at-gt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t005"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-at-gt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t006"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-at-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t007"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-at-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-gt.t008"
+form = "pg.expressions.geometry.op-at-gt"
+kind = "error_parity"
+target = "text, box"
+note = "op-at-gt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-gt.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t001"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "lseg"
+note = "The length of segments. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t002"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "path"
+note = "The length of open and closed paths, a closed one counting its closing segment. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t003"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "integer"
+note = "Lengths folded at convert time, the documented example first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t004"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "lseg"
+note = "A segment whose length overflows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t005"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "box"
+note = "op-at-minus-at with arguments of type box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t006"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "point"
+note = "op-at-minus-at with arguments of type point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t007"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "type_combination"
+target = "circle"
+note = "op-at-minus-at with arguments of type circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t008"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "null_argument"
+target = "box"
+note = "op-at-minus-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-at-minus-at.t009"
+form = "pg.expressions.geometry.op-at-minus-at"
+kind = "error_parity"
+target = "text"
+note = "op-at-minus-at with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-at-minus-at.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t001"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "|&> between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t002"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "type_combination"
+target = "box, box"
+note = "|&> between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t003"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "|&> between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t004"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "type_combination"
+target = "box, box"
+note = "op-bar-amp-gt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t005"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-bar-amp-gt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t006"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-bar-amp-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t007"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-bar-amp-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-amp-gt.t008"
+form = "pg.expressions.geometry.op-bar-amp-gt"
+kind = "error_parity"
+target = "text, box"
+note = "op-bar-amp-gt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-amp-gt.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t001"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "|>> between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t002"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "box, box"
+note = "|>> between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t003"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "|>> between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t004"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "point, point"
+note = "|>> between points. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t005"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "box, box"
+note = "op-bar-gt-gt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t006"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "point, point"
+note = "op-bar-gt-gt with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t007"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-bar-gt-gt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t008"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-bar-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t009"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-bar-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-bar-gt-gt.t010"
+form = "pg.expressions.geometry.op-bar-gt-gt"
+kind = "error_parity"
+target = "text, box"
+note = "op-bar-gt-gt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-bar-gt-gt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-caret.t001"
+form = "pg.expressions.geometry.op-gt-caret"
+kind = "type_combination"
+target = "box, box"
+note = ">^ between boxes, touching edges included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-caret.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-caret.t002"
+form = "pg.expressions.geometry.op-gt-caret"
+kind = "type_combination"
+target = "box, box"
+note = "op-gt-caret with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-caret.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-caret.t003"
+form = "pg.expressions.geometry.op-gt-caret"
+kind = "null_argument"
+target = "box, box"
+note = "op-gt-caret with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-caret.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-caret.t004"
+form = "pg.expressions.geometry.op-gt-caret"
+kind = "null_argument"
+target = "box, box"
+note = "op-gt-caret with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-caret.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-caret.t005"
+form = "pg.expressions.geometry.op-gt-caret"
+kind = "error_parity"
+target = "text, box"
+note = "op-gt-caret with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-caret.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t001"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = ">> between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t002"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "box, box"
+note = ">> between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t003"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = ">> between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t004"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "point, point"
+note = ">> between points. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t005"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "box, box"
+note = "op-gt-gt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t006"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "point, point"
+note = "op-gt-gt with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t007"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-gt-gt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t008"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t009"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "null_argument"
+target = "box, box"
+note = "op-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-gt-gt.t010"
+form = "pg.expressions.geometry.op-gt-gt"
+kind = "error_parity"
+target = "text, box"
+note = "op-gt-gt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-gt-gt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t001"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "path"
+note = "The number of points of paths. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t002"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "polygon"
+note = "The number of points of polygons. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t003"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "box, box"
+note = "The intersection of boxes, NULL where they do not meet. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t004"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "integer"
+note = "The documented example: the intersection of two segments. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t005"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "box"
+note = "op-hash with arguments of type box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t006"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "point"
+note = "op-hash with arguments of type point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t007"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "circle"
+note = "op-hash with arguments of type circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t008"
+form = "pg.expressions.geometry.op-hash"
+kind = "null_argument"
+target = "box"
+note = "op-hash with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash.t009"
+form = "pg.expressions.geometry.op-hash"
+kind = "error_parity"
+target = "text"
+note = "op-hash with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t001"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "integer"
+note = "The documented example: the point of a segment closest to a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t002"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "point, box"
+note = "The point of a box closest to a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t003"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "box, box"
+note = "op-hash-hash with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t004"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "point, point"
+note = "op-hash-hash with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t005"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-hash-hash with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t006"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "null_argument"
+target = "box, box"
+note = "op-hash-hash with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t007"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "null_argument"
+target = "box, box"
+note = "op-hash-hash with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t008"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "error_parity"
+target = "text, box"
+note = "op-hash-hash with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t001"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "type_combination"
+target = "point, circle"
+note = "Whether points lie in circles, the documented example first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t002"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "type_combination"
+target = "point, box"
+note = "Whether points lie in boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t003"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "type_combination"
+target = "box, box"
+note = "op-lt-at with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t004"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-lt-at with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t005"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t006"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-at.t007"
+form = "pg.expressions.geometry.op-lt-at"
+kind = "error_parity"
+target = "text, box"
+note = "op-lt-at with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-at.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-caret.t001"
+form = "pg.expressions.geometry.op-lt-caret"
+kind = "type_combination"
+target = "box, box"
+note = "<^ between boxes, touching edges included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-caret.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-caret.t002"
+form = "pg.expressions.geometry.op-lt-caret"
+kind = "type_combination"
+target = "box, box"
+note = "op-lt-caret with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-caret.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-caret.t003"
+form = "pg.expressions.geometry.op-lt-caret"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-caret with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-caret.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-caret.t004"
+form = "pg.expressions.geometry.op-lt-caret"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-caret with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-caret.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-caret.t005"
+form = "pg.expressions.geometry.op-lt-caret"
+kind = "error_parity"
+target = "text, box"
+note = "op-lt-caret with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-caret.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t001"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "circle, circle"
+note = "<< between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t002"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "box, box"
+note = "<< between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t003"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "<< between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t004"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "point, point"
+note = "<< between points. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t005"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "box, box"
+note = "op-lt-lt with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t006"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "point, point"
+note = "op-lt-lt with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t007"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-lt-lt with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t008"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-lt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t009"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-lt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt.t010"
+form = "pg.expressions.geometry.op-lt-lt"
+kind = "error_parity"
+target = "text, box"
+note = "op-lt-lt with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t001"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "circle, circle"
+note = "<<| between circles, at the EPSILON boundary too. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t002"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "box, box"
+note = "<<| between boxes, the documented example among them. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t003"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "<<| between polygons, compared by their bounding boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t004"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "point, point"
+note = "<<| between points. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t005"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "box, box"
+note = "op-lt-lt-bar with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t006"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "point, point"
+note = "op-lt-lt-bar with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t007"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-lt-lt-bar with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t008"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-lt-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t009"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "null_argument"
+target = "box, box"
+note = "op-lt-lt-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-lt-bar.t010"
+form = "pg.expressions.geometry.op-lt-lt-bar"
+kind = "error_parity"
+target = "text, box"
+note = "op-lt-lt-bar with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-lt-bar.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-minus-gt.t001"
+form = "pg.expressions.geometry.op-lt-minus-gt"
+kind = "type_combination"
+target = "integer"
+note = "The documented example: the distance between circles. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-minus-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-minus-gt.t002"
+form = "pg.expressions.geometry.op-lt-minus-gt"
+kind = "type_combination"
+target = "point, point"
+note = "The distance between points; an infinite difference gives Infinity. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-minus-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-minus-gt.t003"
+form = "pg.expressions.geometry.op-lt-minus-gt"
+kind = "type_combination"
+target = "box, box"
+note = "The distance between the centers of boxes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-minus-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-lt-minus-gt.t004"
+form = "pg.expressions.geometry.op-lt-minus-gt"
+kind = "type_combination"
+target = "circle, circle"
+note = "The distance between circles, zero where they overlap. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-lt-minus-gt.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t001"
+form = "pg.expressions.geometry.op-minus"
+kind = "type_combination"
+target = "path, point"
+note = "Paths moved by a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t002"
+form = "pg.expressions.geometry.op-minus"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t003"
+form = "pg.expressions.geometry.op-minus"
+kind = "type_combination"
+target = "box, point"
+note = "op-minus with arguments of type box, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t004"
+form = "pg.expressions.geometry.op-minus"
+kind = "type_combination"
+target = "point, point"
+note = "op-minus with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t005"
+form = "pg.expressions.geometry.op-minus"
+kind = "type_combination"
+target = "circle, point"
+note = "op-minus with arguments of type circle, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t006"
+form = "pg.expressions.geometry.op-minus"
+kind = "null_argument"
+target = "box, point"
+note = "op-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t007"
+form = "pg.expressions.geometry.op-minus"
+kind = "null_argument"
+target = "box, point"
+note = "op-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-minus.t008"
+form = "pg.expressions.geometry.op-minus"
+kind = "error_parity"
+target = "text, point"
+note = "op-minus with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-minus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t001"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "path, path"
+note = "Open paths joined; NULL where either is closed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t002"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "path, point"
+note = "Paths moved by a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t003"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "integer"
+note = "The documented examples, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t004"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "point, point"
+note = "Points whose sum overflows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t005"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "box, point"
+note = "op-plus with arguments of type box, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t006"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "point, point"
+note = "op-plus with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t007"
+form = "pg.expressions.geometry.op-plus"
+kind = "type_combination"
+target = "circle, point"
+note = "op-plus with arguments of type circle, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t008"
+form = "pg.expressions.geometry.op-plus"
+kind = "null_argument"
+target = "box, point"
+note = "op-plus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t009"
+form = "pg.expressions.geometry.op-plus"
+kind = "null_argument"
+target = "box, point"
+note = "op-plus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-plus.t010"
+form = "pg.expressions.geometry.op-plus"
+kind = "error_parity"
+target = "text, point"
+note = "op-plus with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-plus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t001"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "type_combination"
+target = "lseg"
+note = "Whether segments are vertical. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t002"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "type_combination"
+target = "point, point"
+note = "Whether points are vertically aligned. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t003"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "type_combination"
+target = "integer"
+note = "The documented examples, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t004"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "type_combination"
+target = "line"
+note = "op-qmark-bar with arguments of type line."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t005"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "null_argument"
+target = "line"
+note = "op-qmark-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar.t006"
+form = "pg.expressions.geometry.op-qmark-bar"
+kind = "error_parity"
+target = "text"
+note = "op-qmark-bar with a text value where the page documents line."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t001"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "type_combination"
+target = "lseg, lseg"
+note = "Whether segments are parallel. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t002"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "type_combination"
+target = "line, line"
+note = "Whether lines are parallel. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t003"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t004"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "type_combination"
+target = "line, line"
+note = "op-qmark-bar-bar with arguments of type line, line."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t005"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "null_argument"
+target = "line, line"
+note = "op-qmark-bar-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t006"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "null_argument"
+target = "line, line"
+note = "op-qmark-bar-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-bar-bar.t007"
+form = "pg.expressions.geometry.op-qmark-bar-bar"
+kind = "error_parity"
+target = "text, line"
+note = "op-qmark-bar-bar with a text value where the page documents line."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-bar-bar.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t001"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "type_combination"
+target = "integer"
+note = "The documented example: whether a segment meets a box. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t002"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "type_combination"
+target = "box, box"
+note = "Whether boxes meet, within EPSILON. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t003"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "type_combination"
+target = "box, box"
+note = "op-qmark-hash with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t004"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "null_argument"
+target = "box, box"
+note = "op-qmark-hash with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t005"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "null_argument"
+target = "box, box"
+note = "op-qmark-hash with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t006"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "error_parity"
+target = "text, box"
+note = "op-qmark-hash with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t001"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "type_combination"
+target = "lseg"
+note = "Whether segments are horizontal, within EPSILON. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t002"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "type_combination"
+target = "point, point"
+note = "Whether points are horizontally aligned. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t003"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "type_combination"
+target = "integer"
+note = "The documented examples, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t004"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "type_combination"
+target = "line"
+note = "op-qmark-minus with arguments of type line."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t005"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "null_argument"
+target = "line"
+note = "op-qmark-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus.t006"
+form = "pg.expressions.geometry.op-qmark-minus"
+kind = "error_parity"
+target = "text"
+note = "op-qmark-minus with a text value where the page documents line."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t001"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "type_combination"
+target = "lseg, lseg"
+note = "Whether segments are perpendicular. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t002"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t003"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "type_combination"
+target = "line, line"
+note = "op-qmark-minus-bar with arguments of type line, line."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t004"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "null_argument"
+target = "line, line"
+note = "op-qmark-minus-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t005"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "null_argument"
+target = "line, line"
+note = "op-qmark-minus-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-minus-bar.t006"
+form = "pg.expressions.geometry.op-qmark-minus-bar"
+kind = "error_parity"
+target = "text, line"
+note = "op-qmark-minus-bar with a text value where the page documents line."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-minus-bar.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t001"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "point, point"
+note = "Points divided by a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t002"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "box, point"
+note = "Boxes divided by a point, the corners sorted again. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t003"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "circle, point"
+note = "Circles divided by a point, the radius by its length. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t004"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "path, point"
+note = "A path divided by a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t005"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t006"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "box, point"
+note = "op-slash with arguments of type box, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t007"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "point, point"
+note = "op-slash with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t008"
+form = "pg.expressions.geometry.op-slash"
+kind = "type_combination"
+target = "circle, point"
+note = "op-slash with arguments of type circle, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t009"
+form = "pg.expressions.geometry.op-slash"
+kind = "null_argument"
+target = "box, point"
+note = "op-slash with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t010"
+form = "pg.expressions.geometry.op-slash"
+kind = "null_argument"
+target = "box, point"
+note = "op-slash with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-slash.t011"
+form = "pg.expressions.geometry.op-slash"
+kind = "error_parity"
+target = "text, point"
+note = "op-slash with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-slash.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t001"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "path, point"
+note = "Paths scaled and rotated by a point. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t002"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "box, point"
+note = "Boxes rotated by a point, the corners sorted again. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t003"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t004"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "point, point"
+note = "A product that overflows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t005"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "point, point"
+note = "A product that underflows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t006"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "box, point"
+note = "op-star with arguments of type box, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t007"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "point, point"
+note = "op-star with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t008"
+form = "pg.expressions.geometry.op-star"
+kind = "type_combination"
+target = "circle, point"
+note = "op-star with arguments of type circle, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t009"
+form = "pg.expressions.geometry.op-star"
+kind = "null_argument"
+target = "box, point"
+note = "op-star with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t010"
+form = "pg.expressions.geometry.op-star"
+kind = "null_argument"
+target = "box, point"
+note = "op-star with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-star.t011"
+form = "pg.expressions.geometry.op-star"
+kind = "error_parity"
+target = "text, point"
+note = "op-star with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-star.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t001"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "polygon, polygon"
+note = "Whether polygons are the same: the same points in order or reversed, from any start. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t002"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "point, point"
+note = "Whether points are the same within EPSILON, NaN equal to NaN. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t003"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "integer"
+note = "The documented example, folded at convert time. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t004"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "box, box"
+note = "op-tilde-eq with arguments of type box, box."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t005"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "point, point"
+note = "op-tilde-eq with arguments of type point, point."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t006"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "type_combination"
+target = "circle, circle"
+note = "op-tilde-eq with arguments of type circle, circle."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t007"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "null_argument"
+target = "box, box"
+note = "op-tilde-eq with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t008"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "null_argument"
+target = "box, box"
+note = "op-tilde-eq with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-tilde-eq.t009"
+form = "pg.expressions.geometry.op-tilde-eq"
+kind = "error_parity"
+target = "text, box"
+note = "op-tilde-eq with a text value where the page documents box."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-tilde-eq.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
