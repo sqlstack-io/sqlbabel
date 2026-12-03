@@ -203,3 +203,32 @@ note = "Re-read on the parser at 92f170193 against the pinned PostgreSQL 18.6 SG
 
 [review.definitions]
 "pg.transaction_session.set-role.set-role-none" = "8c24ff9ee2957ca8fb10038e4660f69a5393fa3ac696a86b467826af5301174b"
+
+[[review]]
+id = "pg-transaction_session-007"
+family = "transaction_session"
+parser_tree = "58b1731c154247a9ae4d1a51f39c003130de91bd"
+reviewed_utc = "2026-12-03T19:23:40Z"
+verdict = "approved"
+forms = [
+  "pg.transaction_session.begin",
+  "pg.transaction_session.lock",
+  "pg.transaction_session.set-transaction.session-characteristics-as-transaction",
+  "pg.transaction_session.set-transaction.transaction",
+  "pg.transaction_session.start-transaction",
+]
+note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar definitions, which added 36 alternative obligations to these forms and changed nothing else in their definitions. Each added alternative was checked against the named definition on the pinned PostgreSQL 18.6 page (release SGML; every refentry page cited hashes to its pinned page_sha256): every keyword is an option of that definition, including the nested ones (referential_action, exclude_element, frame_clause, frame_start, merge_insert) and the repeated first keywords (#2 and later). Every added obligation is satisfied by an accepted, structural case that writes its keyword, recorded on 18.6 with a phase after parsing; every required obligation is satisfied and every scored case agrees with its receipt. The one-token screen and the pairs of each form's cases that share a tree find only folds the pages state or 18.6 confirms: a lower-case name bare or double-quoted, an option value written as a name or a string, WITH, AS, ALSO, COLUMN, TABLE, WORK, TRANSACTION, PRIVILEGES and ENCRYPTED as noise words, TEMP for TEMPORARY with GLOBAL or LOCAL ignored, the default RESTRICT, FOR STATEMENT and ACCESS EXCLUSIVE MODE, * after a table name, USER as ROLE, EXECUTE PROCEDURE as EXECUTE FUNCTION, FORWARD 1, NEXT, FROM and IN in FETCH and MOVE, EMPTY as EMPTY ARRAY, a partition strategy in any case or quoting, and an optional comma between transaction modes."
+
+[review.fingerprints]
+"pg.transaction_session.begin" = "9fe600b2f2ca69218ac12c2bb08fba010962be9f7f06c3870614d86903b69cdf"
+"pg.transaction_session.lock" = "afe32c7b67761ae68853765a4b54e77e2d8d058efe41a86889cad71b677dbcef"
+"pg.transaction_session.set-transaction.session-characteristics-as-transaction" = "de7f12f9862cc6f2fcfc78688a64a7bd918110481c5e7c0e3d42974a62af9517"
+"pg.transaction_session.set-transaction.transaction" = "2475a7c04e6aa38a7ec5e5100fcd159c268e20e46d675c910ddd2a7a7cb9fa3a"
+"pg.transaction_session.start-transaction" = "423a3219ce380da63383cbdecd635e1398bcbd906a636ee1682a322f2a5e4bbb"
+
+[review.definitions]
+"pg.transaction_session.begin" = "1539dcdcd38cac09ac373a3036daebf81253854722bf0c27f4475d04ebd38bb7"
+"pg.transaction_session.lock" = "1f16aa0fb436cf82114c9e37de855a54f4cb4bb20d024c161ec2f935e7312648"
+"pg.transaction_session.set-transaction.session-characteristics-as-transaction" = "984448db2ccda5136767513c5a5987678dc94a0053fc63d7c84d857597bb49fe"
+"pg.transaction_session.set-transaction.transaction" = "bf808caeec2c7c3efcd751b77fc6acfe26ad9afb80dd795adf90e244261aa8e2"
+"pg.transaction_session.start-transaction" = "ac21fd095e038ae2d5e2b7f1811b31ba51780b31453724cc6202323b382076d8"
