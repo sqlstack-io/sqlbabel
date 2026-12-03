@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import tomllib
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from scripts.obligation_ids._helpers.ids import case_ids
+from scripts.obligation_ids.types import History
 from scripts.translation_obligations_postgres.constants import (
     CASES_PREFIX,
     DECLARED_SUBJECT,
@@ -92,16 +94,18 @@ def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[
     return families
 
 
-def family_text(*, family: str, entries: list[Entry]) -> str:
-    """The obligations file of one family, numbered per form in case order."""
-    numbers: Counter[str] = Counter()
+def family_text(*, family: str, entries: list[Entry], history: History = ([], set())) -> str:
+    """The obligations file of one family in case order, each id kept from `history` or new."""
+    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
+    ids: dict[tuple[str, str], str] = case_ids(
+        keys=[(form, reference) for form, reference, _, _ in ordered], history=history
+    )
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
-    for form, reference, case, (kind, catches) in sorted(entries, key=lambda e: (e[0], e[1])):
-        numbers[form] += 1
+    for form, reference, case, (kind, catches) in ordered:
         columns: list[dict[str, str]] = case.get("columns", [])
         target: str = ", ".join(column["type"] for column in columns) or NO_INPUT
         fields: list[tuple[str, str]] = [
-            ("id", f"{form}.t{numbers[form]:03d}"),
+            ("id", ids[(form, reference)]),
             ("form", form),
             ("kind", kind),
             ("target", target),
