@@ -825,3 +825,192 @@ forms = [
   "pg.functions.xml.xpath-exists",
   "pg.transaction_session.datatype-xml.set-xml-option",
 ]
+
+[[group]]
+id = "catalogue-name-lookups"
+reason = "Values that name or find a catalogue object: the reg* types read and print an object's name by looking up its OID, to_reg* return an OID or NULL, the *_is_visible functions test the search path against catalogue rows, col_description and obj_description read pg_description, collation_for, format_type and pg_basetype read pg_type and pg_collation, and pg_get_serial_sequence reads pg_depend. Each result is an OID or name the server assigned in its own catalogue; DuckDB has neither the types (\"Type with name regclass does not exist!\") nor those OIDs, so no conversion without the server's catalogue can return them."
+forms = [
+  "pg.expressions.datatype-oid.regclass",
+  "pg.expressions.datatype-oid.regcollation",
+  "pg.expressions.datatype-oid.regnamespace",
+  "pg.expressions.datatype-oid.regoper",
+  "pg.expressions.datatype-oid.regoperator",
+  "pg.expressions.datatype-oid.regproc",
+  "pg.expressions.datatype-oid.regprocedure",
+  "pg.expressions.datatype-oid.regtype",
+  "pg.functions.info.col-description",
+  "pg.functions.info.collation-for",
+  "pg.functions.info.format-type",
+  "pg.functions.info.obj-description",
+  "pg.functions.info.pg-basetype",
+  "pg.functions.info.pg-collation-is-visible",
+  "pg.functions.info.pg-function-is-visible",
+  "pg.functions.info.pg-get-serial-sequence",
+  "pg.functions.info.pg-operator-is-visible",
+  "pg.functions.info.pg-table-is-visible",
+  "pg.functions.info.pg-type-is-visible",
+  "pg.functions.info.to-regclass",
+  "pg.functions.info.to-regcollation",
+  "pg.functions.info.to-regnamespace",
+  "pg.functions.info.to-regoper",
+  "pg.functions.info.to-regoperator",
+  "pg.functions.info.to-regproc",
+  "pg.functions.info.to-regprocedure",
+  "pg.functions.info.to-regtype",
+  "pg.functions.info.to-regtypemod",
+]
+
+[[group]]
+id = "encoding-numbers"
+reason = "pg_char_to_encoding and pg_encoding_to_char map an encoding name to PostgreSQL's internal encoding number and back. The numbers are the order of an enum in PostgreSQL's source; the documentation does not list them, and DuckDB reads only UTF-8 and has no encoding table."
+forms = [
+  "pg.functions.info.pg-char-to-encoding",
+  "pg.functions.info.pg-encoding-to-char",
+]
+
+[[group]]
+id = "input-error-messages"
+reason = "pg_input_error_info returns the message, detail, hint and SQLSTATE that a type's input function raises for a string. The messages are each type's own code, not documented text, and DuckDB's casts raise their own messages, so the rows it returns cannot be reproduced."
+forms = [
+  "pg.functions.info.pg-input-error-info",
+]
+
+[[group]]
+id = "stored-datum-size"
+reason = "pg_column_size returns the bytes PostgreSQL stores for a datum: its varlena header, alignment and any TOAST compression. DuckDB stores values in its own format and reports no such size."
+forms = [
+  "pg.functions.admin.pg-column-size",
+]
+
+[[group]]
+id = "wal-segment-size"
+reason = "pg_split_walfile_name splits a WAL file name into its segment number and timeline using the server's wal_segment_size, which initdb sets and the documentation leaves to the installation. A conversion would have to assume one installation's setting."
+forms = [
+  "pg.functions.admin.pg-split-walfile-name",
+]
+
+[[group]]
+id = "text-search-ranking"
+reason = "ts_rank and ts_rank_cd score a document with PostgreSQL's own float4 code. The documentation describes the weights and normalization flags but not the formula, so no conversion can be shown to return the same values, and results must match exactly."
+forms = [
+  "pg.functions.textsearch.ts-rank",
+  "pg.functions.textsearch.ts-rank-cd",
+]
+
+[[group]]
+id = "xml-from-queries"
+reason = "query_to_xml, table_to_xml, cursor_to_xml, schema_to_xml and their xmlschema forms run a query or read a table, cursor or schema by name, and map each column's type through the catalogue to an XML Schema type. They need the server's catalogue and cursors; DuckDB has no cursors (its parser rejects DECLARE) and no xml type (the xml group)."
+forms = [
+  "pg.functions.xml.cursor-to-xml",
+  "pg.functions.xml.cursor-to-xmlschema",
+  "pg.functions.xml.query-to-xml",
+  "pg.functions.xml.query-to-xml-and-xmlschema",
+  "pg.functions.xml.query-to-xmlschema",
+  "pg.functions.xml.schema-to-xml",
+  "pg.functions.xml.table-to-xml",
+]
+
+[[group]]
+id = "rules-row-security-and-policies"
+reason = "Rewrite rules, row-level security and policies: CREATE, ALTER and DROP RULE, ALTER TABLE ENABLE, DISABLE and FORCE of rules and row-level security, and CREATE, ALTER and DROP POLICY. DuckDB has none of them; its parser rejects RULE, ENABLE ROW LEVEL SECURITY and POLICY, so neither the statements nor the rewriting and filtering they set up can run in DuckDB."
+forms = [
+  "pg.ddl.alter-rule",
+  "pg.ddl.alter-table.disable-row-level-security",
+  "pg.ddl.alter-table.disable-rule",
+  "pg.ddl.alter-table.enable-always-rule",
+  "pg.ddl.alter-table.enable-replica-rule",
+  "pg.ddl.alter-table.enable-row-level-security",
+  "pg.ddl.alter-table.enable-rule",
+  "pg.ddl.alter-table.force-row-level-security",
+  "pg.ddl.alter-table.no-force-row-level",
+  "pg.ddl.create-rule",
+  "pg.ddl.drop-rule",
+  "pg.security_admin.alter-policy.on-table-name",
+  "pg.security_admin.alter-policy.rename-to",
+  "pg.security_admin.create-policy",
+  "pg.security_admin.drop-policy",
+]
+
+[[group]]
+id = "inheritance-partitions-typed-tables-tablespaces-collations"
+reason = "Table inheritance, declarative partitions, typed tables, tablespaces and user-defined collations: INHERIT and NO INHERIT, ATTACH and DETACH PARTITION, CREATE TABLE ... PARTITION OF and ... OF a type, ALTER TABLE OF and NOT OF, ALL IN TABLESPACE, and CREATE, ALTER and DROP COLLATION. DuckDB has no inheritance, partitions, typed tables, tablespaces or user-defined collations; its parser rejects INHERITS, PARTITION, TABLESPACE and COLLATION."
+forms = [
+  "pg.ddl.alter-collation.rename-to",
+  "pg.ddl.alter-collation.set-schema",
+  "pg.ddl.alter-table.all-in-tablespace-set",
+  "pg.ddl.alter-table.attach-partition",
+  "pg.ddl.alter-table.detach-partition",
+  "pg.ddl.alter-table.inherit",
+  "pg.ddl.alter-table.no-inherit",
+  "pg.ddl.alter-table.not-of",
+  "pg.ddl.alter-table.of",
+  "pg.ddl.create-collation.from",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.drop-collation",
+]
+
+[[group]]
+id = "domain-constraints"
+reason = "ALTER DOMAIN adding, dropping, renaming or validating a constraint, setting NOT NULL or a default, and renaming a domain or moving it to another schema. A DuckDB type alias (CREATE TYPE d AS base), which stands in for a domain without constraints, can carry no constraint or default, and DuckDB cannot rename or move a type; its parser rejects ALTER TYPE and DOMAIN."
+forms = [
+  "pg.ddl.alter-domain.add",
+  "pg.ddl.alter-domain.drop-constraint",
+  "pg.ddl.alter-domain.name",
+  "pg.ddl.alter-domain.not-null",
+  "pg.ddl.alter-domain.rename-constraint-to",
+  "pg.ddl.alter-domain.rename-to",
+  "pg.ddl.alter-domain.set-schema",
+  "pg.ddl.alter-domain.validate-constraint",
+]
+
+[[group]]
+id = "altering-types"
+reason = "ALTER TYPE adding, altering, dropping or renaming a composite type's attributes, adding or renaming an enum value, renaming a type or moving it to another schema, and CREATE TYPE of a shell type. DuckDB cannot alter a type once created (its parser rejects ALTER TYPE) and has no shell types."
+forms = [
+  "pg.ddl.alter-type.add-attribute",
+  "pg.ddl.alter-type.add-value",
+  "pg.ddl.alter-type.alter-attribute-type",
+  "pg.ddl.alter-type.drop-attribute",
+  "pg.ddl.alter-type.rename-attribute-to",
+  "pg.ddl.alter-type.rename-to",
+  "pg.ddl.alter-type.rename-value-to",
+  "pg.ddl.alter-type.set-schema",
+  "pg.ddl.create-type.name",
+]
+
+[[group]]
+id = "cursors"
+reason = "DECLARE, FETCH, MOVE and CLOSE of a cursor. DuckDB has no cursors; its parser rejects DECLARE and FETCH."
+forms = [
+  "pg.utility.close",
+  "pg.utility.declare",
+  "pg.utility.fetch",
+  "pg.utility.move",
+]
+
+[[group]]
+id = "renames-duckdb-lacks"
+reason = "Renaming an index, schema or sequence, altering a sequence's options or owner, moving a table, sequence or view to another schema, and renaming or setting a default on a view's column. DuckDB raises \"Renaming sequences is not yet supported\", \"Altering schemas is not yet supported\" and \"ALTER SEQUENCE option not yet supported\", and its parser rejects ALTER INDEX, SET SCHEMA and the view column clauses. Standing in for them means dropping and recreating the object, which needs its full definition and the objects that depend on it; a statement converted without a schema has none of them."
+forms = [
+  "pg.ddl.alter-index.rename-to",
+  "pg.ddl.alter-schema.rename-to",
+  "pg.ddl.alter-sequence.name",
+  "pg.ddl.alter-sequence.rename-to",
+  "pg.ddl.alter-sequence.set",
+  "pg.ddl.alter-sequence.set-schema",
+  "pg.ddl.alter-table.set-schema",
+  "pg.ddl.alter-view.alter-drop-default",
+  "pg.ddl.alter-view.alter-set-default",
+  "pg.ddl.alter-view.rename-to-column",
+  "pg.ddl.alter-view.set-schema",
+]
+
+[[group]]
+id = "transaction-and-session-settings"
+reason = "RESET ALL and SET TRANSACTION or SET SESSION CHARACTERISTICS AS TRANSACTION, which set the isolation level, read-only mode or deferrable mode. DuckDB's parser rejects all three. It offers one isolation level, so dropping the statement would silently promise guarantees DuckDB does not give."
+forms = [
+  "pg.transaction_session.reset.all",
+  "pg.transaction_session.set-transaction.session-characteristics-as-transaction",
+  "pg.transaction_session.set-transaction.transaction",
+]

@@ -32,3 +32,35 @@ statements = [
   "translation/ddl/alter-table.add-not-valid.hand.toml#h003",
   "translation/ddl/alter-table.add-not-valid.hand.toml#h004",
 ]
+
+[[refused]]
+id = "function-rename-under-a-view"
+refusal = "SBL0002"
+construct = "syntax:stmt_alter_function_rename_to"
+reason = "ALTER FUNCTION ... RENAME TO converts, except for a function a view in the script calls. PostgreSQL binds the view's call by OID, so the view keeps calling the renamed function; a DuckDB view looks the name up again on every read, so it would call nothing, or a new function given the old name. Standing in for it means recreating every view that calls the function, which needs their definitions; convert refuses the rename instead."
+receipts = ["translation/ddl/alter-function.rename-to.hand.toml#h002"]
+statements = ["translation/ddl/alter-function.rename-to.hand.toml#h002"]
+
+[[refused]]
+id = "function-drop-under-a-view"
+refusal = "SBL0002"
+construct = "syntax:stmt_drop_function"
+reason = "DROP FUNCTION converts, except for a function a view in the script calls. PostgreSQL refuses to drop it and keeps the function, since the view depends on it; DuckDB records no such dependency and drops the macro, breaking the view. Convert refuses the drop instead of letting it succeed where PostgreSQL raises."
+receipts = ["translation/ddl/drop-function.hand.toml#h002"]
+statements = ["translation/ddl/drop-function.hand.toml#h002"]
+
+[[refused]]
+id = "discard-session-state"
+refusal = "SBL0002"
+construct = "syntax:stmt_discard"
+reason = "DISCARD PLANS and DISCARD TEMPORARY convert. DISCARD SEQUENCES makes currval and lastval raise until the next nextval, and DISCARD ALL also resets every setting, closes cursors and releases advisory locks. DuckDB has no statement that makes currval raise again or resets every setting at once, so convert refuses them rather than drop them."
+receipts = ["translation/transaction_session/discard.hand.toml#h002", "translation/transaction_session/discard.hand.toml#h003"]
+statements = ["translation/transaction_session/discard.hand.toml#h002", "translation/transaction_session/discard.hand.toml#h003"]
+
+[[refused]]
+id = "client-encoding-other-than-utf8"
+refusal = "SBL0002"
+construct = "syntax:set_statement"
+reason = "SET NAMES converts for the names PostgreSQL reads as UTF-8. Any other client encoding, such as LATIN1, changes how the server reads and writes text for the client; DuckDB reads and writes only UTF-8, so convert refuses it."
+receipts = ["translation/transaction_session/set.names.hand.toml#h002"]
+statements = ["translation/transaction_session/set.names.hand.toml#h002"]
