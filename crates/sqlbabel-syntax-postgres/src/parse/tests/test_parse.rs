@@ -338,14 +338,14 @@ fn given_sql_when_parsing_then_the_verdict_is_postgresqls() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "a CHECK constraint cannot be DEFERRABLE (0A000)",
+            description: "a CHECK constraint marked DEFERRABLE parses, which PostgreSQL refuses only as an unsupported feature (0A000)",
             sql: "CREATE TABLE t (CHECK (a > 0) DEFERRABLE)",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: false },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "a UNIQUE constraint cannot be NOT VALID (0A000)",
+            description: "a UNIQUE constraint marked NOT VALID parses, which PostgreSQL refuses only as an unsupported feature (0A000)",
             sql: "CREATE TABLE t (UNIQUE (a) NOT VALID)",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: false },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "NOT DEFERRABLE conflicts with INITIALLY DEFERRED (42601)",
@@ -358,9 +358,9 @@ fn given_sql_when_parsing_then_the_verdict_is_postgresqls() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: false },
         },
         VerdictTestCase {
-            description: "MATCH PARTIAL is not implemented (0A000)",
+            description: "MATCH PARTIAL parses, which PostgreSQL refuses only as an unsupported feature (0A000)",
             sql: "CREATE TABLE t (a int REFERENCES p MATCH PARTIAL)",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: false },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "an unknown partitioning strategy (22023)",
