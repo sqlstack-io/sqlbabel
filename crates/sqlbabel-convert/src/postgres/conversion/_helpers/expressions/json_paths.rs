@@ -320,10 +320,15 @@ fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Ref
         }
     };
     let null = typed("CAST('null' AS JSON)".to_owned(), T::Jsonb);
-    let sql = match treatment {
-        _ if !lax || value.data_type != T::Null => {
-            path_edit(name, edit, (x, path, Some(value)), &flag_sql)?.sql
-        }
+    let edited = || path_edit(name, edit, (x, path, Some(value)), &flag_sql).map(|e| e.sql);
+    if !lax || (value.data_type != T::Null && value.literal.is_some()) {
+        let sql = edited()?;
+        return Ok(typed(
+            guarded(&flags_of(flag, &flag_sql), &[], &sql, "JSON"),
+            T::Jsonb,
+        ));
+    }
+    let treated = match treatment {
         "use_json_null" => path_edit(name, edit, (x, path, Some(&null)), &flag_sql)?.sql,
         "delete_key" => path_edit(name, Edit::Delete, (x, path, None), &Flag::Literal(false))?.sql,
         "return_target" => guarded(&[x.clone(), path.clone()], &[], &x.sql, "JSON"),
@@ -338,11 +343,28 @@ fn path_call(name: &str, edit: Edit, values: &[&Emitted]) -> Result<Emitted, Ref
         ),
         _ => return Err(unsupported()),
     };
-    let flags: Vec<Emitted> = match flag_sql {
+    // A value held in a column is NULL only on some rows: those take the treatment, the rest the edit.
+    let sql = if value.data_type == T::Null {
+        treated
+    } else {
+        format!(
+            "CASE WHEN {} IS NULL THEN {treated} ELSE {} END",
+            value.sql,
+            edited()?
+        )
+    };
+    Ok(typed(
+        guarded(&flags_of(flag, &flag_sql), &[], &sql, "JSON"),
+        T::Jsonb,
+    ))
+}
+
+/// The flag argument a guard must hold back NULL for: a flag held in a column, else none.
+fn flags_of(flag: Option<&Emitted>, flag_sql: &Flag) -> Vec<Emitted> {
+    match flag_sql {
         Flag::Column(_) => flag.into_iter().cloned().collect(),
         Flag::Literal(_) => Vec::new(),
-    };
-    Ok(typed(guarded(&flags, &[], &sql, "JSON"), T::Jsonb))
+    }
 }
 
 /// The edit of the jsonb `x` at the `text[]` path, strict in both and in `value`; a scalar `x` raises as PostgreSQL does, and an empty `x` is returned before its path is read where the edit can add nothing.

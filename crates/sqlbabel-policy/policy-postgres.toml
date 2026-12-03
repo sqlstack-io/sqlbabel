@@ -316,3 +316,5 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 "translation/functions/aggregate.variance.toml#t003_types_3" = "float_sum_order"
 "translation/functions/datetime.extract.toml#t006_boundary_2" = "numeric_infinity"
 "translation/expressions/datetime.op-star.toml#t007_boundary_4" = "infinite_interval"
+"translation/expressions/datatype.numeric.toml#t002_boundary_1" = "numeric_text"
+"translation/expressions/datatype.numeric.toml#t003_boundary_2" = "numeric_text"

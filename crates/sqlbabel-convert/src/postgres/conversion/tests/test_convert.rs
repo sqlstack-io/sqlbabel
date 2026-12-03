@@ -66,6 +66,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "jsonb_set_lax applies its NULL treatment on the rows where a value read at run time is NULL, and edits with the value on the rest",
+            query: "SELECT jsonb_set_lax(CAST('{\"a\":1}' AS jsonb), '{a}', to_jsonb(x1)) AS a FROM input",
+            expected_sql: &["CASE WHEN to_json(\"x1\") IS NULL THEN"],
+            expected_types: &[PostgresType::Jsonb],
+        },
+        ConvertTestCase {
             description: "jsonb_to_recordset of a value read at run time raises for an element that is no object, as PostgreSQL does",
             query: "SELECT t.a AS a FROM input, jsonb_to_recordset(CAST(s AS jsonb)) AS t(a integer)",
             expected_sql: &[
