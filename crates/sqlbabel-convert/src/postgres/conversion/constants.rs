@@ -800,6 +800,27 @@ pub const INTEGER_SPELLINGS: &str = "[+-]?(0[xXoObB][0-9a-fA-F_]+|[0-9][0-9_]*)"
 pub const INTEGER_TEXT_ERROR: &str = "the text is no integer PostgreSQL reads";
 /// The error integer text raises when no rule shows how PostgreSQL reads it.
 pub const UNREAD_INTEGER_ERROR: &str = "no rule reads this text as PostgreSQL reads an integer";
+/// PostgreSQL's numeric input, case aside, between blanks: `NaN`; or a sign, then an infinity, a hexadecimal, octal or binary integer, or decimal digits with a point and an exponent, digits grouped by single underscores. Its groups name each part; text it does not match leaves every group empty.
+pub const NUMERIC_TEXT: &str = r"(?i)^[ \t\n\x0B\f\r]*(?:(nan)|([+-]?)(?:(inf|infinity)|0x((?:_?[0-9a-f])+)|0o((?:_?[0-7])+)|0b((?:_?[01])+)|([0-9]+(?:_[0-9]+)*)?(?:\.([0-9]+(?:_[0-9]+)*)?)?(?:e([+-]?[0-9]+(?:_[0-9]+)*))?))[ \t\n\x0B\f\r]*$";
+/// The start of decimal numeric text up to its exponent's digits, which PostgreSQL reads before any text after them: an exponent past its limit overflows even where the text goes on to be malformed.
+pub const NUMERIC_EXPONENT_PREFIX: &str = r"(?i)^[ \t\n\x0B\f\r]*[+-]?(?:[0-9]+(?:_[0-9]+)*(?:\.(?:[0-9]+(?:_[0-9]+)*)?)?|\.[0-9]+(?:_[0-9]+)*)e[+-]?([0-9]+(?:_[0-9]+)*)";
+/// The names of `NUMERIC_TEXT`'s groups, in order.
+pub const NUMERIC_TEXT_GROUPS: &str =
+    "['nan', 'sign', 'inf', 'hex', 'oct', 'bin', 'int', 'frac', 'exp']";
+/// The digits after the point of the decimal unconstrained numeric text is read as, and the digits before it.
+pub const NUMERIC_TEXT_SCALE: usize = 18;
+pub const NUMERIC_TEXT_WHOLE: usize = 20;
+/// PostgreSQL's largest exponent of numeric text, past which it raises an overflow, and the decimal places of the most and least significant digit its numeric holds.
+pub const NUMERIC_EXPONENT_LIMIT: i64 = 1_073_741_823;
+pub const NUMERIC_TOP_PLACE: i64 = 131_072;
+/// The most digits after the point PostgreSQL's numeric holds.
+pub const NUMERIC_SCALE_LIMIT: i64 = 16_383;
+/// The divergence unconstrained numeric text relies on: a value no DuckDB DECIMAL(38,18) holds exactly, which the converted SQL raises for.
+pub const NUMERIC_TEXT_DIVERGENCE: &str = "numeric_text";
+/// The construct whose guard raises for it.
+pub const NUMERIC_TEXT_CONSTRUCT: &str = "cast:DECIMAL";
+/// What the guard says after its divergence's tag.
+pub const NUMERIC_TEXT_RANGE_ERROR: &str = "PostgreSQL reads this text as NaN, an infinity or a numeric no DuckDB DECIMAL(38,18) holds exactly";
 /// Text both engines read as the same float, both rounding correctly: a sign, digits with at most one point, and an exponent.
 pub const PLAIN_FLOAT_TEXT: &str = r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]{1,4})?";
 /// The special float spellings PostgreSQL and DuckDB both read alike.
@@ -1848,7 +1869,7 @@ pub const SIZE_BYTES_UNITS: [(&str, u32); 7] = [
 ];
 /// PostgreSQL's message for a `pg_size_bytes` text with no number or no known unit (SQLSTATE 22023).
 pub const INVALID_SIZE_ERROR: &str = "invalid size";
-/// PostgreSQL's message for a `pg_size_bytes` number its `numeric` input does not read (SQLSTATE 22P02).
+/// PostgreSQL's message for text, such as a `pg_size_bytes` number, its `numeric` input does not read (SQLSTATE 22P02).
 pub const NUMERIC_TEXT_ERROR: &str = "invalid input syntax for type numeric";
 /// The error a `bigint` result too large raises, as PostgreSQL's message reads; DuckDB's kinds read it as an overflow.
 pub const BIGINT_OVERFLOW_ERROR: &str = "bigint out of range";

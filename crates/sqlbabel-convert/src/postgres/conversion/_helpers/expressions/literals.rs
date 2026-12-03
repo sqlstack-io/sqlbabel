@@ -26,7 +26,7 @@ use crate::postgres::conversion::_helpers::support::typing::{
 use crate::postgres::conversion::constants::{
     CAST_RULE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, EMPTY_BITS_CONSTRUCT,
     EMPTY_BITS_DIVERGENCE, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS, NUMBER_LITERAL,
-    REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
+    NUMERIC_TEXT_CONSTRUCT, NUMERIC_TEXT_DIVERGENCE, REAL_ZERO, STRING_LITERAL, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -313,6 +313,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         )
     })?;
+    if source.data_type == PostgresType::Text
+        && source.literal.is_none()
+        && matches!(
+            target,
+            CastTarget::Numeric | CastTarget::Exact(PostgresType::Numeric { .. })
+        )
+    {
+        site.log
+            .divergence(NUMERIC_TEXT_DIVERGENCE, NUMERIC_TEXT_CONSTRUCT);
+    }
     Ok(match (unpadded, source.literal) {
         (Some(_), Some(Literal::Text(value))) => Emitted {
             literal: Some(Literal::Unpadded(value)),

@@ -228,6 +228,14 @@ failure = "loud"
 reason = "PostgreSQL rounds a numeric quotient, average, variance or square root at a scale it picks for each value, at least 16 significant digits. The converted SQL holds each result exactly as a DuckDB DECIMAL(38,20), so a result needing more than 20 digits after the point or 18 before it raises rather than round again, as does a variance over a million rows or of a value of 10^12 or more in its last digit's units, whose exact sums could pass 128 bits. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: numeric_digits: *"]
 
+[divergences.numeric_text]
+constructs = ["cast:DECIMAL"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL reads text as a numeric that keeps every digit written, NaN and the infinities included. The converted SQL holds plain numeric read from text as a DuckDB DECIMAL(38,18), which holds every value of at most 20 digits before the point and 18 after it exactly; text whose value needs more, or that reads as NaN or an infinity, raises rather than round. A numeric(p, s) keeps its own precision and scale and raises only for NaN. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: numeric_text: *"]
+
 [divergences.size_exponent]
 constructs = ["fn:PG_SIZE_BYTES"]
 replay = "warn"

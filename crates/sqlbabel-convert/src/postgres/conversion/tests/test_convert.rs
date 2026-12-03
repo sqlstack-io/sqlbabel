@@ -935,6 +935,27 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "error('empty_bit_string: ",
         },
         DivergenceTestCase {
+            description: "text cast to plain numeric may be NaN, an infinity or a value DECIMAL(38,18) holds only by rounding, which raises rather than round",
+            query: "SELECT CAST(s AS numeric) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: Some(&["cast:DECIMAL"]),
+            expected_sql: "error('numeric_text: ",
+        },
+        DivergenceTestCase {
+            description: "text cast to numeric(p, s) may be NaN, which no DuckDB DECIMAL holds, while a value past its places overflows as PostgreSQL's does",
+            query: "SELECT CAST(s AS numeric(5, 2)) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: Some(&["cast:DECIMAL"]),
+            expected_sql: "THEN CAST(error('value out of range: value overflows numeric format') AS DECIMAL(5, 2))",
+        },
+        DivergenceTestCase {
+            description: "a text literal cast to numeric folds and needs no guard",
+            query: "SELECT CAST('-2.50' AS numeric) AS r FROM input",
+            divergence: "numeric_text",
+            expected_constructs: None,
+            expected_sql: "-2.50",
+        },
+        DivergenceTestCase {
             description: "extract of a timestamp's year may be a numeric infinity, which no DECIMAL holds",
             query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
             divergence: "numeric_infinity",
