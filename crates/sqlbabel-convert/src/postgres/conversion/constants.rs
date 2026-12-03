@@ -1556,6 +1556,8 @@ pub const SCHEMA_KIND: &str = "SCHEMA";
 pub const BOOLEAN_CONSTANTS: &[&str] = &["true", "false"];
 /// The function returning the session's last nextval, read as `currval` of the sequence the script shows.
 pub const LASTVAL_FUNCTION: &str = "lastval";
+/// The function reading a sequence's last nextval in the session, which PostgreSQL forgets at `DISCARD SEQUENCES`.
+pub const CURRVAL_FUNCTION: &str = "currval";
 /// The kind a `DROP INDEX` names.
 pub const INDEX_KIND: &str = "INDEX";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
@@ -1675,6 +1677,22 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The verbs the parser writes first for `SET TRANSACTION` and `SET SESSION CHARACTERISTICS AS TRANSACTION`.
+pub const SET_TRANSACTION_VERB: &str = "SET TRANSACTION";
+pub const SESSION_CHARACTERISTICS_VERB: &str = "SET SESSION CHARACTERISTICS";
+/// The statement keys of those two, which their refusals name.
+pub const SET_TRANSACTION_SYNTAX: &str = "stmt_set_transaction";
+pub const SESSION_CHARACTERISTICS_SYNTAX: &str = "stmt_set_session_characteristics";
+/// The transaction mode settings: the isolation level, whose default is `read committed`, and the two flags, `READ ONLY` and `DEFERRABLE`, false by default.
+pub const TRANSACTION_ISOLATION_SETTING: &str = "transaction_isolation";
+pub const DEFAULT_ISOLATION: &str = "read committed";
+pub const TRANSACTION_FLAG_SETTINGS: &[&str] = &["transaction_read_only", "transaction_deferrable"];
+/// The `DISCARD` targets: those with nothing to run in DuckDB, and the two that forget the sequences read.
+pub const DISCARD_PLANS: &[&str] = &["PLANS", "TEMP", "TEMPORARY"];
+pub const DISCARD_SEQUENCES: &str = "SEQUENCES";
+pub const DISCARD_ALL: &str = "ALL";
+/// The statement key of `DISCARD`, which its refusals name.
+pub const DISCARD_SYNTAX: &str = "stmt_discard";
 /// The verb that returns one setting to its default.
 pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.

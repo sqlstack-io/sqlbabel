@@ -87,6 +87,8 @@ pub(crate) struct Catalog {
     pub(crate) parameters: Option<Vec<PostgresType>>,
     /// The schemas a `SET search_path` named, the first the one unqualified tables are created in; `None` for the profile's own path.
     pub(crate) search_path: Option<Vec<String>>,
+    /// Whether a `DISCARD SEQUENCES` or `DISCARD ALL` ran, after which PostgreSQL's `currval` raises until the session's next `nextval` of the sequence, where DuckDB's returns the last value.
+    pub(crate) discarded_sequences: bool,
 }
 
 impl Catalog {

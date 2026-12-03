@@ -18,8 +18,8 @@ use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_l
 use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS,
-    SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
+    CURRVAL_FUNCTION, ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS,
+    SCHEMA_PATH_FUNCTIONS, SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -61,6 +61,12 @@ pub(crate) fn effect_statement(
         return Err(refused(
             "statement",
             "no rule converts this statement under a changed search path, which PostgreSQL resolves its names by and DuckDB searches main beside".to_owned(),
+        ));
+    }
+    if catalog.discarded_sequences && calls(&node, CURRVAL_FUNCTION) {
+        return Err(refused(
+            CURRVAL_FUNCTION,
+            "no rule converts currval after DISCARD SEQUENCES or DISCARD ALL, where PostgreSQL raises until the session's next nextval of the sequence and DuckDB returns its last value".to_owned(),
         ));
     }
     let advancing = advanced(&node, catalog);

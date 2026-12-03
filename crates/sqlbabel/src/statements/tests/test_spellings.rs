@@ -534,6 +534,16 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             expected_keys: &["spelling:stmt_set_parameter", "spelling:stmt_set_time_zone"],
             expected_absent_keys: &[],
         },
+        EffectSpellingsTestCase {
+            description: "SET TRANSACTION, its SNAPSHOT and SET SESSION CHARACTERISTICS are three forms, none a parameter",
+            sql: "SET TRANSACTION READ WRITE;\nSET TRANSACTION SNAPSHOT '1';\nSET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE",
+            expected_keys: &[
+                "spelling:stmt_set_transaction",
+                "spelling:stmt_set_transaction_snapshot",
+                "spelling:stmt_set_session_characteristics",
+            ],
+            expected_absent_keys: &["spelling:stmt_set_parameter"],
+        },
     ];
     for test_case in test_cases {
         let keys = postgres_effect_spellings(test_case.sql);

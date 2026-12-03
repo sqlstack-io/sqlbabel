@@ -187,10 +187,10 @@ fn set_key(words: &[&str]) -> Option<&'static str> {
         ["time", "zone", ..] => Some("stmt_set_time_zone"),
         ["names", ..] => Some("stmt_set_names"),
         ["schema", ..] => Some("stmt_set_schema"),
-        [
-            "transaction" | "constraints" | "role" | "authorization" | "characteristics",
-            ..,
-        ] => None,
+        ["transaction", "snapshot", ..] => Some("stmt_set_transaction_snapshot"),
+        ["transaction", ..] => Some("stmt_set_transaction"),
+        ["characteristics", ..] => Some("stmt_set_session_characteristics"),
+        ["constraints" | "role" | "authorization", ..] => None,
         [_, ..] => Some("stmt_set_parameter"),
         [] => None,
     }

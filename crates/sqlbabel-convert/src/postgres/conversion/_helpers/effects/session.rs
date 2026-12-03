@@ -5,15 +5,19 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
-    Catalog, keyword_tuple, literal_text,
+    Catalog, LastSequence, keyword_tuple, literal_text,
 };
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, DEFAULT_SCHEMAS, ETC_ZONE_AREA, PUBLIC_SCHEMA, RESET_ALL, RESET_VERB,
-    SEARCH_PATH_SETTING, SESSION_RULE, SET_STATEMENT_SYNTAX, SETTING_FUNCTION, SKIPPED_VARIABLE,
-    TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES, ZONE_IN_TRANSACTION,
+    CLIENT_ENCODING_SETTING, DEFAULT_ISOLATION, DEFAULT_SCHEMAS, DISCARD_ALL, DISCARD_PLANS,
+    DISCARD_SEQUENCES, DISCARD_SYNTAX, ETC_ZONE_AREA, PUBLIC_SCHEMA, RESET_ALL, RESET_VERB,
+    SEARCH_PATH_SETTING, SESSION_CHARACTERISTICS_SYNTAX, SESSION_CHARACTERISTICS_VERB,
+    SESSION_RULE, SET_STATEMENT_SYNTAX, SET_TRANSACTION_SYNTAX, SET_TRANSACTION_VERB,
+    SETTING_FUNCTION, SKIPPED_VARIABLE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING,
+    TRANSACTION_FLAG_SETTINGS, TRANSACTION_ISOLATION_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
+    ZONE_IN_TRANSACTION,
 };
 
 /// The schemas a `SET search_path` leaves in force, `None` for the profile's own path.
@@ -43,7 +47,19 @@ pub(crate) fn utility(
             catalog.savepoints = savepoints;
             Ok(sql)
         }
-        ("DISCARD", [what]) => discard(what),
+        ("DISCARD", [what]) => {
+            let what = discard_target(what);
+            let sql = discard(&what, catalog)?;
+            if what == DISCARD_SEQUENCES || what == DISCARD_ALL {
+                catalog.discarded_sequences = true;
+                catalog.last_sequence = LastSequence::Undefined;
+            }
+            if what == DISCARD_ALL {
+                catalog.prepared.clear();
+                catalog.search_path = None;
+            }
+            Ok(sql)
+        }
         ("SHOW", [name]) => show(name),
         ("DEALLOCATE", [name]) => {
             let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
@@ -75,10 +91,17 @@ fn show(name: &Value) -> Result<String, Refusal> {
 fn setting(operand: &Value, catalog: &Catalog) -> Result<(String, SearchPath), Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
     if verb == RESET_ALL {
-        return Err(refused_syntax(
-            "stmt_reset_all",
-            "no rule converts RESET ALL, which returns every setting to its default, settings DuckDB has no counterpart of".to_owned(),
-        ));
+        return match catalog.before_transaction {
+            Some(_) => Err(refused_syntax(
+                "stmt_reset_all",
+                "no rule converts RESET ALL inside a transaction, whose ROLLBACK PostgreSQL undoes and DuckDB keeps".to_owned(),
+            )),
+            None => Ok((reset_all(), None)),
+        };
+    }
+    if verb == SET_TRANSACTION_VERB || verb == SESSION_CHARACTERISTICS_VERB {
+        return transaction_modes(&verb, &rest, catalog)
+            .map(|sql| (sql, catalog.search_path.clone()));
     }
     let name = match rest.first() {
         Some(name) => identifier(node_kind(name).map_or(name, |(_, payload)| payload))?,
@@ -337,20 +360,95 @@ fn savepoint(
 }
 
 /// `DISCARD PLANS`, which only empties PostgreSQL's plan caches, and `DISCARD TEMP`, which drops the session's temporary objects, of which a converted script holds none, since no rule creates one: each a statement with nothing to run. `DISCARD SEQUENCES` and `DISCARD ALL` are refused.
-fn discard(what: &Value) -> Result<String, Refusal> {
-    let what = match node_kind(what) {
-        Some(("var", var)) => var.get("this").and_then(Value::as_str).unwrap_or_default(),
-        _ => "",
+fn discard(what: &str, catalog: &Catalog) -> Result<String, Refusal> {
+    if DISCARD_PLANS.contains(&what) {
+        return Ok(skipped(&format!("DISCARD {what}")));
+    }
+    let refusal = |why: String| Err(refused_syntax(DISCARD_SYNTAX, why));
+    if what != DISCARD_SEQUENCES && what != DISCARD_ALL {
+        return refusal(format!(
+            "no rule converts DISCARD {what}, which resets session state DuckDB has no counterpart of"
+        ));
+    }
+    if catalog.before_transaction.is_some() {
+        return refusal(format!(
+            "no rule converts DISCARD {what} inside a transaction, where PostgreSQL raises for ALL and keeps SEQUENCES through a ROLLBACK"
+        ));
+    }
+    if what == DISCARD_SEQUENCES {
+        return Ok(skipped("DISCARD SEQUENCES"));
+    }
+    let deallocated = catalog
+        .prepared
+        .iter()
+        .map(|(name, _)| format!("DEALLOCATE {}", quoted(name)));
+    Ok(std::iter::once(reset_all())
+        .chain(deallocated)
+        .collect::<Vec<_>>()
+        .join("; "))
+}
+
+/// What a `DISCARD` names, upper case, such as `ALL`.
+fn discard_target(what: &Value) -> String {
+    match node_kind(what) {
+        Some(("var", var)) => var
+            .get("this")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_ascii_uppercase(),
+        _ => String::new(),
+    }
+}
+
+/// `RESET ALL` as the settings the conversion models: the time zone back to the profile's UTC and the search path back to the profile's; every other setting the conversion refuses to change, and the client encoding it lets change only to UTF-8, which no conversion reads.
+fn reset_all() -> String {
+    format!(
+        "SET TimeZone = '{UTC_ZONE}'; SET search_path = '{}'",
+        DEFAULT_SCHEMAS.1
+    )
+}
+
+/// `SET TRANSACTION` outside a transaction, which PostgreSQL only warns of; or `SET TRANSACTION` inside one, or `SET SESSION CHARACTERISTICS AS TRANSACTION`, of each mode's default: `READ COMMITTED`, `READ WRITE` and `NOT DEFERRABLE` change nothing, and setting a mode to what it holds never raises where a query ran before it. Every other mode is refused.
+fn transaction_modes(verb: &str, modes: &[Value], catalog: &Catalog) -> Result<String, Refusal> {
+    let outside = verb == SET_TRANSACTION_VERB && catalog.before_transaction.is_none();
+    if outside || modes.iter().all(default_mode) {
+        return Ok(skipped(verb));
+    }
+    let key = match verb == SET_TRANSACTION_VERB {
+        true => SET_TRANSACTION_SYNTAX,
+        false => SESSION_CHARACTERISTICS_SYNTAX,
     };
-    match what.to_ascii_uppercase().as_str() {
-        "PLANS" => Ok(skipped("DISCARD PLANS")),
-        "TEMP" | "TEMPORARY" => Ok(skipped("DISCARD TEMP")),
-        _ => Err(refused_syntax(
-            "stmt_discard",
-            format!(
-                "no rule converts DISCARD {what}, which resets session state DuckDB has no counterpart of"
-            ),
-        )),
+    Err(refused_syntax(
+        key,
+        "no rule converts READ ONLY, DEFERRABLE or an isolation level other than READ COMMITTED, which change how PostgreSQL runs the transaction or raise where a query ran before them".to_owned(),
+    ))
+}
+
+/// Whether `mode`, a `(setting, value)` pair of a transaction mode list, sets its setting's default.
+fn default_mode(mode: &Value) -> bool {
+    let Some(("tuple", tuple)) = node_kind(mode) else {
+        return false;
+    };
+    let Some([name, value]) = tuple
+        .get("expressions")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+    else {
+        return false;
+    };
+    let name = node_kind(name)
+        .and_then(|(_, payload)| payload.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match node_kind(value) {
+        Some(("literal", _)) => {
+            name == TRANSACTION_ISOLATION_SETTING && literal_text(value) == Some(DEFAULT_ISOLATION)
+        }
+        Some(("boolean", flag)) => {
+            TRANSACTION_FLAG_SETTINGS.contains(&name)
+                && flag.get("value").and_then(Value::as_bool) == Some(false)
+        }
+        _ => false,
     }
 }
 
