@@ -18,7 +18,7 @@ use crate::postgres::conversion::constants::{
     NON_IMMUTABLE_FUNCTIONS, NULL_NODE, PUBLIC_SCHEMA, ROUTINE_ARGUMENTS, ROUTINE_RULE,
     STORED_TYPES,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Subtype};
 
 /// The call `payload` converted, where it names a function of `site`'s scope as PostgreSQL resolves the name: unqualified or in `public` for one the script created in `public`, else in the function's own schema; `None` for any other call.
 pub(crate) fn routine_call(payload: &Value, site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
@@ -200,11 +200,28 @@ fn resolved(
                 "no rule resolves a polymorphic parameter from an untyped literal or NULL, which PostgreSQL types from the other arguments or rejects".to_owned(),
             ));
         }
-        let of = match kind {
-            Pseudo::Array | Pseudo::CompatibleArray => {
-                value.data_type.element().ok_or_else(absent)?
+        let of = match (kind, value.data_type) {
+            (Pseudo::Array | Pseudo::CompatibleArray, data_type) => {
+                data_type.element().ok_or_else(absent)?
             }
-            _ => value.data_type,
+            (Pseudo::Range | Pseudo::CompatibleRange, T::Range(sub))
+            | (Pseudo::Multirange | Pseudo::CompatibleMultirange, T::Multirange(sub)) => {
+                sub.element().ok_or_else(|| {
+                    refused_function(
+                        name,
+                        "no rule resolves a polymorphic numrange, whose bounds each keep a scale"
+                            .to_owned(),
+                    )
+                })?
+            }
+            (
+                Pseudo::Range
+                | Pseudo::CompatibleRange
+                | Pseudo::Multirange
+                | Pseudo::CompatibleMultirange,
+                _,
+            ) => return Err(absent()),
+            (_, data_type) => data_type,
         };
         match kind.compatible() {
             false => element.push(of),
@@ -259,10 +276,19 @@ fn resolved(
                 ),
             ));
         }
+        let ranged = || {
+            Subtype::ALL
+                .into_iter()
+                .find(|sub| sub.element() == Some(of))
+        };
         match kind {
             Pseudo::Array | Pseudo::CompatibleArray => of.array().ok_or_else(|| {
                 refused_function(name, format!("no rule holds an array of {}", of.name()))
             }),
+            Pseudo::Range | Pseudo::CompatibleRange => ranged().map(T::Range).ok_or_else(absent),
+            Pseudo::Multirange | Pseudo::CompatibleMultirange => {
+                ranged().map(T::Multirange).ok_or_else(absent)
+            }
             _ => Ok(of),
         }
     };
@@ -366,10 +392,12 @@ fn holds_null(node: &Value) -> bool {
     }
 }
 
-/// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL, or a literal the converter has read.
+/// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL or a cast of NULL, or a literal the converter has read.
 fn settled(argument: &Value, value: &Emitted) -> bool {
     value.literal.is_some()
         || enum_constant(argument)
+        || matches!(node_kind(argument), Some(("cast", cast))
+            if cast.get("this").is_some_and(|this| matches!(node_kind(this), Some(("null", _)))))
         || matches!(
             node_kind(argument),
             Some(("column" | "null" | "literal" | "boolean", _))

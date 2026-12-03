@@ -106,6 +106,10 @@ pub enum PostgresType {
     Char,
     /// `inet`, `cidr`, `macaddr` or `macaddr8`, held as `Net::duckdb_name` describes.
     Network(Net),
+    /// A range of `Subtype`, held as `Subtype::range_duckdb` describes.
+    Range(Subtype),
+    /// A multirange of `Subtype`: a list of its ranges, sorted, none empty and no two touching.
+    Multirange(Subtype),
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -202,6 +206,83 @@ impl Net {
     }
 }
 
+/// The subtypes of PostgreSQL's built-in ranges that conversion holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Subtype {
+    /// `int4range`, discrete.
+    Int4,
+    /// `int8range`, discrete.
+    Int8,
+    /// `numrange`, continuous; each bound keeps the scale its value is written with.
+    Num,
+    /// `daterange`, discrete.
+    Date,
+}
+
+impl Subtype {
+    /// Every subtype held.
+    pub const ALL: [Subtype; 4] = [Subtype::Int4, Subtype::Int8, Subtype::Num, Subtype::Date];
+
+    /// The range type's name, as `pg_type` spells it.
+    pub fn range_name(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "int4range",
+            Subtype::Int8 => "int8range",
+            Subtype::Num => "numrange",
+            Subtype::Date => "daterange",
+        }
+    }
+
+    /// The multirange type's name, as `pg_type` spells it.
+    pub fn multirange_name(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "int4multirange",
+            Subtype::Int8 => "int8multirange",
+            Subtype::Num => "nummultirange",
+            Subtype::Date => "datemultirange",
+        }
+    }
+
+    /// The DuckDB type of a bound's value.
+    pub fn value_duckdb(self) -> &'static str {
+        match self {
+            Subtype::Int4 => "INTEGER",
+            Subtype::Int8 => "BIGINT",
+            Subtype::Num => "DECIMAL(38, 18)",
+            Subtype::Date => "DATE",
+        }
+    }
+
+    /// The type of a bound's value, which polymorphic functions resolve `anyelement` to; `None` for `numeric`, whose values each keep a scale.
+    pub fn element(self) -> Option<PostgresType> {
+        match self {
+            Subtype::Int4 => Some(PostgresType::Integer),
+            Subtype::Int8 => Some(PostgresType::BigInt),
+            Subtype::Date => Some(PostgresType::Date),
+            Subtype::Num => None,
+        }
+    }
+
+    /// Whether PostgreSQL holds the range in its canonical `[)` form.
+    pub fn discrete(self) -> bool {
+        self != Subtype::Num
+    }
+
+    /// The DuckDB type of a range: its lower and upper bound, each a struct DuckDB orders as range_cmp_bounds does, and for numrange the scale of each bound's value.
+    pub fn range_duckdb(self) -> String {
+        let bound = format!(
+            "STRUCT(inf INTEGER, value {}, step INTEGER)",
+            self.value_duckdb()
+        );
+        let scales = match self {
+            Subtype::Num => ", lo_scale INTEGER, hi_scale INTEGER",
+            _ => "",
+        };
+        format!("STRUCT(lo {bound}, hi {bound}{scales})")
+    }
+}
+
 impl PostgresType {
     /// The DuckDB type holding the same values.
     pub fn duckdb_name(self) -> String {
@@ -239,6 +320,8 @@ impl PostgresType {
             Self::Money => "BIGINT".to_owned(),
             Self::Char => "VARCHAR".to_owned(),
             Self::Network(net) => net.duckdb_name().to_owned(),
+            Self::Range(sub) => sub.range_duckdb(),
+            Self::Multirange(sub) => format!("{}[]", sub.range_duckdb()),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -299,6 +382,8 @@ impl PostgresType {
             Self::Money => "MONEY".to_owned(),
             Self::Char => "CHAR".to_owned(),
             Self::Network(net) => net.sql_name().to_ascii_uppercase(),
+            Self::Range(sub) => sub.range_name().to_ascii_uppercase(),
+            Self::Multirange(sub) => sub.multirange_name().to_ascii_uppercase(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -339,6 +424,8 @@ impl PostgresType {
             Self::Money => "money",
             Self::Char => "\"char\"",
             Self::Network(net) => net.sql_name(),
+            Self::Range(sub) => sub.range_name(),
+            Self::Multirange(sub) => sub.multirange_name(),
             Self::Null => "unknown",
             Self::Text | Self::Enum { .. } => return None,
         })
@@ -418,6 +505,7 @@ impl PostgresType {
         match self {
             Self::IntegerArray => Some(Self::Integer),
             Self::TextArray => Some(Self::Text),
+            Self::Multirange(sub) => Some(Self::Range(sub)),
             _ => None,
         }
     }
@@ -473,6 +561,8 @@ pub(crate) enum Literal {
     Shape(Vec<u64>),
     /// A money constant folded at convert time, in cents.
     Money(i64),
+    /// A range or multirange constant read at convert time, by the text PostgreSQL writes for it.
+    Range(String),
     /// An `inet` or `cidr` constant folded at convert time.
     Address(Address),
     /// A `macaddr` or `macaddr8` constant folded at convert time, its bytes in the low bits.

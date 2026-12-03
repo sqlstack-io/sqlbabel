@@ -53,20 +53,40 @@ pub(crate) enum Pseudo {
     NonArray,
     /// `anyenum`: that type, which must be an enum.
     Enum,
+    /// `anyrange`: a range of that type.
+    Range,
+    /// `anymultirange`: a multirange of that type.
+    Multirange,
     /// `anycompatible`: the common type its arguments are cast to.
     Compatible,
     /// `anycompatiblearray`: an array of that common type.
     CompatibleArray,
     /// `anycompatiblenonarray`: that common type, which may be no array.
     CompatibleNonArray,
+    /// `anycompatiblerange`: a range of that common type.
+    CompatibleRange,
+    /// `anycompatiblemultirange`: a multirange of that common type.
+    CompatibleMultirange,
 }
 
 impl Pseudo {
+    /// Whether the pseudo-type is a range or multirange one, which only a range or multirange argument resolves.
+    pub(crate) fn ranged(self) -> bool {
+        matches!(
+            self,
+            Self::Range | Self::Multirange | Self::CompatibleRange | Self::CompatibleMultirange
+        )
+    }
+
     /// Whether the pseudo-type is of the `anycompatible` family, resolved apart from the `anyelement` family.
     pub(crate) fn compatible(self) -> bool {
         matches!(
             self,
-            Self::Compatible | Self::CompatibleArray | Self::CompatibleNonArray
+            Self::Compatible
+                | Self::CompatibleArray
+                | Self::CompatibleNonArray
+                | Self::CompatibleRange
+                | Self::CompatibleMultirange
         )
     }
 }

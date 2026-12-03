@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::scaled_interv
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
+use crate::postgres::conversion::_helpers::expressions::ranges::range_aggregate;
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
@@ -219,6 +220,18 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
     let sqls: Vec<String> = args.iter().map(|value| value.sql.clone()).collect();
     use PostgresType as T;
     match (name.as_str(), args.as_slice()) {
+        ("range_agg" | "range_intersect_agg", [value]) if over.is_empty() => {
+            let kept = match condition.as_deref() {
+                Some(condition) => format!("({condition}) AND {} IS NOT NULL", value.sql),
+                None => format!("{} IS NOT NULL", value.sql),
+            };
+            let list = Rows {
+                filter: Some(&kept),
+                ..rows
+            }
+            .call("list", &sqls, "");
+            range_aggregate(&name, value.data_type, &list).ok_or_else(no_such)
+        }
         ("count", []) if star && !distinct => {
             Ok(typed(rows.call("count", &["*".to_owned()], ""), T::BigInt))
         }

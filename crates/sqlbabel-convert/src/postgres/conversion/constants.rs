@@ -1393,6 +1393,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (GEOMETRY_RULE, &[ARGUMENT, OVERFLOW, DIVISION]),
     (NETWORK_RULE, &[ARGUMENT, OVERFLOW]),
+    (RANGE_RULE, &[ARGUMENT, OVERFLOW, DATE_TEXT, NUMBER_TEXT]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1426,22 +1427,6 @@ pub const DML_RULE: &str = "rule.postgres.dml";
 pub const CONSTRAINT_RULE: &str = "rule.postgres.constraint";
 /// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`, and where a one-sided `WHEN` clause reads the other side.
 pub const MERGE_RULE: &str = "rule.postgres.merge";
-/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
-pub(crate) const PSEUDO_TYPES: [(
-    &str,
-    crate::postgres::conversion::_helpers::support::scope::Pseudo,
-); 7] = {
-    use crate::postgres::conversion::_helpers::support::scope::Pseudo;
-    [
-        ("anyelement", Pseudo::Element),
-        ("anyenum", Pseudo::Enum),
-        ("anyarray", Pseudo::Array),
-        ("anynonarray", Pseudo::NonArray),
-        ("anycompatible", Pseudo::Compatible),
-        ("anycompatiblearray", Pseudo::CompatibleArray),
-        ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
-    ]
-};
 /// The attribute types a composite type may hold: each as DuckDB's plan names its struct field's type and as PostgreSQL's `format_type` writes it, so the types probe reads one back as the other. A declared `numeric(p, s)` reads back from DuckDB's `DECIMAL` width and scale.
 pub(crate) const COMPOSITE_ATTRIBUTES: &[(PostgresType, &str, &str)] = &[
     (PostgresType::Boolean, "BOOLEAN", "boolean"),
@@ -1993,3 +1978,5 @@ pub const OVERLOAD_ONLY: &str = "only";
 pub const POINT_COORDINATES: usize = 2;
 /// Network addresses: `inet`, `cidr`, `macaddr` and `macaddr8`, read, written and computed as network.c, mac.c and mac8.c do.
 pub const NETWORK_RULE: &str = "rule.postgres.network";
+/// Ranges and multiranges of integers, numerics and dates, read, written and computed as rangetypes.c and multirangetypes.c do.
+pub const RANGE_RULE: &str = "rule.postgres.range";

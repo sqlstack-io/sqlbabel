@@ -21,9 +21,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PSEUDO_TYPES, PUBLIC_SCHEMA,
-    RETURN_NODE, ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION,
-    VOLATILITY_OPTIONS,
+    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PUBLIC_SCHEMA, RETURN_NODE,
+    ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -580,11 +579,9 @@ fn generic_creatable(
     catalog: &Catalog,
 ) -> Result<(), Refusal> {
     if let Some(kind) = generic.returns
-        && !generic
-            .parameters
-            .iter()
-            .flatten()
-            .any(|parameter| parameter.compatible() == kind.compatible())
+        && !generic.parameters.iter().flatten().any(|parameter| {
+            parameter.compatible() == kind.compatible() && (!kind.ranged() || parameter.ranged())
+        })
     {
         return Err(outside(
             "create_function",
@@ -599,6 +596,21 @@ fn generic_creatable(
     }
     free_name(name, catalog)
 }
+
+/// The polymorphic pseudo-types a SQL function's parameter or result may name, as PostgreSQL spells them.
+const PSEUDO_TYPES: [(&str, Pseudo); 11] = [
+    ("anyelement", Pseudo::Element),
+    ("anyenum", Pseudo::Enum),
+    ("anyarray", Pseudo::Array),
+    ("anynonarray", Pseudo::NonArray),
+    ("anyrange", Pseudo::Range),
+    ("anymultirange", Pseudo::Multirange),
+    ("anycompatible", Pseudo::Compatible),
+    ("anycompatiblearray", Pseudo::CompatibleArray),
+    ("anycompatiblenonarray", Pseudo::CompatibleNonArray),
+    ("anycompatiblerange", Pseudo::CompatibleRange),
+    ("anycompatiblemultirange", Pseudo::CompatibleMultirange),
+];
 
 /// The polymorphic pseudo-type a parameter or result type names, `None` for any other type.
 fn pseudo(node: &Value) -> Option<Pseudo> {

@@ -18,6 +18,7 @@ pub(crate) mod operators;
 pub(crate) mod patterns;
 pub(crate) mod periods;
 pub(crate) mod qualifiers;
+pub(crate) mod ranges;
 pub(crate) mod readers;
 pub(crate) mod shapes;
 pub(crate) mod spellings;

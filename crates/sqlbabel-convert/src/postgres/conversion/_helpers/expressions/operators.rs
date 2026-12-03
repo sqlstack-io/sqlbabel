@@ -12,6 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
 use crate::postgres::conversion::_helpers::expressions::network::network;
+use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     HELD, folded_quotient, quotient, unscaled,
@@ -31,7 +32,7 @@ use crate::postgres::conversion::constants::{
     MAX_DECIMAL_PRECISION, MIN_LISTED_CONSTANTS, MODULO_KIND, NARROW_PRODUCT_DIGITS,
     NULL_TEST_RULE, NUMERIC_DIGITS_DIVERGENCE,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, Net, PostgresType, Subtype};
 
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -41,7 +42,8 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         "sub" => "-",
         _ => "*",
     };
-    if let Some(converted) = network(symbol, &[left.clone(), right.clone()], site)
+    if let Some(converted) = ranges(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| network(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
     {
         return converted;
@@ -128,7 +130,8 @@ pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Em
         "div" => "/",
         _ => "%",
     };
-    if let Some(converted) = network(symbol, &[left.clone(), right.clone()], site)
+    if let Some(converted) = ranges(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| network(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
     {
         return converted;
@@ -912,6 +915,33 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
         return Err(outside(
             kind,
             "PostgreSQL has no comparison for void".to_owned(),
+        ));
+    }
+    if values.iter().any(|value| {
+        matches!(
+            value.data_type,
+            PostgresType::Range(Subtype::Num) | PostgresType::Multirange(Subtype::Num)
+        )
+    }) {
+        return Err(refused(
+            kind,
+            "no rule compares numranges, whose bounds keep scales PostgreSQL ignores in comparing"
+                .to_owned(),
+        ));
+    }
+    if ordering
+        && values.iter().any(|value| {
+            matches!(
+                value.data_type,
+                PostgresType::Range(_)
+                    | PostgresType::Multirange(_)
+                    | PostgresType::Network(Net::Inet | Net::Cidr)
+            )
+        })
+    {
+        return Err(refused(
+            kind,
+            "no rule orders ranges or network addresses as PostgreSQL does".to_owned(),
         ));
     }
     if ordering

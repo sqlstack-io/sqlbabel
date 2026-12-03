@@ -12,9 +12,10 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::{json_contains, json_operator};
 use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::network::network;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
-use crate::postgres::conversion::_helpers::expressions::network::network;
+use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -57,7 +58,10 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "->" | "->>" | "#>" | "#>>" | "#-" | "?" | "?|" | "?&" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
-            if let Some(converted) = network(&name, &[left.clone(), right.clone()], site).or_else(|| geometric(&name, &[left.clone(), right.clone()], site)) {
+            if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| network(&name, &[left.clone(), right.clone()], site))
+                .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
+            {
                 return converted;
             }
             return json_operator(&name, &left, &right, site).unwrap_or_else(|| {
@@ -105,7 +109,10 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "&&" | "@>" | "<@" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
-            if let Some(converted) = network(&name, &[left.clone(), right.clone()], site).or_else(|| geometric(&name, &[left.clone(), right.clone()], site)) {
+            if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| network(&name, &[left.clone(), right.clone()], site))
+                .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
+            {
                 return converted;
             }
             if let Some(contained) = json_contains(&name, &left, &right, site) {
@@ -121,19 +128,23 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         _ => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
-            return network(&name, &[left.clone(), right.clone()], site)
+            return ranges(&name, &[left.clone(), right.clone()], site)
+                .or_else(|| network(&name, &[left.clone(), right.clone()], site))
                 .or_else(|| geometric(&name, &[left, right], site))
                 .unwrap_or_else(|| {
-                Err(refused(
-                    &kind,
-                    format!("no rule converts the {name} operator"),
-                ))
-            });
+                    Err(refused(
+                        &kind,
+                        format!("no rule converts the {name} operator"),
+                    ))
+                });
         }
     };
     let left = expression(field(operator, "this"), site)?;
     let right = expression(field(operator, "expression"), site)?;
-    if let Some(converted) = network(&name, &[left.clone(), right.clone()], site).or_else(|| geometric(&name, &[left.clone(), right.clone()], site)) {
+    if let Some(converted) = ranges(&name, &[left.clone(), right.clone()], site)
+        .or_else(|| network(&name, &[left.clone(), right.clone()], site))
+        .or_else(|| geometric(&name, &[left.clone(), right.clone()], site))
+    {
         return converted;
     }
     if is_bits(&left) || is_bits(&right) {
@@ -157,7 +168,8 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
     let kind = format!("operator {name}");
     let left = expression(value, site)?;
     let right = expression(count, site)?;
-    if let Some(converted) = network(name, &[left.clone(), right.clone()], site)
+    if let Some(converted) = ranges(name, &[left.clone(), right.clone()], site)
+        .or_else(|| network(name, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(name, &[left.clone(), right.clone()], site))
     {
         return converted;

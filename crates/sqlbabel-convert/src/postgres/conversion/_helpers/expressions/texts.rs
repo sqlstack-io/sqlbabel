@@ -13,10 +13,11 @@ use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_liter
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
-use crate::postgres::conversion::_helpers::expressions::network::{network_literal, read_network};
 use crate::postgres::conversion::_helpers::expressions::money::{
     char_literal, money_literal, read_char, read_money,
 };
+use crate::postgres::conversion::_helpers::expressions::network::{network_literal, read_network};
+use crate::postgres::conversion::_helpers::expressions::ranges::range_literal;
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
@@ -162,6 +163,9 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(PostgresType::Geometric(shape)) => shape_literal(value, shape),
         CastTarget::Exact(PostgresType::Money) => money_literal(value),
         CastTarget::Exact(PostgresType::Network(net)) => Some(network_literal(value, net)),
+        CastTarget::Exact(to @ (PostgresType::Range(_) | PostgresType::Multirange(_))) => {
+            Some(range_literal(value, to))
+        }
         CastTarget::Exact(PostgresType::Char) => Some(char_literal(value)),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
@@ -251,7 +255,7 @@ fn padded_sql(text: &str, length: u32) -> String {
 }
 
 /// An integer as PostgreSQL's integer input reads it: a sign, then decimal digits or a `0x`, `0o` or `0b` prefix and its digits, with single underscores between digits.
-fn integer_text(text: &str) -> Option<i128> {
+pub(crate) fn integer_text(text: &str) -> Option<i128> {
     let (negative, body) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -346,7 +350,7 @@ pub(crate) fn plain_float(text: &str) -> Option<&str> {
 }
 
 /// A plain `numeric` as PostgreSQL's numeric input reads it: a sign, digits with one point and single underscores between digits, and an exponent.
-fn numeric_text(text: &str) -> Option<Decimal> {
+pub(crate) fn numeric_text(text: &str) -> Option<Decimal> {
     let (negative, body) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),

@@ -54,7 +54,10 @@ pub(crate) fn network(
             format!("PostgreSQL has no {name} of {}", types.join(", ")),
         ))
     };
-    if args.iter().any(|value| value.data_type == PostgresType::Null) {
+    if args
+        .iter()
+        .any(|value| value.data_type == PostgresType::Null)
+    {
         return Some(Err(refused_function(
             name,
             format!("no rule converts {name} of a bare NULL"),
@@ -147,7 +150,14 @@ pub(crate) fn network(
             Some(Ok(typed(sql, PostgresType::Integer)))
         }
         ("host" | "text", [x]) if address(x) => Some(Ok(typed(
-            address_text(x, if name == "host" { Suffix::None } else { Suffix::Always }),
+            address_text(
+                x,
+                if name == "host" {
+                    Suffix::None
+                } else {
+                    Suffix::Always
+                },
+            ),
             PostgresType::Text,
         ))),
         ("inet_same_family", [x, y]) if address(x) && address(y) => {
@@ -165,9 +175,9 @@ pub(crate) fn network(
         ("~", [m]) if net(m) == Some(Net::Macaddr8) => {
             Some(Ok(mac_sql(format!("(~ {})", m.sql), Net::Macaddr8)))
         }
-        ("&" | "|", [m, k]) if net(m).is_some_and(is_mac) && net(m) == net(k) => Some(Ok(
-            mac_sql(format!("({} {name} {})", m.sql, k.sql), first),
-        )),
+        ("&" | "|", [m, k]) if net(m).is_some_and(is_mac) && net(m) == net(k) => {
+            Some(Ok(mac_sql(format!("({} {name} {})", m.sql, k.sql), first)))
+        }
         ("trunc", [m]) if net(m) == Some(Net::Macaddr) => Some(Ok(mac_sql(
             format!("({} & CAST({MAC_PREFIX} AS UBIGINT))", m.sql),
             Net::Macaddr,
@@ -244,7 +254,10 @@ impl Fields {
     fn all(&self) -> String {
         match &self.known {
             Some(a) => format!("CAST({} AS UHUGEINT)", ones(max_bits(a))),
-            None => format!("({ALL_BITS} >> {})", count(&format!("{IPV6_BITS} - {}", self.max()))),
+            None => format!(
+                "({ALL_BITS} >> {})",
+                count(&format!("{IPV6_BITS} - {}", self.max()))
+            ),
         }
     }
 
@@ -288,7 +301,7 @@ fn count(sql: &str) -> String {
 }
 
 /// Whether `sql` is a plain column reference, which may be named more than once.
-fn plain(sql: &str) -> bool {
+pub(crate) fn plain(sql: &str) -> bool {
     !sql.is_empty()
         && sql
             .chars()
@@ -345,7 +358,11 @@ fn on_address(x: &Emitted, body: impl FnOnce(&Fields) -> String) -> Emitted {
 }
 
 /// An `inet` from two address operands, NULL where either is.
-fn on_addresses(x: &Emitted, y: &Emitted, body: impl FnOnce(&Fields, &Fields) -> String) -> Emitted {
+fn on_addresses(
+    x: &Emitted,
+    y: &Emitted,
+    body: impl FnOnce(&Fields, &Fields) -> String,
+) -> Emitted {
     let sql = bind(x, "net_a", |a| {
         bind(y, "net_b", |b| {
             let result = body(a, b);
@@ -588,7 +605,9 @@ fn address_text(x: &Emitted, suffix: Suffix) -> String {
 
 /// DuckDB SQL writing the low 32 bits of `a` as dotted decimal octets.
 fn ipv4_sql(a: &str) -> String {
-    format!("printf('%d.%d.%d.%d', ({a} >> 24) & 255, ({a} >> 16) & 255, ({a} >> 8) & 255, {a} & 255)")
+    format!(
+        "printf('%d.%d.%d.%d', ({a} >> 24) & 255, ({a} >> 16) & 255, ({a} >> 8) & 255, {a} & 255)"
+    )
 }
 
 /// DuckDB SQL writing `a` as inet_net_ntop writes an IPv6 address: hexadecimal groups, the first longest run of two or more zero groups as `::`, and an IPv4-compatible or IPv4-mapped address's last 32 bits as dotted octets.
@@ -755,16 +774,24 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
             let v4 = r"([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(/[0-9]{1,2})?";
             let v6 = r"([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?(::([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?)?(/(0|[1-9][0-9]{0,2}))?";
             let octets = "list_transform(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: CAST(net_octet AS BIGINT))";
-            let v4_bits = format!("coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV4_BITS})");
+            let v4_bits = format!(
+                "coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV4_BITS})"
+            );
             let v4_value = "CAST(list_reduce(net_octets, lambda net_high, net_low: net_high * 256 + net_low) AS UHUGEINT)";
             let groups = |part: &str| {
-                format!("list_filter(string_split(coalesce(string_split(split_part(net_text, '/', 1), '::')[{part}], ''), ':'), lambda net_group: net_group <> '')")
+                format!(
+                    "list_filter(string_split(coalesce(string_split(split_part(net_text, '/', 1), '::')[{part}], ''), ':'), lambda net_group: net_group <> '')"
+                )
             };
             let (head, tail) = (groups("1"), groups("2"));
             let hex = |list: &str| {
-                format!("array_to_string(list_transform({list}, lambda net_group: lpad(net_group, 4, '0')), '')")
+                format!(
+                    "array_to_string(list_transform({list}, lambda net_group: lpad(net_group, 4, '0')), '')"
+                )
             };
-            let v6_bits = format!("coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV6_BITS})");
+            let v6_bits = format!(
+                "coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV6_BITS})"
+            );
             let host_bits_set = |value: &str, bits: &str, max: u32| match net {
                 Net::Cidr => format!(
                     " WHEN {value} & ({ALL_BITS} >> CAST({} - {max} + {bits} AS UHUGEINT)) <> 0 THEN error({})",
@@ -864,11 +891,7 @@ fn read_address(src: &[u8], cidr: bool) -> Read<Address> {
         Read::Rejected => return Read::Rejected,
         Read::Unread => return Read::Unread,
     };
-    let address = Address {
-        v6,
-        bits,
-        value,
-    };
+    let address = Address { v6, bits, value };
     if bits > max_bits(&address) {
         return Read::Rejected;
     }
