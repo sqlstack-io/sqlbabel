@@ -23,6 +23,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Geometric(Shape::Path), PostgresType::Double],
         },
         ConvertTestCase {
+            description: "\"char\" reads a backslash and three octal digits as that byte; a path plus an untyped string reads it as a path, which path_add makes NULL beside a closed one; @@ of a polygon raises where the radius poly_center drops overflows",
+            query: "SELECT CAST('\\101' AS \"char\") AS a, path '[(0,0)]' + '(1,1)' AS b, @@ polygon '((1e308,0),(-1e308,0))' AS c FROM input",
+            expected_sql: &[
+                "'A' AS \"a\"",
+                "[CAST(NULL AS STRUCT(closed BOOLEAN",
+                "[CAST(error('value out of range: overflow') AS STRUCT(x DOUBLE, y DOUBLE))]",
+            ],
+            expected_types: &[
+                PostgresType::Char,
+                PostgresType::Geometric(Shape::Path),
+                PostgresType::Geometric(Shape::Point),
+            ],
+        },
+        ConvertTestCase {
             description: "text read as a point raises PostgreSQL's input error where it holds no number",
             query: "SELECT CAST(s AS point) AS a FROM input",
             expected_sql: &["error('argument rejected: invalid input syntax for type point')"],

@@ -545,6 +545,42 @@ target = "<column_list> in [ ( <column_list> ) ]"
 note = "omit <column_list>"
 
 [[obligation]]
+id = "bq.dml.load-data.o087"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <column_schema> STRUCT"
+
+[[obligation]]
+id = "bq.dml.load-data.o088"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <column_schema> ARRAY"
+
+[[obligation]]
+id = "bq.dml.load-data.o089"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <column_schema> PRIMARY KEY NOT ENFORCED"
+
+[[obligation]]
+id = "bq.dml.load-data.o090"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <column_schema> REFERENCES"
+
+[[obligation]]
+id = "bq.dml.load-data.o091"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <identity_column> ALWAYS"
+
+[[obligation]]
+id = "bq.dml.load-data.o092"
+kind = "alternative"
+required = true
+target = "<column_list> in [ ( <column_list> ) ] → <identity_column> BY DEFAULT"
+
+[[obligation]]
 id = "bq.dml.load-data.o024"
 kind = "option_present"
 required = true

@@ -60,6 +60,7 @@ def run_build(argv: list[str] | None = None) -> int:
     planned: dict[str, tuple[list[Row], list[Row]]] = {
         family: family_rows(
             root=arguments.root,
+            evidence=evidence,
             family=family,
             receipts=receipts,
             runtime_settled=runtime_settled,

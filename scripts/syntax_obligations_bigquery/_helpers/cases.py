@@ -8,8 +8,10 @@ from pathlib import Path
 from scripts.grammar_catalogue._helpers.toml_out import write_tables
 from scripts.grammar_obligations._helpers.cases import (
     canonical,
+    case_prefix,
     digest,
     jsonl_text,
+    kept_prefixes,
     observed_stage,
     receipt_phases,
     receipt_settlements,
@@ -46,12 +48,13 @@ from scripts.syntax_obligations_bigquery.constants import (
 from scripts.syntax_obligations_bigquery.models import FamilyPlan
 
 
-def family_cases(
+def family_cases(  # noqa: PLR0913
     *,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
     receipts: ReceiptView,
+    kept: dict[str, str],
     observed: list[Row],
 ) -> tuple[list[Row], set[str]]:
     """The family's cases, settled by receipts, and the texts the gate settles."""
@@ -90,8 +93,9 @@ def family_cases(
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
     session_sha: str = digest(canonical(SESSION))
     cases: list[Row] = []
-    for sql, (form, rendered, obligations) in by_sql.items():
+    for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
+        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         setup: list[str] = case_setup(sql)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",
@@ -185,6 +189,7 @@ def family_rows(
         numbered=numbered,
         trees=trees,
         receipts=receipts,
+        kept=kept_prefixes(path=root / CASES_DIR / f"{family}.jsonl"),
         observed=observed,
     )
     return FamilyPlan(

@@ -1126,6 +1126,30 @@ target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> 
 note = "a valid operand"
 
 [[obligation]]
+id = "db.expressions.function-invocation.o063"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_partitioning> PARTITION"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o064"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_partitioning> DISTRIBUTE"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o065"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> ORDER"
+
+[[obligation]]
+id = "db.expressions.function-invocation.o066"
+kind = "alternative"
+required = true
+target = "<table_argument> in [ { <arg_expr> | <table_argument> | <star_clause> } [ , ... ] ] → <table_ordering> SORT"
+
+[[obligation]]
 id = "db.expressions.function-invocation.o043"
 kind = "operand_type_class"
 required = true
@@ -1586,11 +1610,59 @@ target = "<year_month_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.expressions.interval-type.o007"
+kind = "alternative"
+required = true
+target = "<year_month_interval_qualifier> → YEAR"
+
+[[obligation]]
+id = "db.expressions.interval-type.o008"
+kind = "alternative"
+required = true
+target = "<year_month_interval_qualifier> → MONTH"
+
+[[obligation]]
 id = "db.expressions.interval-type.o005"
 kind = "operand_type_class"
 required = true
 target = "<day_time_interval_qualifier>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.expressions.interval-type.o009"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → DAY"
+
+[[obligation]]
+id = "db.expressions.interval-type.o010"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → HOUR"
+
+[[obligation]]
+id = "db.expressions.interval-type.o011"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → MINUTE"
+
+[[obligation]]
+id = "db.expressions.interval-type.o012"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → SECOND"
+
+[[obligation]]
+id = "db.expressions.interval-type.o013"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → HOUR #2"
+
+[[obligation]]
+id = "db.expressions.interval-type.o014"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → MINUTE #2"
 
 [[obligation]]
 id = "db.expressions.interval-type.interval.o001"
@@ -1658,6 +1730,18 @@ target = "<year_month_interval_qualifier>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.expressions.interval-type.interval.o011"
+kind = "alternative"
+required = true
+target = "<year_month_interval_qualifier> → YEAR"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.o012"
+kind = "alternative"
+required = true
+target = "<year_month_interval_qualifier> → MONTH"
+
+[[obligation]]
 id = "db.expressions.interval-type.interval.literals.o001"
 kind = "positive"
 required = true
@@ -1721,6 +1805,42 @@ kind = "operand_type_class"
 required = true
 target = "<day_time_interval_qualifier>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o011"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → DAY"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o012"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → HOUR"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o013"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → MINUTE"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o014"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → SECOND"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o015"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → HOUR #2"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o016"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → MINUTE #2"
 
 [[obligation]]
 id = "db.expressions.json-path-expression.o001"
@@ -3071,6 +3191,30 @@ kind = "operand_type_class"
 required = true
 target = "<temporal_spec> in [ <temporal_spec> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o050"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_TIMESTAMP"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o051"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → TIMESTAMP"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o052"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → SYSTEM_VERSION"
+
+[[obligation]]
+id = "db.expressions.names.identifier.syntax.o053"
+kind = "alternative"
+required = true
+target = "<temporal_spec> in [ <temporal_spec> ] → VERSION"
 
 [[obligation]]
 id = "db.expressions.names.identifier.syntax.o025"
@@ -4549,6 +4693,18 @@ target = "<frame_mode>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.expressions.window-functions-frame.o016"
+kind = "alternative"
+required = true
+target = "<frame_mode> → RANGE"
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.o017"
+kind = "alternative"
+required = true
+target = "<frame_mode> → ROWS"
+
+[[obligation]]
 id = "db.expressions.window-functions-frame.o015"
 kind = "required_operand_missing"
 required = true
@@ -4561,6 +4717,18 @@ kind = "operand_type_class"
 required = true
 target = "<frame_start>"
 note = "a valid expression"
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.o018"
+kind = "alternative"
+required = true
+target = "<frame_start> → UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.o019"
+kind = "alternative"
+required = true
+target = "<frame_start> → CURRENT ROW"
 
 [[obligation]]
 id = "db.expressions.window-functions-frame.o006"
@@ -4603,6 +4771,18 @@ kind = "operand_type_class"
 required = true
 target = "<frame_end>"
 note = "a valid expression"
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.o020"
+kind = "alternative"
+required = true
+target = "<frame_end> → CURRENT ROW"
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.o021"
+kind = "alternative"
+required = true
+target = "<frame_end> → UNBOUNDED FOLLOWING"
 
 [[obligation]]
 id = "db.expressions.window-functions-frame.o012"

@@ -6654,6 +6654,13 @@ sql = "SET TIMEZONE = UTC"
 context = "raw"
 expect = "observe"
 
+[[suppress]]
+form = "db.transaction_session.conf-mgmt-set-path"
+kind = "alternative"
+target = "<path_element> → DEFAULT_PATH"
+note = ""
+reason = "the [[limit]] SET PATH = DEFAULT_PATH below writes the same statement as an observed case, which its receipt settles"
+
 [[limit]]
 form = "db.transaction_session.conf-mgmt-set-path"
 kind = "alternative"
@@ -8289,3 +8296,73 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-constraint / Syntax"
 sql = "CREATE TABLE t3 ( c1 INT , UNIQUE ( c1 ) INITIALLY DEFERRED )"
 context = "raw"
 expect = "observe"
+
+[[suppress]]
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → COMMENT"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → SET MASK"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → DROP MASK"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → SET TAGS"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → UNSET TAGS"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → COMMENT"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → SET MASK"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → DROP MASK"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → SET TAGS"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"
+
+[[suppress]]
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "alternative"
+target = "<column_identifier> → UNSET TAGS"
+note = ""
+reason = "the catalogued definition of column_identifier is the page's list of column actions, not a column name (the page writes ALTER COLUMN column_identifier followed by the action), and the form's grammar already gives each action its own alternative; the branch written in place of the column identifier leaves the column unnamed"

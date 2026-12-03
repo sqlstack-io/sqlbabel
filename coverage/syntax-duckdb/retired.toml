@@ -187,3 +187,24 @@ ids = [
   "dd.ddl.create-macro.o087",
   "dd.ddl.create-macro.o089",
 ]
+
+[[retired]]
+retired_in = "6d0fd09be23b67f8b5ca84be18d8285e7bfb8cc4"
+reason = "alternatives derived from the keyword options inside named definitions whose generated SQL DuckDB 2.0.0 refuses (a typed join with no condition, NEAREST BY with a join type other than INNER or LEFT, a collation on an INTEGER column, a STORED generated column), suppressed in limits.toml, or whose join-clause target changed when the definition's reading wrote the join conditions in"
+ids = [
+  "dd.ddl.alter-table.add-primary-key.o062",
+  "dd.ddl.create-table.as.o090",
+  "dd.ddl.create-table.as.o092",
+  "dd.dml.delete.delete-from.o109",
+  "dd.dml.delete.delete-from.o110",
+  "dd.dml.update.o050",
+  "dd.dml.update.o051",
+  "dd.query.from.from.o041",
+  "dd.query.from.from.o042",
+  "dd.query.from.nearest-join.o019",
+  "dd.query.from.nearest-join.o020",
+  "dd.query.from.nearest-join.o022",
+  "dd.query.from.nearest-join.o023",
+  "dd.query.select.o016",
+  "dd.query.select.o017",
+]

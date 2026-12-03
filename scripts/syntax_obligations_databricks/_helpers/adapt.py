@@ -282,10 +282,16 @@ def _first_operand(*, nodes: tuple[Node, ...], choices: Choices) -> Node | None:
 
 
 def db_derive_trees(
-    *, form: str, grammar: list[str], unpacked: bool = False
+    *,
+    form: str,
+    grammar: list[str],
+    unpacked: bool = False,
+    definitions: dict[str, str] | None = None,
 ) -> tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]:
     """Shared drafts less a missing `(` around no required part where a bare name is valid."""
-    drafts, trees, classes = _shared_derive_trees(form=form, grammar=grammar, unpacked=unpacked)
+    drafts, trees, classes = _shared_derive_trees(
+        form=form, grammar=grammar, unpacked=unpacked, definitions=definitions
+    )
     kept: list[Draft] = []
     for draft in drafts:
         parts: tuple[Node, ...] | None = (

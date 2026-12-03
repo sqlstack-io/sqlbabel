@@ -394,3 +394,37 @@ note = "Re-read on the parser at 6a3b0c074 against the pinned duckdb-web b68c295
 [review.definitions]
 "dd.ddl.create-table.named-check" = "a1bdd6f8dbe0c4f94c9dae27526757b87b946314f44439d2d354f73c8408bdd6"
 "dd.ddl.create-type.or-replace" = "8920a9c6e14797257241cb7fe1e9cd39079af1c764f1293093976f5acf051b9e"
+
+[[review]]
+id = "dd-ddl-025"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.alter",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases write each <alter-column-options> alternative (SET DEFAULT, DROP DEFAULT, SET NOT NULL, DROP NOT NULL); SET and DROP NOT NULL parse to distinct actions (SetNotNull, DropNotNull), and DROP DEFAULT to DropDefault."
+
+[review.fingerprints]
+"dd.ddl.alter-table.alter" = "bc688d87d326bafb0b1284b33c0d84b822b0765b58cf310074e153030052c71f"
+
+[review.definitions]
+"dd.ddl.alter-table.alter" = "f6a8508c8f3dd17fde3e15f5c2a45829368cef6601fa6803e54caa2de0c60b47"
+
+[[review]]
+id = "dd-ddl-026"
+family = "ddl"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-03T14:14:13Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.as",
+]
+note = "Re-reviewed after the forms' definitions and cases changed, against the pinned duckdb-web b68c2955 pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt; none of the added cases shares a parse tree with another case of the form. The join-clause, join-conditions and common-table-expr readings match DuckDB 2.0.0, checked on the engine: FROM v1 INNER JOIN v1 and FROM v1 ASOF JOIN v1 are syntax errors at the second v1, FROM v1 NATURAL JOIN v1 ON 1 is a syntax error at ON, WITH t1 AS SELECT 1 SELECT 1 is a syntax error, and FROM v1 INNER JOIN v1 ON 1 and FROM v1 NATURAL JOIN v1 parse and fail only in the binder. The added cases write each column constraint (PRIMARY KEY, UNIQUE, CHECK, DEFAULT, REFERENCES), each table constraint (PRIMARY KEY, UNIQUE, CHECK, FOREIGN KEY) and a VIRTUAL generated column, each to a distinct tree. The COLLATE and STORED alternatives are suppressed with the engine's own refusals, checked on DuckDB 2.0.0: CREATE TABLE t3 ( c1 INTEGER COLLATE nocase ) raises Only VARCHAR columns can have collations, and CREATE TABLE t3 ( c1 AS ( 1 ) STORED ) raises Can not create a STORED generated column. The VIRTUAL case's BINDR receipt (a table without physical columns) is a binder refusal and counts as semantic."
+
+[review.fingerprints]
+"dd.ddl.create-table.as" = "bc551415f10f2f5eb472500019b1f656fd049223b8bf6736290ab18999ca702b"
+
+[review.definitions]
+"dd.ddl.create-table.as" = "46f23b8f205913dbe43874275d1397e2b90c3c36f198697a0fe6c25904f4fc3f"

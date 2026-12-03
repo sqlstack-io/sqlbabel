@@ -104,12 +104,11 @@ def family_cases(  # noqa: PLR0913
     if conflicts:
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
     session_sha: str = digest(canonical(CASE_SESSION))
-    kept: dict[str, str] = _kept_prefixes(path=evidence / "cases" / f"{family}.jsonl")
+    kept: dict[str, str] = kept_prefixes(path=evidence / "cases" / f"{family}.jsonl")
     cases: list[Row] = []
     for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
-        citing: set[str] = {identifier.rsplit(".o", 1)[0] for identifier in obligations}
-        form: str = kept[sha] if kept.get(sha) in citing else first
+        form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",
             "obligations": sorted(set(obligations)),
@@ -170,7 +169,7 @@ def _packed_refused(
     )
 
 
-def _kept_prefixes(*, path: Path) -> dict[str, str]:
+def kept_prefixes(*, path: Path) -> dict[str, str]:
     """The form prefix each SQL's case id had in the last build, so a receipt keeps joining."""
     if not path.exists():
         return {}
@@ -181,6 +180,13 @@ def _kept_prefixes(*, path: Path) -> dict[str, str]:
         if prefix:
             kept[str(row["sql_sha256"])] = prefix
     return kept
+
+
+def case_prefix(*, sha: str, first: str, obligations: list[str], kept: dict[str, str]) -> str:
+    """The last build's case-id prefix while an obligation of the case names it, else `first`."""
+    citing: set[str] = {identifier.rsplit(".o", 1)[0] for identifier in obligations}
+    earlier: str | None = kept.get(sha)
+    return earlier if earlier in citing else first
 
 
 def _binding(

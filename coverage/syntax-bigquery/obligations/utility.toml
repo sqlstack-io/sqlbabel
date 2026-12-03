@@ -1483,6 +1483,18 @@ target = "<block_statement_list>"
 note = "omit <block_statement_list>"
 
 [[obligation]]
+id = "bq.utility.labels.begin-end.o015"
+kind = "alternative"
+required = true
+target = "<block_statement_list> → <break_statement_with_label> BREAK"
+
+[[obligation]]
+id = "bq.utility.labels.begin-end.o016"
+kind = "alternative"
+required = true
+target = "<block_statement_list> → <break_statement_with_label> LEAVE"
+
+[[obligation]]
 id = "bq.utility.labels.begin-end.o006"
 kind = "option_present"
 required = true
@@ -1611,6 +1623,30 @@ kind = "required_operand_missing"
 required = true
 target = "<loop_statement_list>"
 note = "omit <loop_statement_list>"
+
+[[obligation]]
+id = "bq.utility.labels.for-in-do-end.o029"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+
+[[obligation]]
+id = "bq.utility.labels.for-in-do-end.o030"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+
+[[obligation]]
+id = "bq.utility.labels.for-in-do-end.o031"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+
+[[obligation]]
+id = "bq.utility.labels.for-in-do-end.o032"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
 
 [[obligation]]
 id = "bq.utility.labels.for-in-do-end.o012"
@@ -1757,6 +1793,30 @@ target = "<loop_statement_list>"
 note = "omit <loop_statement_list>"
 
 [[obligation]]
+id = "bq.utility.labels.loop-end-loop.o016"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+
+[[obligation]]
+id = "bq.utility.labels.loop-end-loop.o017"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+
+[[obligation]]
+id = "bq.utility.labels.loop-end-loop.o018"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+
+[[obligation]]
+id = "bq.utility.labels.loop-end-loop.o019"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
+
+[[obligation]]
 id = "bq.utility.labels.loop-end-loop.o006"
 kind = "option_present"
 required = true
@@ -1849,6 +1909,30 @@ kind = "required_operand_missing"
 required = true
 target = "<loop_statement_list>"
 note = "omit <loop_statement_list>"
+
+[[obligation]]
+id = "bq.utility.labels.repeat-until-end-repeat.o019"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+
+[[obligation]]
+id = "bq.utility.labels.repeat-until-end-repeat.o020"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+
+[[obligation]]
+id = "bq.utility.labels.repeat-until-end-repeat.o021"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+
+[[obligation]]
+id = "bq.utility.labels.repeat-until-end-repeat.o022"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
 
 [[obligation]]
 id = "bq.utility.labels.repeat-until-end-repeat.o006"
@@ -1977,6 +2061,30 @@ kind = "required_operand_missing"
 required = true
 target = "<loop_statement_list>"
 note = "omit <loop_statement_list>"
+
+[[obligation]]
+id = "bq.utility.labels.while-do-end-while.o019"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> BREAK"
+
+[[obligation]]
+id = "bq.utility.labels.while-do-end-while.o020"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> LEAVE"
+
+[[obligation]]
+id = "bq.utility.labels.while-do-end-while.o021"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> CONTINUE"
+
+[[obligation]]
+id = "bq.utility.labels.while-do-end-while.o022"
+kind = "alternative"
+required = true
+target = "<loop_statement_list> → <break_continue_statement_with_label> ITERATE"
 
 [[obligation]]
 id = "bq.utility.labels.while-do-end-while.o008"
