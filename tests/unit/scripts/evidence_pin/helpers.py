@@ -12,25 +12,25 @@ import pytest
 
 from scripts.evidence_pin._helpers import history
 from scripts.evidence_pin._helpers.content_hash import content_sha256
-from scripts.evidence_pin.constants import EVIDENCE_SCRIPT, PIN_FILE, PLACEHOLDER_COMMIT
+from scripts.evidence_pin.constants import EVIDENCE_SCRIPT, PIN_FILE
 from scripts.evidence_pin.main.check import run_pin_check
 from scripts.evidence_pin.models import RecordedRewrite
 from tests.unit.scripts.evidence_pin._test_types import (
     Change,
     EvidenceRepositories,
+    Preparation,
     RewriteKey,
     ScriptOutcome,
 )
 
 PIN_HEADER: str = (
-    "# The evidence SQLBabel's checks read: one commit of the evidence repository, "
+    "# The evidence SQLBabel's checks read: per dialect, one commit of the evidence repository, "
     "and the SHA-256 of its files.\n"
     'repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"\n'
 )
-_PLACEHOLDER_HASH: str = "0" * 64
-_PLACEHOLDER_PIN: str = (
-    f'{PIN_HEADER}commit = "{PLACEHOLDER_COMMIT}"\ncontent_sha256 = "{_PLACEHOLDER_HASH}"\n'
-)
+DIALECT: str = "snowflake"
+OTHER: str = "postgres"
+_SOME_HASH: str = "0" * 64
 _STORED_RECEIPT: str = '{"case_id": "query.stored"}\n'
 _STORED_RECEIPTS_FILE: str = "syntax/receipts/stored.jsonl"
 KEPT_RECEIPT: str = '{"case_id": "query.kept"}\n'
@@ -64,7 +64,7 @@ def evidence_repositories(tmp_path: Path) -> EvidenceRepositories:
     git(tmp_path, "init", "--quiet", "--initial-branch=main", str(repositories.author))
     git(repositories.author, "remote", "add", "origin", str(repositories.remote))
     repositories.root.mkdir()
-    (repositories.root / PIN_FILE).write_text(_PLACEHOLDER_PIN)
+    (repositories.root / PIN_FILE).write_text(PIN_HEADER)
     (repositories.root / ".gitignore").write_text("/.evidence/\n")
     git(repositories.root, "init", "--quiet", "--initial-branch=main")
     commit_evidence(
@@ -131,20 +131,21 @@ def evidence_script(
     )
 
 
-def pin(repositories: EvidenceRepositories, *revision: str) -> None:
-    """Pin `revision` (default the evidence main) in the checkout's evidence.toml, or raise."""
-    evidence_script(repositories, "pin", *revision).check_returncode()
+def pin(repositories: EvidenceRepositories, *revision: str, dialect: str = DIALECT) -> None:
+    """Pin `revision` (default the evidence main) for `dialect` in evidence.toml, or raise."""
+    evidence_script(repositories, "pin", dialect, *revision).check_returncode()
 
 
-def pin_value(repositories: EvidenceRepositories, key: str) -> str:
-    """The value of `key` in the checkout's evidence.toml."""
-    return str(tomllib.loads((repositories.root / PIN_FILE).read_text())[key])
+def pin_value(repositories: EvidenceRepositories, key: str, dialect: str = DIALECT) -> str:
+    """The value of `key` in `dialect`'s pin in the checkout's evidence.toml."""
+    return str(tomllib.loads((repositories.root / PIN_FILE).read_text())["pins"][dialect][key])
 
 
 def set_pin(repositories: EvidenceRepositories, *, commit: str, content_sha256: str) -> None:
-    """Write `commit` and `content_sha256` into the checkout's evidence.toml by hand."""
+    """Write `commit` and `content_sha256` as the one dialect's pin in evidence.toml by hand."""
     (repositories.root / PIN_FILE).write_text(
-        f'{PIN_HEADER}commit = "{commit}"\ncontent_sha256 = "{content_sha256}"\n'
+        f'{PIN_HEADER}\n[pins.{DIALECT}]\ncommit = "{commit}"\n'
+        f'content_sha256 = "{content_sha256}"\n'
     )
 
 
@@ -208,8 +209,8 @@ def _outcome(*, result: subprocess.CompletedProcess[str], facts: dict[str, bool]
 
 
 def path_while_unpinned(repositories: EvidenceRepositories) -> ScriptOutcome:
-    """Asks for the snapshot's path while evidence.toml holds the placeholder."""
-    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    """Asks for a dialect's snapshot while evidence.toml pins no dialect."""
+    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     return _outcome(result=result, facts={"nothing on stdout": result.stdout == ""})
 
 
@@ -217,12 +218,14 @@ def pin_main_then_older(repositories: EvidenceRepositories) -> ScriptOutcome:
     """Pins main, then the commit before it, checking each pin's values."""
     older: str = git(repositories.author, "rev-parse", "HEAD")
     latest: str = commit_evidence(repositories, files={"syntax/receipts/later.jsonl": "{}\n"})
-    pinned_main: subprocess.CompletedProcess[str] = evidence_script(repositories, "pin")
+    pinned_main: subprocess.CompletedProcess[str] = evidence_script(repositories, "pin", DIALECT)
     main_values: tuple[str, str] = (
         pin_value(repositories, "commit"),
         pin_value(repositories, "content_sha256"),
     )
-    pinned_older: subprocess.CompletedProcess[str] = evidence_script(repositories, "pin", older)
+    pinned_older: subprocess.CompletedProcess[str] = evidence_script(
+        repositories, "pin", DIALECT, older
+    )
     content: str = pin_value(repositories, "content_sha256")
     stamp: Path = snapshot(repositories, older).with_suffix(".verified")
     return _outcome(
@@ -250,9 +253,9 @@ def path_offline_after_first_fetch(repositories: EvidenceRepositories) -> Script
     subprocess.run(
         ("rm", "-rf", str(repositories.root / ".evidence"), str(repositories.clone)), check=True
     )
-    fetched: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    fetched: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     take_remote_offline(repositories)
-    offline: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    offline: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     receipts: Path = snapshot(repositories, commit) / _STORED_RECEIPTS_FILE
     return _outcome(
         result=offline,
@@ -277,7 +280,7 @@ def _refresh(
     receipts: Path = snapshot(repositories, commit) / _STORED_RECEIPTS_FILE
     make_writable(receipts.parent)
     receipts.write_text("tampered\n")
-    stamped: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    stamped: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     tampered: str = receipts.read_text()
     fetch_head: Path = repositories.clone / ".git" / "FETCH_HEAD"
     fetch_head.unlink()
@@ -307,12 +310,12 @@ def _refresh(
 
 def refresh_by_variable(repositories: EvidenceRepositories) -> ScriptOutcome:
     """Refreshes with REFRESH=1 on path."""
-    return _refresh(repositories, arguments=("path",), variables={"REFRESH": "1"})
+    return _refresh(repositories, arguments=("path", DIALECT), variables={"REFRESH": "1"})
 
 
 def refresh_by_command(repositories: EvidenceRepositories) -> ScriptOutcome:
     """Refreshes with the refresh command."""
-    return _refresh(repositories, arguments=("refresh",), variables={})
+    return _refresh(repositories, arguments=("refresh", DIALECT), variables={})
 
 
 def path_after_clone_changes(repositories: EvidenceRepositories) -> ScriptOutcome:
@@ -323,9 +326,9 @@ def path_after_clone_changes(repositories: EvidenceRepositories) -> ScriptOutcom
     git(repositories.clone, "fetch", "--quiet", "origin")
     git(repositories.clone, "checkout", "--quiet", "-B", "main", "origin/main")
     (repositories.clone / _STORED_RECEIPTS_FILE).write_text("local edit\n")
-    plain: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    plain: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     result: subprocess.CompletedProcess[str] = evidence_script(
-        repositories, "path", variables={"REFRESH": "1"}
+        repositories, "path", DIALECT, variables={"REFRESH": "1"}
     )
     pinned: Path = snapshot(repositories, commit)
     return _outcome(
@@ -346,9 +349,9 @@ def path_offline_without_commit(repositories: EvidenceRepositories) -> ScriptOut
     unfetched: str = commit_evidence(repositories, files={"syntax/receipts/later.jsonl": "{}\n"})
     set_pin(repositories, commit=unfetched, content_sha256="1" * 64)
     take_remote_offline(repositories)
-    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     message: str = (
-        f"evidence: commit {unfetched[:7]} (pinned in evidence.toml) is not in "
+        f"evidence: commit {unfetched[:7]} (pinned for {DIALECT} in evidence.toml) is not in "
         f"{repositories.clone}, and fetching it failed. Connect to the network and run "
         "'make evidence-refresh', or set EVIDENCE_DIR to a clone that contains it."
     )
@@ -370,7 +373,7 @@ def path_with_wrong_hash(repositories: EvidenceRepositories) -> ScriptOutcome:
     make_writable(pinned)
     subprocess.run(("rm", "-rf", str(pinned)), check=True)
     set_pin(repositories, commit=commit, content_sha256="f" * 64)
-    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path")
+    result: subprocess.CompletedProcess[str] = evidence_script(repositories, "path", DIALECT)
     return _outcome(
         result=result,
         facts={
@@ -387,7 +390,7 @@ def path_of_working_tree(repositories: EvidenceRepositories) -> ScriptOutcome:
     """Asks for the clone's unpinned working tree with EVIDENCE=working."""
     pin(repositories)
     result: subprocess.CompletedProcess[str] = evidence_script(
-        repositories, "path", variables={"EVIDENCE": "working"}
+        repositories, "path", DIALECT, variables={"EVIDENCE": "working"}
     )
     return _outcome(
         result=result, facts={"prints the clone": result.stdout == f"{repositories.clone}\n"}
@@ -410,8 +413,8 @@ def clone_then_clone_offline(repositories: EvidenceRepositories) -> ScriptOutcom
     )
 
 
-def leave_placeholder(_: EvidenceRepositories) -> None:
-    """Leaves evidence.toml's placeholder in place."""
+def leave_unpinned(_: EvidenceRepositories) -> None:
+    """Leaves evidence.toml pinning no dialect."""
 
 
 def pin_main(repositories: EvidenceRepositories) -> None:
@@ -421,7 +424,7 @@ def pin_main(repositories: EvidenceRepositories) -> None:
 
 def malform_commit(repositories: EvidenceRepositories) -> None:
     """Writes a commit that is not a full SHA."""
-    set_pin(repositories, commit="abc123", content_sha256=_PLACEHOLDER_HASH)
+    set_pin(repositories, commit="abc123", content_sha256=_SOME_HASH)
 
 
 def tamper_with_snapshot(repositories: EvidenceRepositories) -> None:
@@ -504,15 +507,102 @@ def pin_check_after(
     return run_pin_check(["--base", "HEAD", "--repository", str(repositories.root)])
 
 
+def pin_both(repositories: EvidenceRepositories) -> None:
+    """Pins the evidence main for both dialects."""
+    pin(repositories)
+    pin(repositories, dialect=OTHER)
+
+
+def move_one_past_new_evidence(repositories: EvidenceRepositories) -> None:
+    """Adds results only the first dialect reads, and pins them for that dialect alone."""
+    commit_evidence(repositories, files={f"convert/{DIALECT}/results/unknown.json": "{}\n"})
+    pin(repositories)
+
+
+def other_behind_a_rewrite(repositories: EvidenceRepositories) -> None:
+    """Pins main for the other dialect, then rewrites a receipt and pins that for the first."""
+    pin(repositories, dialect=OTHER)
+    commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: '{"case_id": "query.other"}\n'})
+    pin(repositories)
+
+
+def move_other_to_main(repositories: EvidenceRepositories) -> None:
+    """Moves the other dialect's pin to main, which the first dialect already pins."""
+    pin(repositories, dialect=OTHER)
+
+
+def remove_other(repositories: EvidenceRepositories) -> None:
+    """Rewrites evidence.toml with the first dialect's pin only."""
+    set_pin(
+        repositories,
+        commit=pin_value(repositories, "commit"),
+        content_sha256=pin_value(repositories, "content_sha256"),
+    )
+
+
+def single_pin_base(repositories: EvidenceRepositories) -> None:
+    """Writes the earlier form of evidence.toml: one commit, main's, for every dialect."""
+    pin(repositories)
+    commit: str = pin_value(repositories, "commit")
+    content: str = pin_value(repositories, "content_sha256")
+    (repositories.root / PIN_FILE).write_text(
+        f'{PIN_HEADER}commit = "{commit}"\ncontent_sha256 = "{content}"\n'
+    )
+
+
+def rewrite_then_pin_other(repositories: EvidenceRepositories) -> None:
+    """Rewrites a receipt, pins it for the other dialect and keeps the first on its commit."""
+    kept: str = git(repositories.author, "rev-parse", "HEAD")
+    commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: '{"case_id": "query.other"}\n'})
+    (repositories.root / PIN_FILE).write_text(PIN_HEADER)
+    pin(repositories, kept)
+    pin(repositories, dialect=OTHER)
+
+
+def pin_check_between(
+    *,
+    repositories: EvidenceRepositories,
+    moves: tuple[Preparation, Preparation],
+    monkeypatch: pytest.MonkeyPatch,
+) -> int:
+    """Apply the base move and commit it as the base, apply the second and run the check."""
+    base, move = moves
+    base(repositories)
+    git(repositories.root, "add", "-A")
+    git(repositories.root, "commit", "--quiet", "-m", "pin")
+    move(repositories)
+    point_at(repositories, monkeypatch)
+    return run_pin_check(["--base", "HEAD", "--repository", str(repositories.root)])
+
+
+def make_dry_run(repositories: EvidenceRepositories, *targets: str) -> str:
+    """What `make -n` runs for `targets` in this checkout, reading the throwaway pins."""
+    inherited: dict[str, str] = dict(os.environ)
+    for name in _SCRIPT_SWITCHES:
+        inherited.pop(name, None)
+    return subprocess.run(
+        ("make", "--no-print-directory", "-n", "-C", str(EVIDENCE_SCRIPT.parents[1]), *targets),
+        env={**inherited, **environment(repositories)},
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+
+
 def recorded_rewrite_check(
     *,
     repositories: EvidenceRepositories,
     monkeypatch: pytest.MonkeyPatch,
     later: str,
     key: RewriteKey,
+    other: Preparation,
 ) -> int:
-    """Check a move over a rewrite of a pinned line, recorded under `key`'s commit, then `later`."""
+    """Check a move over a rewrite of a pinned line, recorded under `key`'s commit, then `later`.
+
+    `other` runs for the other dialect before the rewrite and again after `later`.
+    """
     commit_evidence(repositories, files={_STORED_RECEIPTS_FILE: _STORED_RECEIPT + KEPT_RECEIPT})
+    other(repositories)
 
     def change(changed: EvidenceRepositories) -> str:
         parent: str = git(changed.author, "rev-parse", "HEAD")
@@ -528,6 +618,7 @@ def recorded_rewrite_check(
         )
         monkeypatch.setattr(history, "QUERY_ID_MASK", rewrite)
         commit_evidence(changed, files={_STORED_RECEIPTS_FILE: later})
+        other(changed)
         return "origin/main"
 
     return pin_check_after(repositories=repositories, change=change, monkeypatch=monkeypatch)

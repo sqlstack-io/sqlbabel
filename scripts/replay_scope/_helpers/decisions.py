@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
+from scripts.evidence_pin._helpers.pin_file import parsed_pins
+from scripts.evidence_pin.models import EvidencePins
 from scripts.replay_scope._helpers.crates import crate_dirs, manifest_dependencies, under
 from scripts.replay_scope._helpers.git import changed, tracked
 from scripts.replay_scope.constants import (
@@ -14,6 +17,7 @@ from scripts.replay_scope.constants import (
     DOCUMENTATION_PATHS,
     FULL_REPLAY_PATHS,
     MARKDOWN_SUFFIX,
+    PIN_FILE,
     REPLAY_INPUT_PATHS,
     SITE_MANIFEST,
     SITE_PATHS,
@@ -69,12 +73,17 @@ def change_plan(*, root: Path, base: str) -> dict[str, str]:
     }
 
 
-def scope_digest(*, root: Path) -> str:
-    """The SHA-256 of every tracked file under the full-replay paths, by path and content."""
+def scope_digest(*, root: Path, dialect: str | None = None) -> str:
+    """The SHA-256 of the full-replay paths' tracked files and of `dialect`'s own evidence pin."""
     parts: list[bytes] = []
     for path in tracked(root=root, prefixes=FULL_REPLAY_PATHS):
         content: bytes = (root / path).read_bytes()
         parts.extend((f"{path}\0{len(content)}\0".encode(), content))
+    pins: EvidencePins = parsed_pins((root / PIN_FILE).read_text(encoding="utf-8"))
+    pin: list[str] = [pins.repository]
+    if dialect is not None:
+        pin += [pins.pins[dialect].commit, pins.pins[dialect].content_sha256]
+    parts.append(f"{PIN_FILE}\0{json.dumps(pin)}".encode())
     return hashlib.sha256(b"".join(parts)).hexdigest()
 
 

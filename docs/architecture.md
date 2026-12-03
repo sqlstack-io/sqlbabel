@@ -479,7 +479,7 @@ Every conversion targets DuckDB, so only the source dialect is named; Snowflake 
 ### Cases
 
 Case files live in the evidence repository, `sqlstack-io/sqlbabel-evidence`, at the commit
-`evidence.toml` pins, under `convert/snowflake/cases/<category>/<construct>.toml`; the `cases/`
+`evidence.toml` pins for Snowflake, under `convert/snowflake/cases/<category>/<construct>.toml`; the `cases/`
 paths in this document are relative to `convert/snowflake/`. Each file names an edge-case category
 from the policy, the construct it exercises and a session profile, then lists cases. A case has
 typed input columns, input rows written as source literals, and either an `expression` over the
@@ -748,10 +748,12 @@ Compilation and other error messages can name databases, schemas, roles and othe
 only data exceptions (SQLSTATE class 22) keep their message, whose values come from the case. Column names, session parameters and values all come from the case itself, and the
 warehouse version is Snowflake's release number.
 
-Recorded results are only ever added to. `make evidence-pin-check`, part of `make check-ci`, fails
-when the pinned evidence commit is not on the evidence repository's main branch, when its files do
-not hash to the pinned `content_sha256`, or when a pin change does anything but move forward with
-files only added or appended to. An added result must be named by a case hash, have exactly the recorder's metadata keys, name
+Recorded results are only ever added to. `evidence.toml` pins each dialect's evidence on its own
+(`[pins.<dialect>]`), so moving one dialect's pin changes no other dialect's checks. `make
+evidence-pin-check`, part of `make check-ci`, fails when a pinned commit is not on the evidence
+repository's main branch, when its files do not hash to that pin's `content_sha256`, or when a pin
+change does anything but move forward from that dialect's own previous pin with files only added or
+appended to. An added result must be named by a case hash, have exactly the recorder's metadata keys, name
 `sqlbabel-record` as its recorder and carry an Arrow file matching its hash. Its query ID must be
 a SHA-256 digest, and an error may hold only `errno`, `sqlstate` and a text `message`.
 

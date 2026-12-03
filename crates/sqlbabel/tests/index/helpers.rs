@@ -102,7 +102,7 @@ pub(crate) fn index_repository_cases() -> CaseIndexOutcome {
 
 /// The repository's conversion cases, in the pinned evidence or in the repository.
 fn conversion_cases() -> PathBuf {
-    std::env::var_os("SQLBABEL_EVIDENCE_ROOT").map_or_else(
+    std::env::var_os("SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE").map_or_else(
         || workspace_root().join("cases/conversion"),
         |root| PathBuf::from(root).join("convert/snowflake/cases/conversion"),
     )

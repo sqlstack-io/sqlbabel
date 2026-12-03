@@ -15,7 +15,7 @@ def run_replay_scope(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = _parser().parse_args(argv)
     root: Path = arguments.root
     if arguments.command == DIGEST_COMMAND:
-        print(scope_digest(root=root))
+        print(scope_digest(root=root, dialect=arguments.dialect))
         return 0
     if arguments.command == CHECK_COMMAND:
         missing: list[str] = unmatched(root=root)
@@ -38,5 +38,8 @@ def _parser() -> argparse.ArgumentParser:
         "cache's scope; check: fail when a declared path matches no tracked file",
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--dialect", help="digest: the dialect whose pin the scope takes; none for the shared part"
+    )
     parser.add_argument("--base", default="origin/main", help="the commit the change merges into")
     return parser

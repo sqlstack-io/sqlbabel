@@ -530,7 +530,7 @@ verdict of `crates/sqlbabel-syntax-databricks`'s `parse_strict`:
 
 ```sh
 cargo build -p sqlbabel-coverage-check --bin syntax-coverage
-evidence="$(scripts/evidence.sh path)/syntax/databricks"
+evidence="$(scripts/evidence.sh path databricks)/syntax/databricks"
 target/debug/syntax-coverage validate --root coverage/syntax-databricks --evidence "$evidence"
 target/debug/syntax-coverage summary --root coverage/syntax-databricks --evidence "$evidence"
 ```
