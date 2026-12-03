@@ -1765,6 +1765,94 @@ cases = ["cases/translation/functions/aggregate.percentile-disc-within-group-ord
 required = true
 
 [[obligation]]
+id = "pg.functions.aggregate.range-agg.t001"
+form = "pg.functions.aggregate.range-agg"
+kind = "type_combination"
+target = "int4range"
+note = "range_agg with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-agg.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-agg.t002"
+form = "pg.functions.aggregate.range-agg"
+kind = "type_combination"
+target = "int4multirange"
+note = "range_agg with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-agg.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-agg.t003"
+form = "pg.functions.aggregate.range-agg"
+kind = "null_argument"
+target = "int4range"
+note = "range_agg with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-agg.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-agg.t004"
+form = "pg.functions.aggregate.range-agg"
+kind = "error_parity"
+target = "text"
+note = "range_agg with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-agg.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-intersect-agg.t001"
+form = "pg.functions.aggregate.range-intersect-agg"
+kind = "type_combination"
+target = "int4multirange"
+note = "range_intersect_agg with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-intersect-agg.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-intersect-agg.t002"
+form = "pg.functions.aggregate.range-intersect-agg"
+kind = "type_combination"
+target = "int4range"
+note = "range_intersect_agg with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-intersect-agg.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-intersect-agg.t003"
+form = "pg.functions.aggregate.range-intersect-agg"
+kind = "null_argument"
+target = "int4multirange"
+note = "range_intersect_agg with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-intersect-agg.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.range-intersect-agg.t004"
+form = "pg.functions.aggregate.range-intersect-agg"
+kind = "error_parity"
+target = "text"
+note = "range_intersect_agg with a text value where the page documents int4multirange."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.range-intersect-agg.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
 id = "pg.functions.aggregate.rank-within-group-order-by.t001"
 form = "pg.functions.aggregate.rank-within-group-order-by"
 kind = "type_combination"
@@ -13631,6 +13719,952 @@ note = "MERGE RETURNING merge_action() names the action each source row took: UP
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/functions/merge-support.merge-action.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.abbrev.t001"
+form = "pg.functions.net.abbrev"
+kind = "type_combination"
+target = "inet"
+note = "abbrev with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.abbrev.t002"
+form = "pg.functions.net.abbrev"
+kind = "type_combination"
+target = "cidr"
+note = "abbrev with arguments of type cidr."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.abbrev.t003"
+form = "pg.functions.net.abbrev"
+kind = "null_argument"
+target = "inet"
+note = "abbrev with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.abbrev.t004"
+form = "pg.functions.net.abbrev"
+kind = "error_parity"
+target = "text"
+note = "abbrev with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.broadcast.t001"
+form = "pg.functions.net.broadcast"
+kind = "type_combination"
+target = "inet"
+note = "broadcast with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.broadcast.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.broadcast.t002"
+form = "pg.functions.net.broadcast"
+kind = "null_argument"
+target = "inet"
+note = "broadcast with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.broadcast.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.broadcast.t003"
+form = "pg.functions.net.broadcast"
+kind = "error_parity"
+target = "text"
+note = "broadcast with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.broadcast.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.family.t001"
+form = "pg.functions.net.family"
+kind = "type_combination"
+target = "inet"
+note = "family with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.family.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.family.t002"
+form = "pg.functions.net.family"
+kind = "null_argument"
+target = "inet"
+note = "family with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.family.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.family.t003"
+form = "pg.functions.net.family"
+kind = "error_parity"
+target = "text"
+note = "family with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.family.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.host.t001"
+form = "pg.functions.net.host"
+kind = "type_combination"
+target = "inet"
+note = "host with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.host.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.host.t002"
+form = "pg.functions.net.host"
+kind = "null_argument"
+target = "inet"
+note = "host with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.host.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.host.t003"
+form = "pg.functions.net.host"
+kind = "error_parity"
+target = "text"
+note = "host with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.host.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.hostmask.t001"
+form = "pg.functions.net.hostmask"
+kind = "type_combination"
+target = "inet"
+note = "hostmask with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.hostmask.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.hostmask.t002"
+form = "pg.functions.net.hostmask"
+kind = "null_argument"
+target = "inet"
+note = "hostmask with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.hostmask.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.hostmask.t003"
+form = "pg.functions.net.hostmask"
+kind = "error_parity"
+target = "text"
+note = "hostmask with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.hostmask.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-merge.t001"
+form = "pg.functions.net.inet-merge"
+kind = "type_combination"
+target = "inet, inet"
+note = "inet_merge with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-merge.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-merge.t002"
+form = "pg.functions.net.inet-merge"
+kind = "null_argument"
+target = "inet, inet"
+note = "inet_merge with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-merge.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-merge.t003"
+form = "pg.functions.net.inet-merge"
+kind = "null_argument"
+target = "inet, inet"
+note = "inet_merge with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-merge.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-merge.t004"
+form = "pg.functions.net.inet-merge"
+kind = "error_parity"
+target = "text, inet"
+note = "inet_merge with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-merge.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-same-family.t001"
+form = "pg.functions.net.inet-same-family"
+kind = "type_combination"
+target = "inet, inet"
+note = "inet_same_family with arguments of type inet, inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-same-family.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-same-family.t002"
+form = "pg.functions.net.inet-same-family"
+kind = "null_argument"
+target = "inet, inet"
+note = "inet_same_family with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-same-family.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-same-family.t003"
+form = "pg.functions.net.inet-same-family"
+kind = "null_argument"
+target = "inet, inet"
+note = "inet_same_family with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-same-family.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.inet-same-family.t004"
+form = "pg.functions.net.inet-same-family"
+kind = "error_parity"
+target = "text, inet"
+note = "inet_same_family with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.inet-same-family.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.macaddr8-set7bit.t001"
+form = "pg.functions.net.macaddr8-set7bit"
+kind = "type_combination"
+target = "macaddr8"
+note = "macaddr8_set7bit with arguments of type macaddr8."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.macaddr8-set7bit.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.macaddr8-set7bit.t002"
+form = "pg.functions.net.macaddr8-set7bit"
+kind = "null_argument"
+target = "macaddr8"
+note = "macaddr8_set7bit with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.macaddr8-set7bit.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.macaddr8-set7bit.t003"
+form = "pg.functions.net.macaddr8-set7bit"
+kind = "error_parity"
+target = "text"
+note = "macaddr8_set7bit with a text value where the page documents macaddr8."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.macaddr8-set7bit.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.masklen.t001"
+form = "pg.functions.net.masklen"
+kind = "type_combination"
+target = "inet"
+note = "masklen with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.masklen.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.masklen.t002"
+form = "pg.functions.net.masklen"
+kind = "null_argument"
+target = "inet"
+note = "masklen with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.masklen.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.masklen.t003"
+form = "pg.functions.net.masklen"
+kind = "error_parity"
+target = "text"
+note = "masklen with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.masklen.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.netmask.t001"
+form = "pg.functions.net.netmask"
+kind = "type_combination"
+target = "inet"
+note = "netmask with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.netmask.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.netmask.t002"
+form = "pg.functions.net.netmask"
+kind = "null_argument"
+target = "inet"
+note = "netmask with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.netmask.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.netmask.t003"
+form = "pg.functions.net.netmask"
+kind = "error_parity"
+target = "text"
+note = "netmask with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.netmask.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.network.t001"
+form = "pg.functions.net.network"
+kind = "type_combination"
+target = "inet"
+note = "network with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.network.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.network.t002"
+form = "pg.functions.net.network"
+kind = "null_argument"
+target = "inet"
+note = "network with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.network.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.network.t003"
+form = "pg.functions.net.network"
+kind = "error_parity"
+target = "text"
+note = "network with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.network.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t001"
+form = "pg.functions.net.set-masklen"
+kind = "type_combination"
+target = "inet, integer"
+note = "set_masklen with arguments of type inet, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t002"
+form = "pg.functions.net.set-masklen"
+kind = "type_combination"
+target = "cidr, integer"
+note = "set_masklen with arguments of type cidr, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t003"
+form = "pg.functions.net.set-masklen"
+kind = "null_argument"
+target = "inet, integer"
+note = "set_masklen with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t004"
+form = "pg.functions.net.set-masklen"
+kind = "null_argument"
+target = "inet, integer"
+note = "set_masklen with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t005"
+form = "pg.functions.net.set-masklen"
+kind = "error_parity"
+target = "text, integer"
+note = "set_masklen with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.text.t001"
+form = "pg.functions.net.text"
+kind = "type_combination"
+target = "inet"
+note = "text with arguments of type inet."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.text.t002"
+form = "pg.functions.net.text"
+kind = "null_argument"
+target = "inet"
+note = "text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.text.t003"
+form = "pg.functions.net.text"
+kind = "error_parity"
+target = "text"
+note = "text with a text value where the page documents inet."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.text.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.trunc.t001"
+form = "pg.functions.net.trunc"
+kind = "type_combination"
+target = "macaddr"
+note = "trunc with arguments of type macaddr."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.trunc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.trunc.t002"
+form = "pg.functions.net.trunc"
+kind = "type_combination"
+target = "macaddr8"
+note = "trunc with arguments of type macaddr8."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.trunc.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.trunc.t003"
+form = "pg.functions.net.trunc"
+kind = "null_argument"
+target = "macaddr"
+note = "trunc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.trunc.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.trunc.t004"
+form = "pg.functions.net.trunc"
+kind = "error_parity"
+target = "text"
+note = "trunc with a text value where the page documents macaddr."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.trunc.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.isempty.t001"
+form = "pg.functions.range.isempty"
+kind = "type_combination"
+target = "int4range"
+note = "isempty with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.isempty.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.isempty.t002"
+form = "pg.functions.range.isempty"
+kind = "type_combination"
+target = "int4multirange"
+note = "isempty with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.isempty.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.isempty.t003"
+form = "pg.functions.range.isempty"
+kind = "null_argument"
+target = "int4range"
+note = "isempty with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.isempty.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.isempty.t004"
+form = "pg.functions.range.isempty"
+kind = "error_parity"
+target = "text"
+note = "isempty with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.isempty.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower.t001"
+form = "pg.functions.range.lower"
+kind = "type_combination"
+target = "int4range"
+note = "lower with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower.t002"
+form = "pg.functions.range.lower"
+kind = "type_combination"
+target = "int4multirange"
+note = "lower with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower.t003"
+form = "pg.functions.range.lower"
+kind = "null_argument"
+target = "int4range"
+note = "lower with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower.t004"
+form = "pg.functions.range.lower"
+kind = "error_parity"
+target = "text"
+note = "lower with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inc.t001"
+form = "pg.functions.range.lower-inc"
+kind = "type_combination"
+target = "int4range"
+note = "lower_inc with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inc.t002"
+form = "pg.functions.range.lower-inc"
+kind = "type_combination"
+target = "int4multirange"
+note = "lower_inc with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inc.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inc.t003"
+form = "pg.functions.range.lower-inc"
+kind = "null_argument"
+target = "int4range"
+note = "lower_inc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inc.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inc.t004"
+form = "pg.functions.range.lower-inc"
+kind = "error_parity"
+target = "text"
+note = "lower_inc with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inc.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inf.t001"
+form = "pg.functions.range.lower-inf"
+kind = "type_combination"
+target = "int4range"
+note = "lower_inf with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inf.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inf.t002"
+form = "pg.functions.range.lower-inf"
+kind = "type_combination"
+target = "int4multirange"
+note = "lower_inf with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inf.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inf.t003"
+form = "pg.functions.range.lower-inf"
+kind = "null_argument"
+target = "int4range"
+note = "lower_inf with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inf.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.lower-inf.t004"
+form = "pg.functions.range.lower-inf"
+kind = "error_parity"
+target = "text"
+note = "lower_inf with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.lower-inf.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.multirange.t001"
+form = "pg.functions.range.multirange"
+kind = "type_combination"
+target = "int4range"
+note = "multirange with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.multirange.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.multirange.t002"
+form = "pg.functions.range.multirange"
+kind = "null_argument"
+target = "int4range"
+note = "multirange with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.multirange.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.multirange.t003"
+form = "pg.functions.range.multirange"
+kind = "error_parity"
+target = "text"
+note = "multirange with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.multirange.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.range-merge.t001"
+form = "pg.functions.range.range-merge"
+kind = "type_combination"
+target = "int4range, int4range"
+note = "range_merge with arguments of type int4range, int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-merge.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.range-merge.t002"
+form = "pg.functions.range.range-merge"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "range_merge with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-merge.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.range-merge.t003"
+form = "pg.functions.range.range-merge"
+kind = "null_argument"
+target = "int4range, int4range"
+note = "range_merge with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-merge.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.range-merge.t004"
+form = "pg.functions.range.range-merge"
+kind = "error_parity"
+target = "text, int4range"
+note = "range_merge with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-merge.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.unnest.t001"
+form = "pg.functions.range.unnest"
+kind = "type_combination"
+target = "int4multirange"
+note = "unnest with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.unnest.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.unnest.t002"
+form = "pg.functions.range.unnest"
+kind = "null_argument"
+target = "int4multirange"
+note = "unnest with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.unnest.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.unnest.t003"
+form = "pg.functions.range.unnest"
+kind = "error_parity"
+target = "text"
+note = "unnest with a text value where the page documents int4multirange."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.unnest.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper.t001"
+form = "pg.functions.range.upper"
+kind = "type_combination"
+target = "int4range"
+note = "upper with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper.t002"
+form = "pg.functions.range.upper"
+kind = "type_combination"
+target = "int4multirange"
+note = "upper with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper.t003"
+form = "pg.functions.range.upper"
+kind = "null_argument"
+target = "int4range"
+note = "upper with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper.t004"
+form = "pg.functions.range.upper"
+kind = "error_parity"
+target = "text"
+note = "upper with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inc.t001"
+form = "pg.functions.range.upper-inc"
+kind = "type_combination"
+target = "int4range"
+note = "upper_inc with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inc.t002"
+form = "pg.functions.range.upper-inc"
+kind = "type_combination"
+target = "int4multirange"
+note = "upper_inc with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inc.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inc.t003"
+form = "pg.functions.range.upper-inc"
+kind = "null_argument"
+target = "int4range"
+note = "upper_inc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inc.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inc.t004"
+form = "pg.functions.range.upper-inc"
+kind = "error_parity"
+target = "text"
+note = "upper_inc with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inc.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inf.t001"
+form = "pg.functions.range.upper-inf"
+kind = "type_combination"
+target = "int4range"
+note = "upper_inf with arguments of type int4range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inf.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inf.t002"
+form = "pg.functions.range.upper-inf"
+kind = "type_combination"
+target = "int4multirange"
+note = "upper_inf with arguments of type int4multirange."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inf.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inf.t003"
+form = "pg.functions.range.upper-inf"
+kind = "null_argument"
+target = "int4range"
+note = "upper_inf with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inf.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.range.upper-inf.t004"
+form = "pg.functions.range.upper-inf"
+kind = "error_parity"
+target = "text"
+note = "upper_inf with a text value where the page documents int4range."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.upper-inf.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]

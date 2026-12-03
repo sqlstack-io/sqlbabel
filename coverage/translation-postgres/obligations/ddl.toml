@@ -621,6 +621,28 @@ cases = ["cases/translation/ddl/create-type.as-enum.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.create-type.as-range-subtype.t001"
+form = "pg.ddl.create-type.as-range-subtype"
+kind = "effect"
+target = "no input"
+note = "CREATE TYPE AS RANGE over float8, then a value of it written as text. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-type.as-range-subtype.t002"
+form = "pg.ddl.create-type.as-range-subtype"
+kind = "effect"
+target = "no input"
+note = "CREATE TYPE AS RANGE over integer without a canonical function, which keeps an inclusive upper bound as written. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.create-view.t001"
 form = "pg.ddl.create-view"
 kind = "effect"
