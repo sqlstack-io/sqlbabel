@@ -1607,6 +1607,28 @@ fn given_a_format_fault_when_loading_then_the_problem_is_named() {
             expected_problem: "format /3 carries capture_sha256 and no run_id",
         },
         FormatFaultTestCase {
+            description: "a published /3 receipt whose phase basis names its query id",
+            mutate: |root| {
+                let leaked = published_receipt_line().replace(
+                    "\"phase_basis\":\"ran\"",
+                    "\"phase_basis\":\"ran; from query history 01b2c3d4-0000-4a1b-0000-0123456789ab\"",
+                );
+                write(root, "receipts/query.jsonl", &format!("{leaked}\n"));
+            },
+            expected_problem: "format /3 names a query id in a basis",
+        },
+        FormatFaultTestCase {
+            description: "a published /3 receipt whose account basis names a query id",
+            mutate: |root| {
+                let leaked = published_receipt_line().replace(
+                    ACCOUNT_STATE_AT,
+                    &account_state("shown by query 01B2C3D4-0000-4A1B-0000-0123456789AB"),
+                );
+                write(root, "receipts/query.jsonl", &format!("{leaked}\n"));
+            },
+            expected_problem: "format /3 names a query id in a basis",
+        },
+        FormatFaultTestCase {
             description: "a published withdrawn entry without a reason",
             mutate: |root| {
                 write(
