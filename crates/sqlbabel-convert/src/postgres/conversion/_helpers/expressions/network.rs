@@ -26,6 +26,8 @@ const MAC_PREFIX: u64 = 0xFFFF_FF00_0000;
 const MAC8_PREFIX: u64 = 0xFFFF_FF00_0000_0000;
 /// Every bit of a `macaddr`.
 const MAC_BITS: u64 = 0xFFFF_FFFF_FFFF;
+/// The text concatenation operator, which PostgreSQL's `anynonarray || text` and `text || anynonarray` take any type beside.
+const CONCATENATION: &str = "||";
 /// The operands of a binary operator.
 pub(crate) const BINARY: usize = 2;
 /// The functions every PostgreSQL overload of which takes only network arguments.
@@ -91,6 +93,13 @@ pub(crate) fn off_family(
     )))
 }
 
+/// Whether every PostgreSQL overload of `name` is known beside a network, range or multirange argument: a function of `own`, the family's own, or an operator, `||` aside, whose `anynonarray || text` takes any type. A generic function such as `greatest` or `max` takes these types too, so where no rule converts it, no claim is made that PostgreSQL has none.
+pub(crate) fn overloads_known(name: &str, own: &[&str]) -> bool {
+    own.contains(&name)
+        || (name != CONCATENATION
+            && !name.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_'))
+}
+
 /// An operator or function on network values, `None` where no argument is one, so the caller's rules apply.
 pub(crate) fn network(
     name: &str,
@@ -107,11 +116,15 @@ pub(crate) fn network(
     };
     let _rule = site.log.rule(NETWORK_RULE);
     let outside = || {
-        let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
-        Err(outside_function(
-            name,
-            format!("PostgreSQL has no {name} of {}", types.join(", ")),
-        ))
+        let types: String = args
+            .iter()
+            .map(|value| value.data_type.name())
+            .collect::<Vec<_>>()
+            .join(", ");
+        Err(match overloads_known(name, NETWORK_FUNCTIONS) {
+            true => outside_function(name, format!("PostgreSQL has no {name} of {types}")),
+            false => refused_function(name, format!("no rule converts {name} of {types}")),
+        })
     };
     if args
         .iter()

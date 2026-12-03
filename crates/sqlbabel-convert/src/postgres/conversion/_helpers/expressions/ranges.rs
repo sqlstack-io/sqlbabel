@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_literal;
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quoted_text, typed};
-use crate::postgres::conversion::_helpers::expressions::network::{BINARY, off_family, plain};
+use crate::postgres::conversion::_helpers::expressions::network::{
+    BINARY, off_family, overloads_known, plain,
+};
 use crate::postgres::conversion::_helpers::expressions::texts::{integer_text, numeric_text};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -193,9 +195,9 @@ pub(crate) fn ranges(
     Some(converted.unwrap_or_else(|| {
         let known =
             KNOWN.contains(&name) && args.iter().all(|value| subtype(value.data_type).is_some());
-        Err(match known {
-            true => refused_function(name, format!("no rule converts {name} of {}", types())),
-            false => outside_function(name, format!("PostgreSQL has no {name} of {}", types())),
+        Err(match overloads_known(name, RANGE_FUNCTIONS) && !known {
+            true => outside_function(name, format!("PostgreSQL has no {name} of {}", types())),
+            false => refused_function(name, format!("no rule converts {name} of {}", types())),
         })
     }))
 }

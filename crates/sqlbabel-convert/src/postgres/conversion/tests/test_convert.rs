@@ -1383,6 +1383,21 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "max of inet, which PostgreSQL has, lacks a rule rather than being outside one",
+            query: "SELECT max(CAST(s AS inet)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "greatest of two inet values, which PostgreSQL orders, lacks a rule rather than being outside one",
+            query: "SELECT greatest(CAST(s AS inet), CAST(s AS inet)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "least of two int4range values, which PostgreSQL orders, lacks a rule rather than being outside one",
+            query: "SELECT least(CAST(s AS int4range), CAST(s AS int4range)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "broadcast of a string literal, which PostgreSQL reads as inet, lacks a rule rather than being rejected",
             query: "SELECT broadcast('10.1.2.3/8') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
