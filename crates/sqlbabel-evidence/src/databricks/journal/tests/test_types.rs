@@ -83,3 +83,12 @@ pub(crate) struct EffectImportTestCase {
     /// Whether the receipt reads back with the case's part hashes.
     pub(crate) expected_receipt: bool,
 }
+
+/// Rows an effect statement returned, as the journal holds them, and what the receipt's Arrow file holds after import, or why the import refuses them.
+pub(crate) struct ReturnedImportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) columns: &'static [&'static str],
+    pub(crate) rows: &'static [&'static [Option<&'static str>]],
+    pub(crate) names: serde_json::Value,
+    pub(crate) expected: Result<Vec<Vec<Option<&'static str>>>, &'static str>,
+}

@@ -20,3 +20,10 @@ pub(crate) struct ClaimableTypeTestCase {
     pub(crate) recorded: &'static str,
     pub(crate) expected_claim: &'static str,
 }
+
+/// An effect statement and how the pending case writes it, with the schemas and catalogs the case names as its own marked.
+pub(crate) struct MarkTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statement: &'static str,
+    pub(crate) expected: Result<&'static str, &'static str>,
+}

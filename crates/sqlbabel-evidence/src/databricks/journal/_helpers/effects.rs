@@ -2,29 +2,33 @@
 
 use std::path::Path;
 
-use crate::constants::EVIDENCE_FORMAT;
+use crate::constants::{CASE_SCHEMA, EVIDENCE_FORMAT, HOME_CATALOG, NAME_COLUMNS};
 use crate::databricks::journal::_helpers::outcomes::{
     create_new, metadata, recorded_failure, text_arrow, warehouse_column,
 };
-use crate::databricks::journal::constants::{FAILED, SUCCEEDED};
+use crate::databricks::journal::constants::{
+    CREATED_NAME_KINDS, FAILED, RUN_SCHEMA_PREFIX, SUCCEEDED, UNRECORDED_CELL_TEXT,
+};
 use crate::databricks::journal::models::{
-    JournalEffect, JournalProbe, JournalRow, JournalStatement, RowImport,
+    JournalEffect, JournalProbe, JournalRow, JournalStatement, RowImport, RunNames,
 };
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::pending::models::{PendingCase, PendingEffect};
+use crate::results::main::case_name_cell::case_name_cell;
 use crate::results::main::content_sha256::content_sha256;
 use crate::results::models::{
-    EffectReceipt, ProbeReceipt, ProbeRows, RecordedOutcome, ResultMetadata, StatementOutcome,
-    StatementResult,
+    EffectReceipt, ProbeReceipt, ProbeRows, RecordedOutcome, ResultMetadata, ReturnedNormalisation,
+    StatementOutcome, StatementResult,
 };
 
-/// An effect result ready to write: its metadata, its receipt, and each probe's Arrow files before and after.
+/// An effect result ready to write: its metadata, its receipt, each probe's Arrow files before and after, and the Arrow file of each statement's returned rows by its index.
 struct ImportedEffect {
     metadata: ResultMetadata,
     receipt: EffectReceipt,
     probes: Vec<(Vec<u8>, Vec<u8>)>,
+    returned: Vec<(usize, Vec<u8>)>,
 }
 
 /// Effect case `case`'s result from `row`, each probe checked to read back; or why `row` records no case outcome.
@@ -54,11 +58,54 @@ fn imported_effect(
         return Err(problem);
     }
     let base = metadata((case, row), None, (None, warehouse_version));
-    let outcomes = journal
-        .statements
+    let names = match (effect.returning, &journal.names) {
+        (true, Some(names)) => case_names(names)?,
+        (true, None) => {
+            return Err(
+                "the journal records no names the case ran under, for a case recording the rows its statements return"
+                    .to_owned(),
+            );
+        }
+        (false, Some(_)) => {
+            return Err(
+                "the journal records the names the case ran under, which only a case recording returned rows reads"
+                    .to_owned(),
+            );
+        }
+        (false, None) => Vec::new(),
+    };
+    let names: Vec<(&str, &str)> = names
         .iter()
-        .map(statement_outcome)
-        .collect::<Result<Vec<StatementOutcome>, String>>()?;
+        .map(|(run, case)| (run.as_str(), case.as_str()))
+        .collect();
+    let mut outcomes: Vec<StatementOutcome> = Vec::with_capacity(journal.statements.len());
+    let mut returned: Vec<(usize, Vec<u8>)> = Vec::new();
+    for (index, statement) in journal.statements.iter().enumerate() {
+        let mut outcome = statement_outcome(statement)?;
+        match (&statement.returned, effect.returning, outcome.outcome) {
+            (Some(rows), true, StatementResult::Done) => {
+                let rows = with_case_names(rows, &names)
+                    .map_err(|why| format!("statement {}: {why}", index + 1))?;
+                let (read, file) = probe_rows(&rows, &base)?;
+                outcome.returned = Some(read);
+                returned.push((index, file));
+            }
+            (None, true, StatementResult::Done) => {
+                return Err(format!(
+                    "statement {} completed, but the journal records no rows it returned for a case recording them",
+                    index + 1
+                ));
+            }
+            (Some(_), _, _) => {
+                return Err(format!(
+                    "the journal records rows statement {} returned, which the case does not record",
+                    index + 1
+                ));
+            }
+            (None, _, _) => {}
+        }
+        outcomes.push(outcome);
+    }
     let mut probes: Vec<ProbeReceipt> = Vec::with_capacity(journal.before.len());
     let mut files: Vec<(Vec<u8>, Vec<u8>)> = Vec::with_capacity(journal.before.len());
     for (before, after) in journal.before.iter().zip(&journal.after) {
@@ -80,6 +127,7 @@ fn imported_effect(
         parameters_sha256: parts.parameters_sha256.clone(),
         outcomes,
         probes,
+        returned_normalisation: effect.returning.then_some(ReturnedNormalisation::CaseNames),
     };
     Ok(ImportedEffect {
         metadata: ResultMetadata {
@@ -93,7 +141,70 @@ fn imported_effect(
         },
         receipt,
         probes: files,
+        returned,
     })
+}
+
+/// Each name the case ran under, paired with what the receipt writes for it; or why the recorder's names are not the run's own.
+fn case_names(names: &RunNames) -> Result<Vec<(String, String)>, String> {
+    if !names.schema.starts_with(RUN_SCHEMA_PREFIX) {
+        return Err(format!(
+            "the case ran in schema `{}`, not one of the recorder's",
+            names.schema
+        ));
+    }
+    let mut pairs: Vec<(String, String)> = vec![
+        (names.schema.clone(), CASE_SCHEMA.to_owned()),
+        (names.home_catalog.clone(), HOME_CATALOG.to_owned()),
+    ];
+    for (case_name, run_name) in &names.created {
+        let numbered = case_name
+            .strip_prefix(CREATED_NAME_KINDS)
+            .is_some_and(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()));
+        if !numbered || *run_name != format!("{}_{case_name}", names.schema) {
+            return Err(format!(
+                "the recorder names `{case_name}` as `{run_name}`, where a case's own schema or catalog is `s<n>` or `c<n>`, run as its schema followed by `_` and that name"
+            ));
+        }
+        pairs.push((run_name.clone(), case_name.clone()));
+    }
+    Ok(pairs)
+}
+
+/// `rows` with each name the case ran under written as the receipt writes it, in name columns only; or why a cell cannot be recorded: one naming an object of another run or case, or holding an address or a path.
+fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<JournalProbe, String> {
+    let named: Vec<bool> = rows
+        .columns
+        .iter()
+        .map(|column| {
+            NAME_COLUMNS
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(&column.name))
+        })
+        .collect();
+    let mut written = rows.clone();
+    for row in &mut written.rows {
+        for (cell, named) in row.iter_mut().zip(&named) {
+            let Some(text) = cell.as_mut() else {
+                continue;
+            };
+            if *named {
+                *text = case_name_cell(text, names);
+            }
+            if text.contains(RUN_SCHEMA_PREFIX) {
+                return Err(format!(
+                    "a returned cell `{text}` names an object of another run or case"
+                ));
+            }
+            if UNRECORDED_CELL_TEXT.iter().any(|mark| text.contains(mark)) {
+                return Err(
+                    "a returned cell holds an address or a path, which evidence never records"
+                        .to_owned(),
+                );
+            }
+        }
+    }
+    Ok(written)
 }
 
 /// Why the journal does not hold one outcome per statement and two readings per probe of the pending case.
@@ -178,6 +289,9 @@ pub(crate) fn write_effect(
             before,
         )?;
         create_new(&results.join(format!("{hash}.p{index}.after.arrow")), after)?;
+    }
+    for (index, rows) in &imported.returned {
+        create_new(&results.join(format!("{hash}.s{index}.arrow")), rows)?;
     }
     for (name, value) in [
         (format!("{hash}.effect.json"), pretty(&imported.receipt)?),

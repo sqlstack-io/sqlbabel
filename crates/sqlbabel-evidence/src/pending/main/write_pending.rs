@@ -39,7 +39,7 @@ pub fn write_pending(
             compile_error: case.compile_error.then_some(true),
             expected_error: case.expected_error.then_some(true),
             setup_sql: case.setup_sql.clone(),
-            setup: case.setup.clone(),
+            setup: pending_setup(case)?,
             effect: pending_effect(case)?,
             bindings: case.bindings.clone(),
             clock: case.clock,
@@ -70,12 +70,33 @@ fn pending_effect(case: &LoadedCase) -> Result<Option<PendingEffect>, EvidenceEr
         .map(|probe| profile.probe_sql(probe))
         .collect::<Result<Vec<String>, String>>()
         .map_err(invalid)?;
+    let statements = effect
+        .statements
+        .iter()
+        .map(|statement| profile.pending_statement(statement))
+        .collect::<Result<Vec<String>, String>>()
+        .map_err(invalid)?;
     Ok(Some(PendingEffect {
-        statements: effect.statements.clone(),
+        statements,
         probes,
         returning: effect.returning,
         parts,
     }))
+}
+
+/// The setup the recorder runs for `case`: an effect case's as its profile writes it, any other case's as written.
+fn pending_setup(case: &LoadedCase) -> Result<Vec<String>, EvidenceError> {
+    if case.effect.is_none() {
+        return Ok(case.setup.clone());
+    }
+    let invalid =
+        |reason: String| EvidenceError::InvalidCases(vec![format!("{}: {reason}", case.reference)]);
+    let profile = evidence_profile(case.source_dialect).map_err(invalid)?;
+    case.setup
+        .iter()
+        .map(|statement| profile.pending_statement(statement))
+        .collect::<Result<Vec<String>, String>>()
+        .map_err(invalid)
 }
 
 fn remove_stale(out: &Path, wanted: &BTreeSet<String>) -> Result<usize, EvidenceError> {

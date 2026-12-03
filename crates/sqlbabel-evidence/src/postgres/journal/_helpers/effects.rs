@@ -106,6 +106,7 @@ pub(crate) fn imported_effect(
         parameters_sha256: parts.parameters_sha256.clone(),
         outcomes,
         probes,
+        returned_normalisation: None,
     };
     Ok(ImportedEffect {
         metadata: ResultMetadata {

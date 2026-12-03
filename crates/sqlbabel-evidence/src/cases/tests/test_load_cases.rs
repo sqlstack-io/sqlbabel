@@ -1141,6 +1141,128 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
 }
 
 #[test]
+fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_reaches_only_its_own_schemas_and_catalogs()
+ {
+    let test_cases = [
+        LoadTestCase {
+            description: "the rows SHOW SCHEMAS returns, through a pattern naming the schema the case creates, are recorded",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"SHOW SCHEMAS LIKE 's1'\", \"INSERT INTO t VALUES (1)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a table of a schema the case creates may be named with its schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\", \"CREATE TABLE s1.u (s1 INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT s1 FROM s1.u\", \"DESCRIBE TABLE s1.u\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a pattern matching more than the schema the case creates lists other runs' schemas",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"SHOW SCHEMAS LIKE 's*'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("without a pattern naming exactly one the case creates"),
+        },
+        LoadTestCase {
+            description: "SHOW SCHEMAS without a pattern lists the workspace's schemas",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"SHOW SCHEMAS\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("without a pattern naming exactly one the case creates"),
+        },
+        LoadTestCase {
+            description: "SHOW CATALOGS through a pattern naming the catalog the case creates is recorded",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE CATALOG c1\"]\n\n[case.effect]\nstatements = [\"SHOW CATALOGS LIKE 'c1'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a schema the case does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"SHOW TABLES IN s2\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema or catalog `s2`"),
+        },
+        LoadTestCase {
+            description: "a schema named otherwise than s<n> is never the case's own",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SHOW TABLES IN other\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema or catalog `other`"),
+        },
+        LoadTestCase {
+            description: "a table qualified by a schema the case does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO s2.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `s2`"),
+        },
+        LoadTestCase {
+            description: "SHOW in a case not recording the rows it returns would count only its outcome",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW TABLES\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "which only a statement under test of a case recording the rows it returns may run",
+            ),
+        },
+        LoadTestCase {
+            description: "SHOW in the setup returns rows nothing records",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"SHOW TABLES\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "which only a statement under test of a case recording the rows it returns may run",
+            ),
+        },
+        LoadTestCase {
+            description: "DESCRIBE EXTENDED reads the table's owner and storage",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE TABLE EXTENDED t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("or describes it extended"),
+        },
+        LoadTestCase {
+            description: "SHOW FUNCTIONS lists objects outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SHOW FUNCTIONS\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("shows FUNCTIONS, outside the case's own objects"),
+        },
+        LoadTestCase {
+            description: "a schema created at a location reaches outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE SCHEMA s1 LOCATION '/x'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a schema with a location or properties"),
+        },
+        LoadTestCase {
+            description: "a statement holding the recorder's mark is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a STRING)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES ('{{s1}}')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("opens the recorder's marks"),
+        },
+        LoadTestCase {
+            description: "an effect case gives `order` only for the rows it records",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\norder = \"ordered\"\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "only an effect case recording the rows its statements return gives their `order`",
+            ),
+        },
+        LoadTestCase {
+            description: "DESCRIBE QUERY returns its columns in order, which the case declares",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\norder = \"ordered\"\nsetup = [\"CREATE TABLE t (a INT, b STRING)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE QUERY SELECT b, a FROM t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "databricks",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_refused() {
     let test_cases = [
         DialectLoadTestCase {

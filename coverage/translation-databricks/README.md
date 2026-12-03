@@ -12,6 +12,16 @@ file lists only what differs.
   --translation-statements FILE` replays them on DuckDB. A statement's constructs come from the
   case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
   VALUES …)`). A statement the Databricks parser cannot read links to no form.
+- Effect cases (category `effect`): DDL, DML and session statements, each case run in a schema of
+  its own, which every statement, setup and probe stays inside; a case may also create and drop
+  schemas and catalogs it names as its own, `s<n>` and `c<n>`. Their result is a receipt with each
+  statement's outcome and the rows of each probe before and after the statements. A case setting
+  `returning = true` in its `effect` table also records the rows its statements return, such as
+  those of `SHOW TABLES` or `DESCRIBE TABLE`, compared as a bag unless the case sets
+  `order = "ordered"`. In the columns naming schemas and catalogs, the receipt writes the schema
+  the case ran in as `<case_schema>`, its catalog as `<home_catalog>` and the ones it created by
+  their own names, and verify reads DuckDB's `main` and `memory` the same way. Only such a case
+  may run `SHOW` or `DESCRIBE`.
 - `form-links.toml`: how operators, clauses, casts and the query shell every case runs in link to
   forms. Function calls link by name; a `[[within]]` entry links its function forms only in a
   statement using its constructs, so a plain FIRST never credits MATCH_RECOGNIZE's FIRST.

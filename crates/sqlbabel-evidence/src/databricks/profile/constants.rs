@@ -180,3 +180,29 @@ pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'vie
 pub const SESSION_PROBE_SQL: &str = "SELECT 'timezone' AS name, current_timezone() AS value";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+
+/// How the pending statements of a Databricks effect case mark a schema or catalog it names as its own, `{}` standing for `s<n>` or `c<n>`; the recorder writes the name it created in its place.
+pub const CASE_NAME_MARK: &str = "{{{}}}";
+/// A name the parser reads wherever `s<n>` or `c<n>` stands, written in its place to find where the parser puts that name.
+pub const PROBE_NAME: &str = "sqbcaseprobe";
+/// The fields of a name that hold its qualifiers: the schema and the catalog.
+pub const QUALIFIER_FIELDS: &[&str] = &["schema", "catalog"];
+/// The kinds of `DESCRIBE` and `ALTER` whose target is a schema or a catalog.
+pub const NAMESPACE_DESCRIBE_KINDS: &[&str] = &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG"];
+/// The statements kept by their keywords whose first operand names a catalog.
+pub const NAMESPACE_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
+/// What `SHOW` lists where its pattern matches schema or catalog names.
+pub const LIKE_PATTERN_LISTS: &[&str] = &["SCHEMAS", "DATABASES", "CATALOGS"];
+/// What opens a mark in a pending statement, which a case's own text never holds.
+pub const MARK_OPENING: &str = "{{";
+/// What `SHOW` an effect case recording returned rows may run: lists of the case's own tables, views and columns, and of its own schemas and catalogs through a pattern naming one.
+pub const SHOW_LISTS: &[&str] = &[
+    "TABLES",
+    "VIEWS",
+    "COLUMNS",
+    "SCHEMAS",
+    "DATABASES",
+    "CATALOGS",
+];
+/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns, a query's, and its own schema or catalog.
+pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY", "SCHEMA", "DATABASE", "CATALOG"];

@@ -41,3 +41,9 @@ pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
 ];
 /// What opens a Databricks error class at the start of its message.
 pub const ERROR_CLASS_OPEN: char = '[';
+/// What starts the name of every schema the recorder runs an effect case in; a returned cell holding it after import names an object of another run or case.
+pub const RUN_SCHEMA_PREFIX: &str = "sqb_e2_";
+/// What a schema or catalog a case creates is named, before its number: `s<n>` or `c<n>`.
+pub const CREATED_NAME_KINDS: &[char] = &['s', 'c'];
+/// Text a returned cell never holds in evidence: an address, such as an owner's, or a path to storage.
+pub const UNRECORDED_CELL_TEXT: &[&str] = &["@", "://"];

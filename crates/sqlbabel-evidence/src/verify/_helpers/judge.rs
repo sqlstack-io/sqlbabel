@@ -29,8 +29,8 @@ use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{
-    EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults,
-    StatementOutcome, StatementResult, StoredResult,
+    EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, ReturnedNormalisation,
+    SessionDefaults, StatementOutcome, StatementResult, StoredResult,
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
@@ -40,6 +40,7 @@ use crate::verify::_helpers::microsecond_evidence::{
     differs_below_microseconds, with_microseconds,
 };
 use crate::verify::_helpers::replay_cache::judgement_key;
+use crate::verify::_helpers::returned_names::with_case_names;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::models::{
@@ -879,6 +880,12 @@ fn receipt_problem(case: &LoadedCase, loaded: &LoadedReceipt) -> Option<String> 
             }
         ));
     }
+    if receipt.returned_normalisation.is_some() && !effect.returning {
+        return Some(
+            "the effect receipt says how it wrote the names in rows its statements returned, which the case does not record"
+                .to_owned(),
+        );
+    }
     let changed = loaded
         .probes
         .iter()
@@ -946,8 +953,14 @@ fn replayed_judgement(
         );
         if let (Some(recorded_rows), replayed_rows) = returned {
             let checked_rows = match replayed_rows {
-                Some(rows) => compare_with_replay(recorded_rows, rows, RowOrder::Bag, &comparator)
-                    .map_err(|mismatch| format!("the rows it returned: {mismatch}")),
+                Some(rows) => match loaded.receipt.returned_normalisation {
+                    Some(ReturnedNormalisation::CaseNames) => with_case_names(rows).map(Cow::Owned),
+                    None => Ok(Cow::Borrowed(rows)),
+                }
+                .and_then(|rows| {
+                    compare_with_replay(recorded_rows, &rows, case.order, &comparator)
+                        .map_err(|mismatch| format!("the rows it returned: {mismatch}"))
+                }),
                 None => Err(format!(
                     "the source engine returned rows, but DuckDB {}",
                     match replayed {

@@ -140,3 +140,23 @@ pub(crate) const ROWS_OUTCOME: &str = "rows";
 
 /// The version of the replay cache file; a file of another version is ignored.
 pub const REPLAY_CACHE_FORMAT: &str = "sqlbabel-replay-cache/1";
+
+/// What a receipt writes for the schema an effect case ran in, in the rows its statements returned.
+pub const CASE_SCHEMA: &str = "<case_schema>";
+/// What a receipt writes for the catalog an effect case ran in, in the rows its statements returned.
+pub const HOME_CATALOG: &str = "<home_catalog>";
+/// The result columns whose cells name schemas and catalogs, compared without case: those `SHOW` and `DESCRIBE` return, and DuckDB's for the same reads.
+pub const NAME_COLUMNS: &[&str] = &[
+    "catalog",
+    "catalog_name",
+    "database",
+    "database_description_value",
+    "databasename",
+    "info_value",
+    "namespace",
+    "schema_name",
+    "table_catalog",
+    "table_schema",
+];
+/// DuckDB's own catalog and schema, which a replay's returned rows name where the source engine named the case's, and what a receipt writes for each.
+pub const DUCKDB_CASE_NAMES: &[(&str, &str)] = &[("memory", HOME_CATALOG), ("main", CASE_SCHEMA)];
