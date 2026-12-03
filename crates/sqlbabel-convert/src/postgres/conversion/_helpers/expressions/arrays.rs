@@ -5,15 +5,19 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
-use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::operators::{coerced, common_type};
+use crate::postgres::conversion::_helpers::expressions::texts::array_items;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
+    field, list, node_kind, outside, outside_function, outside_syntax, refused, refused_function,
+    understood,
 };
 use crate::postgres::conversion::constants::{
-    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE,
-    ARRAY_SPECIAL_CHARACTERS, NULL_ELEMENT, ONE_DIGITS, SAMPLE_SIZE_ERROR, TRIM_ARRAY_ERROR,
+    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_LIMIT_ERROR, ARRAY_RULE,
+    ARRAY_SPECIAL_CHARACTERS, MATCHING_DIMENSIONS_ERROR, MAX_ARRAY_DIMENSIONS, MAX_ARRAY_SIZE,
+    NULL_DIMENSION_ERROR, NULL_DIMENSIONS_ERROR, NULL_ELEMENT, ONE_DIGITS, SAMPLE_SIZE_ERROR,
+    TRIM_ARRAY_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -75,6 +79,10 @@ pub(crate) fn array_function(
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    if name == "array_fill" {
+        let _rule = site.log.rule(ARRAY_RULE);
+        return Some(array_fill(args));
+    }
     if !ARRAY_FUNCTIONS.contains(&name) {
         return None;
     }
@@ -490,6 +498,10 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             ));
         }
     };
+    if let Some(nested) = nested(node, &items, element) {
+        let _rule = site.log.rule(ARRAY_RULE);
+        return nested;
+    }
     let Some(array) = element.array() else {
         return Err(refused(
             "array_func",
@@ -506,15 +518,20 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
 
 /// An array as PostgreSQL writes it: `{...}`, NULL elements as `NULL`, a text element quoted when empty, spelled NULL, or holding a brace, quote, comma, backslash or space.
 pub(crate) fn array_text(sql: &str, data_type: PostgresType) -> String {
-    let item = match data_type {
-        PostgresType::TextArray | PostgresType::NameArray => {
-            "CASE WHEN v IS NULL THEN 'NULL' \
-             WHEN v = '' OR lower(v) = 'null' OR regexp_matches(v, '[{}\",\\\\ \\t\\n\\r\\x0B\\f]') \
-             THEN '\"' || regexp_replace(v, '([\"\\\\])', '\\\\\\1', 'g') || '\"' ELSE v END"
-        }
-        _ => "coalesce(CAST(v AS VARCHAR), 'NULL')",
-    };
+    let item = element_text("v", data_type);
     format!("'{{' || array_to_string(list_transform({sql}, lambda v: {item}), ',') || '}}'")
+}
+
+/// An element `v` of an array of `data_type` as `array_out` writes it: `NULL` for NULL, a text element quoted when empty, spelled NULL, or holding a brace, quote, comma, backslash or space.
+fn element_text(v: &str, data_type: PostgresType) -> String {
+    match data_type {
+        PostgresType::TextArray | PostgresType::NameArray | PostgresType::TextArrayText => format!(
+            "CASE WHEN {v} IS NULL THEN 'NULL' \
+             WHEN {v} = '' OR lower({v}) = 'null' OR regexp_matches({v}, '[{{}}\",\\\\ \\t\\n\\r\\x0B\\f]') \
+             THEN '\"' || regexp_replace({v}, '([\"\\\\])', '\\\\\\1', 'g') || '\"' ELSE {v} END"
+        ),
+        _ => format!("coalesce(CAST({v} AS VARCHAR), 'NULL')"),
+    }
 }
 
 /// Whether `character` makes `array_out` quote the element holding it.
@@ -537,4 +554,183 @@ pub(crate) fn labels_text(labels: &[String]) -> String {
         })
         .collect();
     format!("{{{}}}", elements.join(","))
+}
+
+/// `ARRAY[a, b, ...]` of one-dimensional `integer[]` or `text[]` arrays, held as PostgreSQL's text of the two-dimensional array: empty when every array is NULL or empty, raising as PostgreSQL does when only some are NULL or their lengths differ. A sub-array written as `ARRAY[...]` is never NULL and its length is known, which folds the checks away. `None` for an element type that is no such array.
+fn nested(
+    node: &serde_json::Map<String, Value>,
+    items: &[Emitted],
+    element: PostgresType,
+) -> Option<Result<Emitted, Refusal>> {
+    use PostgresType as T;
+    let held = match element {
+        T::IntegerArray => T::IntegerArrayText,
+        T::TextArray => T::TextArrayText,
+        _ => return None,
+    };
+    let built = || -> Result<Emitted, Refusal> {
+        let subs: Vec<String> = items
+            .iter()
+            .map(|item| array_sql(item, element, "array_func"))
+            .collect::<Result<_, _>>()?;
+        let lengths: Vec<Option<usize>> = list(node, "expressions")
+            .iter()
+            .map(|item| match node_kind(item) {
+                Some(("array_func", constructor)) => constructor
+                    .get("expressions")
+                    .and_then(Value::as_array)
+                    .map(Vec::len),
+                _ => None,
+            })
+            .collect();
+        let raised = format!(
+            "CAST(error({}) AS VARCHAR)",
+            rejected(MATCHING_DIMENSIONS_ERROR)
+        );
+        let texts: Vec<String> = subs.iter().map(|sub| array_text(sub, element)).collect();
+        let joined = format!("'{{' || {} || '}}'", texts.join(" || ',' || "));
+        let sql = match lengths.iter().copied().collect::<Option<Vec<usize>>>() {
+            Some(known) => match known.first() {
+                Some(first) if known.iter().any(|length| length != first) => raised,
+                Some(0) | None => "'{}'".to_owned(),
+                Some(_) => joined,
+            },
+            None => {
+                let first = &subs[0];
+                let all_null: Vec<String> =
+                    subs.iter().map(|sub| format!("{sub} IS NULL")).collect();
+                let unmatched: Vec<String> = subs
+                    .iter()
+                    .map(|sub| format!("{sub} IS NULL"))
+                    .chain(
+                        subs[1..]
+                            .iter()
+                            .map(|sub| format!("len({sub}) <> len({first})")),
+                    )
+                    .collect();
+                format!(
+                    "(CASE WHEN {} THEN '{{}}' WHEN {} THEN {raised} WHEN len({first}) = 0 THEN '{{}}' ELSE {joined} END)",
+                    all_null.join(" AND "),
+                    unmatched.join(" OR ")
+                )
+            }
+        };
+        Ok(typed(sql, held))
+    };
+    Some(built())
+}
+
+/// `array_fill(value, dimensions)`: an `integer[]` or `text[]` of the dimensions, each element `value`, held as PostgreSQL's text of it. Dimensions known at convert time fold PostgreSQL's checks; others are checked as PostgreSQL checks them, in its order.
+fn array_fill(args: &[Emitted]) -> Result<Emitted, Refusal> {
+    use PostgresType as T;
+    let name = "array_fill";
+    let [value, dimensions] = args else {
+        return Err(refused_function(
+            name,
+            "no rule converts array_fill with lower bounds".to_owned(),
+        ));
+    };
+    let (held, array) = match value.data_type {
+        T::Integer => (T::IntegerArrayText, T::IntegerArray),
+        T::Text => (T::TextArrayText, T::TextArray),
+        T::Null => {
+            return Err(outside_function(
+                name,
+                "PostgreSQL cannot choose the element type of an untyped NULL".to_owned(),
+            ));
+        }
+        _ if matches!(value.literal, Some(Literal::Text(_))) => {
+            return Err(outside_function(
+                name,
+                "PostgreSQL cannot choose the element type of an untyped string".to_owned(),
+            ));
+        }
+        other => {
+            return Err(refused_function(
+                name,
+                format!("no rule holds an array of {}", other.name()),
+            ));
+        }
+    };
+    if !fits_array(dimensions, T::IntegerArray) {
+        return Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no array_fill of {} dimensions",
+                dimensions.data_type.name()
+            ),
+        ));
+    }
+    let element = match &value.literal {
+        Some(Literal::Number(digits)) => quoted_text(digits),
+        Some(Literal::Text(text)) => {
+            let written = labels_text(std::slice::from_ref(text));
+            quoted_text(&written[1..written.len() - 1])
+        }
+        _ => element_text(&value.sql, array),
+    };
+    let raise = |message: &str| {
+        typed(
+            format!("CAST(error({}) AS VARCHAR)", rejected(message)),
+            held,
+        )
+    };
+    let written =
+        match (&dimensions.literal, dimensions.data_type) {
+            (_, T::Null) => Some(None),
+            (Some(Literal::Text(text)), _) => Some(Some(array_items(text).ok_or_else(|| {
+                refused_function(name, "no rule reads these dimensions".to_owned())
+            })?)),
+            _ => None,
+        };
+    if let Some(written) = written {
+        let Some(items) = written else {
+            return Ok(raise(NULL_DIMENSIONS_ERROR));
+        };
+        let Some(counts) = items
+            .iter()
+            .map(|item| item.as_ref().map(|count| count.trim().parse::<i64>()))
+            .collect::<Option<Result<Vec<i64>, _>>>()
+        else {
+            return Ok(raise(NULL_DIMENSION_ERROR));
+        };
+        let counts = counts
+            .map_err(|_| refused_function(name, "no rule reads these dimensions".to_owned()))?;
+        if counts.len() > MAX_ARRAY_DIMENSIONS
+            || counts.iter().any(|count| *count < 0)
+            || counts
+                .iter()
+                .try_fold(1_i64, |size, count| size.checked_mul(*count))
+                .is_none_or(|size| size > MAX_ARRAY_SIZE)
+        {
+            return Err(refused_function(
+                name,
+                "no rule raises PostgreSQL's array limits".to_owned(),
+            ));
+        }
+        if counts.is_empty() || counts.contains(&0) {
+            return Ok(typed("'{}'".to_owned(), held));
+        }
+        let mut text = element;
+        for count in counts.iter().rev() {
+            text = format!("'{{' || left(repeat({text} || ',', {count}), -1) || '}}'");
+        }
+        return Ok(typed(format!("({text})"), held));
+    }
+    let d = &dimensions.sql;
+    Ok(typed(
+        format!(
+            "(CASE WHEN {d} IS NULL THEN CAST(error({}) AS VARCHAR) \
+             WHEN list_contains(list_transform({d}, lambda n: n IS NULL), TRUE) THEN CAST(error({}) AS VARCHAR) \
+             WHEN len({d}) > {MAX_ARRAY_DIMENSIONS} OR list_min({d}) < 0 \
+             OR list_product(list_transform({d}, lambda n: CAST(n AS DOUBLE))) > {MAX_ARRAY_SIZE} \
+             THEN CAST(error({}) AS VARCHAR) \
+             WHEN len({d}) = 0 OR list_contains({d}, 0) THEN '{{}}' \
+             ELSE list_reduce(list_reverse({d}), lambda text, n: '{{' || left(repeat(text || ',', n), -1) || '}}', {element}) END)",
+            rejected(NULL_DIMENSIONS_ERROR),
+            rejected(NULL_DIMENSION_ERROR),
+            quoted_text(ARRAY_LIMIT_ERROR),
+        ),
+        held,
+    ))
 }

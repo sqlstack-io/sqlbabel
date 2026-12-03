@@ -2,6 +2,7 @@
 
 use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, bytea_input};
 use crate::postgres::conversion::_helpers::expressions::datetimes::{
     datetime_literal, read_datetime, read_interval,
@@ -14,9 +15,10 @@ use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS, FLOAT_TEXT_ERROR,
     FLOAT_UNDERFLOW_ERROR, HEX_BYTEA_TEXT, INPUT_SPACE, INTEGER_SPELLINGS, INTEGER_TEXT_ERROR,
-    MAX_FOLDED_LENGTH, MAX_NAME_BYTES, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT,
-    REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR, UNREAD_FLOAT_ERROR,
-    UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS, UUID_TEXT_ERROR,
+    MALFORMED_ARRAY_ERROR, MAX_FOLDED_LENGTH, MAX_NAME_BYTES, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT,
+    PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR,
+    UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS,
+    UUID_TEXT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -118,7 +120,19 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             }
         }
         CastTarget::Exact(to @ (PostgresType::IntegerArray | PostgresType::TextArray)) => {
-            let items: Option<Vec<String>> = array_items(value)?
+            let Some(items) = array_items(value) else {
+                return malformed_array(value).then(|| {
+                    typed(
+                        format!(
+                            "CAST(error({}) AS {})",
+                            rejected(MALFORMED_ARRAY_ERROR),
+                            to.duckdb_name()
+                        ),
+                        to,
+                    )
+                });
+            };
+            let items: Option<Vec<String>> = items
                 .iter()
                 .map(|item| match (item, to) {
                     (None, _) => Some("NULL".to_owned()),
@@ -134,6 +148,15 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => fold_json(value, to),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
+}
+
+/// Whether PostgreSQL's `array_in` rejects `value`, which `array_items` does not read: braces around a body without a nested brace, so neither dimensions nor nesting, where an element is empty, a quote is unclosed or text follows one.
+fn malformed_array(value: &str) -> bool {
+    value
+        .trim_matches(is_input_space)
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+        .is_some_and(|body| !body.contains('{'))
 }
 
 /// An element of an `integer[]` literal, `None` unless it is an integer.

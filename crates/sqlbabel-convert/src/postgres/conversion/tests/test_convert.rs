@@ -74,6 +74,25 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Integer],
         },
         ConvertTestCase {
+            description: "array_fill of dimensions read at run time checks them in PostgreSQL's order and builds the nested text from the last dimension out",
+            query: "SELECT array_fill(x1, ARRAY[x1, 2]) AS a FROM input",
+            expected_sql: &[
+                "dimension array or low bound array cannot be null",
+                "dimension values cannot be null",
+                "list_reduce(list_reverse(",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText],
+        },
+        ConvertTestCase {
+            description: "ARRAY[] of arrays whose lengths differ raises as PostgreSQL does, and malformed array text raises as array_in does",
+            query: "SELECT ARRAY[ARRAY[x1], ARRAY[x1, x1]] AS a, CAST('{1,,2}' AS integer[]) AS b FROM input",
+            expected_sql: &[
+                "CAST(error('argument rejected: multidimensional arrays must have array expressions with matching dimensions') AS VARCHAR) AS \"a\"",
+                "CAST(error('argument rejected: malformed array literal') AS INTEGER[])",
+            ],
+            expected_types: &[PostgresType::IntegerArrayText, PostgresType::IntegerArray],
+        },
+        ConvertTestCase {
             description: "current_setting of the zone is NULL for a NULL missing_ok, as the function is strict",
             query: "SELECT current_setting('TimeZone', x1 > 0) AS a, current_setting('TimeZone', NULL) AS b, current_setting('TimeZone', true) AS c FROM input",
             expected_sql: &[

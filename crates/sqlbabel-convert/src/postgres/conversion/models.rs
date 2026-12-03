@@ -74,6 +74,10 @@ pub enum PostgresType {
     TextArray,
     /// `name[]`, what `current_schemas` returns, as a DuckDB `VARCHAR[]`; no rule takes it where `text[]` goes.
     NameArray,
+    /// `integer[]` of any dimensions, such as `array_fill` and a nested `ARRAY[]` make, held as PostgreSQL's text of it; no rule reads into it.
+    IntegerArrayText,
+    /// `text[]` of any dimensions, held as PostgreSQL's text of it like `IntegerArrayText`.
+    TextArrayText,
     /// `json` DuckDB's JSON holds as written: no space between tokens, no duplicate keys, integers of up to 18 digits, and strings escaped as DuckDB escapes them, without the controls whose escapes it spells in capitals.
     Json,
     /// `json` read or built at run time, shown as written; no rule reads into it.
@@ -114,7 +118,9 @@ impl PostgresType {
             Self::IntegerArray => "INTEGER[]".to_owned(),
             Self::TextArray | Self::NameArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
-            Self::JsonText | Self::Void => "VARCHAR".to_owned(),
+            Self::JsonText | Self::Void | Self::IntegerArrayText | Self::TextArrayText => {
+                "VARCHAR".to_owned()
+            }
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -144,8 +150,8 @@ impl PostgresType {
                 declared: true,
             } => format!("BPCHAR({length})"),
             Self::Bpchar { .. } => "BPCHAR".to_owned(),
-            Self::IntegerArray => "_INT4".to_owned(),
-            Self::TextArray => "_TEXT".to_owned(),
+            Self::IntegerArray | Self::IntegerArrayText => "_INT4".to_owned(),
+            Self::TextArray | Self::TextArrayText => "_TEXT".to_owned(),
             Self::NameArray => "_NAME".to_owned(),
             Self::Json | Self::JsonText => "JSON".to_owned(),
             Self::Jsonb => "JSONB".to_owned(),
@@ -197,8 +203,8 @@ impl PostgresType {
             Self::Bytea => "bytea",
             Self::Name => "name",
             Self::Bpchar { .. } => "character",
-            Self::IntegerArray => "integer[]",
-            Self::TextArray => "text[]",
+            Self::IntegerArray | Self::IntegerArrayText => "integer[]",
+            Self::TextArray | Self::TextArrayText => "text[]",
             Self::NameArray => "name[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",

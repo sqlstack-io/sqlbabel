@@ -221,6 +221,19 @@ pub const RECORD_FUNCTIONS: &[&str] = &[
     "jsonb_to_record",
     "jsonb_to_recordset",
 ];
+/// What PostgreSQL raises for `ARRAY[...]` of arrays some NULL or of different lengths (SQLSTATE 2202E).
+pub const MATCHING_DIMENSIONS_ERROR: &str =
+    "multidimensional arrays must have array expressions with matching dimensions";
+/// What `array_fill` raises for NULL dimensions, and for a NULL among them (SQLSTATE 22004).
+pub const NULL_DIMENSIONS_ERROR: &str = "dimension array or low bound array cannot be null";
+pub const NULL_DIMENSION_ERROR: &str = "dimension values cannot be null";
+/// The most dimensions and elements a PostgreSQL array has; past them it raises 54000, which no kind matches.
+pub const MAX_ARRAY_DIMENSIONS: usize = 6;
+pub const MAX_ARRAY_SIZE: i64 = 134_217_727;
+/// What converted SQL raises where PostgreSQL raises its array limits, which no kind matches.
+pub const ARRAY_LIMIT_ERROR: &str = "no rule raises PostgreSQL's array limits";
+/// What PostgreSQL's `array_in` raises for array text it cannot read, such as an empty element (SQLSTATE 22P02).
+pub const MALFORMED_ARRAY_ERROR: &str = "malformed array literal";
 /// The JSON functions filling the row type of their first argument, which PostgreSQL rejects for a first argument of any other type.
 pub const POPULATE_FUNCTIONS: &[&str] = &[
     "json_populate_record",
