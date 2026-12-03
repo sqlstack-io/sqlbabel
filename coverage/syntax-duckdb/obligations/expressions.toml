@@ -78,6 +78,30 @@ required = true
 target = "[ <order-by> ]"
 
 [[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.o025"
+kind = "alternative"
+required = true
+target = "<order-by> in [ <order-by> ] → ASC"
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.o026"
+kind = "alternative"
+required = true
+target = "<order-by> in [ <order-by> ] → DESC"
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.o027"
+kind = "alternative"
+required = true
+target = "<order-by> in [ <order-by> ] → FIRST"
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.o028"
+kind = "alternative"
+required = true
+target = "<order-by> in [ <order-by> ] → LAST"
+
+[[obligation]]
 id = "dd.expressions.aggregates.subscript-dot.o013"
 kind = "option_present"
 required = true
@@ -8412,6 +8436,66 @@ id = "dd.expressions.window-functions.over.o037"
 kind = "option_absent"
 required = true
 target = "[ <frame-spec> ]"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o058"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → GROUPS"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o059"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → RANGE"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o060"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → ROWS"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o061"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → BETWEEN"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o062"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → UNBOUNDED PRECEDING"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o063"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → CURRENT ROW"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o064"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → UNBOUNDED FOLLOWING"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o065"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → GROUP"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o066"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → TIES"
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.o067"
+kind = "alternative"
+required = true
+target = "<frame-spec> in [ <frame-spec> ] → NO OTHERS"
 
 [[obligation]]
 id = "dd.expressions.window-functions.over.o038"

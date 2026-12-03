@@ -3159,6 +3159,24 @@ target = "<matched_action>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.dml.merge-into.o078"
+kind = "alternative"
+required = true
+target = "<matched_action> → DELETE"
+
+[[obligation]]
+id = "db.dml.merge-into.o079"
+kind = "alternative"
+required = true
+target = "<matched_action> → UPDATE SET"
+
+[[obligation]]
+id = "db.dml.merge-into.o080"
+kind = "alternative"
+required = true
+target = "<matched_action> → UPDATE SET #2"
+
+[[obligation]]
 id = "db.dml.merge-into.o031"
 kind = "option_present"
 required = true
@@ -3211,6 +3229,18 @@ target = "<not_matched_action>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.dml.merge-into.o081"
+kind = "alternative"
+required = true
+target = "<not_matched_action> → INSERT"
+
+[[obligation]]
+id = "db.dml.merge-into.o082"
+kind = "alternative"
+required = true
+target = "<not_matched_action> → INSERT #2"
+
+[[obligation]]
 id = "db.dml.merge-into.o039"
 kind = "option_present"
 required = true
@@ -3249,6 +3279,18 @@ kind = "operand_type_class"
 required = true
 target = "<not_matched_by_source_action>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.dml.merge-into.o083"
+kind = "alternative"
+required = true
+target = "<not_matched_by_source_action> → DELETE"
+
+[[obligation]]
+id = "db.dml.merge-into.o084"
+kind = "alternative"
+required = true
+target = "<not_matched_by_source_action> → UPDATE SET"
 
 [[obligation]]
 id = "db.dml.merge-into.o045"

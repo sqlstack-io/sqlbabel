@@ -199,6 +199,24 @@ target = "<subquery>"
 note = "a bare literal in place of <subquery>"
 
 [[obligation]]
+id = "db.query.query.o057"
+kind = "alternative"
+required = true
+target = "<subquery> → VALUES"
+
+[[obligation]]
+id = "db.query.query.o058"
+kind = "alternative"
+required = true
+target = "<subquery> → TABLE"
+
+[[obligation]]
+id = "db.query.query.o059"
+kind = "alternative"
+required = true
+target = "<subquery> → FROM"
+
+[[obligation]]
 id = "db.query.query.o008"
 kind = "option_present"
 required = true
@@ -1428,11 +1446,53 @@ target = "<partition_hint>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.query.select-hints.o017"
+kind = "alternative"
+required = true
+target = "<partition_hint> → COALESCE"
+
+[[obligation]]
+id = "db.query.select-hints.o018"
+kind = "alternative"
+required = true
+target = "<partition_hint> → REPARTITION"
+
+[[obligation]]
+id = "db.query.select-hints.o019"
+kind = "alternative"
+required = true
+target = "<partition_hint> → REBALANCE"
+
+[[obligation]]
 id = "db.query.select-hints.o006"
 kind = "operand_type_class"
 required = true
 target = "<join_hint>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.query.select-hints.o020"
+kind = "alternative"
+required = true
+target = "<join_hint> → BROADCAST"
+
+[[obligation]]
+id = "db.query.select-hints.o021"
+kind = "alternative"
+required = true
+target = "<join_hint> → MERGE"
+
+[[obligation]]
+id = "db.query.select-hints.o022"
+kind = "alternative"
+required = true
+target = "<join_hint> → SHUFFLE_HASH"
+
+[[obligation]]
+id = "db.query.select-hints.o023"
+kind = "alternative"
+required = true
+target = "<join_hint> → SHUFFLE_REPLICATE_NL"
 
 [[obligation]]
 id = "db.query.select-hints.o007"
@@ -1606,6 +1666,30 @@ target = "<join_type> in [ <join_type> ]"
 note = "a string literal in place of <join_type>"
 
 [[obligation]]
+id = "db.query.select-join.o026"
+kind = "alternative"
+required = true
+target = "<join_type> in [ <join_type> ] → LEFT"
+
+[[obligation]]
+id = "db.query.select-join.o027"
+kind = "alternative"
+required = true
+target = "<join_type> in [ <join_type> ] → RIGHT"
+
+[[obligation]]
+id = "db.query.select-join.o028"
+kind = "alternative"
+required = true
+target = "<join_type> in [ <join_type> ] → FULL"
+
+[[obligation]]
+id = "db.query.select-join.o029"
+kind = "alternative"
+required = true
+target = "<join_type> in [ <join_type> ] → CROSS"
+
+[[obligation]]
 id = "db.query.select-join.o009"
 kind = "required_operand_missing"
 required = true
@@ -1637,6 +1721,18 @@ kind = "operand_type_class"
 required = true
 target = "<join_criteria> in [ <join_criteria> ]"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.query.select-join.o030"
+kind = "alternative"
+required = true
+target = "<join_criteria> in [ <join_criteria> ] → ON"
+
+[[obligation]]
+id = "db.query.select-join.o031"
+kind = "alternative"
+required = true
+target = "<join_criteria> in [ <join_criteria> ] → USING"
 
 [[obligation]]
 id = "db.query.select-join.o015"
@@ -2014,6 +2110,18 @@ kind = "negative_neighbour"
 required = true
 target = "<row_pattern_rows_per_match> in [ <row_pattern_rows_per_match> ]"
 note = "a string literal in place of <row_pattern_rows_per_match>"
+
+[[obligation]]
+id = "db.query.select-match-recognize.o050"
+kind = "alternative"
+required = true
+target = "<row_pattern_rows_per_match> in [ <row_pattern_rows_per_match> ] → ONE ROW PER MATCH"
+
+[[obligation]]
+id = "db.query.select-match-recognize.o051"
+kind = "alternative"
+required = true
+target = "<row_pattern_rows_per_match> in [ <row_pattern_rows_per_match> ] → ALL ROWS PER MATCH"
 
 [[obligation]]
 id = "db.query.select-match-recognize.o020"
@@ -4440,6 +4548,18 @@ kind = "operand_type_class"
 required = true
 target = "<table_reference>"
 note = "a valid operand"
+
+[[obligation]]
+id = "db.query.select-table-reference.o132"
+kind = "alternative"
+required = true
+target = "<table_reference> → STREAM"
+
+[[obligation]]
+id = "db.query.select-table-reference.o133"
+kind = "alternative"
+required = true
+target = "<table_reference> → STREAM #2"
 
 [[obligation]]
 id = "db.query.select-table-reference.o049"

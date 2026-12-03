@@ -254,6 +254,24 @@ target = "<path_element>"
 note = "a valid operand"
 
 [[obligation]]
+id = "db.transaction_session.conf-mgmt-set-path.o010"
+kind = "alternative"
+required = true
+target = "<path_element> → SYSTEM_PATH"
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-path.o011"
+kind = "alternative"
+required = true
+target = "<path_element> → CURRENT_SCHEMA"
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-path.o012"
+kind = "alternative"
+required = true
+target = "<path_element> → PATH"
+
+[[obligation]]
 id = "db.transaction_session.conf-mgmt-set-path.o007"
 kind = "option_present"
 required = true

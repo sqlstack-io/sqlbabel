@@ -550,6 +550,8 @@ pub struct LimitsFile {
     pub suppressions: Vec<toml::Table>,
     #[serde(default, rename = "reading")]
     pub readings: Vec<Reading>,
+    #[serde(default, rename = "definition_reading")]
+    pub definition_readings: Vec<toml::Table>,
 }
 
 /// How a form's page grammar is read where it is ambiguous; part of the form's definition.
