@@ -271,3 +271,79 @@ statements = [
   "translation/functions/math.width-bucket.toml#t009_boundary_3",
   "translation/functions/math.width-bucket.toml#t010_boundary_4",
 ]
+
+[[refused]]
+id = "domain-with-constraint"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_domain"
+reason = "CREATE DOMAIN with a CHECK or NOT NULL constraint, a default or a collation. DuckDB 2.0 has no domains: convert writes a plain domain as a type alias of its base type, which checks, fills in and collates nothing, so a value the constraint rejects would be stored. Column constraints would stand in only for the columns the script creates, not for a cast to the domain, so convert refuses it; a domain without any of them converts."
+receipts = [
+  "translation/ddl/create-domain.hand.toml#h003",
+]
+statements = [
+  "translation/ddl/create-domain.hand.toml#h003",
+]
+
+[[refused]]
+id = "drop-domain-in-use"
+refusal = "SBL0002"
+construct = "syntax:stmt_drop_domain"
+reason = "DROP DOMAIN of a domain a column uses. PostgreSQL refuses it without CASCADE (2BP01, other objects depend on it); the converted column has DuckDB's type alias, whose DROP TYPE DuckDB 2.0 allows while a column uses it, so the converted script would drop what PostgreSQL keeps. Convert refuses it; DROP DOMAIN of a domain no column uses converts."
+receipts = [
+  "translation/ddl/drop-domain.hand.toml#h003",
+]
+statements = [
+  "translation/ddl/drop-domain.hand.toml#h003",
+]
+
+[[refused]]
+id = "collation-locale"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_collation_from"
+reason = "CREATE COLLATION FROM a locale other than C, POSIX or ucs_basic, here en_US. PostgreSQL orders text under such a locale by the server's libc or ICU rules, which compare letters before case and punctuation ('a' < 'B' and 'ab' < 'a-c' under en_US, both the other way by bytes); DuckDB 2.0 has no collation that reproduces a PostgreSQL locale, so convert refuses it. C, POSIX and ucs_basic, which order by bytes or code point, convert."
+receipts = [
+  "translation/ddl/create-collation.from.hand.toml#h001",
+]
+statements = [
+  "translation/ddl/create-collation.from.hand.toml#h001",
+]
+
+[[refused]]
+id = "cursor-hold-scroll-binary"
+refusal = "SBL0002"
+construct = "syntax:stmt_declare"
+reason = "DECLARE CURSOR WITH HOLD, SCROLL or BINARY. Convert writes a cursor as a DuckDB temporary table of its rows, open only inside its transaction block, and FETCH and MOVE as a delete of the rows they pass. A WITH HOLD cursor stays open past COMMIT and may be declared outside a block, a SCROLL cursor reads the rows it passed again with FETCH BACKWARD, and a BINARY cursor returns the rows' binary encoding; the deleting stand-in keeps none of these, so convert refuses them. A cursor with only NO SCROLL or INSENSITIVE converts."
+receipts = [
+  "translation/utility/declare.hand.toml#h001",
+  "translation/utility/declare.hand.toml#h002",
+  "translation/utility/fetch.hand.toml#h002",
+]
+statements = [
+  "translation/utility/declare.hand.toml#h001",
+  "translation/utility/declare.hand.toml#h002",
+  "translation/utility/fetch.hand.toml#h002",
+]
+
+[[refused]]
+id = "text-search-match-of-text"
+refusal = "SBL0002"
+construct = "syntax:textsearch_at_at"
+reason = "text @@ tsquery. PostgreSQL first reads the text into a tsvector through the session's default_text_search_config, here english, whose parser and Snowball dictionary stem words and drop stop words ('fat cats' @@ 'cat' is true, and false under the simple configuration). DuckDB 2.0 has no text search parser or dictionary that reproduces a PostgreSQL configuration, so convert refuses it; tsvector @@ tsquery and tsquery @@ tsvector convert."
+receipts = [
+  "translation/expressions/textsearch.op-at-at.toml#t005_wrong_kind",
+]
+statements = [
+  "translation/expressions/textsearch.op-at-at.toml#t005_wrong_kind",
+]
+
+[[refused]]
+id = "drop-function-a-view-calls"
+refusal = "SBL0002"
+construct = "syntax:stmt_drop_function"
+reason = "DROP FUNCTION of a function a view calls. PostgreSQL records the view's dependency on the function and refuses the drop without CASCADE (2BP01), keeping both. DuckDB 2.0's view records none: DROP MACRO succeeds and the view then fails on every read (\"Scalar Function with name f does not exist\"), so the converted script would drop what PostgreSQL keeps. Convert refuses it while any view exists; DROP FUNCTION with no view converts."
+receipts = [
+  "translation/ddl/drop-function.hand.toml#h002",
+]
+statements = [
+  "translation/ddl/drop-function.hand.toml#h002",
+]
