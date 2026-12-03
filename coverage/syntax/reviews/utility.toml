@@ -436,3 +436,122 @@ note = "(a) the grammar differs from the Variant syntax block: the page has DBT_
 
 [review.definitions]
 "sf.utility.execute-dbt-project.project-2" = "50439dbf4ce7fbc676c5e07881fbd4c9e58f5d328d1eeb763c59f2ef8cc7236f"
+
+[[review]]
+id = "utility-022"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-java-runtime-version",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination contains one null-input alternative after HANDLER, and each is refused: CALLED ON NULL INPUT k1fa60b8df942 and RETURNS NULL ON NULL INPUT kb7d1a1f62796 each differ from kff80743bcfc0 (semantic_error 1422) only by the clause, and STRICT k2913cf2514c7 differs from k84af22c68bfb (semantic_error 1422) only by the clause. So k8bf48fc80f84 and every documented combination are refused."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-java-runtime-version" = "12fab3c80ddba32492a9d230e47957d802c4d121377675be3e7aa580daec9ba6"
+
+[review.definitions]
+"sf.utility.call-with.table-language-java-runtime-version" = "a7af24a9f445bf4bbfd3de93211f429e5b4a8e7cc70d759594604edc9b579ce8"
+
+[[review]]
+id = "utility-023"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-java-runtime-version.java",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: This form's dossier has only the refused all-options case kc8e433403b65, so the proof uses receipts recorded under the sibling form sf.utility.call-with.table-language-java-runtime-version. Their SQL also fits this form's grammar. Every all-options combination contains one null-handling choice, and each is refused alone. CALLED ON NULL INPUT k1fa60b8df942 and RETURNS NULL ON NULL INPUT kb7d1a1f62796 are refused vs kff80743bcfc0 (parses, 1422). STRICT k2913cf2514c7 is refused vs k84af22c68bfb (parses). All refusals are syntax_error."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-java-runtime-version.java" = "423faf317ae00cf359ccd087cfa053ac71bc002c4f10f50f15c1201cfa104167"
+
+[review.definitions]
+"sf.utility.call-with.table-language-java-runtime-version.java" = "af84c18dc3ea14c793aec7e08ff9ff9752f7a5983a0c0f072e78412726ef6cfe"
+
+[[review]]
+id = "utility-024"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-python-runtime-version",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination must contain one alternative of `{ CALLED ON NULL INPUT | { RETURNS NULL ON NULL INPUT | STRICT } }`. Each is refused alone: k949565360d49 (CALLED ON NULL INPUT) and kdf11f9f7337f (RETURNS NULL ON NULL INPUT) vs the parsing k151107c64525 (same without the clause, semantic_error 1422); STRICT k8c66ad94c730 vs k22e45542c004 (RETURNS TABLE ( ) without STRICT, semantic_error 1422). kc53d049a3b1c is therefore refused whichever alternative it uses."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-python-runtime-version" = "065d5497bc95284bf2e32ae38bff65533545ca97d3c3913969c22f1d8d5f282f"
+
+[review.definitions]
+"sf.utility.call-with.table-language-python-runtime-version" = "4cd409943f46704baa69449562336061c21fe9ff254f56d87bf840e479569094"
+
+[[review]]
+id = "utility-025"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-python-runtime-version.python",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination contains one null-input alternative after HANDLER, and each is refused: CALLED ON NULL INPUT kdb182d3308ef and RETURNS NULL ON NULL INPUT k98c184ced70c each differ from k579764f5905f (semantic_error 1422) only by the clause, and STRICT ka263ede31c58 differs from kad0f1d84ebe0 (semantic_error 1422) only by the clause. So k56322035f14b and every documented combination are refused."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-python-runtime-version.python" = "01839bd159911bb8fce1b9c9288fbb74a6a319e76f4572f6286bad32ac4a916a"
+
+[review.definitions]
+"sf.utility.call-with.table-language-python-runtime-version.python" = "9b69f7876e7823f554ab13c8e41aafe685c746cac77592dc9c3b709603d0c1a0"
+
+[[review]]
+id = "utility-026"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-scala-runtime-version",
+]
+note = "the null-input and volatility clauses are receipted only after HANDLER; functions accept them right after LANGUAGE (create-function.create-function-returns-language.k0814f5396954), and no receipt places them there for this form. Needs one case with the clauses after LANGUAGE: refused, the form is approved on both receipts; accepted, it is the all-options case and the parser must accept it. First-pass proof: Every all-options combination contains one null-handling choice, and each is refused alone. CALLED ON NULL INPUT k4247f2bb3ff4 and RETURNS NULL ON NULL INPUT kc82c64830189 are refused vs k78d41280622d (parses, 1422). STRICT ke4daf3a011a4 is refused vs k18d82e95f006 (parses). All refusals are syntax_error. The o142 case k73b4319ef864 contains CALLED ON NULL INPUT."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-scala-runtime-version" = "88c7e9d8e80bcb1b63fca5c3fc301b1449e0022a98d966c3925cc7203421d112"
+
+[review.definitions]
+"sf.utility.call-with.table-language-scala-runtime-version" = "753816500d43e6854ede37b000774caee7cd45e79a6001b87780626cb7f585a1"
+
+[[review]]
+id = "utility-027"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment",
+]
+note = "k899b8ad408d2 includes `USING CONFIGURATION v1 ( 1 , 1 )`. The `( <expr> )` part is refused alone (ke17769024717 vs k02c73c517351), and so is `USING ( 1 )` (k32ceef2226b2). That does not cover every combination: the production's `{ fromSource | fromDeployment }` choice allows `DEPLOY AS \"d1\" FROM DEPLOYMENT v1`, whose parts parse (ka95d2581ec63 `DEPLOY AS \"d1\" FROM 'm'`, k8824f4b26ece `DEPLOY FROM DEPLOYMENT v1`), and the page says FROM DEPLOYMENT and USING are mutually exclusive. Missing: an accepted all-options case on the fromDeployment branch (or fromSource without the expr list)."
+
+[review.fingerprints]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "46fd2fbb9f13cd5812cb57cc094b0217df26ef43002c4c2255d8adf506e8f39e"
+
+[review.definitions]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "8cab5b1fc382f23f96ba40cdc7bd80ea97b0d14b6bf69d8975075f6f2b23169b"
+
+[[review]]
+id = "utility-028"
+family = "utility"
+parser_tree = "35b749e350b9a68631e9b71cb4f447e57f308655"
+reviewed_utc = "2026-12-02T18:51:37Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment",
+]
+note = "The generator filled USING's <expr> with a bare 1, but the page says each expression 'must have the following form: <variable_name> => <variable_value>'. The expression list is refused exactly as filled: k52475afc9540 (USING CONFIGURATION v1 ( 1 )) vs k1693e22ae18d (USING CONFIGURATION v1, semantic_error 1011), plus k86f6644baf3a, k0ac29c1e83d0 and kdfc5b93e69fc. That proves only the misfilled form refused, not every documented combination. Missing: an accepted case such as PLAN DELTA USING CONFIGURATION v1 ( v1 => 'm' , v1 => 'm' ) ENVIRONMENT ( ? ) FROM 'm' OUTPUT_PATH 'm'."
+
+[review.fingerprints]
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e39cdddd54d37066f3dbb73f7c8bf05d3d78c17b80bb6403701bc030c1350af3"
+
+[review.definitions]
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e3a6debae66f9ef175c98c3015753ee3c5fdb52e509fe7fa02a542bde1ab21b8"
