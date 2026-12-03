@@ -7,6 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
+use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
+use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -14,11 +16,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, SESSION_RULE,
-    TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
+    TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
 
-/// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK` and `DROP TEMPORARY VARIABLE [IF EXISTS] name`.
+/// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK`, `DROP TEMPORARY VARIABLE [IF EXISTS] name`, and the utility statements on a SQL function or a table the case created.
 pub(crate) fn utility(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -62,6 +64,9 @@ pub(crate) fn utility(
             Ok(kind.to_owned())
         }
         ("DROP TEMPORARY VARIABLE", _) => drop_variable(operands, (catalog, log)),
+        ("DROP TEMPORARY FUNCTION", _) => drop_temporary_function(operands, (catalog, log)),
+        ("REFRESH FUNCTION", _) => Err(refused("utility_statement", WAREHOUSE_REJECTED.to_owned())),
+        ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
             format!("no rule converts {kind}"),

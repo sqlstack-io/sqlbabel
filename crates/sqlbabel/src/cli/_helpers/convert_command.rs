@@ -130,7 +130,7 @@ const DATABRICKS_SCRIPTS: ScriptRules = ScriptRules {
     parsed: |sql| parse_databricks(sql).map_err(|error| error.message),
     query: |sql| analyze_databricks(sql).map(|converted| (converted.sql, converted.provenance)),
     effects: |statements| {
-        analyze_databricks_effect((&[], statements), &[]).map(|converted| {
+        analyze_databricks_effect((&[], statements), &[], false).map(|converted| {
             (
                 effect_sql(converted.setup, converted.statements),
                 converted.provenance,

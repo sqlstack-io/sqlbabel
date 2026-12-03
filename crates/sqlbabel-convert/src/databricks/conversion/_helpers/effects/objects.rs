@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Column, Relation, object_name, plain_name, stored, value,
+    Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
@@ -35,11 +35,15 @@ pub(crate) fn create_table(
             "or_replace",
             "if_not_exists",
             "as_select",
+            "clone_source",
+            "shallow_clone",
+            "deep_clone",
         ],
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_table")?;
     let name = object_name(field(create, "name"))?;
+    let lower_case = schema_collation(&name, catalog)?;
     let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
     let mut constraints: Vec<&Value> = list(create, "constraints").iter().collect();
     let like = constraints
@@ -74,10 +78,66 @@ pub(crate) fn create_table(
         "CREATE {}TABLE {}{}",
         if replace { "OR REPLACE " } else { "" },
         if if_not_exists { "IF NOT EXISTS " } else { "" },
-        quoted(&name)
+        relation_sql(&name)
     );
     let mut primary_key: Option<(String, Vec<String>)> = None;
+    let defined = list(create, "columns").is_empty() && constraints.is_empty();
     let (sql, columns) = match (like, field(create, "as_select")) {
+        _ if lower_case && !list(create, "columns").is_empty() => {
+            let mut columns = defined_columns(create, &features, (catalog, log))?;
+            primary_key = primary_keys(&constraints, &columns)?;
+            for column in &mut columns {
+                if column.data_type == DatabricksType::String {
+                    column.data_type = DatabricksType::LowerCaseString;
+                }
+            }
+            if like.is_some() || !field(create, "as_select").is_null() {
+                return Err(refused(
+                    "create_table",
+                    "no rule converts a table defined by both columns and a query or source"
+                        .to_owned(),
+                ));
+            }
+            (format!("{head} ({})", column_list(&columns)), columns)
+        }
+        _ if lower_case => {
+            return Err(refused(
+                "create_table",
+                "no rule shows which collation a table copied or selected into a UTF8_LCASE schema gives its columns"
+                    .to_owned(),
+            ));
+        }
+        (None, Value::Null) if defined && !field(create, "clone_source").is_null() => {
+            let source =
+                catalog.table(&object_name(field(create, "clone_source"))?, "create_table")?;
+            if source
+                .columns
+                .iter()
+                .any(|column| column.not_null || column.default.is_some())
+                || !source.layout.is_empty()
+                || source.primary_key.is_some()
+                || source.defaults
+                || source.catalog_managed
+                || source.column_mapping
+            {
+                return Err(refused(
+                    "create_table",
+                    "no rule shows which of the source's constraints, defaults, features and layout CLONE copies"
+                        .to_owned(),
+                ));
+            }
+            let columns = source.columns.clone();
+            (
+                format!("{head} AS SELECT * FROM {}", relation_sql(&source.name)),
+                columns,
+            )
+        }
+        _ if !field(create, "clone_source").is_null() => {
+            return Err(refused(
+                "create_table",
+                "no rule converts a CLONE that also defines columns or a query".to_owned(),
+            ));
+        }
         (Some(like), Value::Null) if list(create, "columns").is_empty() => {
             let source = object_name(like.pointer("/Like/source").unwrap_or(&Value::Null))?;
             let source = catalog.table(&source, "create_table")?;
@@ -138,6 +198,22 @@ pub(crate) fn create_table(
         layout,
     });
     Ok(sql)
+}
+
+/// Whether the table `name` is created in a schema whose default collation is UTF8_LCASE; a schema the case did not create is refused, as no rule knows its collation.
+fn schema_collation(name: &str, catalog: &Catalog) -> Result<bool, Refusal> {
+    let Some((schema, _)) = name.split_once('.') else {
+        return Ok(false);
+    };
+    match catalog.schema(schema) {
+        Some(schema) => Ok(schema.lower_case),
+        None => Err(refused(
+            "create_table",
+            format!(
+                "this script doesn't create the schema `{schema}`, so no rule knows its default collation"
+            ),
+        )),
+    }
 }
 
 /// The columns a `CREATE TABLE` lists, each default stored as its column's type; a default needs the table's column defaults feature, as Databricks requires.
@@ -330,6 +406,7 @@ pub(crate) fn create_view(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_view")?;
     let name = object_name(field(create, "name"))?;
+    unqualified(&name, "create_view")?;
     let replace = flag(create, "or_replace");
     match catalog.relation(&name) {
         Ok(existing) if !existing.view => {
@@ -513,7 +590,7 @@ fn dropped(
 ) -> Result<String, Refusal> {
     let kind = if view { "VIEW" } else { "TABLE" };
     match catalog.relation(name) {
-        Err(_) if if_exists => Ok(format!("DROP {kind} IF EXISTS {}", quoted(name))),
+        Err(_) if if_exists => Ok(format!("DROP {kind} IF EXISTS {}", relation_sql(name))),
         Err(refusal) => Err(refusal),
         Ok(relation) if relation.view != view => Err(refused(
             "drop",
@@ -532,7 +609,7 @@ fn dropped(
             Ok(format!(
                 "DROP {kind} {}{}",
                 if if_exists { "IF EXISTS " } else { "" },
-                quoted(name)
+                relation_sql(name)
             ))
         }
     }
@@ -566,5 +643,8 @@ pub(crate) fn comment(
             }
         },
     };
-    Ok(format!("COMMENT ON TABLE {} IS {text}", quoted(&name)))
+    Ok(format!(
+        "COMMENT ON TABLE {} IS {text}",
+        relation_sql(&name)
+    ))
 }

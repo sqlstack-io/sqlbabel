@@ -5,19 +5,22 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Relation, object_name, row_site, storable, stored,
+    Catalog, Relation, object_name, relation_sql, row_site, storable, stored,
 };
-use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::dispatch::{
+    expression, reads_lower_case,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::boolean;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation as Read, Scope, column_read,
 };
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, quoted, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, INSERT_KEYWORD, KEYWORD_KIND,
+    DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, INSERT_KEYWORD,
+    INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE,
     STAR_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
@@ -70,10 +73,32 @@ pub(crate) fn insert(
             "overwrite",
             "table_keyword",
             "by_name",
+            "alias",
+            "alias_explicit_as",
+            "replace_on",
+            "replace_using",
         ],
     )?;
     let _rule = log.rule(DML_RULE);
     let relation = written_table(catalog, field(insert, "table"), "insert")?;
+    let replacing =
+        !field(insert, "replace_on").is_null() || !list(insert, "replace_using").is_empty();
+    if catalog.returning && (replacing || flag(insert, "overwrite")) {
+        return Err(refused(
+            "insert",
+            "no rule returns the rows Databricks returns for INSERT OVERWRITE or REPLACE"
+                .to_owned(),
+        ));
+    }
+    if replacing {
+        return replace(insert, &relation, (catalog, log));
+    }
+    if !field(insert, "alias").is_null() {
+        return Err(refused(
+            "insert",
+            "no rule converts a target alias outside REPLACE ON".to_owned(),
+        ));
+    }
     let named: Vec<String> = list(insert, "columns")
         .iter()
         .map(identifier)
@@ -92,7 +117,7 @@ pub(crate) fn insert(
     if named.is_empty() {
         targets = relation.columns();
     }
-    let table = quoted(&relation.name);
+    let table = relation_sql(&relation.name);
     let listed = match named.is_empty() {
         true => String::new(),
         false => {
@@ -105,15 +130,22 @@ pub(crate) fn insert(
         true => None,
         false => variable_row(field(insert, "query"), catalog)?,
     };
+    let counted: String;
     let rows = match (field(insert, "query"), list(insert, "values")) {
         (Value::Null, rows) if !by_name && !rows.is_empty() => {
+            counted = rows.len().to_string();
             value_rows(rows, &targets, (catalog, log))?
         }
         (_, []) if let Some(row) = variable_row => {
+            counted = "1".to_owned();
             value_rows(&[Value::Array(row)], &targets, (catalog, log))?
         }
         (query, []) if !query.is_null() => {
-            let (sql, selected) = defined_query(query, log, &catalog.readable())?;
+            let query = match by_name {
+                true => query.clone(),
+                false => positional(query),
+            };
+            let (sql, selected) = defined_query(&query, log, &catalog.readable())?;
             let matched: Vec<(String, DatabricksType)> = match by_name {
                 true if named.is_empty() => by_name_targets(&selected, &relation)?,
                 true => {
@@ -131,6 +163,7 @@ pub(crate) fn insert(
             for ((_, from), (_, to)) in selected.iter().zip(&matched) {
                 stored(&typed(*from), *to)?;
             }
+            counted = format!("(SELECT count(*) FROM ({sql}))");
             match by_name {
                 true => format!("BY NAME {sql}"),
                 false => sql,
@@ -144,10 +177,262 @@ pub(crate) fn insert(
         }
     };
     let head = format!("INSERT INTO {table}{listed} {rows}");
-    Ok(match flag(insert, "overwrite") {
-        true => format!("DELETE FROM {table}; {head}"),
-        false => head,
+    Ok(match (flag(insert, "overwrite"), catalog.returning) {
+        (true, _) => format!("DELETE FROM {table}; {head}"),
+        (false, true) => {
+            let count = format!("CAST(getvariable('{INSERTED_ROWS_VARIABLE}') AS BIGINT)");
+            format!(
+                "SET VARIABLE {INSERTED_ROWS_VARIABLE} = {counted}; {head}; \
+                 SELECT {count} AS \"num_affected_rows\", {count} AS \"num_inserted_rows\""
+            )
+        }
+        (false, false) => head,
     })
+}
+
+/// `INSERT INTO t [BY NAME] REPLACE USING (c, ...) query` and `INSERT INTO t [AS x] [BY NAME] REPLACE ON condition {(query) [AS y] | query}`, which Databricks writes atomically: it deletes the table's rows that match a row of the query, then inserts the query's rows, counting the rows it inserts. DuckDB deletes, then inserts, reading the query twice; a query that reads the table, or a view that may, is refused, as its second reading would see the delete. USING matches with `=`, so a NULL matches nothing; ON matches by its condition.
+fn replace(
+    insert: &Payload,
+    relation: &Relation,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let unread = |reason: &str| refused("insert", reason.to_owned());
+    if flag(insert, "overwrite") || !list(insert, "values").is_empty() {
+        return Err(unread("no rule converts REPLACE with OVERWRITE or VALUES"));
+    }
+    if !list(insert, "columns").is_empty() {
+        return Err(unread(
+            "no receipt shows Databricks accepting REPLACE with a column list",
+        ));
+    }
+    let using = list(insert, "replace_using");
+    let on = field(insert, "replace_on");
+    if !using.is_empty() && !on.is_null() {
+        return Err(unread("REPLACE USING with REPLACE ON"));
+    }
+    let (source, query) = replace_query(field(insert, "query"), on.is_null())?;
+    if reads_written(query, &relation.name, catalog) {
+        return Err(unread(
+            "no rule replaces rows with a query that reads the table or a view, which the delete changes before the insert reads it",
+        ));
+    }
+    let (sql, columns) = defined_query(query, log, &catalog.readable())?;
+    for (index, (name, _)) in columns.iter().enumerate() {
+        if columns[..index]
+            .iter()
+            .any(|(earlier, _)| earlier.eq_ignore_ascii_case(name))
+        {
+            return Err(unread(
+                "no rule matches rows of a query that names two columns alike",
+            ));
+        }
+    }
+    let by_name = flag(insert, "by_name");
+    let written = match by_name {
+        true => by_name_targets(&columns, relation)?,
+        false => relation.columns(),
+    };
+    if columns.len() != written.len() {
+        return Err(unread(
+            "the query selects another number of columns than the INSERT writes, which Databricks rejects",
+        ));
+    }
+    for ((_, from), (_, to)) in columns.iter().zip(&written) {
+        stored(&typed(*from), *to)?;
+    }
+    let target = match field(insert, "alias") {
+        Value::Null => relation
+            .name
+            .rsplit('.')
+            .next()
+            .unwrap_or(&relation.name)
+            .to_owned(),
+        alias => identifier(alias)?,
+    };
+    let source = source.unwrap_or_else(|| REPLACE_SOURCE.to_owned());
+    if source.eq_ignore_ascii_case(&target) {
+        return Err(unread("the table and the query go by one name"));
+    }
+    let scope = merge_scope(
+        (&target, &relation.columns()),
+        (&source, &columns, true),
+        (true, true),
+    );
+    let condition = match on.is_null() {
+        false => on.clone(),
+        true => using_condition(using, &columns, &written, (&target, &source))?,
+    };
+    if reads_lower_case(&condition, &scope) {
+        return Err(refused("insert", LOWER_CASE_READ.to_owned()));
+    }
+    let condition = expression(&condition, row_site(&scope, log))?;
+    let table = relation_sql(&relation.name);
+    let order = match by_name {
+        true => " BY NAME",
+        false => "",
+    };
+    Ok(format!(
+        "DELETE FROM {table} AS {} WHERE EXISTS (SELECT 1 FROM ({sql}) AS {} WHERE {}); \
+         INSERT INTO {table}{order} {sql}",
+        quoted(&target),
+        quoted(&source),
+        boolean(&condition, "insert")?,
+    ))
+}
+
+/// Whether `query` reads the table `name` or any view, which may read it, by name.
+fn reads_written(query: &Value, name: &str, catalog: &Catalog) -> bool {
+    match query {
+        Value::Object(fields) => {
+            let read = match node_kind(query) {
+                Some(("table", table)) => {
+                    let part = |key: &str| table.get(key).and_then(|part| identifier(part).ok());
+                    let read = match (part("schema"), part("name")) {
+                        (Some(schema), Some(table)) => Some(format!("{schema}.{table}")),
+                        (None, table) => table,
+                        (Some(_), None) => None,
+                    };
+                    read.is_none_or(|read| {
+                        read.eq_ignore_ascii_case(name)
+                            || catalog.relation(&read).is_ok_and(|relation| relation.view)
+                    })
+                }
+                _ => false,
+            };
+            read || fields
+                .values()
+                .any(|value| reads_written(value, name, catalog))
+        }
+        Value::Array(items) => items.iter().any(|item| reads_written(item, name, catalog)),
+        _ => false,
+    }
+}
+
+/// The query a REPLACE writes and the name its ON condition reads it by: the alias of `(query) AS y`, or, for ON, the one relation a `SELECT` of its columns reads, as Databricks lets the condition name it. Any other query is refused for ON, where no receipt shows which rows such a name reads.
+fn replace_query(query: &Value, using: bool) -> Result<(Option<String>, &Value), Refusal> {
+    let unread = |reason: &str| refused("insert", reason.to_owned());
+    let query = match node_kind(query) {
+        None => return Err(unread("the REPLACE has no query")),
+        Some(("subquery", subquery)) => {
+            let subquery = understood(
+                subquery,
+                "subquery",
+                &["this", "alias", "alias_explicit_as"],
+            )?;
+            match field(subquery, "alias") {
+                Value::Null => field(subquery, "this"),
+                alias => return Ok((Some(identifier(alias)?), field(subquery, "this"))),
+            }
+        }
+        Some(_) => query,
+    };
+    if using {
+        return Ok((None, query));
+    }
+    let plain = || {
+        unread(
+            "no rule shows which rows REPLACE ON names when the query is more than a SELECT of one relation's columns",
+        )
+    };
+    let Some(("select", select)) = node_kind(query) else {
+        return Err(plain());
+    };
+    let select = understood(select, "select", &["expressions", "from"]).map_err(|_| plain())?;
+    let from = understood(field(select, "from"), "from", &["expressions"]).map_err(|_| plain())?;
+    let [item] = list(from, "expressions") else {
+        return Err(plain());
+    };
+    let named = match node_kind(item) {
+        Some((_, payload))
+            if let Some(alias) = payload.get("alias").filter(|alias| !alias.is_null()) =>
+        {
+            identifier(alias)?
+        }
+        Some(("table", _)) => {
+            let name = object_name(item)?;
+            name.rsplit('.').next().unwrap_or(&name).to_owned()
+        }
+        _ => return Err(plain()),
+    };
+    for selected in list(select, "expressions") {
+        let qualifier = match node_kind(selected) {
+            Some((STAR_KIND | "column", payload)) => payload.get("table").unwrap_or(&Value::Null),
+            _ => return Err(plain()),
+        };
+        if !qualifier.is_null() && !identifier(qualifier)?.eq_ignore_ascii_case(&named) {
+            return Err(plain());
+        }
+    }
+    Ok((Some(named), query))
+}
+
+/// `REPLACE USING (c, ...)` as the condition `target.c = source.c AND ...`, each `c` a column of the table that the query's column of that name writes.
+fn using_condition(
+    using: &[Value],
+    columns: &Columns,
+    written: &[(String, DatabricksType)],
+    (target, source): (&str, &str),
+) -> Result<Value, Refusal> {
+    let mut condition: Option<Value> = None;
+    let mut seen: Vec<String> = Vec::new();
+    for name in using {
+        let name = identifier(name)?;
+        let position = columns
+            .iter()
+            .position(|(column, _)| column.eq_ignore_ascii_case(&name));
+        let Some(position) = position.filter(|&at| written[at].0.eq_ignore_ascii_case(&name))
+        else {
+            return Err(refused(
+                "insert",
+                format!(
+                    "`{name}` is no column of the query that writes the table's column of that name"
+                ),
+            ));
+        };
+        if seen
+            .iter()
+            .any(|earlier| earlier.eq_ignore_ascii_case(&name))
+        {
+            return Err(refused(
+                "insert",
+                format!("`{name}` is named twice in USING"),
+            ));
+        }
+        seen.push(name);
+        let column = |table: &str| {
+            serde_json::json!({ "column": {
+                "name": { "name": written[position].0, "quoted": true },
+                "table": { "name": table, "quoted": true },
+            }})
+        };
+        let equal =
+            serde_json::json!({ "eq": { "left": column(target), "right": column(source) } });
+        condition = Some(match condition {
+            None => equal,
+            Some(earlier) => serde_json::json!({ "and": { "left": earlier, "right": equal } }),
+        });
+    }
+    condition.ok_or_else(|| refused("insert", "REPLACE USING names no column".to_owned()))
+}
+
+/// `query` with each unaliased item of its SELECT list that is no column or `*` named by its position: an INSERT writes the query's columns in order, so Databricks reads no name of them.
+fn positional(query: &Value) -> Value {
+    let mut query = query.clone();
+    let Some(items) = query
+        .pointer_mut("/select/expressions")
+        .and_then(Value::as_array_mut)
+    else {
+        return query;
+    };
+    for (position, item) in items.iter_mut().enumerate() {
+        if !matches!(node_kind(item), Some(("alias" | "column" | STAR_KIND, _))) {
+            *item = serde_json::json!({ "alias": {
+                "this": item.clone(),
+                "alias": { "name": format!("{POSITIONAL_COLUMN}{position}"), "quoted": true },
+            }});
+        }
+    }
+    query
 }
 
 /// The values of `query` when it is a `SELECT value, ...` without FROM that reads a declared variable: one row, which Databricks stores as it stores a VALUES row; such a SELECT with any other clause is refused.
@@ -332,7 +617,7 @@ pub(crate) fn update(
     }
     Ok(format!(
         "UPDATE {} SET {}{}",
-        quoted(&relation.name),
+        relation_sql(&relation.name),
         assignments.join(", "),
         filter(update, &scope, log)?
     ))
@@ -357,7 +642,7 @@ pub(crate) fn delete(
     let scope = reading(&called, relation.columns());
     Ok(format!(
         "DELETE FROM {}{}",
-        quoted(&relation.name),
+        relation_sql(&relation.name),
         filter(delete, &scope, log)?
     ))
 }
@@ -377,7 +662,7 @@ pub(crate) fn truncate(
     }
     catalog.outside_transaction("truncate")?;
     let relation = written_table(catalog, field(truncate, "table"), "truncate")?;
-    Ok(format!("TRUNCATE {}", quoted(&relation.name)))
+    Ok(format!("TRUNCATE {}", relation_sql(&relation.name)))
 }
 
 /// The scope of a MERGE clause: both relations read qualified, the columns of a relation the clause may not read left out, so naming one is refused. A source column may read an expression when the source is `derived`: a subquery or a view.
@@ -435,8 +720,11 @@ pub(crate) fn merge(
     let target = (target_name.as_str(), &target_columns);
     let source = (source_name.as_str(), &source_columns, derived);
     let both = merge_scope(target, source, (true, true));
+    if reads_lower_case(field(merge, "on"), &both) {
+        return Err(refused("merge", LOWER_CASE_READ.to_owned()));
+    }
     let on = expression(field(merge, "on"), row_site(&both, log))?;
-    let mut sql = format!("MERGE INTO {}", quoted(&relation.name));
+    let mut sql = format!("MERGE INTO {}", relation_sql(&relation.name));
     if target_name != relation.name {
         sql.push_str(&format!(" AS {}", quoted(&target_name)));
     }
@@ -506,8 +794,8 @@ fn merge_source(
             let relation = catalog.relation(&name)?;
             let called = alias_or_name(node, &relation.name)?;
             let sql = match called == relation.name {
-                true => quoted(&relation.name),
-                false => format!("{} AS {}", quoted(&relation.name), quoted(&called)),
+                true => relation_sql(&relation.name),
+                false => format!("{} AS {}", relation_sql(&relation.name), quoted(&called)),
             };
             Ok((called, sql, relation.columns()))
         }

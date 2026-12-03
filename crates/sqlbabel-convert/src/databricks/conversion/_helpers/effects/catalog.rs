@@ -8,7 +8,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, node_kind, refused, understood,
+    field, identifier, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::MAX_EFFECT_NAME_BYTES;
@@ -60,15 +60,61 @@ pub(crate) struct Variable {
     pub(crate) default_zoned: bool,
 }
 
-/// The tables, views and variables an effect case's setup and statements defined, and whether a transaction is open.
+/// A schema the case created, and whether the STRING columns of tables created in it from now on take UTF8_LCASE.
+#[derive(Clone, Debug)]
+pub(crate) struct Schema {
+    /// The name, lower case.
+    pub(crate) name: String,
+    /// Whether its default collation is UTF8_LCASE; otherwise UTF8_BINARY.
+    pub(crate) lower_case: bool,
+}
+
+/// One parameter of a SQL function the case created.
+#[derive(Clone, Debug)]
+pub(crate) struct Parameter {
+    /// The name, as written.
+    pub(crate) name: String,
+    /// The Databricks type.
+    pub(crate) data_type: DatabricksType,
+    /// The type's tree, which a call casts its argument to.
+    pub(crate) type_node: Value,
+    /// The default's tree, when it has one.
+    pub(crate) default: Option<Value>,
+}
+
+/// What a SQL function returns: one value of a type, given by its tree, or a table of named, typed columns.
+#[derive(Clone, Debug)]
+pub(crate) enum Returns {
+    Value(DatabricksType, Value),
+    Table(Vec<(String, DatabricksType, Value)>),
+}
+
+/// A SQL function the case created, whose calls convert to its body with the arguments in place.
+#[derive(Clone, Debug)]
+pub(crate) struct Function {
+    /// The name, lower case.
+    pub(crate) name: String,
+    pub(crate) parameters: Vec<Parameter>,
+    pub(crate) returns: Returns,
+    /// The body's tree: an expression, or a query for a table function.
+    pub(crate) body: Value,
+    /// Whether it is a temporary function, which `DROP TEMPORARY FUNCTION` drops.
+    pub(crate) temporary: bool,
+}
+
+/// The tables, views, variables, schemas and SQL functions an effect case's setup and statements defined, and whether a transaction is open.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
     pub(crate) variables: Vec<Variable>,
+    pub(crate) schemas: Vec<Schema>,
+    pub(crate) functions: Vec<Function>,
     /// Whether `BEGIN TRANSACTION` opened a transaction not yet committed or rolled back.
     pub(crate) in_transaction: bool,
     /// The session time zone the script last set, `None` while it keeps the zone the session starts in.
     pub(crate) zone: Option<String>,
+    /// Whether each statement under test returns the rows Databricks returns for it, which a case recording them compares.
+    pub(crate) returning: bool,
 }
 
 impl Catalog {
@@ -165,6 +211,20 @@ impl Catalog {
             .collect()
     }
 
+    /// The schema called `name`, compared without case.
+    pub(crate) fn schema(&self, name: &str) -> Option<&Schema> {
+        self.schemas
+            .iter()
+            .find(|schema| schema.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The SQL function called `name`, compared without case.
+    pub(crate) fn function(&self, name: &str) -> Option<&Function> {
+        self.functions
+            .iter()
+            .find(|function| function.name.eq_ignore_ascii_case(name))
+    }
+
     /// The variable called `name`, compared without case.
     pub(crate) fn variable(&self, name: &str) -> Option<&Variable> {
         self.variables
@@ -244,14 +304,42 @@ pub(crate) fn plain_name(name: &str, kind: &str) -> Result<String, Refusal> {
     }
 }
 
-/// The plain name of a table node `{"table": {"name": ...}}` or a bare name node, unqualified.
+/// The name of a table node `{"table": {"name": ...}}` or a bare name node: a plain name, or `schema.name` of two plain names when a schema qualifies it.
 pub(crate) fn object_name(node: &Value) -> Result<String, Refusal> {
     let node = match node_kind(node) {
         Some(("table", payload)) => payload,
         _ => node,
     };
-    let table = understood(node, "table", &["name", "alias", "alias_explicit_as"])?;
-    plain_name(&identifier(field(table, "name"))?, "table")
+    let table = understood(
+        node,
+        "table",
+        &["name", "schema", "alias", "alias_explicit_as"],
+    )?;
+    let name = plain_name(&identifier(field(table, "name"))?, "table")?;
+    match field(table, "schema") {
+        Value::Null => Ok(name),
+        schema => Ok(format!(
+            "{}.{name}",
+            plain_name(&identifier(schema)?, "table")?
+        )),
+    }
+}
+
+/// A relation's name as DuckDB writes it: each part of `schema.name` quoted.
+pub(crate) fn relation_sql(name: &str) -> String {
+    let parts: Vec<String> = name.split('.').map(quoted).collect();
+    parts.join(".")
+}
+
+/// Refuses a schema-qualified name where no rule places the object in its schema.
+pub(crate) fn unqualified(name: &str, kind: &str) -> Result<(), Refusal> {
+    match name.contains('.') {
+        true => Err(refused(
+            kind,
+            format!("no rule converts `{name}`, an object of another schema, here"),
+        )),
+        false => Ok(()),
+    }
 }
 
 /// Whether Databricks stores `value` in a column of `target` as DuckDB does: the same type, a narrower integer, an integer in a decimal or DOUBLE it fits, an unsigned integer literal whose digits fit, or NULL.
@@ -284,6 +372,7 @@ fn widens(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;
     match (from, to) {
         (from, to) if from == to => true,
+        (T::String, T::LowerCaseString) | (T::LowerCaseString, T::String) => true,
         (from, to) if from.is_integral() && to.is_integral() => wider_integer(from, to) == Some(to),
         (from, T::Double) => from.is_integral(),
         (

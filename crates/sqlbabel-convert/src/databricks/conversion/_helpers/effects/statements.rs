@@ -7,18 +7,22 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
+use crate::databricks::conversion::_helpers::effects::functions::{
+    create_function, drop_function, inlined,
+};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
+use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
-    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT,
-    ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
+    ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::models::DatabricksType;
@@ -36,6 +40,10 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    let node = match node_kind(&node) {
+        Some(("create_function", _)) => node,
+        _ => inlined(&node, (catalog, log))?,
+    };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
             "statement",
@@ -59,6 +67,13 @@ pub(crate) fn effect_statement(
         "set_statement" => set,
         "reset_statement" => reset,
         "utility_statement" => utility,
+        "create_schema" => create_schema,
+        "alter_object" => alter_object,
+        "create_function" => create_function,
+        "drop_function" => drop_function,
+        "cache" | "uncache" => {
+            return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
+        }
         kind => {
             return Err(refused(
                 kind,

@@ -6,7 +6,9 @@ use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::{collation, expression};
+use crate::databricks::conversion::_helpers::expressions::dispatch::{
+    collation, expression, operand,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
@@ -31,8 +33,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
-    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
+    SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -238,6 +240,13 @@ fn select(
     {
         return Err(refused("distinct", CALENDAR_EQUALITY.to_owned()));
     }
+    if flag(select, "distinct")
+        && outputs
+            .iter()
+            .any(|(_, emitted)| emitted.data_type == DatabricksType::LowerCaseString)
+    {
+        return Err(refused("distinct", LOWER_CASE_READ.to_owned()));
+    }
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| {
@@ -410,6 +419,13 @@ fn set_operation(
         ));
     }
     let all = flag(operation, "all");
+    if (!all || kind != "union")
+        && columns
+            .iter()
+            .any(|(_, data_type)| *data_type == DatabricksType::LowerCaseString)
+    {
+        return Err(refused(kind, LOWER_CASE_READ.to_owned()));
+    }
     if !all
         && columns.iter().any(|(_, data_type)| {
             matches!(
@@ -883,11 +899,25 @@ fn from(
     Ok((scope, Some(sql)))
 }
 
+/// The name a `FROM` table node reads: `schema.name` when qualified, as the catalog keeps a table of a schema the case created.
+fn table_name(table: &Value) -> Result<String, Refusal> {
+    let name = identifier(table.get("name").unwrap_or(&Value::Null))?;
+    match table.get("schema").filter(|schema| !schema.is_null()) {
+        None => Ok(name),
+        Some(schema) => Ok(format!("{}.{name}", identifier(schema)?)),
+    }
+}
+
+/// The part of `name` after its last dot: what a query calls a qualified table it reads unaliased.
+fn last_part(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
 /// Whether a column of the relation `node` may read an expression a query defines: a subquery, a PIVOT or UNPIVOT, or a common table or view a query defines.
 fn derived_source(node: &Value, tables: &[Table]) -> bool {
     match node_kind(node) {
         Some(("subquery" | "pivot" | "unpivot", _)) => true,
-        Some(("table", table)) => match identifier(table.get("name").unwrap_or(&Value::Null)) {
+        Some(("table", table)) => match table_name(table) {
             Ok(name) => tables
                 .iter()
                 .rev()
@@ -904,7 +934,7 @@ fn stored_source(node: &Value, tables: &[Table]) -> bool {
     let Some(("table", table)) = node_kind(node) else {
         return false;
     };
-    identifier(table.get("name").unwrap_or(&Value::Null)).is_ok_and(|name| {
+    table_name(table).is_ok_and(|name| {
         tables
             .iter()
             .rev()
@@ -916,13 +946,19 @@ fn stored_source(node: &Value, tables: &[Table]) -> bool {
 /// One relation of `FROM`: a common table by name, or an aliased subquery. A PIVOT converts only when every aggregate is a number or BOOLEAN, the only case where Databricks pivots in two phases and gives NULL for a value a group has no rows of; otherwise each aggregate returns its own result for no rows, such as 0 or [].
 fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source, Refusal> {
     match node_kind(node) {
-        Some(("table", table)) => {
+        Some(("table", payload)) => {
             let table = understood(
-                table,
+                payload,
                 "table",
-                &["name", "alias", "alias_explicit_as", "column_aliases"],
+                &[
+                    "name",
+                    "schema",
+                    "alias",
+                    "alias_explicit_as",
+                    "column_aliases",
+                ],
             )?;
-            let name = identifier(field(table, "name"))?;
+            let name = table_name(payload)?;
             let Some(defined) = tables
                 .iter()
                 .rev()
@@ -934,10 +970,11 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 ));
             };
             let relation = match field(table, "alias") {
-                Value::Null => defined.name.clone(),
+                Value::Null => last_part(&defined.name).to_owned(),
                 alias => identifier(alias)?,
             };
-            let mut sql = quoted(&defined.name);
+            let parts: Vec<String> = defined.name.split('.').map(quoted).collect();
+            let mut sql = parts.join(".");
             let aliases: Vec<String> = list(table, "column_aliases")
                 .iter()
                 .map(identifier)
@@ -1129,7 +1166,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         Some(("alias", payload)) => {
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
-            vec![(name, expression(field(alias, "this"), site)?)]
+            vec![(name, operand(field(alias, "this"), site)?)]
         }
         Some(("star", payload)) => {
             let star = understood(payload, "star", &["except", "table"])?;
@@ -1149,7 +1186,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                 Value::Null => None,
                 table => Some(identifier(table)?),
             };
-            let emitted = expression(item, site)?;
+            let emitted = operand(item, site)?;
             let spelled = match site.scope.read(qualifier.as_deref(), &written) {
                 Ok((defined, _)) => defined == written,
                 Err(_) => false,

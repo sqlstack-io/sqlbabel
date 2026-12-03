@@ -24,7 +24,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE,
+    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, LOWER_CASE_READ,
     NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS,
     NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, OWN_OPERATOR_KINDS, STRUCT_RULE,
 };
@@ -93,7 +93,43 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     };
     match converted {
         Ok(_) if folded => Err(outside(kind, NULL_OPERAND_REASON.to_owned())),
+        Ok(emitted) if emitted.data_type == DatabricksType::LowerCaseString => {
+            Err(refused(kind, LOWER_CASE_READ.to_owned()))
+        }
         converted => converted,
+    }
+}
+
+/// An operand that may be a bare UTF8_LCASE column: a comparison's side, a NULL test's subject or a projected value, where `compared` and the projection read it by its collation; any other node as `expression` converts it.
+pub(crate) fn operand(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    match node_kind(node) {
+        Some(("column", payload)) => column(payload, site),
+        _ => expression(node, site),
+    }
+}
+
+/// Whether `node` reads a UTF8_LCASE column of `scope` anywhere, as a join or MERGE condition may not: Databricks matches the rows by the column's lower case.
+pub(crate) fn reads_lower_case(node: &Value, scope: &Scope) -> bool {
+    match node {
+        Value::Object(fields) => {
+            let read = match node_kind(node) {
+                Some(("column", column)) => {
+                    let qualifier = column
+                        .get("table")
+                        .filter(|table| !table.is_null())
+                        .and_then(|table| identifier(table).ok());
+                    column
+                        .get("name")
+                        .and_then(|name| identifier(name).ok())
+                        .and_then(|name| scope.read(qualifier.as_deref(), &name).ok())
+                        .is_some_and(|(_, read)| read.data_type == DatabricksType::LowerCaseString)
+                }
+                _ => false,
+            };
+            read || fields.values().any(|value| reads_lower_case(value, scope))
+        }
+        Value::Array(items) => items.iter().any(|item| reads_lower_case(item, scope)),
+        _ => false,
     }
 }
 

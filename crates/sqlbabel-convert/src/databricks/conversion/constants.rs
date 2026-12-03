@@ -617,6 +617,8 @@ pub const COLLATION_KIND: &str = "collation";
 pub const BINARY_COLLATION: &str = "UTF8_BINARY";
 /// The collation comparing strings by their lower case, one code point at a time.
 pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
+/// The schema option, and the ALTER SCHEMA action, setting the collation of the STRING columns of tables created in the schema afterwards.
+pub const DEFAULT_COLLATION_PROPERTY: &str = "DEFAULT COLLATION";
 /// The code points UTF8_LCASE lowers otherwise than the simple case mapping DuckDB's `lower` applies: capital I with dot above to `i` and a combining dot, and final sigma to sigma.
 pub const LOWER_CASE_EXCEPTIONS: &[(&str, &str)] =
     &[("\u{130}", "i\u{307}"), ("\u{3c2}", "\u{3c3}")];
@@ -1006,6 +1008,10 @@ pub const FLOAT_MANTISSA_BITS: u32 = 24;
 pub const DOUBLE_MANTISSA_BITS: u32 = 53;
 /// A lambda such as `x -> x + 1`, which only a higher-order function's argument may be.
 pub const LAMBDA_KIND: &str = "lambda";
+/// The set operations joining query blocks.
+pub const SET_OPERATION_KINDS: &[&str] = &["union", "intersect", "except"];
+/// The names Databricks documents as built-in functions, one per line, which a SQL function the case creates may not take.
+pub const BUILTIN_FUNCTIONS: &str = include_str!("builtin_functions.txt");
 /// A higher-order function such as TRANSFORM or AGGREGATE, its lambdas' bodies converted as Databricks evaluates them per element.
 pub const LAMBDA_RULE: &str = "rule.databricks.lambda";
 /// What a map lambda's DuckDB parameter is named after its prefix and depth: the entry, or MAP_ZIP_WITH's key.
@@ -1534,6 +1540,11 @@ pub const DDL_RULE: &str = "rule.databricks.ddl";
 pub const DML_RULE: &str = "rule.databricks.dml";
 /// The rule converting an effect case's transactions, time zone and session variables.
 pub const SESSION_RULE: &str = "rule.databricks.session";
+/// The rule converting caching, statistics and refreshes of a table the case created, which change nothing a later read sees.
+pub const MAINTENANCE_RULE: &str = "rule.databricks.maintenance";
+/// The statistics `ANALYZE TABLE` computes that no rule reads otherwise: of the table, or of all its columns too.
+pub const ANALYZE_STATISTICS: &[&str] =
+    &["COMPUTE STATISTICS", "COMPUTE STATISTICS FOR ALL COLUMNS"];
 /// The probe reading the tables and views of the case's schema.
 pub const TABLES_PROBE: &str = "tables";
 /// The probe reading session settings.
@@ -1550,7 +1561,7 @@ pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, current_setting('TimeZone') AS value";
 /// The settings that change only how the warehouse splits files, reuses cached results or labels queries, never a statement's result, so their SET and RESET change nothing on DuckDB: each with whether its value is a boolean.
 pub const INERT_SETTINGS: &[(&str, InertValue)] = &[
-    ("MAX_PARTITION_BYTES", InertValue::ByteSize),
+    ("MAX_FILE_PARTITION_BYTES", InertValue::ByteSize),
     ("USE_CACHED_RESULT", InertValue::Boolean),
     ("QUERY_TAGS", InertValue::Tag),
 ];
@@ -1619,3 +1630,21 @@ pub const NULL_KIND: &str = "null";
 pub const TABLE_COMMENT_KIND: &str = "TABLE";
 /// The name of the one-row relation a `SET VAR (...) = (query)` reads each variable's column from.
 pub const QUERY_ROW_NAME: &str = "sqlbabel_set_row";
+
+/// The name an `INSERT ... REPLACE USING` reads its query's rows by while it deletes the rows they match.
+pub const REPLACE_SOURCE: &str = "sqlbabel_replace_source";
+/// The keywords of `EXECUTE IMMEDIATE`, whose one string literal holds the statement it runs.
+pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
+/// What names an unaliased column of an INSERT's query, followed by its position: the INSERT writes it by position, so no name reaches Databricks' result.
+pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
+/// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
+pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
+/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: a Databricks SQL warehouse rejects each, an error DuckDB has no kind for.
+pub const WAREHOUSE_REJECTED: &str =
+    "a Databricks SQL warehouse rejects this statement, with an error no failure kind matches";
+/// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
+pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "create_table"];
+/// The empty `Result` Databricks returns for a schema statement or a CREATE TABLE.
+pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
+/// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.
+pub const INSERTED_ROWS_VARIABLE: &str = "sqlbabel_inserted_rows";
