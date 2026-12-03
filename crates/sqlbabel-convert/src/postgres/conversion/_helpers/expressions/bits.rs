@@ -14,6 +14,7 @@ use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_call;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
+use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -55,6 +56,9 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "->" | "->>" | "#>" | "#>>" | "#-" | "?" | "?|" | "?&" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
+            if let Some(converted) = geometric(&name, &[left.clone(), right.clone()], site) {
+                return converted;
+            }
             return json_operator(&name, &left, &right, site).unwrap_or_else(|| {
                 Err(outside(
                     &kind,
@@ -97,6 +101,9 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "&&" | "@>" | "<@" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
+            if let Some(converted) = geometric(&name, &[left.clone(), right.clone()], site) {
+                return converted;
+            }
             if let Some(contained) = json_contains(&name, &left, &right, site) {
                 return contained;
             }
@@ -108,14 +115,21 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             });
         }
         _ => {
-            return Err(refused(
-                &kind,
-                format!("no rule converts the {name} operator"),
-            ));
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            return geometric(&name, &[left, right], site).unwrap_or_else(|| {
+                Err(refused(
+                    &kind,
+                    format!("no rule converts the {name} operator"),
+                ))
+            });
         }
     };
     let left = expression(field(operator, "this"), site)?;
     let right = expression(field(operator, "expression"), site)?;
+    if let Some(converted) = geometric(&name, &[left.clone(), right.clone()], site) {
+        return converted;
+    }
     if is_bits(&left) || is_bits(&right) {
         return bit_binary(&name, &left, &right, site);
     }
@@ -137,6 +151,9 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
     let kind = format!("operator {name}");
     let left = expression(value, site)?;
     let right = expression(count, site)?;
+    if let Some(converted) = geometric(name, &[left.clone(), right.clone()], site) {
+        return converted;
+    }
     if is_bits(&left) {
         return bit_shift(name, &left, &right, site);
     }

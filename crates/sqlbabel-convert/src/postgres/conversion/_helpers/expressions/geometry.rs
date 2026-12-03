@@ -68,7 +68,7 @@ pub(crate) fn shape_constant(shape: Shape, coordinates: &[f64]) -> Emitted {
 }
 
 /// A coordinate as DuckDB SQL of the same DOUBLE: a whole number as its digits, a short decimal as written where no list widens it, any other number in exponent form, which DuckDB reads as a DOUBLE.
-fn number_sql(value: f64, listed: bool) -> String {
+pub(crate) fn number_sql(value: f64, listed: bool) -> String {
     let shown = format!("{value:?}");
     let digits = shown.bytes().filter(u8::is_ascii_digit).count();
     match value {

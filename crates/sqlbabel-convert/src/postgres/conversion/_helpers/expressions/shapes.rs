@@ -67,6 +67,8 @@ enum Out {
     Truth(Truth),
     /// A shape, NULL where the condition holds.
     Geo(Geo, Truth),
+    /// A shape already written as DuckDB SQL.
+    Raw(String, Shape),
 }
 
 /// An argument: a shape, or a float8.
@@ -744,8 +746,12 @@ fn bound_box(points: &Points) -> [Pt; 2] {
             select(&order(beyond, axis(point), total), axis(point).clone(), total.clone())
         })
     };
-    let x = |point: &Pt| -> &Num { &point.0 };
-    let y = |point: &Pt| -> &Num { &point.1 };
+    fn x(point: &Pt) -> &Num {
+        &point.0
+    }
+    fn y(point: &Pt) -> &Num {
+        &point.1
+    }
     [
         (bound(&first.0, x, ">"), bound(&first.1, y, ">")),
         (bound(&first.0, x, "<"), bound(&first.1, y, "<")),
@@ -790,5 +796,738 @@ fn path_area(closed: &Truth, points: &Points) -> Out {
         Truth::Known(false) => Out::Num(Num::Sql("CAST(NULL AS DOUBLE)".to_owned())),
         Truth::Raise(error) => Out::Num(Num::Raise(error.clone())),
         Truth::Sql(sql) => Out::Num(Num::Sql(format!("CASE WHEN {sql} THEN {} END", area.sql()))),
+    }
+}
+
+/// line_construct_pp: the line through two distinct points, raising for equal ones.
+fn line_through(p: &Pt, q: &Pt) -> Out {
+    let same = point_eq(p, q);
+    let error = rejected("invalid line specification: must be two distinct points");
+    if let Truth::Known(true) = same {
+        return Out::Geo(Geo::Line(std::array::from_fn(|_| Num::Raise(error.clone()))), Truth::Known(false));
+    }
+    let construct = |m: &Num| -> Geo {
+        let infinite = is_inf(m);
+        let flat = order("=", m, &known(0.0));
+        let rest = mi(&p.1, &mul(m, &p.0));
+        Geo::Line([
+            select(&infinite, known(-1.0), select(&flat, known(0.0), m.clone())),
+            select(&infinite, known(0.0), known(-1.0)),
+            select(
+                &infinite,
+                p.0.clone(),
+                select(
+                    &flat,
+                    p.1.clone(),
+                    select(&order("=", &rest, &known(0.0)), known(0.0), rest.clone()),
+                ),
+            ),
+        ])
+    };
+    let slope = point_sl(p, q);
+    let line = match &slope {
+        Num::Sql(sql) if !simple(sql) => {
+            let body = bind(&[&slope], |names| geo_sql(&construct(&names[0])));
+            return Out::Raw(
+                format!(
+                    "CASE WHEN {} THEN CAST(error({error}) AS {name}) ELSE CAST({body} AS {name}) END",
+                    same.sql(),
+                    name = Shape::Line.duckdb_name()
+                ),
+                Shape::Line,
+            );
+        }
+        slope => construct(slope),
+    };
+    match same {
+        Truth::Known(_) => Out::Geo(line, Truth::Known(false)),
+        same => {
+            let Geo::Line(parts) = line else {
+                unreachable!("construct builds a line")
+            };
+            Out::Geo(
+                Geo::Line(parts.map(|part| select(&same, Num::Raise(error.clone()), part))),
+                Truth::Known(false),
+            )
+        }
+    }
+}
+
+/// line_perp: whether two lines are perpendicular.
+fn line_perp([a1, b1, _]: &[Num; 3], [a2, b2, _]: &[Num; 3]) -> Truth {
+    select_truth(
+        &fp_zero(a1),
+        fp_zero(b2),
+        select_truth(
+            &fp_zero(a2),
+            fp_zero(b1),
+            select_truth(
+                &fp_zero(b1),
+                fp_zero(a2),
+                select_truth(
+                    &fp_zero(b2),
+                    fp_zero(a1),
+                    fp_eq(&div(&mul(a1, a2), &mul(b1, b2)), &known(-1.0)),
+                ),
+            ),
+        ),
+    )
+}
+
+/// line_parallel: no intersection by line_interpt_line, which still computes, and may raise computing, the intersection of lines that are not parallel.
+fn line_parallel(l1: &[Num; 3], l2: &[Num; 3]) -> Truth {
+    let through = |[a1, b1, c1]: &[Num; 3], [a2, b2, c2]: &[Num; 3]| {
+        let parallel = fp_eq(a2, &mul(a1, &div(b2, b1)));
+        let x = div(&mi(&mul(b1, c2), &mul(b2, c1)), &mi(&mul(a1, b2), &mul(a2, b1)));
+        let y = div(&plain('~', &pl(&mul(a1, &x), c1), c1), b1);
+        let computed = match y {
+            Num::Known(_) => Truth::Known(false),
+            Num::Raise(error) => Truth::Raise(error),
+            Num::Sql(sql) => Truth::Sql(format!("({sql} IS NULL)")),
+        };
+        select_truth(&parallel, Truth::Known(true), computed)
+    };
+    select_truth(
+        &not(fp_zero(&l1[1])),
+        through(l1, l2),
+        select_truth(&not(fp_zero(&l2[1])), through(l2, l1), Truth::Known(true)),
+    )
+}
+
+/// The points as a DuckDB list.
+fn points_sql(points: &Points) -> String {
+    match points {
+        Points::Known(list) => {
+            let items: Vec<String> = list.iter().map(point_sql).collect();
+            format!("[{}]", items.join(", "))
+        }
+        Points::Sql(sql) => sql.clone(),
+    }
+}
+
+fn point_sql(point: &Pt) -> String {
+    format!("{{'x': {}, 'y': {}}}", point.0.sql(), point.1.sql())
+}
+
+/// `body` over each list's SQL, a list that is not simple bound once by a lambda.
+fn with_lists(lists: &[&Points], body: impl FnOnce(&[String]) -> String) -> String {
+    let mut names = Vec::new();
+    let mut bound = Vec::new();
+    for points in lists {
+        let sql = points_sql(points);
+        match simple(&sql) {
+            true => names.push(sql),
+            false => {
+                let parameter = slot();
+                names.push(parameter.clone());
+                bound.push((parameter, sql));
+            }
+        }
+    }
+    let mut text = body(&names);
+    for (parameter, sql) in bound.into_iter().rev() {
+        text = named(
+            "pg_l",
+            &parameter,
+            format!("list_transform([{sql}], lambda {parameter}: {text})[1]"),
+        );
+    }
+    text
+}
+
+/// poly_same: polygons of as many points, the same points in order or reversed, starting anywhere.
+fn poly_same(a: &Points, b: &Points) -> Truth {
+    if let (Points::Known(a), Points::Known(b)) = (a, b) {
+        if a.len() != b.len() {
+            return Truth::Known(false);
+        }
+        let n = a.len();
+        let mut result = Truth::Known(false);
+        for i in (0..n).rev() {
+            let walk = |step: fn(usize, usize, usize) -> usize| {
+                (1..n).fold(Truth::Known(true), |all, k| {
+                    then(all, point_eq(&b[step(i, k, n)], &a[k]))
+                })
+            };
+            let found = then(
+                point_eq(&b[i], &a[0]),
+                or(walk(|i, k, n| (i + k) % n), walk(|i, k, n| (i + n - k) % n)),
+            );
+            result = select_truth(&found, Truth::Known(true), result);
+        }
+        return result;
+    }
+    Truth::Sql(with_lists(&[a, b], |names| {
+        let (a, b) = (&names[0], &names[1]);
+        let (start, step) = (slot(), slot());
+        let walk = |index: String| {
+            let step_slot = slot();
+            let differs = not(point_eq(
+                &element(b, &index.replace(&step, &step_slot)),
+                &element(a, &format!("{step_slot} + 1")),
+            ));
+            named(
+                "pg_k",
+                &step_slot,
+                format!(
+                    "len(list_filter(range(1, len({a})), lambda {step_slot}: {})) = 0",
+                    differs.sql()
+                ),
+            )
+        };
+        let forward = walk(format!("({start} - 1 + {step}) % len({a}) + 1"));
+        let backward = walk(format!("({start} - 1 - {step} + len({a})) % len({a}) + 1"));
+        let first = point_eq(&element(b, &start), &element(a, "1"));
+        let text = format!(
+            "(len({a}) = len({b}) AND len(list_filter(range(1, len({a}) + 1), lambda {start}: {} AND ({forward} OR {backward}))) > 0)",
+            first.sql()
+        );
+        named("pg_s", &start, text)
+    }))
+}
+
+/// A shape as DuckDB SQL of its struct or list, uncast.
+fn geo_sql(geo: &Geo) -> String {
+    match geo {
+        Geo::Point(point) => point_sql(point),
+        Geo::Lseg([p, q]) => format!("[{}, {}]", point_sql(p), point_sql(q)),
+        Geo::Line([a, b, c]) => format!("{{'a': {}, 'b': {}, 'c': {}}}", a.sql(), b.sql(), c.sql()),
+        Geo::Box([high, low]) => format!(
+            "{{'high': {}, 'low': {}}}",
+            point_sql(high),
+            point_sql(low)
+        ),
+        Geo::Path(closed, points) => format!(
+            "{{'closed': {}, 'points': {}}}",
+            closed.sql(),
+            points_sql(points)
+        ),
+        Geo::Polygon(points) => points_sql(points),
+        Geo::Circle(center, radius) => format!(
+            "{{'center': {}, 'radius': {}}}",
+            point_sql(center),
+            radius.sql()
+        ),
+    }
+}
+
+fn geo_shape(geo: &Geo) -> Shape {
+    match geo {
+        Geo::Point(_) => Shape::Point,
+        Geo::Lseg(_) => Shape::Lseg,
+        Geo::Line(_) => Shape::Line,
+        Geo::Box(_) => Shape::Box,
+        Geo::Path(..) => Shape::Path,
+        Geo::Polygon(_) => Shape::Polygon,
+        Geo::Circle(..) => Shape::Circle,
+    }
+}
+
+/// A shape's coordinates in shape_constant's order where every one is known, or the first error among them.
+fn geo_known(geo: &Geo) -> Result<Option<Vec<f64>>, String> {
+    let mut numbers: Vec<&Num> = Vec::new();
+    let mut flag = None;
+    fn push_points<'a>(points: &'a Points, numbers: &mut Vec<&'a Num>) -> bool {
+        match points {
+            Points::Known(list) => {
+                for (x, y) in list {
+                    numbers.extend([x, y]);
+                }
+                true
+            }
+            Points::Sql(_) => false,
+        }
+    }
+    let listed = match geo {
+        Geo::Point((x, y)) => {
+            numbers.extend([x, y]);
+            true
+        }
+        Geo::Lseg([p, q]) | Geo::Box([p, q]) => {
+            numbers.extend([&p.0, &p.1, &q.0, &q.1]);
+            true
+        }
+        Geo::Line(parts) => {
+            numbers.extend(parts.iter());
+            true
+        }
+        Geo::Path(closed, points) => {
+            flag = Some(closed);
+            push_points(points, &mut numbers)
+        }
+        Geo::Polygon(points) => push_points(points, &mut numbers),
+        Geo::Circle((x, y), radius) => {
+            numbers.extend([x, y, radius]);
+            true
+        }
+    };
+    if let Some(error) = raised(&numbers) {
+        return Err(error);
+    }
+    let mut coordinates = Vec::new();
+    match flag {
+        Some(Truth::Raise(error)) => return Err(error.clone()),
+        Some(Truth::Known(closed)) => coordinates.push(if *closed { 1.0 } else { 0.0 }),
+        Some(Truth::Sql(_)) => return Ok(None),
+        None => {}
+    }
+    for number in numbers {
+        match number {
+            Num::Known(value) => coordinates.push(*value),
+            _ => return Ok(None),
+        }
+    }
+    Ok(listed.then_some(coordinates))
+}
+
+/// A constant shape from its literal's coordinates.
+fn literal_geo(shape: Shape, coordinates: &[f64]) -> Geo {
+    let number = |at: usize| known(coordinates[at]);
+    let point = |at: usize| (number(at), number(at + 1));
+    let points = |from: usize| {
+        Points::Known((from..coordinates.len()).step_by(2).map(point).collect())
+    };
+    match shape {
+        Shape::Point => Geo::Point(point(0)),
+        Shape::Lseg => Geo::Lseg([point(0), point(2)]),
+        Shape::Line => Geo::Line([number(0), number(1), number(2)]),
+        Shape::Box => Geo::Box([point(0), point(2)]),
+        Shape::Path => Geo::Path(Truth::Known(coordinates[0] == 1.0), points(1)),
+        Shape::Polygon => Geo::Polygon(points(0)),
+        Shape::Circle => Geo::Circle(point(0), number(2)),
+    }
+}
+
+/// A shape read from `base`, SQL of its DuckDB value.
+fn column_geo(shape: Shape, base: &str) -> Geo {
+    let field = |path: &str| Num::Sql(format!("{base}{path}"));
+    let point = |at: &str| (field(&format!("{at}['x']")), field(&format!("{at}['y']")));
+    match shape {
+        Shape::Point => Geo::Point(point("")),
+        Shape::Lseg => Geo::Lseg([point("[1]"), point("[2]")]),
+        Shape::Line => Geo::Line([field("['a']"), field("['b']"), field("['c']")]),
+        Shape::Box => Geo::Box([point("['high']"), point("['low']")]),
+        Shape::Path => Geo::Path(
+            Truth::Sql(format!("{base}['closed']")),
+            Points::Sql(format!("{base}['points']")),
+        ),
+        Shape::Polygon => Geo::Polygon(Points::Sql(base.to_owned())),
+        Shape::Circle => Geo::Circle(point("['center']"), field("['radius']")),
+    }
+}
+
+/// `geo` moved by the point `q` with `op`, for the shapes PostgreSQL moves: a box keeps its corners under `+` and `-` and sorts them again under `*` and `/`, a circle scales its radius by `q`'s length.
+fn moved_geo(op: char, geo: &Geo, q: &Pt) -> Option<Geo> {
+    Some(match geo {
+        Geo::Point(p) => Geo::Point(moved(op, p, q)),
+        Geo::Box([high, low]) => match op {
+            '+' | '-' => Geo::Box([moved(op, high, q), moved(op, low, q)]),
+            _ => box_construct(&moved(op, high, q), &moved(op, low, q)),
+        },
+        Geo::Path(closed, points) => {
+            Geo::Path(closed.clone(), map_points(points, |p| moved(op, p, q)))
+        }
+        Geo::Circle(center, radius) => Geo::Circle(
+            moved(op, center, q),
+            match op {
+                '*' => mul(radius, &hypot(&q.0, &q.1)),
+                '/' => div(radius, &hypot(&q.0, &q.1)),
+                _ => radius.clone(),
+            },
+        ),
+        _ => return None,
+    })
+}
+
+/// A relation between two shapes, as the operator `name` tests it.
+fn related(name: &str, a: &Geo, b: &Geo) -> Option<Truth> {
+    Some(match (a, b) {
+        (Geo::Box(one), Geo::Box(two)) => {
+            let ([h1, l1], [h2, l2]) = (one, two);
+            match name {
+                "<<" => fp_lt(&h1.0, &l2.0),
+                ">>" => fp_gt(&l1.0, &h2.0),
+                "&<" => fp_le(&h1.0, &h2.0),
+                "&>" => fp_ge(&l1.0, &l2.0),
+                "<<|" => fp_lt(&h1.1, &l2.1),
+                "|>>" => fp_gt(&l1.1, &h2.1),
+                "&<|" => fp_le(&h1.1, &h2.1),
+                "|&>" => fp_ge(&l1.1, &l2.1),
+                "<^" => fp_le(&h1.1, &l2.1),
+                ">^" => fp_ge(&l1.1, &h2.1),
+                "&&" | "?#" => box_overlap(one, two),
+                "@>" => box_contains(one, two),
+                "<@" => box_contains(two, one),
+                "~=" => and(point_eq(h1, h2), point_eq(l1, l2)),
+                _ => return None,
+            }
+        }
+        (Geo::Circle(c1, r1), Geo::Circle(c2, r2)) => match name {
+            "<<" => fp_lt(&pl(&c1.0, r1), &mi(&c2.0, r2)),
+            "&<" => fp_le(&pl(&c1.0, r1), &pl(&c2.0, r2)),
+            ">>" => fp_gt(&mi(&c1.0, r1), &pl(&c2.0, r2)),
+            "&>" => fp_ge(&mi(&c1.0, r1), &mi(&c2.0, r2)),
+            "<<|" => fp_lt(&pl(&c1.1, r1), &mi(&c2.1, r2)),
+            "&<|" => fp_le(&pl(&c1.1, r1), &pl(&c2.1, r2)),
+            "|>>" => fp_gt(&mi(&c1.1, r1), &pl(&c2.1, r2)),
+            "|&>" => fp_ge(&mi(&c1.1, r1), &mi(&c2.1, r2)),
+            "&&" => fp_le(&point_dt(c1, c2), &pl(r1, r2)),
+            "@>" => fp_le(&point_dt(c1, c2), &mi(r1, r2)),
+            "<@" => fp_le(&point_dt(c1, c2), &mi(r2, r1)),
+            "~=" => then(
+                or(and(is_nan(r1), is_nan(r2)), fp_eq(r1, r2)),
+                point_eq(c1, c2),
+            ),
+            _ => return None,
+        },
+        (Geo::Point(p), Geo::Point(q)) => match name {
+            "<<" => fp_lt(&p.0, &q.0),
+            ">>" => fp_gt(&p.0, &q.0),
+            "<<|" => fp_lt(&p.1, &q.1),
+            "|>>" => fp_gt(&p.1, &q.1),
+            "~=" => point_eq(p, q),
+            "?-" => fp_eq(&p.1, &q.1),
+            "?|" => fp_eq(&p.0, &q.0),
+            _ => return None,
+        },
+        (Geo::Polygon(one), Geo::Polygon(two)) => {
+            if name == "~=" {
+                return Some(poly_same(one, two));
+            }
+            let ([h1, l1], [h2, l2]) = (bound_box(one), bound_box(two));
+            match name {
+                "<<" => c_lt(&h1.0, &l2.0),
+                "&<" => c_le(&h1.0, &h2.0),
+                ">>" => c_gt(&l1.0, &h2.0),
+                "&>" => c_ge(&l1.0, &l2.0),
+                "<<|" => c_lt(&h1.1, &l2.1),
+                "&<|" => c_le(&h1.1, &h2.1),
+                "|>>" => c_gt(&l1.1, &h2.1),
+                "|&>" => c_ge(&l1.1, &l2.1),
+                _ => return None,
+            }
+        }
+        (Geo::Box(corners), Geo::Point(p)) if name == "@>" => box_holds(corners, p),
+        (Geo::Point(p), Geo::Box(corners)) if name == "<@" => box_holds(corners, p),
+        (Geo::Circle(center, radius), Geo::Point(p)) if name == "@>" => {
+            c_le(&point_dt(center, p), radius)
+        }
+        (Geo::Point(p), Geo::Circle(center, radius)) if name == "<@" => {
+            c_le(&point_dt(center, p), radius)
+        }
+        (Geo::Lseg([p1, q1]), Geo::Lseg([p2, q2])) => match name {
+            "?-|" => fp_eq(&point_sl(p1, q1), &point_invsl(p2, q2)),
+            "?||" => fp_eq(&point_sl(p1, q1), &point_sl(p2, q2)),
+            _ => return None,
+        },
+        (Geo::Line(one), Geo::Line(two)) => match name {
+            "?-|" => line_perp(one, two),
+            "?||" => line_parallel(one, two),
+            _ => return None,
+        },
+        _ => return None,
+    })
+}
+
+/// The result of `name` over `args`, `None` where no rule computes it.
+fn computed(name: &str, args: &[Arg]) -> Option<Out> {
+    use Arg::{Geo as G, Num as N};
+    let none = Truth::Known(false);
+    let shape = |geo: Geo| Out::Geo(geo, Truth::Known(false));
+    Some(match (name, args) {
+        ("area", [G(Geo::Box([high, low]))]) => {
+            Out::Num(mul(&mi(&high.0, &low.0), &mi(&high.1, &low.1)))
+        }
+        ("area", [G(Geo::Circle(_, radius))]) => {
+            Out::Num(mul(&mul(radius, radius), &known(std::f64::consts::PI)))
+        }
+        ("area", [G(Geo::Path(closed, points))]) => path_area(closed, points),
+        ("width", [G(Geo::Box([high, low]))]) => Out::Num(mi(&high.0, &low.0)),
+        ("height", [G(Geo::Box([high, low]))]) => Out::Num(mi(&high.1, &low.1)),
+        ("center" | "@@" | "point", [G(Geo::Box(corners))]) => {
+            shape(Geo::Point(box_center(corners)))
+        }
+        ("center" | "@@" | "point", [G(Geo::Circle(center, _))]) => {
+            shape(Geo::Point(center.clone()))
+        }
+        ("@@" | "point", [G(Geo::Lseg([p, q]))]) => shape(Geo::Point((
+            div(&pl(&p.0, &q.0), &known(2.0)),
+            div(&pl(&p.1, &q.1), &known(2.0)),
+        ))),
+        ("@@" | "point", [G(Geo::Polygon(points))]) => shape(Geo::Point(poly_circle(points).0)),
+        ("point", [N(x), N(y)]) => shape(Geo::Point((x.clone(), y.clone()))),
+        ("diagonal" | "lseg", [G(Geo::Box([high, low]))]) => {
+            shape(Geo::Lseg([high.clone(), low.clone()]))
+        }
+        ("lseg", [G(Geo::Point(p)), G(Geo::Point(q))]) => {
+            shape(Geo::Lseg([p.clone(), q.clone()]))
+        }
+        ("diameter", [G(Geo::Circle(_, radius))]) => Out::Num(mul(radius, &known(2.0))),
+        ("radius", [G(Geo::Circle(_, radius))]) => Out::Num(radius.clone()),
+        ("isclosed", [G(Geo::Path(closed, _))]) => Out::Truth(closed.clone()),
+        ("isopen", [G(Geo::Path(closed, _))]) => Out::Truth(not(closed.clone())),
+        ("pclose", [G(Geo::Path(_, points))]) => {
+            shape(Geo::Path(Truth::Known(true), points.clone()))
+        }
+        ("popen", [G(Geo::Path(_, points))]) => {
+            shape(Geo::Path(Truth::Known(false), points.clone()))
+        }
+        ("length" | "@-@", [G(Geo::Lseg([p, q]))]) => Out::Num(point_dt(p, q)),
+        ("length" | "@-@", [G(Geo::Path(closed, points))]) => {
+            Out::Num(path_length(closed, points))
+        }
+        ("npoints" | "#", [G(Geo::Path(_, points) | Geo::Polygon(points))]) => {
+            Out::Count(count(points))
+        }
+        ("path", [G(Geo::Polygon(points))]) => {
+            shape(Geo::Path(Truth::Known(true), points.clone()))
+        }
+        ("polygon", [G(Geo::Box([high, low]))]) => shape(Geo::Polygon(Points::Known(vec![
+            (low.0.clone(), low.1.clone()),
+            (low.0.clone(), high.1.clone()),
+            (high.0.clone(), high.1.clone()),
+            (high.0.clone(), low.1.clone()),
+        ]))),
+        ("polygon", [G(Geo::Path(closed, points))]) => {
+            let error = rejected("open path cannot be converted to polygon");
+            match closed {
+                Truth::Known(true) => shape(Geo::Polygon(points.clone())),
+                Truth::Known(false) => Out::Raw(
+                    format!("CAST(error({error}) AS {})", Shape::Polygon.duckdb_name()),
+                    Shape::Polygon,
+                ),
+                Truth::Raise(error) => Out::Raw(
+                    format!("CAST(error({error}) AS {})", Shape::Polygon.duckdb_name()),
+                    Shape::Polygon,
+                ),
+                Truth::Sql(sql) => Out::Raw(
+                    format!(
+                        "CASE WHEN {sql} THEN CAST({} AS {name}) ELSE CAST(error({error}) AS {name}) END",
+                        points_sql(points),
+                        name = Shape::Polygon.duckdb_name()
+                    ),
+                    Shape::Polygon,
+                ),
+            }
+        }
+        ("box", [G(Geo::Point(p))]) => shape(Geo::Box([p.clone(), p.clone()])),
+        ("box", [G(Geo::Point(p)), G(Geo::Point(q))]) => shape(box_construct(p, q)),
+        ("box", [G(Geo::Polygon(points))]) => shape(Geo::Box(bound_box(points))),
+        ("box", [G(Geo::Circle(center, radius))]) => {
+            let delta = div(radius, &known(std::f64::consts::SQRT_2));
+            shape(Geo::Box([
+                (pl(&center.0, &delta), pl(&center.1, &delta)),
+                (mi(&center.0, &delta), mi(&center.1, &delta)),
+            ]))
+        }
+        ("bound_box", [G(Geo::Box([h1, l1])), G(Geo::Box([h2, l2]))]) => shape(Geo::Box([
+            (larger(&h1.0, &h2.0), larger(&h1.1, &h2.1)),
+            (smaller(&l1.0, &l2.0), smaller(&l1.1, &l2.1)),
+        ])),
+        ("circle", [G(Geo::Box(corners))]) => {
+            let center = box_center(corners);
+            let radius = point_dt(&center, &corners[0]);
+            shape(Geo::Circle(center, radius))
+        }
+        ("circle", [G(Geo::Point(center)), N(radius)]) => {
+            shape(Geo::Circle(center.clone(), radius.clone()))
+        }
+        ("circle", [G(Geo::Polygon(points))]) => {
+            let (center, radius) = poly_circle(points);
+            shape(Geo::Circle(center, radius))
+        }
+        ("line", [G(Geo::Point(p)), G(Geo::Point(q))]) => line_through(p, q),
+        ("slope", [G(Geo::Point(p)), G(Geo::Point(q))]) => Out::Num(point_sl(p, q)),
+        ("+" | "-" | "*" | "/", [G(geo), G(Geo::Point(q))]) => {
+            let op = name.chars().next().unwrap_or('+');
+            shape(moved_geo(op, geo, q)?)
+        }
+        ("+", [G(Geo::Path(c1, one)), G(Geo::Path(c2, two))]) => {
+            let points = match (one, two) {
+                (Points::Known(a), Points::Known(b)) => {
+                    Points::Known(a.iter().chain(b.iter()).cloned().collect())
+                }
+                _ => Points::Sql(format!("list_concat({}, {})", points_sql(one), points_sql(two))),
+            };
+            Out::Geo(
+                Geo::Path(c1.clone(), points),
+                or(c1.clone(), c2.clone()),
+            )
+        }
+        ("#", [G(Geo::Box(one)), G(Geo::Box(two))]) => {
+            let ([h1, l1], [h2, l2]) = (one, two);
+            Out::Geo(
+                Geo::Box([
+                    (smaller(&h1.0, &h2.0), smaller(&h1.1, &h2.1)),
+                    (larger(&l1.0, &l2.0), larger(&l1.1, &l2.1)),
+                ]),
+                not(box_overlap(one, two)),
+            )
+        }
+        ("?-", [G(Geo::Line([a, _, _]))]) => Out::Truth(fp_zero(a)),
+        ("?|", [G(Geo::Line([_, b, _]))]) => Out::Truth(fp_zero(b)),
+        ("?-", [G(Geo::Lseg([p, q]))]) => Out::Truth(fp_eq(&p.1, &q.1)),
+        ("?|", [G(Geo::Lseg([p, q]))]) => Out::Truth(fp_eq(&p.0, &q.0)),
+        ("<->", [G(Geo::Point(p)), G(Geo::Point(q))]) => Out::Num(point_dt(p, q)),
+        ("<->", [G(Geo::Box(one)), G(Geo::Box(two))]) => {
+            Out::Num(point_dt(&box_center(one), &box_center(two)))
+        }
+        ("<->", [G(Geo::Circle(c1, r1)), G(Geo::Circle(c2, r2))]) => {
+            let gap = mi(&point_dt(c1, c2), &pl(r1, r2));
+            Out::Num(match &gap {
+                Num::Sql(sql) if !simple(sql) => Num::Sql(bind(&[&gap], |names| {
+                    select(&c_lt(&names[0], &known(0.0)), known(0.0), names[0].clone()).sql()
+                })),
+                gap => select(&c_lt(gap, &known(0.0)), known(0.0), gap.clone()),
+            })
+        }
+        (_, [G(a), G(b)]) => Out::Truth(related(name, a, b)?),
+        _ => return None,
+    })
+    .map(|out| match out {
+        Out::Geo(geo, null) => Out::Geo(geo, or(null, none.clone())),
+        out => out,
+    })
+}
+
+/// A geometric function or operator `name` of `args`, `None` where neither an argument is geometric nor the call builds a point from numbers or reads text as a shape.
+pub(crate) fn geometric(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let geometric = |value: &Emitted| matches!(value.data_type, PostgresType::Geometric(_));
+    if !args.iter().any(geometric) {
+        if let ([value], Some(shape)) = (
+            args,
+            Shape::ALL.iter().find(|shape| shape.sql_name() == name),
+        ) && matches!(value.data_type, PostgresType::Text | PostgresType::Varchar)
+        {
+            let _rule = site.log.rule(CAST_RULE);
+            return Some(
+                cast_value(value, CastTarget::Exact(PostgresType::Geometric(*shape))).ok_or_else(
+                    || refused_function(name, format!("no rule reads this text as a {name}")),
+                ),
+            );
+        }
+        if name != "point" || args.len() != 2 {
+            return None;
+        }
+    }
+    let _rule = site.log.rule(GEOMETRY_RULE);
+    Some(evaluate(name, &resolved(name, args)))
+}
+
+/// `args` with an untyped string literal beside a shape read as the type PostgreSQL resolves it to: a point for `+`, `-`, `*` and `/`, else the other operand's type.
+fn resolved(name: &str, args: &[Emitted]) -> Vec<Emitted> {
+    let shapes: Vec<Option<Shape>> = args
+        .iter()
+        .map(|value| match value.data_type {
+            PostgresType::Geometric(shape) => Some(shape),
+            _ => None,
+        })
+        .collect();
+    args.iter()
+        .enumerate()
+        .map(|(index, value)| {
+            let other = shapes.iter().enumerate().find_map(|(at, shape)| (at != index).then_some(*shape).flatten());
+            match (&value.literal, value.data_type, other) {
+                (Some(Literal::Text(_)), PostgresType::Text | PostgresType::Null, Some(other)) => {
+                    let to = match name {
+                        "+" | "-" | "*" | "/" => Shape::Point,
+                        _ => other,
+                    };
+                    cast_value(value, CastTarget::Exact(PostgresType::Geometric(to)))
+                        .unwrap_or_else(|| value.clone())
+                }
+                _ => value.clone(),
+            }
+        })
+        .collect()
+}
+
+/// `name` over `args`: constants folded, other arguments read once, the result NULL where an argument is.
+fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    let mut bound: Vec<(String, String)> = Vec::new();
+    let mut present: Vec<String> = Vec::new();
+    let mut place = |sql: String| -> String {
+        let base = match simple(&sql) {
+            true => sql,
+            false => {
+                let parameter = slot();
+                bound.push((parameter.clone(), sql));
+                parameter
+            }
+        };
+        present.push(format!("{base} IS NOT NULL"));
+        base
+    };
+    let unconverted = || {
+        let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
+        refused_function(name, format!("no rule converts {name} of {}", types.join(", ")))
+    };
+    let mut values = Vec::new();
+    for value in args {
+        values.push(match (value.data_type, &value.literal) {
+            (PostgresType::Geometric(shape), Some(Literal::Shape(bits))) => {
+                let coordinates: Vec<f64> = bits.iter().map(|bits| f64::from_bits(*bits)).collect();
+                Arg::Geo(literal_geo(shape, &coordinates))
+            }
+            (PostgresType::Geometric(shape), _) => Arg::Geo(column_geo(shape, &place(value.sql.clone()))),
+            (_, Some(Literal::Float(bits))) => Arg::Num(known(f64::from_bits(*bits))),
+            (data_type, Some(Literal::Number(text))) if data_type.is_exact() => {
+                Arg::Num(known(text.parse().map_err(|_| unconverted())?))
+            }
+            (data_type, _) if data_type.is_exact() || data_type.is_float() => {
+                Arg::Num(Num::Sql(place(coerced(value, PostgresType::Double, name)?)))
+            }
+            _ => return Err(unconverted()),
+        });
+    }
+    let out = computed(name, &values).ok_or_else(unconverted)?;
+    let mut result = rendered(out);
+    if !present.is_empty() {
+        result.literal = None;
+        result.sql = format!("CASE WHEN {} THEN {} END", present.join(" AND "), result.sql);
+        for (parameter, sql) in bound.into_iter().rev() {
+            result.sql = named(
+                "pg_g",
+                &parameter,
+                format!("list_transform([{sql}], lambda {parameter}: {})[1]", result.sql),
+            );
+        }
+    }
+    Ok(result)
+}
+
+/// A result as DuckDB SQL of its PostgreSQL type, a constant folded.
+fn rendered(out: Out) -> Emitted {
+    let double = |sql: String| match sql.starts_with("CASE") {
+        true => format!("CAST({sql} AS DOUBLE)"),
+        false => sql,
+    };
+    match out {
+        Out::Num(Num::Known(value)) => double_constant(value),
+        Out::Num(number) => typed(double(number.sql()), PostgresType::Double),
+        Out::Count(Num::Known(value)) => typed(format!("{}", value as i64), PostgresType::Integer),
+        Out::Count(number) => typed(format!("CAST({} AS INTEGER)", number.sql()), PostgresType::Integer),
+        Out::Truth(truth) => typed(truth.sql(), PostgresType::Boolean),
+        Out::Raw(sql, shape) => typed(sql, PostgresType::Geometric(shape)),
+        Out::Geo(geo, null) => {
+            let shape = geo_shape(&geo);
+            let name = shape.duckdb_name();
+            let value = match (geo_known(&geo), &null) {
+                (_, Truth::Known(true)) => return typed(format!("CAST(NULL AS {name})"), PostgresType::Geometric(shape)),
+                (Err(error), _) => format!("CAST(error({error}) AS {name})"),
+                (Ok(Some(coordinates)), Truth::Known(false)) => return shape_constant(shape, &coordinates),
+                (Ok(_), _) => format!("CAST({} AS {name})", geo_sql(&geo)),
+            };
+            let sql = match null {
+                Truth::Known(_) => value,
+                Truth::Raise(error) => format!("CAST(error({error}) AS {name})"),
+                Truth::Sql(condition) => format!("CASE WHEN {condition} THEN NULL ELSE {value} END"),
+            };
+            typed(sql, PostgresType::Geometric(shape))
+        }
     }
 }
