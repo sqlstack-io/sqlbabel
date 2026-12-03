@@ -13,11 +13,11 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     check_conditions, coerced, guarded,
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
-use crate::postgres::conversion::_helpers::support::tree::refused_function;
+use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     CAST_RULE, DIVISION_ERROR, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, GEO_EPSILON,
-    GEOMETRY_RULE,
+    GEOMETRY_RULE, GEOMETRY_SIGNATURES,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Shape};
 
@@ -1412,11 +1412,31 @@ pub(crate) fn geometric(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let geometric = |value: &Emitted| matches!(value.data_type, PostgresType::Geometric(_));
+    let overloads = GEOMETRY_SIGNATURES
+        .iter()
+        .find(|(named, _, overloads)| *named == name && overloads[0].len() == args.len());
+    let fits = overloads.is_some_and(|(_, _, overloads)| {
+        overloads.iter().any(|parameters| {
+            parameters
+                .iter()
+                .zip(args)
+                .all(|(parameter, value)| takes(parameter, value))
+        })
+    });
+    let outside_types = || {
+        let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
+        outside_function(
+            name,
+            format!("PostgreSQL has no {name} of {}", types.join(", ")),
+        )
+    };
     if !args.iter().any(geometric) {
+        // A type name called on text, or on an untyped string, reads it as that type.
         if let ([value], Some(shape)) = (
             args,
             Shape::ALL.iter().find(|shape| shape.sql_name() == name),
-        ) && matches!(value.data_type, PostgresType::Text | PostgresType::Varchar)
+        ) && (matches!(value.data_type, PostgresType::Text | PostgresType::Varchar)
+            || matches!(value.literal, Some(Literal::Text(_))))
         {
             let _rule = site.log.rule(CAST_RULE);
             return Some(
@@ -1425,12 +1445,37 @@ pub(crate) fn geometric(
                 ),
             );
         }
+        // A name only geometric overloads take this many arguments for, none of which fits: PostgreSQL rejects the call.
+        if overloads.is_some_and(|(_, alone, _)| *alone) && !fits {
+            return Some(Err(outside_types()));
+        }
         if name != "point" || args.len() != 2 {
             return None;
         }
     }
+    // A name with geometric overloads, none of which takes these arguments: PostgreSQL rejects the call.
+    let named = GEOMETRY_SIGNATURES
+        .iter()
+        .any(|(named, _, _)| *named == name);
+    if named && !fits {
+        return Some(Err(outside_types()));
+    }
     let _rule = site.log.rule(GEOMETRY_RULE);
     Some(evaluate(name, &resolved(name, args)))
+}
+
+/// Whether PostgreSQL passes `value` to a parameter of type `parameter`: the same shape, a number to a double through an implicit cast, or NULL or an untyped string to any.
+fn takes(parameter: &str, value: &Emitted) -> bool {
+    match value.data_type {
+        PostgresType::Null => true,
+        _ if matches!(value.literal, Some(Literal::Text(_))) => true,
+        PostgresType::Geometric(shape) => shape.sql_name() == parameter,
+        data_type if parameter == "double precision" => {
+            data_type.is_exact() || data_type.is_float()
+        }
+        PostgresType::SmallInt | PostgresType::Integer => parameter == "integer",
+        _ => false,
+    }
 }
 
 /// `args` with an untyped string literal beside a shape read as the type PostgreSQL resolves it to: a point for `+`, `-`, `*` and `/`, else the other operand's type.

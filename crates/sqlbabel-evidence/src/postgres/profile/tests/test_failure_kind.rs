@@ -53,6 +53,18 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "malformed geometric input is an argument rejected",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type point: \"nothing\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a line whose A and B are both zero is an argument rejected, though its message names no type",
+            sqlstate: "22P02",
+            message: "invalid line specification: A and B cannot both be zero",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "jsonb_path_match of a path selecting no single boolean is an argument rejected",
             sqlstate: "22038",
             message: "single boolean result is expected",
