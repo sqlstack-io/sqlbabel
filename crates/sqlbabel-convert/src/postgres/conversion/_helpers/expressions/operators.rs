@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::network::network;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     HELD, folded_quotient, quotient, unscaled,
@@ -40,7 +41,9 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         "sub" => "-",
         _ => "*",
     };
-    if let Some(converted) = geometric(symbol, &[left.clone(), right.clone()], site) {
+    if let Some(converted) = network(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
+    {
         return converted;
     }
     if matches!(kind, "sub")
@@ -125,7 +128,9 @@ pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Em
         "div" => "/",
         _ => "%",
     };
-    if let Some(converted) = geometric(symbol, &[left.clone(), right.clone()], site) {
+    if let Some(converted) = network(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
+    {
         return converted;
     }
     if let Some(converted) = interval_scaling(kind, &left, &right, site) {

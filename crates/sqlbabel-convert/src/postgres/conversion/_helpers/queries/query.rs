@@ -12,6 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_text;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::expressions::money::money_text;
+use crate::postgres::conversion::_helpers::expressions::network::network_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };
@@ -289,6 +290,7 @@ fn rendered(emitted: &Emitted) -> String {
         PostgresType::JsonPath => jsonpath_text(&emitted.sql),
         PostgresType::Geometric(shape) => shape_text(emitted, shape),
         PostgresType::Money => money_text(emitted),
+        PostgresType::Network(net) => network_text(emitted, net),
         PostgresType::Numeric {
             scale,
             declared: false,

@@ -1392,6 +1392,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (SIZE_BYTES_RULE, &[ARGUMENT, NUMBER_TEXT, OVERFLOW]),
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (GEOMETRY_RULE, &[ARGUMENT, OVERFLOW, DIVISION]),
+    (NETWORK_RULE, &[ARGUMENT, OVERFLOW]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1980,16 +1981,9 @@ pub const SHORT_DECIMAL_DIGITS: usize = 15;
 /// The flag coordinate of a path literal: 1 for a closed path, 0 for an open one.
 pub const CLOSED_PATH_FLAG: f64 = 1.0;
 pub const OPEN_PATH_FLAG: f64 = 0.0;
-/// The places of a cent in money text, and the digits of each group a comma separates.
-pub const CENT_PLACES: usize = 2;
-pub const THOUSANDS_DIGITS: usize = 3;
 /// The error a double raises where no rule shows the shortest text PostgreSQL writes for it.
 pub const UNWRITTEN_FLOAT_ERROR: &str =
     "no rule writes a float from 2^54 to 2^132 as PostgreSQL writes it as text";
-/// The error money text raises past the range of money, as PostgreSQL's message reads it.
-pub const MONEY_RANGE_ERROR: &str = "value out of range for type money";
-/// The error money text raises when no rule shows how PostgreSQL reads it.
-pub const UNREAD_MONEY_ERROR: &str = "no rule reads this text as PostgreSQL reads money";
 /// Geometric values: their constructors, accessors, operators and comparisons, computed as geo_ops.c computes them.
 pub const GEOMETRY_RULE: &str = "rule.postgres.geometry";
 /// Each geometric overload of an operator or function, one per line, as PostgreSQL 18.6's `pg_operator` and `pg_proc` list them: its name, `only` where no other overload takes that many arguments or else `shared`, and its parameter types separated by commas, tab-separated.
@@ -1997,3 +1991,5 @@ pub const GEOMETRY_OVERLOADS: &str = include_str!("geometry_overloads.txt");
 pub const OVERLOAD_ONLY: &str = "only";
 /// The numbers `point(x, y)` builds a point of.
 pub const POINT_COORDINATES: usize = 2;
+/// Network addresses: `inet`, `cidr`, `macaddr` and `macaddr8`, read, written and computed as network.c, mac.c and mac8.c do.
+pub const NETWORK_RULE: &str = "rule.postgres.network";

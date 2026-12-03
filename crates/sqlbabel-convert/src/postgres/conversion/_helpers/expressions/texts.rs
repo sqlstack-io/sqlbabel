@@ -13,6 +13,7 @@ use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_liter
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
+use crate::postgres::conversion::_helpers::expressions::network::{network_literal, read_network};
 use crate::postgres::conversion::_helpers::expressions::money::{
     char_literal, money_literal, read_char, read_money,
 };
@@ -160,6 +161,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(PostgresType::JsonPath) => jsonpath_literal(value),
         CastTarget::Exact(PostgresType::Geometric(shape)) => shape_literal(value, shape),
         CastTarget::Exact(PostgresType::Money) => money_literal(value),
+        CastTarget::Exact(PostgresType::Network(net)) => Some(network_literal(value, net)),
         CastTarget::Exact(PostgresType::Char) => Some(char_literal(value)),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
@@ -661,6 +663,7 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
         )),
         CastTarget::Exact(PostgresType::Geometric(shape)) => Some(read_shape(x, shape)),
         CastTarget::Exact(PostgresType::Money) => Some(read_money(x)),
+        CastTarget::Exact(PostgresType::Network(net)) => Some(read_network(x, net)),
         CastTarget::Exact(PostgresType::Char) => Some(read_char(x)),
         _ => None,
     }

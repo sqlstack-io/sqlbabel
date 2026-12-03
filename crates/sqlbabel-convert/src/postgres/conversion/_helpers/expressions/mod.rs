@@ -12,6 +12,7 @@ pub(crate) mod json_paths;
 pub(crate) mod jsonpath;
 pub(crate) mod literals;
 pub(crate) mod money;
+pub(crate) mod network;
 pub(crate) mod numbers;
 pub(crate) mod operators;
 pub(crate) mod patterns;

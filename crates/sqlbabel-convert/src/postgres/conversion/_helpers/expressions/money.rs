@@ -2,11 +2,16 @@
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
-use crate::postgres::conversion::constants::{
-    CENT_PLACES, INPUT_SPACE, MONEY_RANGE_ERROR, THOUSANDS_DIGITS, UNREAD_MONEY_ERROR,
-};
+use crate::postgres::conversion::constants::INPUT_SPACE;
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
+/// The places of a cent in money text, and the digits of each group a comma separates.
+const CENT_PLACES: usize = 2;
+const THOUSANDS_DIGITS: usize = 3;
+/// The error money text raises past the range of money, as PostgreSQL's message reads it.
+const MONEY_RANGE_ERROR: &str = "value out of range for type money";
+/// The error money text raises when no rule shows how PostgreSQL reads it.
+const UNREAD_MONEY_ERROR: &str = "no rule reads this text as PostgreSQL reads money";
 /// The cents one more than the largest money value: 2^63.
 const MONEY_LIMIT: &str = "9223372036854775808";
 

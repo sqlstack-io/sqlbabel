@@ -24,6 +24,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
+use crate::postgres::conversion::_helpers::expressions::network::network;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::expressions::strings::{
     literal_integer, string_function,
@@ -216,7 +217,7 @@ fn shape_argument(argument: &Emitted) -> ShapeArgument {
 
 /// A scalar function, a function-style cast or `mod` over its converted arguments.
 fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(converted) = geometric(name, args, site) {
+    if let Some(converted) = network(name, args, site).or_else(|| geometric(name, args, site)) {
         return converted;
     }
     let name = name.to_owned();

@@ -104,6 +104,8 @@ pub enum PostgresType {
     Money,
     /// `"char"`: one byte, or none, as a VARCHAR; a byte past ASCII is written as its octal escape.
     Char,
+    /// `inet`, `cidr`, `macaddr` or `macaddr8`, held as `Net::duckdb_name` describes.
+    Network(Net),
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -166,6 +168,40 @@ impl Shape {
     }
 }
 
+/// PostgreSQL's network address types.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Net {
+    /// `inet`: an address and its mask length, any bits right of the mask kept.
+    Inet,
+    /// `cidr`: a network, no bit set right of its mask.
+    Cidr,
+    /// `macaddr`: 6 bytes.
+    Macaddr,
+    /// `macaddr8`: 8 bytes.
+    Macaddr8,
+}
+
+impl Net {
+    /// The type's name in SQL, as `pg_type` spells it.
+    pub fn sql_name(self) -> &'static str {
+        match self {
+            Net::Inet => "inet",
+            Net::Cidr => "cidr",
+            Net::Macaddr => "macaddr",
+            Net::Macaddr8 => "macaddr8",
+        }
+    }
+
+    /// The DuckDB type holding the values: an address's family, 4 or 6, mask length and bits, or a MAC address's bytes.
+    pub fn duckdb_name(self) -> &'static str {
+        match self {
+            Net::Inet | Net::Cidr => "STRUCT(family INTEGER, bits INTEGER, address UHUGEINT)",
+            Net::Macaddr | Net::Macaddr8 => "UBIGINT",
+        }
+    }
+}
+
 impl PostgresType {
     /// The DuckDB type holding the same values.
     pub fn duckdb_name(self) -> String {
@@ -202,6 +238,7 @@ impl PostgresType {
             Self::Geometric(shape) => shape.duckdb_name().to_owned(),
             Self::Money => "BIGINT".to_owned(),
             Self::Char => "VARCHAR".to_owned(),
+            Self::Network(net) => net.duckdb_name().to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -261,6 +298,7 @@ impl PostgresType {
             Self::Geometric(shape) => shape.sql_name().to_ascii_uppercase(),
             Self::Money => "MONEY".to_owned(),
             Self::Char => "CHAR".to_owned(),
+            Self::Network(net) => net.sql_name().to_ascii_uppercase(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -300,6 +338,7 @@ impl PostgresType {
             Self::Geometric(shape) => shape.sql_name(),
             Self::Money => "money",
             Self::Char => "\"char\"",
+            Self::Network(net) => net.sql_name(),
             Self::Null => "unknown",
             Self::Text | Self::Enum { .. } => return None,
         })
@@ -434,6 +473,21 @@ pub(crate) enum Literal {
     Shape(Vec<u64>),
     /// A money constant folded at convert time, in cents.
     Money(i64),
+    /// An `inet` or `cidr` constant folded at convert time.
+    Address(Address),
+    /// A `macaddr` or `macaddr8` constant folded at convert time, its bytes in the low bits.
+    Mac(u64),
+}
+
+/// An `inet` or `cidr` value as network.c holds it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Address {
+    /// Whether the address is IPv6.
+    pub(crate) v6: bool,
+    /// The mask length, 0 to 32 for IPv4 and 0 to 128 for IPv6.
+    pub(crate) bits: u32,
+    /// The address, an IPv4 one in the low 32 bits.
+    pub(crate) value: u128,
 }
 
 /// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.
