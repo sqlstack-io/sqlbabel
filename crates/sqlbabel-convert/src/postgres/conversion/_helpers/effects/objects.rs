@@ -14,7 +14,10 @@ use crate::postgres::conversion::_helpers::effects::collations::{
 use crate::postgres::conversion::_helpers::effects::domains::{
     alter_domain, create_domain, domain_base, drop_domain,
 };
-use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
+use crate::postgres::conversion::_helpers::effects::relocations::relocate;
+use crate::postgres::conversion::_helpers::effects::routines::{
+    alter_routine, drop_routine, kept_aliases,
+};
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::effects::type_alterations::alter_type;
@@ -29,8 +32,8 @@ use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_ta
 use crate::postgres::conversion::constants::{
     BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
     DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY,
-    PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND,
-    UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF, SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE,
+    TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -97,10 +100,12 @@ pub(crate) fn create_table(
     let mut written: Vec<String> = Vec::new();
     let mut constrained: Vec<(bool, Vec<String>)> = Vec::new();
     let mut not_null: Vec<String> = Vec::new();
+    let mut defined = false;
     for column in list(table, "columns") {
         let sequences = catalog.serial_sequences.len();
         let (definition, (column_name, data_type), constraints) =
             column_definition(column, (&name, true), (catalog, log))?;
+        defined |= definition != format!("{} {}", quoted(&column_name), data_type.duckdb_name());
         if catalog.serial_sequences.len() > sequences
             && let Some(sequence) = catalog.serial_sequences.last()
         {
@@ -158,6 +163,7 @@ pub(crate) fn create_table(
         serials,
         keys: constrained,
         not_null,
+        defined,
         ..Relation::default()
     })?;
     Ok(format!(
@@ -220,6 +226,7 @@ pub(crate) fn create_view(
         columns,
         view: true,
         advancing,
+        query: Some(sql.clone()),
         ..Relation::default()
     })?;
     let replace = match or_replace {
@@ -229,45 +236,6 @@ pub(crate) fn create_view(
     Ok(format!(
         "CREATE {replace}VIEW {} AS {sql}",
         written_name(&name)
-    ))
-}
-
-/// `ALTER MATERIALIZED VIEW name SET SCHEMA schema`, into a schema the case created or `public`: DuckDB moves no table, so a copy of its rows is created there and the view dropped; refused where another definition reads it by name, an index or comment is on it, or the name is taken.
-fn move_materialized(name: &str, schema: &str, catalog: &mut Catalog) -> Result<String, Refusal> {
-    let plain = name.rsplit('.').next().unwrap_or(name);
-    let moved = match schema {
-        PUBLIC_SCHEMA => plain.to_owned(),
-        schema => format!("{schema}.{plain}"),
-    };
-    let known = schema == PUBLIC_SCHEMA || catalog.schemas.iter().any(|known| known == schema);
-    if moved == name || !known || catalog.relation(&moved).is_ok() {
-        return Err(refused(
-            "alter_object",
-            format!(
-                "no rule moves `{name}` to schema `{schema}`, which PostgreSQL refuses or DuckDB names otherwise"
-            ),
-        ));
-    }
-    catalog.unviewed(
-        name,
-        "a view may read the materialized view, which follows a move in PostgreSQL and breaks in DuckDB",
-    )?;
-    catalog.unindexed(name, None)?;
-    catalog.untyped(&moved)?;
-    let relation = catalog.relation_mut(name)?;
-    if relation.commented {
-        return Err(refused(
-            "alter_object",
-            "a comment is on the materialized view, which DuckDB's copy drops and PostgreSQL keeps"
-                .to_owned(),
-        ));
-    }
-    relation.name.clone_from(&moved);
-    Ok(format!(
-        "CREATE TABLE {} AS SELECT * FROM {}; DROP TABLE {}",
-        written_name(&moved),
-        written_name(name),
-        written_name(name)
     ))
 }
 
@@ -396,6 +364,7 @@ pub(crate) fn alter(
     let kind = field(alter, "kind").as_str().unwrap_or_default();
     if ROUTINE_KINDS.contains(&kind) {
         let (sql, (index, routine)) = alter_routine(alter, catalog)?;
+        catalog.aliases = kept_aliases((&catalog.routines[index].name, &routine.name), catalog);
         catalog.routines[index] = routine;
         return Ok(sql);
     }
@@ -414,6 +383,10 @@ pub(crate) fn alter(
         let (sql, (types, composites)) = alter_type(&name, alter, catalog)?;
         catalog.types = types;
         catalog.composites = composites;
+        return Ok(sql);
+    }
+    if let Some((sql, changed)) = relocate((kind, &name), alter, catalog)? {
+        *catalog = changed;
         return Ok(sql);
     }
     let view = match kind {
@@ -502,10 +475,6 @@ pub(crate) fn alter(
                 quoted(&old),
                 quoted(&new)
             ))
-        }
-        (Some("SET SCHEMA"), [schema]) if materialized => {
-            let schema = identifier(node_kind(schema).map_or(schema, |(_, payload)| payload))?;
-            move_materialized(&name, &schema, catalog)
         }
         (None, [operand]) if !view && !materialized => {
             if let Ok((ROW_SECURITY_OFF, [])) = keyword_tuple(operand)
@@ -753,7 +722,10 @@ fn column_change(
     match (keyword.as_str(), rest) {
         ("ADD COLUMN", [column]) => {
             let (definition, added, _) = column_definition(column, (name, false), (catalog, log))?;
-            catalog.relation_mut(name)?.columns.push(added);
+            let relation = catalog.relation_mut(name)?;
+            relation.defined |=
+                definition != format!("{} {}", quoted(&added.0), added.1.duckdb_name());
+            relation.columns.push(added);
             Ok(format!("ADD COLUMN {definition}"))
         }
         ("DROP COLUMN", [column]) => {
@@ -822,6 +794,7 @@ fn column_change(
                 .iter_mut()
                 .find(|(existing, _)| *existing == column)
                 .ok_or_else(|| refused("column", format!("`{column}` is no column of `{name}`")))?;
+            relation.defined |= matches!(keyword.as_str(), "SET DEFAULT" | "SET NOT NULL");
             let written = match (keyword.as_str(), rest) {
                 ("SET DEFAULT", [value]) => {
                     constant_default(value, entry.1, log)?.replacen("DEFAULT", "SET DEFAULT", 1)
@@ -937,6 +910,10 @@ pub(crate) fn create_object(
                 .iter()
                 .map(|option| format!(" {option}"))
                 .collect::<String>();
+            let created = object_name(field(object, "name"))?;
+            if !catalog.sequences.contains(&created) {
+                catalog.sequences.push(created);
+            }
             Ok(format!("CREATE SEQUENCE {if_not_exists}{name}{options}"))
         }
         (Some("TYPE"), None) if source == Some("AS ENUM") && if_not_exists.is_empty() => {
@@ -1220,7 +1197,8 @@ pub(crate) fn drop_object(
     let kind = field(object, "kind").as_str().unwrap_or_default();
     if ROUTINE_KINDS.contains(&kind) {
         let (sql, index) = drop_routine(object, catalog)?;
-        catalog.routines.remove(index);
+        let dropped = catalog.routines.remove(index).name;
+        catalog.aliases.retain(|(_, current)| *current != dropped);
         return Ok(sql);
     }
     if kind == COLLATION_KIND {
@@ -1287,6 +1265,9 @@ pub(crate) fn drop_object(
                 ));
             }
             catalog.indexes.retain(|index| index.name != *name);
+        }
+        if kind == SEQUENCE_KIND {
+            catalog.sequences.retain(|sequence| sequence != name);
         }
         if cascade {
             catalog.drop_schema(kind, name)?;

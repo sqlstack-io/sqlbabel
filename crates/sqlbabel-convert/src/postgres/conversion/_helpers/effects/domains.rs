@@ -24,7 +24,7 @@ fn kept(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// Refused where a type of the case already holds `name`, which PostgreSQL refuses, or its schema is one the case did not create.
+/// Refused where a type of the case already holds `name`, which PostgreSQL refuses, or its schema is one the case did not create or moved a view into.
 fn free(node: &str, name: &str, catalog: &Catalog) -> Result<(), Refusal> {
     if catalog.holds_type(name) {
         return Err(unconverted(
@@ -34,6 +34,7 @@ fn free(node: &str, name: &str, catalog: &Catalog) -> Result<(), Refusal> {
             ),
         ));
     }
+    catalog.unshadowing(name)?;
     match name.split_once('.') {
         Some((schema, _)) if !catalog.schemas.iter().any(|known| known == schema) => {
             Err(unconverted(

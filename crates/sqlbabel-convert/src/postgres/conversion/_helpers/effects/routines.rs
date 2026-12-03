@@ -176,7 +176,7 @@ pub(crate) fn create_function(
     }
 }
 
-/// `DROP FUNCTION | ROUTINE [IF EXISTS] name [(argument types)]` of one function the script created, while no view could call it, and the index of the routine it drops; refused for a list, which DuckDB drops one at a time, and for `CASCADE`.
+/// `DROP FUNCTION | ROUTINE [IF EXISTS] name [(argument types)]` of one function the script created, while no view could call it, with the macros an earlier rename kept, and the index of the routine it drops; refused for a list, which DuckDB drops one at a time, and for `CASCADE`.
 pub(crate) fn drop_routine(
     object: &Map<String, Value>,
     catalog: &Catalog,
@@ -201,10 +201,20 @@ pub(crate) fn drop_routine(
             "drop while a view exists: PostgreSQL refuses to drop a function a view calls, which DuckDB's view does not record",
         ),
     )?;
-    Ok((drop_macro(&catalog.routines[index]), index))
+    let routine = &catalog.routines[index];
+    let sql = std::iter::once(drop_macro(routine))
+        .chain(aliases_of(&routine.name, catalog).map(|alias| {
+            drop_macro(&Routine {
+                name: alias.to_owned(),
+                ..routine.clone()
+            })
+        }))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Ok((sql, index))
 }
 
-/// `ALTER FUNCTION | ROUTINE name [(argument types)]` of a function the script created: `RENAME TO`, `SET SCHEMA` into `public` or a schema the script created, or its NULL-input behaviour; DuckDB has no `ALTER MACRO`, so each creates the macro again. Also the index of the routine it alters and the routine it becomes.
+/// `ALTER FUNCTION | ROUTINE name [(argument types)]` of a function the script created: `RENAME TO`, `SET SCHEMA` into `public` or a schema the script created, or its NULL-input behaviour; DuckDB has no `ALTER MACRO`, so each creates the macro again. While a view exists, a rename or move keeps the old macro too, since PostgreSQL's view calls the function itself and DuckDB's calls it by name; a later NULL-input change replaces every macro kept for it. Also the index of the routine it alters and the routine it becomes.
 pub(crate) fn alter_routine(
     alter: &Map<String, Value>,
     catalog: &Catalog,
@@ -250,7 +260,16 @@ pub(crate) fn alter_routine(
         (None, changes) => {
             let strict = null_input(changes)?;
             let altered = Routine { strict, ..routine };
-            let sql = macro_sql(&altered, true);
+            let sql = std::iter::once(macro_sql(&altered, true))
+                .chain(aliases_of(&altered.name, catalog).map(|alias| {
+                    let kept = Routine {
+                        name: alias.to_owned(),
+                        ..altered.clone()
+                    };
+                    macro_sql(&kept, true)
+                }))
+                .collect::<Vec<_>>()
+                .join("; ");
             return Ok((sql, (index, altered)));
         }
         _ => {
@@ -266,17 +285,6 @@ pub(crate) fn alter_routine(
             format!("`{new_name}` already has that name, which PostgreSQL refuses"),
         ));
     }
-    let action = match field(alter, "action").as_str() {
-        Some("RENAME") => "rename_to",
-        _ => "set_schema",
-    };
-    unviewed(
-        catalog,
-        (
-            &format!("stmt_alter_{}_{action}", routine_kind(alter)),
-            "rename or move while a view exists: PostgreSQL's view keeps calling the function, DuckDB's looks the name up again",
-        ),
-    )?;
     let others = Catalog {
         routines: catalog
             .routines
@@ -284,6 +292,7 @@ pub(crate) fn alter_routine(
             .filter(|existing| existing.name != routine.name)
             .cloned()
             .collect(),
+        aliases: catalog.aliases.clone(),
         schemas: catalog.schemas.clone(),
         ..Catalog::default()
     };
@@ -292,12 +301,40 @@ pub(crate) fn alter_routine(
         name: new_name,
         ..routine
     };
-    let sql = format!(
-        "{}; {}",
-        drop_macro(&catalog.routines[index]),
-        macro_sql(&moved, false)
-    );
+    let sql = match catalog.relations.iter().any(Relation::reads) {
+        true => macro_sql(&moved, false),
+        false => format!(
+            "{}; {}",
+            drop_macro(&catalog.routines[index]),
+            macro_sql(&moved, false)
+        ),
+    };
     Ok((sql, (index, moved)))
+}
+
+/// The catalog's aliases after a function is renamed or moved from `old` to `new`: each alias of it follows the new name, and while a view exists, `old` becomes one, since DuckDB keeps its macro for the view.
+pub(crate) fn kept_aliases((old, new): (&str, &str), catalog: &Catalog) -> Vec<(String, String)> {
+    let mut aliases: Vec<(String, String)> = catalog
+        .aliases
+        .iter()
+        .map(|(alias, current)| match current == old {
+            true => (alias.clone(), new.to_owned()),
+            false => (alias.clone(), current.clone()),
+        })
+        .collect();
+    if old != new && catalog.relations.iter().any(Relation::reads) {
+        aliases.push((old.to_owned(), new.to_owned()));
+    }
+    aliases
+}
+
+/// The names a function's macro is also kept under, for the views that call it by an earlier name.
+fn aliases_of<'a>(name: &'a str, catalog: &'a Catalog) -> impl Iterator<Item = &'a str> {
+    catalog
+        .aliases
+        .iter()
+        .filter(move |(_, current)| current == name)
+        .map(|(alias, _)| alias.as_str())
 }
 
 /// The macro holding `routine`: its typed parameters and its result, guarded so a NULL argument returns NULL without evaluating the body where `STRICT` declares it.
@@ -414,8 +451,9 @@ fn create_record(
     Ok(sql)
 }
 
-/// Refuses a name a call could reach another function by: one `pg_catalog` holds, which PostgreSQL resolves first, one DuckDB holds, which the macro would hide from every later call, one a function of the script already has in any case, which DuckDB folds, or one in a schema the script did not create.
+/// Refuses a name a call could reach another function by: one `pg_catalog` holds, which PostgreSQL resolves first, one DuckDB holds, which the macro would hide from every later call, one a function of the script already has in any case, which DuckDB folds, one a renamed function's macro is still kept under, or one in a schema the script did not create or moved a view into.
 fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+    catalog.unshadowing(name)?;
     let (schema, bare) = match name.rsplit_once('.') {
         Some((schema, bare)) => (Some(schema), bare),
         None => (None, name),
@@ -436,13 +474,17 @@ fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
             ),
         ));
     }
-    let taken = catalog.routines.iter().any(|existing| {
-        existing
-            .name
-            .rsplit('.')
-            .next()
-            .is_some_and(|other| other.eq_ignore_ascii_case(bare))
-    });
+    let taken = catalog
+        .routines
+        .iter()
+        .map(|existing| &existing.name)
+        .chain(catalog.aliases.iter().map(|(alias, _)| alias))
+        .any(|existing| {
+            existing
+                .rsplit('.')
+                .next()
+                .is_some_and(|other| other.eq_ignore_ascii_case(bare))
+        });
     match taken {
         true => Err(refused(
             "create_function",

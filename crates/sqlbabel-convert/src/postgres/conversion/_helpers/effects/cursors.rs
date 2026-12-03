@@ -100,19 +100,22 @@ fn forward_count(operands: &[Value]) -> Result<(Option<u64>, String), Refusal> {
     };
     let count = match (word(direction).as_deref(), word(count).as_deref()) {
         (Some(CURSOR_FORWARD), Some("ALL")) => None,
-        (Some(CURSOR_FORWARD), None) => count
-            .get("literal")
-            .and_then(|literal| literal.get("value"))
-            .and_then(Value::as_str)
-            .and_then(|digits| digits.parse::<u64>().ok())
-            .filter(|count| *count > 0)
-            .map(Some)
-            .ok_or_else(|| {
-                unconverted(
-                    "fetch",
-                    "no rule converts a FETCH or MOVE of 0 or backward rows, which reads the current row again or needs a scrollable plan",
-                )
-            })?,
+        (Some(CURSOR_FORWARD), None) => {
+            let digits = count
+                .get("literal")
+                .and_then(|literal| literal.get("value"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            match digits.parse::<u64>() {
+                Ok(count) if count > 0 => Some(count),
+                _ => {
+                    return Err(unconverted(
+                        "fetch",
+                        "no rule converts a FETCH or MOVE of 0 or backward rows, which reads the current row again or needs a scrollable plan",
+                    ));
+                }
+            }
+        }
         _ => {
             return Err(unconverted(
                 "fetch",

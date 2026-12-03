@@ -54,7 +54,7 @@ fn byte_base(properties: &[Value]) -> Result<String, Refusal> {
             .strip_prefix(CATALOG_SCHEMA)
             .and_then(|rest| rest.strip_prefix('.'))
             .unwrap_or(text);
-        let from = key == "from";
+        let from = matches!(key.as_str(), "from");
         let byte = BYTE_COLLATIONS.contains(&text) || (from && text == CODE_POINT_COLLATION);
         match key.as_str() {
             "from" | "locale" | "lc_collate" | "lc_ctype" if byte => {
@@ -261,25 +261,35 @@ pub(crate) fn drop_collation(
 
 /// `node` with each `COLLATE` of a collation the case created reading its base collation instead, and the case's collations with each one a kept definition reads marked used: a view, function or prepared statement, after which a rename or drop of the collation is refused, as PostgreSQL refuses one or reads the new name where DuckDB holds the base.
 pub(crate) fn collated(node: &Value, catalog: &Catalog) -> (Value, Vec<Collation>) {
-    let mut collations = catalog.collations.clone();
     let keeps = node_kind(node).is_some_and(|(kind, _)| KEPT_DEFINITIONS.contains(&kind));
-    let rewritten = rewrite(node, &mut collations, keeps);
+    let (rewritten, read) = rewrite(node, &catalog.collations);
+    let collations: Vec<Collation> = catalog
+        .collations
+        .iter()
+        .map(|collation| Collation {
+            used: collation.used || (keeps && read.contains(&collation.name)),
+            ..collation.clone()
+        })
+        .collect();
     (rewritten, collations)
 }
 
-/// `node` with each `COLLATE` of one of `collations` reading its base, marking it used where `keeps`.
-fn rewrite(node: &Value, collations: &mut [Collation], keeps: bool) -> Value {
-    match node {
+/// `node` with each `COLLATE` of one of `collations` reading its base, and the names of those it read.
+fn rewrite(node: &Value, collations: &[Collation]) -> (Value, Vec<String>) {
+    let mut read: Vec<String> = Vec::new();
+    let rewritten = match node {
         Value::Object(fields) => {
             let mut rewritten = serde_json::Map::new();
             for (key, value) in fields {
-                rewritten.insert(key.clone(), rewrite(value, collations, keeps));
+                let (value, names) = rewrite(value, collations);
+                read.extend(names);
+                rewritten.insert(key.clone(), value);
             }
             if let Some(Value::Object(collation)) = rewritten.get_mut("collation")
                 && let Some(name) = collation.get("collation").and_then(Value::as_str)
-                && let Some(known) = collations.iter_mut().find(|known| known.name == kept(name))
+                && let Some(known) = collations.iter().find(|known| known.name == kept(name))
             {
-                known.used |= keeps;
+                read.push(known.name.clone());
                 collation.insert("collation".to_owned(), Value::String(known.base.clone()));
                 collation.insert("double_quoted".to_owned(), Value::Bool(true));
             }
@@ -288,9 +298,14 @@ fn rewrite(node: &Value, collations: &mut [Collation], keeps: bool) -> Value {
         Value::Array(items) => Value::Array(
             items
                 .iter()
-                .map(|item| rewrite(item, collations, keeps))
+                .map(|item| {
+                    let (item, names) = rewrite(item, collations);
+                    read.extend(names);
+                    item
+                })
                 .collect(),
         ),
         other => other.clone(),
-    }
+    };
+    (rewritten, read)
 }

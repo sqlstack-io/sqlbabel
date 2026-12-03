@@ -5,6 +5,7 @@ pub(crate) mod domains;
 pub(crate) mod enums;
 pub(crate) mod objects;
 pub(crate) mod probes;
+pub(crate) mod relocations;
 pub(crate) mod routines;
 pub(crate) mod rows;
 pub(crate) mod sequences;
