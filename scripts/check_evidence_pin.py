@@ -6,7 +6,7 @@ from scripts.evidence_pin.main.check import run_pin_check
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Fail when a dialect's pin is malformed, unverified, off main, removed or rewrites evidence."""
+    """Fail when a dialect's pin is malformed, unverified, off main, removed or rewrites it."""
     return run_pin_check(argv)
 
 
