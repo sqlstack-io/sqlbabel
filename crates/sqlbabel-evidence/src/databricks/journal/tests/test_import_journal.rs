@@ -2,11 +2,12 @@ use serde_json::json;
 use sqlbabel_compare::values::models::CanonicalValue;
 
 use crate::databricks::journal::tests::helpers::{
-    decoded_cell, decoded_cell_from, outcome_of, read_with_microseconds, refusal_of, written_format,
+    decoded_cell, decoded_cell_from, outcome_of, read_with_microseconds, refusal_of,
+    stored_message, written_format,
 };
 use crate::databricks::journal::tests::test_types::{
     CellTestCase, FormatCellTestCase, LinkTestCase, MicrosecondRead, MicrosecondReadTestCase,
-    Outcome, OutcomeTestCase, Refusal, WrittenFormatTestCase,
+    Outcome, OutcomeTestCase, Refusal, StoredMessageTestCase, WrittenFormatTestCase,
 };
 
 #[test]
@@ -461,6 +462,34 @@ fn given_a_truncated_recording_when_a_microsecond_re_recording_exists_then_verif
                 fragment
             ),
             test_case.expected_read,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_failure_message_holding_identifying_values_when_importing_then_the_result_stores_placeholders()
+ {
+    let test_cases = [
+        StoredMessageTestCase {
+            description: "an address and a workspace URL are masked",
+            message: "[INVALID_PARAMETER_VALUE] Notify ops-team@example.com, see https://dbc-1a2b3c4d-5e6f.cloud.databricks.com/sql/history for details. SQLSTATE: 22023",
+            expected_message: Some(
+                "[INVALID_PARAMETER_VALUE] Notify <address>, see <url> for details. SQLSTATE: 22023",
+            ),
+        },
+        StoredMessageTestCase {
+            description: "a message holding nothing identifying is stored as written",
+            message: "[ARITHMETIC_OVERFLOW] overflow. SQLSTATE: 22003",
+            expected_message: Some("[ARITHMETIC_OVERFLOW] overflow. SQLSTATE: 22003"),
+        },
+    ];
+    for test_case in test_cases {
+        let fields = json!({"state": "FAILED", "error": {"error_code": "BAD_REQUEST", "message": test_case.message}});
+        assert_eq!(
+            stored_message(&fields).as_deref(),
+            test_case.expected_message,
             "{}",
             test_case.description
         );

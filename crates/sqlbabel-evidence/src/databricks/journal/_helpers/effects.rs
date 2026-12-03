@@ -3,11 +3,12 @@
 use std::path::Path;
 
 use crate::constants::{CASE_SCHEMA, EVIDENCE_FORMAT, HOME_CATALOG};
+use crate::databricks::journal::_helpers::messages::masked;
 use crate::databricks::journal::_helpers::outcomes::{
     create_new, metadata, recorded_failure, text_arrow, warehouse_column,
 };
 use crate::databricks::journal::constants::{
-    CREATED_NAME_KINDS, FAILED, RUN_SCHEMA_PREFIX, SUCCEEDED, UNRECORDED_CELL_TEXT,
+    CREATED_NAME_KINDS, FAILED, RUN_SCHEMA_PREFIX, SUCCEEDED, UNRECORDED_COLUMNS,
 };
 use crate::databricks::journal::models::{
     JournalEffect, JournalProbe, JournalRow, JournalStatement, RowImport, RunNames,
@@ -60,16 +61,10 @@ fn imported_effect(
     }
     let base = metadata((case, row), None, (None, warehouse_version));
     let names = match (effect.returning, &journal.names) {
-        (true, Some(names)) => case_names(names)?,
+        (_, Some(names)) => case_names(names)?,
         (true, None) => {
             return Err(
                 "the journal records no names the case ran under, for a case recording the rows its statements return"
-                    .to_owned(),
-            );
-        }
-        (false, Some(_)) => {
-            return Err(
-                "the journal records the names the case ran under, which only a case recording returned rows reads"
                     .to_owned(),
             );
         }
@@ -82,7 +77,7 @@ fn imported_effect(
     let mut outcomes: Vec<StatementOutcome> = Vec::with_capacity(journal.statements.len());
     let mut returned: Vec<(usize, Vec<u8>)> = Vec::new();
     for (index, statement) in journal.statements.iter().enumerate() {
-        let mut outcome = statement_outcome(statement)?;
+        let mut outcome = statement_outcome(statement, &names)?;
         match (&statement.returned, effect.returning, outcome.outcome) {
             (Some(rows), true, StatementResult::Done) => {
                 let rows = with_case_names(rows, &names)
@@ -174,6 +169,16 @@ fn case_names(names: &RunNames) -> Result<Vec<(String, String)>, String> {
 
 /// `rows` with each name the case ran under written as the receipt writes it, in name columns only; or why a cell cannot be recorded: one naming an object of another run or case, or holding an address or a path.
 fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<JournalProbe, String> {
+    if let Some(column) = rows
+        .columns
+        .iter()
+        .find(|column| unrecorded_column(&column.name))
+    {
+        return Err(format!(
+            "the returned rows hold column `{}`, which names a person, a service or compute, never recorded",
+            column.name
+        ));
+    }
     let named: Vec<bool> = rows
         .columns
         .iter()
@@ -193,9 +198,9 @@ fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<Journa
                     "a returned cell `{text}` names an object of another run or case"
                 ));
             }
-            if UNRECORDED_CELL_TEXT.iter().any(|mark| text.contains(mark)) {
+            if masked(text)? != *text {
                 return Err(
-                    "a returned cell holds an address or a path, which evidence never records"
+                    "a returned cell holds an address, a path or an id, which evidence never records"
                         .to_owned(),
                 );
             }
@@ -222,7 +227,10 @@ fn counts_problem(effect: &PendingEffect, journal: &JournalEffect) -> Option<Str
 }
 
 /// One statement's outcome as the receipt records it, or why its error is no case outcome.
-fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, String> {
+fn statement_outcome(
+    statement: &JournalStatement,
+    names: &[(&str, &str)],
+) -> Result<StatementOutcome, String> {
     match (statement.state.as_str(), &statement.error) {
         (SUCCEEDED, None) => Ok(StatementOutcome {
             outcome: StatementResult::Done,
@@ -235,7 +243,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             outcome: StatementResult::Error,
             affected_rows: None,
             command: None,
-            error: Some(recorded_failure(error)?),
+            error: Some(recorded_failure(error, names)?),
             returned: None,
         }),
         (state, _) => Err(format!("an effect statement ended {state}")),
@@ -304,4 +312,11 @@ fn pretty<T: serde::Serialize>(value: &T) -> Result<String, EvidenceError> {
     serde_json::to_string_pretty(value)
         .map(|text| text + "\n")
         .map_err(|error| EvidenceError::Io(error.to_string()))
+}
+
+/// Whether `column` names a person, a service or compute, compared without case.
+fn unrecorded_column(column: &str) -> bool {
+    UNRECORDED_COLUMNS
+        .iter()
+        .any(|unrecorded| unrecorded.eq_ignore_ascii_case(column))
 }

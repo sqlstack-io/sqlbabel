@@ -321,6 +321,65 @@ pub(crate) fn returned_import(
     rows: &[&[Option<&str>]],
     names: serde_json::Value,
 ) -> ReturnedImport {
+    let typed: Vec<serde_json::Value> = columns
+        .iter()
+        .map(|name| serde_json::json!({ "name": name, "type_name": "STRING", "type_text": "STRING" }))
+        .collect();
+    let statement = serde_json::json!({
+        "state": "SUCCEEDED",
+        "command": "SHOW",
+        "returned": { "columns": typed, "rows": rows, "row_count": rows.len() },
+    });
+    let (directory, hash, refusals) = returning_line_import(&statement, names);
+    let written = directory
+        .path()
+        .join("results")
+        .join(format!("{hash}.s0.arrow"));
+    let rows: Vec<Vec<String>> = written_files(directory.path(), &written)
+        .iter()
+        .flat_map(|path| arrow_rows(path))
+        .collect();
+    ReturnedImport { rows, refusals }
+}
+
+/// Imports one journal line answering the returning case, its statement failing with `message` and the recorder naming its runs as `names` (none when null): the message the receipt stores, as its one row, and why the line records no result, if it does not.
+pub(crate) fn failed_import(message: &str, names: serde_json::Value) -> ReturnedImport {
+    let statement = serde_json::json!({ "state": "FAILED", "error": { "message": message } });
+    let (directory, hash, refusals) = returning_line_import(&statement, names);
+    let receipt = directory
+        .path()
+        .join("results")
+        .join(format!("{hash}.effect.json"));
+    let rows: Vec<Vec<String>> = written_files(directory.path(), &receipt)
+        .iter()
+        .map(|path| std::fs::read_to_string(path).expect("the receipt reads"))
+        .map(|text| serde_json::from_str::<serde_json::Value>(&text).expect("the receipt is JSON"))
+        .map(|receipt| {
+            vec![
+                receipt["outcomes"][0]["error"]["message"]
+                    .as_str()
+                    .expect("the statement's error has a message")
+                    .to_owned(),
+            ]
+        })
+        .collect();
+    ReturnedImport { rows, refusals }
+}
+
+/// `path` when the import under `root` wrote it, else nothing.
+fn written_files(root: &Path, path: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(root.join("results"))
+        .expect("the results directory reads")
+        .map(|entry| entry.expect("a results entry").path())
+        .filter(|written| written == path)
+        .collect()
+}
+
+/// Imports one journal line answering the returning case with `statement` under the recorder's `names`: the directory it wrote into, the case's hash, and why the line records no result, if it does not.
+fn returning_line_import(
+    statement: &serde_json::Value,
+    names: serde_json::Value,
+) -> (tempfile::TempDir, String, Vec<String>) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation").join("utility");
@@ -336,19 +395,11 @@ pub(crate) fn returned_import(
     let [case] = cases.as_slice() else {
         panic!("the form holds one case");
     };
-    let typed: Vec<serde_json::Value> = columns
-        .iter()
-        .map(|name| serde_json::json!({ "name": name, "type_name": "STRING", "type_text": "STRING" }))
-        .collect();
     let probe = serde_json::json!([{ "columns": [{ "name": "a", "type_name": "INT", "type_text": "INT" }], "rows": [], "row_count": 0 }]);
     let effect = serde_json::json!({
         "case_hash": case.hash,
         "names": names,
-        "statements": [{
-            "state": "SUCCEEDED",
-            "command": "SHOW",
-            "returned": { "columns": typed, "rows": rows, "row_count": rows.len() },
-        }],
+        "statements": [statement],
         "before": probe,
         "after": probe,
     });
@@ -373,14 +424,16 @@ pub(crate) fn returned_import(
         .iter()
         .map(|(_, reason)| reason.clone())
         .collect();
-    let written = results.join(format!("{}.s0.arrow", case.hash));
-    let rows: Vec<Vec<String>> = std::fs::read_dir(&results)
-        .expect("the results directory reads")
-        .map(|entry| entry.expect("a results entry").path())
-        .filter(|path| *path == written)
-        .flat_map(|path| arrow_rows(&path))
-        .collect();
-    ReturnedImport { rows, refusals }
+    let hash = case.hash.clone();
+    (directory, hash, refusals)
+}
+
+/// The message a translation case's result stores after importing `fields`' line, or none when the line records no result.
+pub(crate) fn stored_message(fields: &serde_json::Value) -> Option<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    import(directory.path(), fields);
+    let stored = load_result(&directory.path().join("results"), CASE_HASH).expect("readable");
+    stored.and_then(|stored| stored.metadata.error?.message)
 }
 
 /// The rows of the Arrow file at `path`, each cell as text and a null as `NULL`.

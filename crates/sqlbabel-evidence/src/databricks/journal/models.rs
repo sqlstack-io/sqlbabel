@@ -62,7 +62,7 @@ pub struct JournalEffect {
     pub before: Vec<JournalProbe>,
     /// Each probe's rows after the statements, in the case's order.
     pub after: Vec<JournalProbe>,
-    /// The names the case ran under, for a case recording the rows its statements return.
+    /// The names the case ran under, which import writes as the case's own in its error messages and in the rows its statements return.
     #[serde(default)]
     pub names: Option<RunNames>,
 }

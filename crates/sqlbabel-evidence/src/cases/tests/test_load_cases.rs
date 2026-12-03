@@ -1209,6 +1209,40 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             ),
         },
         LoadTestCase {
+            description: "a column qualified by a schema the case creates would stop resolving once the recorder renames the schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\", \"CREATE TABLE s1.u (a INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT s1.u.a FROM s1.u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "qualifies a column with `s1`, a schema or catalog the case creates",
+            ),
+        },
+        LoadTestCase {
+            description: "a column qualified by a catalog the case creates is refused at its first qualifier",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE CATALOG c1\", \"CREATE SCHEMA c1.s1\", \"CREATE TABLE c1.s1.u (a INT)\"]\n\n[case.effect]\nstatements = [\"UPDATE c1.s1.u SET a = c1.s1.u.a + 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "qualifies a column with `c1`, a schema or catalog the case creates",
+            ),
+        },
+        LoadTestCase {
+            description: "a two-part column qualified by a table alias named like the case's schema still passes",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\", \"CREATE TABLE s1.u (a INT)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT s1.a FROM s1.u AS s1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a struct field read through a table's column is no schema qualifier",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE TABLE u (b STRUCT<c: INT>)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT u.b.c FROM u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "DESCRIBE SCHEMA reads the schema's owner and storage location",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE SCHEMA s1\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("describes something other than a table or a query"),
+        },
+        LoadTestCase {
             description: "DESCRIBE EXTENDED reads the table's owner and storage",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE TABLE EXTENDED t\"]\nreturning = true\nstate = [{ table = \"t\" }]",

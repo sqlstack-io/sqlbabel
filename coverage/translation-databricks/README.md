@@ -21,7 +21,15 @@ file lists only what differs.
   `order = "ordered"`. In the columns naming schemas and catalogs, the receipt writes the schema
   the case ran in as `<case_schema>`, its catalog as `<home_catalog>` and the ones it created by
   their own names, and verify reads DuckDB's `main` and `memory` the same way. Only such a case
-  may run `SHOW` or `DESCRIBE`.
+  may run `SHOW` or `DESCRIBE`, of a table or a query only.
+- Recording effect cases: pending files mark each schema or catalog a case names as its own,
+  `{{s1}}` or `{{c1}}`, in every effect case. The recorder runs each mark as the case's schema
+  followed by `_s1` or `_c1`, and its journal names the schema, the home catalog and every created
+  name. A case recording returned rows needs those names; for any other case they are optional.
+  Import writes them back as the case's own in error messages and returned rows, masks URLs and
+  storage paths, addresses, principals and workspace, cluster, warehouse, pipeline and request ids
+  in error messages, and leaves a case pending when a returned cell holds any of them, when its
+  rows hold an owner, creator or compute id column, or when a message names another run's schema.
 - `form-links.toml`: how operators, clauses, casts and the query shell every case runs in link to
   forms. Function calls link by name; a `[[within]]` entry links its function forms only in a
   statement using its constructs, so a plain FIRST never credits MATCH_RECOGNIZE's FIRST.

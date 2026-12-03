@@ -208,5 +208,5 @@ pub const SHOW_LISTS: &[&str] = &[
     "DATABASES",
     "CATALOGS",
 ];
-/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns, a query's, and its own schema or catalog.
-pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY", "SCHEMA", "DATABASE", "CATALOG"];
+/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns and a query's; a schema's or a catalog's description reads its owner and its storage location.
+pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY"];

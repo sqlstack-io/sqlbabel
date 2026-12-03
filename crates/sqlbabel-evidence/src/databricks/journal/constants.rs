@@ -45,5 +45,44 @@ pub const ERROR_CLASS_OPEN: char = '[';
 pub const RUN_SCHEMA_PREFIX: &str = "sqb_e2_";
 /// What a schema or catalog a case creates is named, before its number: `s<n>` or `c<n>`.
 pub const CREATED_NAME_KINDS: &[char] = &['s', 'c'];
-/// Text a returned cell never holds in evidence: an address, such as an owner's, or a path to storage.
-pub const UNRECORDED_CELL_TEXT: &[&str] = &["@", "://"];
+/// What a Databricks error message or returned cell holds that evidence never records, each a pattern and what a message is stored with in its place, applied in order: URLs and storage paths, addresses, request ids, the account, the metastore, principals, buckets, workspace hosts, cluster ids, pipeline, update and statement ids, and warehouse ids.
+pub const MESSAGE_MASKS: &[(&str, &str)] = &[
+    (r"\b[a-z][a-z0-9+.-]*:/[^\s'`]*", "<url>"),
+    (r#"[^\s'`"<>()\[\],;]+@[^\s'`"<>()\[\],;]+"#, "<address>"),
+    (r"RequestId=[0-9a-f-]+", "RequestId=<id>"),
+    (
+        r"\baccount [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
+        "account <account>",
+    ),
+    (r"\bMetastore '[^']*'", "Metastore '<metastore>'"),
+    (
+        r"`[^`]*` of type METASTORE\b",
+        "`<metastore>` of type METASTORE",
+    ),
+    (r"\bPrincipal '[^']*'", "Principal '<principal>'"),
+    (r"\bstorage bucket '[^']*'", "storage bucket '<bucket>'"),
+    (
+        r"\b[a-z0-9-]+\.(?:cloud\.databricks\.com|azuredatabricks\.net|gcp\.databricks\.com)\b",
+        "<host>",
+    ),
+    (r"\b\d{4}-\d{6}-[a-z0-9]{8}\b", "<cluster>"),
+    (
+        r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
+        "<id>",
+    ),
+    (
+        r"\b([Ww]arehouse(?: id)?) [`']?[0-9a-f]{16}\b[`']?",
+        "$1 <id>",
+    ),
+];
+/// The columns of returned rows that name a person, a service or the compute that ran a statement, never recorded.
+pub const UNRECORDED_COLUMNS: &[&str] = &[
+    "owner",
+    "creator",
+    "created_by",
+    "updated_by",
+    "last_modified_by",
+    "pipeline_id",
+    "cluster_id",
+    "warehouse_id",
+];

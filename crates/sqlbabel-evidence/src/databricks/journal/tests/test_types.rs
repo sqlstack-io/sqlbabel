@@ -99,3 +99,18 @@ pub(crate) struct ReturnedImport {
     pub(crate) rows: Vec<Vec<String>>,
     pub(crate) refusals: Vec<String>,
 }
+
+/// An effect statement's failure message as the journal holds it, and what the receipt stores after import, or why the import refuses it.
+pub(crate) struct FailedImportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) message: &'static str,
+    pub(crate) expected_rows: &'static [&'static [&'static str]],
+    pub(crate) expected_refusals: &'static [&'static str],
+}
+
+/// A translation case's failure message as the journal holds it, and the message its result stores.
+pub(crate) struct StoredMessageTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) message: &'static str,
+    pub(crate) expected_message: Option<&'static str>,
+}

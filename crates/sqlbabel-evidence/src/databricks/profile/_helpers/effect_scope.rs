@@ -9,8 +9,8 @@ use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::constants::{
     ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, CREATE_SCHEMA_NODE,
     DESCRIBE_KINDS, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
-    FORMAT_PROPERTY, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS,
-    NAMESPACE_UTILITIES, SET_NODE, SHOW_LISTS, TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
+    FORMAT_PROPERTY, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_UTILITIES, SET_NODE, SHOW_LISTS,
+    TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, and whether it is a statement under test of a case recording the rows it returns.
@@ -145,9 +145,8 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
         "show" => (["scope", "db"].iter().filter_map(|key| payload.get(*key)).collect(), None),
         "describe" if !DESCRIBE_KINDS.contains(&text("kind")) || payload.get("extended").is_some_and(|extended| extended == true) => (
             Vec::new(),
-            Some("describes something other than a table, a query or the case's own schema or catalog, or describes it extended, which reads its owner and storage".to_owned()),
+            Some("describes something other than a table or a query, or describes it extended, which reads an owner and a storage location".to_owned()),
         ),
-        "describe" if NAMESPACE_DESCRIBE_KINDS.contains(&text("kind")) => (payload.get("target").into_iter().collect(), None),
         "describe" => (Vec::new(), None),
         "create_schema" => {
             let plain = payload
@@ -320,6 +319,15 @@ fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
                     "names schema `{schema}`, where an effect case names only objects of the one it runs in"
                 ));
             }
+            if let Some(qualifier) = fields
+                .get("dot")
+                .and_then(dotted_column_qualifier)
+                .filter(|qualifier| created.contains(*qualifier))
+            {
+                return Some(format!(
+                    "qualifies a column with `{qualifier}`, a schema or catalog the case creates, which the recorder renames only where it names a relation; qualify the column by its table alone"
+                ));
+            }
             if let Some(name) = CALL_NODES
                 .iter()
                 .find_map(|node| fields.get(*node))
@@ -339,4 +347,13 @@ fn reach_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// The first qualifier of a column reference written with more parts than a table and a column, such as `s1` in `s1.u.a`, which the parser reads as a field of column `u` of table `s1`.
+fn dotted_column_qualifier(dot: &Value) -> Option<&str> {
+    let mut base = dot.get("this")?;
+    while let Some(inner) = base.get("dot") {
+        base = inner.get("this")?;
+    }
+    base.pointer("/column/table/name")?.as_str()
 }

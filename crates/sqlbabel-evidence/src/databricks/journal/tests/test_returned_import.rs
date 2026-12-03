@@ -1,7 +1,7 @@
 //! The rows a Databricks effect statement returned, imported with the names the case ran under written as its own.
 
-use crate::databricks::journal::tests::helpers::{returned_import, run_names};
-use crate::databricks::journal::tests::test_types::ReturnedImportTestCase;
+use crate::databricks::journal::tests::helpers::{failed_import, returned_import, run_names};
+use crate::databricks::journal::tests::test_types::{FailedImportTestCase, ReturnedImportTestCase};
 
 #[test]
 fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_own_names_are_rewritten()
@@ -77,7 +77,40 @@ fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_ow
             names: run_names(),
             expected_rows: &[],
             expected_refusals: &[
-                "statement 1: a returned cell holds an address or a path, which evidence never records",
+                "statement 1: a returned cell holds an address, a path or an id, which evidence never records",
+            ],
+        },
+        ReturnedImportTestCase {
+            description: "a storage path with one slash fails the import",
+            columns: &["col_name", "data_type"],
+            rows: &[&[Some("Location"), Some("file:/tmp/warehouse")]],
+            names: run_names(),
+            expected_rows: &[],
+            expected_refusals: &[
+                "statement 1: a returned cell holds an address, a path or an id, which evidence never records",
+            ],
+        },
+        ReturnedImportTestCase {
+            description: "a column naming an owner fails the import, whatever it holds",
+            columns: &["tableName", "owner"],
+            rows: &[&[Some("t"), Some("recorder")]],
+            names: run_names(),
+            expected_rows: &[],
+            expected_refusals: &[
+                "statement 1: the returned rows hold column `owner`, which names a person, a service or compute, never recorded",
+            ],
+        },
+        ReturnedImportTestCase {
+            description: "a pipeline id in a returned cell fails the import",
+            columns: &["col_name", "data_type"],
+            rows: &[&[
+                Some("Pipeline"),
+                Some("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"),
+            ]],
+            names: run_names(),
+            expected_rows: &[],
+            expected_refusals: &[
+                "statement 1: a returned cell holds an address, a path or an id, which evidence never records",
             ],
         },
         ReturnedImportTestCase {
@@ -93,6 +126,78 @@ fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_ow
     ];
     for test_case in test_cases {
         let imported = returned_import(test_case.columns, test_case.rows, test_case.names);
+        assert_eq!(
+            imported.rows, test_case.expected_rows,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            imported.refusals, test_case.expected_refusals,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_effect_statement_failing_with_identifying_values_when_imported_then_its_message_holds_the_case_s_names_and_placeholders()
+ {
+    let test_cases = [
+        FailedImportTestCase {
+            description: "a permission error naming a principal, a request and the case's schema",
+            message: "[RequestId=4c1f9a2e-0b7d-4e5a-9c3b-2f8e6d1a7b90 ErrorClass=PERMISSION_DENIED] Principal 'recorder-bot@example.com' does not have USE SCHEMA on Schema 'workspace.sqb_e2_r1_a0001'. SQLSTATE: 42000",
+            expected_rows: &[&[
+                "[RequestId=<id> ErrorClass=PERMISSION_DENIED] Principal '<principal>' does not have USE SCHEMA on Schema '<home_catalog>.<case_schema>'. SQLSTATE: 42000",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "a pipeline error with its update, its pipeline and an event-log URL on the workspace host",
+            message: "[PIPELINE_UPDATE_FAILED] Update 9f8e7d6c-5b4a-4321-8fed-cba987654321 of pipeline 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d failed; see https://dbc-1a2b3c4d-5e6f.cloud.databricks.com/pipelines/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/updates/9f8e7d6c-5b4a-4321-8fed-cba987654321?o=1234567890123456 for the event log. SQLSTATE: 42000",
+            expected_rows: &[&[
+                "[PIPELINE_UPDATE_FAILED] Update <id> of pipeline <id> failed; see <url> for the event log. SQLSTATE: 42000",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "a warehouse id, a cluster id and a storage path",
+            message: "[NOT_SUPPORTED_WITH_DB_SQL] LOAD DATA from dbfs:/tmp/in is not supported on SQL warehouse 0123456789abcdef; run it on cluster 1203-041522-abcd1234 instead. SQLSTATE: 0A000",
+            expected_rows: &[&[
+                "[NOT_SUPPORTED_WITH_DB_SQL] LOAD DATA from <url> is not supported on SQL warehouse <id>; run it on cluster <cluster> instead. SQLSTATE: 0A000",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "the run's schema and a schema the case created are written as the case's own",
+            message: "[TABLE_OR_VIEW_NOT_FOUND] The table or view `workspace`.`sqb_e2_r1_a0001_s1`.`u` cannot be found. SQLSTATE: 42P01",
+            expected_rows: &[&[
+                "[TABLE_OR_VIEW_NOT_FOUND] The table or view `<home_catalog>`.`s1`.`u` cannot be found. SQLSTATE: 42P01",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "the home catalog is the case's only as an identifier, and the same word in prose stays",
+            message: "[INVALID_PARAMETER_VALUE] The workspace default applies to `workspace`.`sqb_e2_r1_a0001`.`t` and 'workspace.sqb_e2_r1_a0001'. SQLSTATE: 22023",
+            expected_rows: &[&[
+                "[INVALID_PARAMETER_VALUE] The workspace default applies to `<home_catalog>`.`<case_schema>`.`t` and '<home_catalog>.<case_schema>'. SQLSTATE: 22023",
+            ]],
+            expected_refusals: &[],
+        },
+        FailedImportTestCase {
+            description: "another run's schema inside a path is refused, not masked away with the path",
+            message: "[INVALID_PARAMETER_VALUE] Cannot read dbfs:/tmp/sqb_e2_r1_a0002/part-0. SQLSTATE: 22023",
+            expected_rows: &[],
+            expected_refusals: &["the error message names an object of another run or case"],
+        },
+        FailedImportTestCase {
+            description: "another run's schema leaves the case pending",
+            message: "[TABLE_OR_VIEW_NOT_FOUND] The table or view `workspace`.`sqb_e2_r1_a0002`.`t` cannot be found. SQLSTATE: 42P01",
+            expected_rows: &[],
+            expected_refusals: &["the error message names an object of another run or case"],
+        },
+    ];
+    for test_case in test_cases {
+        let imported = failed_import(test_case.message, run_names());
         assert_eq!(
             imported.rows, test_case.expected_rows,
             "{}",
