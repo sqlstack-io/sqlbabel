@@ -10,6 +10,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 };
 use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
+use crate::postgres::conversion::_helpers::effects::type_alterations::alter_type;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
@@ -330,6 +331,12 @@ pub(crate) fn alter(
         return Ok(sql);
     }
     let name = object_name(field(alter, "name"))?;
+    if kind == TYPE_KIND {
+        let (sql, (types, composites)) = alter_type(&name, alter, catalog)?;
+        catalog.types = types;
+        catalog.composites = composites;
+        return Ok(sql);
+    }
     let view = match kind {
         "TABLE" => false,
         "VIEW" => true,
@@ -974,29 +981,7 @@ fn composite_type(
             ));
         };
         let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
-        let data_type = match cast_target(
-            node_kind(data_type).map_or(data_type, |(_, payload)| payload),
-        )? {
-            CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => {
-                data_type
-            }
-            CastTarget::Exact(data_type)
-                if COMPOSITE_ATTRIBUTES
-                    .iter()
-                    .any(|(held, _, _)| *held == data_type) =>
-            {
-                data_type
-            }
-            target => {
-                return Err(refused(
-                    "create_object",
-                    format!(
-                        "no rule holds a composite attribute of {}, which DuckDB's struct would not read back as PostgreSQL writes it",
-                        target.name()
-                    ),
-                ));
-            }
-        };
+        let data_type = attribute_type(data_type)?;
         if column.len() > MAX_NAME_BYTES || columns.iter().any(|(existing, _)| *existing == column)
         {
             return Err(refused(
@@ -1017,6 +1002,29 @@ fn composite_type(
         fields.join(", ")
     );
     Ok((sql, (name, columns)))
+}
+
+/// A composite attribute's type: one the types probe reads back from DuckDB's struct as PostgreSQL writes it.
+pub(crate) fn attribute_type(node: &Value) -> Result<PostgresType, Refusal> {
+    match cast_target(node_kind(node).map_or(node, |(_, payload)| payload))? {
+        CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => {
+            Ok(data_type)
+        }
+        CastTarget::Exact(data_type)
+            if COMPOSITE_ATTRIBUTES
+                .iter()
+                .any(|(held, _, _)| *held == data_type) =>
+        {
+            Ok(data_type)
+        }
+        target => Err(refused(
+            "create_object",
+            format!(
+                "no rule holds a composite attribute of {}, which DuckDB's struct would not read back as PostgreSQL writes it",
+                target.name()
+            ),
+        )),
+    }
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
