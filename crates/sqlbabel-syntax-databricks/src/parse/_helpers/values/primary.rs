@@ -187,6 +187,56 @@ fn is_typed_text(word: &str, text: &str) -> bool {
     }
 }
 
+/// Whether an interval text has its `from TO to` fields, as `d h:m` for `DAY TO MINUTE`.
+fn fits_unit_range(text: &str, from: &str, to: &str) -> bool {
+    const DAY_TIME: [&str; 4] = ["DAY", "HOUR", "MINUTE", "SECOND"];
+    const YEAR_MONTH: [&str; 2] = ["YEAR", "MONTH"];
+    let trimmed: &str = text.trim();
+    let unsigned: &str = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
+    if unsigned
+        .chars()
+        .any(|character| character.is_ascii_alphabetic())
+    {
+        return true;
+    }
+    let digits = |field: &str| !field.is_empty() && field.chars().all(|c| c.is_ascii_digit());
+    let span = |units: &[&str]| {
+        let first = units
+            .iter()
+            .position(|unit| unit.eq_ignore_ascii_case(from))?;
+        let last = units
+            .iter()
+            .position(|unit| unit.eq_ignore_ascii_case(to))?;
+        (first < last).then_some((first, last))
+    };
+    if let Some((first, last)) = span(&YEAR_MONTH) {
+        let fields: Vec<&str> = unsigned.split('-').collect();
+        return fields.len() == last - first + 1 && fields.iter().all(|field| digits(field));
+    }
+    let Some((first, last)) = span(&DAY_TIME) else {
+        return true;
+    };
+    let (day, clock): (Option<&str>, &str) = match first == 0 {
+        true => match unsigned.split_once(' ') {
+            Some((day, clock)) => (Some(day), clock),
+            None => (Some(unsigned), ""),
+        },
+        false => (None, unsigned),
+    };
+    let mut fields: Vec<&str> = day.into_iter().collect();
+    if !clock.is_empty() || day.is_none() {
+        fields.extend(clock.split(':'));
+    }
+    let seconds: Option<&str> = (last + 1 == DAY_TIME.len()).then(|| fields.pop()).flatten();
+    let seconds_fit: bool = seconds.is_none_or(|field| match field.split_once('.') {
+        Some((whole, fraction)) => digits(whole) && digits(fraction),
+        None => digits(field),
+    });
+    fields.len() + usize::from(seconds.is_some()) == last - first + 1
+        && fields.iter().all(|field| digits(field))
+        && seconds_fit
+}
+
 impl Parser<'_> {
     /// A `RETAIN DROPPED` period: an interval of the integer count in the unit as written.
     pub(crate) fn retention_period(&mut self) -> Parsing<Expression> {
@@ -640,6 +690,22 @@ impl Parser<'_> {
             .is_some_and(|word| UNIT_TO_UNITS.contains(&word.as_str()))
             && self.kw_at(width + 1, "TO");
         if range {
+            let at: usize = self.offset();
+            let text: Option<String> = string_only
+                .then(|| self.peek().map(|token| token.value.clone()))
+                .flatten();
+            let from: String = self.word_at(width).unwrap_or_default();
+            let to: String = self.word_at(width + 2).unwrap_or_default();
+            if let Some(text) = text.filter(|text| !fits_unit_range(text, &from, &to)) {
+                return Err(self.error_with(
+                    &format!(
+                        "[INVALID_INTERVAL_FORMAT.UNMATCHED_FORMAT_STRING_WITH_NOTICE] Error \
+                         parsing '{text}' to interval."
+                    ),
+                    at,
+                    true,
+                ));
+            }
             let value: Expression = self.interval_value()?;
             let from: IntervalUnit = self.range_unit()?;
             self.expect_kw("TO")?;
