@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path, PurePosixPath
 
 from scripts.evidence_pin._helpers.git import blob, changed_paths, fetch, has_commit, is_ancestor
@@ -15,10 +16,11 @@ from scripts.evidence_pin.constants import (
     MODIFIED_STATUS,
     PIN_FILE,
     PLACEHOLDER_COMMIT,
+    QUERY_ID_MASK,
     SHORT_COMMIT,
 )
 from scripts.evidence_pin.exceptions import PinFileError
-from scripts.evidence_pin.models import ChangedPath, EvidencePin
+from scripts.evidence_pin.models import ChangedPath, EvidencePin, RecordedRewrite
 
 
 def main_branch_problems(*, clone: Path, commit: str) -> list[str]:
@@ -75,9 +77,41 @@ def _change_problems(*, clone: Path, old: str, new: str, change: ChangedPath) ->
         return [f"{change.path}: recorded evidence is append-only (status {change.status} {span})"]
     before: bytes = blob(repository=clone, revision=old, path=change.path) or b""
     after: bytes = blob(repository=clone, revision=new, path=change.path) or b""
-    if after.startswith(before):
+    recorded: bytes = _with_recorded_rewrite(
+        clone=clone, span=(old, new), path=change.path, before=before, after=after
+    )
+    if after.startswith(recorded):
         return []
     return [
         f"{change.path}: recorded evidence is append-only, but it was rewritten {span}, "
         "not only appended to"
     ]
+
+
+def _with_recorded_rewrite(
+    *, clone: Path, span: tuple[str, str], path: str, before: bytes, after: bytes
+) -> bytes:
+    """`before` with `QUERY_ID_MASK`'s lines in `path` taken from `after`, if `span` holds it."""
+    rewrite: RecordedRewrite = QUERY_ID_MASK
+    pairs: set[tuple[str, str]] = set(rewrite.lines.get(path, ()))
+    old, new = span
+    if not pairs or not (
+        is_ancestor(repository=clone, ancestor=old, descendant=rewrite.parent)
+        and is_ancestor(repository=clone, ancestor=rewrite.commit, descendant=new)
+    ):
+        return before
+    lines: list[bytes] = before.split(b"\n")
+    rewritten: list[bytes] = after.split(b"\n")
+    for index, line in enumerate(lines[:-1]):
+        if index >= len(rewritten) - 1:
+            break
+        pair: tuple[str, str] = (_line_sha256(line), _line_sha256(rewritten[index]))
+        if pair in pairs:
+            pairs.remove(pair)
+            lines[index] = rewritten[index]
+    return b"\n".join(lines)
+
+
+def _line_sha256(line: bytes) -> str:
+    """The SHA-256 of one line's bytes, without its newline."""
+    return hashlib.sha256(line).hexdigest()
