@@ -45,6 +45,7 @@ pub(crate) fn create_table(
     let name = object_name(field(create, "name"))?;
     let lower_case = schema_collation(&name, catalog)?;
     let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
+    let shallow = flag(create, "shallow_clone");
     let mut constraints: Vec<&Value> = list(create, "constraints").iter().collect();
     let like = constraints
         .iter()
@@ -65,6 +66,12 @@ pub(crate) fn create_table(
             ));
         }
         Ok(_) if if_not_exists => return Ok(INERT_STATEMENT.to_owned()),
+        Ok(existing) if replace && existing.shallow_clone => {
+            return Err(refused(
+                "create_table",
+                format!("`{name}` is a shallow clone, which Unity Catalog does not replace"),
+            ));
+        }
         Ok(_) if replace => catalog.unviewed("create_table", None)?,
         Ok(_) => {
             return Err(refused(
@@ -110,6 +117,15 @@ pub(crate) fn create_table(
         (None, Value::Null) if defined && !field(create, "clone_source").is_null() => {
             let source =
                 catalog.table(&object_name(field(create, "clone_source"))?, "create_table")?;
+            if shallow && source.shallow_clone {
+                return Err(refused(
+                    "create_table",
+                    format!(
+                        "`{}` is a shallow clone, which Unity Catalog does not clone shallowly",
+                        source.name
+                    ),
+                ));
+            }
             if source
                 .columns
                 .iter()
@@ -196,6 +212,7 @@ pub(crate) fn create_table(
         column_mapping: features.column_mapping,
         primary_key,
         layout,
+        shallow_clone: shallow,
     });
     Ok(sql)
 }

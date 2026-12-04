@@ -48,6 +48,8 @@ pub(crate) struct Relation {
     pub(crate) primary_key: Option<(String, Vec<String>)>,
     /// Its partition or clustering columns, which Databricks does not let a table drop.
     pub(crate) layout: Vec<String>,
+    /// Whether it is a shallow clone, which Unity Catalog neither clones shallowly nor replaces.
+    pub(crate) shallow_clone: bool,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.

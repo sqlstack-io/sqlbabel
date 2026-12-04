@@ -52,6 +52,15 @@ pub(crate) fn effect_statement(
             }
             node
         }
+        Some((kind @ ("create_table" | "alter_table"), _))
+            if defaults_call_case_functions(&node, (catalog, log)) =>
+        {
+            return Err(refused(
+                kind,
+                "no rule converts a column default that calls a SQL function the case created, which Databricks rejects: a default calls only built-in functions"
+                    .to_owned(),
+            ));
+        }
         _ => inlined(&node, (catalog, log))?,
     };
     let Some((kind, payload)) = node_kind(&node) else {
@@ -283,6 +292,22 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
                 _ => holds_timestamp(value, timed),
             }),
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
+        _ => false,
+    }
+}
+
+/// Whether a column default in `node`, a `DEFAULT` of a column definition or an `ALTER COLUMN ... SET DEFAULT`, calls a SQL function the case created: inlining it changes it.
+fn defaults_call_case_functions(node: &Value, (catalog, log): (&Catalog, &ProvenanceLog)) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            let calls = matches!(key.as_str(), "default" | "SetDefault")
+                && !value.is_null()
+                && !matches!(inlined(value, (catalog, log)), Ok(same) if same == *value);
+            calls || defaults_call_case_functions(value, (catalog, log))
+        }),
+        Value::Array(items) => items
+            .iter()
+            .any(|item| defaults_call_case_functions(item, (catalog, log))),
         _ => false,
     }
 }

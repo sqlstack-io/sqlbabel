@@ -1077,8 +1077,16 @@ forms = ["db.transaction_session.use-cached-result"]
 # syntax key, so the refusal counts against that statement's form alone rather than every form the
 # case uses, as a refused time read names the SET that set the session zone.
 [[link]]
+constructs = ["syntax:stmt_analyze_table"]
+forms = ["db.utility.analyze-compute-statistics.table-compute-statistics"]
+
+[[link]]
 constructs = ["syntax:stmt_refresh_function"]
 forms = ["db.utility.cache-refresh-function"]
+
+[[link]]
+constructs = ["syntax:stmt_refresh_table"]
+forms = ["db.utility.cache-refresh-table"]
 
 [[link]]
 constructs = ["syntax:stmt_partition_spec"]

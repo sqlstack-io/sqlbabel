@@ -5,9 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{Catalog, object_name, plain_name};
-use crate::databricks::conversion::_helpers::support::tree::refused;
+use crate::databricks::conversion::_helpers::support::tree::{refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    ANALYZE_STATISTICS, INERT_STATEMENT, MAINTENANCE_RULE,
+    ANALYZE_STATISTICS, ANALYZE_TABLE_KEY, INERT_STATEMENT, MAINTENANCE_RULE, REFRESH_TABLE_KEY,
 };
 
 /// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]` and `REFRESH TABLE name`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
@@ -28,14 +28,16 @@ pub(crate) fn table_maintenance(
         .collect();
     let read = match (kind, operands.first(), statistics.as_slice()) {
         ("ANALYZE TABLE", Some(table), [computed]) if ANALYZE_STATISTICS.contains(computed) => {
-            Some(table)
+            Some((table, ANALYZE_TABLE_KEY))
         }
-        ("REFRESH TABLE", Some(table), []) if operands.len() == 1 => Some(table),
+        ("REFRESH TABLE", Some(table), []) if operands.len() == 1 => {
+            Some((table, REFRESH_TABLE_KEY))
+        }
         _ => None,
     };
     match read {
-        Some(table) if list_free(operands) => {
-            defined_table(&object_name(table)?, "utility_statement", catalog)
+        Some((table, key)) if list_free(operands) => {
+            defined_table(&object_name(table)?, ("utility_statement", key), catalog)
         }
         _ => Err(refused(
             "utility_statement",
@@ -51,13 +53,19 @@ fn list_free(operands: &[Value]) -> bool {
         .all(|operand| operand.get("table").is_some() || operand.get("property").is_some())
 }
 
-/// Nothing, for the table `name` the case created outside a transaction; another is refused, as Databricks raises an error DuckDB would not.
-fn defined_table(name: &str, kind: &str, catalog: &Catalog) -> Result<String, Refusal> {
+/// Nothing, for the table `name` the case created outside a transaction; another is refused, as Databricks raises an error DuckDB would not, a table the case did not create under the statement's key `key`.
+fn defined_table(
+    name: &str,
+    (kind, key): (&str, &str),
+    catalog: &Catalog,
+) -> Result<String, Refusal> {
     catalog.outside_transaction(kind)?;
     let name = match name.contains('.') {
         true => name.to_owned(),
         false => plain_name(name, kind)?,
     };
-    catalog.table(&name, kind)?;
+    catalog
+        .table(&name, kind)
+        .map_err(|refusal| refused_syntax(key, refusal.reason))?;
     Ok(INERT_STATEMENT.to_owned())
 }

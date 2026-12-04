@@ -19,9 +19,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND, INSERT_KEYWORD,
-    INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, PARTITION_SPEC_KEY, POSITIONAL_COLUMN,
-    REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
+    COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND,
+    INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, PARTITION_SPEC_KEY,
+    POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -200,13 +200,18 @@ pub(crate) fn insert(
     })
 }
 
-/// `INSERT INTO t [BY NAME] REPLACE USING (c, ...) query` and `INSERT INTO t [AS x] [BY NAME] REPLACE ON condition {(query) [AS y] | query}`, which Databricks writes atomically: it deletes the table's rows that match a row of the query, then inserts the query's rows, counting the rows it inserts. DuckDB deletes, then inserts, reading the query twice; a query that reads the table, or a view that may, is refused, as its second reading would see the delete. USING matches with `=`, so a NULL matches nothing; ON matches by its condition.
+/// `INSERT INTO t [BY NAME] REPLACE USING (c, ...) query` and `INSERT INTO t [AS x] [BY NAME] REPLACE ON condition {(query) [AS y] | query}`, which Databricks writes atomically: it deletes the table's rows that match a row of the query, then inserts the query's rows, counting the rows it inserts. DuckDB deletes, then inserts, in one transaction, so a failing insert keeps the deleted rows, and reports the count DuckDB reports for an insert; inside a transaction the case opened it is refused. The query is read three times; a query that reads the table, or a view that may, is refused, as its second reading would see the delete. USING matches with `=`, so a NULL matches nothing; ON matches by its condition.
 fn replace(
     insert: &Payload,
     relation: &Relation,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let unread = |reason: &str| refused("insert", reason.to_owned());
+    if catalog.in_transaction {
+        return Err(unread(
+            "no rule replaces rows inside a transaction the case opened, as the delete and the insert run in a transaction of their own",
+        ));
+    }
     if flag(insert, "overwrite") || !list(insert, "values").is_empty() {
         return Err(unread("no rule converts REPLACE with OVERWRITE or VALUES"));
     }
@@ -281,9 +286,12 @@ fn replace(
         true => " BY NAME",
         false => "",
     };
+    let count = format!("CAST(getvariable('{INSERTED_ROWS_VARIABLE}') AS BIGINT)");
     Ok(format!(
-        "DELETE FROM {table} AS {} WHERE EXISTS (SELECT 1 FROM ({sql}) AS {} WHERE {}); \
-         INSERT INTO {table}{order} {sql}",
+        "BEGIN TRANSACTION; \
+         DELETE FROM {table} AS {} WHERE EXISTS (SELECT 1 FROM ({sql}) AS {} WHERE {}); \
+         SET VARIABLE {INSERTED_ROWS_VARIABLE} = (SELECT count(*) FROM ({sql})); \
+         INSERT INTO {table}{order} {sql}; COMMIT; SELECT {count} AS \"{COUNT_COLUMN}\"",
         quoted(&target),
         quoted(&source),
         boolean(&condition, "insert")?,

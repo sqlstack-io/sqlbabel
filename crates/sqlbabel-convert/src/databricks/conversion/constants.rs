@@ -1669,6 +1669,10 @@ pub const SETTING_KEYS: &[(&str, &str)] = &[
 ];
 /// The key of `REFRESH FUNCTION`, which a refusal of it names.
 pub const REFRESH_FUNCTION_KEY: &str = "stmt_refresh_function";
+/// The statement key of ANALYZE TABLE, which a refusal of one whose table the case did not define names, so it counts against that statement's form alone.
+pub const ANALYZE_TABLE_KEY: &str = "stmt_analyze_table";
+/// The statement key of REFRESH TABLE, as `ANALYZE_TABLE_KEY`.
+pub const REFRESH_TABLE_KEY: &str = "stmt_refresh_table";
 /// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
 pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
@@ -1677,6 +1681,8 @@ pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "cre
 pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
 /// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.
 pub const INSERTED_ROWS_VARIABLE: &str = "sqlbabel_inserted_rows";
+/// The column DuckDB reports an INSERT's affected rows in, which a converted statement ending in a query of its own names to report them alike.
+pub const COUNT_COLUMN: &str = "Count";
 /// The field of a SELECT holding its FROM clause, whose relations a table function may stand among.
 pub const FROM_CLAUSE: &str = "from";
 /// The field of a FROM clause listing its relations, where a table function's call converts to a subquery.

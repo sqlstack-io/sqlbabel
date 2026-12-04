@@ -532,7 +532,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             ],
             statements: &["INSERT INTO t REPLACE USING (a) SELECT * FROM u"],
             expected_statements: &[
-                "DELETE FROM \"t\" AS \"t\" WHERE EXISTS (SELECT 1 FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\") AS \"sqlbabel_replace_source\" WHERE (\"t\".\"a\" = \"sqlbabel_replace_source\".\"a\")); INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\"",
+                "BEGIN TRANSACTION; DELETE FROM \"t\" AS \"t\" WHERE EXISTS (SELECT 1 FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\") AS \"sqlbabel_replace_source\" WHERE (\"t\".\"a\" = \"sqlbabel_replace_source\".\"a\")); SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\")); INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\"; COMMIT; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"Count\"",
             ],
             expected_refusal: "",
         },
@@ -546,9 +546,22 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "INSERT INTO t AS x BY NAME REPLACE ON x.a <=> y.a SELECT b, a FROM u AS y",
             ],
             expected_statements: &[
-                "DELETE FROM \"t\" AS \"x\" WHERE EXISTS (SELECT 1 FROM (SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\") AS \"y\" WHERE (\"x\".\"a\" IS NOT DISTINCT FROM \"y\".\"a\")); INSERT INTO \"t\" BY NAME SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\"",
+                "BEGIN TRANSACTION; DELETE FROM \"t\" AS \"x\" WHERE EXISTS (SELECT 1 FROM (SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\") AS \"y\" WHERE (\"x\".\"a\" IS NOT DISTINCT FROM \"y\".\"a\")); SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\")); INSERT INTO \"t\" BY NAME SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\"; COMMIT; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"Count\"",
             ],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPLACE inside a transaction the case opened is refused, as its delete and insert run in a transaction of their own",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO t REPLACE USING (a) SELECT * FROM u",
+            ],
+            expected_statements: &[],
+            expected_refusal: "inside a transaction the case opened",
         },
         EffectTestCase {
             description: "REPLACE ON over a join is refused, as no receipt shows which rows its condition names",
@@ -846,6 +859,55 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["CREATE TABLE c SHALLOW CLONE t"],
             expected_statements: &["CREATE TABLE \"c\" AS SELECT * FROM \"t\""],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a shallow clone of a shallow clone is refused, as Unity Catalog rejects it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE TABLE d SHALLOW CLONE c"],
+            expected_statements: &[],
+            expected_refusal: "does not clone shallowly",
+        },
+        EffectTestCase {
+            description: "a deep clone of a shallow clone copies its rows",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE TABLE d DEEP CLONE c"],
+            expected_statements: &["CREATE TABLE \"d\" AS SELECT * FROM \"c\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE OR REPLACE over a shallow clone is refused, as Unity Catalog rejects it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE OR REPLACE TABLE c (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "does not replace",
+        },
+        EffectTestCase {
+            description: "a column default calling a SQL function the case created is refused, as Databricks allows only built-in functions there",
+            setup: &["CREATE FUNCTION f() RETURNS INT RETURN 5"],
+            statements: &[
+                "CREATE TABLE t (a INT DEFAULT f()) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "calls only built-in functions",
+        },
+        EffectTestCase {
+            description: "SET DEFAULT calling a SQL function the case created is refused",
+            setup: &[
+                "CREATE FUNCTION f() RETURNS INT RETURN 5",
+                "CREATE TABLE t (a INT) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &["ALTER TABLE t ALTER COLUMN a SET DEFAULT f()"],
+            expected_statements: &[],
+            expected_refusal: "calls only built-in functions",
         },
         EffectTestCase {
             description: "ANALYZE TABLE and REFRESH TABLE change no rows",
@@ -1399,6 +1461,18 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
             statements: &["INSERT INTO p PARTITION (b = 3) VALUES (7)"],
             expected_key: "syntax:stmt_partition_spec",
+        },
+        EffectConstructTestCase {
+            description: "ANALYZE TABLE of a table the case did not create names its own key, not the table",
+            setup: &[],
+            statements: &["ANALYZE TABLE t COMPUTE STATISTICS"],
+            expected_key: "syntax:stmt_analyze_table",
+        },
+        EffectConstructTestCase {
+            description: "REFRESH TABLE of a table the case did not create names its own key, not the table",
+            setup: &[],
+            statements: &["REFRESH TABLE t"],
+            expected_key: "syntax:stmt_refresh_table",
         },
         EffectConstructTestCase {
             description: "REFRESH FUNCTION names its own key",
