@@ -1,0 +1,222 @@
+# Citations whose case reaches no form of its obligation yet. Each counts unmet everywhere. The list may
+# only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
+
+[[citation]]
+obligation = "db.ddl.drop-function.t003"
+case = "cases/translation/ddl/drop-function.toml#e004"
+
+[[citation]]
+obligation = "db.expressions.boolean-type.true-false.t001"
+case = "cases/translation/expressions/boolean-type.true-false.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.collation.order-by-lower-collate.t001"
+case = "cases/translation/expressions/collation.lower-binary.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.comment.t001"
+case = "cases/translation/expressions/comment.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.expression.t001"
+case = "cases/translation/expressions/expression.forms.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.expression.t002"
+case = "cases/translation/expressions/expression.forms.pf.hand.toml#p002"
+
+[[citation]]
+obligation = "db.expressions.function-invocation.t001"
+case = "cases/translation/expressions/function-invocation.calls.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.function-invocation.t002"
+case = "cases/translation/expressions/function-invocation.calls.pf.hand.toml#p002"
+
+[[citation]]
+obligation = "db.expressions.identifiers.subscript-dot.syntax.t001"
+case = "cases/translation/expressions/identifiers.backquoted.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.identifiers.subscript-dot.t001"
+case = "cases/translation/expressions/identifiers.plain.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.int-type.subscript-dot.t001"
+case = "cases/translation/expressions/int-type.literals.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names-identifier-clause.identifier.syntax.t001"
+case = "cases/translation/expressions/names-identifier-clause.expression.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names.identifier-3.t001"
+case = "cases/translation/expressions/names.identifier-3.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names.identifier.syntax.t001"
+case = "cases/translation/expressions/names.table-identifier.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names.subscript-dot-3.t001"
+case = "cases/translation/expressions/names.column-aliases.pf.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names.subscript.t001"
+case = "cases/translation/expressions/names.subscript.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.names.syntax.t001"
+case = "cases/translation/expressions/names.table.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.time-type.time.syntax.t001"
+case = "cases/translation/expressions/time-type.precision.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.time-type.time.syntax.t002"
+case = "cases/translation/expressions/time-type.time.syntax.pt.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.timestamp-ntz-type.timestamp-ntz.literals.t001"
+case = "cases/translation/expressions/timestamp-ntz-type.timestamp-ntz.literals.pt.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.timestamp-ntz-type.timestamp-without-time-zone.t001"
+case = "cases/translation/expressions/timestamp-ntz-type.timestamp-without-time-zone.pt.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.timestamp-type.timestamp-ltz.t001"
+case = "cases/translation/expressions/timestamp-type.timestamp-ltz.pt.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.bracketsign.t008"
+case = "cases/translation/functions/bracketsign.toml#t001_types_1"
+
+[[citation]]
+obligation = "db.functions.bracketsign.t009"
+case = "cases/translation/functions/bracketsign.toml#t002_types_2"
+
+[[citation]]
+obligation = "db.functions.bracketsign.t010"
+case = "cases/translation/functions/bracketsign.toml#t003_types_3"
+
+[[citation]]
+obligation = "db.functions.bracketsign.t011"
+case = "cases/translation/functions/bracketsign.toml#t004_null_1"
+
+[[citation]]
+obligation = "db.functions.bracketsign.t012"
+case = "cases/translation/functions/bracketsign.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "db.functions.collate.t001"
+case = "cases/translation/functions/collate.binary-equal.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.collate.t002"
+case = "cases/translation/functions/collate.binary.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.counter-diff.t006"
+case = "cases/translation/functions/counter-diff.pta.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.isearch.t002"
+case = "cases/translation/functions/isearch.dotted.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.isearch.t003"
+case = "cases/translation/functions/isearch.sigma.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t001"
+case = "cases/translation/functions/pipesign.mixed.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t002"
+case = "cases/translation/functions/pipesign.syntax.syntax.toml#t001_types_1"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t003"
+case = "cases/translation/functions/pipesign.syntax.syntax.toml#t002_types_2"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t004"
+case = "cases/translation/functions/pipesign.syntax.syntax.toml#t003_types_3"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t005"
+case = "cases/translation/functions/pipesign.syntax.syntax.toml#t004_null_1"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.syntax.t006"
+case = "cases/translation/functions/pipesign.syntax.syntax.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t001"
+case = "cases/translation/functions/pipesign.strings.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t002"
+case = "cases/translation/functions/pipesign.syntax.toml#t001_types_1"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t003"
+case = "cases/translation/functions/pipesign.syntax.toml#t002_types_2"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t004"
+case = "cases/translation/functions/pipesign.syntax.toml#t003_types_3"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t005"
+case = "cases/translation/functions/pipesign.syntax.toml#t004_null_1"
+
+[[citation]]
+obligation = "db.functions.pipesign.syntax.t006"
+case = "cases/translation/functions/pipesign.syntax.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "db.functions.search.t002"
+case = "cases/translation/functions/search.strings.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.pipeline.table.t001"
+case = "cases/translation/query/pipeline.from.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.query.t001"
+case = "cases/translation/query/query.window.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-column-list.t001"
+case = "cases/translation/query/names.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-groupby.group-by-rollup-cube.t001"
+case = "cases/translation/query/group-by-rollup-cube.cube.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-hints.join-hint-alias.t001"
+case = "cases/translation/query/select-hints.join.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-join.t003"
+case = "cases/translation/query/select-join.comma.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-values.select.t001"
+case = "cases/translation/query/select-values.select.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.star.t001"
+case = "cases/translation/query/star.all.pe.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.star.t002"
+case = "cases/translation/query/star.all.pe.hand.toml#p002"
+
+[[citation]]
+obligation = "db.transaction_session.conf-mgmt-set.set-2.t001"
+case = "cases/translation/transaction_session/conf-mgmt-set.set-2.toml#e001"

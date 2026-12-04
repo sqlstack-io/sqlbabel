@@ -24,11 +24,29 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
     );
     let forms = compare("form", (&base.forms, &head.forms), form_regresses);
     let obligations = compare_obligations((&base.obligations, &head.obligations), &head.retired);
+    let listed: Vec<String> = match &base.unreached_citations {
+        Some(before) => head
+            .unreached_citations
+            .iter()
+            .flatten()
+            .filter(|citation| !before.contains(*citation))
+            .map(|citation| format!("unreached citation {citation}: listed since the target; the list may only shrink"))
+            .collect(),
+        None => Vec::new(),
+    };
+    let dropped: Vec<String> = match (&base.unreached_citations, &head.unreached_citations) {
+        (Some(before), Some(after)) => before
+            .difference(after)
+            .map(|citation| format!("unreached citation {citation}: no longer listed"))
+            .collect(),
+        _ => Vec::new(),
+    };
     ResultsDiff {
         regressions: [
             statements.regressions,
             forms.regressions,
             obligations.regressions,
+            listed,
         ]
         .concat(),
         declared: moves
@@ -38,6 +56,12 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
                 format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
             })
             .collect(),
-        changes: [statements.changes, forms.changes, obligations.changes].concat(),
+        changes: [
+            statements.changes,
+            forms.changes,
+            obligations.changes,
+            dropped,
+        ]
+        .concat(),
     }
 }

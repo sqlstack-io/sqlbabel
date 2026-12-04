@@ -1,6 +1,8 @@
 use std::process::ExitCode;
 
-use crate::results::models::{ObligationState, ResultState, StatementOutcome};
+use crate::results::models::{
+    ObligationState, RecordedStatement, ResultState, ResultsBaseline, StatementOutcome,
+};
 
 /// COUNT_IF's statements beside its cited matching case, the declared refusals and sign-offs, and COUNT_IF's state or a fragment of the problem.
 pub(crate) struct DeclaredRefusalTestCase {
@@ -346,4 +348,28 @@ pub(crate) struct RefusalElsewhereTestCase {
     pub(crate) description: &'static str,
     pub(crate) key: &'static str,
     pub(crate) expected_states: (ObligationState, Option<(ResultState, usize)>),
+}
+
+/// A cited COUNT_IF case, the links and listed citations it is measured with, and the cited obligation's state or a problem naming the text.
+pub(crate) struct UnreachedCitationTestCase<'a> {
+    pub(crate) description: &'static str,
+    pub(crate) statement: RecordedStatement,
+    pub(crate) links: &'a str,
+    pub(crate) listed: &'static str,
+    pub(crate) expected: Result<Option<ObligationState>, &'static str>,
+}
+
+/// Two baselines' listed unreached citations, and how many regressions and changes the diff finds.
+pub(crate) struct UnreachedListTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: ResultsBaseline,
+    pub(crate) head: ResultsBaseline,
+    pub(crate) expected: (usize, usize),
+}
+
+/// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
+pub(crate) struct SetupKeyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) expected: (usize, usize),
 }

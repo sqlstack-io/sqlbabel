@@ -5,7 +5,7 @@ use crate::results::tests::helpers::{
 };
 use crate::results::tests::test_types::{
     DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
-    FormStateDiffTestCase,
+    FormStateDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -304,6 +304,44 @@ fn given_a_matching_form_whose_statement_raises_a_declared_divergence_when_diffi
         assert_eq!(
             form_regressions, test_case.expected_form_regressions,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_listed_unreached_citations_when_diffing_then_the_list_may_only_shrink() {
+    let listed = |entries: Option<&[&str]>| ResultsBaseline {
+        unreached_citations: entries
+            .map(|entries| entries.iter().map(|entry| (*entry).to_owned()).collect()),
+        ..ResultsBaseline::default()
+    };
+    let test_cases = [
+        UnreachedListTestCase {
+            description: "an entry added since the target regresses",
+            base: listed(Some(&["o.t001 a"])),
+            head: listed(Some(&["o.t001 a", "o.t002 b"])),
+            expected: (1, 0),
+        },
+        UnreachedListTestCase {
+            description: "an entry dropped since the target is a change, never a regression",
+            base: listed(Some(&["o.t001 a", "o.t002 b"])),
+            head: listed(Some(&["o.t001 a"])),
+            expected: (0, 1),
+        },
+        UnreachedListTestCase {
+            description: "a target that predates the list allows the first one",
+            base: listed(None),
+            head: listed(Some(&["o.t001 a"])),
+            expected: (0, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let diff = diff_results(&test_case.base, &test_case.head);
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected,
+            "{}: {diff:?}",
             test_case.description
         );
     }

@@ -4,13 +4,15 @@ use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
-use crate::results::_helpers::obligations::obligation_states;
+use crate::results::_helpers::obligations::{
+    cited_form_citations, obligation_states, unreached_citations,
+};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
     link_all,
 };
 use crate::results::_helpers::uncredited::record_problems;
-use crate::results::constants::STATEMENTS_FORMAT;
+use crate::results::constants::{STATEMENTS_FORMAT, UNREACHED_CITATIONS_FILE};
 use crate::results::models::{ResultsFiles, ResultsReport, StatementsFile};
 
 /// The report, or every problem: a wrong format, an uncredited case not diverging as listed, unmapped constructs, or a listed form matching.
@@ -36,10 +38,31 @@ pub fn measure_results(
     let functions = function_index(coverage, &files.argument_types);
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
+    let unreached = unreached_citations(&files.obligations, statements, (&functions, &files.links));
+    let found: BTreeSet<&String> = unreached.iter().collect();
+    let problems: Vec<String> = unreached
+        .iter()
+        .filter(|citation| !files.unreached.contains(*citation))
+        .map(|citation| {
+            format!("citation {citation}: no statement of the case reaches its obligation's form; fix the case or list it in {UNREACHED_CITATIONS_FILE}")
+        })
+        .chain(
+            files
+                .unreached
+                .iter()
+                .filter(|citation| !found.contains(citation))
+                .map(|citation| {
+                    format!("citation {citation} now reaches its obligation's form; remove it from {UNREACHED_CITATIONS_FILE}")
+                }),
+        )
+        .collect();
+    if !problems.is_empty() {
+        return Err(problems);
+    }
     let states = obligation_states(
         &files.obligations,
         statements,
-        (&files.links, &charged, &refused),
+        (&files.links, &charged, &refused, &files.unreached),
     )?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
@@ -52,5 +75,8 @@ pub fn measure_results(
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
     report.credited_rejections = credited;
+    (report.cited_form_citations, report.setup_key_citations) =
+        cited_form_citations(&files.obligations, statements, &files.links);
+    report.unreached_citations = unreached;
     Ok(report)
 }
