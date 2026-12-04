@@ -2,7 +2,8 @@
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
-use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
+use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::postgres_builtin_function;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Index, Relation, assignable, column_type, keyword_tuple, literal_text, object_name,
@@ -1058,13 +1059,16 @@ fn range_type(object: &Payload, catalog: &Catalog) -> Result<(String, Subtype), 
     let multirange = multirange_name(&name);
     for type_name in [&name, &multirange] {
         unnamed_type(type_name, catalog)?;
-        if type_name.len() > MAX_NAME_BYTES
-            || cast_target(&json!({ "data_type": CUSTOM_TYPE, "name": type_name })).is_ok()
-        {
+        let built_in = match cast_target(&json!({ "data_type": CUSTOM_TYPE, "name": type_name })) {
+            Ok(_) => true,
+            Err(refusal) if refusal.category == RefusalCategory::MissingRule => false,
+            Err(refusal) => return Err(refusal),
+        };
+        if built_in || type_name.len() > MAX_NAME_BYTES || postgres_builtin_function(type_name) {
             return Err(refused(
                 "create_object",
                 format!(
-                    "PostgreSQL holds a built-in type, or truncates the name, where the script names `{type_name}`"
+                    "PostgreSQL holds a built-in type or function, or truncates the name, where the script names `{type_name}`"
                 ),
             ));
         }

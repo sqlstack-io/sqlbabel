@@ -18,8 +18,8 @@ use crate::postgres::conversion::_helpers::expressions::texts::{
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
-    BIGINT_OVERFLOW_ERROR, CLOCK_FIELD_DIGITS, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, HOURS_PER_DAY,
-    INTEGER_OVERFLOW_ERROR, MINUTES_PER_HOUR, RANGE_RULE, SECONDS_PER_MINUTE,
+    BIGINT_OVERFLOW_ERROR, CLOCK_FIELD_DIGITS, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DOUBLE_ZERO,
+    HOURS_PER_DAY, INTEGER_OVERFLOW_ERROR, MINUTES_PER_HOUR, RANGE_RULE, SECONDS_PER_MINUTE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Subtype};
 
@@ -836,7 +836,7 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
             (Some(Literal::Number(digits)), _) => number_bound(digits, sub).map(Some),
             (Some(Literal::Float(bits)), _) if matches!(sub, Subtype::Float { .. }) => {
                 let value = f64::from_bits(*bits);
-                let negative_zero = value == 0.0 && value.is_sign_negative();
+                let negative_zero = value == DOUBLE_ZERO && value.is_sign_negative();
                 (!negative_zero).then_some(Some((float_key(value), 0)))
             }
             (Some(Literal::Text(text)), _) => match bound_value(text, sub) {
@@ -1514,10 +1514,13 @@ fn float_bound(text: &str) -> Option<f64> {
     if let Some(value) = special_float(text) {
         return Some(value);
     }
-    let value: f64 = plain_float(text)?.parse().ok()?;
+    let value: f64 = match plain_float(text)?.parse() {
+        Ok(value) => value,
+        Err(_) => return None,
+    };
     let mantissa = text.split(['e', 'E']).next().unwrap_or(text);
-    let vanished = value == 0.0 && mantissa.bytes().any(|byte| matches!(byte, b'1'..=b'9'));
-    match value.is_infinite() || vanished || (value == 0.0 && value.is_sign_negative()) {
+    let vanished = value == DOUBLE_ZERO && mantissa.bytes().any(|byte| matches!(byte, b'1'..=b'9'));
+    match value.is_infinite() || vanished || (value == DOUBLE_ZERO && value.is_sign_negative()) {
         true => None,
         false => Some(value),
     }

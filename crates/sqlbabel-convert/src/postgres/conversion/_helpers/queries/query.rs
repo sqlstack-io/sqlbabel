@@ -278,15 +278,30 @@ pub(crate) fn role_block(
         ),
     });
     sql.push_str(&body);
+    sql.push_str(&ordered_rows(
+        select,
+        sorted.as_deref(),
+        set.is_some().then_some(scope.relation.as_deref()).flatten(),
+    )?);
+    Ok((sql, columns))
+}
+
+/// The block's `WITH TIES`, `ORDER BY` and row limits: the rows ranked within a `WITH TIES` count, then the order, its set-returning rows kept together by the input row `relation` names, then `LIMIT` and `OFFSET`.
+fn ordered_rows(
+    select: &Payload,
+    sorted: Option<&[Sorted]>,
+    set_relation: Option<&str>,
+) -> Result<String, Refusal> {
+    let mut sql = String::new();
     let (limits, ties) = row_clauses(select)?;
     if let Some(count) = ties {
-        let Some(sorted) = &sorted else {
+        let Some(sorted) = sorted else {
             return Err(outside(
                 "fetch",
                 "WITH TIES cannot be specified without ORDER BY clause".to_owned(),
             ));
         };
-        if flag(select, "distinct") || set.is_some() {
+        if flag(select, "distinct") || set_relation.is_some() {
             return Err(refused(
                 "fetch",
                 "no rule converts FETCH ... WITH TIES beside DISTINCT or a set-returning call"
@@ -299,13 +314,13 @@ pub(crate) fn role_block(
             .collect();
         sql.push_str(&tied(&inline, &count));
     }
-    if let Some(sorted) = &sorted {
+    if let Some(sorted) = sorted {
         let keys: Vec<String> = sorted
             .iter()
             .map(|item| format!("{}{}", item.key, item.direction))
             .collect();
         sql.push_str(&format!(" ORDER BY {}", keys.join(", ")));
-        if let (Some(_), Some(relation)) = (&set, &scope.relation) {
+        if let Some(relation) = set_relation {
             sql.push_str(&format!(
                 ", {}.{}, {}",
                 quoted(relation),
@@ -315,7 +330,7 @@ pub(crate) fn role_block(
         }
     }
     sql.push_str(&limits);
-    Ok((sql, columns))
+    Ok(sql)
 }
 
 /// The `DISTINCT ON` keys, which must be the leading `ORDER BY` keys in some order, as PostgreSQL requires and as picks the row it keeps: each key's DuckDB SQL with an output's expression in place of its name.

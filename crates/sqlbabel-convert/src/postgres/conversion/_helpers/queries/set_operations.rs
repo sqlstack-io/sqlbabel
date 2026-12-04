@@ -12,7 +12,7 @@ use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::{SET_OPERATION_RULE, SET_RESULT};
+use crate::postgres::conversion::constants::{SET_OPERATION_RULE, SET_RESULT, UNION_KIND};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// A set operation's tree as DuckDB SQL.
@@ -62,7 +62,7 @@ pub(crate) fn set_operation(
         .iter()
         .map(|table| (table.name.clone(), table.columns.clone()))
         .collect();
-    let tree = operation(kind, root, log, &visible, true)?;
+    let tree = operation((kind, root), (log, &visible), true)?;
     if tree.compares {
         for (name, data_type) in &tree.columns {
             let value = Emitted {
@@ -183,10 +183,8 @@ pub(crate) fn set_operation(
 
 /// One operator `kind` of the tree, `UNION`, `INTERSECT` or `EXCEPT`, over its two operands; `first` when its leftmost block names the columns.
 fn operation(
-    kind: &str,
-    payload: &serde_json::Map<String, Value>,
-    log: &ProvenanceLog,
-    visible: &[(String, Columns)],
+    (kind, payload): (&str, &serde_json::Map<String, Value>),
+    reading: (&ProvenanceLog, &[(String, Columns)]),
     first: bool,
 ) -> Result<Operand, Refusal> {
     let all = flag(payload, "all");
@@ -194,8 +192,8 @@ fn operation(
         "intersect" => 2,
         _ => 1,
     };
-    let left = operand(field(payload, "left"), log, visible, first)?;
-    let right = operand(field(payload, "right"), log, visible, false)?;
+    let left = operand(field(payload, "left"), reading, first)?;
+    let right = operand(field(payload, "right"), reading, false)?;
     if left.columns.len() != right.columns.len() {
         return Err(outside(
             kind,
@@ -234,7 +232,7 @@ fn operation(
             side(&right, right.binding > binding)
         ),
         binding,
-        compares: left.compares || right.compares || !(kind == "union" && all),
+        compares: left.compares || right.compares || !(kind == UNION_KIND && all),
         columns: left.columns,
     })
 }
@@ -242,8 +240,7 @@ fn operation(
 /// An operand of a set operation: a query block, or another operator with nothing of its own but its operands.
 fn operand(
     node: &Value,
-    log: &ProvenanceLog,
-    visible: &[(String, Columns)],
+    (log, visible): (&ProvenanceLog, &[(String, Columns)]),
     first: bool,
 ) -> Result<Operand, Refusal> {
     match node_kind(node) {
@@ -268,7 +265,7 @@ fn operand(
         }
         Some((kind @ ("union" | "intersect" | "except"), payload)) => {
             let payload = understood(payload, kind, &["left", "right", "all", "distinct"])?;
-            operation(kind, payload, log, visible, first)
+            operation((kind, payload), (log, visible), first)
         }
         Some((kind, _)) => Err(refused(
             kind,

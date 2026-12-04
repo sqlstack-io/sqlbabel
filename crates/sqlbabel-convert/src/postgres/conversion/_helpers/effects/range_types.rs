@@ -125,7 +125,10 @@ fn mark(subtype: Subtype) -> Option<Value> {
 
 /// The subtype of the range type a marked cast or call names.
 pub(crate) fn marked_subtype(mark: &Value) -> Option<Subtype> {
-    let id = u8::try_from(mark.get("id")?.as_u64()?).ok()?;
+    let id = match u8::try_from(mark.get("id")?.as_u64()?) {
+        Ok(id) => id,
+        Err(_) => return None,
+    };
     match mark.get("over")?.as_str()? {
         "float8" => Some(Subtype::Float { id }),
         "integer" => Some(Subtype::Integer { id }),

@@ -353,6 +353,8 @@ pub const ORDER_RULE: &str = "rule.postgres.order";
 pub const SET_OPERATION_RULE: &str = "rule.postgres.set_operation";
 /// The name a set operation's rows go by where its results are written as the recording reads them.
 pub const SET_RESULT: &str = "set";
+/// The set operation that keeps every row, under ALL, and so compares none.
+pub const UNION_KIND: &str = "union";
 
 /// The ASCII capital letters, which alone change case in the C collation.
 pub const ASCII_UPPER: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -1143,6 +1145,8 @@ pub const JSON_FUNCTIONS: &[&str] = &[
 
 /// Zero as a DOUBLE, which both signed zeros equal.
 pub const DOUBLE_ZERO: f64 = 0.0;
+/// The value a geometric routine's group holds for a true flag; false is 0.
+pub const FLAG_TRUE: f64 = 1.0;
 /// Zero as a REAL, which both signed zeros equal.
 pub const REAL_ZERO: f32 = 0.0;
 /// The node kind of `%` and `MOD`, which PostgreSQL has for exact numbers only.
