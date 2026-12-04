@@ -19,7 +19,9 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     ConfiguredAllowTestCase,
     DeepChainTestCase,
     FailureTestCase,
+    JoinGuardTestCase,
     JoinKeyTestCase,
+    JoinRaiseTestCase,
     ProjectTestCase,
     TypedDiagnosticTestCase,
 )
@@ -586,4 +588,66 @@ def test_given_a_text_key_joined_to_a_number_when_converted_then_duckdb_runs_the
     assert conversion.converted, conversion.rendered
     connection: duckdb.DuckDBPyConnection = duckdb.connect()
     connection.execute(JOIN_KEY_TABLES)
+    assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)
+
+
+#: Relations whose text and NUMBER columns meet in join conditions beside other conjuncts.
+JOIN_GUARD_SCHEMA: dict[str, list[list[str]]] = {
+    "A": [["S", "VARCHAR"], ["T", "VARCHAR"]],
+    "B": [["N", "NUMBER(10,0)"]],
+    "O": [["N", "NUMBER(10,0)"]],
+    "C": [["S", "VARCHAR"]],
+}
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        JoinRaiseTestCase(
+            description="a conjunct beside a key that may raise still raises where no key matches",
+            sql="SELECT a.s FROM a JOIN b ON a.s = b.n AND a.t = 7",
+            tables="CREATE TABLE a AS SELECT '2' AS s, 'abc' AS t; "
+            "CREATE TABLE b AS SELECT CAST(1 AS DECIMAL(10,0)) AS n;",
+            expected_error="100038",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_raising_conjunct_beside_a_join_key_when_converted_then_it_still_raises(
+    test_case: JoinRaiseTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=ConvertOptions(no_config=True, schema=JOIN_GUARD_SCHEMA),
+    )
+    assert conversion.converted, conversion.rendered
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(test_case.tables)
+    with pytest.raises(duckdb.Error, match=test_case.expected_error):
+        connection.execute(conversion.sql).fetchall()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        JoinGuardTestCase(
+            description="an outer column spelled like an inner alias is no key and keeps its guard",
+            sql="SELECT (SELECT COUNT(*) FROM c AS a LEFT JOIN c AS d ON d.s = n) AS k FROM o AS a",
+            tables="CREATE TABLE o AS SELECT CAST(NULL AS DECIMAL(10,0)) AS n; "
+            "CREATE TABLE c AS SELECT 'abc' AS s;",
+            expected_rows=[(Decimal(1),)],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_outer_column_in_a_join_condition_when_converted_then_it_keeps_its_guard(
+    test_case: JoinGuardTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=ConvertOptions(no_config=True, schema=JOIN_GUARD_SCHEMA),
+    )
+    assert conversion.converted, conversion.rendered
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(test_case.tables)
     assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)

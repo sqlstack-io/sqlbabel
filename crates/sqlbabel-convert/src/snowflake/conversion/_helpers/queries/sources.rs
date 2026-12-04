@@ -251,8 +251,9 @@ fn convert_join(
         context,
         placement: Placement::ROW,
     };
+    let local = Scope::new(scope.relations.clone(), None);
     let condition = join_condition_sql(on, site, |conjunct| {
-        join_key(conjunct, &scope, &relation.alias)
+        join_key(conjunct, &local, &relation.alias)
     })?;
     Ok((format!(" {keyword} {source_sql} ON {condition}"), relation))
 }
@@ -273,7 +274,7 @@ fn join_key(conjunct: &Value, scope: &Scope<'_>, joined: &str) -> bool {
     )
 }
 
-/// Whether each column `node` reads is of `joined`; None where it reads outside the join or a query.
+/// Whether each column `node` reads is of `joined`; None where it reads outside `scope` or a query.
 fn read_sides(node: &Value, scope: &Scope<'_>, joined: &str) -> Option<Vec<bool>> {
     match node_kind(node) {
         Some(("column", payload)) => {

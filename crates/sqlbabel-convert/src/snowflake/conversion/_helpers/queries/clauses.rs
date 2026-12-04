@@ -45,7 +45,7 @@ pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String,
     join_condition_sql(condition, site, |_| false)
 }
 
-/// A join's ON condition as `condition_sql`, each conjunct `is_key` names a join key never deferred.
+/// A join's ON condition as `condition_sql`, each conjunct `is_key` names an ungated join key.
 pub(crate) fn join_condition_sql(
     condition: &Value,
     site: Site<'_>,
@@ -65,7 +65,10 @@ pub(crate) fn join_condition_sql(
                 false => others.push(boolean_operand(conjunct, site)?),
             }
         }
-        return Ok(guarded_conjunction(keys, others));
+        return Ok(match others.is_empty() {
+            true => format!("({})", keys.join(" AND ")),
+            false => format!("({} AND {})", keys.join(" AND "), split_conjunction(others)),
+        });
     }
     let emitted = convert_expression(condition, site)?;
     if !matches!(
@@ -83,34 +86,27 @@ pub(crate) fn join_condition_sql(
     if !may_raise(&emitted.sql) {
         return Ok(emitted.sql);
     }
-    let conjuncts = conjuncts_of(condition);
-    let mut free: Vec<String> = Vec::new();
-    let mut guarded: Vec<String> = Vec::new();
-    for conjunct in conjuncts {
-        let sql = boolean_operand(conjunct, site)?;
-        match may_raise(&sql) {
-            true => guarded.push(sql),
-            false => free.push(sql),
-        }
+    let mut conjuncts: Vec<String> = Vec::new();
+    for conjunct in conjuncts_of(condition) {
+        conjuncts.push(boolean_operand(conjunct, site)?);
     }
-    if free.is_empty() {
-        return Ok(emitted.sql);
-    }
-    Ok(guarded_conjunction(free, guarded))
+    Ok(split_conjunction(conjuncts))
 }
 
-/// `free` and then the conjuncts that may raise, each `guarded` one read only where `free` holds.
-fn guarded_conjunction(mut free: Vec<String>, others: Vec<String>) -> String {
-    let (unguarded, guarded): (Vec<String>, Vec<String>) =
-        others.into_iter().partition(|sql| !may_raise(sql));
-    free.extend(unguarded);
-    let free = free.join(" AND ");
-    match guarded.is_empty() {
-        true => format!("({free})"),
-        false => format!(
-            "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
-            guarded.join(" AND ")
-        ),
+/// `conjuncts` joined by AND, those that may raise read only where the others that cannot hold.
+fn split_conjunction(conjuncts: Vec<String>) -> String {
+    let (guarded, free): (Vec<String>, Vec<String>) =
+        conjuncts.into_iter().partition(|sql| may_raise(sql));
+    match (free.is_empty(), guarded.is_empty()) {
+        (true, _) => format!("({})", guarded.join(" AND ")),
+        (false, true) => format!("({})", free.join(" AND ")),
+        (false, false) => {
+            let free = free.join(" AND ");
+            format!(
+                "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
+                guarded.join(" AND ")
+            )
+        }
     }
 }
 

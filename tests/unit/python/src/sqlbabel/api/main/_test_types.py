@@ -103,6 +103,22 @@ class JoinKeyTestCase:
 
 
 @dataclass(frozen=True)
+class JoinRaiseTestCase:
+    description: str
+    sql: str
+    tables: str
+    expected_error: str
+
+
+@dataclass(frozen=True)
+class JoinGuardTestCase:
+    description: str
+    sql: str
+    tables: str
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
 class BindCheckTestCase:
     description: str
     sql: str
