@@ -396,20 +396,40 @@ pub(crate) fn unreached_citations(
         .collect()
 }
 
-/// Each citation reaching its form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`.
+/// The citations reaching their form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`: those whose group names a key some effect case's setup lacks, then those whose every key every effect case's setup holds, which tell the group's forms apart from no other effect case's.
 pub(crate) fn cited_form_citations(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
     links: &LinksFile,
-) -> Vec<String> {
+) -> (Vec<String>, Vec<String>) {
     let shared = shared_keys(statements);
-    citations(obligations)
-        .filter(|(obligation, case)| {
-            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
-            by_shared_key(links, &shared, (&obligation.form, reference))
-        })
-        .map(|(obligation, case)| format!("{} {case}", obligation.id))
-        .collect()
+    let mut setups = statements
+        .iter()
+        .filter(|statement| statement.effect.is_some())
+        .map(|statement| {
+            statement
+                .setup_constructs
+                .iter()
+                .map(String::as_str)
+                .collect::<BTreeSet<&str>>()
+        });
+    let first = setups.next().unwrap_or_default();
+    let every_setup: BTreeSet<&str> = setups.fold(first, |held, keys| &held & &keys);
+    let (mut distinct, mut setup_wide): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    for (obligation, case) in citations(obligations) {
+        let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+        if !by_shared_key(links, &shared, (&obligation.form, reference)) {
+            continue;
+        }
+        let citation = format!("{} {case}", obligation.id);
+        let wide = cited_form_keys(links, &obligation.form)
+            .is_some_and(|keys| keys.iter().all(|key| every_setup.contains(key.as_str())));
+        match wide {
+            true => setup_wide.push(citation),
+            false => distinct.push(citation),
+        }
+    }
+    (distinct, setup_wide)
 }
 
 /// Every obligation with each case it cites.

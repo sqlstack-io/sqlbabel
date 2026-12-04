@@ -75,7 +75,7 @@ pub fn measure_results(
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
     report.credited_rejections = credited;
-    report.cited_form_citations =
+    (report.cited_form_citations, report.setup_key_citations) =
         cited_form_citations(&files.obligations, statements, &files.links);
     report.unreached_citations = unreached;
     Ok(report)

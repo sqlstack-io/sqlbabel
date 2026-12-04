@@ -660,7 +660,7 @@ pub(crate) fn receipt_problems(
 const EFFECT_HASH: &str = "00000000000000000000000000000000000000000000000000000000000000ee";
 
 /// The citation of the effect receipt fixture: one statement and one probe.
-fn effect_citation() -> EffectCitation {
+pub(crate) fn effect_citation() -> EffectCitation {
     EffectCitation {
         statements_sha256: sha256("statements"),
         setup_sha256: sha256("setup"),

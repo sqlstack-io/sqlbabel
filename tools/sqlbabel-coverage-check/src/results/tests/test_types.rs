@@ -366,3 +366,10 @@ pub(crate) struct UnreachedListTestCase {
     pub(crate) head: ResultsBaseline,
     pub(crate) expected: (usize, usize),
 }
+
+/// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
+pub(crate) struct SetupKeyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) expected: (usize, usize),
+}

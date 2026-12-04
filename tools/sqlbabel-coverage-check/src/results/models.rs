@@ -602,6 +602,9 @@ pub struct ResultsReport {
     /// The citations reaching their form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cited_form_citations: Vec<String>,
+    /// The citations reaching their form only through `[[cited_forms]]` keys every effect case's setup holds, as `<obligation> <case>`: these tell the form apart from no other effect case's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub setup_key_citations: Vec<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,

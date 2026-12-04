@@ -14,15 +14,16 @@ use crate::results::models::{
 use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
-    declared_signoff, declared_state, iff_obligation, measure_declared, measure_declared_citing,
-    measure_linked, measure_listed, measure_obligations, measure_tolerant, obligation, statement,
-    tree,
+    declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
+    measure_declared_citing, measure_linked, measure_listed, measure_obligations, measure_tolerant,
+    obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
     ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
     ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
-    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase, UnreachedCitationTestCase,
+    ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase, ShellLinkTestCase,
+    UnreachedCitationTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -1694,5 +1695,51 @@ fn reaching(constructs: &[&str], setup: &[&str], column_type: &[&str]) -> Record
             .map(|keys| keys.iter().map(|key| (*key).to_owned()).collect())
             .collect(),
         ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
+    }
+}
+
+#[test]
+fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_counted_apart() {
+    let other = "translation/functions/count-if.toml#t009";
+    let test_cases = [
+        SetupKeyTestCase {
+            description: "the group's key is in every effect case's setup: it tells the form apart from none",
+            key: "node:create_table",
+            expected: (0, 1),
+        },
+        SetupKeyTestCase {
+            description: "the group's key is in only the cited case's setup",
+            key: "node:alter_table",
+            expected: (1, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let effect = |reference: &str, setup: &[&str]| RecordedStatement {
+            effect: Some(effect_citation()),
+            setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+            ..statement(reference, StatementOutcome::Matching, &["node:select"])
+        };
+        let links = format!(
+            "{LINKS}[[cited_forms]]\nforms = [\"sf.functions.count-if\"]\nreason = \"r\"\n\
+             constructs = [\"{}\"]\n",
+            test_case.key
+        );
+        let report = measure_listed(
+            vec![
+                effect(COUNT_IF_CASE, &["node:create_table", "node:alter_table"]),
+                effect(other, &["node:create_table"]),
+            ],
+            (&links, &obligation(1, &citing(COUNT_IF_CASE)), ""),
+        )
+        .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+        assert_eq!(
+            (
+                report.cited_form_citations.len(),
+                report.setup_key_citations.len()
+            ),
+            test_case.expected,
+            "{}",
+            test_case.description
+        );
     }
 }
