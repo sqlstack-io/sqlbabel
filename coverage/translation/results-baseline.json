@@ -7509,6 +7509,8 @@
     "string/regexp_extraction_parameters.toml#substr_group_without_e": "matching",
     "string/regexp_extraction_parameters.toml#substr_multi_line_dot_all": "matching",
     "string/regexp_extraction_parameters.toml#substr_tab_return_escapes": "matching",
+    "string/regexp_like_word_boundary.toml#regexp_like_word_boundary": "matching",
+    "string/regexp_like_word_boundary.toml#regexp_like_word_boundary_parameters": "matching",
     "string/regexp_parameters.toml#regexp_like_dot_all": "matching",
     "string/regexp_parameters.toml#regexp_like_insensitive": "matching",
     "string/regexp_posix.toml#posix_space_collapse": "matching",
