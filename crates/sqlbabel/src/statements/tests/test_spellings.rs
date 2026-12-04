@@ -199,6 +199,66 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "+ - * / between numbers, number columns and casts key the numeric form",
+            sql: "SELECT x1 + 1, 2.5 * x1::numeric, x1 / x2, 'a' || x1, 7 - x1",
+            columns: &[("x1", "integer"), ("x2", "double precision")],
+            expected_keys: &[
+                "syntax:numeric_plus",
+                "syntax:numeric_star",
+                "syntax:numeric_slash",
+                "syntax:numeric_minus",
+            ],
+            expected_absent_keys: &["syntax:datetime_plus"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a datetime or pg_lsn operand, a unary minus, text alone or an operand of unknown type keys no numeric form",
+            sql: "SELECT d + 1, 2 * interval '1 hour', -x1, abs(x1) / 2, (x1 + x1) * 3, l - 2, l - l, s / s FROM t",
+            columns: &[
+                ("x1", "integer"),
+                ("d", "date"),
+                ("l", "pg_lsn"),
+                ("s", "text"),
+            ],
+            expected_keys: &[
+                "syntax:datetime_plus",
+                "syntax:datetime_star",
+                "syntax:numeric_plus",
+            ],
+            expected_absent_keys: &[
+                "syntax:numeric_star",
+                "syntax:numeric_minus",
+                "syntax:numeric_slash",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a parenthesised list in an expression is a row constructor",
+            sql: "SELECT (x1, 2) = (1, 2), ARRAY[(1, 'a')] FROM t WHERE (x1, x1) IN ((1, 1))",
+            columns: &[("x1", "integer")],
+            expected_keys: &["spelling:row_constructor"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "VALUES rows, column lists, IN lists, DISTINCT ON and a subquery are no row constructor",
+            sql: "INSERT INTO t (a, b) SELECT DISTINCT ON (a, b) a, b FROM (VALUES (1, 2), (3, 4)) AS v(a, b) WHERE a IN (1, 2) AND b = (SELECT max(a), 1 FROM t)",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:row_constructor"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a field selected from a parenthesised row keys field selection; a qualified column does not",
+            sql: "SELECT (i).x1, (i).* FROM t WHERE t.x1 > 0",
+            columns: &[],
+            expected_keys: &["spelling:field_selection", "spelling:qualified_column"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "the column COMMENT ON COLUMN names is neither a column reference nor a field selection",
+            sql: "COMMENT ON COLUMN t.b IS 'b'",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:qualified_column", "spelling:field_selection"],
+        },
+        PostgresSpellingsTestCase {
             description: "|| and @> beside an array or a JSON column key the operator form of that type, not the string or other one",
             sql: "SELECT a || b, a @> b, j || '{}', j - 'k', j <@ jsonb '{}', s || 'x' FROM t",
             columns: &[
@@ -513,6 +573,18 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
                 "spelling:stmt_create_type_enum",
             ],
             expected_absent_keys: &["spelling:stmt_create_type_composite"],
+        },
+        EffectSpellingsTestCase {
+            description: "ADD of a constraint USING INDEX is its own form; USING INDEX TABLESPACE is a plain ADD",
+            sql: "ALTER TABLE t ADD CONSTRAINT u UNIQUE USING INDEX i;\nALTER TABLE t ADD PRIMARY KEY USING INDEX j",
+            expected_keys: &["spelling:stmt_alter_table_add_constraint_using_index"],
+            expected_absent_keys: &["spelling:stmt_alter_table_add_constraint"],
+        },
+        EffectSpellingsTestCase {
+            description: "a constraint whose index names a tablespace is a plain ADD of a constraint",
+            sql: "ALTER TABLE t ADD PRIMARY KEY (a) USING INDEX TABLESPACE ts",
+            expected_keys: &["spelling:stmt_alter_table_add_constraint"],
+            expected_absent_keys: &["spelling:stmt_alter_table_add_constraint_using_index"],
         },
         EffectSpellingsTestCase {
             description: "ADD of a constraint is not ADD COLUMN, and ALTER COLUMN TYPE is its own form",
