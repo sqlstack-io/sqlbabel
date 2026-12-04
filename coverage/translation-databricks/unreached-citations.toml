@@ -82,10 +82,6 @@ obligation = "db.expressions.timestamp-ntz-type.timestamp-ntz.literals.t001"
 case = "cases/translation/expressions/timestamp-ntz-type.timestamp-ntz.literals.pt.hand.toml#p001"
 
 [[citation]]
-obligation = "db.expressions.timestamp-ntz-type.timestamp-ntz.t001"
-case = "cases/translation/expressions/timestamp-ntz-type.timestamp-ntz.pt.hand.toml#p001"
-
-[[citation]]
 obligation = "db.expressions.timestamp-ntz-type.timestamp-without-time-zone.t001"
 case = "cases/translation/expressions/timestamp-ntz-type.timestamp-without-time-zone.pt.hand.toml#p001"
 

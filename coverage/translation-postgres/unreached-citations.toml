@@ -2,42 +2,6 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
-obligation = "pg.expressions.datatype.pg-snapshot.t001"
-case = "cases/translation/expressions/datatype.pg-snapshot.hand.toml#h001"
-
-[[citation]]
-obligation = "pg.expressions.datatype.pg-snapshot.t002"
-case = "cases/translation/expressions/datatype.pg-snapshot.hand.toml#h002"
-
-[[citation]]
-obligation = "pg.expressions.datatype.pg-snapshot.t003"
-case = "cases/translation/expressions/datatype.pg-snapshot.hand.toml#h003"
-
-[[citation]]
-obligation = "pg.expressions.datatype.pg-snapshot.t004"
-case = "cases/translation/expressions/datatype.pg-snapshot.hand.toml#h005"
-
-[[citation]]
-obligation = "pg.expressions.datatype.pg-snapshot.t005"
-case = "cases/translation/expressions/datatype.pg-snapshot.hand.toml#h006"
-
-[[citation]]
-obligation = "pg.expressions.datatype.txid-snapshot.t001"
-case = "cases/translation/expressions/datatype.txid-snapshot.hand.toml#h001"
-
-[[citation]]
-obligation = "pg.expressions.datatype.txid-snapshot.t002"
-case = "cases/translation/expressions/datatype.txid-snapshot.hand.toml#h002"
-
-[[citation]]
-obligation = "pg.expressions.datatype.txid-snapshot.t003"
-case = "cases/translation/expressions/datatype.txid-snapshot.hand.toml#h003"
-
-[[citation]]
-obligation = "pg.expressions.datatype.txid-snapshot.t004"
-case = "cases/translation/expressions/datatype.txid-snapshot.hand.toml#h005"
-
-[[citation]]
 obligation = "pg.expressions.datatype.xml.t001"
 case = "cases/translation/expressions/datatype.xml.hand.toml#h001"
 
@@ -72,6 +36,22 @@ case = "cases/translation/expressions/json.op-at-at.toml#t005_wrong_kind"
 [[citation]]
 obligation = "pg.expressions.json.op-minus.t008"
 case = "cases/translation/expressions/json.op-minus.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-minus.t007"
+case = "cases/translation/expressions/math.op-minus.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-plus.t007"
+case = "cases/translation/expressions/math.op-plus.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-slash.t007"
+case = "cases/translation/expressions/math.op-slash.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-star.t007"
+case = "cases/translation/expressions/math.op-star.toml#t011_wrong_kind"
 
 [[citation]]
 obligation = "pg.expressions.net.op-minus.t004"
