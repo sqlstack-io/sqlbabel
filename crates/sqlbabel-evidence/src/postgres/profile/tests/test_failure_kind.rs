@@ -71,6 +71,12 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "cidr text with bits set right of its mask is an argument rejected, though its message names no type",
+            sqlstate: "22P02",
+            message: "invalid cidr value: \"10.1/8\"",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "range text the range reader cannot read is an argument rejected, though its SQLSTATE is malformed input",
             sqlstate: "22P02",
             message: "malformed range literal: \"[1,5\"",

@@ -159,5 +159,24 @@ pub const NAME_COLUMNS: &[&str] = &[
     "table_catalog",
     "table_schema",
 ];
+/// The key and value columns of the rows `DESCRIBE SCHEMA`, `DESCRIBE DATABASE` and `DESCRIBE CATALOG` return, one fact a row.
+pub const FACT_ROW_COLUMNS: &[(&str, &str)] = &[
+    ("database_description_item", "database_description_value"),
+    ("info_name", "info_value"),
+];
+/// The columns holding one fact a line, `Key: value`, or a statement naming the case's objects: what `DESCRIBE FUNCTION`, `SHOW TABLE EXTENDED` and `SHOW CREATE TABLE` return.
+pub const FACT_TEXT_COLUMNS: &[&str] = &["function_desc", "information", "createtab_stmt"];
+/// The only facts a receipt writes in place of their value, by key compared without case, each with what it writes: the owner and the principals that created or last changed an object, its storage location, and its times. Every other fact is compared as returned.
+pub const LISTED_FACT_KEYS: &[(&str, &str)] = &[
+    ("Owner", "<owner>"),
+    ("Created By", "<owner>"),
+    ("Updated By", "<owner>"),
+    ("Location", "<location>"),
+    ("Created Time", "<time>"),
+    ("Create Time", "<time>"),
+    ("Created At", "<time>"),
+    ("Updated At", "<time>"),
+    ("Last Access", "<time>"),
+];
 /// DuckDB's own catalog and schema, which a replay's returned rows name where the source engine named the case's, and what a receipt writes for each.
 pub const DUCKDB_CASE_NAMES: &[(&str, &str)] = &[("memory", HOME_CATALOG), ("main", CASE_SCHEMA)];

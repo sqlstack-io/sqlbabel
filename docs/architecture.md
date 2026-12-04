@@ -673,8 +673,9 @@ setting reaches the repository. A pinned parameter whose account default differs
 
 A profile's `fixture_schema` names defaults of the schema its cases run in, such as
 `DEFAULT_COLLATION`. They are never set, and no result reports its schema's, so only the defaults
-file proves them: its `fixture_schema` object records each one, and verify fails every result of the
-profile when a recorded value differs or is missing.
+file proves them: its `fixture_schema` object records each one. Verify fails every result of the
+profile when a recorded value differs or is missing, and leaves them unproven while no defaults
+file is recorded.
 
 ### Flow
 
