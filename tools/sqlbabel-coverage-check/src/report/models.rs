@@ -149,6 +149,8 @@ pub struct SnapshotDiff {
     pub disagreements_added: Vec<String>,
     /// Receipts refused as syntax that lost their case since the target branch, unlisted: regressions.
     pub reject_cases_removed: Vec<String>,
+    /// Fields the committed baseline lacks, so a guard that reads them would be off: failing.
+    pub baseline_fields_missing: Vec<String>,
 }
 
 /// One focus form: its uses and how far it is.

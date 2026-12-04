@@ -7330,5 +7330,6 @@
   "syntax_error_cases_accepted": [],
   "documented_cases": [],
   "receipt_contradictions": [],
-  "unjudged_receipts": []
+  "unjudged_receipts": [],
+  "orphaned_refusals": []
 }

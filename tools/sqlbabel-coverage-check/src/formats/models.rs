@@ -631,6 +631,8 @@ pub struct SyntaxCoverage {
     pub definitions: BTreeMap<String, Vec<Definition>>,
     pub obligations: BTreeMap<String, Vec<Obligation>>,
     pub cases: BTreeMap<String, Vec<Case>>,
+    /// Adopted reject rows: they judge their receipts and cite no obligation.
+    pub adopted: Vec<Case>,
     /// Current receipts: none superseded by a later receipt or withdrawn by a run report.
     pub receipts: Vec<Receipt>,
     /// SHA-256 of each published receipt line that is superseded or withdrawn.

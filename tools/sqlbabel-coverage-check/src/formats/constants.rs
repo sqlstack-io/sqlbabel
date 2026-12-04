@@ -14,6 +14,8 @@ pub const CATALOGUE_DIR: &str = "catalogue";
 pub const OBLIGATIONS_DIR: &str = "obligations";
 /// One JSON Lines file per family.
 pub const CASES_DIR: &str = "cases";
+/// Optional JSON Lines files of reject rows that judge orphaned refusals and cite no obligation.
+pub const ADOPTED_DIR: &str = "adopted";
 /// Normalized receipts in JSON Lines files.
 pub const RECEIPTS_DIR: &str = "receipts";
 /// Review records in TOML files; optional until the first review.

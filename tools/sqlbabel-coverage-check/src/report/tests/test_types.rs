@@ -71,3 +71,10 @@ pub(crate) struct RemovedCaseTestCase {
     pub(crate) listed: fn() -> ReceiptDisagreements,
     pub(crate) expected_removed: Vec<&'static str>,
 }
+
+/// A committed baseline, and the fields the diff must then name as missing.
+pub(crate) struct BaselineFieldTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) committed: fn(Snapshot) -> Snapshot,
+    pub(crate) expected_missing: Vec<&'static str>,
+}

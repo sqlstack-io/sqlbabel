@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
-    Case, Form, FormStatus, Review, ReviewVerdict, SyntaxCoverage, UnobservableCause,
+    Case, Form, FormStatus, Phase, Review, ReviewVerdict, SyntaxCoverage, UnobservableCause,
 };
 
 /// Every unresolved reference between the catalogue, obligations, cases, aliases and reviews.
@@ -128,8 +128,48 @@ pub(crate) fn reference_problems(
             }
         }
     }
+    problems.extend(adopted_problems(coverage));
     problems.extend(resolve_problems(&coverage.reviews));
     problems
+}
+
+/// Adopted rows without a current receipt that refused their statement as syntax under their id.
+fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
+    let refused: BTreeSet<(&str, (&str, &str, &str))> = coverage
+        .receipts
+        .iter()
+        .filter(|receipt| receipt.measure.is_none() && receipt.phase == Phase::SyntaxError)
+        .map(|receipt| {
+            (
+                receipt.case_id.as_str(),
+                (
+                    receipt.sql_sha256.as_str(),
+                    receipt.setup_sha256.as_str(),
+                    receipt.session_sha256.as_str(),
+                ),
+            )
+        })
+        .collect();
+    coverage
+        .adopted
+        .iter()
+        .filter(|row| {
+            !refused.contains(&(
+                row.case_id.as_str(),
+                (
+                    row.sql_sha256.as_str(),
+                    row.setup_sha256.as_str(),
+                    row.session_sha256.as_str(),
+                ),
+            ))
+        })
+        .map(|row| {
+            format!(
+                "adopted {}: no current receipt refused its statement as syntax",
+                row.case_id
+            )
+        })
+        .collect()
 }
 
 /// Every `resolves` entry naming no changes_requested review of the approval's forms and binding.

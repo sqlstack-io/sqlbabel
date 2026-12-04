@@ -173,5 +173,9 @@ pub fn diff_snapshots(
             .collect(),
         disagreements_added: added,
         reject_cases_removed: removed,
+        baseline_fields_missing: match base.orphaned_refusals {
+            Some(_) => Vec::new(),
+            None => vec!["orphaned_refusals".to_owned()],
+        },
     }
 }

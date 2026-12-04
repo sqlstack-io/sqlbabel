@@ -9,7 +9,8 @@ use crate::report::tests::helpers::{
     reject_case_removed, removal_listed,
 };
 use crate::report::tests::test_types::{
-    BaseDiffTestCase, DiffTestCase, DisagreementTestCase, RemovedCaseTestCase,
+    BaseDiffTestCase, BaselineFieldTestCase, DiffTestCase, DisagreementTestCase,
+    RemovedCaseTestCase,
 };
 
 #[test]
@@ -383,6 +384,50 @@ fn given_a_reject_receipt_whose_case_was_removed_when_diffing_then_only_a_listed
             (
                 ids(&test_case.expected_removed),
                 !test_case.expected_removed.is_empty()
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_baseline_without_orphaned_refusals_when_diffing_then_it_fails_naming_the_field() {
+    let test_cases = [
+        BaselineFieldTestCase {
+            description: "a baseline that lists its orphans",
+            committed: |base| base,
+            expected_missing: vec![],
+        },
+        BaselineFieldTestCase {
+            description: "a baseline that lists no orphans, an empty list",
+            committed: |base| Snapshot {
+                orphaned_refusals: Some(BTreeSet::new()),
+                ..base
+            },
+            expected_missing: vec![],
+        },
+        BaselineFieldTestCase {
+            description: "a baseline without the field, so the orphan guard would be off",
+            committed: |base| Snapshot {
+                orphaned_refusals: None,
+                ..base
+            },
+            expected_missing: vec!["orphaned_refusals"],
+        },
+    ];
+    for test_case in test_cases {
+        let diff: SnapshotDiff = diff_snapshots(
+            &(test_case.committed)(base()),
+            &base(),
+            &listed_today(),
+            (Some(&listed_today()), None),
+        );
+        assert_eq!(
+            (diff.baseline_fields_missing.clone(), diff_fails(&diff)),
+            (
+                ids(&test_case.expected_missing),
+                !test_case.expected_missing.is_empty()
             ),
             "{}",
             test_case.description

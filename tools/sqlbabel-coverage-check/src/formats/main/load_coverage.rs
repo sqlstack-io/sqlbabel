@@ -35,6 +35,7 @@ pub fn load_coverage(root: &Path, evidence: Option<&Path>) -> Result<SyntaxCover
         definitions,
         obligations: sections.obligations.records,
         cases: sections.cases.records,
+        adopted: sections.adopted.records,
         receipts: sections.receipts.records.0,
         retired_receipts: sections.receipts.records.1,
         receipt_sql: sections.receipts.records.2,

@@ -313,12 +313,7 @@ pub(crate) fn check_obligation(obligation: &Obligation, family: &str) -> Vec<Str
 
 pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
     let id: &str = &case.case_id;
-    let mut problems: Vec<String> = Vec::new();
-    if !is_case_id(id) {
-        problems.push(format!(
-            "case {id}: id is empty, too long or holds whitespace"
-        ));
-    }
+    let mut problems: Vec<String> = statement_problems(case, "case");
     if case.obligations.is_empty()
         || case
             .obligations
@@ -329,15 +324,40 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
             "case {id}: needs obligation ids of family {family}"
         ));
     }
-    if case.capture.is_engine() != (current_dialect().receipt_format == RECEIPT_FORMAT_ENGINE) {
-        problems.push(format!(
-            "case {id}: receipt format /2 roots take exactly the engine captures \
-             execute_in_rolled_back_transaction and execute_autocommit_in_throwaway_database"
-        ));
-    }
     if case.stage.is_some() && case.expect != Some(Expect::Accept) {
         problems.push(format!(
             "case {id}: a stage is only for a case expected to be accepted"
+        ));
+    }
+    problems
+}
+
+/// An adopted row: a reject case with no stage that cites no obligation.
+pub(crate) fn check_adopted(case: &Case) -> Vec<String> {
+    let id: &str = &case.case_id;
+    let mut problems: Vec<String> = statement_problems(case, "adopted");
+    if !case.obligations.is_empty() {
+        problems.push(format!("adopted {id}: cites an obligation"));
+    }
+    if case.expect != Some(Expect::Reject) || case.stage.is_some() {
+        problems.push(format!("adopted {id}: expects reject, with no stage"));
+    }
+    problems
+}
+
+/// The id's shape, the capture the root's receipt format takes, and the statement's hashes.
+fn statement_problems(case: &Case, label: &str) -> Vec<String> {
+    let id: &str = &case.case_id;
+    let mut problems: Vec<String> = Vec::new();
+    if !is_case_id(id) {
+        problems.push(format!(
+            "{label} {id}: id is empty, too long or holds whitespace"
+        ));
+    }
+    if case.capture.is_engine() != (current_dialect().receipt_format == RECEIPT_FORMAT_ENGINE) {
+        problems.push(format!(
+            "{label} {id}: receipt format /2 roots take exactly the engine captures \
+             execute_in_rolled_back_transaction and execute_autocommit_in_throwaway_database"
         ));
     }
     if case.sql_sha256 != sha256_hex(case.sql.as_bytes())
@@ -345,7 +365,7 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
         || case.session_sha256 != session_sha256(&case.session)
     {
         problems.push(format!(
-            "case {id}: a hash does not match its SQL, setup or session"
+            "{label} {id}: a hash does not match its SQL, setup or session"
         ));
     }
     problems

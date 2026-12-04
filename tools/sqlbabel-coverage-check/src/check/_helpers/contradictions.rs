@@ -14,7 +14,7 @@ fn contradicts(snowflake: SnowflakeSyntax, local: &LocalVerdict) -> bool {
     }
 }
 
-/// Receipt ids the parser contradicts, those without SQL, and syntax errors without their case.
+/// Receipt ids the parser contradicts, those without SQL, and syntax errors no case or adopted row holds.
 pub(crate) fn receipt_contradictions(
     coverage: &SyntaxCoverage,
     cases: &BTreeMap<&str, CaseResult>,
@@ -39,6 +39,7 @@ pub(crate) fn receipt_contradictions(
         .cases
         .values()
         .flatten()
+        .chain(&coverage.adopted)
         .map(|case| (case.sql_sha256.as_str(), case.sql.as_str()))
         .collect();
     let mut contradicted: BTreeSet<String> = BTreeSet::new();
@@ -47,6 +48,7 @@ pub(crate) fn receipt_contradictions(
         .cases
         .values()
         .flatten()
+        .chain(&coverage.adopted)
         .map(|case| case.case_id.as_str())
         .collect();
     let orphaned_refusals: BTreeSet<String> = coverage

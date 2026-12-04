@@ -64,3 +64,28 @@ pub(crate) struct ValidateTestCase {
     /// A fragment of the problem; none when there must be no problem.
     pub(crate) expected_problem: Option<&'static str>,
 }
+
+/// What the checker says about orphaned refusals and adopted rows: problems, then receipt ids.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct AdoptedOutcome {
+    pub(crate) problems: Vec<String>,
+    pub(crate) orphaned: Vec<String>,
+    pub(crate) contradicted: Vec<String>,
+    pub(crate) unjudged: Vec<String>,
+}
+
+/// Adopted rows and receipts added to the verified tree, and what the checker must then say.
+pub(crate) struct AdoptedTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) mutate: fn(&Path),
+    pub(crate) parse: fn(&str) -> LocalVerdict,
+    pub(crate) expected_outcome: AdoptedOutcome,
+}
+
+/// A tree whose `sf.query.select.top` has an obligation no case cites, and what the form must then be.
+pub(crate) struct MissingCaseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) mutate: fn(&Path),
+    pub(crate) expected_reasons: Vec<Reason>,
+    pub(crate) expected_satisfied: usize,
+}
