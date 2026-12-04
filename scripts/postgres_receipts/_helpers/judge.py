@@ -65,8 +65,7 @@ def execute(*, server: Server, case: Row) -> Failure | None:
 def observe(
     *, server: Server, raw_parser: RawParser, case: Row
 ) -> tuple[Observation | Undecided, Row]:
-    """The case's phase and the answers that establish it; the raw parser is asked only about a
-    parse-only refusal that is no syntax error."""
+    """The case's phase and its answers; the raw parser judges only a non-syntax parse refusal."""
     sql: str = str(case["sql"])
     check: str = parser_check(sql)
     try:

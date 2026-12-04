@@ -227,6 +227,33 @@ pub struct Case {
     /// For an accepted case expected to fail later, where; informational, never compared.
     #[serde(default)]
     pub stage: Option<Stage>,
+    /// Adopted rows only: why a row judges a refusal no case cites.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<AdoptedReason>,
+    /// Adopted rows whose reason is `suppressed_option` only: the limits.toml entry that suppressed it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suppressed: Option<SuppressKey>,
+}
+
+/// Why an adopted row judges a refusal that no case cites.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AdoptedReason {
+    /// Its receipt was an orphaned refusal on the target branch.
+    FormerOrphan,
+    /// An option limits.toml suppresses, which the row names.
+    SuppressedOption,
+    /// A construct the documentation does not offer.
+    NotDocumented,
+}
+
+/// One `[[suppress]]` entry of limits.toml, by its form, obligation kind and target.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SuppressKey {
+    pub form: String,
+    pub kind: String,
+    pub target: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -658,6 +685,8 @@ pub struct SyntaxCoverage {
     pub readings: Vec<Reading>,
     /// Derived obligations `limits.toml` suppresses, by family: never issued, so never counted.
     pub suppressed: BTreeMap<String, usize>,
+    /// Every `[[suppress]]` entry of limits.toml, which an adopted row may name.
+    pub suppress_keys: BTreeSet<SuppressKey>,
     /// SHA-256 of the sources, aliases, catalogue and obligation files, by relative path.
     pub file_hashes: BTreeMap<String, String>,
     /// Cases marked documented, whose acceptance against a syntax error is intended.

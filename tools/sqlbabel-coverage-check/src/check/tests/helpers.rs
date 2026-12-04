@@ -528,12 +528,31 @@ pub(crate) fn release_receipt(case: &str, phase: &str, version: &str) -> Receipt
     serde_json::from_str(&line).expect("receipt")
 }
 
-/// An adopted row: `case_line` with no obligation, expecting reject.
+/// An adopted row: `case_line` with no obligation, expecting reject, adopted as a former orphan.
 pub(crate) fn adopted_line(case_id: &str, sql: &str) -> String {
     let mut row: Value = serde_json::from_str(&case_line(case_id, "", sql, &[])).expect("case");
     row["obligations"] = serde_json::json!([]);
     row["expect"] = Value::from("reject");
+    row["reason"] = Value::from("former_orphan");
     row.to_string()
+}
+
+/// The `orphan-1` row adopted with `fields` replacing its reason and suppress entry.
+pub(crate) fn adopted_as(fields: Value) -> String {
+    with_fields(&adopted_line("orphan-1", "SELECT TOP"), fields)
+}
+
+/// The verified tree's limits.toml with one `[[suppress]]` entry on `sf.query.select.top`.
+pub(crate) fn suppress_top(root: &Path) {
+    let limits: String = read(root, "limits.toml");
+    write(
+        root,
+        "limits.toml",
+        &format!(
+            "{limits}[[suppress]]\nform = \"sf.query.select.top\"\nkind = \"alternative\"\n\
+             target = \"TOP <n>\"\nreason = \"the engine refuses it at parse\"\n"
+        ),
+    );
 }
 
 /// The syntax-error receipt of `orphan-1`, `SELECT TOP`, whose case is gone.
@@ -572,6 +591,8 @@ pub(crate) fn adopted_outcome(
     });
     let mut problems: Vec<String> = loaded.err().unwrap_or_default();
     problems.extend(check.iter().flat_map(|check| check.problems.clone()));
+    let prefix: String = format!("{}/", root.display());
+    let problems: Vec<String> = problems.iter().map(|p| p.replace(&prefix, "")).collect();
     let orphan = |ids: &std::collections::BTreeSet<String>| -> Vec<String> {
         ids.iter().filter(|id| *id == "orphan-1").cloned().collect()
     };

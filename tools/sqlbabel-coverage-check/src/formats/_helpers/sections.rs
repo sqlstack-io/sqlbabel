@@ -19,10 +19,10 @@ use crate::formats::constants::{
 };
 use crate::formats::models::{
     Alias, AliasesFile, Case, CatalogueFile, Diagnostic, Index, IndexesFile, LimitsFile, Mark,
-    Obligation, ObligationsFile, Reading, Receipt, Review, ReviewsFile, Source, SourcesFile,
+    Obligation, ObligationsFile, Receipt, Review, ReviewsFile, Source, SourcesFile, SuppressKey,
     Unobservable, UnobservableFile,
 };
-use crate::formats::types::{FamilyCatalogue, LoadedReceipts};
+use crate::formats::types::{FamilyCatalogue, Limits, LoadedReceipts};
 
 /// What one section of the tree yields.
 pub(crate) struct Section<T> {
@@ -293,11 +293,23 @@ pub(crate) fn load_unobservable(root: &Path) -> Section<(Vec<Unobservable>, Vec<
 }
 
 /// The readings in `limits.toml`, which must exist, and its `[[suppress]]` row count per family.
-pub(crate) fn load_readings(root: &Path) -> Section<(Vec<Reading>, BTreeMap<String, usize>)> {
+pub(crate) fn load_readings(root: &Path) -> Section<Limits> {
     match read_toml::<LimitsFile>(&root.join(LIMITS_FILE)) {
         Ok((file, _)) => {
             let mut problems: Vec<String> = file.readings.iter().flat_map(check_reading).collect();
             let mut suppressed: BTreeMap<String, usize> = BTreeMap::new();
+            let keys: BTreeSet<SuppressKey> = file
+                .suppressions
+                .iter()
+                .filter_map(|row| {
+                    let field = |name: &str| Some(row.get(name)?.as_str()?.to_owned());
+                    Some(SuppressKey {
+                        form: field("form")?,
+                        kind: field("kind")?,
+                        target: field("target")?,
+                    })
+                })
+                .collect();
             for (index, row) in file.suppressions.iter().enumerate() {
                 match row
                     .get("form")
@@ -316,9 +328,13 @@ pub(crate) fn load_readings(root: &Path) -> Section<(Vec<Reading>, BTreeMap<Stri
                     .filter(|reading| !seen.insert(reading.form.as_str()))
                     .map(|reading| format!("reading {}: listed twice", reading.form)),
             );
-            Section::of((file.readings, suppressed), Vec::new(), problems)
+            Section::of((file.readings, suppressed, keys), Vec::new(), problems)
         }
-        Err(problem) => Section::of((Vec::new(), BTreeMap::new()), Vec::new(), vec![problem]),
+        Err(problem) => Section::of(
+            (Vec::new(), BTreeMap::new(), BTreeSet::new()),
+            Vec::new(),
+            vec![problem],
+        ),
     }
 }
 
@@ -351,7 +367,7 @@ pub(crate) struct Sections {
     pub(crate) receipts: Section<LoadedReceipts>,
     pub(crate) reviews: Section<Vec<Review>>,
     pub(crate) unobservable: Section<(Vec<Unobservable>, Vec<Diagnostic>)>,
-    pub(crate) readings: Section<(Vec<Reading>, BTreeMap<String, usize>)>,
+    pub(crate) readings: Section<Limits>,
     pub(crate) marks: Section<Vec<Mark>>,
 }
 

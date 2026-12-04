@@ -44,6 +44,7 @@ pub fn load_coverage(root: &Path, evidence: Option<&Path>) -> Result<SyntaxCover
         diagnostics: sections.unobservable.records.1,
         readings: sections.readings.records.0,
         suppressed: sections.readings.records.1,
+        suppress_keys: sections.readings.records.2,
         file_hashes,
         documented_cases: sections
             .marks

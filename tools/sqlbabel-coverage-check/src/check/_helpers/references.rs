@@ -150,6 +150,17 @@ fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
             )
         })
         .collect();
+    let mut unknown_keys: Vec<String> = Vec::new();
+    for row in &coverage.adopted {
+        if let Some(key) = &row.suppressed
+            && !coverage.suppress_keys.contains(key)
+        {
+            unknown_keys.push(format!(
+                "adopted {}: suppress entry {} {} {:?} is not in limits.toml",
+                row.case_id, key.form, key.kind, key.target
+            ));
+        }
+    }
     coverage
         .adopted
         .iter()
@@ -169,6 +180,7 @@ fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
                 row.case_id
             )
         })
+        .chain(unknown_keys)
         .collect()
 }
 

@@ -46,6 +46,23 @@ pub fn diff_snapshots(
             .collect(),
         _ => Vec::new(),
     };
+    let target: &Snapshot = target_baseline.unwrap_or(base);
+    let unproven: Vec<String> = match &target.orphaned_refusals {
+        Some(orphaned) => head
+            .adopted_former_orphans
+            .iter()
+            .flatten()
+            .filter(|id| {
+                !orphaned.contains(*id)
+                    && !target
+                        .adopted_former_orphans
+                        .as_ref()
+                        .is_some_and(|adopted| adopted.contains(*id))
+            })
+            .cloned()
+            .collect(),
+        None => Vec::new(),
+    };
     let accepted: BTreeSet<String> = listed(&disagreements.syntax_errors_accepted);
     let refused: BTreeSet<String> = listed(&disagreements.parsed_cases_refused);
     let other: &BTreeSet<String> = &disagreements.other_receipts_contradicted;
@@ -173,9 +190,17 @@ pub fn diff_snapshots(
             .collect(),
         disagreements_added: added,
         reject_cases_removed: removed,
-        baseline_fields_missing: match base.orphaned_refusals {
-            Some(_) => Vec::new(),
-            None => vec!["orphaned_refusals".to_owned()],
-        },
+        baseline_fields_missing: [
+            ("orphaned_refusals", base.orphaned_refusals.is_none()),
+            (
+                "adopted_former_orphans",
+                base.adopted_former_orphans.is_none(),
+            ),
+        ]
+        .into_iter()
+        .filter(|(_, missing)| *missing)
+        .map(|(field, _)| field.to_owned())
+        .collect(),
+        former_orphans_unproven: unproven,
     }
 }

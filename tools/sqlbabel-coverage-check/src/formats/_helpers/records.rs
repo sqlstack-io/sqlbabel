@@ -16,10 +16,10 @@ use crate::formats::constants::{
 };
 use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
-    AccountSetting, Alias, CaptureMethod, Case, Definition, Diagnostic, Exclusion, Expect, Form,
-    FormKind, FormStatus, Index, NoEffect, Obligation, ObligationKind, Phase, Reading, Receipt,
-    Review, Source, SourceStatus, Unobservable, UnobservableCase, UnobservableCause,
-    UnobservableProbe,
+    AccountSetting, AdoptedReason, Alias, CaptureMethod, Case, Definition, Diagnostic, Exclusion,
+    Expect, Form, FormKind, FormStatus, Index, NoEffect, Obligation, ObligationKind, Phase,
+    Reading, Receipt, Review, Source, SourceStatus, Unobservable, UnobservableCase,
+    UnobservableCause, UnobservableProbe,
 };
 
 fn blank(text: &str) -> bool {
@@ -329,6 +329,11 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
             "case {id}: a stage is only for a case expected to be accepted"
         ));
     }
+    if case.reason.is_some() || case.suppressed.is_some() {
+        problems.push(format!(
+            "case {id}: an adoption reason belongs to an adopted row only"
+        ));
+    }
     problems
 }
 
@@ -341,6 +346,19 @@ pub(crate) fn check_adopted(case: &Case) -> Vec<String> {
     }
     if case.expect != Some(Expect::Reject) || case.stage.is_some() {
         problems.push(format!("adopted {id}: expects reject, with no stage"));
+    }
+    match (case.reason, &case.suppressed) {
+        (None, _) => problems.push(format!(
+            "adopted {id}: needs a reason: former_orphan, suppressed_option or not_documented"
+        )),
+        (Some(reason), suppressed)
+            if (reason == AdoptedReason::SuppressedOption) != suppressed.is_some() =>
+        {
+            problems.push(format!(
+                "adopted {id}: names a limits.toml suppress entry exactly when its reason is suppressed_option"
+            ))
+        }
+        _ => {}
     }
     problems
 }

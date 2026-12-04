@@ -5,12 +5,12 @@ use crate::report::main::diff_fails::diff_fails;
 use crate::report::main::diff_snapshots::diff_snapshots;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 use crate::report::tests::helpers::{
-    base, documented_false_accept, ids, listed_today, listing_k4, listing_retired,
+    adopting_k5, base, documented_false_accept, ids, listed_today, listing_k4, listing_retired,
     reject_case_removed, removal_listed,
 };
 use crate::report::tests::test_types::{
     BaseDiffTestCase, BaselineFieldTestCase, DiffTestCase, DisagreementTestCase,
-    RemovedCaseTestCase,
+    FormerOrphanTestCase, RemovedCaseTestCase,
 };
 
 #[test]
@@ -428,6 +428,48 @@ fn given_a_baseline_without_orphaned_refusals_when_diffing_then_it_fails_naming_
             (
                 ids(&test_case.expected_missing),
                 !test_case.expected_missing.is_empty()
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_rows_adopted_as_former_orphans_when_diffing_then_only_orphans_of_the_target_pass() {
+    let test_cases = [
+        FormerOrphanTestCase {
+            description: "a row adopting an orphan the target branch lists",
+            head: adopting_k5,
+            target: reject_case_removed,
+            expected_unproven: vec![],
+        },
+        FormerOrphanTestCase {
+            description: "a row the target branch already adopted",
+            head: adopting_k5,
+            target: adopting_k5,
+            expected_unproven: vec![],
+        },
+        FormerOrphanTestCase {
+            description: "a row marked former_orphan whose receipt the target branch never listed",
+            head: adopting_k5,
+            target: |target| target,
+            expected_unproven: vec!["sf.query.select.k5"],
+        },
+    ];
+    for test_case in test_cases {
+        let target: Snapshot = (test_case.target)(base());
+        let diff: SnapshotDiff = diff_snapshots(
+            &(test_case.head)(base()),
+            &(test_case.head)(base()),
+            &listed_today(),
+            (Some(&listed_today()), Some(&target)),
+        );
+        assert_eq!(
+            (diff.former_orphans_unproven.clone(), diff_fails(&diff)),
+            (
+                ids(&test_case.expected_unproven),
+                !test_case.expected_unproven.is_empty()
             ),
             "{}",
             test_case.description

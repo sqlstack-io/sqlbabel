@@ -1,7 +1,8 @@
 use crate::check::models::Reason;
 use crate::check::tests::helpers::{
-    adopt, adopted_line, adopted_outcome, append_receipt, case_line, missing_case_tree,
-    orphan_receipt, outcome, receipt_line, rejecting_bare_top, structural, top_form, verified_tree,
+    adopt, adopted_as, adopted_line, adopted_outcome, append_receipt, case_line, missing_case_tree,
+    orphan_receipt, outcome, receipt_line, rejecting_bare_top, structural, suppress_top, top_form,
+    verified_tree,
 };
 use crate::check::tests::test_types::{AdoptedTestCase, MissingCaseTestCase};
 
@@ -114,6 +115,125 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
             parse: rejecting_bare_top,
             expected_outcome: outcome(
                 &["adopted orphan-1: expects reject, with no stage"],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a row with no reason",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(root, &[adopted_as(serde_json::json!({"reason": null}))]);
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: needs a reason: former_orphan, suppressed_option or not_documented",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a suppressed option naming an entry limits.toml does not have",
+            mutate: |root| {
+                orphan_receipt(root);
+                suppress_top(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "suppressed_option",
+                        "suppressed": {"form": "sf.query.select.top", "kind": "alternative", "target": "TOP ALL"},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: suppress entry sf.query.select.top alternative \"TOP ALL\" is not in limits.toml",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a suppressed option naming the entry limits.toml has",
+            mutate: |root| {
+                orphan_receipt(root);
+                suppress_top(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "suppressed_option",
+                        "suppressed": {"form": "sf.query.select.top", "kind": "alternative", "target": "TOP <n>"},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(&[], &[], &[], &[]),
+        },
+        AdoptedTestCase {
+            description: "a suppressed option naming no entry",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(
+                        serde_json::json!({"reason": "suppressed_option"}),
+                    )],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: names a limits.toml suppress entry exactly when its reason is suppressed_option",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "an undocumented construct naming a suppress entry",
+            mutate: |root| {
+                orphan_receipt(root);
+                suppress_top(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "not_documented",
+                        "suppressed": {"form": "sf.query.select.top", "kind": "alternative", "target": "TOP <n>"},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: names a limits.toml suppress entry exactly when its reason is suppressed_option",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a reason outside the three",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({"reason": "new_receipt"}))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted/query.jsonl:1: unknown variant `new_receipt`, expected one of \
+                   `former_orphan`, `suppressed_option`, `not_documented` at line 1 column 99",
+                ],
                 &[],
                 &[],
                 &[],

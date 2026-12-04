@@ -78,3 +78,11 @@ pub(crate) struct BaselineFieldTestCase {
     pub(crate) committed: fn(Snapshot) -> Snapshot,
     pub(crate) expected_missing: Vec<&'static str>,
 }
+
+/// Adopted former orphans on the head, the target baseline, and the ids the diff must call unproven.
+pub(crate) struct FormerOrphanTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: fn(Snapshot) -> Snapshot,
+    pub(crate) target: fn(Snapshot) -> Snapshot,
+    pub(crate) expected_unproven: Vec<&'static str>,
+}
