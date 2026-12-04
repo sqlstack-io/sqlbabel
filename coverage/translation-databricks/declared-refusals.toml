@@ -122,7 +122,7 @@ statements = [
 id = "create-database-comment"
 refusal = "SBL0002"
 construct = "syntax:stmt_create_database"
-reason = "CREATE DATABASE with a COMMENT, in the setup of the DESCRIBE DATABASE case. Databricks keeps the comment and DESCRIBE shows it; no rule converts a schema option, so convert refuses the CREATE."
+reason = "CREATE DATABASE with a COMMENT, in the setup of the DESCRIBE DATABASE case. Databricks keeps the comment and DESCRIBE shows it. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
 receipts = [
   "translation/utility/describe-database.toml#e001",
 ]
@@ -134,7 +134,7 @@ statements = [
 id = "create-schema-comment"
 refusal = "SBL0002"
 construct = "syntax:stmt_create_schema"
-reason = "CREATE SCHEMA with a COMMENT, in the setup of the DESCRIBE SCHEMA cases, refused as CREATE DATABASE's is: no rule converts a schema option."
+reason = "CREATE SCHEMA with a COMMENT, in the setup of the DESCRIBE SCHEMA cases. Databricks keeps the comment and DESCRIBE shows it. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
 receipts = [
   "translation/utility/describe-schema.toml#e001",
   "translation/utility/describe-schema.toml#e002",
@@ -148,7 +148,7 @@ statements = [
 id = "create-function-existing"
 refusal = "SBL0002"
 construct = "node:create_function"
-reason = "CREATE FUNCTION of a function the case already created. Databricks raises an error; DuckDB has no matching error, or keeps both definitions and calls one of them, so convert refuses it."
+reason = "CREATE FUNCTION of a function the case already created. Databricks raises ROUTINE_ALREADY_EXISTS (SQLSTATE 42723). Convert writes no DuckDB object for a SQL function's CREATE and expands the function at its calls, so the converted script holds nothing that raises there, and convert refuses the statement rather than run on without the error."
 receipts = [
   "translation/ddl/create-sql-function.toml#e008",
 ]
@@ -160,24 +160,10 @@ statements = [
 id = "drop-function-missing"
 refusal = "SBL0002"
 construct = "node:drop_function"
-reason = "DROP FUNCTION of a function the case never created. Databricks raises an error that DuckDB has no matching error for, so convert refuses it."
+reason = "DROP FUNCTION of a function the case never created. Databricks raises ROUTINE_NOT_FOUND (SQLSTATE 42883). Convert writes no DuckDB object for a SQL function and expands it at its calls, so the converted script holds nothing whose absence raises, and convert refuses the statement rather than run on without the error."
 receipts = [
   "translation/ddl/drop-function.toml#e003",
 ]
 statements = [
   "translation/ddl/drop-function.toml#e003",
-]
-
-[[refused]]
-id = "create-temporary-table"
-refusal = "SBL0002"
-construct = "syntax:stmt_create_table"
-reason = "CREATE TEMPORARY TABLE, in the DROP TEMPORARY TABLE cases. No rule converts a temporary table, so convert refuses the CREATE."
-receipts = [
-  "translation/ddl/drop-table.temp-temporary-table.toml#e001",
-  "translation/ddl/drop-table.temp-temporary-table.toml#e002",
-]
-statements = [
-  "translation/ddl/drop-table.temp-temporary-table.toml#e001",
-  "translation/ddl/drop-table.temp-temporary-table.toml#e002",
 ]

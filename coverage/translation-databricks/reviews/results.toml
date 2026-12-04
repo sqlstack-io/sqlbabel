@@ -156,3 +156,33 @@ subject = "declared-convert-refusal:session-zone-repeated-midnight"
 sha256 = "7eac1031c5ad2108e48beb91c5d1eea49fba072949f3d5d23b2ecf28693e9b57"
 scope = "full"
 reviewed_utc = "2026-12-04T00:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:window-time-grouped-window"
+sha256 = "df85c94cd798cd4b2d0e8a9cb7ab4f33c0c84bf5e9cd9829fd858394a2756a18"
+scope = "full"
+reviewed_utc = "2026-12-04T11:29:15Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:alter-database-dbproperties"
+sha256 = "fbbed70f620e4e122d15280f1ce8ca5ddba015d666cb84272d9a5a1811d625a4"
+scope = "full"
+reviewed_utc = "2026-12-04T11:29:15Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:alter-schema-dbproperties"
+sha256 = "0eec05ffa09af4a55f249b21a8423ef599fc62d3b041a0290245f4a5c1696593"
+scope = "full"
+reviewed_utc = "2026-12-04T11:29:15Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:create-function-existing"
+sha256 = "7427552cf3940a06365a39fe6da9845292b7ad88893897e6980e932d0438871d"
+scope = "full"
+reviewed_utc = "2026-12-04T11:29:15Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:drop-function-missing"
+sha256 = "5bdeaacfedbbf5216a46e017457f13a32624a0d3412a0d31e1cb9bf7473751f1"
+scope = "full"
+reviewed_utc = "2026-12-04T11:29:15Z"
