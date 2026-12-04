@@ -192,6 +192,35 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "CACHE SELECT",
     "CLEAR CACHE",
 ];
+/// The statements kept by their keywords that create, refresh, alter or drop a materialized view, which an effect case may run on one in its own schema over its own tables; each starts or stops a pipeline the recorder removes when the case ends.
+pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
+    "CREATE MATERIALIZED VIEW",
+    "CREATE OR REPLACE MATERIALIZED VIEW",
+    "REFRESH MATERIALIZED VIEW",
+    "ALTER MATERIALIZED VIEW",
+    "DROP MATERIALIZED VIEW",
+];
+/// The options a materialized view statement may give without a value: existence checks, a full and synchronous refresh, the refresh policy and dropping a schedule, and the units of a schedule; an asynchronous refresh, a cron schedule, properties, tags, row filters and owners are refused.
+pub const MATERIALIZED_VIEW_OPTIONS: &[&str] = &[
+    "IF NOT EXISTS",
+    "IF EXISTS",
+    "FULL",
+    "SYNC",
+    "DROP SCHEDULE",
+    "REFRESH POLICY AUTO",
+    "REFRESH POLICY FULL",
+    "REFRESH POLICY INCREMENTAL",
+    "REFRESH POLICY INCREMENTAL STRICT",
+    "HOUR",
+    "HOURS",
+    "DAY",
+    "DAYS",
+    "WEEK",
+    "WEEKS",
+];
+/// The options a materialized view statement may give with a value: its query, which is judged as any statement's, and a schedule every so many units.
+pub const MATERIALIZED_VIEW_VALUED_OPTIONS: &[&str] =
+    &["AS", "ADD SCHEDULE EVERY", "ALTER SCHEDULE EVERY"];
 /// The statements kept by their keywords whose `IN` or `FROM` operand names the schema they run on, which must be one the case creates; without one they run on the case's current schema.
 pub const CURRENT_SCHEMA_UTILITIES: &[&str] = &["ANALYZE TABLES"];
 /// The path within an operand of a statement kept by its keywords to the schema an `IN` or `FROM` operand names.
@@ -251,8 +280,19 @@ pub const TABLE_PROPERTIES: &[&str] = &[
 ];
 /// The parser's node of `USING format`, the one property whose value the allow-list also checks.
 pub const FORMAT_PROPERTY: &str = "file_format_property";
-/// The one file format a table of an effect case may use.
+/// The one file format a table of an effect case may use with `USING`.
 pub const TABLE_FORMAT: &str = "DELTA";
+/// The Hive file formats a table of an effect case may use with `STORED AS`, in its own schema and without a location.
+pub const HIVE_FORMATS: &[&str] = &[
+    "TEXTFILE",
+    "SEQUENCEFILE",
+    "RCFILE",
+    "ORC",
+    "PARQUET",
+    "AVRO",
+];
+/// The parser's node of `ROW FORMAT DELIMITED`, which a Hive-format table may give without a SerDe class.
+pub const ROW_FORMAT_PROPERTY: &str = "row_format_delimited_property";
 /// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
 /// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone` and the time functions, which read only their arguments and the session's time zone; any other may read files, secrets, the caller's identity or the workspace.

@@ -831,10 +831,102 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("sets or resets something other than the time zone"),
         },
         LoadTestCase {
-            description: "a materialized view runs a pipeline outside the case",
+            description: "a materialized view in the case's schema over its own table may be created, refreshed in full, scheduled and dropped",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW v AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("is CREATE MATERIALIZED VIEW, which an effect case may not run"),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW IF NOT EXISTS mv AS SELECT a FROM t\", \"CREATE OR REPLACE MATERIALIZED VIEW mv REFRESH POLICY INCREMENTAL AS SELECT a FROM t\", \"REFRESH MATERIALIZED VIEW mv FULL\", \"ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR\", \"ALTER MATERIALIZED VIEW mv DROP SCHEDULE\", \"DROP MATERIALIZED VIEW IF EXISTS mv\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a materialized view may live in a schema the case creates, over that schema's table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\", \"CREATE TABLE s1.t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW s1.mv AS SELECT a FROM s1.t\", \"REFRESH MATERIALIZED VIEW s1.mv\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a materialized view created in another schema is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW other.mv AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names schema `other`, where an effect case names only objects of the one it runs in",
+            ),
+        },
+        LoadTestCase {
+            description: "a materialized view over another schema's table reads outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT a FROM other.t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names schema `other`, where an effect case names only objects of the one it runs in",
+            ),
+        },
+        LoadTestCase {
+            description: "refreshing another schema's materialized view runs a pipeline outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"REFRESH MATERIALIZED VIEW other.mv FULL\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names schema `other`, where an effect case names only objects of the one it runs in",
+            ),
+        },
+        LoadTestCase {
+            description: "altering another catalog's materialized view runs a pipeline outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER MATERIALIZED VIEW main.other.mv DROP SCHEDULE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names an object of a catalog"),
+        },
+        LoadTestCase {
+            description: "an asynchronous refresh outlives the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT a FROM t\", \"REFRESH MATERIALIZED VIEW mv ASYNC\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs REFRESH MATERIALIZED VIEW with an option other than"),
+        },
+        LoadTestCase {
+            description: "a cron schedule is no schedule an effect case sets",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT a FROM t\", \"ALTER MATERIALIZED VIEW mv ADD SCHEDULE CRON '0 0 * * * ?'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs ALTER MATERIALIZED VIEW with an option other than"),
+        },
+        LoadTestCase {
+            description: "a materialized view's properties are refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv TBLPROPERTIES ('k' = 'v') AS SELECT a FROM t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs CREATE MATERIALIZED VIEW with an option other than"),
+        },
+        LoadTestCase {
+            description: "a Hive-format table stored in the case's schema, delimited or not, stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) STORED AS PARQUET\", \"CREATE TABLE w (a INT, b STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a Hive-format table may live in a schema the case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE s1.u (a INT) STORED AS ORC\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a Hive-format table in another schema is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE other.u (a INT) STORED AS PARQUET\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names schema `other`, where an effect case names only objects of the one it runs in",
+            ),
+        },
+        LoadTestCase {
+            description: "a Hive-format table at a location reaches files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) STORED AS PARQUET LOCATION '/x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a table with a location"),
+        },
+        LoadTestCase {
+            description: "a SerDe class runs code outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) ROW FORMAT SERDE 'org.example.Serde' STORED AS TEXTFILE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a table with a location"),
+        },
+        LoadTestCase {
+            description: "a Hive format name is no format `USING` may give",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING TEXTFILE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a table with a location"),
         },
         LoadTestCase {
             description: "a comment on a schema is outside the case's tables",

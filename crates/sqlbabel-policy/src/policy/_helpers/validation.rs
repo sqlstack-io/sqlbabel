@@ -149,6 +149,17 @@ fn profile_problems(name: &str, profile: &SessionProfile) -> Vec<String> {
     );
     found.extend(
         profile
+            .fixture_schema
+            .keys()
+            .filter(|key| !is_parameter_name(key))
+            .map(|key| {
+                format!(
+                    "session profile `{name}` has an invalid fixture-schema default name `{key}`"
+                )
+            }),
+    );
+    found.extend(
+        profile
             .pinned
             .keys()
             .filter(|key| !is_parameter_name(key) || profile.snowflake.contains_key(*key))

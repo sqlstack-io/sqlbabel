@@ -20,8 +20,9 @@ use crate::databricks::profile::constants::{
 };
 use crate::databricks::profile::constants::{
     CASE_CATALOG_PREFIX, CASE_SCHEMA_PREFIX, FACT_DESCRIBE_KINDS, FUNCTION_DESCRIBE_KIND,
-    NAME_SEPARATOR, OPTIONS_PROPERTY, PATH_START, READ_SETTINGS, SETTINGS_LIST, USE_CATALOG_KIND,
-    USER_FUNCTIONS_LIST,
+    HIVE_FORMATS, MATERIALIZED_VIEW_OPTIONS, MATERIALIZED_VIEW_UTILITIES,
+    MATERIALIZED_VIEW_VALUED_OPTIONS, NAME_SEPARATOR, OPTIONS_PROPERTY, PATH_START, READ_SETTINGS,
+    ROW_FORMAT_PROPERTY, SETTINGS_LIST, USE_CATALOG_KIND, USER_FUNCTIONS_LIST,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, whether it is a statement under test of a case recording the rows it returns, and whether its case records them at all.
@@ -337,6 +338,9 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
         );
     }
     let allowed = match kind.as_str() {
+        UTILITY_NODE if MATERIALIZED_VIEW_UTILITIES.contains(&keywords) => {
+            materialized_view_allowed(payload)
+        }
         UTILITY_NODE => {
             EFFECT_UTILITIES.contains(&keywords)
                 && !(CURRENT_SCHEMA_UTILITIES.contains(&keywords)
@@ -363,13 +367,16 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
     };
     match (allowed, kind.as_str()) {
         (true, _) => None,
+        (false, UTILITY_NODE) if MATERIALIZED_VIEW_UTILITIES.contains(&keywords) => Some(format!(
+            "runs {keywords} with an option other than an existence check, a full or synchronous refresh, a refresh policy or a schedule every so many hours, days or weeks"
+        )),
         (false, UTILITY_NODE) => Some(format!("is {keywords}, which an effect case may not run")),
         (false, SET_NODE | RESET_NODE) => Some(
             "sets or resets something other than the time zone, ANSI mode, the time parser policy, the partition size, the result cache, query tags, the statement timeout or a session variable, or reads a setting other than the query tags of a case recording returned rows, or lists the settings in one"
                 .to_owned(),
         ),
         (false, "create_table") => Some(
-            "creates a table with a location, a format other than Delta, or options other than a Delta table's own keys and values, which reach files outside the case"
+            "creates a table with a location, a format other than Delta or a Hive format stored in the case's schema, a SerDe, or options other than a Delta table's own keys and values, which reach files outside the case"
                 .to_owned(),
         ),
         (false, CREATE_FUNCTION_NODE) => Some(
@@ -604,30 +611,85 @@ fn properties_allowed(payload: &Value) -> bool {
         .get("properties")
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
-    let delta = properties
-        .iter()
-        .any(|property| property.get(FORMAT_PROPERTY).is_some());
+    let delta = properties.iter().any(|property| {
+        property
+            .pointer(&format!("/{FORMAT_PROPERTY}/this/identifier/name"))
+            .and_then(Value::as_str)
+            .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT))
+    });
     properties
         .iter()
         .all(|property| property_allowed(property, delta))
 }
 
-/// Whether one `CREATE TABLE` property is one the allow-list names, a file format only Delta's, and options only of a Delta table, each a key and a literal value no schema property would refuse.
+/// Whether one `CREATE TABLE` property is one the allow-list names: a file format only Delta's, or a Hive format `STORED AS`; `ROW FORMAT DELIMITED` without a SerDe; and options only of a Delta table, each a key and a literal value no schema property would refuse.
 fn property_allowed(property: &Value, delta: bool) -> bool {
     let Some(fields) = property.as_object() else {
         return false;
     };
     fields.iter().all(|(kind, value)| match kind.as_str() {
         OPTIONS_PROPERTY => delta && options_allowed(value),
-        _ => {
-            TABLE_PROPERTIES.contains(&kind.as_str())
-                && (kind != FORMAT_PROPERTY
-                    || value
-                        .pointer("/this/identifier/name")
-                        .and_then(Value::as_str)
-                        .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT)))
-        }
+        ROW_FORMAT_PROPERTY => value.get("serde").is_none_or(Value::is_null),
+        FORMAT_PROPERTY => format_allowed(value),
+        _ => TABLE_PROPERTIES.contains(&kind.as_str()),
     })
+}
+
+/// Whether a table's file format is Delta `USING`, or a Hive format `STORED AS`.
+fn format_allowed(format: &Value) -> bool {
+    let name = format
+        .pointer("/this/identifier/name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let hive = format.pointer("/hive_format/boolean/value") == Some(&Value::Bool(true));
+    match hive {
+        true => HIVE_FORMATS
+            .iter()
+            .any(|hive_format| hive_format.eq_ignore_ascii_case(name)),
+        false => name.eq_ignore_ascii_case(TABLE_FORMAT),
+    }
+}
+
+/// Whether a materialized view statement names one view and gives only options `MATERIALIZED_VIEW_OPTIONS` and `MATERIALIZED_VIEW_VALUED_OPTIONS` name, a schedule's value a number; its view and its query's tables are judged as any statement's names are.
+fn materialized_view_allowed(payload: &Value) -> bool {
+    let operands: &[Value] = payload
+        .get("operands")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    let views = operands
+        .iter()
+        .filter(|operand| operand.get("table").is_some())
+        .count();
+    views == 1 && operands.iter().all(materialized_view_operand_allowed)
+}
+
+/// Whether one operand of a materialized view statement is its view or an option the allow-list names.
+fn materialized_view_operand_allowed(operand: &Value) -> bool {
+    if operand.get("table").is_some() {
+        return true;
+    }
+    let Some(option) = operand
+        .pointer("/property/this/var/this")
+        .and_then(Value::as_str)
+    else {
+        return false;
+    };
+    match operand
+        .pointer("/property/value")
+        .filter(|value| !value.is_null())
+    {
+        None => MATERIALIZED_VIEW_OPTIONS.contains(&option),
+        Some(value) if option == MATERIALIZED_VIEW_VALUED_OPTIONS[0] => {
+            value.get("select").is_some()
+        }
+        Some(value) => {
+            MATERIALIZED_VIEW_VALUED_OPTIONS.contains(&option)
+                && value
+                    .pointer("/literal/literal_type")
+                    .and_then(Value::as_str)
+                    == Some("number")
+        }
+    }
 }
 
 /// Whether every entry of `OPTIONS (...)` is a key and a literal value that name no owner, location, path or address.
