@@ -304,3 +304,11 @@ pub(crate) struct OwnLayoutTestCase {
     /// `Some(true)` when verify takes the line as its own layout, `None` when it fails it.
     pub(crate) expected_own_layout: Option<bool>,
 }
+
+/// A Databricks REPLACE run through the converter and DuckDB: the rows of the query it replaces with, and what the statement reports and the table holds afterwards.
+pub(crate) struct ReplaceReplayTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query_rows: &'static str,
+    pub(crate) expected_outcome: &'static str,
+    pub(crate) expected_rows: &'static str,
+}

@@ -256,11 +256,15 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a signed-off declared convert-refusal group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
-    (links, charged): (&LinksFile, &BTreeMap<&str, BTreeSet<String>>),
+    (links, charged, refused): (
+        &LinksFile,
+        &BTreeMap<&str, BTreeSet<String>>,
+        &BTreeSet<&str>,
+    ),
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
     let outcomes: BTreeMap<&str, _> = statements
         .iter()
@@ -285,9 +289,11 @@ pub(crate) fn obligation_states(
                 .get(reference)
                 .is_some_and(|forms| !forms.contains(&obligation.form))
         };
-        let mut met = credited.iter().any(|reference| !neutral(reference));
+        let declared =
+            !credited.is_empty() && credited.iter().all(|reference| refused.contains(reference));
+        let mut met = declared || credited.iter().any(|reference| !neutral(reference));
         for (case, reference) in obligation.cases.iter().zip(&references) {
-            if !credited.contains(reference) {
+            if !credited.contains(reference) || declared {
                 continue;
             }
             match outcomes.get(reference) {
@@ -303,6 +309,7 @@ pub(crate) fn obligation_states(
             (false, _, _) => ObligationState::Unmeasured,
             (true, true, _) => ObligationState::Held,
             (true, false, _) if all_uncredited => ObligationState::Uncredited,
+            (true, false, true) if declared => ObligationState::DeclaredRefusal,
             (true, false, true) => ObligationState::Met,
             (true, false, false) => ObligationState::Unmet,
         };

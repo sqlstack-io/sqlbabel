@@ -86,7 +86,7 @@ pub(crate) fn databricks_effect_conversion(case: &LoadedCase) -> EffectConversio
             names: probe.names.clone(),
         });
     }
-    match analyze_effect((&case.setup, &effect.statements), &probes) {
+    match analyze_effect((&case.setup, &effect.statements), &probes, effect.returning) {
         Ok(converted) => EffectConversion::Converted {
             setup: {
                 let texts: Vec<&str> = converted

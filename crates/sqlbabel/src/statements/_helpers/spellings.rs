@@ -154,6 +154,11 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
         }
         Expression::In(test) if test.query.is_some() => Some("in_subquery"),
         Expression::WindowFunction(window) if window.over.frame.is_some() => Some("window_frame"),
+        Expression::Select(select)
+            if select.table_statement && !select.pipe_operators.is_empty() =>
+        {
+            Some("table_pipeline")
+        }
         Expression::Select(select) => {
             let mut hints = select.hint.iter().flat_map(|hint| &hint.expressions);
             let joined = hints.any(|hint| {

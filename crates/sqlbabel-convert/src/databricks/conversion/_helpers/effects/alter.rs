@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Relation, object_name, plain_name, stored, value,
+    Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, key_columns,
@@ -17,6 +17,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT};
+use crate::databricks::conversion::models::DatabricksType;
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
 pub(crate) fn alter_table(
@@ -86,6 +87,13 @@ fn add_column(
             "no rule adds a NOT NULL column to a table that may hold rows".to_owned(),
         ));
     }
+    if table.contains('.') && column.data_type == DatabricksType::String {
+        return Err(refused(
+            "add_column",
+            "no rule shows which collation a STRING column added to a table in a schema the case created takes"
+                .to_owned(),
+        ));
+    }
     let relation = catalog.relation_mut(table)?;
     if relation.has_column(&column.name) {
         return Err(refused(
@@ -98,7 +106,7 @@ fn add_column(
     }
     let sql = format!(
         "ALTER TABLE {} ADD COLUMN {}",
-        quoted(table),
+        relation_sql(table),
         column_sql(&column)
     );
     relation.columns.push(column);
@@ -157,7 +165,7 @@ fn drop_column(
     relation.columns.retain(|existing| existing.name != column);
     Ok(format!(
         "ALTER TABLE {} DROP COLUMN {}",
-        quoted(table),
+        relation_sql(table),
         quoted(&column)
     ))
 }
@@ -196,7 +204,7 @@ fn rename_column(
     }
     Ok(format!(
         "ALTER TABLE {} RENAME COLUMN {} TO {}",
-        quoted(table),
+        relation_sql(table),
         quoted(&old),
         quoted(&new)
     ))
@@ -209,6 +217,7 @@ fn rename_table(
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<(String, String), Refusal> {
     let rename = understood(payload, "rename_table", &["name"])?;
+    unqualified(table, "rename_table")?;
     let target = plain_name(&identifier(field(rename, "name"))?, "rename_table")?;
     if catalog.defines(&target) {
         return Err(refused(
@@ -221,7 +230,7 @@ fn rename_table(
     Ok((
         format!(
             "ALTER TABLE {} RENAME TO {}",
-            quoted(table),
+            relation_sql(table),
             quoted(&target)
         ),
         target,
@@ -245,7 +254,7 @@ fn alter_column(
         .clone();
     let head = format!(
         "ALTER TABLE {} ALTER COLUMN {}",
-        quoted(table),
+        relation_sql(table),
         quoted(&column.name)
     );
     let defaults = relation.defaults;
@@ -271,7 +280,7 @@ fn alter_column(
             let text = object["Comment"].as_str().unwrap_or_default();
             return Ok(format!(
                 "COMMENT ON COLUMN {}.{} IS '{}'",
-                quoted(table),
+                relation_sql(table),
                 quoted(&column.name),
                 text.replace('\'', "''")
             ));

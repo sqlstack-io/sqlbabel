@@ -5,6 +5,39 @@
 # the published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.ddl.alter-database.t001"
+form = "db.ddl.alter-database"
+kind = "effect"
+target = "no input"
+note = "ALTER DATABASE DEFAULT COLLATION applies to a table created after it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-database.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-schema.t001"
+form = "db.ddl.alter-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER SCHEMA DEFAULT COLLATION applies to a table created after it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-schema.t002"
+form = "db.ddl.alter-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER SCHEMA DEFAULT COLLATION leaves a table created before it as it was."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-schema.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.ddl.alter-table.t001"
 form = "db.ddl.alter-table"
 kind = "effect"
@@ -170,6 +203,61 @@ cases = ["cases/translation/ddl/alter-view.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.ddl.clone.create-table-clone.t001"
+form = "db.ddl.clone.create-table-clone"
+kind = "effect"
+target = "no input"
+note = "SHALLOW CLONE copies the rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/clone.create-table-clone.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.clone.create-table-clone.t002"
+form = "db.ddl.clone.create-table-clone"
+kind = "effect"
+target = "no input"
+note = "DEEP CLONE copies the rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/clone.create-table-clone.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.clone.create-table-clone.t003"
+form = "db.ddl.clone.create-table-clone"
+kind = "effect"
+target = "no input"
+note = "CLONE without SHALLOW or DEEP."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/clone.create-table-clone.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.clone.create-table-clone.t004"
+form = "db.ddl.clone.create-table-clone"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE IF NOT EXISTS ... SHALLOW CLONE with properties."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/clone.create-table-clone.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.ddl.clone.replace-table-clone.t001"
+form = "db.ddl.clone.replace-table-clone"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE ... DEEP CLONE replaces another table's columns and rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/clone.replace-table-clone.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.ddl.cluster-by.t001"
 form = "db.ddl.cluster-by"
 kind = "effect"
@@ -200,6 +288,105 @@ note = "COMMENT ON TABLE with an escaped quote."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/comment.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-database.t001"
+form = "db.ddl.create-database"
+kind = "effect"
+target = "no input"
+note = "A table created in a new database holds its rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-database.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-schema.t001"
+form = "db.ddl.create-schema"
+kind = "effect"
+target = "no input"
+note = "A schema's default collation applies to a table created in it: 'A' finds 'a' too."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t001"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "A scalar SQL function called in an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t002"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "A parameter default used when the call leaves it out."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t003"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "A SQL table function read in an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t004"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE FUNCTION replaces the body."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t005"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "CREATE FUNCTION IF NOT EXISTS keeps the first body."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e005"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t006"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "A temporary SQL function called in an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e006"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-sql-function.t007"
+form = "db.ddl.create-sql-function"
+kind = "effect"
+target = "no input"
+note = "Characteristics and a comment, and a call by parameter name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sql-function.toml#e007"]
 required = true
 
 [[obligation]]
@@ -302,6 +489,39 @@ cases = ["cases/translation/ddl/create-view.view-as.toml#e003"]
 required = true
 
 [[obligation]]
+id = "db.ddl.drop-function.t001"
+form = "db.ddl.drop-function"
+kind = "effect"
+target = "no input"
+note = "DROP FUNCTION, then a new body under the same name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-function.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-function.t002"
+form = "db.ddl.drop-function"
+kind = "effect"
+target = "no input"
+note = "DROP FUNCTION IF EXISTS of a missing function."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-function.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-function.t003"
+form = "db.ddl.drop-function"
+kind = "effect"
+target = "no input"
+note = "DROP TEMPORARY FUNCTION IF EXISTS of a temporary function."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-function.toml#e004"]
+required = true
+
+[[obligation]]
 id = "db.ddl.drop-table.table.t001"
 form = "db.ddl.drop-table.table"
 kind = "effect"
@@ -354,6 +574,28 @@ note = "PARTITIONED BY the last column, then rows in two partitions."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/partition.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.partition.partition-spec.t001"
+form = "db.ddl.partition.partition-spec"
+kind = "effect"
+target = "no input"
+note = "INSERT into a static partition."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/partition.partition-spec.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.partition.partition-spec.t002"
+form = "db.ddl.partition.partition-spec"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE of one static partition keeps the others."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/partition.partition-spec.toml#e002"]
 required = true
 
 [[obligation]]

@@ -1,6 +1,7 @@
 # Statements a declared divergence makes DuckDB raise on where Databricks returned rows, each raise
 # the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
-# its forms' state once a reviewer signs it off in reviews/results.toml.
+# its forms' state once a reviewer signs it off in reviews/results.toml. A [[refused]] group does the
+# same for statements convert refuses with its code and construct, while every receipt it cites is recorded.
 
 [[declared]]
 id = "collect-list-order"
@@ -67,4 +68,16 @@ divergence = "url_decode_invalid_utf8"
 reason = "Databricks decodes escapes that are not UTF-8 to the replacement character, where DuckDB's url_decode raises; the raise is the failure rather than other text."
 statements = [
   "translation/functions/url-decode.pb.hand.toml#p002",
+]
+
+[[refused]]
+id = "session-zone-repeated-midnight"
+refusal = "SBL0002"
+construct = "syntax:stmt_set_time_zone"
+reason = "TIMESTAMP of a DATE after SET TIME ZONE to a zone whose midnight a transition repeats or skips. Databricks reads a repeated midnight at the earlier offset: the recorded America/Havana case finds TIMESTAMP(DATE '2026-11-01') equal to the earlier of the two instants local midnight names that day. DuckDB's cast of a DATE to TIMESTAMPTZ takes the later offset there, and the conversion of that cast does not see the session zone, so convert refuses a DATE's start of day in any zone but those recorded reading it as DuckDB does."
+receipts = [
+  "translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e007",
+]
+statements = [
+  "translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e007",
 ]

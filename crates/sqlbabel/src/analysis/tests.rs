@@ -22,6 +22,8 @@ mod test_coverage_batch;
 mod test_decoded_values;
 #[path = "tests/test_divergence_modes.rs"]
 mod test_divergence_modes;
+#[path = "tests/test_effect_replay.rs"]
+mod test_effect_replay;
 #[path = "tests/test_emitted_growth.rs"]
 mod test_emitted_growth;
 #[path = "tests/test_equivalence_cases.rs"]
