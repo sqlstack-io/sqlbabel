@@ -178,7 +178,8 @@ ROLLED_BACK_GUARD: str = (
 )
 
 FIXTURE_STATEMENT: str = (
-    r"^CREATE (?:TABLE|FUNCTION|PROCEDURE|PROPERTY GRAPH) SQLQUACK_DATASET\.([a-z][a-z0-9_]*) "
+    r"^CREATE (?:TABLE|FUNCTION|PROCEDURE|PROPERTY GRAPH) "
+    r"(?:SQLQUACK_DATASET\.([a-z][a-z0-9_]*)|`SQLQUACK_DATASET\.([a-z][a-z0-9_]* Q)`) "
 )
 
 STOP_REASONS: frozenset[str] = frozenset(

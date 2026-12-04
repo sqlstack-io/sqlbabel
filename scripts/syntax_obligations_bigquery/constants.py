@@ -645,7 +645,14 @@ FIXTURE_COLUMNS: str = "( c1 INT64 , c2 INT64 , c3 INT64 , v1 INT64 )"
 FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
-    Fixture(name="s1", ddl=f"CREATE TABLE {DATASET_TOKEN}.s1 ( c1 STRING , c2 STRING , v1 INT64 )"),
+    Fixture(
+        name="s1",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.s1 ( c1 STRING , `c1 Q` STRING , c2 STRING , v1 INT64 )",
+    ),
+    Fixture(
+        name="s1 Q",
+        ddl=f"CREATE TABLE `{DATASET_TOKEN}.s1 Q` ( c1 STRING , c2 STRING , v1 INT64 )",
+    ),
     Fixture(
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"
     ),
@@ -665,6 +672,7 @@ ABSENT_OBJECTS: dict[str, str] = {
     DATASET_TOKEN: "a dataset token where the object name goes, to test the path reading",
     "SELECT": "a reserved keyword where the object name goes, to test identifier quoting",
 }
+QUOTED_OBJECT: re.Pattern[str] = re.compile(rf"`{DATASET_TOKEN}\.([A-Za-z_][A-Za-z0-9_]* Q)`")
 NAMED_OBJECT: re.Pattern[str] = re.compile(
     rf"(?<![A-Za-z0-9_]){DATASET_TOKEN}2?(?![A-Za-z0-9_])`?\s*\.\s*`?([A-Za-z_][A-Za-z0-9_]*)"
 )

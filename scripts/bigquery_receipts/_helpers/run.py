@@ -100,7 +100,7 @@ def fixtures_for(cases: list[Row]) -> list[Fixture]:
         shaped: re.Match[str] | None = re.match(FIXTURE_STATEMENT, statement)
         if shaped is None:
             raise RefereeError(f"a setup statement that is not a declared fixture: {statement}")
-        fixtures.append(Fixture(name=shaped.group(1), ddl=statement))
+        fixtures.append(Fixture(name=shaped.group(1) or shaped.group(2), ddl=statement))
     return fixtures
 
 
