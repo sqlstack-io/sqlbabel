@@ -38,7 +38,7 @@ fn call_form(id: &str, grammar: &str) -> String {
 }
 
 /// Call shapes the fixture catalogue tells apart: plain, windowed, keyword and bare forms.
-pub(crate) const SHAPE_FORMS: [(&str, &str); 8] = [
+pub(crate) const SHAPE_FORMS: [(&str, &str); 13] = [
     ("sf.functions.sum", "SUM( <x> )"),
     (
         "sf.functions.sum-over",
@@ -56,6 +56,23 @@ pub(crate) const SHAPE_FORMS: [(&str, &str); 8] = [
     ),
     ("sf.functions.current-date", "CURRENT_DATE()"),
     ("sf.functions.current-date.syntax", "CURRENT_DATE"),
+    (
+        "sf.functions.percentile-cont.by",
+        "PERCENTILE_CONT( <p> ) WITHIN GROUP (ORDER BY <o>)",
+    ),
+    (
+        "sf.functions.listagg",
+        "LISTAGG( <x> ) [ WITHIN GROUP ( ORDER BY <o> ) ]",
+    ),
+    (
+        "sf.functions.string-agg-order-by",
+        "STRING_AGG( <x>, <d> ORDER BY <o> )",
+    ),
+    (
+        "sf.functions.substring-similar",
+        "SUBSTRING( <s> SIMILAR <p> ESCAPE <e> )",
+    ),
+    ("sf.functions.window.rank", "RANK()"),
 ];
 
 /// Links beside `LINKS`: MATCH_RECOGNIZE, and IFF linked by name only within it, as a row-pattern function is.
@@ -170,8 +187,9 @@ pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
     ("sf.functions.length-geometry", "LENGTH( <geometric_type> )"),
 ];
 
-/// The `LENGTH` forms a matching statement making `calls` credits, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+/// The `LENGTH` forms a statement with `outcome` making `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
 pub(crate) fn typed_credits(
+    outcome: StatementOutcome,
     calls: &[(&str, &[&str])],
     argument_types: &str,
 ) -> Result<Vec<&'static str>, Vec<String>> {
@@ -208,7 +226,7 @@ pub(crate) fn typed_credits(
                     .collect(),
             })
             .collect(),
-        ..statement("f.toml#c", StatementOutcome::Matching, &["fn:LENGTH"])
+        ..statement("f.toml#c", outcome, &["fn:LENGTH"])
     };
     let report = measure_results(
         &coverage,

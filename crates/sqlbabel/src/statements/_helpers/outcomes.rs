@@ -40,19 +40,24 @@ pub(crate) fn case_statement(
         constructs: constructs(case, &own)?,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
-        calls: calls(verdict),
+        calls: calls(verdict, converter.typed_calls(case)),
         rejection_siblings: Vec::new(),
     })
 }
 
-/// The function calls a converted case's provenance records, each once: the shapes of `fn:` constructs.
-fn calls(verdict: &CaseVerdict) -> Vec<Call> {
+/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting.
+fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> {
     let prefix = format!("{}:", ConstructFamily::Function.prefix());
     let calls: BTreeSet<Call> = verdict
         .provenance
         .iter()
         .flat_map(|provenance| provenance.shapes.values().flatten())
         .filter_map(|shape| call(shape, &prefix))
+        .chain(
+            typed
+                .into_iter()
+                .map(|(name, arguments)| Call { name, arguments }),
+        )
         .collect();
     calls.into_iter().collect()
 }

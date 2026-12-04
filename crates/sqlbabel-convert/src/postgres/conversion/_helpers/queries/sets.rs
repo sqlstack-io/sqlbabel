@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_set;
 use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_set;
+use crate::postgres::conversion::_helpers::functions::calls::argument_families;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, refused_function, understood,
@@ -61,6 +62,7 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
+    site.log.call(name, argument_families(&args));
     let element = format!("{}.{}", quoted(SET_RELATION), quoted(SET_ELEMENT));
     let unsupported = || {
         let reason = format!(

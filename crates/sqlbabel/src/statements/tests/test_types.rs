@@ -60,3 +60,10 @@ pub(crate) struct SqliteSpellingsTestCase {
     pub(crate) expected_keys: &'static [&'static str],
     pub(crate) expected_absent_keys: &'static [&'static str],
 }
+
+/// One PostgreSQL statement and the call names it joins only by words, never by commas.
+pub(crate) struct WordJoinedCallsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_names: &'static [&'static str],
+}

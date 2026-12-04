@@ -1,5 +1,6 @@
 //! Pipeline results.
 
+use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -232,6 +233,13 @@ impl CaseConverter for PipelineConverter {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
             },
+        }
+    }
+
+    fn typed_calls(&self, case: &LoadedCase) -> Vec<(String, Vec<String>)> {
+        match (case.source_dialect, &case.effect) {
+            (EvidenceDialect::Postgres, None) => postgres_typed_calls(&case.source_sql),
+            _ => Vec::new(),
         }
     }
 

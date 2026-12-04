@@ -86,6 +86,7 @@ pub struct ProvenanceLog {
     frames: RefCell<Vec<Frame>>,
     muted: Cell<usize>,
     uses: RefCell<Vec<DivergenceUse>>,
+    calls: RefCell<BTreeSet<(String, Vec<String>)>>,
 }
 
 /// Keeps rules, building blocks, typing functions and equivalences unrecorded until dropped.
@@ -331,5 +332,20 @@ impl ProvenanceLog {
     /// Everything recorded.
     pub fn finish(self) -> Provenance {
         self.recorded.into_inner()
+    }
+
+    /// Records a function call whose arguments are typed, by its upper-case name and its arguments' type families, whether or not the call then converts.
+    pub fn call(&self, name: &str, families: Vec<String>) {
+        if self.is_muted() {
+            return;
+        }
+        self.calls
+            .borrow_mut()
+            .insert((name.to_ascii_uppercase(), families));
+    }
+
+    /// The typed calls `call` recorded, each once, sorted.
+    pub fn typed_calls(&self) -> Vec<(String, Vec<String>)> {
+        self.calls.borrow().iter().cloned().collect()
     }
 }
