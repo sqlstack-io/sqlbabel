@@ -71,6 +71,83 @@ cases = ["cases/translation/utility/declare.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.utility.declare.t004"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE of the table an open cursor reads raises, and the block rolls back with the table unchanged. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t005"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE of the table an open cursor reads raises, and the block rolls back with the table unchanged. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t006"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE ADD COLUMN of the table an open cursor reads raises, and the block rolls back with the table unchanged. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t007"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "CREATE INDEX of the table an open cursor reads raises, and the block rolls back with the table unchanged. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t008"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "REFRESH of the materialized view an open cursor reads raises, and the block rolls back. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h008"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t009"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "A cursor without ORDER BY returns rows in an order PostgreSQL does not fix, which convert refuses. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h009"]
+required = true
+
+[[obligation]]
+id = "pg.utility.declare.t010"
+form = "pg.utility.declare"
+kind = "effect"
+target = "no input"
+note = "A cursor over a view reads its rows as FETCH asks: a row FETCH never reaches, which would divide by zero, never raises. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/declare.hand.toml#h010"]
+required = true
+
+[[obligation]]
 id = "pg.utility.execute.t001"
 form = "pg.utility.execute"
 kind = "effect"
@@ -101,6 +178,17 @@ note = "FETCH BACKWARD, which the converter refuses. Hand-written."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/fetch.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.utility.fetch.t003"
+form = "pg.utility.fetch"
+kind = "effect"
+target = "no input"
+note = "FETCH returns the rows it reads in the cursor's order: a first step, the rows after a MOVE, then none past the end. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/fetch.hand.toml#h003"]
 required = true
 
 [[obligation]]
