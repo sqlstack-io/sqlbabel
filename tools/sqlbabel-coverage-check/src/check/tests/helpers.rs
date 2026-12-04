@@ -527,3 +527,136 @@ pub(crate) fn release_receipt(case: &str, phase: &str, version: &str) -> Receipt
     );
     serde_json::from_str(&line).expect("receipt")
 }
+
+/// An adopted row: `case_line` with no obligation, expecting reject, adopted as a former orphan.
+pub(crate) fn adopted_line(case_id: &str, sql: &str) -> String {
+    let mut row: Value = serde_json::from_str(&case_line(case_id, "", sql, &[])).expect("case");
+    row["obligations"] = serde_json::json!([]);
+    row["expect"] = Value::from("reject");
+    row["reason"] = Value::from("former_orphan");
+    row.to_string()
+}
+
+/// The `orphan-1` row adopted with `fields` replacing its reason and suppress entry.
+pub(crate) fn adopted_as(fields: Value) -> String {
+    with_fields(&adopted_line("orphan-1", "SELECT TOP"), fields)
+}
+
+/// The verified tree's limits.toml with one `[[suppress]]` entry on `sf.query.select.top`.
+pub(crate) fn suppress_top(root: &Path) {
+    let limits: String = read(root, "limits.toml");
+    write(
+        root,
+        "limits.toml",
+        &format!(
+            "{limits}[[suppress]]\nform = \"sf.query.select.top\"\nkind = \"alternative\"\n\
+             target = \"TOP <n>\"\nreason = \"the engine refuses it at parse\"\n"
+        ),
+    );
+}
+
+/// The syntax-error receipt of `orphan-1`, `SELECT TOP`, whose case is gone.
+pub(crate) fn orphan_receipt(root: &Path) {
+    append_receipt(
+        root,
+        &receipt_line(
+            &case_line("orphan-1", "", "SELECT TOP", &[]),
+            "syntax_error",
+        ),
+    );
+}
+
+/// `structural`, except that `SELECT TOP` alone is rejected.
+pub(crate) fn rejecting_bare_top(sql: &str) -> LocalVerdict {
+    vec![structural(sql), LocalVerdict::Rejected].swap_remove(usize::from(sql == "SELECT TOP"))
+}
+
+/// Writes `rows` as the query family's adopted rows.
+pub(crate) fn adopt(root: &Path, rows: &[String]) {
+    write(
+        root,
+        "adopted/query.jsonl",
+        &format!("{}\n", rows.join("\n")),
+    );
+}
+
+/// The load or reference problems, then the orphaned, contradicted and unjudged receipt ids.
+pub(crate) fn adopted_outcome(
+    root: &Path,
+    parse: fn(&str) -> LocalVerdict,
+) -> crate::check::tests::test_types::AdoptedOutcome {
+    let loaded = crate::formats::main::load_coverage::load_coverage(root, None);
+    let check: Option<crate::check::models::CheckResult> = loaded.as_ref().ok().map(|coverage| {
+        crate::check::main::check_coverage::check_coverage(coverage, Some(TREE), &parse)
+    });
+    let mut problems: Vec<String> = loaded.err().unwrap_or_default();
+    problems.extend(check.iter().flat_map(|check| check.problems.clone()));
+    let prefix: String = format!("{}/", root.display());
+    let problems: Vec<String> = problems.iter().map(|p| p.replace(&prefix, "")).collect();
+    let orphan = |ids: &std::collections::BTreeSet<String>| -> Vec<String> {
+        ids.iter().filter(|id| *id == "orphan-1").cloned().collect()
+    };
+    crate::check::tests::test_types::AdoptedOutcome {
+        problems,
+        orphaned: check
+            .iter()
+            .flat_map(|check| check.orphaned_refusals.iter().cloned())
+            .collect(),
+        contradicted: check
+            .iter()
+            .flat_map(|check| orphan(&check.receipt_contradictions))
+            .collect(),
+        unjudged: check
+            .iter()
+            .flat_map(|check| orphan(&check.unjudged_receipts))
+            .collect(),
+    }
+}
+
+/// `sf.query.select.top`'s reasons and satisfied obligations under `rejecting_bare_top`.
+pub(crate) fn top_form(root: &Path) -> (Vec<crate::check::models::Reason>, usize) {
+    let coverage = crate::formats::main::load_coverage::load_coverage(root, None).expect("load");
+    let check = crate::check::main::check_coverage::check_coverage(
+        &coverage,
+        Some(TREE),
+        &rejecting_bare_top,
+    );
+    check
+        .forms
+        .into_iter()
+        .filter(|form| form.id == "sf.query.select.top")
+        .map(|form| (form.reasons, form.satisfied_obligations))
+        .next()
+        .expect("form")
+}
+
+/// The verified tree plus an uncited `sf.query.select.top.o002`, `orphan-1`'s receipt, and a pinned review.
+pub(crate) fn missing_case_tree(root: &Path) {
+    let obligations: String = read(root, "obligations/query.toml");
+    write(
+        root,
+        "obligations/query.toml",
+        &format!(
+            "{obligations}{}",
+            obligation("sf.query.select.top.o002", "negative_neighbour")
+        ),
+    );
+    orphan_receipt(root);
+    pin_definitions(root);
+}
+
+/// The outcome with these problems and, for `orphan-1`, these orphaned, contradicted and unjudged ids.
+pub(crate) fn outcome(
+    problems: &[&str],
+    orphaned: &[&str],
+    contradicted: &[&str],
+    unjudged: &[&str],
+) -> crate::check::tests::test_types::AdoptedOutcome {
+    let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
+    crate::check::tests::test_types::AdoptedOutcome {
+        problems: owned(problems),
+        orphaned: owned(orphaned),
+        contradicted: owned(contradicted),
+        unjudged: owned(unjudged),
+    }
+}

@@ -128,8 +128,68 @@ pub(crate) fn reference_problems(
             }
         }
     }
+    problems.extend(adopted_problems(coverage, forms));
     problems.extend(resolve_problems(&coverage.reviews));
     problems
+}
+
+/// Adopted rows without a current receipt that refused their statement as syntax under their id, or naming a suppress entry or restricted form that is not there.
+fn adopted_problems(coverage: &SyntaxCoverage, forms: &BTreeMap<&str, &Form>) -> Vec<String> {
+    let refused: BTreeSet<(&str, (&str, &str, &str))> = coverage
+        .receipts
+        .iter()
+        .filter(|receipt| receipt.measure.is_none() && receipt.phase.refused_at_parse())
+        .map(|receipt| {
+            (
+                receipt.case_id.as_str(),
+                (
+                    receipt.sql_sha256.as_str(),
+                    receipt.setup_sha256.as_str(),
+                    receipt.session_sha256.as_str(),
+                ),
+            )
+        })
+        .collect();
+    let mut unknown_keys: Vec<String> = Vec::new();
+    for row in &coverage.adopted {
+        if let Some(key) = &row.suppressed
+            && !coverage.suppress_keys.contains(key)
+        {
+            unknown_keys.push(format!(
+                "adopted {}: suppress entry {} {} {:?} is not in limits.toml",
+                row.case_id, key.form, key.kind, key.target
+            ));
+        }
+        if let Some(restriction) = &row.restriction
+            && !forms.contains_key(restriction.form.as_str())
+        {
+            unknown_keys.push(format!(
+                "adopted {}: restricted form {} is not catalogued",
+                row.case_id, restriction.form
+            ));
+        }
+    }
+    coverage
+        .adopted
+        .iter()
+        .filter(|row| {
+            !refused.contains(&(
+                row.case_id.as_str(),
+                (
+                    row.sql_sha256.as_str(),
+                    row.setup_sha256.as_str(),
+                    row.session_sha256.as_str(),
+                ),
+            ))
+        })
+        .map(|row| {
+            format!(
+                "adopted {}: no current receipt refused its statement as syntax",
+                row.case_id
+            )
+        })
+        .chain(unknown_keys)
+        .collect()
 }
 
 /// Every `resolves` entry naming no changes_requested review of the approval's forms and binding.

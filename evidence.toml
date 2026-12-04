@@ -20,12 +20,12 @@ commit = "cbafbcd866836fc8ed7a084e837fb794fb90bfe0"
 content_sha256 = "2e4dd653459e505f98a6b91a451290bba041509d9ed5e9d47194b66e46625a69"
 
 [pins.postgres]
-commit = "f35c0f46fcae7cc2cf7783ff3e5ace87cd7fef93"
-content_sha256 = "306c2b4e4ed1c2c115dc2bdb71dfaf452fecdc462d63ab4b671051176a977832"
+commit = "5c98f915d37d287785296f7b86be15c1c85ecb7d"
+content_sha256 = "1aa48ef64d869d7bcfd46590527edb2ce44783c92ba53c721547e1326af1bf49"
 
 [pins.snowflake]
-commit = "cbafbcd866836fc8ed7a084e837fb794fb90bfe0"
-content_sha256 = "2e4dd653459e505f98a6b91a451290bba041509d9ed5e9d47194b66e46625a69"
+commit = "5c98f915d37d287785296f7b86be15c1c85ecb7d"
+content_sha256 = "1aa48ef64d869d7bcfd46590527edb2ce44783c92ba53c721547e1326af1bf49"
 
 [pins.sqlite]
 commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"

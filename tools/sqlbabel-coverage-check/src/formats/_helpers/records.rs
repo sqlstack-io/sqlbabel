@@ -16,10 +16,10 @@ use crate::formats::constants::{
 };
 use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
-    AccountSetting, Alias, CaptureMethod, Case, Definition, Diagnostic, Exclusion, Expect, Form,
-    FormKind, FormStatus, Index, NoEffect, Obligation, ObligationKind, Phase, Reading, Receipt,
-    Review, Source, SourceStatus, Unobservable, UnobservableCase, UnobservableCause,
-    UnobservableProbe,
+    AccountSetting, AdoptedReason, Alias, CaptureMethod, Case, Definition, Diagnostic, Exclusion,
+    Expect, Form, FormKind, FormStatus, Index, NoEffect, Obligation, ObligationKind, Phase,
+    Reading, Receipt, Review, Source, SourceStatus, Unobservable, UnobservableCase,
+    UnobservableCause, UnobservableProbe,
 };
 
 fn blank(text: &str) -> bool {
@@ -313,12 +313,7 @@ pub(crate) fn check_obligation(obligation: &Obligation, family: &str) -> Vec<Str
 
 pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
     let id: &str = &case.case_id;
-    let mut problems: Vec<String> = Vec::new();
-    if !is_case_id(id) {
-        problems.push(format!(
-            "case {id}: id is empty, too long or holds whitespace"
-        ));
-    }
+    let mut problems: Vec<String> = statement_problems(case, "case");
     if case.obligations.is_empty()
         || case
             .obligations
@@ -329,15 +324,72 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
             "case {id}: needs obligation ids of family {family}"
         ));
     }
-    if case.capture.is_engine() != (current_dialect().receipt_format == RECEIPT_FORMAT_ENGINE) {
-        problems.push(format!(
-            "case {id}: receipt format /2 roots take exactly the engine captures \
-             execute_in_rolled_back_transaction and execute_autocommit_in_throwaway_database"
-        ));
-    }
     if case.stage.is_some() && case.expect != Some(Expect::Accept) {
         problems.push(format!(
             "case {id}: a stage is only for a case expected to be accepted"
+        ));
+    }
+    if case.reason.is_some() || case.suppressed.is_some() || case.restriction.is_some() {
+        problems.push(format!(
+            "case {id}: an adoption reason belongs to an adopted row only"
+        ));
+    }
+    problems
+}
+
+/// An adopted row: a reject case with no stage that cites no obligation.
+pub(crate) fn check_adopted(case: &Case) -> Vec<String> {
+    let id: &str = &case.case_id;
+    let mut problems: Vec<String> = statement_problems(case, "adopted");
+    if !case.obligations.is_empty() {
+        problems.push(format!("adopted {id}: cites an obligation"));
+    }
+    if case.expect != Some(Expect::Reject) || case.stage.is_some() {
+        problems.push(format!("adopted {id}: expects reject, with no stage"));
+    }
+    match (case.reason, &case.suppressed) {
+        (None, _) => problems.push(format!(
+            "adopted {id}: needs a reason: former_orphan, suppressed_option, not_documented or documented_restriction"
+        )),
+        (Some(reason), suppressed)
+            if (reason == AdoptedReason::SuppressedOption) != suppressed.is_some() =>
+        {
+            problems.push(format!(
+                "adopted {id}: names a limits.toml suppress entry exactly when its reason is suppressed_option"
+            ))
+        }
+        _ => {}
+    }
+    match (
+        case.reason == Some(AdoptedReason::DocumentedRestriction),
+        &case.restriction,
+    ) {
+        (true, Some(restriction)) if restriction.citation.trim().is_empty() => {
+            problems.push(format!(
+                "adopted {id}: a documented restriction cites the documentation that rules it out"
+            ))
+        }
+        (true, None) | (false, Some(_)) => problems.push(format!(
+            "adopted {id}: names a restriction exactly when its reason is documented_restriction"
+        )),
+        _ => {}
+    }
+    problems
+}
+
+/// The id's shape, the capture the root's receipt format takes, and the statement's hashes.
+fn statement_problems(case: &Case, label: &str) -> Vec<String> {
+    let id: &str = &case.case_id;
+    let mut problems: Vec<String> = Vec::new();
+    if !is_case_id(id) {
+        problems.push(format!(
+            "{label} {id}: id is empty, too long or holds whitespace"
+        ));
+    }
+    if case.capture.is_engine() != (current_dialect().receipt_format == RECEIPT_FORMAT_ENGINE) {
+        problems.push(format!(
+            "{label} {id}: receipt format /2 roots take exactly the engine captures \
+             execute_in_rolled_back_transaction and execute_autocommit_in_throwaway_database"
         ));
     }
     if case.sql_sha256 != sha256_hex(case.sql.as_bytes())
@@ -345,7 +397,7 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
         || case.session_sha256 != session_sha256(&case.session)
     {
         problems.push(format!(
-            "case {id}: a hash does not match its SQL, setup or session"
+            "{label} {id}: a hash does not match its SQL, setup or session"
         ));
     }
     problems
@@ -406,6 +458,18 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
     problems.extend(dcm_problems(receipt));
     problems.extend(redaction_problem(receipt));
     problems.extend(no_effect_problems(receipt));
+    let names_raw_parser: bool = receipt
+        .raw_parser
+        .as_deref()
+        .is_some_and(|name| !blank(name));
+    if receipt.raw_parser.is_some()
+        && (receipt.phase != Phase::RawParserRefusal || !names_raw_parser || !receipt.is_engine())
+        || receipt.phase == Phase::RawParserRefusal && receipt.raw_parser.is_none()
+    {
+        problems.push(format!(
+            "receipt {id}: phase raw_parser_refusal goes with an engine receipt naming its raw_parser, and only with it"
+        ));
+    }
     let hashes: [Option<&String>; 13] = [
         Some(&receipt.sql_sha256),
         Some(&receipt.setup_sha256),
@@ -444,7 +508,7 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
     let categorized: bool = match (&receipt.reason_category, &receipt.reason_category_basis) {
         (None, None) => true,
         (Some(_), Some(basis)) => {
-            !blank(basis) && !matches!(receipt.phase, Phase::Accepted | Phase::SyntaxError)
+            !blank(basis) && receipt.phase != Phase::Accepted && !receipt.phase.refused_at_parse()
         }
         _ => false,
     };

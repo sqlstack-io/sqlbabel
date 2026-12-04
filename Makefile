@@ -471,7 +471,12 @@ RECORD_SYNTAX_sqlite = uv run python -m scripts.run_sqlite_receipts run
 RECORD_SYNTAX_bigquery = uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts run
 RECORD_SYNTAX_databricks = uv run python -m scripts.run_databricks_receipts run
 RECORD_SYNTAX_clickhouse = uv run python -m scripts.run_clickhouse_receipts run --skip-cloud coverage/syntax-clickhouse/cloud.toml
-RECORD_SYNTAX_postgres = uv run python -m scripts.run_postgres_receipts run --image postgres@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
+# PostgreSQL's raw parser (pg_query, libpg_query) checks each parse-time refusal; only recording builds it.
+POSTGRES_RAW_PARSER_DIR = $(or $(CARGO_TARGET_DIR),target)/postgres-raw-parser
+RECORD_SYNTAX_postgres = cargo build --release --locked --manifest-path recorder/postgres-raw-parser/Cargo.toml \
+  --target-dir $(POSTGRES_RAW_PARSER_DIR) && uv run python -m scripts.run_postgres_receipts run \
+  --image postgres@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583 \
+  --raw-parser $(POSTGRES_RAW_PARSER_DIR)/release/sqlbabel-postgres-raw-parser
 
 define suite_dialect
 @case " $(SUITE_DIALECTS) " in *" $(DIALECT) "*) ;; *) \

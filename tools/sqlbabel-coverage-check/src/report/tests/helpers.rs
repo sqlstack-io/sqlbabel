@@ -37,6 +37,7 @@ pub(crate) fn base() -> Snapshot {
         receipt_contradictions: Some(BTreeSet::new()),
         unjudged_receipts: Some(BTreeSet::new()),
         orphaned_refusals: Some(BTreeSet::new()),
+        adopted_former_orphans: Some(BTreeSet::new()),
     }
 }
 
@@ -162,4 +163,12 @@ pub(crate) fn retire_select_top(root: &Path) {
     let retired: String = top.replace("status = \"catalogued\"", "status = \"absent_from_source\"");
     replace(root, "catalogue/query.toml", &top, &retired);
     review(root);
+}
+
+/// `snapshot` with `sf.query.select.k5`'s refusal adopted as a former orphan.
+pub(crate) fn adopting_k5(snapshot: Snapshot) -> Snapshot {
+    Snapshot {
+        adopted_former_orphans: Some(BTreeSet::from(["sf.query.select.k5".to_owned()])),
+        ..snapshot
+    }
 }
