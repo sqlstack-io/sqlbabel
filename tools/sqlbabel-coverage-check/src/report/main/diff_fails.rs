@@ -2,8 +2,7 @@
 
 use crate::report::models::SnapshotDiff;
 
-/// A regression, a gain the baseline does not claim, an unlisted receipt disagreement, a stale or
-/// added entry, or a catalogue change.
+/// A regression, an unclaimed gain, an unlisted disagreement, a stale or added entry, or a catalogue change.
 pub fn diff_fails(diff: &SnapshotDiff) -> bool {
     [
         &diff.unlisted_syntax_errors_accepted,
