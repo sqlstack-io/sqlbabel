@@ -1,19 +1,25 @@
-//! Ranges and multiranges of `integer`, `bigint`, `numeric` and `date` as rangetypes.c and multirangetypes.c read, write and compute them. A range is a struct of its lower and upper bound, each `{inf, value, step}`: `inf` -1 for minus infinity, 0 for a value and 1 for plus infinity, `value` NULL when infinite, and `step` 0 for an inclusive bound, 1 for an exclusive lower and -1 for an exclusive upper bound, so DuckDB orders bounds as `range_cmp_bounds` does. An empty range's bounds are `inf` 2 and -2, past every other bound, which makes most operators plain comparisons that stay NULL where an operand is. A `numrange` also keeps each bound's scale, which its text shows. A multirange is the list of its ranges, sorted, none empty and no two touching. A constant is read and canonicalised at convert time.
+//! Ranges and multiranges of `integer`, `bigint`, `numeric` and `date`, and the range types a script created over `float8` or `integer`, as rangetypes.c and multirangetypes.c read, write and compute them. A range is a struct of its lower and upper bound, each `{inf, value, step}`: `inf` -1 for minus infinity, 0 for a value and 1 for plus infinity, `value` NULL when infinite, and `step` 0 for an inclusive bound, 1 for an exclusive lower and -1 for an exclusive upper bound, so DuckDB orders bounds as `range_cmp_bounds` does. An empty range's bounds are `inf` 2 and -2, past every other bound, which makes most operators plain comparisons that stay NULL where an operand is. A `numrange` also keeps each bound's scale, which its text shows. A multirange is the list of its ranges, sorted, none empty and no two touching. A constant is read and canonicalised at convert time.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_literal;
+use crate::postgres::conversion::_helpers::expressions::geometry::{
+    float_sql, float_text, number_sql,
+};
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::network::{
     BINARY, off_family, overloads_known, plain,
 };
-use crate::postgres::conversion::_helpers::expressions::texts::{integer_text, numeric_text};
+use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::texts::{
+    integer_text, numeric_text, plain_float, special_float,
+};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
-    BIGINT_OVERFLOW_ERROR, CLOCK_FIELD_DIGITS, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, HOURS_PER_DAY,
-    INTEGER_OVERFLOW_ERROR, MINUTES_PER_HOUR, RANGE_RULE, SECONDS_PER_MINUTE,
+    BIGINT_OVERFLOW_ERROR, CLOCK_FIELD_DIGITS, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DOUBLE_ZERO,
+    HOURS_PER_DAY, INTEGER_OVERFLOW_ERROR, MINUTES_PER_HOUR, RANGE_RULE, SECONDS_PER_MINUTE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Subtype};
 
@@ -24,6 +30,8 @@ const DIFFERENCE_ERROR: &str = "result of range difference would not be contiguo
 const NULL_MEMBER_ERROR: &str = "multirange values cannot contain null members";
 const DATE_BEFORE_ERROR: &str =
     "no rule writes a range bound of a date before year 1 as PostgreSQL does";
+/// The error a range of a script's float8 range type raises for a bound of -0, which compares equal to 0 but which DuckDB's `least` and `greatest` do not pick as range_intersect and range_union do.
+const NEGATIVE_ZERO_ERROR: &str = "no rule keeps a -0 bound of a float8 range";
 /// The error a range constant raises where no rule shows how PostgreSQL reads its bound.
 const UNREAD_BOUND_ERROR: &str = "no rule reads this text as PostgreSQL reads a range bound";
 /// What reading a range bound returns where a `timestamptz` has no offset, so the session's zone reads it at run time.
@@ -83,7 +91,7 @@ const RANGE_FUNCTIONS: &[&str] = &[
     "multirange",
 ];
 
-/// One bound as DuckDB holds it; `value` is the integer, the numeric scaled by 10^18, or the date's day from 1970, `i128::MAX` and `MIN` for its infinities.
+/// One bound as DuckDB holds it; `value` is the integer, the numeric scaled by 10^18, the date's day from 1970, `i128::MAX` and `MIN` for its infinities, or a float8's bits ordered as float8 compares them (`float_key`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Bound {
     inf: i8,
@@ -742,6 +750,17 @@ pub(crate) fn range_aggregate(name: &str, data_type: PostgresType, list: &str) -
     Some(typed(sql, result))
 }
 
+/// The constructor of a range type the script created, `name(lower, upper[, flags])`.
+pub(crate) fn created_range(
+    name: &str,
+    sub: Subtype,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(RANGE_RULE);
+    constructor(name, sub, args)
+}
+
 /// A range constructor, `int4range(lower, upper[, flags])` and its kin, as `range_constructor2` and `3` build one: a discrete range moves an exclusive lower and an inclusive upper bound up by one, as its canonical function does.
 fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let (bounds, flags) = match args {
@@ -793,6 +812,16 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
                 || value.data_type == PostgresType::Null
                 || matches!(value.literal, Some(Literal::Text(_)))
         }
+        Subtype::Float { .. } => {
+            value.data_type.is_exact()
+                || value.data_type.is_float()
+                || value.data_type == PostgresType::Null
+                || matches!(value.literal, Some(Literal::Text(_)))
+        }
+        Subtype::Integer { .. } => matches!(
+            value.data_type,
+            PostgresType::Integer | PostgresType::SmallInt | PostgresType::Null
+        ),
     };
     if !bounds.iter().all(|value| fits(value)) {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
@@ -805,6 +834,11 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         match (&value.literal, value.data_type) {
             (_, PostgresType::Null) => Some(None),
             (Some(Literal::Number(digits)), _) => number_bound(digits, sub).map(Some),
+            (Some(Literal::Float(bits)), _) if matches!(sub, Subtype::Float { .. }) => {
+                let value = f64::from_bits(*bits);
+                let negative_zero = value == DOUBLE_ZERO && value.is_sign_negative();
+                (!negative_zero).then_some(Some((float_key(value), 0)))
+            }
             (Some(Literal::Text(text)), _) => match bound_value(text, sub) {
                 Ok(bound) => Some(Some(bound)),
                 Err(_) => None,
@@ -841,6 +875,9 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
             (_, _) if matches!(sub, Subtype::Int8 | Subtype::Num) => {
                 Ok(format!("CAST({} AS {})", value.sql, sub.value_duckdb()))
             }
+            (_, Some(element)) if sub.created() && value.data_type != PostgresType::Null => {
+                coerced(value, element, name)
+            }
             _ => Ok(value.sql.clone()),
         }
     };
@@ -872,6 +909,20 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         format!("{a} > {b}"),
         format!("error({})", rejected(LOWER_ABOVE_ERROR)),
     )];
+    let signed_zeros: Vec<String> = [(bounds[0], &a), (bounds[1], &b)]
+        .iter()
+        .filter(|(value, _)| value.data_type.is_float() && value.literal.is_none())
+        .map(|(_, x)| format!("signbit({x}) AND {x} = 0"))
+        .collect();
+    if !signed_zeros.is_empty() {
+        checks.insert(
+            0,
+            (
+                signed_zeros.join(" OR "),
+                format!("error({})", quoted_text(NEGATIVE_ZERO_ERROR)),
+            ),
+        );
+    }
     if !(lo_inc && hi_inc) {
         checks.push((format!("{a} = {b}"), empty_sql(sub)));
     }
@@ -940,7 +991,7 @@ fn multirange_constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<
 /// A number literal as a bound of `sub`, `None` where it is no such bound.
 fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
     match sub {
-        Subtype::Int4 | Subtype::Int8 => {
+        Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
             let Ok(value) = digits.parse::<i128>() else {
                 return None;
             };
@@ -950,6 +1001,7 @@ fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
             let decimal = Decimal::plain(digits)?;
             scaled(&decimal)
         }
+        Subtype::Float { .. } => float_bound(digits).map(|value| (float_key(value), 0)),
         Subtype::Date | Subtype::Ts | Subtype::Tstz => None,
     }
 }
@@ -1119,7 +1171,14 @@ fn next(sub: Subtype, value: i128) -> Result<i128, String> {
 /// A bound's DuckDB SQL.
 fn bound_sql(bound: Bound, sub: Subtype) -> String {
     let value = match (bound.inf, sub) {
-        (0, Subtype::Int4) => bound.value.to_string(),
+        (0, Subtype::Int4 | Subtype::Integer { .. }) => bound.value.to_string(),
+        (0, Subtype::Float { .. }) => {
+            let value = float_of(bound.value);
+            match number_sql(value, false) {
+                special if special.starts_with("CAST") => special,
+                plain => format!("CAST({plain} AS DOUBLE)"),
+            }
+        }
         (0, Subtype::Int8) => format!("CAST({} AS BIGINT)", bound.value),
         (0, Subtype::Num) => format!(
             "CAST({} AS {})",
@@ -1155,8 +1214,9 @@ fn numeric_text_of(value: i128, scale: u32) -> String {
 }
 
 /// A bound's text as `range_out` writes it, empty where infinite.
-fn bound_text(bound: Bound, sub: Subtype) -> String {
-    match (bound.inf, sub) {
+fn bound_text(bound: Bound, sub: Subtype) -> Option<String> {
+    Some(match (bound.inf, sub) {
+        (0, Subtype::Float { .. }) => float_text(float_of(bound.value))?,
         (0, Subtype::Num) => numeric_text_of(bound.value, bound.scale),
         (0, Subtype::Date) => date_text(bound.value),
         (0, Subtype::Ts) if bound.value == i128::MAX || bound.value == i128::MIN => {
@@ -1165,7 +1225,7 @@ fn bound_text(bound: Bound, sub: Subtype) -> String {
         (0, Subtype::Ts | Subtype::Tstz) => format!("\"{}\"", stamp_text(bound.value)),
         (0, _) => bound.value.to_string(),
         _ => String::new(),
-    }
+    })
 }
 
 /// A range's text as `range_out` writes it.
@@ -1178,8 +1238,8 @@ fn range_text_of(range: Range, sub: Subtype) -> Option<String> {
         Range::Span(lo, hi) => format!(
             "{}{},{}{}",
             if lo.step == 0 { '[' } else { '(' },
-            bound_text(lo, sub),
-            bound_text(hi, sub),
+            bound_text(lo, sub)?,
+            bound_text(hi, sub)?,
             if hi.step == 0 { ']' } else { ')' }
         ),
     })
@@ -1417,10 +1477,10 @@ fn bound_value(text: &str, sub: Subtype) -> Result<(i128, u32), String> {
         text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0B' | '\x0C'));
     let unread = || quoted_text(UNREAD_BOUND_ERROR);
     match sub {
-        Subtype::Int4 | Subtype::Int8 => {
+        Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
             let value = integer_text(trimmed).ok_or_else(unread)?;
             let (low, high, error) = match sub {
-                Subtype::Int4 => (
+                Subtype::Int4 | Subtype::Integer { .. } => (
                     i128::from(i32::MIN),
                     i128::from(i32::MAX),
                     INTEGER_OVERFLOW_ERROR,
@@ -1443,7 +1503,45 @@ fn bound_value(text: &str, sub: Subtype) -> Result<(i128, u32), String> {
             Some(None) => Err(ZONELESS.to_owned()),
             None => Err(unread()),
         },
+        Subtype::Float { .. } => float_bound(trimmed)
+            .map(|value| (float_key(value), 0))
+            .ok_or_else(unread),
     }
+}
+
+/// A float8 bound's text as float8in reads it; `None` for text it reads otherwise or rejects: past a plain or special float, out of its range, and `-0`, which compares equal to 0 but which DuckDB's `least` and `greatest` do not pick as range_intersect does.
+fn float_bound(text: &str) -> Option<f64> {
+    if let Some(value) = special_float(text) {
+        return Some(value);
+    }
+    let value: f64 = match plain_float(text)?.parse() {
+        Ok(value) => value,
+        Err(_) => return None,
+    };
+    let mantissa = text.split(['e', 'E']).next().unwrap_or(text);
+    let vanished = value == DOUBLE_ZERO && mantissa.bytes().any(|byte| matches!(byte, b'1'..=b'9'));
+    match value.is_infinite() || vanished || (value == DOUBLE_ZERO && value.is_sign_negative()) {
+        true => None,
+        false => Some(value),
+    }
+}
+
+/// A float8 as a bound's value: its bits, the sign's flipped for a positive value and all of them for a negative one, so the values order as float8 orders them, NaN above Infinity.
+fn float_key(value: f64) -> i128 {
+    let bits = value.to_bits();
+    i128::from(match bits >> 63 {
+        0 => bits | 1 << 63,
+        _ => !bits,
+    })
+}
+
+/// The float8 a bound's value holds, as `float_key` wrote it.
+fn float_of(value: i128) -> f64 {
+    let key = u64::try_from(value).unwrap_or_default();
+    f64::from_bits(match key >> 63 {
+        1 => key & !(1 << 63),
+        _ => !key,
+    })
 }
 
 /// A timestamp's text, `YYYY-MM-DD` then optionally ` HH:MM[:SS[.ffffff]]`, as microseconds from 1970, or an infinity; for `timestamptz` an offset `+HH[:MM]` must follow, else `Some(None)`: the session's zone reads it, at run time. `24:00:00` is the next day's midnight, as PostgreSQL reads it. `None` for any other text, and for a moment before the year 1, which DuckDB and PostgreSQL write differently.
@@ -1692,7 +1790,10 @@ fn written(r: &str, sub: Subtype) -> String {
         let v = format!("{r}['{side}']['value']");
         match sub {
             Subtype::Num => format!("rtrim(CAST({v} AS VARCHAR)[:{r}['{scale}'] - 19], '.')"),
-            Subtype::Int4 | Subtype::Int8 => format!("CAST({v} AS VARCHAR)"),
+            Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
+                format!("CAST({v} AS VARCHAR)")
+            }
+            Subtype::Float { .. } => float_sql(&v),
             _ => {
                 let text = match sub {
                     Subtype::Date => format!("CAST({v} AS VARCHAR)"),

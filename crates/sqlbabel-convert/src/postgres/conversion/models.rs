@@ -245,7 +245,7 @@ impl Net {
     }
 }
 
-/// The subtypes of PostgreSQL's built-in ranges that conversion holds.
+/// The subtypes of PostgreSQL's built-in ranges that conversion holds, and of the range types a script created over `float8` or `integer`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Subtype {
@@ -261,6 +261,16 @@ pub enum Subtype {
     Ts,
     /// `tstzrange`, continuous; its bounds are instants, written in the session's time zone.
     Tstz,
+    /// A range type the script created over `float8`, continuous; `id` is its place among the range types the script created.
+    Float {
+        /// The type's place among the range types the script created.
+        id: u8,
+    },
+    /// A range type the script created over `integer` without a canonical function, so continuous: it keeps each bound inclusive or exclusive as written.
+    Integer {
+        /// The type's place among the range types the script created.
+        id: u8,
+    },
 }
 
 impl Subtype {
@@ -283,6 +293,7 @@ impl Subtype {
             Subtype::Date => "daterange",
             Subtype::Ts => "tsrange",
             Subtype::Tstz => "tstzrange",
+            Subtype::Float { .. } | Subtype::Integer { .. } => "range",
         }
     }
 
@@ -295,6 +306,7 @@ impl Subtype {
             Subtype::Date => "datemultirange",
             Subtype::Ts => "tsmultirange",
             Subtype::Tstz => "tstzmultirange",
+            Subtype::Float { .. } | Subtype::Integer { .. } => "multirange",
         }
     }
 
@@ -307,6 +319,8 @@ impl Subtype {
             Subtype::Date => "DATE",
             Subtype::Ts => "TIMESTAMP",
             Subtype::Tstz => "TIMESTAMPTZ",
+            Subtype::Float { .. } => "DOUBLE",
+            Subtype::Integer { .. } => "INTEGER",
         }
     }
 
@@ -318,8 +332,15 @@ impl Subtype {
             Subtype::Date => Some(PostgresType::Date),
             Subtype::Ts => Some(PostgresType::Timestamp),
             Subtype::Tstz => Some(PostgresType::Timestamptz),
+            Subtype::Float { .. } => Some(PostgresType::Double),
+            Subtype::Integer { .. } => Some(PostgresType::Integer),
             Subtype::Num => None,
         }
+    }
+
+    /// Whether a script created the range type, which has a name of its own.
+    pub fn created(self) -> bool {
+        matches!(self, Subtype::Float { .. } | Subtype::Integer { .. })
     }
 
     /// Whether PostgreSQL holds the range in its canonical `[)` form.
@@ -496,6 +517,7 @@ impl PostgresType {
             Self::Money => "money",
             Self::Char => "\"char\"",
             Self::Network(net) => net.sql_name(),
+            Self::Range(sub) | Self::Multirange(sub) if sub.created() => return None,
             Self::Range(sub) => sub.range_name(),
             Self::Multirange(sub) => sub.multirange_name(),
             Self::Lsn => "pg_lsn",

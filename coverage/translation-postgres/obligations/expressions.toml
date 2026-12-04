@@ -6484,6 +6484,17 @@ cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h004"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.geometry.op-hash.t010"
+form = "pg.expressions.geometry.op-hash"
+kind = "type_combination"
+target = "lseg, lseg"
+note = "The intersection point of two segments read from columns: crossing, at an end, past an end, parallel, vertical and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.geometry.op-hash.t005"
 form = "pg.expressions.geometry.op-hash"
 kind = "type_combination"
@@ -6558,6 +6569,17 @@ note = "The point of a box closest to a point. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/geometry.op-hash-hash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-hash-hash.t009"
+form = "pg.expressions.geometry.op-hash-hash"
+kind = "type_combination"
+target = "point, lseg"
+note = "The point of a segment closest to a point, both read from columns: inside its span, past either end, on it, on a vertical segment and with NaN. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-hash-hash.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -7383,6 +7405,17 @@ note = "Whether boxes meet, within EPSILON. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/geometry.op-qmark-hash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.geometry.op-qmark-hash.t007"
+form = "pg.expressions.geometry.op-qmark-hash"
+kind = "type_combination"
+target = "lseg, box"
+note = "Whether a segment meets a box, both read from columns: inside it, across it, crossing a corner, beside it, along an edge and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry.op-qmark-hash.hand.toml#h003"]
 required = true
 
 [[obligation]]

@@ -1,6 +1,6 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the forty-three not-translatable groups, the
-# four declared-refusal groups and the twenty-two declared convert-refusal groups are signed.
+# in form-links.toml and the function links are unreviewed; the forty-four not-translatable groups, the
+# four declared-refusal groups and the twenty-three declared convert-refusal groups are signed.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"
@@ -415,3 +415,15 @@ subject = "declared-convert-refusal:cursor-hold-scroll-binary"
 sha256 = "db01ee129796f8971052fb846f91ea2e6baca7d40fefe94f5ce25ca4651fa130"
 scope = "full"
 reviewed_utc = "2026-12-04T00:50:00Z"
+
+[[signoff]]
+subject = "not-translatable:tsquery-rewrite-order"
+sha256 = "2793958b8cd330eb084da05b3a9056bbd51995416e3882e13a5e6d1844513a10"
+scope = "full"
+reviewed_utc = "2026-12-04T14:12:30Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:polygon-of-circle"
+sha256 = "3f578c80f842248f72131b2dd55f4b3f3863e7e320d14368157ba3b00ebcd76f"
+scope = "full"
+reviewed_utc = "2026-12-04T14:12:30Z"
