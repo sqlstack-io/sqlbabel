@@ -2,7 +2,7 @@
 
 /// JSON of typed leaves held as a DuckDB VARIANT: `duckdb.variant_built`.
 pub const VARIANT_BUILT: &str = "duckdb.variant_built";
-/// A FLOAT as a leaf, raising for NaN, the infinities and negative zero: `duckdb.variant_double_leaf`.
+/// A FLOAT as a leaf, raising for negative zero: `duckdb.variant_double_leaf`.
 pub const VARIANT_DOUBLE_LEAF: &str = "duckdb.variant_double_leaf";
 /// A whole NUMBER as a leaf, raising beyond DuckDB's integers: `duckdb.variant_integer_leaf`.
 pub const VARIANT_INTEGER_LEAF: &str = "duckdb.variant_integer_leaf";
