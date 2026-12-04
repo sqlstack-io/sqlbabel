@@ -191,6 +191,8 @@
     "comparison/text_number_coercions.toml#eq_text_decimal_literal": "matching",
     "comparison/text_number_coercions.toml#eq_text_integer": "matching",
     "comparison/text_number_coercions.toml#eq_text_integer_unreadable": "matching_error",
+    "comparison/text_number_join_keys.toml#text_key_join_number": "matching_error",
+    "comparison/text_number_join_keys.toml#text_key_join_number_numeric_text": "matching",
     "conditional/case.toml#integer_and_float_branches": "matching",
     "conditional/case.toml#mixed_scale_branches": "matching",
     "conditional/case.toml#no_else": "matching",
