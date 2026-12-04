@@ -20,7 +20,7 @@ use crate::snowflake::conversion::_helpers::expressions::scalar::convert_express
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     guarded_column, path_steps,
 };
-use crate::snowflake::conversion::_helpers::queries::clauses::condition_sql;
+use crate::snowflake::conversion::_helpers::queries::clauses::{condition_sql, join_condition_sql};
 use crate::snowflake::conversion::_helpers::queries::flatten::{FLATTEN_NAME, lateral_flatten};
 use crate::snowflake::conversion::_helpers::queries::pivot::pivot_subquery;
 use crate::snowflake::conversion::_helpers::queries::query::{
@@ -47,11 +47,13 @@ use crate::snowflake::conversion::constants::{
 
 /// How the parsed tree spells a NATURAL join's kind, lower-cased.
 const NATURAL_JOIN_PREFIX: &str = "natural";
+use sqlbabel_semantics::dialects::constants::SNOWFLAKE_TO_DUCKDB;
 use sqlbabel_semantics::schemas::constants::RELATION_KEY_SEPARATOR;
 use sqlbabel_semantics::schemas::main::relation_key::relation_key;
+use sqlbabel_semantics::scopes::main::resolve_name::resolve_name;
 use sqlbabel_semantics::snowflake::types::main::stored_columns::stored_columns;
-use sqlbabel_semantics::snowflake::typing::types::ScopeRelation;
 use sqlbabel_semantics::snowflake::typing::types::{ColumnSpec, FunctionReturns};
+use sqlbabel_semantics::snowflake::typing::types::{Resolution, ScopeRelation};
 
 /// GENERATOR's named arguments.
 const ROWCOUNT_ARGUMENT: &str = "ROWCOUNT";
@@ -249,8 +251,60 @@ fn convert_join(
         context,
         placement: Placement::ROW,
     };
-    let condition = condition_sql(on, site)?;
+    let condition = join_condition_sql(on, site, |conjunct| {
+        join_key(conjunct, &scope, &relation.alias)
+    })?;
     Ok((format!(" {keyword} {source_sql} ON {condition}"), relation))
+}
+
+/// Whether `conjunct` is an `=` of an operand reading only `joined` and one reading only earlier ones.
+fn join_key(conjunct: &Value, scope: &Scope<'_>, joined: &str) -> bool {
+    let Some(("eq", payload)) = node_kind(conjunct) else {
+        return false;
+    };
+    let side = |operand: Option<&Value>| -> Option<bool> {
+        let sides: Vec<bool> = read_sides(operand?, scope, joined)?;
+        let first: bool = *sides.first()?;
+        sides.iter().all(|side| *side == first).then_some(first)
+    };
+    matches!(
+        (side(payload.get("left")), side(payload.get("right"))),
+        (Some(true), Some(false)) | (Some(false), Some(true))
+    )
+}
+
+/// Whether each column `node` reads is of `joined`; None where it reads outside the join or a query.
+fn read_sides(node: &Value, scope: &Scope<'_>, joined: &str) -> Option<Vec<bool>> {
+    match node_kind(node) {
+        Some(("column", payload)) => {
+            let name = payload.get("name").and_then(identifier_name)?;
+            let qualifier = payload.get("table").and_then(identifier_name);
+            match resolve_name(scope, (qualifier.as_deref(), &name), SNOWFLAKE_TO_DUCKDB) {
+                Ok(Resolution::Column { alias, .. })
+                    if scope
+                        .relations
+                        .iter()
+                        .any(|relation| relation.alias == alias) =>
+                {
+                    Some(vec![alias == joined])
+                }
+                _ => None,
+            }
+        }
+        Some(("subquery" | "exists" | "in", _)) => None,
+        _ => {
+            let children: Vec<&Value> = match node {
+                Value::Object(fields) => fields.values().collect(),
+                Value::Array(items) => items.iter().collect(),
+                _ => Vec::new(),
+            };
+            let sides: Option<Vec<Vec<bool>>> = children
+                .into_iter()
+                .map(|child| read_sides(child, scope, joined))
+                .collect();
+            sides.map(|sides| sides.concat())
+        }
+    }
 }
 
 /// `JOIN ... USING (keys)`: each key equal on both sides, read bare as the earlier side's column.

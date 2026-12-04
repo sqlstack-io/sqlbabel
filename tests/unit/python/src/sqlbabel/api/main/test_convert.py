@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -18,6 +19,7 @@ from tests.unit.python.src.sqlbabel.api.main._test_types import (
     ConfiguredAllowTestCase,
     DeepChainTestCase,
     FailureTestCase,
+    JoinKeyTestCase,
     ProjectTestCase,
     TypedDiagnosticTestCase,
 )
@@ -527,4 +529,61 @@ def test_given_sqlite_with_bound_parameters_when_converted_then_duckdb_returns_s
     assert conversion.converted, conversion.rendered
     connection: duckdb.DuckDBPyConnection = duckdb.connect()
     assert typed(sqlite_rows(test_case.statements)) == typed(test_case.expected_rows)
+    assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)
+
+
+#: Four relations whose joins DuckDB plans as a LEFT nested-loop join over a RIGHT hash join that
+#: keeps a text dictionary, the plan of DuckDB issue 27205.
+JOIN_KEY_SCHEMA: dict[str, list[list[str]]] = {
+    "DIM": [["D_SK", "NUMBER(38,0)"], ["D_NAME", "VARCHAR"]],
+    "INV": [
+        ["INV_DATE_SK", "NUMBER(38,0)"],
+        ["INV_ITEM_SK", "NUMBER(38,0)"],
+        ["INV_CODE", "VARCHAR"],
+    ],
+    "FACT": [["ITEM_SK", "NUMBER(38,0)"], ["SOLD_DATE_SK", "NUMBER(38,0)"], ["Q", "NUMBER(38,0)"]],
+    "RET": [["R_ITEM_SK", "NUMBER(38,0)"], ["R_DATE_SK", "NUMBER(38,0)"]],
+}
+JOIN_KEY_TABLES: str = """
+CREATE TABLE dim AS SELECT CAST(range AS DECIMAL(38,0)) AS d_sk, 'day_' || range AS d_name FROM range(400);
+CREATE TABLE inv AS SELECT CAST(range % 400 AS DECIMAL(38,0)) AS inv_date_sk,
+  CAST(range % 1000 AS DECIMAL(38,0)) AS inv_item_sk, CAST(range % 1000 AS VARCHAR) AS inv_code FROM range(3000);
+CREATE TABLE fact AS SELECT CAST(range % 1000 AS DECIMAL(38,0)) AS item_sk,
+  CAST(range % 400 AS DECIMAL(38,0)) AS sold_date_sk, CAST(range % 50 AS DECIMAL(38,0)) AS q FROM range(10000);
+CREATE TABLE ret AS SELECT CAST(range % 1000 AS DECIMAL(38,0)) AS r_item_sk,
+  CAST((range * 7) % 400 AS DECIMAL(38,0)) AS r_date_sk FROM range(1500);
+"""
+JOIN_KEY_QUERY: str = (
+    "SELECT d.d_name, f.q FROM inv i JOIN dim d ON i.inv_date_sk = d.d_sk "
+    "LEFT JOIN fact f ON i.inv_item_sk = f.item_sk AND f.sold_date_sk = i.inv_date_sk "
+    "LEFT JOIN ret r ON {condition} ORDER BY 1, 2 LIMIT 2"
+)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        JoinKeyTestCase(
+            description="the text key on the left",
+            condition="i.inv_code = r.r_item_sk",
+            expected_rows=[("day_0", Decimal(0)), ("day_0", Decimal(0))],
+        ),
+        JoinKeyTestCase(
+            description="the text key on the right",
+            condition="r.r_item_sk = i.inv_code",
+            expected_rows=[("day_0", Decimal(0)), ("day_0", Decimal(0))],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_text_key_joined_to_a_number_when_converted_then_duckdb_runs_the_join(
+    test_case: JoinKeyTestCase,
+) -> None:
+    conversion: Conversion = sqlbabel.convert(
+        sql=JOIN_KEY_QUERY.format(condition=test_case.condition),
+        options=ConvertOptions(no_config=True, schema=JOIN_KEY_SCHEMA),
+    )
+    assert conversion.converted, conversion.rendered
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(JOIN_KEY_TABLES)
     assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)

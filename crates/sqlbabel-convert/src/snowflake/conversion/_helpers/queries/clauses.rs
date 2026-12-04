@@ -42,6 +42,31 @@ pub(crate) fn clause_condition<'a>(select: &'a Payload, clause: &str) -> Option<
 
 /// A BOOLEAN filter condition's SQL, conjuncts holding a raise gated behind the others.
 pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    join_condition_sql(condition, site, |_| false)
+}
+
+/// A join's ON condition as `condition_sql`, each conjunct `is_key` names a join key never deferred.
+pub(crate) fn join_condition_sql(
+    condition: &Value,
+    site: Site<'_>,
+    is_key: impl Fn(&Value) -> bool,
+) -> Result<String, Refusal> {
+    let conjuncts = conjuncts_of(condition);
+    if conjuncts.iter().any(|conjunct| is_key(conjunct)) {
+        let key_site = site.placed(Placement {
+            join_key: true,
+            ..site.placement
+        });
+        let mut keys: Vec<String> = Vec::new();
+        let mut others: Vec<String> = Vec::new();
+        for conjunct in conjuncts {
+            match is_key(conjunct) {
+                true => keys.push(boolean_operand(conjunct, key_site)?),
+                false => others.push(boolean_operand(conjunct, site)?),
+            }
+        }
+        return Ok(guarded_conjunction(keys, others));
+    }
     let emitted = convert_expression(condition, site)?;
     if !matches!(
         emitted.data_type,
@@ -71,11 +96,22 @@ pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String,
     if free.is_empty() {
         return Ok(emitted.sql);
     }
+    Ok(guarded_conjunction(free, guarded))
+}
+
+/// `free` and then the conjuncts that may raise, each `guarded` one read only where `free` holds.
+fn guarded_conjunction(mut free: Vec<String>, others: Vec<String>) -> String {
+    let (unguarded, guarded): (Vec<String>, Vec<String>) =
+        others.into_iter().partition(|sql| !may_raise(sql));
+    free.extend(unguarded);
     let free = free.join(" AND ");
-    Ok(format!(
-        "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
-        guarded.join(" AND ")
-    ))
+    match guarded.is_empty() {
+        true => format!("({free})"),
+        false => format!(
+            "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
+            guarded.join(" AND ")
+        ),
+    }
 }
 
 /// The operands of nested ANDs, through parentheses.

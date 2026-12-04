@@ -96,6 +96,13 @@ class ProjectTestCase:
 
 
 @dataclass(frozen=True)
+class JoinKeyTestCase:
+    description: str
+    condition: str
+    expected_rows: list[tuple[object, ...]]
+
+
+@dataclass(frozen=True)
 class BindCheckTestCase:
     description: str
     sql: str
