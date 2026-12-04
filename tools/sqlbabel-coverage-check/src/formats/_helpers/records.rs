@@ -329,7 +329,7 @@ pub(crate) fn check_case(case: &Case, family: &str) -> Vec<String> {
             "case {id}: a stage is only for a case expected to be accepted"
         ));
     }
-    if case.reason.is_some() || case.suppressed.is_some() || case.restricted_form.is_some() {
+    if case.reason.is_some() || case.suppressed.is_some() || case.restriction.is_some() {
         problems.push(format!(
             "case {id}: an adoption reason belongs to an adopted row only"
         ));
@@ -360,11 +360,19 @@ pub(crate) fn check_adopted(case: &Case) -> Vec<String> {
         }
         _ => {}
     }
-    if (case.reason == Some(AdoptedReason::DocumentedRestriction)) != case.restricted_form.is_some()
-    {
-        problems.push(format!(
-            "adopted {id}: names a restricted form exactly when its reason is documented_restriction"
-        ));
+    match (
+        case.reason == Some(AdoptedReason::DocumentedRestriction),
+        &case.restriction,
+    ) {
+        (true, Some(restriction)) if restriction.citation.trim().is_empty() => {
+            problems.push(format!(
+                "adopted {id}: a documented restriction cites the documentation that rules it out"
+            ))
+        }
+        (true, None) | (false, Some(_)) => problems.push(format!(
+            "adopted {id}: names a restriction exactly when its reason is documented_restriction"
+        )),
+        _ => {}
     }
     problems
 }

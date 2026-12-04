@@ -160,12 +160,12 @@ fn adopted_problems(coverage: &SyntaxCoverage, forms: &BTreeMap<&str, &Form>) ->
                 row.case_id, key.form, key.kind, key.target
             ));
         }
-        if let Some(form) = &row.restricted_form
-            && !forms.contains_key(form.as_str())
+        if let Some(restriction) = &row.restriction
+            && !forms.contains_key(restriction.form.as_str())
         {
             unknown_keys.push(format!(
-                "adopted {}: restricted form {form} is not catalogued",
-                row.case_id
+                "adopted {}: restricted form {} is not catalogued",
+                row.case_id, restriction.form
             ));
         }
     }

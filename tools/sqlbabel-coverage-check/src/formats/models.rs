@@ -233,9 +233,19 @@ pub struct Case {
     /// Adopted rows whose reason is `suppressed_option` only: the limits.toml entry that suppressed it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suppressed: Option<SuppressKey>,
-    /// Adopted rows whose reason is `documented_restriction` only: the catalogued form whose page rules the statement out.
+    /// Adopted rows whose reason is `documented_restriction` only: the catalogued form and the documentation that rules the statement out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub restricted_form: Option<String>,
+    pub restriction: Option<Restriction>,
+}
+
+/// The documentation that rules out a spelling a form's synopsis offers.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Restriction {
+    /// The catalogued form whose synopsis offers the spelling.
+    pub form: String,
+    /// The page and anchor, or the quoted sentence, that rules it out.
+    pub citation: String,
 }
 
 /// Why an adopted row judges a refusal that no case cites.

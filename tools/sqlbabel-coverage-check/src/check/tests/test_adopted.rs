@@ -227,7 +227,7 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
                     root,
                     &[adopted_as(serde_json::json!({
                         "reason": "documented_restriction",
-                        "restricted_form": "sf.query.select.top",
+                        "restriction": {"form": "sf.query.select.top", "citation": "sql-select#top: TOP needs a count"},
                     }))],
                 );
             },
@@ -242,7 +242,7 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
                     root,
                     &[adopted_as(serde_json::json!({
                         "reason": "documented_restriction",
-                        "restricted_form": "sf.query.select.limit",
+                        "restriction": {"form": "sf.query.select.limit", "citation": "sql-select#top: TOP needs a count"},
                     }))],
                 );
             },
@@ -268,7 +268,71 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
             parse: rejecting_bare_top,
             expected_outcome: outcome(
                 &[
-                    "adopted orphan-1: names a restricted form exactly when its reason is documented_restriction",
+                    "adopted orphan-1: names a restriction exactly when its reason is documented_restriction",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a documented restriction with a blank citation",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "documented_restriction",
+                        "restriction": {"form": "sf.query.select.top", "citation": " "},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: a documented restriction cites the documentation that rules it out",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a documented restriction with no citation",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "documented_restriction",
+                        "restriction": {"form": "sf.query.select.top"},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &["adopted/query.jsonl:1: missing field `citation` at line 1 column 155"],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "an undocumented construct naming a restriction",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "not_documented",
+                        "restriction": {"form": "sf.query.select.top", "citation": "sql-select#top"},
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: names a restriction exactly when its reason is documented_restriction",
                 ],
                 &[],
                 &[],
