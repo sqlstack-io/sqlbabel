@@ -1512,8 +1512,97 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
         EffectConstructTestCase {
             description: "a SET of a setting that is no form of its own names the SET",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            statements: &["SET SPARK.SQL.SHUFFLE.PARTITIONS = 10"],
             expected_key: "node:set_statement",
+        },
+        EffectConstructTestCase {
+            description: "SET STATEMENT_TIMEOUT names its own key, not the SET",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            expected_key: "syntax:stmt_set_statement_timeout",
+        },
+        EffectConstructTestCase {
+            description: "SET QUERY_TAGS without a value lists the tags, a form apart from setting one",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET QUERY_TAGS"],
+            expected_key: "syntax:stmt_list_query_tags",
+        },
+        EffectConstructTestCase {
+            description: "a bare SET lists the settings",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET"],
+            expected_key: "syntax:stmt_set_list",
+        },
+        EffectConstructTestCase {
+            description: "CLEAR CACHE names its own key, not the utility statement",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CLEAR CACHE"],
+            expected_key: "syntax:stmt_clear_cache",
+        },
+        EffectConstructTestCase {
+            description: "a materialized view without a refresh policy names CREATE MATERIALIZED VIEW",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE MATERIALIZED VIEW mv AS SELECT a FROM t"],
+            expected_key: "syntax:stmt_create_materialized_view",
+        },
+        EffectConstructTestCase {
+            description: "a materialized view with a refresh policy names the refresh policy form",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE MATERIALIZED VIEW mv REFRESH POLICY FULL AS SELECT a FROM t"],
+            expected_key: "syntax:stmt_create_materialized_view_refresh_policy",
+        },
+        EffectConstructTestCase {
+            description: "CREATE DATABASE names its own key, not CREATE SCHEMA",
+            setup: &[],
+            statements: &["CREATE DATABASE s1 COMMENT 'c'"],
+            expected_key: "syntax:stmt_create_database",
+        },
+        EffectConstructTestCase {
+            description: "ALTER TABLE ... RECOVER PARTITIONS names its own key",
+            setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
+            statements: &["ALTER TABLE p RECOVER PARTITIONS"],
+            expected_key: "syntax:stmt_alter_table_recover_partitions",
+        },
+        EffectConstructTestCase {
+            description: "a foreign key written ENABLE NOVALIDATE names that form, not the plain constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &[
+                "CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE)",
+            ],
+            expected_key: "syntax:stmt_table_constraint_novalidate",
+        },
+        EffectConstructTestCase {
+            description: "a foreign key without ENABLE NOVALIDATE names the table constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &["CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a))"],
+            expected_key: "syntax:stmt_table_constraint",
+        },
+        EffectConstructTestCase {
+            description: "ALTER TABLE ADD FOREIGN KEY ... ENABLE NOVALIDATE names that form",
+            setup: &[
+                "CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))",
+                "CREATE TABLE u (a INT)",
+            ],
+            statements: &["ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE"],
+            expected_key: "syntax:stmt_alter_table_add_constraint_novalidate",
+        },
+        EffectConstructTestCase {
+            description: "a column's own REFERENCES names the column constraint, not the column",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &["CREATE TABLE u (a INT REFERENCES p (a))"],
+            expected_key: "syntax:stmt_column_constraint",
+        },
+        EffectConstructTestCase {
+            description: "a column's own PRIMARY KEY names the column constraint, not the column",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT NOT NULL CONSTRAINT u_pk PRIMARY KEY, b STRING)"],
+            expected_key: "syntax:stmt_column_constraint",
+        },
+        EffectConstructTestCase {
+            description: "a table stored as a Hive format names the Hive-format form",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) STORED AS PARQUET"],
+            expected_key: "syntax:stmt_create_table_hive_format",
         },
         EffectConstructTestCase {
             description: "an INSERT into a partition spec names the partition spec, not the INSERT",

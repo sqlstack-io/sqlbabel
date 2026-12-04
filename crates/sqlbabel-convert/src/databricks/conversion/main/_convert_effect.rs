@@ -7,7 +7,7 @@ use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
-use crate::databricks::conversion::_helpers::effects::statements::effect_statement;
+use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
     DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START,
@@ -79,9 +79,13 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
     match kind {
         "insert" => Ok(sql),
         _ if RETURNED_STATEMENTS.contains(&kind) && !copied => Ok(format!("{sql}; {DDL_RESULT}")),
-        _ => Err(refused(
+        _ => Err(own_key(
+            refused(
+                kind,
+                format!("no rule returns the rows Databricks returns for a {kind} statement"),
+            ),
             kind,
-            format!("no rule returns the rows Databricks returns for a {kind} statement"),
+            &node,
         )),
     }
 }

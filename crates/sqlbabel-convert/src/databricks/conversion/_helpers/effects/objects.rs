@@ -8,14 +8,17 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
+use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
+    field, flag, identifier, list, node_kind, quoted, refused, refused_syntax, string_literal,
+    understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    DDL_RULE, INERT_STATEMENT, NULL_KIND, TABLE_COMMENT_KIND,
+    COLUMN_CONSTRAINT_KEY, DDL_RULE, INERT_STATEMENT, NULL_KIND, TABLE_COMMENT_KIND,
+    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -262,6 +265,20 @@ pub(crate) fn column_definition(
     defaults: bool,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<Column, Refusal> {
+    let constrained = node
+        .get("constraints")
+        .and_then(Value::as_array)
+        .is_some_and(|constraints| !constraints.is_empty())
+        || ["primary_key", "unique"]
+            .iter()
+            .any(|name| node.get(*name).and_then(Value::as_bool) == Some(true));
+    if constrained {
+        return Err(refused_syntax(
+            COLUMN_CONSTRAINT_KEY,
+            "no rule converts a column's own constraint, such as PRIMARY KEY or REFERENCES"
+                .to_owned(),
+        ));
+    }
     let column = understood(
         node,
         "column_def",
@@ -322,8 +339,11 @@ fn primary_keys(
     let mut named: Option<(String, Vec<String>)> = None;
     for constraint in constraints {
         let Some(key) = constraint.get("PrimaryKey") else {
-            return Err(refused(
-                "create_table",
+            return Err(refused_syntax(
+                constraint_key(
+                    constraint,
+                    (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+                ),
                 "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
             ));
         };

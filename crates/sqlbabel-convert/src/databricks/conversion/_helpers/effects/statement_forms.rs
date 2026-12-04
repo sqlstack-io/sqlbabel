@@ -3,8 +3,10 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::constants::{
-    ALTER_TABLE_KEYS, CHANGE_KEYWORD, DEFAULT_KEYWORD_NODE, PARTITION_SPEC_KEY,
-    TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+    ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_KEYWORD, COMPOUND_STATEMENT_KEY,
+    DEFAULT_KEYWORD_NODE, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY,
+    PARTITION_PROPERTY_KEYS, PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
+    REFRESH_POLICY_OPTION, SET_LIST_KEY, TABLE_CONSTRAINT_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 
@@ -28,7 +30,7 @@ pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
         .iter()
         .any(|constraint| constraint.get("PrimaryKey").is_some())
     {
-        keys.push("stmt_table_constraint");
+        keys.push(TABLE_CONSTRAINT_KEY);
     }
     for property in items(payload, "properties") {
         keys.extend(
@@ -60,6 +62,15 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
             ("DropColumn", false) => Some("stmt_alter_table_drop_column"),
             ("AlterColumn", _) if changed => Some("stmt_alter_table_change_column"),
             ("AlterColumn", _) => Some("stmt_alter_table_alter_column"),
+            ("SetProperty", _) => items(body, "properties")
+                .iter()
+                .filter_map(|property| property.get(0).and_then(Value::as_str))
+                .find_map(|words| {
+                    PARTITION_PROPERTY_KEYS
+                        .iter()
+                        .find(|(property, _)| *property == words)
+                        .map(|(_, key)| *key)
+                }),
             (name, _) => ALTER_TABLE_KEYS
                 .iter()
                 .find(|(action, _)| *action == name)
@@ -103,29 +114,91 @@ pub(crate) fn insert_key(payload: &Value) -> &'static str {
     }
 }
 
-/// The key of a transaction statement or `DROP TEMPORARY VARIABLE`.
+/// The key of a statement the parser keeps by its keywords, such as a transaction statement or `DROP TEMPORARY VARIABLE`; a materialized view created with a `REFRESH POLICY` is a form apart.
 pub(crate) fn utility_key(payload: &Value) -> Option<&'static str> {
     let kind = payload.get("kind").and_then(Value::as_str)?;
-    UTILITY_KEYS
+    let key = UTILITY_KEYS
         .iter()
         .find(|(utility, _)| *utility == kind)
+        .map(|(_, key)| *key)?;
+    let policy = items(payload, "operands").iter().any(|operand| {
+        operand
+            .pointer("/property/this/var/this")
+            .and_then(Value::as_str)
+            .is_some_and(|words| words.starts_with(REFRESH_POLICY_OPTION))
+    });
+    Some(match key {
+        MATERIALIZED_VIEW_KEY if policy => MATERIALIZED_VIEW_POLICY_KEY,
+        key => key,
+    })
+}
+
+/// The key `keys` gives the node's `field`, an absent or null field read as none written.
+pub(crate) fn keyed(
+    payload: &Value,
+    field: &str,
+    keys: &[(Option<&str>, &'static str)],
+) -> Option<&'static str> {
+    let written: Option<&str> = payload.get(field).and_then(Value::as_str);
+    keys.iter()
+        .find(|(spelled, _)| *spelled == written)
         .map(|(_, key)| *key)
 }
 
-/// The keys of `SET`'s items: a session variable set from a query or a value, or a setting that is a form of its own, such as the time zone by either spelling.
+/// The key of a `BEGIN ... END` block: `BEGIN ATOMIC` is a form apart from the compound statement.
+pub(crate) fn scripting_key(payload: &Value) -> &'static str {
+    if payload.get("atomic").and_then(Value::as_bool) == Some(true) {
+        BEGIN_ATOMIC_KEY
+    } else {
+        COMPOUND_STATEMENT_KEY
+    }
+}
+
+/// The keys of `SET`'s items: a session variable set from a query or a value, or a setting that is a form of its own, such as the time zone by either spelling; a bare `SET` lists the settings, and `SET QUERY_TAGS` without a value lists the tags.
 pub(crate) fn set_keys(payload: &Value) -> Vec<&'static str> {
+    let set_items = items(payload, "items");
+    if set_items.is_empty() {
+        return vec![SET_LIST_KEY];
+    }
     let mut keys: Vec<&'static str> = Vec::new();
-    for item in items(payload, "items") {
+    for item in set_items {
         let variable = item.get("kind").is_some_and(|kind| !kind.is_null());
         let listed = item.pointer("/name/tuple").is_some();
+        let listing = item.pointer("/name/identifier").is_some()
+            && item
+                .get("value")
+                .is_none_or(|value| value.get("null").is_some());
         let key = match (variable, listed) {
             (true, true) => Some("stmt_set_variable_query"),
             (true, false) => Some("stmt_set_variable"),
-            (false, _) => item.get("name").and_then(setting_key),
+            (false, _) => match item.get("name").and_then(setting_key) {
+                Some(QUERY_TAGS_KEY) if listing => Some(QUERY_TAGS_LIST_KEY),
+                key => key,
+            },
         };
         keys.extend(key);
     }
     keys
+}
+
+/// The key a refusal of the constraint `constraint` names: `novalidate` when it is written `ENABLE NOVALIDATE`, otherwise `plain`.
+pub(crate) fn constraint_key(
+    constraint: &Value,
+    (plain, novalidate): (&'static str, &'static str),
+) -> &'static str {
+    let modifiers = constraint
+        .as_object()
+        .and_then(|constraint| constraint.values().next())
+        .and_then(|body| body.get("modifiers"));
+    let flagged = |name: &str| {
+        modifiers
+            .and_then(|modifiers| modifiers.get(name))
+            .and_then(Value::as_bool)
+    };
+    match (flagged("enabled"), flagged("validated")) {
+        (Some(true), Some(false)) => novalidate,
+        _ => plain,
+    }
 }
 
 /// A list field of a node, none when absent.
