@@ -624,6 +624,8 @@ pub const PLAIN_TIMESTAMPTZ_TEXT: &str = r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}
 /// A time both engines read alike, before 24:00 to the microsecond, or the end of the day.
 pub const PLAIN_TIME_TEXT: &str =
     r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|24:00(:00(\.0{1,6})?)?";
+/// A time with an offset both engines read alike: the seconds written, before 24:00 to the microsecond or the end of the day, the offset at most 15:59:59.
+pub const PLAIN_TIMETZ_TEXT: &str = r"(([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?|24:00:00(\.0{1,6})?)[+-](0[0-9]|1[0-5])(:[0-5][0-9](:[0-5][0-9])?)?";
 /// An interval both engines read alike once its `+` signs are dropped: PostgreSQL's own output text, each part once and in order, its years short of overflowing the months.
 pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1[0-6][0-9]{7}|[0-9]{1,8}) years?( [+-]?[0-9]{1,2} mons?)?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,2} mons?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9} days?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?|0";
 /// Text PostgreSQL may read as an ISO 8601 interval, which only begins `P`.
