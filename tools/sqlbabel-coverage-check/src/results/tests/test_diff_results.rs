@@ -1,11 +1,11 @@
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
     DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
 };
 use crate::results::tests::test_types::{
     DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
-    FormStateDiffTestCase,
+    FormStateDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -304,6 +304,97 @@ fn given_a_matching_form_whose_statement_raises_a_declared_divergence_when_diffi
         assert_eq!(
             form_regressions, test_case.expected_form_regressions,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_listed_unreached_citations_when_diffing_then_the_list_may_only_shrink() {
+    let listed = |entries: Option<&[&str]>| ResultsBaseline {
+        unreached_citations: entries
+            .map(|entries| entries.iter().map(|entry| (*entry).to_owned()).collect()),
+        ..ResultsBaseline::default()
+    };
+    let test_cases = [
+        UnreachedListTestCase {
+            description: "an entry added since the target regresses",
+            base: listed(Some(&["o.t001 a"])),
+            head: listed(Some(&["o.t001 a", "o.t002 b"])),
+            expected_counts: (1, 0),
+        },
+        UnreachedListTestCase {
+            description: "an entry dropped since the target is a change, never a regression",
+            base: listed(Some(&["o.t001 a", "o.t002 b"])),
+            head: listed(Some(&["o.t001 a"])),
+            expected_counts: (0, 1),
+        },
+        UnreachedListTestCase {
+            description: "a target that predates the list allows the first one",
+            base: listed(None),
+            head: listed(Some(&["o.t001 a"])),
+            expected_counts: (0, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let diff = diff_results(&test_case.base, &test_case.head);
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citation_of_its_own_excuses_it()
+ {
+    let state =
+        |form_state: ResultState, met: ObligationState, listed: Option<&str>| ResultsBaseline {
+            forms: [("f.a".to_owned(), form_state)].into(),
+            obligations: [("f.a.t001".to_owned(), met)].into(),
+            unreached_citations: listed.map(|citation| [citation.to_owned()].into()),
+            ..ResultsBaseline::default()
+        };
+    let test_cases = [
+        UnreachedListTestCase {
+            description: "the form and its obligation go unmet for a citation the head lists: two changes",
+            base: state(ResultState::Matching, ObligationState::Met, None),
+            head: state(
+                ResultState::UnmetObligations,
+                ObligationState::Unmet,
+                Some("f.a.t001 cases/a.toml#h001"),
+            ),
+            expected_counts: (0, 2),
+        },
+        UnreachedListTestCase {
+            description: "the same drop without the listing regresses the form and its obligation",
+            base: state(ResultState::Matching, ObligationState::Met, None),
+            head: state(
+                ResultState::UnmetObligations,
+                ObligationState::Unmet,
+                Some(""),
+            ),
+            expected_counts: (2, 0),
+        },
+        UnreachedListTestCase {
+            description: "a listed citation of another form excuses nothing",
+            base: state(ResultState::Matching, ObligationState::Met, None),
+            head: state(
+                ResultState::UnmetObligations,
+                ObligationState::Unmet,
+                Some("f.ab.t001 cases/a.toml#h001"),
+            ),
+            expected_counts: (2, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let diff = diff_results(&test_case.base, &test_case.head);
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
             test_case.description
         );
     }

@@ -1,0 +1,294 @@
+# Citations whose case reaches no form of its obligation yet. Each counts unmet everywhere. The list may
+# only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
+
+[[citation]]
+obligation = "sf.expressions.data-types-datetime.interval.t001"
+case = "cases/translation/expressions/data-types-datetime.interval.toml#t001_year_month"
+
+[[citation]]
+obligation = "sf.expressions.data-types-datetime.interval.t002"
+case = "cases/translation/expressions/data-types-datetime.interval.toml#t002_day_second"
+
+[[citation]]
+obligation = "sf.expressions.data-types-datetime.interval.t003"
+case = "cases/translation/expressions/data-types-datetime.interval.toml#t003_plural"
+
+[[citation]]
+obligation = "sf.expressions.data-types-datetime.interval.t004"
+case = "cases/translation/expressions/data-types-datetime.interval.toml#t004_null_date"
+
+[[citation]]
+obligation = "sf.expressions.data-types-ipaddress.typed-literal.t001"
+case = "cases/translation/expressions/data-types-ipaddress.typed-literal.toml#t001_v6"
+
+[[citation]]
+obligation = "sf.expressions.data-types-ipaddress.typed-literal.t002"
+case = "cases/translation/expressions/data-types-ipaddress.typed-literal.toml#t002_v4_compare"
+
+[[citation]]
+obligation = "sf.expressions.data-types-ipaddress.typed-literal.t003"
+case = "cases/translation/expressions/data-types-ipaddress.typed-literal.toml#t003_hostname"
+
+[[citation]]
+obligation = "sf.expressions.data-types-ipaddress.typed-literal.t004"
+case = "cases/translation/expressions/data-types-ipaddress.typed-literal.toml#t004_null"
+
+[[citation]]
+obligation = "sf.expressions.data-types-logical.t005"
+case = "cases/translation/expressions/data-types-logical.toml#t005_implicit_from_text"
+
+[[citation]]
+obligation = "sf.expressions.data-types-logical.t006"
+case = "cases/translation/expressions/data-types-logical.toml#t006_implicit_from_number"
+
+[[citation]]
+obligation = "sf.expressions.data-types-numeric.double.t003"
+case = "cases/translation/expressions/data-types-numeric.double.toml#t003_null"
+
+[[citation]]
+obligation = "sf.expressions.data-types-period.typed-literal.t001"
+case = "cases/translation/expressions/data-types-period.typed-literal.toml#t001_date"
+
+[[citation]]
+obligation = "sf.expressions.data-types-period.typed-literal.t002"
+case = "cases/translation/expressions/data-types-period.typed-literal.toml#t002_timestamp"
+
+[[citation]]
+obligation = "sf.expressions.data-types-period.typed-literal.t003"
+case = "cases/translation/expressions/data-types-period.typed-literal.toml#t003_empty"
+
+[[citation]]
+obligation = "sf.expressions.data-types-period.typed-literal.t004"
+case = "cases/translation/expressions/data-types-period.typed-literal.toml#t004_null_instant"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.array.t001"
+case = "cases/translation/expressions/data-types-structured.array.toml#t001_to_varchar"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.array.t002"
+case = "cases/translation/expressions/data-types-structured.array.toml#t002_json_null"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.array.t003"
+case = "cases/translation/expressions/data-types-structured.array.toml#t003_not_null"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.array.t004"
+case = "cases/translation/expressions/data-types-structured.array.toml#t004_bad_element"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.object.t001"
+case = "cases/translation/expressions/data-types-structured.object.toml#t001_fields"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.object.t002"
+case = "cases/translation/expressions/data-types-structured.object.toml#t002_json_null_value"
+
+[[citation]]
+obligation = "sf.expressions.data-types-structured.object.t003"
+case = "cases/translation/expressions/data-types-structured.object.toml#t003_missing_key"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.double-quoted-identifier.t001"
+case = "cases/translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t001_case_distinct"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.double-quoted-identifier.t002"
+case = "cases/translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t002_special_characters"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.double-quoted-identifier.t003"
+case = "cases/translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t003_uppercase_equals_unquoted"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.double-quoted-identifier.t004"
+case = "cases/translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t004_case_mismatch"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.double-quoted-identifier.t005"
+case = "cases/translation/expressions/identifiers-syntax.double-quoted-identifier.toml#t005_null"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.unquoted-identifier.t001"
+case = "cases/translation/expressions/identifiers-syntax.unquoted-identifier.toml#t001_folds_upper"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.unquoted-identifier.t002"
+case = "cases/translation/expressions/identifiers-syntax.unquoted-identifier.toml#t002_dollar_underscore"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.unquoted-identifier.t003"
+case = "cases/translation/expressions/identifiers-syntax.unquoted-identifier.toml#t003_quoted_lowercase"
+
+[[citation]]
+obligation = "sf.expressions.identifiers-syntax.unquoted-identifier.t004"
+case = "cases/translation/expressions/identifiers-syntax.unquoted-identifier.toml#t004_null"
+
+[[citation]]
+obligation = "sf.expressions.literals-table.t001"
+case = "cases/translation/expressions/literals-table.toml#t001_from_literal"
+
+[[citation]]
+obligation = "sf.expressions.literals-table.t002"
+case = "cases/translation/expressions/literals-table.toml#t002_uppercase"
+
+[[citation]]
+obligation = "sf.expressions.literals-table.t003"
+case = "cases/translation/expressions/literals-table.toml#t003_null"
+
+[[citation]]
+obligation = "sf.expressions.operators-subquery.in.t001"
+case = "cases/translation/expressions/operators-subquery.in.toml#t001_in"
+
+[[citation]]
+obligation = "sf.expressions.operators-subquery.in.t002"
+case = "cases/translation/expressions/operators-subquery.in.toml#t002_not_in"
+
+[[citation]]
+obligation = "sf.expressions.operators-subquery.in.t003"
+case = "cases/translation/expressions/operators-subquery.in.toml#t003_null_in_subquery"
+
+[[citation]]
+obligation = "sf.expressions.operators-subquery.in.t004"
+case = "cases/translation/expressions/operators-subquery.in.toml#t004_null_expr"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t001"
+case = "cases/translation/functions/date-part.date-part-from.toml#t001_date_parts"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t002"
+case = "cases/translation/functions/date-part.date-part-from.toml#t002_time_parts"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t003"
+case = "cases/translation/functions/date-part.date-part-from.toml#t003_timestamp_tz"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t004"
+case = "cases/translation/functions/date-part.date-part-from.toml#t004_time"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t006"
+case = "cases/translation/functions/date-part.date-part-from.toml#t006_null_date_interval_time_or_timestamp_expr"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t007"
+case = "cases/translation/functions/date-part.date-part-from.toml#t007_leap"
+
+[[citation]]
+obligation = "sf.functions.date-part.date-part-from.t008"
+case = "cases/translation/functions/date-part.date-part-from.toml#t008_pre_epoch"
+
+[[citation]]
+obligation = "sf.functions.datediff.syntax.t001"
+case = "cases/translation/functions/datediff.syntax.toml#t001_date"
+
+[[citation]]
+obligation = "sf.functions.datediff.syntax.t002"
+case = "cases/translation/functions/datediff.syntax.toml#t002_null_date_expr1"
+
+[[citation]]
+obligation = "sf.functions.datediff.syntax.t003"
+case = "cases/translation/functions/datediff.syntax.toml#t003_null_date_expr2"
+
+[[citation]]
+obligation = "sf.functions.datediff.syntax.t004"
+case = "cases/translation/functions/datediff.syntax.toml#t004_leap"
+
+[[citation]]
+obligation = "sf.functions.generator.generator.t001"
+case = "cases/translation/functions/generator.generator.toml#t001_no_arguments"
+
+[[citation]]
+obligation = "sf.functions.in.in-2.t001"
+case = "cases/translation/functions/in.in-2.toml#t001_subquery"
+
+[[citation]]
+obligation = "sf.functions.in.in-2.t002"
+case = "cases/translation/functions/in.in-2.toml#t002_not"
+
+[[citation]]
+obligation = "sf.functions.in.in-2.t003"
+case = "cases/translation/functions/in.in-2.toml#t003_null_value"
+
+[[citation]]
+obligation = "sf.functions.in.in-2.t004"
+case = "cases/translation/functions/in.in-2.toml#t004_null_subquery"
+
+[[citation]]
+obligation = "sf.functions.in.in-2.t005"
+case = "cases/translation/functions/in.in-2.toml#t005_empty_subquery"
+
+[[citation]]
+obligation = "sf.functions.like-all.t001"
+case = "cases/translation/functions/like-all.toml#t001_patterns"
+
+[[citation]]
+obligation = "sf.functions.like-all.t002"
+case = "cases/translation/functions/like-all.toml#t002_case"
+
+[[citation]]
+obligation = "sf.functions.like-all.t003"
+case = "cases/translation/functions/like-all.toml#t003_escape"
+
+[[citation]]
+obligation = "sf.functions.like-all.t004"
+case = "cases/translation/functions/like-all.toml#t004_null_subject"
+
+[[citation]]
+obligation = "sf.functions.like-all.t005"
+case = "cases/translation/functions/like-all.toml#t005_null_pattern"
+
+[[citation]]
+obligation = "sf.functions.like-all.t006"
+case = "cases/translation/functions/like-all.toml#t006_empty"
+
+[[citation]]
+obligation = "sf.functions.max.max.syntax.t001"
+case = "cases/translation/functions/max.max.syntax.toml#t001_plain"
+
+[[citation]]
+obligation = "sf.functions.min.min.syntax.t001"
+case = "cases/translation/functions/min.min.syntax.toml#t001_plain"
+
+[[citation]]
+obligation = "sf.functions.search.t001"
+case = "cases/translation/functions/search.toml#t001_or"
+
+[[citation]]
+obligation = "sf.functions.search.t004"
+case = "cases/translation/functions/search.toml#t004_null_search_data"
+
+[[citation]]
+obligation = "sf.functions.search.t005"
+case = "cases/translation/functions/search.toml#t005_empty"
+
+[[citation]]
+obligation = "sf.functions.to-query.t001"
+case = "cases/translation/functions/to-query.toml#t001_query"
+
+[[citation]]
+obligation = "sf.query.join-lateral.t001"
+case = "cases/translation/query/join-lateral.toml#t001_lateral"
+
+[[citation]]
+obligation = "sf.query.join-lateral.t002"
+case = "cases/translation/query/join-lateral.toml#t002_null_key"
+
+[[citation]]
+obligation = "sf.query.join.join-2.t002"
+case = "cases/translation/query/join.join-2.toml#t002_cross"
+
+[[citation]]
+obligation = "sf.query.select.select.selecting-specific-columns.t001"
+case = "cases/translation/query/select.select.selecting-specific-columns.toml#t001_expressions"
+
+[[citation]]
+obligation = "sf.query.select.select.selecting-specific-columns.t002"
+case = "cases/translation/query/select.select.selecting-specific-columns.toml#t002_distinct"
+
+[[citation]]
+obligation = "sf.query.select.select.selecting-specific-columns.t004"
+case = "cases/translation/query/select.select.selecting-specific-columns.toml#t004_null_expression"

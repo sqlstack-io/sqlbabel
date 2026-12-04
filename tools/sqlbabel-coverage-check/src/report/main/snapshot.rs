@@ -69,5 +69,12 @@ pub fn snapshot(
         unjudged_receipts: Some(check.unjudged_receipts.clone()),
         orphaned_refusals: Some(check.orphaned_refusals.clone()),
         adopted_former_orphans: Some(check.adopted_former_orphans.clone()),
+        adopted_rows: Some(
+            coverage
+                .adopted
+                .iter()
+                .map(|row| row.case_id.clone())
+                .collect(),
+        ),
     }
 }
