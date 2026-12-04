@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.48.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.47.0...v0.48.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sqlite:** [allow] random, uuid and sequences are errors; delete the keys.
+
+### Features
+
+* **check:** report a PostgreSQL qualifier naming no FROM item as SBL0348 ([#413](https://github.com/sqlstack-io/sqlbabel/issues/413)) ([cd0d271](https://github.com/sqlstack-io/sqlbabel/commit/cd0d271dea668268451b84e455f8f95bfb782c7c))
+* **check:** report PostgreSQL and SQLite rules by registered code ([#412](https://github.com/sqlstack-io/sqlbabel/issues/412)) ([08f352a](https://github.com/sqlstack-io/sqlbabel/commit/08f352abd80f157e7c4c1cbccbab3294087d8a00))
+* **coverage:** credit a rejection whose blocking valid cases are signed convert refusals ([#419](https://github.com/sqlstack-io/sqlbabel/issues/419)) ([ed2ff59](https://github.com/sqlstack-io/sqlbabel/commit/ed2ff59a4311790f4096090effaf3c13d3ba6cab))
+* **coverage:** derive the keyword options inside named grammar definitions ([#442](https://github.com/sqlstack-io/sqlbabel/issues/442)) ([8cad5c6](https://github.com/sqlstack-io/sqlbabel/commit/8cad5c6f8d10e1bd3b1e079a7a4965d962003e6f))
+* **coverage:** fail check-syntax on gains the baseline does not claim ([#461](https://github.com/sqlstack-io/sqlbabel/issues/461)) ([57ed43d](https://github.com/sqlstack-io/sqlbabel/commit/57ed43d6602ab4974273a358689820a1c658b9bd))
+* **databricks:** convert NULL operands, typed function forms and session-zone time reads from the 2026.47 recordings ([#420](https://github.com/sqlstack-io/sqlbabel/issues/420)) ([0bade45](https://github.com/sqlstack-io/sqlbabel/commit/0bade4532065f1b07ed21ac567934a3259280830))
+* **databricks:** convert schema, SQL function, CLONE, INSERT REPLACE and EXECUTE IMMEDIATE effect statements ([#450](https://github.com/sqlstack-io/sqlbabel/issues/450)) ([0a1ba96](https://github.com/sqlstack-io/sqlbabel/commit/0a1ba9688ecb591820b2b3b8ef7f79df14d3c3b3))
+* **databricks:** record Databricks SQL 2026.47 keyword-option receipts and settle the refused options ([#446](https://github.com/sqlstack-io/sqlbabel/issues/446)) ([8c1720f](https://github.com/sqlstack-io/sqlbabel/commit/8c1720fda577aaed4d3ade59fdcc4b7d7629d8c8))
+* **databricks:** widen the effect allow-list to the case's own sessions, caches, catalogs, descriptions, materialized views and Hive tables ([#452](https://github.com/sqlstack-io/sqlbabel/issues/452)) ([446bccf](https://github.com/sqlstack-io/sqlbabel/commit/446bccf2ec19978b45c6b946cd5e97638ed8125f))
+* **evidence:** adopt the orphaned reject receipts with a reason each and record PostgreSQL's raw-parser refusals ([#457](https://github.com/sqlstack-io/sqlbabel/issues/457)) ([ab607af](https://github.com/sqlstack-io/sqlbabel/commit/ab607af69b70bb0f52e70527b04553e030cb4fd2))
+* **evidence:** check the fixture-schema defaults a session profile names against the recorded session defaults ([#451](https://github.com/sqlstack-io/sqlbabel/issues/451)) ([e58e533](https://github.com/sqlstack-io/sqlbabel/commit/e58e533f0907cffa677ddeaa7cdc4ab1e890786f))
+* **evidence:** record the rows Databricks SHOW and DESCRIBE statements return, under the case's own names ([#430](https://github.com/sqlstack-io/sqlbabel/issues/430)) ([043fbee](https://github.com/sqlstack-io/sqlbabel/commit/043fbeec6b5c868e5e62ea30c106d31b337cb441))
+* **evidence:** widen Databricks effect cases to schema options, settings, functions and nested statements ([#438](https://github.com/sqlstack-io/sqlbabel/issues/438)) ([889b058](https://github.com/sqlstack-io/sqlbabel/commit/889b05844ab19c74e8e8f6690d34380c2850cd7b))
+* **postgres:** convert geometric types, money and "char", measured against 18.6 ([#443](https://github.com/sqlstack-io/sqlbabel/issues/443)) ([d8920ca](https://github.com/sqlstack-io/sqlbabel/commit/d8920ca80ac0d01bc850f2ee4cfff6dc01c36309))
+* **postgres:** convert JSON, arrays, enums, template readers and numeric text, measured against 18.6 ([#439](https://github.com/sqlstack-io/sqlbabel/issues/439)) ([01516c6](https://github.com/sqlstack-io/sqlbabel/commit/01516c68c5777b0579085f43518f7d98b337c291))
+* **postgres:** convert network and range types, measured against 18.6 ([#447](https://github.com/sqlstack-io/sqlbabel/issues/447)) ([d1fae04](https://github.com/sqlstack-io/sqlbabel/commit/d1fae0443096fc16da34bdf9d984a03c07800f9a))
+* **postgres:** convert text search, XML, snapshots, oid, JSON_TABLE and script state, measured against 18.6 ([#449](https://github.com/sqlstack-io/sqlbabel/issues/449)) ([3cc3706](https://github.com/sqlstack-io/sqlbabel/commit/3cc3706ebdc6ff570c5dc2bdfc8eaffb6bc29717))
+* **postgres:** convert the last seven forms and judge the DEFERRABLE receipt ([#460](https://github.com/sqlstack-io/sqlbabel/issues/460)) ([2665ba0](https://github.com/sqlstack-io/sqlbabel/commit/2665ba023dcbc60f4afb6853600caf16eac4637c))
+* **postgres:** declare the forms DuckDB has no counterpart for ([#427](https://github.com/sqlstack-io/sqlbabel/issues/427)) ([9985b4d](https://github.com/sqlstack-io/sqlbabel/commit/9985b4d189bf4bfd7eee0591e478ca903c5e5f1e))
+* **postgres:** translate DuckDB-equivalent functions, effects and wide numerics ([#417](https://github.com/sqlstack-io/sqlbabel/issues/417)) ([675efb7](https://github.com/sqlstack-io/sqlbabel/commit/675efb72e3cab84f6fff5b8f744ffdcbe62035bd))
+
+
+### Bug Fixes
+
+* **convert:** keep the leading zero of a decimal whose precision equals its scale as text ([#414](https://github.com/sqlstack-io/sqlbabel/issues/414)) ([779a752](https://github.com/sqlstack-io/sqlbabel/commit/779a7525e2eac7c520b82243a88f9a22819f43b8))
+* **coverage:** credit function forms only from calls of their shape and overload ([#456](https://github.com/sqlstack-io/sqlbabel/issues/456)) ([3adbe40](https://github.com/sqlstack-io/sqlbabel/commit/3adbe405f6fd50dd8d4fd33afffe54166fd47d02))
+* **coverage:** keep each Databricks translation obligation's id when cases are added ([#422](https://github.com/sqlstack-io/sqlbabel/issues/422)) ([823b22c](https://github.com/sqlstack-io/sqlbabel/commit/823b22c7785c34902144fe92b36a1a9eadb2291a))
+* **coverage:** keep each PostgreSQL and SQLite translation obligation's id when cases are added ([#425](https://github.com/sqlstack-io/sqlbabel/issues/425)) ([b42851b](https://github.com/sqlstack-io/sqlbabel/commit/b42851bf4431dd3862f3e17936d438160c04de20))
+* **coverage:** keep loud Databricks obligation ids stable when a case of another type is added ([#426](https://github.com/sqlstack-io/sqlbabel/issues/426)) ([cc481d4](https://github.com/sqlstack-io/sqlbabel/commit/cc481d4671f83a8469259276cd5ddf8647f0476e))
+* **coverage:** refuse a published receipt whose basis names a query id ([#440](https://github.com/sqlstack-io/sqlbabel/issues/440)) ([b24633c](https://github.com/sqlstack-io/sqlbabel/commit/b24633c8f2de4f01c89aad9dd14327466898b8b6))
+* **databricks-syntax:** parse SHOW ALL FUNCTIONS ([#441](https://github.com/sqlstack-io/sqlbabel/issues/441)) ([d11b7f1](https://github.com/sqlstack-io/sqlbabel/commit/d11b7f1f3caa68f70d504b1ee2458634252883a6))
+* **databricks:** name each effect statement's refusal by its own form ([#458](https://github.com/sqlstack-io/sqlbabel/issues/458)) ([17f44ee](https://github.com/sqlstack-io/sqlbabel/commit/17f44eef2631670374318af1ba291efbfb46f5f2))
+* **databricks:** parse MSCK REPAIR of every object and FSCK's VERIFY modes ([#444](https://github.com/sqlstack-io/sqlbabel/issues/444)) ([7bd8fd6](https://github.com/sqlstack-io/sqlbabel/commit/7bd8fd6106fc04622af92e3ac942b599b0c231a7))
+* **databricks:** refuse the parse-stage leniencies, key NTZ casts apart, and name effect refusals by their own statement ([#453](https://github.com/sqlstack-io/sqlbabel/issues/453)) ([691a446](https://github.com/sqlstack-io/sqlbabel/commit/691a446c4f00d3008bb45820ee8b574acfb75836))
+* **databricks:** refuse the spellings the warehouse refuses at parse and fail on a removed reject case ([#448](https://github.com/sqlstack-io/sqlbabel/issues/448)) ([790bbc3](https://github.com/sqlstack-io/sqlbabel/commit/790bbc36adf9cbcd8e11f709ab62169a6f5a6b0a))
+* **evidence:** pin each dialect's evidence on its own ([#429](https://github.com/sqlstack-io/sqlbabel/issues/429)) ([60452f1](https://github.com/sqlstack-io/sqlbabel/commit/60452f10a5f0b3537626e926204571d09fa434f4))
+* **evidence:** publish only the SHA-256 of a receipt's query id ([#436](https://github.com/sqlstack-io/sqlbabel/issues/436)) ([bcb357f](https://github.com/sqlstack-io/sqlbabel/commit/bcb357ffa31934cecae4f5a2ac0d628a0ce9f3e2))
+* **postgres:** accept the row values, bytea calls and N'...' constants PostgreSQL accepts ([#410](https://github.com/sqlstack-io/sqlbabel/issues/410)) ([c43e262](https://github.com/sqlstack-io/sqlbabel/commit/c43e262dbb1c9fa2465d00cfb97942e02e3a8201))
+* **postgres:** narrow the numeric operator, row constructor, field selection and ADD USING INDEX form links ([#454](https://github.com/sqlstack-io/sqlbabel/issues/454)) ([ae32948](https://github.com/sqlstack-io/sqlbabel/commit/ae32948c603e993f0411fc1a5cdd71d6481e9297))
+* **postgres:** read cidr, inet and MAC address text as PostgreSQL does, order inet and cidr, and raise 22003 on network overflow ([#455](https://github.com/sqlstack-io/sqlbabel/issues/455)) ([5932a06](https://github.com/sqlstack-io/sqlbabel/commit/5932a06e2a416741b15fd087b471c08e0c1b6ce0))
+* **snowflake-syntax:** keep the commas Snowflake reads in the tree ([#407](https://github.com/sqlstack-io/sqlbabel/issues/407)) ([2e9db85](https://github.com/sqlstack-io/sqlbabel/commit/2e9db85aaa91890997611e266cb39c6f59170bf6))
+* **snowflake-syntax:** keep the tokens Snowflake trees dropped and refuse two recorded commas ([#418](https://github.com/sqlstack-io/sqlbabel/issues/418)) ([d52f7b6](https://github.com/sqlstack-io/sqlbabel/commit/d52f7b68c18d47ec02cc48917f031f39992b5bbb))
+* **snowflake-syntax:** refuse the spellings and commas Snowflake recorded as errors ([#411](https://github.com/sqlstack-io/sqlbabel/issues/411)) ([70a7bb9](https://github.com/sqlstack-io/sqlbabel/commit/70a7bb9e95558ced57e87c3374130b9d49084820))
+* **sqlite:** keep declared types as stored and settle the remaining PostgreSQL folds by receipt ([#402](https://github.com/sqlstack-io/sqlbabel/issues/402)) ([baa190f](https://github.com/sqlstack-io/sqlbabel/commit/baa190f5d65b72f5cd61b7ef300c7138d5261fa6))
+* **sqlite:** stop refusing an undefined window in code SQLite never compiles ([#409](https://github.com/sqlstack-io/sqlbabel/issues/409)) ([820ae50](https://github.com/sqlstack-io/sqlbabel/commit/820ae50f584201c20a5112d5f9474781b333b7b1))
+
 ## [0.47.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.46.0...v0.47.0) (2026-12-02)
 
 
