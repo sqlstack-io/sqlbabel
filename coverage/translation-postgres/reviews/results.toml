@@ -1,6 +1,6 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
 # in form-links.toml and the function links are unreviewed; the forty-three not-translatable groups, the
-# four declared-refusal groups and seventeen of the eighteen declared convert-refusal groups are signed (cursor-hold-scroll-binary is not).
+# four declared-refusal groups and the twenty-two declared convert-refusal groups are signed.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"
@@ -385,3 +385,33 @@ subject = "declared-convert-refusal:drop-function-a-view-calls"
 sha256 = "d9499f79cf72996e08f7a0b0204a0f93b8f4413538458bdc5df8f94079fe6431"
 scope = "full"
 reviewed_utc = "2026-12-03T22:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:stored-enum-label-add"
+sha256 = "078152e9c0b75d07e4bb40abf88b3abbe3e3ea2e2fd8319362fb8b412ebba5a6"
+scope = "full"
+reviewed_utc = "2026-12-04T01:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:stored-enum-label-rename"
+sha256 = "c28e755b44257d5476faf659cf19534544a4fea2dde9b82650cf28b3abb5329b"
+scope = "full"
+reviewed_utc = "2026-12-04T01:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:cursor-open-relation-change"
+sha256 = "4ae5eccfd1f9847dc1e0740c016ea65c3e21554b8ae4449efd3100f6703ab547"
+scope = "full"
+reviewed_utc = "2026-12-04T01:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:cursor-unfixed-rows"
+sha256 = "390633ac9ae5f4817abc4e4c058f3ae852f5f44286898fbdc6388d086859609d"
+scope = "full"
+reviewed_utc = "2026-12-04T01:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:cursor-hold-scroll-binary"
+sha256 = "db01ee129796f8971052fb846f91ea2e6baca7d40fefe94f5ce25ca4651fa130"
+scope = "full"
+reviewed_utc = "2026-12-04T00:50:00Z"

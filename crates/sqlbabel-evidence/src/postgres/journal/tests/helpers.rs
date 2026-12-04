@@ -43,13 +43,10 @@ statements = ["INSERT INTO t VALUES (1)"]
 state = [{ table = "t" }]
 "#;
 
-/// What `effect_import` takes for a statement the server answered with no result set.
-pub(crate) const NO_RESULT_SET: &str = "no result set";
-
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise, `e001`'s effect table holding the line `returning` after its statements and the line's statement the `returned` rows as JSON, `null` for none, `NO_RESULT_SET` for a statement answered with no result set, or `NO_RESULT_SET:` before rows for a line claiming both: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and as many returned readings as it records.
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise, `e001`'s effect table holding the line `returning` after its statements and the line's statement the `returned` rows as JSON, `null` for none, and `no_result_set` when the line says the server answered it with no result set: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and as many returned readings as it records.
 pub(crate) fn effect_import(
     (outcomes, own_hash): (usize, bool),
-    (returning, returned): (&str, &str),
+    (returning, (no_result_set, returned)): (&str, (bool, &str)),
 ) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
@@ -69,14 +66,7 @@ pub(crate) fn effect_import(
         panic!("the form holds two cases");
     };
     let column = serde_json::json!([{ "name": "a", "type_name": "INT4", "type_text": "integer" }]);
-    let (no_result_set, returned) = match returned.strip_prefix(NO_RESULT_SET) {
-        Some(rows) => (true, rows.trim_start_matches(':').trim()),
-        None => (false, returned),
-    };
-    let returned: serde_json::Value = match returned.is_empty() {
-        true => serde_json::Value::Null,
-        false => serde_json::from_str(returned).expect("returned rows"),
-    };
+    let returned: serde_json::Value = serde_json::from_str(returned).expect("returned rows");
     let rows_returned = returned.is_object();
     let statement = serde_json::json!({
         "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1, "returned": returned,

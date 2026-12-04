@@ -2,14 +2,9 @@
 
 use crate::postgres::journal::_helpers::outcomes::recorded_failure;
 use crate::postgres::journal::models::JournalFailure;
-use crate::postgres::journal::tests::helpers::{NO_RESULT_SET, effect_import};
+use crate::postgres::journal::tests::helpers::effect_import;
 use crate::postgres::journal::tests::test_types::{EffectImportTestCase, RecordedFailureTestCase};
 
-/// A line claiming a statement returned no result set, and also one row.
-const ROWS_WITHOUT_RESULT_SET: &str = concat!(
-    "no result set: ",
-    r#"{ "columns": [{ "name": "a", "type_name": "INT4", "type_text": "integer" }], "rows": [["1"]], "row_count": 1 }"#
-);
 /// One row a statement returned, as a journal line holds it.
 const ROWS: &str = r#"{ "columns": [{ "name": "a", "type_name": "INT4", "type_text": "integer" }], "rows": [["1"]], "row_count": 1 }"#;
 
@@ -22,6 +17,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 1,
             expected_pending: 0,
             expected_receipt: true,
@@ -32,6 +28,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -42,6 +39,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: false,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -52,6 +50,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "returning = true\n",
             returned: ROWS,
+            no_result_set: false,
             expected_effects: 1,
             expected_pending: 0,
             expected_receipt: true,
@@ -62,6 +61,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "returning = true\n",
             returned: "null",
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -71,7 +71,8 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             outcomes: 1,
             own_hash: true,
             returning: "returning = true\n",
-            returned: NO_RESULT_SET,
+            returned: "null",
+            no_result_set: true,
             expected_effects: 1,
             expected_pending: 0,
             expected_receipt: true,
@@ -81,7 +82,8 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             outcomes: 1,
             own_hash: true,
             returning: "returning = true\n",
-            returned: ROWS_WITHOUT_RESULT_SET,
+            returned: ROWS,
+            no_result_set: true,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -92,6 +94,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: ROWS,
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -101,7 +104,10 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
         assert_eq!(
             effect_import(
                 (test_case.outcomes, test_case.own_hash),
-                (test_case.returning, test_case.returned)
+                (
+                    test_case.returning,
+                    (test_case.no_result_set, test_case.returned)
+                )
             ),
             (
                 test_case.expected_effects,

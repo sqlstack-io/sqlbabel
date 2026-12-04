@@ -15,6 +15,9 @@ use crate::postgres::conversion::constants::{
     CURSOR_FORWARD, CURSOR_PREFIX, CURSOR_QUERY_KEYS, DECLARE_SYNTAX, SPAN_KEY,
 };
 
+/// The most rows a FETCH or MOVE count or a cursor's position reaches, as a DuckDB LIMIT or OFFSET takes them.
+const MAX_ROWS: u64 = i64::MAX.unsigned_abs();
+
 /// A refusal of the cursor statement `node` for `reason`.
 fn unconverted(node: &str, reason: &str) -> Refusal {
     refused(node, reason.to_owned())
@@ -122,7 +125,7 @@ fn forward_count(operands: &[Value]) -> Result<(Option<u64>, String), Refusal> {
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             match digits.parse::<u64>() {
-                Ok(count) if count > 0 && i64::try_from(count).is_ok() => Some(count),
+                Ok(count) if count > 0 && count <= MAX_ROWS => Some(count),
                 _ => {
                     return Err(unconverted(
                         "fetch",
@@ -178,9 +181,9 @@ pub(crate) fn fetch(
         false => position
             .zip(count)
             .map(|(position, count)| position.saturating_add(count))
-            .filter(|position| i64::try_from(*position).is_ok()),
+            .filter(|position| *position <= MAX_ROWS),
     };
-    let cursors = catalog
+    let cursors: Vec<Cursor> = catalog
         .cursors
         .iter()
         .map(|kept| match kept.name == name {

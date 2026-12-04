@@ -73,8 +73,13 @@ pub(crate) fn utility(
             catalog.cursors_declared += 1;
             Ok(sql)
         }
-        (kind @ ("FETCH" | "MOVE"), operands) => {
-            let (sql, cursors) = fetch(kind == "MOVE", operands, catalog)?;
+        ("FETCH", operands) => {
+            let (sql, cursors) = fetch(false, operands, catalog)?;
+            catalog.cursors = cursors;
+            Ok(sql)
+        }
+        ("MOVE", operands) => {
+            let (sql, cursors) = fetch(true, operands, catalog)?;
             catalog.cursors = cursors;
             Ok(sql)
         }

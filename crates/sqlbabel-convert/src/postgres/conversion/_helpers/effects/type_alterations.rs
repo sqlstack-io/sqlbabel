@@ -199,6 +199,14 @@ fn attribute_action(mut attributes: Columns, action: &Value) -> Result<(Columns,
 /// The script's enum types and composite types as a change leaves them, which the caller puts in the catalog.
 pub(crate) type ScriptTypes = (Vec<(String, Vec<String>)>, Vec<(String, Columns)>);
 
+/// Whether a column of `relation` holds enum or composite values, which ALTER TYPE changes in place.
+fn holds_typed_values(relation: &Relation) -> bool {
+    relation
+        .columns
+        .iter()
+        .any(|(_, data_type)| matches!(data_type, PostgresType::Enum { .. } | PostgresType::Record))
+}
+
 /// `ALTER TYPE name ...` on an enum or composite type the script created in `public`, as DuckDB statements dropping it and creating it as it stands after the change, with the script's types as the change leaves them.
 pub(crate) fn alter_type(
     name: &str,
@@ -218,11 +226,7 @@ pub(crate) fn alter_type(
         }
     };
     untyped_tables(name, catalog)?;
-    if catalog.relations.iter().any(|relation| {
-        relation.columns.iter().any(|(_, data_type)| {
-            matches!(data_type, PostgresType::Enum { .. } | PostgresType::Record)
-        })
-    }) {
+    if catalog.relations.iter().any(holds_typed_values) {
         let refusal = unconverted(
             "a table column may hold the type's values, whose labels, order or attributes PostgreSQL changes in place and DuckDB keeps as stored",
         );
