@@ -5,6 +5,6 @@ families = ["query", "dml", "ddl", "transaction_session", "security_admin", "uti
 receipt_format = "sqlquack-syntax-receipt/2"
 parser_path = "crates/sqlbabel-syntax-databricks"
 local_parser = "databricks"
-syntax_codes = ["42601", "42617", "0A000", "22023", "23505", "42000", "42604", "42KD2", "PARSE"]
+syntax_codes = ["42601", "42614", "42617", "0A000", "22023", "23505", "42000", "42604", "42KD2", "PARSE"]
 engine_pin = "2026.47"
 engine_floor = "2026.44"

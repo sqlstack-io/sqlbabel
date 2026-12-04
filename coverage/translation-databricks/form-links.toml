@@ -756,6 +756,11 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
 
+# The | operator, which Databricks documents as two forms.
+[[link]]
+constructs = ["node:bitwise_or"]
+forms = ["db.functions.pipesign.syntax", "db.functions.pipesign.syntax.syntax"]
+
 # Effect cases: statements that change state, linked by their statement node or, where one node covers
 # several documented forms, by the reader's statement keys (spelling:stmt_*), which effect cases alone carry.
 [[link]]
@@ -797,6 +802,10 @@ forms = ["db.ddl.comment"]
 [[link]]
 constructs = ["node:create_schema"]
 forms = ["db.ddl.create-database", "db.ddl.create-schema"]
+
+[[link]]
+constructs = ["node:drop_schema"]
+forms = ["db.ddl.drop-database", "db.ddl.drop-schema"]
 
 [[link]]
 constructs = ["node:alter_object"]
@@ -1236,3 +1245,417 @@ forms = ["db.transaction_session.set-variable.set"]
 [[link]]
 constructs = ["syntax:stmt_unset_tblproperties"]
 forms = ["db.ddl.alter-table", "db.ddl.tblproperties.unset-tblproperties"]
+
+# SHOW, DESCRIBE, USE and BEGIN ... END: one statement node covers each of their documented forms, so
+# each links by the reader's statement key, and a refusal of the whole statement by the same key as a
+# syntax key. SET CATALOG reads as USE CATALOG, and USE without a kind is USE SCHEMA.
+[[link]]
+constructs = ["spelling:stmt_show_catalogs"]
+forms = ["db.utility.show-catalogs"]
+
+[[link]]
+constructs = ["spelling:stmt_show_columns"]
+forms = ["db.utility.show-columns"]
+
+[[link]]
+constructs = ["spelling:stmt_show_create_table"]
+forms = ["db.utility.show-create-table"]
+
+[[link]]
+constructs = ["spelling:stmt_show_databases"]
+forms = ["db.utility.show-databases"]
+
+[[link]]
+constructs = ["spelling:stmt_show_functions"]
+forms = ["db.utility.show-functions"]
+
+[[link]]
+constructs = ["spelling:stmt_show_schemas"]
+forms = ["db.utility.show-schemas"]
+
+[[link]]
+constructs = ["spelling:stmt_show_tables"]
+forms = ["db.utility.show-tables"]
+
+[[link]]
+constructs = ["spelling:stmt_show_views"]
+forms = ["db.utility.show-views"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_catalog"]
+forms = ["db.utility.describe-catalog"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_database"]
+forms = ["db.utility.describe-database"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_function"]
+forms = ["db.utility.describe-function"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_query"]
+forms = ["db.utility.describe-query"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_schema"]
+forms = ["db.utility.describe-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_describe_table"]
+forms = ["db.utility.describe-table"]
+
+[[link]]
+constructs = ["spelling:stmt_use_catalog"]
+forms = ["db.transaction_session.use-catalog"]
+
+[[link]]
+constructs = ["spelling:stmt_use_database"]
+forms = ["db.transaction_session.usedb"]
+
+[[link]]
+constructs = ["spelling:stmt_use_schema"]
+forms = ["db.transaction_session.use-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_begin_atomic"]
+forms = ["db.transaction_session.begin-atomic"]
+
+[[link]]
+constructs = ["spelling:stmt_compound_statement"]
+forms = ["db.scripting.compound-stmt"]
+
+[[link]]
+constructs = ["syntax:stmt_show_catalogs"]
+forms = ["db.utility.show-catalogs"]
+
+[[link]]
+constructs = ["syntax:stmt_show_columns"]
+forms = ["db.utility.show-columns"]
+
+[[link]]
+constructs = ["syntax:stmt_show_create_table"]
+forms = ["db.utility.show-create-table"]
+
+[[link]]
+constructs = ["syntax:stmt_show_databases"]
+forms = ["db.utility.show-databases"]
+
+[[link]]
+constructs = ["syntax:stmt_show_functions"]
+forms = ["db.utility.show-functions"]
+
+[[link]]
+constructs = ["syntax:stmt_show_schemas"]
+forms = ["db.utility.show-schemas"]
+
+[[link]]
+constructs = ["syntax:stmt_show_tables"]
+forms = ["db.utility.show-tables"]
+
+[[link]]
+constructs = ["syntax:stmt_show_views"]
+forms = ["db.utility.show-views"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_catalog"]
+forms = ["db.utility.describe-catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_database"]
+forms = ["db.utility.describe-database"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_function"]
+forms = ["db.utility.describe-function"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_query"]
+forms = ["db.utility.describe-query"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_schema"]
+forms = ["db.utility.describe-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_table"]
+forms = ["db.utility.describe-table"]
+
+[[link]]
+constructs = ["syntax:stmt_use_catalog"]
+forms = ["db.transaction_session.use-catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_use_database"]
+forms = ["db.transaction_session.usedb"]
+
+[[link]]
+constructs = ["syntax:stmt_use_schema"]
+forms = ["db.transaction_session.use-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_begin_atomic"]
+forms = ["db.transaction_session.begin-atomic"]
+
+[[link]]
+constructs = ["syntax:stmt_compound_statement"]
+forms = ["db.scripting.compound-stmt"]
+
+[[no_form]]
+constructs = ["node:show", "node:describe", "node:use", "node:scripting_block"]
+reason = "One statement node covers every SHOW, every DESCRIBE, every USE, and both BEGIN ATOMIC and the compound BEGIN ... END. They link by the reader's statement keys (spelling:stmt_*)."
+
+# A clause with a form of its own inside a statement that links by its keys.
+[[link]]
+constructs = ["node:options_property"]
+forms = ["db.ddl.tblproperties.options"]
+
+[[link]]
+constructs = ["node:row_format_delimited_property"]
+forms = ["db.ddl.create-table-hiveformat"]
+
+[[link]]
+constructs = ["node:partition"]
+forms = ["db.ddl.partition.partition-spec"]
+
+[[link]]
+constructs = ["node:reset_statement"]
+forms = ["db.transaction_session.conf-mgmt-reset"]
+
+[[no_form]]
+constructs = ["node:schema_comment_property"]
+reason = "COMMENT in CREATE SCHEMA or CREATE DATABASE is part of that statement's grammar, which links by node:create_schema."
+
+# Statements the parser keeps by their keywords, the schema statements by the keyword written, ALTER
+# TABLE's partition actions, and the SET spellings that list or set a setting of their own: each links by
+# the reader's statement key, and a refusal of the whole statement by the same key as a syntax key.
+
+[[link]]
+constructs = ["spelling:stmt_set_collation"]
+forms = ["db.transaction_session.collation", "db.transaction_session.conf-mgmt-set-collation"]
+
+[[link]]
+constructs = ["spelling:stmt_analyze_tables"]
+forms = ["db.utility.analyze-compute-statistics.tables-compute-statistics"]
+
+[[link]]
+constructs = ["spelling:stmt_cache_select"]
+forms = ["db.utility.cache"]
+
+[[link]]
+constructs = ["spelling:stmt_clear_cache"]
+forms = ["db.utility.cache-clear-cache"]
+
+[[link]]
+constructs = ["spelling:stmt_repair_table"]
+forms = ["db.ddl.repair-table"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_bloomfilter_index"]
+forms = ["db.ddl.drop-bloomfilter-index"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_temporary_table"]
+forms = ["db.ddl.drop-table.temp-temporary-table"]
+
+[[link]]
+constructs = ["spelling:stmt_create_materialized_view"]
+forms = ["db.ddl.create-materialized-view"]
+
+[[link]]
+constructs = ["spelling:stmt_create_materialized_view_refresh_policy"]
+forms = ["db.ddl.create-materialized-view", "db.ddl.create-materialized-view-refresh-policy"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_materialized_view"]
+forms = ["db.ddl.refresh-full"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_materialized_view"]
+forms = ["db.ddl.alter-materialized-view.materialized-view-add-alter"]
+
+[[link]]
+constructs = ["spelling:stmt_create_catalog"]
+forms = ["db.ddl.create-catalog.catalog"]
+
+[[link]]
+constructs = ["spelling:stmt_create_schema"]
+forms = ["db.ddl.create-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_create_database"]
+forms = ["db.ddl.create-database"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_schema"]
+forms = ["db.ddl.drop-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_database"]
+forms = ["db.ddl.drop-database"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_schema"]
+forms = ["db.ddl.alter-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_database"]
+forms = ["db.ddl.alter-database"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.add-partition"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.drop-partition"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_recover_partitions"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.recover-partitions"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_set_statement_timeout"]
+forms = ["db.transaction_session.statement-timeout"]
+
+[[link]]
+constructs = ["spelling:stmt_set_verbose"]
+forms = ["db.transaction_session.conf-mgmt-set.set.syntax"]
+
+[[link]]
+constructs = ["spelling:stmt_set_list"]
+forms = ["db.transaction_session.conf-mgmt-set.set"]
+
+[[link]]
+constructs = ["spelling:stmt_list_query_tags"]
+forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags.syntax"]
+
+[[link]]
+constructs = ["syntax:stmt_set_collation"]
+forms = ["db.transaction_session.collation", "db.transaction_session.conf-mgmt-set-collation"]
+
+[[link]]
+constructs = ["syntax:stmt_analyze_tables"]
+forms = ["db.utility.analyze-compute-statistics.tables-compute-statistics"]
+
+[[link]]
+constructs = ["syntax:stmt_cache_select"]
+forms = ["db.utility.cache"]
+
+[[link]]
+constructs = ["syntax:stmt_clear_cache"]
+forms = ["db.utility.cache-clear-cache"]
+
+[[link]]
+constructs = ["syntax:stmt_repair_table"]
+forms = ["db.ddl.repair-table"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_bloomfilter_index"]
+forms = ["db.ddl.drop-bloomfilter-index"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_temporary_table"]
+forms = ["db.ddl.drop-table.temp-temporary-table"]
+
+[[link]]
+constructs = ["syntax:stmt_create_materialized_view"]
+forms = ["db.ddl.create-materialized-view"]
+
+[[link]]
+constructs = ["syntax:stmt_create_materialized_view_refresh_policy"]
+forms = ["db.ddl.create-materialized-view", "db.ddl.create-materialized-view-refresh-policy"]
+
+[[link]]
+constructs = ["syntax:stmt_refresh_materialized_view"]
+forms = ["db.ddl.refresh-full"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_materialized_view"]
+forms = ["db.ddl.alter-materialized-view.materialized-view-add-alter"]
+
+[[link]]
+constructs = ["syntax:stmt_create_catalog"]
+forms = ["db.ddl.create-catalog.catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_create_schema"]
+forms = ["db.ddl.create-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_create_database"]
+forms = ["db.ddl.create-database"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_schema"]
+forms = ["db.ddl.drop-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_database"]
+forms = ["db.ddl.drop-database"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_schema"]
+forms = ["db.ddl.alter-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_database"]
+forms = ["db.ddl.alter-database"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_add_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.add-partition"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_drop_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.drop-partition"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_recover_partitions"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.recover-partitions"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_rename_partition"]
+forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.ddl.alter-table-manage-partition.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_set_statement_timeout"]
+forms = ["db.transaction_session.statement-timeout"]
+
+[[link]]
+constructs = ["syntax:stmt_set_verbose"]
+forms = ["db.transaction_session.conf-mgmt-set.set.syntax"]
+
+[[link]]
+constructs = ["syntax:stmt_set_list"]
+forms = ["db.transaction_session.conf-mgmt-set.set"]
+
+[[link]]
+constructs = ["syntax:stmt_list_query_tags"]
+forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags.syntax"]
+
+# Constraints and storage a CREATE TABLE or ALTER TABLE refuses, each named by the form that documents it.
+
+[[link]]
+constructs = ["syntax:stmt_table_constraint"]
+forms = ["db.ddl.create-table-constraint.foreign-key-references"]
+
+[[link]]
+constructs = ["syntax:stmt_table_constraint_novalidate"]
+forms = ["db.ddl.create-table-constraint.enable-novalidate"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_add_constraint_novalidate"]
+forms = ["db.ddl.alter-table-add-constraint.enable-novalidate"]
+
+[[link]]
+constructs = ["syntax:stmt_column_constraint"]
+forms = ["db.ddl.create-table-constraint.references"]
+
+[[link]]
+constructs = ["syntax:stmt_create_table_hive_format"]
+forms = ["db.ddl.create-table-hiveformat"]

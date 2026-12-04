@@ -27,6 +27,61 @@ cases = ["cases/translation/utility/analyze-compute-statistics.table-compute-sta
 required = true
 
 [[obligation]]
+id = "db.utility.analyze-compute-statistics.tables-compute-statistics.t001"
+form = "db.utility.analyze-compute-statistics.tables-compute-statistics"
+kind = "effect"
+target = "no input"
+note = "ANALYZE TABLES COMPUTE STATISTICS of the current schema leaves the rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze-compute-statistics.tables-compute-statistics.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.analyze-compute-statistics.tables-compute-statistics.t002"
+form = "db.utility.analyze-compute-statistics.tables-compute-statistics"
+kind = "effect"
+target = "no input"
+note = "ANALYZE TABLES COMPUTE STATISTICS NOSCAN."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze-compute-statistics.tables-compute-statistics.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.analyze-compute-statistics.tables-compute-statistics.t003"
+form = "db.utility.analyze-compute-statistics.tables-compute-statistics"
+kind = "effect"
+target = "no input"
+note = "ANALYZE TABLES IN a schema the case created."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze-compute-statistics.tables-compute-statistics.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache.t001"
+form = "db.utility.cache"
+kind = "effect"
+target = "no input"
+note = "CACHE SELECT of a table's columns leaves its rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache.t002"
+form = "db.utility.cache"
+kind = "effect"
+target = "no input"
+note = "CACHE SELECT of one column without WHERE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.utility.cache-cache-table.t001"
 form = "db.utility.cache-cache-table"
 kind = "effect"
@@ -46,6 +101,17 @@ note = "CACHE LAZY TABLE."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/cache-cache-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-clear-cache.t001"
+form = "db.utility.cache-clear-cache"
+kind = "effect"
+target = "no input"
+note = "CLEAR CACHE leaves the rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-clear-cache.toml#e001"]
 required = true
 
 [[obligation]]
@@ -90,4 +156,202 @@ note = "UNCACHE TABLE of a table never cached."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/cache-uncache-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-catalog.t001"
+form = "db.utility.describe-catalog"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE CATALOG of the case's catalog."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-catalog.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-database.t001"
+form = "db.utility.describe-database"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE DATABASE of the case's database."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-database.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-function.t001"
+form = "db.utility.describe-function"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE FUNCTION of the case's function."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-function.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-query.t001"
+form = "db.utility.describe-query"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE QUERY lists a query's columns in order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-query.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-schema.t001"
+form = "db.utility.describe-schema"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE SCHEMA of the case's schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-schema.t002"
+form = "db.utility.describe-schema"
+kind = "effect"
+target = "no input"
+note = "DESC SCHEMA of the case's schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-table.t001"
+form = "db.utility.describe-table"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE TABLE lists the columns in order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-table.t002"
+form = "db.utility.describe-table"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE TABLE of a table with a comment on a column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-catalogs.t001"
+form = "db.utility.show-catalogs"
+kind = "effect"
+target = "no input"
+note = "SHOW CATALOGS LIKE the case's catalog."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-catalogs.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-columns.t001"
+form = "db.utility.show-columns"
+kind = "effect"
+target = "no input"
+note = "SHOW COLUMNS IN a table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-columns.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-create-table.t001"
+form = "db.utility.show-create-table"
+kind = "effect"
+target = "no input"
+note = "SHOW CREATE TABLE of the case's table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-create-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-create-table.t002"
+form = "db.utility.show-create-table"
+kind = "effect"
+target = "no input"
+note = "SHOW CREATE TABLE of the case's view."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-create-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-databases.t001"
+form = "db.utility.show-databases"
+kind = "effect"
+target = "no input"
+note = "SHOW DATABASES LIKE the case's database."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-databases.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-functions.t001"
+form = "db.utility.show-functions"
+kind = "effect"
+target = "no input"
+note = "SHOW USER FUNCTIONS lists the case's function."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-functions.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-schemas.t001"
+form = "db.utility.show-schemas"
+kind = "effect"
+target = "no input"
+note = "SHOW SCHEMAS LIKE the case's schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-schemas.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-tables.t001"
+form = "db.utility.show-tables"
+kind = "effect"
+target = "no input"
+note = "SHOW TABLES lists the case's tables."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-tables.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-tables.t002"
+form = "db.utility.show-tables"
+kind = "effect"
+target = "no input"
+note = "SHOW TABLES LIKE a pattern."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-tables.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-views.t001"
+form = "db.utility.show-views"
+kind = "effect"
+target = "no input"
+note = "SHOW VIEWS lists only views."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-views.toml#e001"]
 required = true

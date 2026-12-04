@@ -13,10 +13,13 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
 };
+use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, quoted, refused, understood,
+    field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
-use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT};
+use crate::databricks::conversion::constants::{
+    ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE, INERT_STATEMENT,
+};
 use crate::databricks::conversion::models::DatabricksType;
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
@@ -33,6 +36,7 @@ pub(crate) fn alter_table(
     catalog.outside_transaction("alter_table")?;
     let mut name = object_name(field(alter, "name"))?;
     catalog.table(&name, "alter_table")?;
+    catalog.lasting(&name, "alter_table")?;
     let actions = list(alter, "actions");
     if actions.is_empty() {
         return Err(refused(
@@ -373,8 +377,8 @@ fn add_constraint(
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let Some(key) = payload.get("PrimaryKey") else {
-        return Err(refused(
-            "add_constraint",
+        return Err(refused_syntax(
+            constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY)),
             "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
         ));
     };
