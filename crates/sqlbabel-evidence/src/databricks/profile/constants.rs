@@ -123,6 +123,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("TABLE_OR_VIEW_NOT_FOUND", ErrorKind::ObjectNotFound),
     ("SCHEMA_NOT_FOUND", ErrorKind::ObjectNotFound),
     ("CATALOG_NOT_FOUND", ErrorKind::ObjectNotFound),
+    ("NO_SUCH_CATALOG_EXCEPTION", ErrorKind::ObjectNotFound),
     ("ROUTINE_NOT_FOUND", ErrorKind::ObjectNotFound),
     ("MALFORMED_RECORD_IN_PARSING", ErrorKind::JsonParse),
     ("INVALID_IP_ADDRESS", ErrorKind::InvalidArgument),
