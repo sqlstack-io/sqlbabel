@@ -261,12 +261,12 @@ fn obligation_problems(
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
-    (links, charged, refused, unreached): (
+    (links, charged, refused): (
         &LinksFile,
         &BTreeMap<&str, BTreeSet<String>>,
         &BTreeSet<&str>,
-        &BTreeSet<String>,
     ),
+    unreached: &BTreeSet<String>,
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
     let outcomes: BTreeMap<&str, _> = statements
         .iter()

@@ -62,7 +62,8 @@ pub fn measure_results(
     let states = obligation_states(
         &files.obligations,
         statements,
-        (&files.links, &charged, &refused, &files.unreached),
+        (&files.links, &charged, &refused),
+        &files.unreached,
     )?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
