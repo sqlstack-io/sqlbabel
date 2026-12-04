@@ -4924,7 +4924,7 @@
     "pg.expressions.sql-expressions.function-style-cast": "matching",
     "pg.expressions.sql-expressions.operator-call": "matching",
     "pg.expressions.sql-expressions.positional-parameter": "matching",
-    "pg.expressions.sql-expressions.row-constructor": "matching_with_declared_refusals",
+    "pg.expressions.sql-expressions.row-constructor": "matching",
     "pg.expressions.sql-expressions.scalar-subquery": "matching",
     "pg.expressions.sql-expressions.slice": "matching",
     "pg.expressions.sql-expressions.subscript": "matching",
