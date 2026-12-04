@@ -4,9 +4,10 @@ use serde_json::Value;
 use sqlbabel_syntax_databricks::scan::models::{Token, TokenKind};
 
 use crate::databricks::profile::constants::{
-    BLOCK_STATEMENT_POINTER, CASE_NAME_MARK, EXECUTE_IMMEDIATE, FIRST_OPERAND, LIKE_PATTERN_LISTS,
-    MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_UTILITIES, PROBE_NAME, QUALIFIER_FIELDS,
-    SCRIPTING_BLOCK_NODE, STRING_LITERAL, UTILITY_NODE,
+    BLOCK_STATEMENT_POINTER, CASE_NAME_MARK, CURRENT_SCHEMA_UTILITIES, EXECUTE_IMMEDIATE,
+    FIRST_OPERAND, LIKE_PATTERN_LISTS, MARK_OPENING, NAMESPACE_DESCRIBE_KINDS, NAMESPACE_UTILITIES,
+    PROBE_NAME, QUALIFIER_FIELDS, SCHEMA_OPERAND_PATH, SCRIPTING_BLOCK_NODE, STRING_LITERAL,
+    UTILITY_NODE,
 };
 
 /// Whether `name` is one a case gives its own schema or catalog: `s` or `c` followed by a number, in lower case.
@@ -187,6 +188,9 @@ fn names_schema_or_catalog(tree: &Value, path: &[String]) -> bool {
         ("show", "scope" | "db") => true,
         ("describe", "target") => NAMESPACE_DESCRIBE_KINDS.contains(&kind("kind")),
         ("alter_object", "name") => NAMESPACE_DESCRIBE_KINDS.contains(&kind("kind")),
+        ("utility_statement", "operands") if CURRENT_SCHEMA_UTILITIES.contains(&kind("kind")) => {
+            path.get(3..5) == Some(&SCHEMA_OPERAND_PATH.map(str::to_owned)[..])
+        }
         ("utility_statement", "operands") => {
             NAMESPACE_UTILITIES.contains(&kind("kind"))
                 && path.get(2).is_some_and(|index| index == FIRST_OPERAND)
@@ -212,11 +216,12 @@ fn innermost<'a>(tree: &'a Value, path: &'a [String]) -> (&'a Value, &'a [String
     }
 }
 
-/// Whether `path` leads to the pattern of a `SHOW SCHEMAS` or `SHOW CATALOGS`.
+/// Whether `path` leads to the pattern of a `SHOW SCHEMAS` or `SHOW CATALOGS`, or to the catalog `SET CATALOG` names as a string.
 fn names_like_pattern(tree: &Value, path: &[String]) -> bool {
-    matches!(path, [node, field, ..] if node == "show" && field == "like")
+    let shown = matches!(path, [node, field, ..] if node == "show" && field == "like")
         && tree
             .pointer("/show/this")
             .and_then(Value::as_str)
-            .is_some_and(|listed| LIKE_PATTERN_LISTS.contains(&listed))
+            .is_some_and(|listed| LIKE_PATTERN_LISTS.contains(&listed));
+    shown || matches!(path, [node, ..] if node == "use")
 }
