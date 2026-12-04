@@ -1030,6 +1030,140 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_statements: &[],
             expected_refusal: "exists before the case runs",
         },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE one plain name lists that schema alone, by DuckDB's catalog",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &["SHOW SCHEMAS LIKE 's1'"],
+            expected_statements: &[
+                "SELECT schema_name AS \"databaseName\" FROM information_schema.schemata \
+                WHERE catalog_name = current_database() AND lower(schema_name) = 's1' ORDER BY 1",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW DATABASES LIKE is SHOW SCHEMAS LIKE",
+            setup: &[],
+            statements: &["SHOW DATABASES LIKE 's2'"],
+            expected_statements: &[
+                "SELECT schema_name AS \"databaseName\" FROM information_schema.schemata \
+                WHERE catalog_name = current_database() AND lower(schema_name) = 's2' ORDER BY 1",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS without LIKE is refused, as it lists schemas the case did not create",
+            setup: &[],
+            statements: &["SHOW SCHEMAS"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW SCHEMAS but of LIKE one plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a wildcard pattern is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 's*'"],
+            expected_statements: &[],
+            expected_refusal: "`s*` is no lower-case plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a schema both engines hold is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 'default'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW SCHEMAS but of LIKE one plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS in another catalog is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS IN c1 LIKE 's1'"],
+            expected_statements: &[],
+            expected_refusal: "scope",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES is still refused",
+            setup: &[],
+            statements: &["SHOW TABLES LIKE 't'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW TABLES",
+        },
+        EffectTestCase {
+            description: "CREATE SCHEMA IF NOT EXISTS of a schema the case created is DuckDB's own IF NOT EXISTS",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &["CREATE SCHEMA IF NOT EXISTS s1"],
+            expected_statements: &["CREATE SCHEMA IF NOT EXISTS \"s1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE SCHEMA IF NOT EXISTS of a new schema creates it",
+            setup: &[],
+            statements: &[
+                "CREATE SCHEMA IF NOT EXISTS s1",
+                "CREATE TABLE s1.u (a INT)",
+            ],
+            expected_statements: &[
+                "CREATE SCHEMA IF NOT EXISTS \"s1\"",
+                "CREATE TABLE \"s1\".\"u\" (\"a\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a temporary table is created, dropped from DuckDB's temp catalog, and created again",
+            setup: &[],
+            statements: &[
+                "CREATE TEMPORARY TABLE u (a INT)",
+                "DROP TEMPORARY TABLE u",
+                "CREATE TEMPORARY TABLE u (a INT)",
+                "INSERT INTO u VALUES (6)",
+            ],
+            expected_statements: &[
+                "CREATE TEMPORARY TABLE \"u\" (\"a\" INTEGER)",
+                "DROP TABLE temp.\"u\"",
+                "CREATE TEMPORARY TABLE \"u\" (\"a\" INTEGER)",
+                "INSERT INTO \"u\" VALUES (6)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP TEMP TABLE IF EXISTS of a missing table drops nothing in DuckDB's temp catalog",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["DROP TEMP TABLE IF EXISTS v"],
+            expected_statements: &["DROP TABLE IF EXISTS temp.\"v\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP TEMPORARY TABLE of a lasting table is refused, as Databricks raises",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["DROP TEMPORARY TABLE u"],
+            expected_statements: &[],
+            expected_refusal: "is no temporary table the case created",
+        },
+        EffectTestCase {
+            description: "DROP TABLE of a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["DROP TABLE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "an UPDATE of a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["UPDATE u SET a = 1"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "CREATE TEMPORARY TABLE of a name the case uses is refused",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "temporary table other than by a new name",
+        },
+        EffectTestCase {
+            description: "CREATE TEMPORARY TABLE AS a query is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["CREATE TEMPORARY TABLE u AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "temporary table other than by a new name",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
@@ -1378,6 +1512,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("t"),
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "SELECT * FROM \"t\" ORDER BY ALL",
         },
@@ -1386,6 +1521,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("session"),
             table: None,
             names: &["timezone"],
+            statements: &[],
             expected_setup: "SET TimeZone = 'Etc/UTC'",
             expected_probe: "SELECT 'timezone' AS name, current_setting('TimeZone') AS value",
         },
@@ -1394,6 +1530,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("sequences"),
             table: None,
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "",
         },
@@ -1402,8 +1539,27 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("s.t"),
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "",
+        },
+        ProbeTestCase {
+            description: "the tables probe after a temporary table is refused, as DuckDB lists it among the tables",
+            catalogue: Some("tables"),
+            table: None,
+            names: &[],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_setup: "",
+            expected_probe: "",
+        },
+        ProbeTestCase {
+            description: "a temporary table's rows are read as any table's",
+            catalogue: None,
+            table: Some("u"),
+            names: &[],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_setup: "",
+            expected_probe: "SELECT * FROM \"u\" ORDER BY ALL",
         },
     ];
     for test_case in test_cases {
@@ -1416,7 +1572,12 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
                 .map(|name| (*name).to_owned())
                 .collect(),
         };
-        let converted: (String, String) = analyze_effect((&[], &[]), &[probe], false)
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted: (String, String) = analyze_effect((&[], &statements), &[probe], false)
             .map(|converted| (converted.setup.concat(), converted.probes.concat()))
             .unwrap_or_default();
         assert_eq!(

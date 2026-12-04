@@ -9,6 +9,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
 };
 use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
 use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
+use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
@@ -69,6 +70,9 @@ pub(crate) fn utility(
         }
         ("DROP TEMPORARY VARIABLE", _) => drop_variable(operands, (catalog, log)),
         ("DROP TEMPORARY FUNCTION", _) => drop_temporary_function(operands, (catalog, log)),
+        ("DROP TEMPORARY TABLE" | "DROP TEMP TABLE", _) => {
+            drop_temporary_table(operands, (catalog, log))
+        }
         ("REFRESH FUNCTION", _) => Err(refused_syntax(
             REFRESH_FUNCTION_KEY,
             WAREHOUSE_REJECTED.to_owned(),

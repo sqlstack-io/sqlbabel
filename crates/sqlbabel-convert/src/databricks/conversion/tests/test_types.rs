@@ -71,6 +71,8 @@ pub(crate) struct ProbeTestCase {
     pub(crate) catalogue: Option<&'static str>,
     pub(crate) table: Option<&'static str>,
     pub(crate) names: &'static [&'static str],
+    /// The statements under test before the probe reads.
+    pub(crate) statements: &'static [&'static str],
     /// The setup the probe adds: a session probe starts DuckDB in the zone a Databricks session starts in.
     pub(crate) expected_setup: &'static str,
     pub(crate) expected_probe: &'static str,

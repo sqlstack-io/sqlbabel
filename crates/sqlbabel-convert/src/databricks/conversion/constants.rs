@@ -1555,6 +1555,14 @@ pub const ANALYZE_STATISTICS: &[&str] =
     &["COMPUTE STATISTICS", "COMPUTE STATISTICS FOR ALL COLUMNS"];
 /// The probe reading the tables and views of the case's schema.
 pub const TABLES_PROBE: &str = "tables";
+/// The column `SHOW SCHEMAS` and `SHOW DATABASES` return each schema's name in.
+pub const SHOWN_SCHEMA_COLUMN: &str = "databaseName";
+/// The statement kind that may write a temporary table: the recordings show only INSERT doing so.
+pub const TEMPORARY_WRITE_KIND: &str = "insert";
+/// The key of `DROP {TEMPORARY | TEMP} TABLE`.
+pub const DROP_TEMPORARY_TABLE_KEY: &str = "stmt_drop_temporary_table";
+/// The DuckDB catalog that holds temporary tables.
+pub const TEMPORARY_CATALOG: &str = "temp";
 /// The probe reading session settings.
 pub const SESSION_PROBE: &str = "session";
 /// The one setting a session probe reads.
@@ -1729,8 +1737,8 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("REPAIR TABLE", "stmt_repair_table"),
     ("MSCK REPAIR TABLE", "stmt_repair_table"),
     ("DROP BLOOMFILTER INDEX ON", "stmt_drop_bloomfilter_index"),
-    ("DROP TEMPORARY TABLE", "stmt_drop_temporary_table"),
-    ("DROP TEMP TABLE", "stmt_drop_temporary_table"),
+    ("DROP TEMPORARY TABLE", DROP_TEMPORARY_TABLE_KEY),
+    ("DROP TEMP TABLE", DROP_TEMPORARY_TABLE_KEY),
     ("CREATE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
     ("CREATE OR REPLACE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
     (

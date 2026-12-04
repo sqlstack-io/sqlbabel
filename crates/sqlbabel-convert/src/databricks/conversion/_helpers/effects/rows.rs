@@ -21,7 +21,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND,
     INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, PARTITION_SPEC_KEY,
-    POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
+    POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND, TEMPORARY_WRITE_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -53,6 +53,9 @@ fn typed(data_type: DatabricksType) -> Emitted {
 fn written_table(catalog: &Catalog, node: &Value, kind: &str) -> Result<Relation, Refusal> {
     let name = object_name(node)?;
     let relation = catalog.table(&name, kind)?.clone();
+    if kind != TEMPORARY_WRITE_KIND {
+        catalog.lasting(&name, kind)?;
+    }
     catalog.writable(&relation, kind)?;
     Ok(relation)
 }

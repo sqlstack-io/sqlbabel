@@ -50,6 +50,8 @@ pub(crate) struct Relation {
     pub(crate) layout: Vec<String>,
     /// Whether it is a shallow clone, which Unity Catalog neither clones shallowly nor replaces.
     pub(crate) shallow_clone: bool,
+    /// Whether it is a temporary table, which only `DROP TEMPORARY TABLE` drops.
+    pub(crate) temporary: bool,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
@@ -119,6 +121,8 @@ pub(crate) struct Catalog {
     pub(crate) zone_key: Option<&'static str>,
     /// Whether each statement under test returns the rows Databricks returns for it, which a case recording them compares.
     pub(crate) returning: bool,
+    /// Whether the case created a temporary table, which DuckDB lists among the tables a probe reads.
+    pub(crate) temporary_tables: bool,
 }
 
 impl Catalog {
@@ -157,6 +161,19 @@ impl Catalog {
                 format!("`{name}` is a view, which no rule changes as a table"),
             )),
             false => Ok(relation),
+        }
+    }
+
+    /// Refuses the temporary table `name` where `kind` would change or read it as more than rows: no recording shows Databricks doing so.
+    pub(crate) fn lasting(&self, name: &str, kind: &str) -> Result<(), Refusal> {
+        match self.relation(name).is_ok_and(|relation| relation.temporary) {
+            true => Err(refused(
+                kind,
+                format!(
+                    "`{name}` is a temporary table, which no recording shows this statement changing"
+                ),
+            )),
+            false => Ok(()),
         }
     }
 

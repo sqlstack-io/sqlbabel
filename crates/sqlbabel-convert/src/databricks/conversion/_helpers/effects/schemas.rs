@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     BINARY_COLLATION, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS, INERT_STATEMENT,
-    LOWER_CASE_COLLATION,
+    LOWER_CASE_COLLATION, SHOWN_SCHEMA_COLUMN,
 };
 
 /// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] name [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, with properties only of the user's own keys, which nothing reads.
@@ -41,9 +41,15 @@ pub(crate) fn create_schema(
             format!("`{name}` exists before the case runs, in Databricks or DuckDB"),
         ));
     }
+    let if_not_exists = flag(create, "if_not_exists");
+    let sql = format!(
+        "CREATE SCHEMA {}{}",
+        if if_not_exists { "IF NOT EXISTS " } else { "" },
+        quoted(&name)
+    );
     if catalog.schema(&name).is_some() {
-        return match flag(create, "if_not_exists") {
-            true => Ok(INERT_STATEMENT.to_owned()),
+        return match if_not_exists {
+            true => Ok(sql),
             false => Err(refused(
                 "create_schema",
                 format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
@@ -63,9 +69,37 @@ pub(crate) fn create_schema(
             }
         }
     }
-    let sql = format!("CREATE SCHEMA {}", quoted(&name));
     catalog.schemas.push(Schema { name, lower_case });
     Ok(sql)
+}
+
+/// `SHOW {SCHEMAS | DATABASES} LIKE 'name'` of one plain name, which matches that schema alone, compared without case: DuckDB lists the schema of that name in its own catalog under Databricks's column. Another pattern, a scope or no LIKE is refused, as it may list schemas the case did not create.
+pub(crate) fn show(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let show = understood(payload, "show", &["this", "like", "like_keyword"])?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("show")?;
+    let kind = field(show, "this").as_str().unwrap_or_default();
+    let pattern = string_literal(field(show, "like"));
+    let name = match (kind, pattern) {
+        ("SCHEMAS" | "DATABASES", Some(pattern)) => {
+            let name = plain_name(pattern, "show")?;
+            (!EXISTING_SCHEMAS.contains(&name.as_str())).then_some(name)
+        }
+        _ => None,
+    };
+    let Some(name) = name else {
+        return Err(refused(
+            "show",
+            format!("no rule converts SHOW {kind} but of LIKE one plain name the case may create"),
+        ));
+    };
+    Ok(format!(
+        "SELECT schema_name AS \"{SHOWN_SCHEMA_COLUMN}\" FROM information_schema.schemata \
+         WHERE catalog_name = current_database() AND lower(schema_name) = '{name}' ORDER BY 1"
+    ))
 }
 
 /// `ALTER {SCHEMA | DATABASE} name DEFAULT COLLATION name` of a schema the case created, which changes the collation only of the tables created in it afterwards; DuckDB is not told.

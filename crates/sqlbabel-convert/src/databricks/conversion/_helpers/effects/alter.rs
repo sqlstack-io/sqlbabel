@@ -36,6 +36,7 @@ pub(crate) fn alter_table(
     catalog.outside_transaction("alter_table")?;
     let mut name = object_name(field(alter, "name"))?;
     catalog.table(&name, "alter_table")?;
+    catalog.lasting(&name, "alter_table")?;
     let actions = list(alter, "actions");
     if actions.is_empty() {
         return Err(refused(

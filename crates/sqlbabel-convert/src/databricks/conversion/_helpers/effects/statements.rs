@@ -17,7 +17,9 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
-use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
+use crate::databricks::conversion::_helpers::effects::schemas::{
+    alter_object, create_schema, show,
+};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
@@ -90,6 +92,7 @@ pub(crate) fn effect_statement(
         "utility_statement" => utility,
         "create_schema" => create_schema,
         "alter_object" => alter_object,
+        "show" => show,
         "create_function" => create_function,
         "drop_function" => drop_function,
         "cache" | "uncache" => {

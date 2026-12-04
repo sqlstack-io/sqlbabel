@@ -10,7 +10,7 @@ use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START,
+    DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START, TABLES_PROBE,
 };
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
 
@@ -51,6 +51,17 @@ pub(crate) fn convert_effect(
     }
     catalog.returning = returning;
     let statements = converted(statements, &mut catalog)?;
+    if catalog.temporary_tables
+        && probes
+            .iter()
+            .any(|probe| probe.catalogue.as_deref() == Some(TABLES_PROBE))
+    {
+        return Err(refused(
+            "probe",
+            "DuckDB lists the case's temporary tables among its tables, which no recording shows Databricks listing"
+                .to_owned(),
+        ));
+    }
     let probes: Vec<String> = probes.iter().map(duckdb_probe).collect::<Result<_, _>>()?;
     Ok(ConvertedEffect {
         setup,
@@ -77,7 +88,7 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
                 .any(|constraint| constraint.get("Like").is_some())
         });
     match kind {
-        "insert" => Ok(sql),
+        "insert" | "show" => Ok(sql),
         _ if RETURNED_STATEMENTS.contains(&kind) && !copied => Ok(format!("{sql}; {DDL_RESULT}")),
         _ => Err(own_key(
             refused(
