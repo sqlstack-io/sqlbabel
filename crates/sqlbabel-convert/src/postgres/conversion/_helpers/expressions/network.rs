@@ -62,6 +62,14 @@ const MULTICAST_OCTET: u8 = 224;
 const ZERO_RUN: usize = 2;
 /// The groups above the IPv4 address in an IPv4-mapped IPv6 one.
 const V4_MAPPED: u128 = 0xFFFF;
+/// The largest bigint, as an address difference.
+const BIGINT_MAX: u128 = i64::MAX.unsigned_abs() as u128;
+/// The word an IPv6 address's IPv4 tail starts at: its last two words hold the IPv4 octets.
+const IPV4_TAIL_WORD: usize = 6;
+/// The mask length past which inet_cidr_ntop_ipv6 writes an IPv4 tail's last octet.
+const LAST_OCTET_FROM: u32 = 120;
+/// The bytes of a macaddr.
+const MAC_BYTES: usize = 6;
 
 /// How text reads as a network value: its value, rejected as PostgreSQL rejects it, or unread where no rule shows how PostgreSQL reads it.
 enum Read<T> {
@@ -553,10 +561,10 @@ fn offset(x: &Emitted, n: &Emitted, minus: bool) -> Result<Emitted, Refusal> {
 /// `a - b` of two address constants, folded as inetmi computes it: a bigint, or its error where the families differ or the difference is past a bigint.
 fn address_difference(a: &Address, b: &Address) -> Emitted {
     let difference = match a.value >= b.value {
-        true => i64::try_from(a.value - b.value).ok(),
-        false => i128::try_from(b.value - a.value)
-            .ok()
-            .and_then(|below| i64::try_from(-below).ok()),
+        true => (a.value - b.value <= BIGINT_MAX).then(|| (a.value - b.value) as i64),
+        false => {
+            (b.value - a.value <= BIGINT_MAX + 1).then(|| (-((b.value - a.value) as i128)) as i64)
+        }
     };
     let sql = match (a.v6 == b.v6, difference) {
         (false, _) => format!(
@@ -728,9 +736,11 @@ fn ipv6_cidr_text(bytes: [u8; IPV6_BYTES], bits: u32) -> String {
     }
     let ipv4 = zero_l != words
         && zero_s == 0
-        && (zero_l == 6
-            || (zero_l == 5 && word(5) == 0xFFFF)
-            || (zero_l == 7 && bytes[14] != 0 && bytes[15] != 1));
+        && (zero_l == IPV4_TAIL_WORD
+            || (zero_l == IPV4_TAIL_WORD - 1 && u128::from(word(IPV4_TAIL_WORD - 1)) == V4_MAPPED)
+            || (zero_l == IPV4_TAIL_WORD + 1
+                && bytes[IPV6_BYTES - 2] != 0
+                && bytes[IPV6_BYTES - 1] != 1));
     let mut text = String::new();
     for p in 0..words {
         if zero_l != 0 && (zero_s..zero_s + zero_l).contains(&p) {
@@ -740,10 +750,10 @@ fn ipv6_cidr_text(bytes: [u8; IPV6_BYTES], bits: u32) -> String {
             if p == words - 1 {
                 text.push(':');
             }
-        } else if ipv4 && p > 5 {
-            text.push(if p == 6 { ':' } else { '.' });
+        } else if ipv4 && p >= IPV4_TAIL_WORD {
+            text.push(if p == IPV4_TAIL_WORD { ':' } else { '.' });
             text.push_str(&bytes[2 * p].to_string());
-            if p != 7 || bits > 120 {
+            if p != IPV4_TAIL_WORD + 1 || bits > LAST_OCTET_FROM {
                 text.push('.');
                 text.push_str(&bytes[2 * p + 1].to_string());
             }
@@ -782,8 +792,8 @@ fn ipv6_cidr_abbrev(v: &Fields) -> String {
     );
     let best = "if(net_z['tl'] > 0 AND net_z['zl'] < net_z['tl'], {'s': net_z['ts'], 'l': net_z['tl']}, {'s': net_z['zs'], 'l': net_z['zl']})";
     let ipv4 = format!(
-        "net_b['l'] <> {words} AND net_b['s'] = 0 AND (net_b['l'] = 6 OR (net_b['l'] = 5 AND {}) OR (net_b['l'] = 7 AND {} <> 0 AND {} <> 1))",
-        format!("{} = 65535", word("5")),
+        "net_b['l'] <> {words} AND net_b['s'] = 0 AND (net_b['l'] = 6 OR (net_b['l'] = 5 AND {} = 65535) OR (net_b['l'] = 7 AND {} <> 0 AND {} <> 1))",
+        word("5"),
         byte("14"),
         byte("15")
     );
@@ -991,16 +1001,13 @@ fn mac_text(bytes: u64, digits: usize) -> String {
         .join(":")
 }
 
-/// The text column `x` read as `net`: an address or MAC address written in its plainest forms; text PostgreSQL rejects raises its error, and any other text raises that no rule reads it.
+/// The text column `x` read as `net`, as PostgreSQL's readers take it: dotted decimal IPv4 as inet_net_pton_ipv4 (inet: one to four octets, a trailing dot, all 32 bits without a mask, which fewer octets don't fill) and inet_cidr_pton_ipv4 (cidr: the first octet's class without a mask, widened to the octets written), a mask's leading zeros counting for nothing; IPv6 in its plain forms; macaddr in macaddr_in's formats, colon-separated groups other than six rejected; macaddr8 exactly as macaddr8_in. Text PostgreSQL rejects raises its error; cidr's hexadecimal form, a mask of ten or more digits, which C's int may wrap, and other text raise that no rule reads it.
 pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
     let target = PostgresType::Network(net);
     let syntax = rejected(&format!("invalid input syntax for type {}", net.sql_name()));
     let unread = quoted_text(UNREAD_NETWORK_ERROR);
     let body = match net {
         Net::Inet | Net::Cidr => {
-            // Dotted decimal as inet_net_pton_ipv4 (inet) and inet_cidr_pton_ipv4 (cidr) read it: one to four octets, inet's
-            // trailing dot, a mask whose leading zeros count for nothing. Cidr's hexadecimal form and a mask of ten or more
-            // digits, which C's int may wrap, are left unread.
             let v4_octets = r"0*[0-9]{1,3}(\.0*[0-9]{1,3}){0,3}";
             let v4_dot = match net {
                 Net::Inet => r"\.?",
@@ -1015,8 +1022,6 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
             };
             let v6 = r"([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?(::([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?)?(/(0|[1-9][0-9]{0,2}))?";
             let octets = "list_transform(list_filter(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: net_octet <> ''), lambda net_octet: CAST(net_octet AS BIGINT))";
-            // Without a mask inet takes all 32 bits, which three octets or fewer don't fill; cidr takes the first octet's
-            // class, widened to the octets written, and 224 alone takes 4.
             let v4_default = match net {
                 Net::Cidr => "CASE WHEN len(net_octets) = 1 AND net_octets[1] = 224 THEN 4 ELSE greatest(8 * len(net_octets), CASE WHEN net_octets[1] >= 240 THEN 32 WHEN net_octets[1] >= 224 THEN 8 WHEN net_octets[1] >= 192 THEN 24 WHEN net_octets[1] >= 128 THEN 16 ELSE 8 END) END".to_owned(),
                 _ => IPV4_BITS.to_string(),
@@ -1082,8 +1087,6 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
                 format!("{hex2}{{2}}-{hex2}{{2}}-{hex2}{{2}}"),
                 format!("{hex2}{{6}}"),
             ];
-            // sscanf reads no format of macaddr_in to six values from colon-separated groups of one or two digits
-            // other than six of them.
             let group = "[0-9a-fA-F]{1,2}";
             let colons = format!("{group}(:{group}){{0,4}}|{group}(:{group}){{6,}}");
             format!(
@@ -1093,8 +1096,6 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
             )
         }
         Net::Macaddr8 => {
-            // macaddr8_in: leading spaces, six or eight two-digit bytes with one spacer kind after any of them, then
-            // after the sixth or eighth byte a spacer, spaces to the end or one more character other than another spacer.
             let (hex2, space) = ("[0-9a-fA-F]{2}", r"[ \t\n\v\f\r]");
             let shapes: Vec<String> = [(":", r"\-."), ("-", ":."), (r"\.", r":\-")]
                 .iter()
@@ -1506,16 +1507,25 @@ fn read_mac(value: &str) -> Read<u64> {
         || shaped(&[4, 4, 4], &['.'])
         || shaped(&[4, 4, 4], &['-'])
         || shaped(&[12], &[]);
-    let groups: Vec<&str> = value.split(':').collect();
-    let colon_groups = groups
-        .iter()
-        .all(|group| matches!(group.len(), 1 | 2) && group.chars().all(|c| c.is_ascii_hexdigit()));
     match (plain, digits.is_empty()) {
         (true, _) => u64::from_str_radix(&digits, 16).map_or(Read::Unread, Read::Value),
-        (false, _) if colon_groups && groups.len() != 6 => Read::Rejected,
+        (false, _) if colon_groups_not_six(value) => Read::Rejected,
         (false, true) => Read::Rejected,
         (false, false) => Read::Unread,
     }
+}
+
+/// Whether `value` is colon-separated groups of one or two hexadecimal digits, other than six of them, which no format of macaddr_in reads to six values.
+fn colon_groups_not_six(value: &str) -> bool {
+    let groups: Vec<&str> = value.split(':').collect();
+    groups.len() != MAC_BYTES && groups.iter().all(|group| hex_group(group))
+}
+
+/// Whether `group` is one or two hexadecimal digits.
+fn hex_group(group: &str) -> bool {
+    !group.is_empty()
+        && group.len() <= BYTE_DIGITS as usize
+        && group.bytes().all(|ch| ch.is_ascii_hexdigit())
 }
 
 /// macaddr8_in: leading spaces, then six or eight bytes of two hexadecimal digits, one separator kind after any of them, then spaces or one last character; six bytes take FF:FE between the third and fourth.
