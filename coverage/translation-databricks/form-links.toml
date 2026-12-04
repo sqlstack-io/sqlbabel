@@ -644,10 +644,7 @@ forms = ["db.expressions.smallint-type"]
 constructs = ["cast:STRING"]
 forms = ["db.expressions.string-type"]
 
-[[link]]
-constructs = ["cast:TIMESTAMP"]
-forms = ["db.expressions.timestamp-type.timestamp"]
-
+# A cast to TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE reads as cast:TIMESTAMPNTZ, below.
 [[link]]
 constructs = ["cast:TIMESTAMPTZ"]
 forms = ["db.expressions.timestamp-type.timestamp"]
