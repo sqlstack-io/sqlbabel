@@ -416,19 +416,31 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 VERIFY_DIALECTS ?= databricks postgres sqlite
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
+# A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into
+# the size ratchet by committing coverage/sql-size/baseline-<dialect>.json, which its sizes must then
+# equal and must not grow against at RESULTS_BASE beyond what SQL_SIZE_ALLOWANCES rules.
+DIALECT_SQL_SIZES = target/sql-sizes-$(DIALECT).json
+DIALECT_SQL_SIZE_BASELINE = coverage/sql-size/baseline-$(DIALECT).json
+DIALECT_SQL_SIZE_BASE_FILE = target/sql-size-base-$(DIALECT).json
 DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
   --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest --dialect $(DIALECT)))
 verify-dialect: python-module gate-build
 	@test -n "$(filter $(DIALECT),$(VERIFY_DIALECTS))" || { echo "$@: name DIALECT, one of $(VERIFY_DIALECTS)" >&2; exit 2; }
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \
-	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS)
+	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS) --sql-sizes $(DIALECT_SQL_SIZES)
 	@if git show $(RESULTS_BASE):coverage/translation-$(DIALECT)/results-baseline.json > $(DIALECT_RESULTS_BASE_FILE) 2>/dev/null; \
 	  then against="--against $(DIALECT_RESULTS_BASE_FILE)"; \
 	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) baseline; checking the committed one only"; against=; fi; \
 	  $(GATE_DIR)/syntax-coverage results $(DIALECT_STATEMENTS) --root $(call suite_dir,syntax,$(DIALECT)) \
 	    --evidence $(call syntax_evidence_dir,$(DIALECT)) --cases $(call convert_dir,$(DIALECT),cases) \
 	    --policy crates/sqlbabel-policy/policy-$(DIALECT).toml $$against
+	@if test -f $(DIALECT_SQL_SIZE_BASELINE); then \
+	  if git show $(RESULTS_BASE):$(DIALECT_SQL_SIZE_BASELINE) > $(DIALECT_SQL_SIZE_BASE_FILE) 2>/dev/null; \
+	  then against="--against $(DIALECT_SQL_SIZE_BASE_FILE)"; \
+	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) size baseline; checking the committed one only"; against=; fi; \
+	  uv run python -m scripts.check_sql_sizes $(DIALECT_SQL_SIZES) --baseline $(DIALECT_SQL_SIZE_BASELINE) \
+	    --allowances $(SQL_SIZE_ALLOWANCES) $$against; fi
 
 verify-changed: ## Replay only the recorded cases whose conversion changed since the last verify-changed.
 	$(MAKE) verify-recorded REPLAY_CACHE=$(or $(REPLAY_CACHE),target/replay-cache.json)
@@ -558,9 +570,10 @@ sql-sizes:
 	  uv run python -m scripts.check_sql_sizes $(SQL_SIZES) --baseline $(SQL_SIZE_BASELINE) \
 	    --allowances $(SQL_SIZE_ALLOWANCES) $$against
 
-# Rewrites coverage/sql-size/baseline.json from the sizes the last verify-recorded wrote.
+# Rewrites coverage/sql-size/baseline.json from the sizes the last verify-recorded wrote; with DIALECT,
+# that dialect's baseline from the sizes its last verify-dialect wrote.
 sql-size-baseline:
-	uv run python -m scripts.check_sql_sizes $(SQL_SIZES) --baseline $(SQL_SIZE_BASELINE) --update
+	uv run python -m scripts.check_sql_sizes $(if $(DIALECT),$(DIALECT_SQL_SIZES) --baseline $(DIALECT_SQL_SIZE_BASELINE),$(SQL_SIZES) --baseline $(SQL_SIZE_BASELINE)) --update
 
 # Times the converted VARIANT and decimal division examples over a million rows against hand-written
 # DuckDB SQL, and fails when one's time over its reference exceeds twice the ratio

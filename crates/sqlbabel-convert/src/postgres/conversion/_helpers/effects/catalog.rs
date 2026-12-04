@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::effects::range_types::multirange_name;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -13,7 +14,7 @@ use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_ta
 use crate::postgres::conversion::constants::{
     DEFAULT_KEYWORD, MAX_DECIMAL_PRECISION, PUBLIC_SCHEMA, SCHEMA_KIND, SERIAL_TYPES, STORED_TYPES,
 };
-use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Subtype};
 
 /// A table or view the case defined: its name as `schema.name` or `name`, its columns, its serial columns, each owning the sequence it draws from, and whether it holds a comment.
 #[derive(Clone, Debug, Default)]
@@ -117,6 +118,8 @@ pub(crate) struct Catalog {
     pub(crate) types: Vec<(String, Vec<String>)>,
     /// The composite types the case created in `public`: each name and its attributes' names and types in order.
     pub(crate) composites: Vec<(String, Columns)>,
+    /// The range types the case created in `public` over `float8` or `integer`: each name and subtype, which holds its place among them.
+    pub(crate) ranges: Vec<(String, Subtype)>,
     /// The domains the case created.
     pub(crate) domains: Vec<Domain>,
     /// The collations the case created.
@@ -223,6 +226,10 @@ impl Catalog {
         self.types.iter().any(|(existing, _)| existing == name)
             || self.composites.iter().any(|(existing, _)| existing == name)
             || self.domains.iter().any(|domain| domain.name == name)
+            || self
+                .ranges
+                .iter()
+                .any(|(range, _)| range == name || multirange_name(range) == name)
     }
 
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.

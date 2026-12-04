@@ -981,3 +981,10 @@ forms = [
   "pg.ddl.alter-view.alter-set-default",
 ]
 
+
+[[group]]
+id = "tsquery-rewrite-order"
+reason = "ts_rewrite, which replaces each occurrence of one tsquery inside another. PostgreSQL rebuilds the query as a tree, flattens every AND and OR chain, sorts each group's operands as QTNSort sorts them (by the legacy CRC-32 of each lexeme compared as a signed 32-bit integer, then by the lexeme), matches the target against any subset of a group's operands, and repeats until nothing more matches. The text it returns follows that tree, so ts_rewrite('zebra & apple', 'x', 'y') returns 'apple' & 'zebra' with nothing replaced. DuckDB 2.0 has no tsquery type and no tree rewriting; matching it means reimplementing tsquery_rewrite.c over lists in SQL, which is not a translation of the call."
+forms = [
+  "pg.functions.textsearch.ts-rewrite",
+]

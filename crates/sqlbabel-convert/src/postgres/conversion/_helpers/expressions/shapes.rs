@@ -12,6 +12,10 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
 use crate::postgres::conversion::_helpers::expressions::operators::{
     check_conditions, coerced, guarded,
 };
+use crate::postgres::conversion::_helpers::expressions::shape_routines::{
+    box_closept_point, box_interpt_lseg, finish, flagged, lseg_closept_point, lseg_interpt_lseg,
+    unsigned,
+};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
@@ -24,7 +28,7 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Shape}
 
 /// A float8: known at convert time, DuckDB SQL of a DOUBLE, or the error PostgreSQL raises computing it, as the SQL `error()` takes.
 #[derive(Clone, Debug)]
-enum Num {
+pub(crate) enum Num {
     Known(f64),
     Sql(String),
     Raise(String),
@@ -32,25 +36,25 @@ enum Num {
 
 /// A boolean, in the same three forms.
 #[derive(Clone, Debug)]
-enum Truth {
+pub(crate) enum Truth {
     Known(bool),
     Sql(String),
     Raise(String),
 }
 
 /// A point's x and y.
-type Pt = (Num, Num);
+pub(crate) type Pt = (Num, Num);
 
 /// A path's or polygon's points: each known, or a DuckDB list of points.
 #[derive(Clone, Debug)]
-enum Points {
+pub(crate) enum Points {
     Known(Vec<Pt>),
     Sql(String),
 }
 
 /// A geometric value, by its parts.
 #[derive(Clone, Debug)]
-enum Geo {
+pub(crate) enum Geo {
     Point(Pt),
     Lseg([Pt; 2]),
     Line([Num; 3]),
@@ -62,7 +66,7 @@ enum Geo {
 }
 
 /// A call's result.
-enum Out {
+pub(crate) enum Out {
     Num(Num),
     Count(Num),
     Truth(Truth),
@@ -82,12 +86,12 @@ enum Arg {
 static SLOTS: AtomicUsize = AtomicUsize::new(0);
 
 /// A placeholder for a lambda parameter's name.
-fn slot() -> String {
+pub(super) fn slot() -> String {
     format!("\u{1}{}\u{2}", SLOTS.fetch_add(1, Ordering::Relaxed))
 }
 
 /// `text` with `slot` replaced by the first `prefix<n>` it does not hold, so no lambda shadows a parameter its body reads.
-fn named(prefix: &str, slot: &str, text: String) -> String {
+pub(super) fn named(prefix: &str, slot: &str, text: String) -> String {
     let mut number = 1;
     while text.contains(&format!("{prefix}{number}")) {
         number += 1;
@@ -96,12 +100,12 @@ fn named(prefix: &str, slot: &str, text: String) -> String {
 }
 
 /// Whether SQL may be written more than once: a constant, a column, or a field or element of one.
-fn simple(sql: &str) -> bool {
+pub(super) fn simple(sql: &str) -> bool {
     !sql.contains(['(', ' '])
 }
 
 impl Num {
-    fn sql(&self) -> String {
+    pub(super) fn sql(&self) -> String {
         match self {
             Num::Known(value) => number_sql(*value, false),
             Num::Sql(sql) => sql.clone(),
@@ -122,7 +126,7 @@ impl Truth {
 }
 
 /// `body` over `values`, each SQL value that is not simple bound once by a lambda so the body may repeat it.
-fn bind(values: &[&Num], body: impl FnOnce(&[Num]) -> String) -> String {
+pub(super) fn bind(values: &[&Num], body: impl FnOnce(&[Num]) -> String) -> String {
     let mut names: Vec<Num> = values.iter().map(|value| (*value).clone()).collect();
     let complex: Vec<usize> = (0..values.len())
         .filter(|index| matches!(values[*index], Num::Sql(sql) if !simple(sql)))
@@ -258,24 +262,24 @@ fn folded(op: char, x: f64, y: f64) -> Num {
     }
 }
 
-fn pl(a: &Num, b: &Num) -> Num {
+pub(super) fn pl(a: &Num, b: &Num) -> Num {
     arith('+', a, b)
 }
 
-fn mi(a: &Num, b: &Num) -> Num {
+pub(super) fn mi(a: &Num, b: &Num) -> Num {
     arith('-', a, b)
 }
 
-fn mul(a: &Num, b: &Num) -> Num {
+pub(super) fn mul(a: &Num, b: &Num) -> Num {
     arith('*', a, b)
 }
 
-fn div(a: &Num, b: &Num) -> Num {
+pub(super) fn div(a: &Num, b: &Num) -> Num {
     arith('/', a, b)
 }
 
 /// An operation C computes without a check: `a <op> b`, or `fabs(a)` for `|`, or `-a` for `~`.
-fn plain(op: char, a: &Num, b: &Num) -> Num {
+pub(super) fn plain(op: char, a: &Num, b: &Num) -> Num {
     if let Some(error) = raised(&[a, b]) {
         return Num::Raise(error);
     }
@@ -290,12 +294,12 @@ fn plain(op: char, a: &Num, b: &Num) -> Num {
     }
 }
 
-fn known(value: f64) -> Num {
+pub(super) fn known(value: f64) -> Num {
     Num::Known(value)
 }
 
 /// DuckDB's comparison of two DOUBLEs, which orders NaN above every number and equal to itself, as PostgreSQL's float8_lt, float8_gt and float8_eq do.
-fn order(op: &str, a: &Num, b: &Num) -> Truth {
+pub(super) fn order(op: &str, a: &Num, b: &Num) -> Truth {
     if let Some(error) = raised(&[a, b]) {
         return Truth::Raise(error);
     }
@@ -333,7 +337,7 @@ fn infinite_of(a: &Num) -> Truth {
     }
 }
 
-fn not(a: Truth) -> Truth {
+pub(super) fn not(a: Truth) -> Truth {
     match a {
         Truth::Known(value) => Truth::Known(!value),
         Truth::Sql(sql) => Truth::Sql(format!("(NOT {sql})")),
@@ -360,12 +364,12 @@ fn and(a: Truth, b: Truth) -> Truth {
     join(false, a, b)
 }
 
-fn or(a: Truth, b: Truth) -> Truth {
+pub(super) fn or(a: Truth, b: Truth) -> Truth {
     join(true, a, b)
 }
 
 /// C's `a && b`: `b` only where `a` holds.
-fn then(a: Truth, b: Truth) -> Truth {
+pub(super) fn then(a: Truth, b: Truth) -> Truth {
     match a {
         Truth::Known(true) => b,
         Truth::Known(false) => Truth::Known(false),
@@ -381,7 +385,7 @@ fn then(a: Truth, b: Truth) -> Truth {
 }
 
 /// `then_value` where `condition` holds, else `else_value`.
-fn select(condition: &Truth, then_value: Num, else_value: Num) -> Num {
+pub(super) fn select(condition: &Truth, then_value: Num, else_value: Num) -> Num {
     match condition {
         Truth::Known(true) => then_value,
         Truth::Known(false) => else_value,
@@ -395,7 +399,7 @@ fn select(condition: &Truth, then_value: Num, else_value: Num) -> Num {
 }
 
 /// `then_value` where `condition` holds, else `else_value`, for booleans.
-fn select_truth(condition: &Truth, then_value: Truth, else_value: Truth) -> Truth {
+pub(super) fn select_truth(condition: &Truth, then_value: Truth, else_value: Truth) -> Truth {
     match condition {
         Truth::Known(true) => then_value,
         Truth::Known(false) => else_value,
@@ -430,7 +434,7 @@ fn compare(a: &Num, b: &Num, body: impl FnOnce(&Num, &Num) -> Truth) -> Truth {
 }
 
 /// C's `a < b`, false where either is NaN.
-fn c_lt(a: &Num, b: &Num) -> Truth {
+pub(super) fn c_lt(a: &Num, b: &Num) -> Truth {
     compare(a, b, |a, b| and(order("<", a, b), not(nan_of(b))))
 }
 
@@ -451,7 +455,7 @@ fn epsilon() -> Num {
 }
 
 /// `FPeq`: `a == b || fabs(a - b) <= EPSILON`.
-fn fp_eq(a: &Num, b: &Num) -> Truth {
+pub(super) fn fp_eq(a: &Num, b: &Num) -> Truth {
     compare(a, b, |a, b| {
         or(
             and(order("=", a, b), not(nan_of(a))),
@@ -481,17 +485,17 @@ fn fp_ge(a: &Num, b: &Num) -> Truth {
 }
 
 /// `FPzero`: `fabs(a) <= EPSILON`.
-fn fp_zero(a: &Num) -> Truth {
+pub(super) fn fp_zero(a: &Num) -> Truth {
     order("<=", &plain('|', a, a), &epsilon())
 }
 
 /// float8_min: `b` unless `a` sorts first.
-fn smaller(a: &Num, b: &Num) -> Num {
+pub(super) fn smaller(a: &Num, b: &Num) -> Num {
     select(&order("<", a, b), a.clone(), b.clone())
 }
 
 /// float8_max: `b` unless `a` sorts after.
-fn larger(a: &Num, b: &Num) -> Num {
+pub(super) fn larger(a: &Num, b: &Num) -> Num {
     select(&order(">", a, b), a.clone(), b.clone())
 }
 
@@ -541,12 +545,12 @@ fn hypot(x: &Num, y: &Num) -> Num {
 }
 
 /// point_dt: the distance between two points.
-fn point_dt(p: &Pt, q: &Pt) -> Num {
+pub(super) fn point_dt(p: &Pt, q: &Pt) -> Num {
     hypot(&mi(&p.0, &q.0), &mi(&p.1, &q.1))
 }
 
 /// point_eq_point: within EPSILON on both axes, or with a NaN coordinate, equal as float8_eq compares.
-fn point_eq(p: &Pt, q: &Pt) -> Truth {
+pub(super) fn point_eq(p: &Pt, q: &Pt) -> Truth {
     let any_nan = or(
         or(nan_of(&p.0), nan_of(&p.1)),
         or(nan_of(&q.0), nan_of(&q.1)),
@@ -559,7 +563,7 @@ fn point_eq(p: &Pt, q: &Pt) -> Truth {
 }
 
 /// point_sl: the slope through two points, infinite for a vertical pair.
-fn point_sl(p: &Pt, q: &Pt) -> Num {
+pub(super) fn point_sl(p: &Pt, q: &Pt) -> Num {
     select(
         &fp_eq(&p.0, &q.0),
         known(f64::INFINITY),
@@ -572,7 +576,7 @@ fn point_sl(p: &Pt, q: &Pt) -> Num {
 }
 
 /// point_invsl: the slope perpendicular to two points.
-fn point_invsl(p: &Pt, q: &Pt) -> Num {
+pub(super) fn point_invsl(p: &Pt, q: &Pt) -> Num {
     select(
         &fp_eq(&p.0, &q.0),
         known(0.0),
@@ -639,7 +643,7 @@ fn box_center([high, low]: &[Pt; 2]) -> Pt {
 }
 
 /// box_ov: whether two boxes overlap.
-fn box_overlap([h1, l1]: &[Pt; 2], [h2, l2]: &[Pt; 2]) -> Truth {
+pub(super) fn box_overlap([h1, l1]: &[Pt; 2], [h2, l2]: &[Pt; 2]) -> Truth {
     and(
         and(fp_le(&l1.0, &h2.0), fp_le(&l2.0, &h1.0)),
         and(fp_le(&l1.1, &h2.1), fp_le(&l2.1, &h1.1)),
@@ -655,7 +659,7 @@ fn box_contains([h1, l1]: &[Pt; 2], [h2, l2]: &[Pt; 2]) -> Truth {
 }
 
 /// box_contain_point: whether a box holds a point, compared without EPSILON.
-fn box_holds([high, low]: &[Pt; 2], p: &Pt) -> Truth {
+pub(super) fn box_holds([high, low]: &[Pt; 2], p: &Pt) -> Truth {
     and(
         and(c_ge(&high.0, &p.0), c_le(&low.0, &p.0)),
         and(c_ge(&high.1, &p.1), c_le(&low.1, &p.1)),
@@ -825,6 +829,22 @@ fn path_area(closed: &Truth, points: &Points) -> Out {
     }
 }
 
+/// line_construct: the line through `p` with slope `m`, `x = C` for an infinite slope and `y = C` for a zero one.
+pub(super) fn line_construct(p: &Pt, m: &Num) -> [Num; 3] {
+    let infinite = infinite_of(m);
+    let flat = order("=", m, &known(0.0));
+    let rest = mi(&p.1, &mul(m, &p.0));
+    [
+        select(&infinite, known(-1.0), select(&flat, known(0.0), m.clone())),
+        select(&infinite, known(0.0), known(-1.0)),
+        select(
+            &infinite,
+            p.0.clone(),
+            select(&flat, p.1.clone(), unsigned(&rest)),
+        ),
+    ]
+}
+
 /// line_construct_pp: the line through two distinct points, raising for equal ones.
 fn line_through(p: &Pt, q: &Pt) -> Out {
     let same = point_eq(p, q);
@@ -835,24 +855,7 @@ fn line_through(p: &Pt, q: &Pt) -> Out {
             Truth::Known(false),
         );
     }
-    let construct = |m: &Num| -> Geo {
-        let infinite = infinite_of(m);
-        let flat = order("=", m, &known(0.0));
-        let rest = mi(&p.1, &mul(m, &p.0));
-        Geo::Line([
-            select(&infinite, known(-1.0), select(&flat, known(0.0), m.clone())),
-            select(&infinite, known(0.0), known(-1.0)),
-            select(
-                &infinite,
-                p.0.clone(),
-                select(
-                    &flat,
-                    p.1.clone(),
-                    select(&order("=", &rest, &known(0.0)), known(0.0), rest.clone()),
-                ),
-            ),
-        ])
-    };
+    let construct = |m: &Num| Geo::Line(line_construct(p, m));
     let slope = point_sl(p, q);
     let line = match &slope {
         Num::Sql(sql) if !simple(sql) => {
@@ -1261,6 +1264,10 @@ fn related(name: &str, a: &Geo, b: &Geo) -> Option<Truth> {
             "?||" => line_parallel(one, two),
             _ => return None,
         },
+        (Geo::Lseg(segment), Geo::Box(corners)) => match name {
+            "?#" => box_interpt_lseg(corners, segment),
+            _ => return None,
+        },
         _ => return None,
     })
 }
@@ -1402,6 +1409,23 @@ fn computed(name: &str, args: &[Arg]) -> Option<Out> {
                 ]),
                 not(box_overlap(one, two)),
             )
+        }
+        ("#", [G(Geo::Lseg(one)), G(Geo::Lseg(two))]) => {
+            finish(lseg_interpt_lseg(one, two, true), |found| {
+                let at = (found[1].clone(), found[2].clone());
+                Out::Geo(Geo::Point(at), not(flagged(&found[0])))
+            })
+        }
+        ("##", [G(Geo::Point(point)), G(shape @ (Geo::Lseg(_) | Geo::Box(_)))]) => {
+            let closest = match shape {
+                Geo::Lseg(segment) => lseg_closept_point(segment, point),
+                Geo::Box(corners) => box_closept_point(corners, point),
+                _ => return None,
+            };
+            finish(closest, |closest| {
+                let at = (closest[1].clone(), closest[2].clone());
+                Out::Geo(Geo::Point(at), nan_of(&closest[0]))
+            })
         }
         ("?-", [G(Geo::Line([a, _, _]))]) => Out::Truth(fp_zero(a)),
         ("?|", [G(Geo::Line([_, b, _]))]) => Out::Truth(fp_zero(b)),
@@ -1627,7 +1651,7 @@ fn evaluate(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
 }
 
 /// A result as DuckDB SQL of its PostgreSQL type, a constant folded.
-fn rendered(out: Out) -> Emitted {
+pub(super) fn rendered(out: Out) -> Emitted {
     let double = |sql: String| match sql.starts_with("CASE") {
         true => format!("CAST({sql} AS DOUBLE)"),
         false => sql,

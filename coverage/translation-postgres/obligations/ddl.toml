@@ -1083,6 +1083,39 @@ cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.create-type.as-range-subtype.t003"
+form = "pg.ddl.create-type.as-range-subtype"
+kind = "effect"
+target = "no input"
+note = "The range type's two-argument constructor, which includes the lower bound and excludes the upper one, over constants and over integer columns PostgreSQL casts to float8. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-type.as-range-subtype.t004"
+form = "pg.ddl.create-type.as-range-subtype"
+kind = "effect"
+target = "no input"
+note = "The three-argument constructor with each pair of bound flags and a NULL bound, which leaves that side unbounded; the integer range keeps each bound as written. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-type.as-range-subtype.t005"
+form = "pg.ddl.create-type.as-range-subtype"
+kind = "effect"
+target = "no input"
+note = "Constructors that make the empty range: equal bounds not both included, and an integer range with nothing between its exclusive bounds only once canonical, which this type is not. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-type.as-range-subtype.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.create-view.t001"
 form = "pg.ddl.create-view"
 kind = "effect"

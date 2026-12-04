@@ -406,6 +406,8 @@ pub const UTILITY_NODE: &str = "utility_statement";
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
 /// The object kind of a schema, which an effect case may create and then qualify names with.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The object kind and source of `CREATE TYPE ... AS RANGE`, which also creates the range type's constructor functions under its name.
+pub const RANGE_TYPE: (&str, &str) = ("TYPE", "AS RANGE");
 /// The `data_type` of a type named rather than built in, whose name is written whole, `schema.name` when qualified.
 pub const CUSTOM_TYPE: &str = "custom";
 
