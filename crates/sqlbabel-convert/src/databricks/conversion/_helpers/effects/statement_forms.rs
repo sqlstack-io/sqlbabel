@@ -65,12 +65,7 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
             ("SetProperty", _) => items(body, "properties")
                 .iter()
                 .filter_map(|property| property.get(0).and_then(Value::as_str))
-                .find_map(|words| {
-                    PARTITION_PROPERTY_KEYS
-                        .iter()
-                        .find(|(property, _)| *property == words)
-                        .map(|(_, key)| *key)
-                }),
+                .find_map(partition_property_key),
             (name, _) => ALTER_TABLE_KEYS
                 .iter()
                 .find(|(action, _)| *action == name)
@@ -79,6 +74,14 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
         keys.extend(key);
     }
     keys
+}
+
+/// The key of a partition action an `ALTER TABLE` writes as a property, by the property's words.
+fn partition_property_key(words: &str) -> Option<&'static str> {
+    PARTITION_PROPERTY_KEYS
+        .iter()
+        .find(|(property, _)| *property == words)
+        .map(|(_, key)| *key)
 }
 
 /// The keys of `INSERT`: `REPLACE ON`, `REPLACE USING`, `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`, and a `PARTITION` spec.
