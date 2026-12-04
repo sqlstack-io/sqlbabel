@@ -141,7 +141,7 @@ forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
 constructs = ["node:bitwise_right_shift"]
 forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
 
-# IS NOT DISTINCT FROM and IS DISTINCT FROM.
+# `==` and `!=`.
 [[no_form]]
 constructs = ["spelling:op_eq_eq", "spelling:op_bang_eq"]
 reason = "`==` and `!=` are SQLite's other spellings of `=` and `<>`, in the same binary-operator forms, which link by node:eq and node:neq."
@@ -593,9 +593,13 @@ reason = "The parts of CREATE TABLE share node:create_table, which every effect 
 constructs = ["node:create_table"]
 
 [[cited_forms]]
-forms = ["sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values", "sl.dml.returning-clause", "sl.dml.qualified-table-name"]
-reason = "The INSERT forms, RETURNING and a qualified table name share node:insert, which every effect case's setup holds, so this key only keeps them to effect cases."
+forms = ["sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values"]
+reason = "The INSERT forms share node:insert, which every effect case's setup holds, so this key only keeps them to effect cases."
 constructs = ["node:insert"]
+
+[[cited_forms]]
+forms = ["sl.dml.returning-clause", "sl.dml.qualified-table-name"]
+reason = "RETURNING and a qualified table name are parts of the UPDATE and DELETE grammars too, and no key tells them apart from the statement they are in, so no citation reaches them yet."
 
 # The statement nodes of effect cases, and the parts of them no construct key tells apart.
 [[no_form]]
