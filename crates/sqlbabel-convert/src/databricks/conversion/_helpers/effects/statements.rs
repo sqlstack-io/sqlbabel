@@ -17,7 +17,9 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
-use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
+use crate::databricks::conversion::_helpers::effects::schemas::{
+    alter_object, create_schema, show,
+};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
@@ -90,15 +92,17 @@ pub(crate) fn effect_statement(
         "utility_statement" => utility,
         "create_schema" => create_schema,
         "alter_object" => alter_object,
+        "show" => show,
         "create_function" => create_function,
         "drop_function" => drop_function,
         "cache" | "uncache" => {
             return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
         }
         kind => {
-            return Err(refused(
+            return Err(own_key(
+                refused(kind, format!("no rule converts a {kind} statement")),
                 kind,
-                format!("no rule converts a {kind} statement"),
+                &node,
             ));
         }
     };
@@ -119,7 +123,7 @@ pub(crate) fn effect_statement(
 }
 
 /// A refusal of the whole statement `node`, of kind `kind`, under the statement's own key, so it counts against that statement's form alone and not every form the node kind covers; any other refusal as it is. The own key is the first statement key: an ALTER TABLE's actions or a SET's items parse only as one kind repeated, so they share it. Each key has a `syntax:` link in coverage/translation-databricks/form-links.toml, without which the refusal would name no form.
-fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal {
+pub(crate) fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal {
     let whole: Construct = Construct::new(ConstructFamily::Node, kind);
     if refusal.construct.as_ref() == Some(&whole)
         && let Some(key) = statement_keys(node).first()

@@ -3,7 +3,10 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::_helpers::effects::statement_forms::{
-    alter_table_keys, create_table_keys, insert_keys, set_keys, utility_key,
+    alter_table_keys, create_table_keys, insert_keys, keyed, scripting_key, set_keys, utility_key,
+};
+use crate::databricks::conversion::constants::{
+    ALTER_SCHEMA_KEYS, CREATE_SCHEMA_KEYS, DESCRIBE_KEYS, DROP_SCHEMA_KEYS, SHOW_KEYS, USE_KEYS,
 };
 
 /// The statement-form keys of one Databricks statement, as its tree serialises: the statement's own key first.
@@ -17,6 +20,19 @@ pub fn statement_keys(tree: &Value) -> Vec<&'static str> {
         "insert" => insert_keys(payload),
         "utility_statement" => utility_key(payload).into_iter().collect(),
         "set_statement" => set_keys(payload),
+        "create_schema" => keyed(payload, "keyword", CREATE_SCHEMA_KEYS)
+            .into_iter()
+            .collect(),
+        "drop_schema" => keyed(payload, "keyword", DROP_SCHEMA_KEYS)
+            .into_iter()
+            .collect(),
+        "alter_object" => keyed(payload, "kind", ALTER_SCHEMA_KEYS)
+            .into_iter()
+            .collect(),
+        "show" => keyed(payload, "this", SHOW_KEYS).into_iter().collect(),
+        "describe" => keyed(payload, "kind", DESCRIBE_KEYS).into_iter().collect(),
+        "use" => keyed(payload, "kind", USE_KEYS).into_iter().collect(),
+        "scripting_block" => vec![scripting_key(payload)],
         _ => Vec::new(),
     }
 }

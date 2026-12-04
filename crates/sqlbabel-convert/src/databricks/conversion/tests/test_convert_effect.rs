@@ -1030,6 +1030,187 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_statements: &[],
             expected_refusal: "exists before the case runs",
         },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE one plain name lists that schema alone, by DuckDB's catalog",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &["SHOW SCHEMAS LIKE 's1'"],
+            expected_statements: &[
+                "SELECT schema_name AS \"databaseName\" FROM information_schema.schemata \
+                WHERE catalog_name = current_database() AND lower(schema_name) = 's1' ORDER BY 1",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW DATABASES LIKE a schema the script creates only later is SHOW SCHEMAS LIKE",
+            setup: &[],
+            statements: &["SHOW DATABASES LIKE 's2'", "CREATE DATABASE s2"],
+            expected_statements: &[
+                "SELECT schema_name AS \"databaseName\" FROM information_schema.schemata \
+                WHERE catalog_name = current_database() AND lower(schema_name) = 's2' ORDER BY 1",
+                "CREATE SCHEMA \"s2\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS without LIKE is refused, as it lists schemas the case did not create",
+            setup: &[],
+            statements: &["SHOW SCHEMAS"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW SCHEMAS but of LIKE one plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a wildcard pattern is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 's*'"],
+            expected_statements: &[],
+            expected_refusal: "`s*` is no lower-case plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a schema both engines hold is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 'default'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW SCHEMAS but of LIKE one plain name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS in another catalog is refused",
+            setup: &[],
+            statements: &["SHOW SCHEMAS IN c1 LIKE 's1'"],
+            expected_statements: &[],
+            expected_refusal: "scope",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES is still refused",
+            setup: &[],
+            statements: &["SHOW TABLES LIKE 't'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW TABLES",
+        },
+        EffectTestCase {
+            description: "CREATE SCHEMA IF NOT EXISTS of a schema the case created is DuckDB's own IF NOT EXISTS",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &["CREATE SCHEMA IF NOT EXISTS s1"],
+            expected_statements: &["CREATE SCHEMA IF NOT EXISTS \"s1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE SCHEMA IF NOT EXISTS of a new schema creates it",
+            setup: &[],
+            statements: &[
+                "CREATE SCHEMA IF NOT EXISTS s1",
+                "CREATE TABLE s1.u (a INT)",
+            ],
+            expected_statements: &[
+                "CREATE SCHEMA IF NOT EXISTS \"s1\"",
+                "CREATE TABLE \"s1\".\"u\" (\"a\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a temporary table is created, dropped from DuckDB's temp catalog, and created again",
+            setup: &[],
+            statements: &[
+                "CREATE TEMPORARY TABLE u (a INT)",
+                "DROP TEMPORARY TABLE u",
+                "CREATE TEMPORARY TABLE u (a INT)",
+                "INSERT INTO u VALUES (6)",
+            ],
+            expected_statements: &[
+                "CREATE TEMPORARY TABLE \"u\" (\"a\" INTEGER)",
+                "DROP TABLE temp.\"u\"",
+                "CREATE TEMPORARY TABLE \"u\" (\"a\" INTEGER)",
+                "INSERT INTO \"u\" VALUES (6)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP TEMP TABLE IF EXISTS of a missing table drops nothing in DuckDB's temp catalog",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["DROP TEMP TABLE IF EXISTS v"],
+            expected_statements: &["DROP TABLE IF EXISTS temp.\"v\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP TEMPORARY TABLE of a lasting table is refused, as Databricks raises",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["DROP TEMPORARY TABLE u"],
+            expected_statements: &[],
+            expected_refusal: "is no temporary table the case created",
+        },
+        EffectTestCase {
+            description: "DROP TABLE of a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["DROP TABLE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "an UPDATE of a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["UPDATE u SET a = 1"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "CREATE TEMPORARY TABLE of a name the case uses is refused",
+            setup: &["CREATE TABLE u (a INT)"],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "temporary table other than by a new name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a schema the script never creates is refused, as its result depends on schemas outside the case",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 'sales'"],
+            expected_statements: &[],
+            expected_refusal: "LIKE one plain name the script creates",
+        },
+        EffectTestCase {
+            description: "a view over a temporary table is refused, as Databricks rejects it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE VIEW v AS SELECT * FROM u"],
+            expected_statements: &[],
+            expected_refusal: "a view over a temporary table",
+        },
+        EffectTestCase {
+            description: "a view replaced by a query over a temporary table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE VIEW v AS SELECT a FROM t",
+                "CREATE TEMPORARY TABLE u (a INT)",
+            ],
+            statements: &["ALTER VIEW v AS SELECT a FROM t JOIN u USING (a)"],
+            expected_statements: &[],
+            expected_refusal: "a view over a temporary table",
+        },
+        EffectTestCase {
+            description: "a CLONE of a temporary table is refused, as Databricks does not clone one",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE TABLE w CLONE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "a table LIKE a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE TABLE w LIKE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "INSERT OVERWRITE into a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["INSERT OVERWRITE u VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "CREATE TEMPORARY TABLE AS a query is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["CREATE TEMPORARY TABLE u AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "temporary table other than by a new name",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
@@ -1378,6 +1559,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("t"),
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "SELECT * FROM \"t\" ORDER BY ALL",
         },
@@ -1386,6 +1568,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("session"),
             table: None,
             names: &["timezone"],
+            statements: &[],
             expected_setup: "SET TimeZone = 'Etc/UTC'",
             expected_probe: "SELECT 'timezone' AS name, current_setting('TimeZone') AS value",
         },
@@ -1394,6 +1577,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("sequences"),
             table: None,
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "",
         },
@@ -1402,8 +1586,27 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("s.t"),
             names: &[],
+            statements: &[],
             expected_setup: "",
             expected_probe: "",
+        },
+        ProbeTestCase {
+            description: "the tables probe after a temporary table is refused, as DuckDB lists it among the tables",
+            catalogue: Some("tables"),
+            table: None,
+            names: &[],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_setup: "",
+            expected_probe: "",
+        },
+        ProbeTestCase {
+            description: "a temporary table's rows are read as any table's",
+            catalogue: None,
+            table: Some("u"),
+            names: &[],
+            statements: &["CREATE TEMPORARY TABLE u (a INT)"],
+            expected_setup: "",
+            expected_probe: "SELECT * FROM \"u\" ORDER BY ALL",
         },
     ];
     for test_case in test_cases {
@@ -1416,7 +1619,12 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
                 .map(|name| (*name).to_owned())
                 .collect(),
         };
-        let converted: (String, String) = analyze_effect((&[], &[]), &[probe], false)
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted: (String, String) = analyze_effect((&[], &statements), &[probe], false)
             .map(|converted| (converted.setup.concat(), converted.probes.concat()))
             .unwrap_or_default();
         assert_eq!(
@@ -1512,8 +1720,97 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
         EffectConstructTestCase {
             description: "a SET of a setting that is no form of its own names the SET",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            statements: &["SET SPARK.SQL.SHUFFLE.PARTITIONS = 10"],
             expected_key: "node:set_statement",
+        },
+        EffectConstructTestCase {
+            description: "SET STATEMENT_TIMEOUT names its own key, not the SET",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            expected_key: "syntax:stmt_set_statement_timeout",
+        },
+        EffectConstructTestCase {
+            description: "SET QUERY_TAGS without a value lists the tags, a form apart from setting one",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET QUERY_TAGS"],
+            expected_key: "syntax:stmt_list_query_tags",
+        },
+        EffectConstructTestCase {
+            description: "a bare SET lists the settings",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET"],
+            expected_key: "syntax:stmt_set_list",
+        },
+        EffectConstructTestCase {
+            description: "CLEAR CACHE names its own key, not the utility statement",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CLEAR CACHE"],
+            expected_key: "syntax:stmt_clear_cache",
+        },
+        EffectConstructTestCase {
+            description: "a materialized view without a refresh policy names CREATE MATERIALIZED VIEW",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE MATERIALIZED VIEW mv AS SELECT a FROM t"],
+            expected_key: "syntax:stmt_create_materialized_view",
+        },
+        EffectConstructTestCase {
+            description: "a materialized view with a refresh policy names the refresh policy form",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE MATERIALIZED VIEW mv REFRESH POLICY FULL AS SELECT a FROM t"],
+            expected_key: "syntax:stmt_create_materialized_view_refresh_policy",
+        },
+        EffectConstructTestCase {
+            description: "CREATE DATABASE names its own key, not CREATE SCHEMA",
+            setup: &[],
+            statements: &["CREATE DATABASE s1 COMMENT 'c'"],
+            expected_key: "syntax:stmt_create_database",
+        },
+        EffectConstructTestCase {
+            description: "ALTER TABLE ... RECOVER PARTITIONS names its own key",
+            setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
+            statements: &["ALTER TABLE p RECOVER PARTITIONS"],
+            expected_key: "syntax:stmt_alter_table_recover_partitions",
+        },
+        EffectConstructTestCase {
+            description: "a foreign key written ENABLE NOVALIDATE names that form, not the plain constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &[
+                "CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE)",
+            ],
+            expected_key: "syntax:stmt_table_constraint_novalidate",
+        },
+        EffectConstructTestCase {
+            description: "a foreign key without ENABLE NOVALIDATE names the table constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &["CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a))"],
+            expected_key: "syntax:stmt_table_constraint",
+        },
+        EffectConstructTestCase {
+            description: "ALTER TABLE ADD FOREIGN KEY ... ENABLE NOVALIDATE names that form",
+            setup: &[
+                "CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))",
+                "CREATE TABLE u (a INT)",
+            ],
+            statements: &["ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE"],
+            expected_key: "syntax:stmt_alter_table_add_constraint_novalidate",
+        },
+        EffectConstructTestCase {
+            description: "a column's own REFERENCES names the column constraint, not the column",
+            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            statements: &["CREATE TABLE u (a INT REFERENCES p (a))"],
+            expected_key: "syntax:stmt_column_constraint",
+        },
+        EffectConstructTestCase {
+            description: "a column's own PRIMARY KEY names the column constraint, not the column",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT NOT NULL CONSTRAINT u_pk PRIMARY KEY, b STRING)"],
+            expected_key: "syntax:stmt_column_constraint",
+        },
+        EffectConstructTestCase {
+            description: "a table stored as a Hive format names the Hive-format form",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) STORED AS PARQUET"],
+            expected_key: "syntax:stmt_create_table_hive_format",
         },
         EffectConstructTestCase {
             description: "an INSERT into a partition spec names the partition spec, not the INSERT",

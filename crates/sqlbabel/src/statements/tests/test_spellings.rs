@@ -1091,6 +1091,52 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
             expected_absent_keys: &["spelling:stmt_set_variable"],
         },
+        EffectSpellingsTestCase {
+            description: "each SHOW keys what it lists: DATABASES is not SCHEMAS, and USER FUNCTIONS lists functions",
+            sql: "SHOW DATABASES LIKE 's1';\nSHOW USER FUNCTIONS;\nSHOW CREATE TABLE t",
+            expected_keys: &[
+                "spelling:stmt_show_create_table",
+                "spelling:stmt_show_databases",
+                "spelling:stmt_show_functions",
+            ],
+            expected_absent_keys: &["spelling:stmt_show_schemas", "spelling:stmt_show_tables"],
+        },
+        EffectSpellingsTestCase {
+            description: "SHOW FUNCTIONS without a kind lists functions",
+            sql: "SHOW FUNCTIONS",
+            expected_keys: &["spelling:stmt_show_functions"],
+            expected_absent_keys: &["spelling:stmt_show_tables"],
+        },
+        EffectSpellingsTestCase {
+            description: "DESC without a kind describes a table; DESCRIBE QUERY a query",
+            sql: "DESC t;\nDESCRIBE QUERY SELECT a FROM t",
+            expected_keys: &[
+                "spelling:stmt_describe_query",
+                "spelling:stmt_describe_table",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_describe_function",
+                "spelling:stmt_describe_schema",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "USE without a kind is USE SCHEMA, not USE DATABASE; SET CATALOG is USE CATALOG",
+            sql: "USE s1;\nSET CATALOG 'c1'",
+            expected_keys: &["spelling:stmt_use_catalog", "spelling:stmt_use_schema"],
+            expected_absent_keys: &["spelling:stmt_use_database"],
+        },
+        EffectSpellingsTestCase {
+            description: "BEGIN ATOMIC is its own form",
+            sql: "BEGIN ATOMIC INSERT INTO t VALUES (1); END",
+            expected_keys: &["spelling:stmt_begin_atomic"],
+            expected_absent_keys: &["spelling:stmt_compound_statement", "spelling:stmt_begin"],
+        },
+        EffectSpellingsTestCase {
+            description: "BEGIN NOT ATOMIC is the compound statement",
+            sql: "BEGIN NOT ATOMIC INSERT INTO t VALUES (1); END",
+            expected_keys: &["spelling:stmt_compound_statement"],
+            expected_absent_keys: &["spelling:stmt_begin_atomic"],
+        },
     ];
     for test_case in test_cases {
         let statements = parse_databricks(test_case.sql)

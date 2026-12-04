@@ -115,6 +115,17 @@ cases = ["cases/translation/expressions/collation.lower-binary.pa.hand.toml#p001
 required = true
 
 [[obligation]]
+id = "db.expressions.collation.utf8-binary-utf8-lcase-unicode.t001"
+form = "db.expressions.collation.utf8-binary-utf8-lcase-unicode"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "Equality under COLLATE UNICODE, where case and accents still count. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/collation.unicode.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.comment.t001"
 form = "db.expressions.comment"
 kind = "type_combination"
@@ -445,6 +456,17 @@ cases = ["cases/translation/expressions/names.identifier-3.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.names.identifier-4.t001"
+form = "db.expressions.names.identifier-4"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a struct's fields read by name after a dot. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/names.identifier-4.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.names.identifier.syntax.t001"
 form = "db.expressions.names.identifier.syntax"
 kind = "type_combination"
@@ -508,6 +530,28 @@ note = "a NULL cast to VOID, tested for NULL and coalesced with a column. Hand-w
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/null-type.void.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.object-type.t001"
+form = "db.expressions.object-type"
+kind = "type_combination"
+target = "STRING"
+note = "schema_of_variant names an object's fields as an OBJECT type. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/object-type.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.object-type.t002"
+form = "db.expressions.object-type"
+kind = "type_combination"
+target = "STRING"
+note = "a variant cast to an OBJECT type of named fields. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/object-type.pa.hand.toml#p002"]
 required = true
 
 [[obligation]]

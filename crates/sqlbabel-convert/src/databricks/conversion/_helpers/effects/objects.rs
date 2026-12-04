@@ -8,14 +8,17 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
+use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
+    Payload, field, flag, identifier, list, node_kind, quoted, refused, refused_syntax,
+    string_literal, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    DDL_RULE, INERT_STATEMENT, NULL_KIND, TABLE_COMMENT_KIND,
+    COLUMN_CONSTRAINT_KEY, DDL_RULE, DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND,
+    TABLE_COMMENT_KIND, TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -38,11 +41,16 @@ pub(crate) fn create_table(
             "clone_source",
             "shallow_clone",
             "deep_clone",
+            "temporary",
         ],
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_table")?;
     let name = object_name(field(create, "name"))?;
+    let temporary = flag(create, "temporary");
+    if temporary {
+        temporary_table(create, &name, catalog)?;
+    }
     let lower_case = schema_collation(&name, catalog)?;
     let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
     let shallow = flag(create, "shallow_clone");
@@ -82,8 +90,9 @@ pub(crate) fn create_table(
         Err(_) => {}
     }
     let head = format!(
-        "CREATE {}TABLE {}{}",
+        "CREATE {}{}TABLE {}{}",
         if replace { "OR REPLACE " } else { "" },
+        if temporary { "TEMPORARY " } else { "" },
         if if_not_exists { "IF NOT EXISTS " } else { "" },
         relation_sql(&name)
     );
@@ -115,8 +124,9 @@ pub(crate) fn create_table(
             ));
         }
         (None, Value::Null) if defined && !field(create, "clone_source").is_null() => {
-            let source =
-                catalog.table(&object_name(field(create, "clone_source"))?, "create_table")?;
+            let source = object_name(field(create, "clone_source"))?;
+            catalog.lasting(&source, "create_table")?;
+            let source = catalog.table(&source, "create_table")?;
             if shallow && source.shallow_clone {
                 return Err(refused(
                     "create_table",
@@ -156,6 +166,7 @@ pub(crate) fn create_table(
         }
         (Some(like), Value::Null) if list(create, "columns").is_empty() => {
             let source = object_name(like.pointer("/Like/source").unwrap_or(&Value::Null))?;
+            catalog.lasting(&source, "create_table")?;
             let source = catalog.table(&source, "create_table")?;
             if source
                 .columns
@@ -213,8 +224,81 @@ pub(crate) fn create_table(
         primary_key,
         layout,
         shallow_clone: shallow,
+        temporary,
     });
+    catalog.temporary_tables |= temporary;
     Ok(sql)
+}
+
+/// Refuses a `CREATE TEMPORARY TABLE` outside the shape recorded: a new unqualified name, its own columns, no properties, no OR REPLACE or IF NOT EXISTS, and no rows returned for it.
+fn temporary_table(create: &Payload, name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+    let recorded = !name.contains('.')
+        && !catalog.defines(name)
+        && !catalog.returning
+        && !flag(create, "or_replace")
+        && !flag(create, "if_not_exists")
+        && !list(create, "columns").is_empty()
+        && list(create, "constraints").is_empty()
+        && list(create, "properties").is_empty()
+        && field(create, "as_select").is_null()
+        && field(create, "clone_source").is_null();
+    match recorded {
+        true => Ok(()),
+        false => Err(refused(
+            "create_table",
+            "no recording shows Databricks creating a temporary table other than by a new name and its own columns"
+                .to_owned(),
+        )),
+    }
+}
+
+/// `DROP {TEMPORARY | TEMP} TABLE [IF EXISTS] name` of a temporary table the case created, read from a utility statement's operands, as DuckDB's DROP of the table in its `temp` catalog.
+pub(crate) fn drop_temporary_table(
+    operands: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("utility_statement")?;
+    let (if_exists, table) = match operands {
+        [table] => (false, table),
+        [option, table]
+            if option
+                .pointer("/property/this/var/this")
+                .and_then(Value::as_str)
+                == Some("IF EXISTS") =>
+        {
+            (true, table)
+        }
+        _ => {
+            return Err(refused_syntax(
+                DROP_TEMPORARY_TABLE_KEY,
+                "no rule converts DROP TEMPORARY TABLE of other than one table".to_owned(),
+            ));
+        }
+    };
+    let name = object_name(table)?;
+    let dropped = format!(
+        "DROP TABLE {}{}.{}",
+        if if_exists { "IF EXISTS " } else { "" },
+        TEMPORARY_CATALOG,
+        quoted(&name)
+    );
+    match catalog.relation(&name) {
+        Ok(relation) if relation.temporary => {
+            catalog.unviewed("drop_table", None)?;
+            catalog
+                .relations
+                .retain(|relation| !relation.name.eq_ignore_ascii_case(&name));
+            Ok(dropped)
+        }
+        Err(_) if if_exists && !name.contains('.') => Ok(dropped),
+        _ => Err(refused_syntax(
+            DROP_TEMPORARY_TABLE_KEY,
+            format!(
+                "`{name}` is no temporary table the case created, so Databricks raises an error DuckDB words otherwise"
+            ),
+        )),
+    }
 }
 
 /// Whether the table `name` is created in a schema whose default collation is UTF8_LCASE; a schema the case did not create is refused, as no rule knows its collation.
@@ -262,6 +346,20 @@ pub(crate) fn column_definition(
     defaults: bool,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<Column, Refusal> {
+    let constrained = node
+        .get("constraints")
+        .and_then(Value::as_array)
+        .is_some_and(|constraints| !constraints.is_empty())
+        || ["primary_key", "unique"]
+            .iter()
+            .any(|name| node.get(*name).and_then(Value::as_bool) == Some(true));
+    if constrained {
+        return Err(refused_syntax(
+            COLUMN_CONSTRAINT_KEY,
+            "no rule converts a column's own constraint, such as PRIMARY KEY or REFERENCES"
+                .to_owned(),
+        ));
+    }
     let column = understood(
         node,
         "column_def",
@@ -322,8 +420,11 @@ fn primary_keys(
     let mut named: Option<(String, Vec<String>)> = None;
     for constraint in constraints {
         let Some(key) = constraint.get("PrimaryKey") else {
-            return Err(refused(
-                "create_table",
+            return Err(refused_syntax(
+                constraint_key(
+                    constraint,
+                    (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+                ),
                 "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
             ));
         };
@@ -485,6 +586,13 @@ fn view_query(
     name: &str,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<(String, Vec<Column>), Refusal> {
+    if catalog.reads_temporary(query) {
+        return Err(refused(
+            "create_view",
+            "a view over a temporary table, which Databricks rejects for a lasting view and DuckDB binds when the view is read"
+                .to_owned(),
+        ));
+    }
     let readable: Vec<_> = catalog
         .readable()
         .into_iter()
@@ -609,6 +717,10 @@ fn dropped(
     match catalog.relation(name) {
         Err(_) if if_exists => Ok(format!("DROP {kind} IF EXISTS {}", relation_sql(name))),
         Err(refusal) => Err(refusal),
+        Ok(relation) if relation.temporary => Err(refused(
+            "drop",
+            format!("`{name}` is a temporary table, which no recording shows DROP TABLE dropping"),
+        )),
         Ok(relation) if relation.view != view => Err(refused(
             "drop",
             format!(
@@ -648,6 +760,7 @@ pub(crate) fn comment(
     }
     let name = object_name(field(comment, "this"))?;
     catalog.table(&name, "comment")?;
+    catalog.lasting(&name, "comment")?;
     let text = match field(comment, "expression") {
         node if node_kind(node).is_some_and(|(kind, _)| kind == NULL_KIND) => "NULL".to_owned(),
         node => match string_literal(node) {

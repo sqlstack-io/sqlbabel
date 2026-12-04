@@ -67,5 +67,8 @@ fn defined_table(
     catalog
         .table(&name, kind)
         .map_err(|refusal| refused_syntax(key, refusal.reason))?;
+    catalog
+        .lasting(&name, kind)
+        .map_err(|refusal| refused_syntax(key, refusal.reason))?;
     Ok(INERT_STATEMENT.to_owned())
 }
