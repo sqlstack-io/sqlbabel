@@ -538,7 +538,7 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
             &diff.disagreements_added,
         ),
         (
-            "REGRESSION receipts refused as syntax whose case was removed, that receipt-disagreements.toml's removed_cases does not give a reason for",
+            "REGRESSION receipts refused as syntax whose case was removed, orphaned or adopted, that receipt-disagreements.toml's removed_cases does not give a reason for",
             &diff.reject_cases_removed,
         ),
         (

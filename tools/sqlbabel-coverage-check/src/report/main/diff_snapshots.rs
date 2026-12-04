@@ -30,23 +30,33 @@ pub fn diff_snapshots(
     target: (Option<&ReceiptDisagreements>, Option<&Snapshot>),
 ) -> SnapshotDiff {
     let (target_disagreements, target_baseline) = target;
-    let removed: Vec<String> = match (
-        &target_baseline.unwrap_or(base).orphaned_refusals,
-        &head.orphaned_refusals,
-    ) {
-        (Some(orphaned), Some(refusals)) => refusals
-            .difference(orphaned)
-            .filter(|id| {
-                disagreements
-                    .removed_cases
-                    .get(*id)
-                    .is_none_or(|reason| reason.trim().is_empty())
-            })
-            .cloned()
-            .collect(),
-        _ => Vec::new(),
-    };
     let target: &Snapshot = target_baseline.unwrap_or(base);
+    let orphaned: BTreeSet<&String> = match (&target.orphaned_refusals, &head.orphaned_refusals) {
+        (Some(orphaned), Some(refusals)) => refusals.difference(orphaned).collect(),
+        _ => BTreeSet::new(),
+    };
+    // A case the target branch judged whose receipt the head adopts lost its case all the same.
+    let adopted: BTreeSet<&String> = head
+        .adopted_rows
+        .iter()
+        .flatten()
+        .filter(|id| {
+            target.parsed_cases.contains(*id)
+                || target.refused_cases.contains(*id)
+                || target.syntax_error_cases_rejected.contains(*id)
+                || target.syntax_error_cases_accepted.contains(*id)
+        })
+        .collect();
+    let removed: Vec<String> = orphaned
+        .union(&adopted)
+        .filter(|id| {
+            disagreements
+                .removed_cases
+                .get(**id)
+                .is_none_or(|reason| reason.trim().is_empty())
+        })
+        .map(|id| (*id).clone())
+        .collect();
     let unproven: Vec<String> = match &target.orphaned_refusals {
         Some(orphaned) => head
             .adopted_former_orphans
@@ -196,6 +206,7 @@ pub fn diff_snapshots(
                 "adopted_former_orphans",
                 base.adopted_former_orphans.is_none(),
             ),
+            ("adopted_rows", base.adopted_rows.is_none()),
         ]
         .into_iter()
         .filter(|(_, missing)| *missing)

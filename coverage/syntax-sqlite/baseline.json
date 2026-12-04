@@ -7332,5 +7332,6 @@
   "receipt_contradictions": [],
   "unjudged_receipts": [],
   "orphaned_refusals": [],
-  "adopted_former_orphans": []
+  "adopted_former_orphans": [],
+  "adopted_rows": []
 }
