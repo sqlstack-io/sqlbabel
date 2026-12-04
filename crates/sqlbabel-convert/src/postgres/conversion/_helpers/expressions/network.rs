@@ -401,6 +401,28 @@ fn bind(value: &Emitted, name: &str, body: impl FnOnce(&Fields) -> String) -> St
     )
 }
 
+/// The key DuckDB orders `value`, an inet or cidr, by as PostgreSQL's network_cmp does: the family, then the network's bits as 0s and 1s, whose common part compares first and the shorter of which sorts first, then the whole address; a constant's key is folded.
+pub(crate) fn ordering_key(value: &Emitted) -> String {
+    if let Some(Literal::Address(a)) = &value.literal {
+        let digits = format!("{:0width$b}", a.value, width = max_bits(a) as usize);
+        return format!(
+            "{{'family': {}, 'prefix': {}, 'address': CAST({} AS UHUGEINT)}}",
+            family_of(a),
+            quoted_text(&digits[..a.bits as usize]),
+            a.value
+        );
+    }
+    bind(value, "net_key", |v| {
+        not_null(
+            &[(value, v)],
+            format!(
+                "{{'family': {}, 'prefix': left(lpad(bin({}), if({} = 4, {IPV4_BITS}, {IPV6_BITS}), '0'), {}), 'address': {}}}",
+                v.family, v.address, v.family, v.bits, v.address
+            ),
+        )
+    })
+}
+
 /// `struct` behind a check that `values` are not NULL, left out for a constant.
 fn not_null(values: &[(&Emitted, &Fields)], result: String) -> String {
     let checks: Vec<String> = values
@@ -753,21 +775,21 @@ fn ipv6_cidr_abbrev(v: &Fields) -> String {
     let zero = "CAST(0 AS BIGINT)";
     let run = format!(
         "list_reduce(list_transform(range({words}), lambda net_p: {w}), lambda net_r, net_w, net_i: CASE \
-         WHEN net_w = 0 THEN {{'zs': net_r.zs, 'zl': net_r.zl, 'ts': if(net_r.tl = 0, net_i - 1, net_r.ts), 'tl': net_r.tl + 1}} \
-         WHEN net_r.tl > 0 AND net_r.zl < net_r.tl THEN {{'zs': net_r.ts, 'zl': net_r.tl, 'ts': net_r.ts, 'tl': {zero}}} \
+         WHEN net_w = 0 THEN {{'zs': net_r['zs'], 'zl': net_r['zl'], 'ts': if(net_r['tl'] = 0, net_i - 1, net_r['ts']), 'tl': net_r['tl'] + 1}} \
+         WHEN net_r['tl'] > 0 AND net_r['zl'] < net_r['tl'] THEN {{'zs': net_r['ts'], 'zl': net_r['tl'], 'ts': net_r['ts'], 'tl': {zero}}} \
          ELSE net_r END, {{'zs': {zero}, 'zl': {zero}, 'ts': {zero}, 'tl': {zero}}})",
         w = word("net_p")
     );
-    let best = "if(net_z.tl > 0 AND net_z.zl < net_z.tl, {'s': net_z.ts, 'l': net_z.tl}, {'s': net_z.zs, 'l': net_z.zl})";
+    let best = "if(net_z['tl'] > 0 AND net_z['zl'] < net_z['tl'], {'s': net_z['ts'], 'l': net_z['tl']}, {'s': net_z['zs'], 'l': net_z['zl']})";
     let ipv4 = format!(
-        "net_b.l <> {words} AND net_b.s = 0 AND (net_b.l = 6 OR (net_b.l = 5 AND {}) OR (net_b.l = 7 AND {} <> 0 AND {} <> 1))",
+        "net_b['l'] <> {words} AND net_b['s'] = 0 AND (net_b['l'] = 6 OR (net_b['l'] = 5 AND {}) OR (net_b['l'] = 7 AND {} <> 0 AND {} <> 1))",
         format!("{} = 65535", word("5")),
         byte("14"),
         byte("15")
     );
     let part = format!(
-        "CASE WHEN net_b.l <> 0 AND net_p >= net_b.s AND net_p < net_b.s + net_b.l \
-         THEN if(net_p = net_b.s, ':', '') || if(net_p = {words} - 1, ':', '') \
+        "CASE WHEN net_b['l'] <> 0 AND net_p >= net_b['s'] AND net_p < net_b['s'] + net_b['l'] \
+         THEN if(net_p = net_b['s'], ':', '') || if(net_p = {words} - 1, ':', '') \
          WHEN {ipv4} AND net_p > 5 THEN if(net_p = 6, ':', '.') || {} || if(net_p <> 7 OR {} > 120, '.' || {}, '') \
          ELSE if(net_p > 0, ':', '') || format('{{:x}}', {}) END",
         byte("2 * net_p"),
@@ -976,13 +998,37 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
     let unread = quoted_text(UNREAD_NETWORK_ERROR);
     let body = match net {
         Net::Inet | Net::Cidr => {
-            let v4 = r"([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(/[0-9]{1,2})?";
+            // Dotted decimal as inet_net_pton_ipv4 (inet) and inet_cidr_pton_ipv4 (cidr) read it: one to four octets, inet's
+            // trailing dot, a mask whose leading zeros count for nothing. Cidr's hexadecimal form and a mask of ten or more
+            // digits, which C's int may wrap, are left unread.
+            let v4_octets = r"0*[0-9]{1,3}(\.0*[0-9]{1,3}){0,3}";
+            let v4_dot = match net {
+                Net::Inet => r"\.?",
+                _ => "",
+            };
+            let v4 = format!("{v4_octets}{v4_dot}(/0*[0-9]{{1,9}})?");
+            let v4_unread = match net {
+                Net::Cidr => {
+                    format!("{v4_octets}/0*[1-9][0-9]{{9,}}|0[xX][0-9a-fA-F]{{1,8}}(/[0-9]+)?")
+                }
+                _ => format!("{v4_octets}{v4_dot}/0*[1-9][0-9]{{9,}}"),
+            };
             let v6 = r"([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?(::([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?)?(/(0|[1-9][0-9]{0,2}))?";
-            let octets = "list_transform(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: CAST(net_octet AS BIGINT))";
+            let octets = "list_transform(list_filter(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: net_octet <> ''), lambda net_octet: CAST(net_octet AS BIGINT))";
+            // Without a mask inet takes all 32 bits, which three octets or fewer don't fill; cidr takes the first octet's
+            // class, widened to the octets written, and 224 alone takes 4.
+            let v4_default = match net {
+                Net::Cidr => "CASE WHEN len(net_octets) = 1 AND net_octets[1] = 224 THEN 4 ELSE greatest(8 * len(net_octets), CASE WHEN net_octets[1] >= 240 THEN 32 WHEN net_octets[1] >= 224 THEN 8 WHEN net_octets[1] >= 192 THEN 24 WHEN net_octets[1] >= 128 THEN 16 ELSE 8 END) END".to_owned(),
+                _ => IPV4_BITS.to_string(),
+            };
             let v4_bits = format!(
-                "coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV4_BITS})"
+                "if(strpos(net_text, '/') > 0, CAST(split_part(net_text, '/', 2) AS BIGINT), {v4_default})"
             );
-            let v4_value = "CAST(list_reduce(net_octets, lambda net_high, net_low: net_high * 256 + net_low) AS UHUGEINT)";
+            let v4_short = match net {
+                Net::Inet => " OR net_bits // 8 > len(net_octets)",
+                _ => "",
+            };
+            let v4_value = "CAST(list_reduce(net_octets, lambda net_high, net_low: net_high * 256 + net_low) << (8 * (4 - len(net_octets))) AS UHUGEINT)";
             let groups = |part: &str| {
                 format!(
                     "list_filter(string_split(coalesce(string_split(split_part(net_text, '/', 1), '::')[{part}], ''), ':'), lambda net_group: net_group <> '')"
@@ -1006,7 +1052,7 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
                 _ => String::new(),
             };
             let v4_built = format!(
-                "list_transform([{octets}], lambda net_octets: list_transform([{v4_bits}], lambda net_bits: CASE WHEN list_max(net_octets) > 255 OR net_bits > {IPV4_BITS} THEN error({syntax}){} ELSE {{'family': 4, 'bits': net_bits, 'address': {v4_value}}} END)[1])[1]",
+                "list_transform([{octets}], lambda net_octets: list_transform([{v4_bits}], lambda net_bits: CASE WHEN list_max(net_octets) > {OCTET_MAX} OR net_bits > {IPV4_BITS}{v4_short} THEN error({syntax}){} ELSE {{'family': 4, 'bits': net_bits, 'address': {v4_value}}} END)[1])[1]",
                 host_bits_set(v4_value, "net_bits", IPV4_BITS)
             );
             let v6_value = format!(
@@ -1018,48 +1064,50 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
                 "list_transform([{v6_bits}], lambda net_bits: CASE WHEN net_bits > {IPV6_BITS} OR len({head}) + len({tail}) > if(strpos(net_text, '::') > 0, 7, 8) OR (strpos(net_text, '::') = 0 AND len({head}) <> 8) THEN error({syntax}){} ELSE {{'family': 6, 'bits': net_bits, 'address': {v6_value}}} END)[1]",
                 host_bits_set(&v6_value, "net_bits", IPV6_BITS)
             );
-            let v4_shape = match net {
-                Net::Cidr => "[0-9][0-9a-fA-FxX./]*",
-                _ => "[0-9][0-9./]*",
-            };
             format!(
                 "CASE WHEN strpos(net_text, ':') = 0 AND regexp_full_match(net_text, '{v4}') THEN {v4_built} \
-                 WHEN strpos(net_text, ':') = 0 AND NOT regexp_full_match(net_text, '{v4_shape}') THEN error({syntax}) \
-                 WHEN strpos(net_text, ':') = 0 OR strpos(net_text, '.') > 0 THEN error({unread}) \
+                 WHEN strpos(net_text, ':') = 0 AND regexp_full_match(net_text, '{v4_unread}') THEN error({unread}) \
+                 WHEN strpos(net_text, ':') = 0 THEN error({syntax}) \
+                 WHEN strpos(net_text, '.') > 0 THEN error({unread}) \
                  WHEN regexp_full_match(net_text, '{v6}') THEN {v6_built} ELSE error({syntax}) END"
             )
         }
-        Net::Macaddr | Net::Macaddr8 => {
+        Net::Macaddr => {
             let hex2 = "(?:[0-9a-fA-F]{2})";
-            let shapes: Vec<String> = match net {
-                Net::Macaddr => vec![
-                    format!("{hex2}(:{hex2}){{5}}"),
-                    format!("{hex2}(-{hex2}){{5}}"),
-                    format!("{hex2}{{3}}[:-]{hex2}{{3}}"),
-                    format!(r"{hex2}{{2}}\.{hex2}{{2}}\.{hex2}{{2}}"),
-                    format!("{hex2}{{2}}-{hex2}{{2}}-{hex2}{{2}}"),
-                    format!("{hex2}{{6}}"),
-                ],
-                _ => [":", "-", r"\.", ""]
-                    .iter()
-                    .flat_map(|sep| {
-                        [
-                            format!("{hex2}({sep}{hex2}){{5}}"),
-                            format!("{hex2}({sep}{hex2}){{7}}"),
-                        ]
-                    })
-                    .collect(),
-            };
-            let digits = "regexp_replace(net_text, '[^0-9a-fA-F]', '', 'g')";
-            let value = match net {
-                Net::Macaddr8 => format!(
-                    "list_transform([{digits}], lambda net_hex: CAST('0x' || if(length(net_hex) = 12, net_hex[1:6] || 'fffe' || net_hex[7:12], net_hex) AS UBIGINT))[1]"
-                ),
-                _ => format!("CAST('0x' || {digits} AS UBIGINT)"),
-            };
+            let shapes = [
+                format!("{hex2}(:{hex2}){{5}}"),
+                format!("{hex2}(-{hex2}){{5}}"),
+                format!("{hex2}{{3}}[:-]{hex2}{{3}}"),
+                format!(r"{hex2}{{2}}\.{hex2}{{2}}\.{hex2}{{2}}"),
+                format!("{hex2}{{2}}-{hex2}{{2}}-{hex2}{{2}}"),
+                format!("{hex2}{{6}}"),
+            ];
+            // sscanf reads no format of macaddr_in to six values from colon-separated groups of one or two digits
+            // other than six of them.
+            let group = "[0-9a-fA-F]{1,2}";
+            let colons = format!("{group}(:{group}){{0,4}}|{group}(:{group}){{6,}}");
             format!(
-                "CASE WHEN regexp_full_match(net_text, '{}') THEN {value} \
-                 WHEN NOT regexp_matches(net_text, '[0-9a-fA-F]') THEN error({syntax}) ELSE error({unread}) END",
+                "CASE WHEN regexp_full_match(net_text, '{}') THEN CAST('0x' || regexp_replace(net_text, '[^0-9a-fA-F]', '', 'g') AS UBIGINT) \
+                 WHEN regexp_full_match(net_text, '{colons}') OR NOT regexp_matches(net_text, '[0-9a-fA-F]') THEN error({syntax}) ELSE error({unread}) END",
+                shapes.join("|")
+            )
+        }
+        Net::Macaddr8 => {
+            // macaddr8_in: leading spaces, six or eight two-digit bytes with one spacer kind after any of them, then
+            // after the sixth or eighth byte a spacer, spaces to the end or one more character other than another spacer.
+            let (hex2, space) = ("[0-9a-fA-F]{2}", r"[ \t\n\v\f\r]");
+            let shapes: Vec<String> = [(":", r"\-."), ("-", ":."), (r"\.", r":\-")]
+                .iter()
+                .map(|(spacer, others)| {
+                    format!(
+                        "{space}*{hex2}({spacer}?{hex2}){{5}}(({spacer}?{hex2}){{2}})?({spacer}?{space}+|{spacer}.?|[^{others}])?"
+                    )
+                })
+                .collect();
+            let bytes = format!("regexp_extract_all(net_text, '{hex2}')");
+            format!(
+                "CASE WHEN regexp_full_match(net_text, '(?s){}') THEN list_transform([{bytes}], lambda net_bytes: CAST('0x' || array_to_string(if(len(net_bytes) = 6, net_bytes[1:3] || ['ff', 'fe'] || net_bytes[4:6], net_bytes), '') AS UBIGINT))[1] \
+                 ELSE error({syntax}) END",
                 shapes.join("|")
             )
         }
@@ -1106,18 +1154,20 @@ fn read_address(src: &[u8], cidr: bool) -> Read<Address> {
     Read::Value(address)
 }
 
-/// The mask length after `/` at `i`, digits to the end of the text, as the IPv4 readers take it: `None` where the text goes on, a length past `limit` raising too; more than 9 digits are left unread, as C's int may wrap.
+/// The mask length after `/` at `i`, digits to the end of the text, as the IPv4 readers take it: `None` where the text goes on, a length past `limit` raising too; more than 9 digits after its leading zeros are left unread, as C's int may wrap.
 fn ipv4_bits(src: &[u8], mut i: usize, limit: u32) -> Read<u32> {
     let mut bits: u32 = 0;
     let mut digits = 0;
     let mut ch = at(src, i);
     i += 1;
     loop {
-        bits = bits * 10 + u32::from(ch - b'0');
-        digits += 1;
-        if digits > MASK_DIGITS {
-            return Read::Unread;
+        if bits != 0 || ch != b'0' {
+            digits += 1;
+            if digits > MASK_DIGITS {
+                return Read::Unread;
+            }
         }
+        bits = bits * 10 + u32::from(ch - b'0');
         ch = at(src, i);
         i += 1;
         if !ch.is_ascii_digit() {
@@ -1456,14 +1506,19 @@ fn read_mac(value: &str) -> Read<u64> {
         || shaped(&[4, 4, 4], &['.'])
         || shaped(&[4, 4, 4], &['-'])
         || shaped(&[12], &[]);
+    let groups: Vec<&str> = value.split(':').collect();
+    let colon_groups = groups
+        .iter()
+        .all(|group| matches!(group.len(), 1 | 2) && group.chars().all(|c| c.is_ascii_hexdigit()));
     match (plain, digits.is_empty()) {
         (true, _) => u64::from_str_radix(&digits, 16).map_or(Read::Unread, Read::Value),
+        (false, _) if colon_groups && groups.len() != 6 => Read::Rejected,
         (false, true) => Read::Rejected,
         (false, false) => Read::Unread,
     }
 }
 
-/// macaddr8_in: leading spaces, then six or eight bytes of two hexadecimal digits, one separator kind between any of them, then spaces; six bytes take FF:FE between the third and fourth.
+/// macaddr8_in: leading spaces, then six or eight bytes of two hexadecimal digits, one separator kind after any of them, then spaces or one last character; six bytes take FF:FE between the third and fourth.
 fn read_mac8(src: &[u8]) -> Read<u64> {
     let mut i = 0;
     while c_space(at(src, i)) {
@@ -1496,9 +1551,6 @@ fn read_mac8(src: &[u8]) -> Read<u64> {
                 return Read::Rejected;
             }
         }
-    }
-    if at(src, i) != 0 {
-        return Read::Unread;
     }
     let bytes = match bytes.len() {
         6 => [

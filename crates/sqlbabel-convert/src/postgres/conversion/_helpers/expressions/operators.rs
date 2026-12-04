@@ -11,7 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
-use crate::postgres::conversion::_helpers::expressions::network::network;
+use crate::postgres::conversion::_helpers::expressions::network::{network, ordering_key};
 use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshots;
@@ -35,6 +35,9 @@ use crate::postgres::conversion::constants::{
     NULL_TEST_RULE, NUMERIC_DIGITS_DIVERGENCE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, Net, PostgresType, Subtype};
+
+/// The binary comparisons that order their operands, as their kinds.
+const COMPARISONS: &[&str] = &["lt", "lte", "gt", "gte"];
 
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -878,6 +881,10 @@ pub(crate) fn comparable(
         return Ok(constants);
     }
     let common = common_type(kind, &[left.clone(), right.clone()])?;
+    if matches!(common, PostgresType::Network(Net::Inet | Net::Cidr)) && COMPARISONS.contains(&kind)
+    {
+        return Ok((ordering_key(left), ordering_key(right)));
+    }
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
 }
 
@@ -983,14 +990,18 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
                 .to_owned(),
         ));
     }
+    let network = |value: &&Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Network(Net::Inet | Net::Cidr)
+        )
+    };
     if ordering
         && values.iter().any(|value| {
             matches!(
                 value.data_type,
-                PostgresType::Range(_)
-                    | PostgresType::Multirange(_)
-                    | PostgresType::Network(Net::Inet | Net::Cidr)
-            )
+                PostgresType::Range(_) | PostgresType::Multirange(_)
+            ) || (network(value) && !COMPARISONS.contains(&kind))
         })
     {
         return Err(refused(
