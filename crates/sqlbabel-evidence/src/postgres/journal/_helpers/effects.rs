@@ -64,6 +64,13 @@ pub(crate) fn imported_effect(
     for (index, statement) in journal.statements.iter().enumerate() {
         let mut outcome = statement_outcome(statement)?;
         match (&statement.returned, effect.returning, outcome.outcome) {
+            (Some(_), _, _) if statement.no_result_set => {
+                return Err(format!(
+                    "the journal records rows statement {} returned, and that it returned no result set",
+                    index + 1
+                ));
+            }
+            (None, true, StatementResult::Done) if statement.no_result_set => {}
             (Some(rows), true, StatementResult::Done) => {
                 let (read, file) = probe_rows(rows, &base)?;
                 outcome.returned = Some(read);
@@ -147,6 +154,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             command: statement.command.clone(),
             error: None,
             returned: None,
+            no_result_set: statement.no_result_set,
         }),
         (FAILED, Some(error)) => Ok(StatementOutcome {
             outcome: StatementResult::Error,
@@ -154,6 +162,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             command: None,
             error: Some(recorded_failure(error)?),
             returned: None,
+            no_result_set: statement.no_result_set,
         }),
         (state, _) => Err(format!("an effect statement ended {state}")),
     }

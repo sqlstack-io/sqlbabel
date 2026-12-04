@@ -172,6 +172,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             command: statement.command.clone(),
             error: None,
             returned: None,
+            no_result_set: false,
         }),
         (FAILED, Some(error)) if error.phase == STEP_PHASE => Ok(StatementOutcome {
             outcome: StatementResult::Error,
@@ -184,6 +185,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
                 message: Some(error.message.clone()),
             }),
             returned: None,
+            no_result_set: false,
         }),
         (FAILED, Some(error)) => Err(format!(
             "SQLite rejected an effect statement while preparing it (code {}), not a case outcome: {}",
