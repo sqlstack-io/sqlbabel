@@ -19,8 +19,8 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
     ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
-    ObligationsCliTestCase, RefusalObligationTestCase, ResultsArgumentsTestCase,
-    ResultsRootsTestCase, ShellLinkTestCase,
+    ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
+    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -1502,6 +1502,60 @@ fn given_an_obligation_citing_a_refused_case_when_measuring_then_only_a_signed_g
                 report.obligation_states["sf.functions.count-if.t001"],
                 form.state
             ),
+            test_case.expected_states,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_obligation_citing_a_signed_refusal_charged_to_another_form_when_measuring_then_its_form_matches_only_with_declared_refusals()
+ {
+    use StatementOutcome::{Matching, Refused};
+    const CODE: &str = "SBL0003";
+    const RECEIPT: &str = "translation/functions/count-if.toml#t070";
+    let test_cases = [
+        RefusalElsewhereTestCase {
+            description: "the refused statement is charged to SUM, so COUNT_IF's one linked statement matches, yet its obligation is a declared refusal",
+            key: "fn:SUM",
+            expected_states: (
+                ObligationState::DeclaredRefusal,
+                Some((ResultState::MatchingWithDeclaredRefusals, 1)),
+            ),
+        },
+        RefusalElsewhereTestCase {
+            description: "the refused statement is charged to COUNT_IF itself and set aside there, beside its receipt",
+            key: "fn:COUNT_IF",
+            expected_states: (
+                ObligationState::DeclaredRefusal,
+                Some((ResultState::MatchingWithDeclaredRefusals, 3)),
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let declared = convert_refused((CODE, test_case.key), &[RECEIPT], &[DIVERGED]);
+        let review = convert_refused_signoff((CODE, test_case.key), &[RECEIPT], &[DIVERGED]);
+        let statements = vec![
+            statement(COUNT_IF_CASE, Matching, &["fn:COUNT_IF"]),
+            RecordedStatement {
+                codes: vec![CODE.to_owned()],
+                refused: vec![test_case.key.to_owned()],
+                ..statement(DIVERGED, Refused, &[test_case.key])
+            },
+            statement(RECEIPT, Matching, &[test_case.key]),
+        ];
+
+        let report = measure_declared_citing(statements, (&declared, &review), &[DIVERGED])
+            .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .map(|form| (form.state, form.statements));
+        assert_eq!(
+            (report.obligation_states["sf.functions.count-if.t001"], form),
             test_case.expected_states,
             "{}",
             test_case.description

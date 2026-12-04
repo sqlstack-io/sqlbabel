@@ -339,3 +339,10 @@ pub(crate) struct DeclaredFormTestCase {
     pub(crate) files: (String, String),
     pub(crate) expected_form_regressions: Result<usize, ()>,
 }
+
+/// The construct a signed convert-refusal group refuses, the key its refused statement is charged to, and COUNT_IF's obligation state and form state and statement count.
+pub(crate) struct RefusalElsewhereTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) expected_states: (ObligationState, Option<(ResultState, usize)>),
+}
