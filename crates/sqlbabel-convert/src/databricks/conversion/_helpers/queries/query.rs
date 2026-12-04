@@ -20,7 +20,7 @@ use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
 use crate::databricks::conversion::_helpers::queries::grouping::{
-    aggregates, group_by, grouping_columns, not_positional, ungrouped_column,
+    aggregates, group_by, grouping_columns, not_positional, producers, ungrouped_column,
 };
 use crate::databricks::conversion::_helpers::queries::joins::{Source, comma_lateral, joined};
 use crate::databricks::conversion::_helpers::queries::partitioning::partitioning;
@@ -199,6 +199,7 @@ fn select(
             order_free: false,
         };
         scope.grouping = grouping_columns(group, keys)?;
+        scope.producers = producers(group);
     }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()

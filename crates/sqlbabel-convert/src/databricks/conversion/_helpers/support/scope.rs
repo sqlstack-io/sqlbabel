@@ -1,5 +1,6 @@
 //! What an expression can see: the columns of the relation it reads, and whether it may aggregate.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::databricks::conversion::_helpers::support::tree::quoted;
@@ -30,6 +31,8 @@ pub(crate) struct Scope {
     pub(crate) parameters: Vec<(String, Emitted)>,
     /// The SQL of the block's grouping columns in Databricks's order, which GROUPING and GROUPING_ID read; `None` unless its GROUP BY has ROLLUP, CUBE or GROUPING SETS.
     pub(crate) grouping: Option<Vec<String>>,
+    /// The block's `GROUP BY` keys that call a function, by the function's name: Databricks names the column such a key writes after the function, as `window` for `GROUP BY window(...)`, so a read of that name that resolves to nothing is the key's to refuse.
+    pub(crate) producers: Vec<(String, Value)>,
     /// Whether the block reads rows of inline VALUES, or a relation no rule traces to its rows: Databricks evaluates an expression on such rows before it folds a NULL operand away.
     pub(crate) reads_values: bool,
     /// Whether a column may read an expression defined elsewhere: of a subquery, a common table no fixture defines, a view, a PIVOT or a set operation. Databricks evaluates that expression where the column is read.
@@ -51,6 +54,7 @@ impl Scope {
             outputs: Vec::new(),
             parameters: Vec::new(),
             grouping: None,
+            producers: Vec::new(),
             reads_values: false,
             derived: false,
             folds_null: false,
@@ -120,6 +124,14 @@ impl Scope {
             .rev()
             .find(|(parameter, _)| parameter.eq_ignore_ascii_case(name))
             .map(|(_, emitted)| emitted)
+    }
+
+    /// The `GROUP BY` key that writes the column `name`, compared without case.
+    pub(crate) fn producer(&self, name: &str) -> Option<&Value> {
+        self.producers
+            .iter()
+            .find(|(produced, _)| produced.eq_ignore_ascii_case(name))
+            .map(|(_, key)| key)
     }
 
     /// The block's one output called `name`, compared without case.

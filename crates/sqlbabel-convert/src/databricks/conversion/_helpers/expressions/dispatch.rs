@@ -350,6 +350,25 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             "column",
             format!("`{name}` names both an input column and a different output"),
         )),
-        (None, None) => Err(refused("column", unread)),
+        (None, None) => {
+            Err(produced_refusal(&name, site).unwrap_or_else(|| refused("column", unread)))
+        }
     }
+}
+
+/// The refusal of the `GROUP BY` key that writes the column `name`, when the block has one and no rule converts it: the column read is that key's.
+fn produced_refusal(name: &str, site: Site<'_>) -> Option<Refusal> {
+    let key = site.scope.producer(name)?;
+    let scope = Scope {
+        producers: Vec::new(),
+        ..site.scope.clone()
+    };
+    let row = Site {
+        scope: &scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        ..site
+    };
+    expression(key, row).err()
 }

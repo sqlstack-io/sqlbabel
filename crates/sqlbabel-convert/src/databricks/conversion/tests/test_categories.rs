@@ -220,6 +220,22 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             query: "SELECT array_sort(array(x1), (l, r) -> r - l) AS r FROM input",
             expected_key: "fn:ARRAY_SORT",
         },
+        RefusedConstructTestCase {
+            description: "a read of the column a GROUP BY window writes is fn:WINDOW, the key no rule converts",
+            query: "SELECT window_time(window) AS r, n FROM (SELECT window, count(*) AS n FROM input \
+                    GROUP BY window(CAST(x1 AS TIMESTAMP), '5 minutes')) ORDER BY r",
+            expected_key: "fn:WINDOW",
+        },
+        RefusedConstructTestCase {
+            description: "a read named after a GROUP BY key that converts is still the column's own refusal",
+            query: "SELECT upper, count(*) AS n FROM input GROUP BY upper(s)",
+            expected_key: "node:column",
+        },
+        RefusedConstructTestCase {
+            description: "a read no GROUP BY key writes is the column's own refusal",
+            query: "SELECT window, count(*) AS n FROM input GROUP BY s",
+            expected_key: "node:column",
+        },
     ];
     for test_case in test_cases {
         let refusal =

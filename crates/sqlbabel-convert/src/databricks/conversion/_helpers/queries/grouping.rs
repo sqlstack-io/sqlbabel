@@ -84,6 +84,23 @@ pub(crate) fn grouping_columns(
     Ok(Some(columns))
 }
 
+/// The keys of a `GROUP BY` that call a function, each by the function's name, the column it may write.
+pub(crate) fn producers(group_by: &Value) -> Vec<(String, Value)> {
+    let items = group_by
+        .as_object()
+        .map_or(&[][..], |group| list(group, "expressions"));
+    items
+        .iter()
+        .filter_map(|item| match node_kind(item) {
+            Some((FUNCTION_KIND, call)) => call
+                .get("name")
+                .and_then(Value::as_str)
+                .map(|name| (name.to_owned(), item.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The sets of Hive's `GROUP BY keys GROUPING SETS (...)`, `None` without one; each key must be in a set, as Databricks returns an always-NULL column otherwise.
 fn hive(items: &[Value], site: Site<'_>) -> Result<Option<Vec<Vec<String>>>, Refusal> {
     let Some(sets) = items
