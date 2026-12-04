@@ -81,3 +81,103 @@ receipts = [
 statements = [
   "translation/transaction_session/conf-mgmt-set-timezone.zone-reads.hand.toml#e007",
 ]
+
+[[refused]]
+id = "window-time-grouped-window"
+refusal = "SBL0002"
+construct = "node:column"
+reason = "window_time of the window a grouped subquery's WINDOW grouping writes. Databricks returns the window's end less a microsecond. Convert has no rule for the WINDOW grouping, so the subquery's `window` column is no column the query reads and convert refuses the read of it. The refusal names that column read rather than the grouping that wrote the column, so until a refused column names the construct that produced it, this case is held here and not counted against the forms its query shares with every case."
+receipts = [
+  "translation/functions/window-time.pa.hand.toml#p001",
+]
+statements = [
+  "translation/functions/window-time.pa.hand.toml#p001",
+]
+
+[[refused]]
+id = "alter-database-dbproperties"
+refusal = "SBL0002"
+construct = "syntax:stmt_alter_database"
+reason = "ALTER DATABASE ... SET DBPROPERTIES on a database the case created. Databricks keeps the properties with the schema; DuckDB has no schema properties, and no rule converts the action, so convert refuses it."
+receipts = [
+  "translation/ddl/alter-database.toml#e001",
+]
+statements = [
+  "translation/ddl/alter-database.toml#e001",
+]
+
+[[refused]]
+id = "alter-schema-dbproperties"
+refusal = "SBL0002"
+construct = "syntax:stmt_alter_schema"
+reason = "ALTER SCHEMA ... SET DBPROPERTIES on a schema the case created, refused as ALTER DATABASE's is: DuckDB has no schema properties to set."
+receipts = [
+  "translation/ddl/alter-schema.toml#e001",
+]
+statements = [
+  "translation/ddl/alter-schema.toml#e001",
+]
+
+[[refused]]
+id = "create-database-comment"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_database"
+reason = "CREATE DATABASE with a COMMENT, in the setup of the DESCRIBE DATABASE case. Databricks keeps the comment and DESCRIBE shows it; no rule converts a schema option, so convert refuses the CREATE."
+receipts = [
+  "translation/utility/describe-database.toml#e001",
+]
+statements = [
+  "translation/utility/describe-database.toml#e001",
+]
+
+[[refused]]
+id = "create-schema-comment"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_schema"
+reason = "CREATE SCHEMA with a COMMENT, in the setup of the DESCRIBE SCHEMA cases, refused as CREATE DATABASE's is: no rule converts a schema option."
+receipts = [
+  "translation/utility/describe-schema.toml#e001",
+  "translation/utility/describe-schema.toml#e002",
+]
+statements = [
+  "translation/utility/describe-schema.toml#e001",
+  "translation/utility/describe-schema.toml#e002",
+]
+
+[[refused]]
+id = "create-function-existing"
+refusal = "SBL0002"
+construct = "node:create_function"
+reason = "CREATE FUNCTION of a function the case already created. Databricks raises an error; DuckDB has no matching error, or keeps both definitions and calls one of them, so convert refuses it."
+receipts = [
+  "translation/ddl/create-sql-function.toml#e008",
+]
+statements = [
+  "translation/ddl/create-sql-function.toml#e008",
+]
+
+[[refused]]
+id = "drop-function-missing"
+refusal = "SBL0002"
+construct = "node:drop_function"
+reason = "DROP FUNCTION of a function the case never created. Databricks raises an error that DuckDB has no matching error for, so convert refuses it."
+receipts = [
+  "translation/ddl/drop-function.toml#e003",
+]
+statements = [
+  "translation/ddl/drop-function.toml#e003",
+]
+
+[[refused]]
+id = "create-temporary-table"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_table"
+reason = "CREATE TEMPORARY TABLE, in the DROP TEMPORARY TABLE cases. No rule converts a temporary table, so convert refuses the CREATE."
+receipts = [
+  "translation/ddl/drop-table.temp-temporary-table.toml#e001",
+  "translation/ddl/drop-table.temp-temporary-table.toml#e002",
+]
+statements = [
+  "translation/ddl/drop-table.temp-temporary-table.toml#e001",
+  "translation/ddl/drop-table.temp-temporary-table.toml#e002",
+]

@@ -156,3 +156,51 @@ subject = "declared-convert-refusal:session-zone-repeated-midnight"
 sha256 = "7eac1031c5ad2108e48beb91c5d1eea49fba072949f3d5d23b2ecf28693e9b57"
 scope = "full"
 reviewed_utc = "2026-12-04T00:30:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:window-time-grouped-window"
+sha256 = "df85c94cd798cd4b2d0e8a9cb7ab4f33c0c84bf5e9cd9829fd858394a2756a18"
+scope = "full"
+reviewed_utc = "2026-12-04T10:03:17Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:alter-database-dbproperties"
+sha256 = "fbbed70f620e4e122d15280f1ce8ca5ddba015d666cb84272d9a5a1811d625a4"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:alter-schema-dbproperties"
+sha256 = "0eec05ffa09af4a55f249b21a8423ef599fc62d3b041a0290245f4a5c1696593"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:create-database-comment"
+sha256 = "a73812c01196ed6c485b5d0f982e5eac25936f7bee961b5d1ca04bba338b288a"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:create-schema-comment"
+sha256 = "b6dd985a17767fe69e9826d4a3702addab46290e9706d349f4e7d541f3986e1a"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:create-function-existing"
+sha256 = "268ec5d231816845fe63c4ddf16f5ffc3603fbd0692b200a0008e947b73b6a4d"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:drop-function-missing"
+sha256 = "55959539362306cb06799eb3722e7b5a42df9f274bcf44a423fa3a88a8a215c2"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:create-temporary-table"
+sha256 = "fb7040781a3becb22d571dfbd0940dc0c4fe26225e152e103ff49fcb1d9e8ee8"
+scope = "full"
+reviewed_utc = "2026-12-04T10:04:40Z"
