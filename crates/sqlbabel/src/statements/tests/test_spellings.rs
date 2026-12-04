@@ -931,8 +931,14 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
         EffectSpellingsTestCase {
             description: "DESC without a kind describes a table; DESCRIBE QUERY a query",
             sql: "DESC t;\nDESCRIBE QUERY SELECT a FROM t",
-            expected_keys: &["spelling:stmt_describe_query", "spelling:stmt_describe_table"],
-            expected_absent_keys: &["spelling:stmt_describe_function", "spelling:stmt_describe_schema"],
+            expected_keys: &[
+                "spelling:stmt_describe_query",
+                "spelling:stmt_describe_table",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_describe_function",
+                "spelling:stmt_describe_schema",
+            ],
         },
         EffectSpellingsTestCase {
             description: "USE without a kind is USE SCHEMA, not USE DATABASE; SET CATALOG is USE CATALOG",
