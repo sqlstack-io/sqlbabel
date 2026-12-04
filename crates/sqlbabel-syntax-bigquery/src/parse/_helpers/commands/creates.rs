@@ -24,7 +24,7 @@ pub(crate) struct Head {
 }
 
 /// `name = value` pairs from `options_list` as the shared tree's option entries.
-fn option_entries(options: Vec<Expression>) -> Vec<OptionEntry> {
+pub(crate) fn option_entries(options: Vec<Expression>) -> Vec<OptionEntry> {
     options
         .into_iter()
         .filter_map(|option| match option {

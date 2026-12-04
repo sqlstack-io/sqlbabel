@@ -98,10 +98,7 @@ impl Parser<'_> {
                     let right: Expression = self.value_expression(0)?;
                     Ok(match not {
                         true => binary(Expression::NullSafeEq, value, right),
-                        false => unary(
-                            Expression::Not,
-                            binary(Expression::NullSafeEq, value, right),
-                        ),
+                        false => binary(Expression::NullSafeNeq, value, right),
                     })
                 }
                 _ => Err(self.error()),
@@ -130,7 +127,11 @@ impl Parser<'_> {
                 self.at += 3;
                 let array: Expression = self.expression()?;
                 self.expect_char(')')?;
-                Ok(in_list(value, vec![call("UNNEST", vec![array])], None, not))
+                let mut node: Expression = in_list(value, Vec::new(), None, not);
+                if let Expression::In(node) = &mut node {
+                    node.unnest = Some(Box::new(array));
+                }
+                Ok(node)
             }
             Some("IN") if self.char_at(1, '(') => {
                 self.at += 2;

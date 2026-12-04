@@ -81,17 +81,14 @@ pub(crate) fn joined(mut parts: Vec<Identifier>) -> Identifier {
     }
 }
 
-/// `?` (no name) or `:name`.
-pub(crate) fn parameter(name: Option<String>) -> Expression {
-    let style: ParameterStyle = match name {
-        Some(_) => ParameterStyle::Colon,
-        None => ParameterStyle::Question,
-    };
+/// `?`, `@name`, `:name` or `@@name`, with whether the name was backquoted.
+pub(crate) fn parameter(name: Option<Identifier>, style: ParameterStyle) -> Expression {
+    let quoted: bool = name.as_ref().is_some_and(|name| name.quoted);
     Expression::Parameter(Box::new(Parameter {
-        name,
+        name: name.map(|name| name.name),
         index: None,
         style,
-        quoted: false,
+        quoted,
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),

@@ -388,10 +388,11 @@ impl Parser<'_> {
     pub(crate) fn delete_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
         self.expect_kw("DELETE")?;
         let keyword_span = self.token_range(self.at - 1);
-        self.eat_kw("FROM");
+        let no_from: bool = !self.eat_kw("FROM");
         let relation: TableRef = self.table_reference()?;
         let mut node = delete(relation);
         node.keyword_span = keyword_span;
+        node.no_from = no_from;
         if let Some(alias) = self.table_alias()? {
             node.alias = Some(alias.name);
             node.alias_explicit_as = alias.explicit;

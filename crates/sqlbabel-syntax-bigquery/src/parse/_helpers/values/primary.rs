@@ -3,7 +3,7 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
-use sqlbabel_syntax::expressions::operators::models::{MethodCall, Subscript};
+use sqlbabel_syntax::expressions::operators::models::{MethodCall, ParameterStyle, Subscript};
 use sqlbabel_syntax::expressions::types::models::{
     Interval, IntervalSpan, IntervalUnit, IntervalUnitSpec,
 };
@@ -161,17 +161,17 @@ impl Parser<'_> {
             }
             TokenKind::Char('?') => {
                 self.at += 1;
-                Ok(parameter(None))
+                Ok(parameter(None, ParameterStyle::Question))
             }
-            TokenKind::Char('[') => self.array_literal(),
+            TokenKind::Char('[') => Ok(call("ARRAY", self.array_items()?)),
             TokenKind::Char('@')
                 if self.is_at(1, |token| {
                     matches!(token.kind, TokenKind::Word | TokenKind::Quoted)
                 }) =>
             {
                 self.at += 1;
-                let name: Token = self.advance()?;
-                Ok(parameter(Some(name.value)))
+                let name: Identifier = identifier(&self.advance()?);
+                Ok(parameter(Some(name), ParameterStyle::At))
             }
             TokenKind::Op if token.value == SYSTEM_VARIABLE_PREFIX => {
                 self.at += 1;
@@ -186,12 +186,18 @@ impl Parser<'_> {
                     self.at += 1;
                     parts.push(self.advance().map(|token| identifier(&token))?);
                 }
-                Ok(call("@@", vec![string(&joined(parts).name)]))
+                if parts.len() > 1 && parts.iter().any(|part| part.quoted) {
+                    self.gap("quoted_system_variable_path", token.start);
+                }
+                let quoted: bool = parts.iter().all(|part| part.quoted);
+                let mut name: Identifier = joined(parts);
+                name.quoted = quoted;
+                Ok(parameter(Some(name), ParameterStyle::DoubleAt))
             }
             TokenKind::Char(':') if self.adjacent(0) && self.is_at(1, is_identifier) => {
                 self.at += 1;
-                let name: Token = self.advance()?;
-                Ok(parameter(Some(name.value)))
+                let name: Identifier = identifier(&self.advance()?);
+                Ok(parameter(Some(name), ParameterStyle::Colon))
             }
             TokenKind::Word => self.word_expression(&token),
             TokenKind::Quoted => self.name_expression(),
@@ -216,14 +222,15 @@ impl Parser<'_> {
     }
 
     /// `[ expression, ... ]`, possibly empty, as the call `ARRAY` of its elements.
-    fn array_literal(&mut self) -> Parsing<Expression> {
+    /// The elements of `[ ... ]`, with or without the ARRAY keyword before it.
+    fn array_items(&mut self) -> Parsing<Vec<Expression>> {
         self.expect_char('[')?;
         let items: Vec<Expression> = match self.is_char(']') {
             true => Vec::new(),
             false => self.comma_list(|parser| parser.expression())?,
         };
         self.expect_char(']')?;
-        Ok(call("ARRAY", items))
+        Ok(items)
     }
 
     /// `REPLACE (expression AS name, ...)` after a star.
@@ -312,11 +319,11 @@ impl Parser<'_> {
             }
             "ARRAY" if self.char_at(1, '[') => {
                 self.at += 1;
-                return self.array_literal();
+                return Ok(bracketed_call("ARRAY", self.array_items()?));
             }
             "ARRAY" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
-                return Ok(typed(self.array_literal()?, to));
+                return Ok(typed(bracketed_call("ARRAY", self.array_items()?), to));
             }
             "STRUCT" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
@@ -858,4 +865,13 @@ impl Parser<'_> {
         };
         Ok(self.spanned(first, node))
     }
+}
+
+/// `name [ items ]`: a call written with its keyword and brackets, such as `ARRAY [ 1 ]`.
+fn bracketed_call(name: &str, items: Vec<Expression>) -> Expression {
+    let mut node: Expression = call(name, items);
+    if let Expression::Function(function) = &mut node {
+        function.use_bracket_syntax = true;
+    }
+    node
 }

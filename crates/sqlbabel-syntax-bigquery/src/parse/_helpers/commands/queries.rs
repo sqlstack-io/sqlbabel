@@ -13,7 +13,8 @@ use crate::keywords::main::is_reserved::is_reserved;
 use crate::parse::_helpers::commands::alters::{clause, named};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    alias, call, cte, null, ordered, set_operation, star, subquery, table_sample, tuple, var,
+    alias, call, column_from, cte, null, ordered, set_operation, star, subquery, table_sample,
+    tuple, var,
 };
 use crate::parse::constants::{
     AFTER_FROM_QUERY, AFTER_SELECT_LIST, CUBE, GROUPING_SETS, MIXED_SET_MODIFIERS,
@@ -811,16 +812,12 @@ impl Parser<'_> {
             }
             "RENAME" => {
                 self.at += 1;
-                let renames: Vec<(Identifier, Identifier)> = self.pipe_list(|parser| {
+                let renames: Vec<Expression> = self.pipe_list(|parser| {
                     let from: Identifier = parser.pipe_column("RENAME")?;
-                    parser.eat_kw("AS");
-                    Ok((from, parser.ident()?))
+                    let explicit: bool = parser.eat_kw("AS");
+                    Ok(alias(column_from(vec![from]), parser.ident()?, explicit))
                 })?;
-                let star = sqlbabel_syntax::expressions::names::models::Star {
-                    rename: Some(renames),
-                    ..star(None, None)
-                };
-                clause("RENAME", vec![Expression::Star(Box::new(star))])
+                clause("RENAME", renames)
             }
             "DISTINCT" => {
                 self.at += 1;

@@ -29,14 +29,9 @@ pub(crate) fn named(name: Identifier) -> Expression {
     Expression::Identifier(name)
 }
 
-/// A path as an identifier operand, its parts joined with `.`.
+/// A path as a table operand, each part with its quoting.
 pub(crate) fn path_operand(name: &TableRef) -> Expression {
-    let mut parts: Vec<String> = Vec::new();
-    for part in [&name.catalog, &name.schema].into_iter().flatten() {
-        parts.push(part.name.clone());
-    }
-    parts.push(name.name.name.clone());
-    Expression::Identifier(Identifier::new(parts.join(".")))
+    Expression::Table(Box::new(name.clone()))
 }
 
 /// An `ALTER` of `kind` named `name` whose actions are `operands`.

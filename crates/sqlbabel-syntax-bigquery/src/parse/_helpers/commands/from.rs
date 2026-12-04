@@ -8,9 +8,11 @@ use sqlbabel_syntax::expressions::queries::models::{
     Pivot, Sample, SampleMethod, Select, Unpivot,
 };
 use sqlbabel_syntax::expressions::statements::models::Version;
+use sqlbabel_syntax::expressions::tables::models::OptionsProperty;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
+use crate::parse::_helpers::commands::creates::option_entries;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_strict_identifier};
 use crate::parse::_helpers::tree::nodes::{
     JoinConstraint, TableAlias, alias, call, column_from, function, in_list, join, joined,
@@ -785,7 +787,12 @@ impl Parser<'_> {
             Ok((symbol, parser.expression()?))
         })?;
         let options: Vec<Expression> = match self.eat_kw("OPTIONS") {
-            true => self.options_list()?,
+            true => vec![Expression::OptionsProperty(Box::new(OptionsProperty {
+                written_keys: Vec::new(),
+                entries: option_entries(self.options_list()?),
+                string_keys: Vec::new(),
+                without_equals: Vec::new(),
+            }))],
             false => Vec::new(),
         };
         self.expect_char(')')?;
@@ -925,14 +932,14 @@ impl Parser<'_> {
         }
     }
 
-    /// The alias after a pivot or unpivot: `[AS] identifier`.
-    fn pivot_alias(&mut self) -> Parsing<Option<Identifier>> {
+    /// The alias after a pivot or unpivot, `[AS] identifier`, and whether AS was written.
+    fn pivot_alias(&mut self) -> Parsing<(Option<Identifier>, bool)> {
         if self.eat_kw("AS") {
-            return Ok(Some(self.ident()?));
+            return Ok((Some(self.ident()?), true));
         }
         match self.bare_alias_at(0, true) {
-            true => Ok(Some(self.ident()?)),
-            false => Ok(None),
+            true => Ok((Some(self.ident()?), false)),
+            false => Ok((None, false)),
         }
     }
 
@@ -951,9 +958,9 @@ impl Parser<'_> {
             }
         })?;
         self.expect_char(')')?;
-        let name: Option<Identifier> = self.pivot_alias()?;
+        let (name, explicit): (Option<Identifier>, bool) = self.pivot_alias()?;
         Ok(Expression::Pivot(Box::new(Pivot {
-            alias_explicit_as: false,
+            alias_explicit_as: explicit,
             this: input,
             expressions: aggregates,
             fields: vec![in_list(column, pivoted, None, false)],
@@ -1033,10 +1040,10 @@ impl Parser<'_> {
             false => parser.unpivot_column(),
         })?;
         self.expect_char(')')?;
-        let name: Option<Identifier> = self.pivot_alias()?;
+        let (name, explicit): (Option<Identifier>, bool) = self.pivot_alias()?;
         let value_column: Identifier = value_columns.remove(0);
         Ok(Expression::Unpivot(Box::new(Unpivot {
-            alias_explicit_as: false,
+            alias_explicit_as: explicit,
             this: input,
             value_column,
             name_column,
