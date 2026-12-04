@@ -33,6 +33,8 @@ pub struct Summary {
     pub problems: usize,
     /// Derived obligations `limits.toml` suppresses: set aside, so in no obligation count.
     pub suppressed_obligations: usize,
+    /// Receipts by what they show the engine did; `unlabelled` ones are never counted as executed.
+    pub receipts_by_evidence: BTreeMap<String, usize>,
     pub families: BTreeMap<String, FamilySummary>,
     /// The cases whose receipts the engine pin or floor set aside or settled, by case id.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]

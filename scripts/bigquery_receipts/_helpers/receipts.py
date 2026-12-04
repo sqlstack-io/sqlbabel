@@ -75,6 +75,8 @@ def receipt(*, case: Row, observation: Observation, context: Row) -> Row:
         "raw_record_sha256": context["raw_record_sha256"],
         "run_audit_sha256": context["run_audit_sha256"],
         "packet_sha256": context["packet_sha256"],
+        "evidence": observation.evidence,
+        **({"held_reason": observation.held_reason} if observation.held_reason else {}),
     }
 
 

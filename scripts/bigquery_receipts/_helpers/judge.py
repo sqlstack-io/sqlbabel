@@ -16,6 +16,7 @@ from scripts.bigquery_receipts.constants import (
     BASIS_DRY,
     BASIS_DRY_ANY,
     BASIS_DRY_CLEAN,
+    BASIS_DRY_HELD,
     BASIS_EXECUTE,
     BASIS_RAN,
     BASIS_RAN_CASE_DATASETS,
@@ -29,6 +30,9 @@ from scripts.bigquery_receipts.constants import (
     CASE_DATASET_PATTERN,
     CASE_DATASET_TARGET,
     DRY_RUN_CLASSES,
+    EVIDENCE_DRY_RUN,
+    EVIDENCE_DRY_RUN_HELD,
+    EVIDENCE_EXECUTED,
     EXECUTE_CLASSES,
     EXECUTED_FAMILIES,
     EXECUTION_FAMILIES,
@@ -199,7 +203,7 @@ def observe_dry(*, case: Row, transport: Transport, names: RunNames) -> Observat
             parse_only=True,
             said=_normaliser(sql=sql, names=names, line_offset=0),
         )
-        return replace(judged, jobs=jobs)
+        return replace(judged, jobs=jobs, evidence=EVIDENCE_DRY_RUN)
     mode, reason = execution_mode(case_id=str(case["case_id"]), sql=sql)
     run_datasets: set[str] = {f"{names.project}.{d}" for d in (names.dataset, names.dataset2)}
     if (
@@ -215,6 +219,18 @@ def observe_dry(*, case: Row, transport: Transport, names: RunNames) -> Observat
             parse_only_code=None,
             message=None,
             jobs=jobs,
+            evidence=EVIDENCE_DRY_RUN,
+        )
+    if mode == MODE_HELD:
+        return Observation(
+            phase=ACCEPTED,
+            basis=BASIS_DRY_HELD.format(reason=reason),
+            engine_code=None,
+            parse_only_code=None,
+            message=None,
+            jobs=jobs,
+            evidence=EVIDENCE_DRY_RUN_HELD,
+            held_reason=reason,
         )
     return Observation(
         phase="",
@@ -222,7 +238,6 @@ def observe_dry(*, case: Row, transport: Transport, names: RunNames) -> Observat
         engine_code=None,
         parse_only_code=None,
         message=None,
-        held=reason if mode == MODE_HELD else "",
         mode=mode,
         jobs=jobs,
     )
@@ -267,7 +282,7 @@ def observe_execution(
             parse_only=False,
             said=_normaliser(sql=sql, names=names, line_offset=int(wrapped)),
         )
-        return replace(judged, jobs=jobs, mode=pending.mode)
+        return replace(judged, jobs=jobs, mode=pending.mode, evidence=EVIDENCE_EXECUTED)
     return Observation(
         phase=ACCEPTED,
         basis=ran_basis,
@@ -276,4 +291,5 @@ def observe_execution(
         message=None,
         mode=pending.mode,
         jobs=jobs,
+        evidence=EVIDENCE_EXECUTED,
     )

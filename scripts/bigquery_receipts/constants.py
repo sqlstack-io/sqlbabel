@@ -76,6 +76,11 @@ BASIS_ROLLED_BACK: str = "execution inside a rolled-back transaction raised {rea
 BASIS_RAN: str = "dry run accepted the text and it ran without error"
 BASIS_RAN_ROLLED_BACK: str = "dry run accepted the text and it ran in a rolled-back transaction"
 
+BASIS_DRY_HELD: str = "dry run accepted the text; held from execution: {reason}"
+EVIDENCE_DRY_RUN: str = "dry_run"
+EVIDENCE_DRY_RUN_HELD: str = "dry_run_held"
+EVIDENCE_EXECUTED: str = "executed"
+
 MODE_DRY_ONLY: str = "dry_run_only"
 MODE_EXECUTE: str = "execute"
 MODE_ROLLED_BACK: str = "execute_rolled_back"

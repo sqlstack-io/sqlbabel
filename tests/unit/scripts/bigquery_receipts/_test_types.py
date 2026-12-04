@@ -77,7 +77,8 @@ class PolicyTestCase:
 class TargetTestCase:
     description: str
     dataset: str
-    expected_held: str
+    expected_held_reason: str
+    expected_evidence: str
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,7 @@ class RecordTestCase:
     cases: list[Row]
     expected_phases: dict[str, int]
     expected_held: int
+    expected_evidence: dict[str, int]
     expected_compared: str
 
 

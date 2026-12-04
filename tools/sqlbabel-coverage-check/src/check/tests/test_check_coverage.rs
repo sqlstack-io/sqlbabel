@@ -1616,6 +1616,20 @@ fn given_receipts_no_form_cites_when_checking_then_each_is_judged_against_the_pa
             expected_unjudged: Vec::new(),
         },
         ReceiptCheckTestCase {
+            description: "an acceptance from a dry run of a held statement, which the parser rejects: a contradiction like any other",
+            mutate: |root| {
+                retired_receipt(
+                    root,
+                    "SELECT 2",
+                    serde_json::json!({"evidence": "dry_run_held", "held_reason": "the statement acts on the project"}),
+                );
+                report_input(root, "SELECT 2");
+            },
+            parse: rejecting,
+            expected_contradictions: vec!["retired-1"],
+            expected_unjudged: Vec::new(),
+        },
+        ReceiptCheckTestCase {
             description: "a retired case whose SQL no case or report gives",
             mutate: |root| retired_receipt(root, "SELECT 2", serde_json::json!({})),
             parse: rejecting,

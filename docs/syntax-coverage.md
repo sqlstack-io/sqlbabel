@@ -162,6 +162,12 @@ that edits or removes a committed one.
   the case's.
 - `session_parameters`: its hash must equal `session_sha256`.
 - `capture_method` and `run_id`.
+- `evidence`, optional: what the engine did with the statement. `executed`; `dry_run`, a dry run
+  that settles the statement; or `dry_run_held`, a dry run that accepted a statement the referee's
+  policy held from execution, which names its `held_reason` and records `accepted`. Only a
+  `dry_run_held` receipt carries a `held_reason`. A receipt without the field binds as before, and
+  `summary` counts it as unlabelled (legacy), never as executed. An effect receipt from a dry run
+  fails: an effect needs its case executed.
 - `query_id`, `query_id_sha256` or both. Canonical-recorder runs keep only the hash. A receipt
   with neither loads, but it is inadmissible: it can never satisfy an obligation.
 - `warehouse_version`, and `recorded_at` in RFC 3339 UTC.

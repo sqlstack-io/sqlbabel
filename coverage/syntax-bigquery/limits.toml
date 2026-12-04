@@ -5360,6 +5360,22 @@ disposition = "observe"
 reason = "observe: the open-source parser cannot judge this object type (the object-type exception), and the first live dry runs parsed the statement with OPTIONS ( ), refusing it only at analysis (a location or name check), so whether the empty list is syntax is left to the receipts"
 
 [[suppress]]
+form = "bq.security_admin.alter-organization-set-options"
+kind = "required_operand_missing"
+target = "<organization_set_options_list>"
+note = "omit <organization_set_options_list>"
+disposition = "observe"
+reason = "observe: the open-source parser cannot judge this object type (the object-type exception), and the reference shows the option list with at least one option without saying it may not be empty; a live dry run accepted the statement with OPTIONS ( ), so whether the empty list is syntax is left to the receipts"
+
+[[suppress]]
+form = "bq.security_admin.alter-project-set-options"
+kind = "required_operand_missing"
+target = "<project_set_options_list>"
+note = "omit <project_set_options_list>"
+disposition = "observe"
+reason = "observe: the open-source parser cannot judge this object type (the object-type exception), and the reference shows the option list with at least one option without saying it may not be empty; a live dry run accepted the statement with OPTIONS ( ), so whether the empty list is syntax is left to the receipts"
+
+[[suppress]]
 form = "bq.security_admin.create-capacity"
 kind = "required_operand_missing"
 target = "<capacity_commitment_option_list>"
