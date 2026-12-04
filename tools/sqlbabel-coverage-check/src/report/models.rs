@@ -92,6 +92,9 @@ pub struct Snapshot {
     /// Adopted rows whose reason is `former_orphan`; none before adopted rows were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopted_former_orphans: Option<BTreeSet<String>>,
+    /// Every adopted row's case id, whatever its reason; none before all adopted rows were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted_rows: Option<BTreeSet<String>>,
 }
 
 /// `receipt-disagreements.toml`: receipted cases the parser contradicts today, case keys by form.
@@ -150,7 +153,7 @@ pub struct SnapshotDiff {
     pub disagreements_resolved: Vec<String>,
     /// Listed cases the target branch's disagreements file did not list: the list only shrinks.
     pub disagreements_added: Vec<String>,
-    /// Receipts refused as syntax that lost their case since the target branch, unlisted: regressions.
+    /// Unlisted receipts refused as syntax whose case the target judged, now orphaned or adopted.
     pub reject_cases_removed: Vec<String>,
     /// Fields the committed baseline lacks, so a guard that reads them would be off: failing.
     pub baseline_fields_missing: Vec<String>,
