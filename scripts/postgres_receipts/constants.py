@@ -116,6 +116,7 @@ SYNTAX_ERROR: str = "syntax_error"
 SEMANTIC_ERROR: str = "semantic_error"
 RUNTIME_ERROR: str = "runtime_error"
 UNSUPPORTED_FEATURE: str = "unsupported_feature"
+RAW_PARSER_REFUSAL: str = "raw_parser_refusal"
 OUTCOME_ACCEPTED: str = "accepted"
 OUTCOME_ERROR: str = "error"
 SYNTAX_SQLSTATES: frozenset[str] = frozenset({"42601"})
@@ -127,6 +128,9 @@ BASIS_PARSE_ONLY: str = "parse-only sqlstate {sqlstate}"
 BASIS_AFTER_PARSE: str = "sqlstate_after_parse {sqlstate}"
 BASIS_CLASS: str = "sqlstate class {sqlclass}"
 BASIS_SQLSTATE: str = "sqlstate {sqlstate}"
+BASIS_RAW_PARSER: str = "parse-only sqlstate {sqlstate}, and the raw parser refused the text"
+ORACLE_KEY: str = "oracle"
+REFUSED_KEY: str = "refused"
 UNDECIDED_LOST: str = "the server closed the connection before the case's answer arrived"
 UNDECIDED_SETUP: str = "the case's setup failed: {message}"
 UNDECIDED_NO_SQLSTATE: str = "the server answered with an error that carries no SQLSTATE: {message}"
@@ -151,6 +155,7 @@ COMPARED_KEYS: tuple[str, ...] = (
     "engine_code",
     "parse_only_sqlstate",
     "parser_check",
+    "raw_parser",
     "capture_method",
     "message",
     "capture_sha256",

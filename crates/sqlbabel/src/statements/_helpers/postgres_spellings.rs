@@ -7,7 +7,9 @@ use sqlbabel_evidence::cases::models::CaseInput;
 use sqlbabel_parse::postgres::scan::main::scan::scan;
 use sqlbabel_parse::postgres::scan::models::{Token, TokenKind};
 
-use crate::statements::constants::SPELLING;
+use crate::statements::constants::{
+    CALL_KEY_VALUE, CALL_ORDERED, CALL_SIMILAR, CALL_WITHIN_GROUP, SPELLING,
+};
 
 /// The operators PostgreSQL names itself, as written, and their spelling keys.
 const OPERATORS: &[(&str, &str)] = &[
@@ -323,6 +325,12 @@ const JOIN_ENDS: &[&str] = &[
     "except",
 ];
 
+/// Words that join a call's arguments in place of commas, as `substring(s FROM 1 FOR 2)` and `substring(s SIMILAR p ESCAPE e)` do.
+const JOINING_WORDS: &[&str] = &["from", "for", "similar", "placing"];
+
+/// Words that open a query standing as a call's argument, whose own FROM joins no arguments.
+const QUERY_WORDS: &[&str] = &["select", "with", "values"];
+
 /// Words after which `a.b` names a relation, a type, a collation or a target rather than a column.
 const NOT_COLUMN_BEFORE: &[&str] = &[
     "from", "join", "only", "lateral", "table", "into", "update", "as", "column", "collate", "view",
@@ -417,7 +425,90 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
         .map(|key| format!("{SPELLING}{key}"))
         .collect();
     spellings.extend(typed_operators(&tokens, sql, inputs));
+    spellings.extend(special_call_shapes(&tokens));
     spellings
+}
+
+/// The shape keys of calls whose documented forms differ by what stands in or after their parentheses: `call_within_group:` before `WITHIN GROUP`, else `call_ordered:` with `ORDER BY` among the arguments, `call_similar:` with `SIMILAR`, and `call_key_value:` with `VALUE` or `:` between a key and its value, each at the call's top level.
+fn special_call_shapes(tokens: &[Token]) -> BTreeSet<String> {
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    for open in 1..tokens.len() {
+        if tokens[open].kind != TokenKind::Char('(') {
+            continue;
+        }
+        let (Some(name), Some(close)) = (word(&tokens[open - 1]), closing(tokens, open)) else {
+            continue;
+        };
+        let name = name.to_ascii_uppercase();
+        let within = tokens.get(close + 1).and_then(word) == Some("within")
+            && tokens.get(close + 2).and_then(word) == Some("group");
+        let top = top_level(tokens, open, close);
+        let has_word = |wanted: &str| top.iter().any(|token| word(token) == Some(wanted));
+        let ordered = top
+            .windows(2)
+            .any(|pair| word(pair[0]) == Some("order") && word(pair[1]) == Some("by"));
+        let colon = top.iter().any(|token| token.kind == TokenKind::Char(':'));
+        if within {
+            keys.insert(format!("{CALL_WITHIN_GROUP}{name}"));
+        } else if ordered {
+            keys.insert(format!("{CALL_ORDERED}{name}"));
+        }
+        if has_word("similar") {
+            keys.insert(format!("{CALL_SIMILAR}{name}"));
+        }
+        if has_word("value") || colon {
+            keys.insert(format!("{CALL_KEY_VALUE}{name}"));
+        }
+    }
+    keys
+}
+
+/// The upper-case names every call of which in PostgreSQL `sql` joins its arguments by words rather than commas: none of them is the comma-separated call form, so the statement keys no plain call of them.
+pub(crate) fn word_joined_calls(sql: &str) -> BTreeSet<String> {
+    let tokens: Vec<Token> = scan(sql)
+        .into_iter()
+        .filter(|token| !matches!(token.kind, TokenKind::Fault(_)))
+        .collect();
+    let (mut joined, mut plain): (BTreeSet<String>, BTreeSet<String>) = Default::default();
+    for open in 1..tokens.len() {
+        if tokens[open].kind != TokenKind::Char('(') {
+            continue;
+        }
+        let (Some(name), Some(close)) = (word(&tokens[open - 1]), closing(tokens.as_slice(), open))
+        else {
+            continue;
+        };
+        let top = top_level(&tokens, open, close);
+        let query = top
+            .first()
+            .and_then(|token| word(token))
+            .is_some_and(|first| QUERY_WORDS.contains(&first));
+        let by_words = !query
+            && !top.iter().any(|token| token.kind == TokenKind::Char(','))
+            && top
+                .iter()
+                .any(|token| word(token).is_some_and(|word| JOINING_WORDS.contains(&word)));
+        match by_words {
+            true => joined.insert(name.to_ascii_uppercase()),
+            false => plain.insert(name.to_ascii_uppercase()),
+        };
+    }
+    &joined - &plain
+}
+
+/// The tokens between the `(` at `open` and the `)` at `close` that no inner parenthesis or bracket holds.
+fn top_level(tokens: &[Token], open: usize, close: usize) -> Vec<&Token> {
+    let mut depth: usize = 0;
+    let mut top: Vec<&Token> = Vec::new();
+    for token in &tokens[open + 1..close] {
+        match token.kind {
+            TokenKind::Char('(' | '[') => depth += 1,
+            TokenKind::Char(')' | ']') => depth = depth.saturating_sub(1),
+            _ if depth == 0 => top.push(token),
+            _ => {}
+        }
+    }
+    top
 }
 
 /// The operand class of a type as a column, a cast or a typed string names it: an array, a JSON type, a geometric type, a network type, a built-in range or multirange type, a text search type, or a date, time or interval.

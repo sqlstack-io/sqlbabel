@@ -7,22 +7,22 @@ use crate::formats::_helpers::files::{
     family_files, listed, read_jsonl, read_jsonl_lines, read_toml, stray,
 };
 use crate::formats::_helpers::records::{
-    check_alias, check_case, check_definition, check_diagnostic, check_form, check_index,
-    check_obligation, check_reading, check_receipt, check_restatements, check_review, check_source,
-    check_unobservable,
+    check_adopted, check_alias, check_case, check_definition, check_diagnostic, check_form,
+    check_index, check_obligation, check_reading, check_receipt, check_restatements, check_review,
+    check_source, check_unobservable,
 };
 use crate::formats::_helpers::retired::{read_lists, read_reports, retire};
 use crate::formats::constants::{
-    ALIASES_FILE, CASES_DIR, CATALOGUE_DIR, INDEXES_FILE, LIMITS_FILE, MARKS, MARKS_DIR,
-    OBLIGATIONS_DIR, RECEIPT_REPORT_SUFFIX, RECEIPTS_DIR, REVIEWS_DIR, SOURCES_FILE,
+    ADOPTED_DIR, ALIASES_FILE, CASES_DIR, CATALOGUE_DIR, INDEXES_FILE, LIMITS_FILE, MARKS,
+    MARKS_DIR, OBLIGATIONS_DIR, RECEIPT_REPORT_SUFFIX, RECEIPTS_DIR, REVIEWS_DIR, SOURCES_FILE,
     UNOBSERVABLE_DIR,
 };
 use crate::formats::models::{
     Alias, AliasesFile, Case, CatalogueFile, Diagnostic, Index, IndexesFile, LimitsFile, Mark,
-    Obligation, ObligationsFile, Reading, Receipt, Review, ReviewsFile, Source, SourcesFile,
+    Obligation, ObligationsFile, Receipt, Review, ReviewsFile, Source, SourcesFile, SuppressKey,
     Unobservable, UnobservableFile,
 };
-use crate::formats::types::{FamilyCatalogue, LoadedReceipts};
+use crate::formats::types::{FamilyCatalogue, Limits, LoadedReceipts};
 
 /// What one section of the tree yields.
 pub(crate) struct Section<T> {
@@ -183,6 +183,21 @@ pub(crate) fn load_cases(root: &Path) -> Section<BTreeMap<String, Vec<Case>>> {
     Section::of(records, declared, problems)
 }
 
+/// `adopted/*.jsonl`: optional, each row a reject case that cites no obligation, so any file name.
+pub(crate) fn load_adopted(root: &Path) -> Section<Vec<Case>> {
+    let (paths, others) = listed(&root.join(ADOPTED_DIR), "jsonl");
+    let mut problems: Vec<String> = others.iter().map(|path| stray(path, "jsonl")).collect();
+    let mut records: Vec<Case> = Vec::new();
+    for path in paths {
+        let (rows, read_problems) = read_jsonl::<Case>(&path);
+        problems.extend(read_problems);
+        problems.extend(rows.iter().flat_map(check_adopted));
+        records.extend(rows);
+    }
+    let declared: Vec<String> = records.iter().map(|row| row.case_id.clone()).collect();
+    Section::of(records, declared, problems)
+}
+
 /// `marks/<family>.jsonl`: optional, each mark one of MARKS and each case marked at most once.
 pub(crate) fn load_marks(root: &Path) -> Section<Vec<Mark>> {
     let (paths, others) = listed(&root.join(MARKS_DIR), "jsonl");
@@ -278,11 +293,23 @@ pub(crate) fn load_unobservable(root: &Path) -> Section<(Vec<Unobservable>, Vec<
 }
 
 /// The readings in `limits.toml`, which must exist, and its `[[suppress]]` row count per family.
-pub(crate) fn load_readings(root: &Path) -> Section<(Vec<Reading>, BTreeMap<String, usize>)> {
+pub(crate) fn load_readings(root: &Path) -> Section<Limits> {
     match read_toml::<LimitsFile>(&root.join(LIMITS_FILE)) {
         Ok((file, _)) => {
             let mut problems: Vec<String> = file.readings.iter().flat_map(check_reading).collect();
             let mut suppressed: BTreeMap<String, usize> = BTreeMap::new();
+            let keys: BTreeSet<SuppressKey> = file
+                .suppressions
+                .iter()
+                .filter_map(|row| {
+                    let field = |name: &str| Some(row.get(name)?.as_str()?.to_owned());
+                    Some(SuppressKey {
+                        form: field("form")?,
+                        kind: field("kind")?,
+                        target: field("target")?,
+                    })
+                })
+                .collect();
             for (index, row) in file.suppressions.iter().enumerate() {
                 match row
                     .get("form")
@@ -301,9 +328,13 @@ pub(crate) fn load_readings(root: &Path) -> Section<(Vec<Reading>, BTreeMap<Stri
                     .filter(|reading| !seen.insert(reading.form.as_str()))
                     .map(|reading| format!("reading {}: listed twice", reading.form)),
             );
-            Section::of((file.readings, suppressed), Vec::new(), problems)
+            Section::of((file.readings, suppressed, keys), Vec::new(), problems)
         }
-        Err(problem) => Section::of((Vec::new(), BTreeMap::new()), Vec::new(), vec![problem]),
+        Err(problem) => Section::of(
+            (Vec::new(), BTreeMap::new(), BTreeSet::new()),
+            Vec::new(),
+            vec![problem],
+        ),
     }
 }
 
@@ -332,10 +363,11 @@ pub(crate) struct Sections {
     pub(crate) catalogue: Section<FamilyCatalogue>,
     pub(crate) obligations: Section<BTreeMap<String, Vec<Obligation>>>,
     pub(crate) cases: Section<BTreeMap<String, Vec<Case>>>,
+    pub(crate) adopted: Section<Vec<Case>>,
     pub(crate) receipts: Section<LoadedReceipts>,
     pub(crate) reviews: Section<Vec<Review>>,
     pub(crate) unobservable: Section<(Vec<Unobservable>, Vec<Diagnostic>)>,
-    pub(crate) readings: Section<(Vec<Reading>, BTreeMap<String, usize>)>,
+    pub(crate) readings: Section<Limits>,
     pub(crate) marks: Section<Vec<Mark>>,
 }
 
@@ -349,6 +381,7 @@ impl Sections {
             &self.catalogue.problems,
             &self.obligations.problems,
             &self.cases.problems,
+            &self.adopted.problems,
             &self.receipts.problems,
             &self.reviews.problems,
             &self.unobservable.problems,
@@ -366,6 +399,7 @@ impl Sections {
                 &self.catalogue.declared,
                 &self.obligations.declared,
                 &self.cases.declared,
+                &self.adopted.declared,
                 &self.reviews.declared,
                 &self.marks.declared,
             ]
@@ -388,6 +422,7 @@ pub(crate) fn load_sections(root: &Path, evidence: &Path) -> Sections {
         catalogue,
         obligations: load_obligations(root),
         cases: load_cases(evidence),
+        adopted: load_adopted(evidence),
         receipts: load_receipts(evidence),
         reviews: load_reviews(root),
         unobservable: load_unobservable(root),

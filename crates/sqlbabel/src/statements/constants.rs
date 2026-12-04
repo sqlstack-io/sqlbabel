@@ -36,3 +36,11 @@ pub const CALL_OVER: &str = "call_over:";
 pub const CALL_NAMED: &str = "call_named:";
 /// The key prefix of a function called without parentheses.
 pub const CALL_BARE: &str = "call_bare:";
+/// The key prefix of an aggregate call followed by `WITHIN GROUP`.
+pub const CALL_WITHIN_GROUP: &str = "call_within_group:";
+/// The key prefix of an aggregate call with `ORDER BY` among its arguments.
+pub const CALL_ORDERED: &str = "call_ordered:";
+/// The key prefix of a call with `SIMILAR` between its arguments.
+pub const CALL_SIMILAR: &str = "call_similar:";
+/// The key prefix of a call pairing keys with values by `VALUE` or `:`.
+pub const CALL_KEY_VALUE: &str = "call_key_value:";

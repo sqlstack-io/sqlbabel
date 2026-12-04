@@ -26,6 +26,11 @@ pub trait CaseConverter: std::fmt::Debug + Sync {
         }
     }
 
+    /// Each call of `case` whose arguments the converter types, by upper-case name and the arguments' type families, whether or not the case converts; none for a converter that does not type calls apart from converting.
+    fn typed_calls(&self, _case: &LoadedCase) -> Vec<(String, Vec<String>)> {
+        Vec::new()
+    }
+
     /// The converted `sql` as users see it, or why laying it out changed more than whitespace.
     fn laid_out(&self, sql: &str) -> Result<String, String> {
         Ok(sql.to_owned())

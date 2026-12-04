@@ -9,11 +9,14 @@ use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
-use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
+use crate::statements::_helpers::postgres_spellings::{
+    postgres_token_spellings, word_joined_calls,
+};
 use crate::statements::_helpers::spellings::tree_spellings;
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
 use crate::statements::tests::test_types::{
     EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase, SqliteSpellingsTestCase,
+    WordJoinedCallsTestCase,
 };
 
 #[test]
@@ -39,6 +42,16 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
             sql: "SELECT NULL_COUNT(c) FROM t",
             expected_keys: &["call:NULL_COUNT"],
         },
+        SpellingsTestCase {
+            description: "an aggregate before WITHIN GROUP keys its WITHIN GROUP shape beside its call",
+            sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY c) FROM t",
+            expected_keys: &["call:PERCENTILE_CONT", "call_within_group:PERCENTILE_CONT"],
+        },
+        SpellingsTestCase {
+            description: "WITHIN GROUP over a window keys the window shape, not WITHIN GROUP",
+            sql: "SELECT LISTAGG(c) WITHIN GROUP (ORDER BY c) OVER (PARTITION BY d) FROM t",
+            expected_keys: &["call_over:LISTAGG"],
+        },
     ];
     for test_case in test_cases {
         let statements =
@@ -55,6 +68,42 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
             .collect();
 
         assert_eq!(calls, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_postgres_calls_when_reading_their_joining_then_only_names_never_called_with_commas_are_word_joined()
+ {
+    let test_cases = [
+        WordJoinedCallsTestCase {
+            description: "FROM, FOR, SIMILAR and PLACING join the arguments of every call of the name",
+            sql: "SELECT substring(s FROM 1 FOR 2), substring(s SIMILAR 'a' ESCAPE '#'), overlay(s PLACING 'x' FROM 2) FROM t",
+            expected_names: &["OVERLAY", "SUBSTRING"],
+        },
+        WordJoinedCallsTestCase {
+            description: "a comma-separated call of the name beside a word-joined one",
+            sql: "SELECT substring(s FROM 2), substring(s, 'a', '#') FROM t",
+            expected_names: &[],
+        },
+        WordJoinedCallsTestCase {
+            description: "a query's FROM inside a call joins no arguments",
+            sql: "SELECT array(SELECT a FROM u), exists(SELECT 1 FROM u) FROM t",
+            expected_names: &[],
+        },
+        WordJoinedCallsTestCase {
+            description: "a FROM inside a nested call or a comma beside it joins nothing at the top level",
+            sql: "SELECT upper(substring(s FROM 2)), coalesce(x, 1) FROM t",
+            expected_names: &["SUBSTRING"],
+        },
+    ];
+    for test_case in test_cases {
+        let names = word_joined_calls(test_case.sql);
+        assert_eq!(
+            names.iter().map(String::as_str).collect::<Vec<_>>(),
+            test_case.expected_names,
+            "{}",
+            test_case.description
+        );
     }
 }
 
@@ -197,6 +246,32 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "syntax:datetime_slash",
             ],
             expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "WITHIN GROUP, ORDER BY among the arguments, SIMILAR and key VALUE pairs key the call's special shape",
+            sql: "SELECT rank(1) WITHIN GROUP (ORDER BY x), string_agg(s, ',' ORDER BY s), substring(s SIMILAR 'a' ESCAPE '#'), json_object('k' VALUE 1), json_object('k' : 2) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "call_within_group:RANK",
+                "call_ordered:STRING_AGG",
+                "call_similar:SUBSTRING",
+                "call_key_value:JSON_OBJECT",
+            ],
+            expected_absent_keys: &["call_ordered:RANK"],
+        },
+        PostgresSpellingsTestCase {
+            description: "plain calls, an ORDER BY inside a nested query or OVER, and a slice's colon key no special shape",
+            sql: "SELECT string_agg(s, ','), rank() OVER (ORDER BY x), count((SELECT max(a) FROM u ORDER BY 1)), json_object(ARRAY['a'], a[1:2]), substring(s FROM 1) FROM t",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "call_ordered:STRING_AGG",
+                "call_ordered:RANK",
+                "call_ordered:COUNT",
+                "call_key_value:JSON_OBJECT",
+                "call_similar:SUBSTRING",
+                "call_within_group:RANK",
+            ],
         },
         PostgresSpellingsTestCase {
             description: "+ - * / between numbers, number columns and casts key the numeric form",

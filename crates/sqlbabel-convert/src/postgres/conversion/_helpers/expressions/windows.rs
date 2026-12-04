@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::strings::literal_integer;
 use crate::postgres::conversion::_helpers::functions::aggregates::window_aggregate;
+use crate::postgres::conversion::_helpers::functions::calls::argument_families;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside_function, refused_function, understood,
@@ -121,6 +122,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         .iter()
         .map(|argument| expression(argument, inner))
         .collect::<Result<_, _>>()?;
+    site.log.call(&name, argument_families(&args));
     let ranking = matches!(
         name.as_str(),
         "rank" | "dense_rank" | "percent_rank" | "cume_dist" | "row_number" | "ntile"
