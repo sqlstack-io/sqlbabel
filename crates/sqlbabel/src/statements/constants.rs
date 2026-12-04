@@ -24,6 +24,8 @@ pub const CATEGORIES: [RefusalCategory; 9] = [
 ];
 /// The join hints Databricks's join-hint form names, each naming a relation of the join.
 pub const JOIN_HINTS: [&str; 4] = ["BROADCASTJOIN", "MAPJOIN", "SHUFFLE_MERGE", "MERGEJOIN"];
+/// The cast type key of a Databricks timestamp without a time zone, as its typed literal reads.
+pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 /// The key prefix of a spelling the construct keys merge, such as `<>` beside `!=`.
 pub const SPELLING: &str = "spelling:";
 /// The prefix of a cast target's construct key, which an input column's type adds.

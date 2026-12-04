@@ -644,10 +644,7 @@ forms = ["db.expressions.smallint-type"]
 constructs = ["cast:STRING"]
 forms = ["db.expressions.string-type"]
 
-[[link]]
-constructs = ["cast:TIMESTAMP"]
-forms = ["db.expressions.timestamp-type.timestamp"]
-
+# A cast to TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE reads as cast:TIMESTAMPNTZ, below.
 [[link]]
 constructs = ["cast:TIMESTAMPTZ"]
 forms = ["db.expressions.timestamp-type.timestamp"]
@@ -1123,3 +1120,119 @@ forms = ["db.transaction_session.conf-mgmt-set-timezone"]
 [[link]]
 constructs = ["syntax:stmt_set_timezone"]
 forms = ["db.transaction_session.timezone"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_add_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_add_columns"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.add"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_add_constraint"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_alter_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column", "db.ddl.alter-table-manage-column.alter-change-comment-first"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_change_column"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-comment-first"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_drop_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_drop_columns"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.drop"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_drop_constraint"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-drop-constraint"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_rename_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column", "db.ddl.alter-table-manage-column.rename-column-to-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_rename_to"]
+forms = ["db.ddl.alter-table"]
+
+[[link]]
+constructs = ["syntax:stmt_begin"]
+forms = ["db.transaction_session.begin"]
+
+[[link]]
+constructs = ["syntax:stmt_commit"]
+forms = ["db.transaction_session.commit"]
+
+[[link]]
+constructs = ["syntax:stmt_create_table"]
+forms = ["db.ddl.create-table-using"]
+
+[[link]]
+constructs = ["syntax:stmt_create_table_clone"]
+forms = ["db.ddl.clone.create-table-clone"]
+
+[[link]]
+constructs = ["syntax:stmt_create_table_like"]
+forms = ["db.ddl.create-table-like"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_variable"]
+forms = ["db.transaction_session.drop-variable"]
+
+[[link]]
+constructs = ["syntax:stmt_execute_immediate"]
+forms = ["db.scripting.execute-immediate"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_by_name"]
+forms = ["db.dml.insert-into.into"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_into"]
+forms = ["db.dml.insert-into.into"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_overwrite"]
+forms = ["db.dml.insert-into.overwrite-into"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_replace_on"]
+forms = ["db.dml.insert-into.into-replace-on"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_replace_using"]
+forms = ["db.dml.insert-into.into.syntax"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_values_default"]
+forms = ["db.dml.insert-into.values-default"]
+
+[[link]]
+constructs = ["syntax:stmt_replace_table_clone"]
+forms = ["db.ddl.clone.replace-table-clone"]
+
+[[link]]
+constructs = ["syntax:stmt_rollback"]
+forms = ["db.transaction_session.rollback"]
+
+[[link]]
+constructs = ["syntax:stmt_set_tblproperties"]
+forms = ["db.ddl.alter-table", "db.ddl.tblproperties.set-tblproperties"]
+
+[[link]]
+constructs = ["syntax:stmt_set_variable"]
+forms = ["db.transaction_session.set-variable.set-default"]
+
+[[link]]
+constructs = ["syntax:stmt_set_variable_query"]
+forms = ["db.transaction_session.set-variable.set"]
+
+[[link]]
+constructs = ["syntax:stmt_unset_tblproperties"]
+forms = ["db.ddl.alter-table", "db.ddl.tblproperties.unset-tblproperties"]

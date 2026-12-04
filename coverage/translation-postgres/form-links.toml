@@ -13,21 +13,23 @@
 constructs = ["node:select"]
 forms = ["pg.query.select.select"]
 
-# Arithmetic and the operators PostgreSQL names itself.
+# Arithmetic and the operators PostgreSQL names itself. The reader keys + - * / numeric between two
+# numbers, columns, strings or casts of no date, JSON, geometric, network, range, text search or array
+# type; those operators link by their own syntax keys below.
 [[link]]
-constructs = ["node:add"]
+constructs = ["node:add", "syntax:numeric_plus"]
 forms = ["pg.expressions.math.op-plus"]
 
 [[link]]
-constructs = ["node:sub"]
+constructs = ["node:sub", "syntax:numeric_minus"]
 forms = ["pg.expressions.math.op-minus"]
 
 [[link]]
-constructs = ["node:mul"]
+constructs = ["node:mul", "syntax:numeric_star"]
 forms = ["pg.expressions.math.op-star"]
 
 [[link]]
-constructs = ["node:div"]
+constructs = ["node:div", "syntax:numeric_slash"]
 forms = ["pg.expressions.math.op-slash"]
 
 [[link]]
@@ -199,8 +201,10 @@ forms = ["pg.expressions.sql-expressions.array-constructor"]
 
 # Rows and subqueries. The reader keys IN, ANY, SOME and ALL over a subquery by whether a value or a
 # row stands before them, a row compared with a row or a subquery, and a subquery that stands alone.
+# A list in parentheses is a row only in an expression: the reader keys it apart from column lists,
+# VALUES rows, queries and call arguments.
 [[link]]
-constructs = ["node:tuple"]
+constructs = ["node:tuple", "spelling:row_constructor"]
 forms = ["pg.expressions.sql-expressions.row-constructor"]
 
 [[link]]
@@ -1187,7 +1191,7 @@ constructs = ["spelling:qualified_column"]
 forms = ["pg.expressions.sql-expressions.column-reference"]
 
 [[link]]
-constructs = ["node:dot"]
+constructs = ["node:dot", "spelling:field_selection"]
 forms = ["pg.expressions.sql-expressions.field-selection"]
 
 [[link]]
@@ -1595,12 +1599,9 @@ forms = ["pg.ddl.alter-view.rename-to-column"]
 constructs = ["spelling:stmt_alter_table_add_constraint"]
 forms = ["pg.ddl.alter-table.add-not-valid"]
 
-# A shell: ADD ... USING INDEX writes no construct of its own beside a plain ADD of a constraint,
-# so the USING INDEX form takes credit only from its own hand cases.
 [[link]]
-constructs = ["spelling:stmt_alter_table_add_constraint"]
+constructs = ["spelling:stmt_alter_table_add_constraint_using_index"]
 forms = ["pg.ddl.alter-table.add"]
-shell = true
 
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_column"]
@@ -2280,6 +2281,18 @@ forms = ["pg.expressions.datatype.tsquery"]
 [[link]]
 constructs = ["cast:TSVECTOR"]
 forms = ["pg.expressions.datatype.tsvector"]
+
+[[link]]
+constructs = ["cast:PG_SNAPSHOT"]
+forms = ["pg.expressions.datatype.pg-snapshot"]
+
+[[link]]
+constructs = ["cast:TXID_SNAPSHOT"]
+forms = ["pg.expressions.datatype.txid-snapshot"]
+
+[[no_form]]
+constructs = ["cast:XID8"]
+reason = "The catalogue has no xid8 type form: PostgreSQL's documentation names xid8 only as an argument and result type of the snapshot and transaction functions, whose forms link by the function's name."
 
 # Domains, collations, materialized views, ALTER TYPE actions, typed tables, row-level security and cursors,
 # by the statement-form key their effect statements spell.

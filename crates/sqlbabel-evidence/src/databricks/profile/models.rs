@@ -38,7 +38,7 @@ impl EvidenceProfile for DatabricksEvidence {
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
-        databricks_probe(probe, false)
+        databricks_probe(probe, (false, false))
     }
 
     fn effect_probe_sql(

@@ -6,15 +6,13 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::postgres::conversion::constants::{NETWORK_RULE, WHOLE_ADDRESS_MASK};
+use crate::postgres::conversion::constants::{COALESCE, NETWORK_RULE, WHOLE_ADDRESS_MASK};
 use crate::postgres::conversion::models::{Address, Emitted, Literal, Net, PostgresType};
 
 /// The error an address operation past the family's addresses raises, as PostgreSQL's message reads it.
 const RESULT_RANGE_ERROR: &str = "result is out of range";
 /// The error text raises where no rule shows how PostgreSQL reads it as a network type.
 const UNREAD_NETWORK_ERROR: &str = "no rule reads this text as PostgreSQL reads a network address";
-/// The error `abbrev` of an IPv6 cidr raises where no rule shows how PostgreSQL abbreviates it.
-const UNWRITTEN_CIDR_ERROR: &str = "no rule abbreviates an IPv6 cidr as PostgreSQL does";
 /// Every bit of a UHUGEINT, from which a family's masks are shifted.
 const ALL_BITS: &str = "~ CAST(0 AS UHUGEINT)";
 /// The bits of an IPv4 and an IPv6 address.
@@ -64,6 +62,14 @@ const MULTICAST_OCTET: u8 = 224;
 const ZERO_RUN: usize = 2;
 /// The groups above the IPv4 address in an IPv4-mapped IPv6 one.
 const V4_MAPPED: u128 = 0xFFFF;
+/// The largest bigint, as an address difference.
+const BIGINT_MAX: u128 = i64::MAX.unsigned_abs() as u128;
+/// The word an IPv6 address's IPv4 tail starts at: its last two words hold the IPv4 octets.
+const IPV4_TAIL_WORD: usize = 6;
+/// The mask length past which inet_cidr_ntop_ipv6 writes an IPv4 tail's last octet.
+const LAST_OCTET_FROM: u32 = 120;
+/// The bytes of a macaddr.
+const MAC_BYTES: usize = 6;
 
 /// How text reads as a network value: its value, rejected as PostgreSQL rejects it, or unread where no rule shows how PostgreSQL reads it.
 enum Read<T> {
@@ -100,12 +106,15 @@ pub(crate) fn overloads_known(name: &str, own: &[&str]) -> bool {
             && !name.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_'))
 }
 
-/// An operator or function on network values, `None` where no argument is one, so the caller's rules apply.
+/// An operator or function on network values, `None` where no argument is one, or for `coalesce`, which the caller resolves to the arguments' common type, so the caller's rules apply.
 pub(crate) fn network(
     name: &str,
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    if name == COALESCE {
+        return None;
+    }
     let net = |value: &Emitted| match value.data_type {
         PostgresType::Network(net) => Some(net),
         _ => None,
@@ -174,6 +183,10 @@ pub(crate) fn network(
         ("+", [x, n]) | ("+", [n, x]) if address(x) && integer(n) => Some(offset(x, n, false)),
         ("-", [x, n]) if address(x) && integer(n) => Some(offset(x, n, true)),
         ("-", [x, y]) if address(x) && address(y) => {
+            if let (Some(Literal::Address(a)), Some(Literal::Address(b))) = (&x.literal, &y.literal)
+            {
+                return Some(Ok(address_difference(a, b)));
+            }
             let difference = on_addresses(x, y, |a, b| {
                 same_family(
                     a,
@@ -396,6 +409,28 @@ fn bind(value: &Emitted, name: &str, body: impl FnOnce(&Fields) -> String) -> St
     )
 }
 
+/// The key DuckDB orders `value`, an inet or cidr, by as PostgreSQL's network_cmp does: the family, then the network's bits as 0s and 1s, whose common part compares first and the shorter of which sorts first, then the whole address; a constant's key is folded.
+pub(crate) fn ordering_key(value: &Emitted) -> String {
+    if let Some(Literal::Address(a)) = &value.literal {
+        let digits = format!("{:0width$b}", a.value, width = max_bits(a) as usize);
+        return format!(
+            "{{'family': {}, 'prefix': {}, 'address': CAST({} AS UHUGEINT)}}",
+            family_of(a),
+            quoted_text(&digits[..a.bits as usize]),
+            a.value
+        );
+    }
+    bind(value, "net_key", |v| {
+        not_null(
+            &[(value, v)],
+            format!(
+                "{{'family': {}, 'prefix': left(lpad(bin({}), if({} = 4, {IPV4_BITS}, {IPV6_BITS}), '0'), {}), 'address': {}}}",
+                v.family, v.address, v.family, v.bits, v.address
+            ),
+        )
+    })
+}
+
 /// `struct` behind a check that `values` are not NULL, left out for a constant.
 fn not_null(values: &[(&Emitted, &Fields)], result: String) -> String {
     let checks: Vec<String> = values
@@ -523,6 +558,25 @@ fn offset(x: &Emitted, n: &Emitted, minus: bool) -> Result<Emitted, Refusal> {
     Ok(typed(sql, PostgresType::Network(Net::Inet)))
 }
 
+/// `a - b` of two address constants, folded as inetmi computes it: a bigint, or its error where the families differ or the difference is past a bigint.
+fn address_difference(a: &Address, b: &Address) -> Emitted {
+    let difference = match a.value >= b.value {
+        true => (a.value - b.value <= BIGINT_MAX).then(|| (a.value - b.value) as i64),
+        false => {
+            (b.value - a.value <= BIGINT_MAX + 1).then(|| (-((b.value - a.value) as i128)) as i64)
+        }
+    };
+    let sql = match (a.v6 == b.v6, difference) {
+        (false, _) => format!(
+            "error({})",
+            rejected("cannot subtract inet values of different sizes")
+        ),
+        (true, Some(difference)) => format!("CAST({difference} AS BIGINT)"),
+        (true, None) => format!("error('{RESULT_RANGE_ERROR}')"),
+    };
+    typed(sql, PostgresType::BigInt)
+}
+
 /// `<<`, `<<=`, `>>`, `>>=` or `&&`: whether one address's network holds the other's, as network_sub and its siblings compare the leading bits; each part names both operands, so a NULL one makes it NULL.
 fn contains(name: &str, x: &Emitted, y: &Emitted) -> Emitted {
     let sql = bind(x, "net_a", |a| {
@@ -621,10 +675,7 @@ enum Suffix {
 fn abbreviated(x: &Emitted) -> Emitted {
     let text = match x.data_type {
         PostgresType::Network(Net::Cidr) => match &x.literal {
-            Some(Literal::Address(a)) => match cidr_abbrev(a) {
-                Some(text) => quoted_text(&text),
-                None => format!("error('{UNWRITTEN_CIDR_ERROR}')"),
-            },
+            Some(Literal::Address(a)) => quoted_text(&cidr_abbrev(a)),
             _ => bind(x, "net_a", |v| {
                 let octets = (0..4)
                     .map(|at| format!("({} >> {}) & 255", v.address, 24 - 8 * at))
@@ -632,9 +683,10 @@ fn abbreviated(x: &Emitted) -> Emitted {
                     .join(", ");
                 format!(
                     "CASE WHEN {family} = 4 THEN if({bits} = 0, '0', array_to_string([{octets}][1:({bits} + 7) // 8], '.')) || '/' || {bits} \
-                     WHEN {bits} = 0 THEN '::/0' WHEN {family} IS NOT NULL THEN error('{UNWRITTEN_CIDR_ERROR}') END",
+                     WHEN {bits} = 0 THEN '::/0' WHEN {family} IS NOT NULL THEN {ipv6} || '/' || {bits} END",
                     family = v.family,
-                    bits = v.bits
+                    bits = v.bits,
+                    ipv6 = ipv6_cidr_abbrev(v)
                 )
             }),
         },
@@ -643,10 +695,10 @@ fn abbreviated(x: &Emitted) -> Emitted {
     typed(text, PostgresType::Text)
 }
 
-/// `abbrev` of a cidr constant: its IPv4 octets up to the mask, `None` for an IPv6 one other than `::/0`.
-fn cidr_abbrev(address: &Address) -> Option<String> {
+/// `abbrev` of a cidr constant as inet_cidr_ntop writes it: IPv4 octets up to the mask, or IPv6 words up to the mask.
+fn cidr_abbrev(address: &Address) -> String {
     if address.v6 {
-        return (address.bits == 0).then(|| "::/0".to_owned());
+        return ipv6_cidr_text(address.value.to_be_bytes(), address.bits);
     }
     let octets = (address.value as u32).to_be_bytes();
     let shown: Vec<String> = octets
@@ -658,7 +710,107 @@ fn cidr_abbrev(address: &Address) -> Option<String> {
         true => "0".to_owned(),
         false => shown.join("."),
     };
-    Some(format!("{body}/{}", address.bits))
+    format!("{body}/{}", address.bits)
+}
+
+/// inet_cidr_ntop_ipv6: the words up to the mask, at least two, the zero run it finds written `::`, and the last words as IPv4 octets where the run is a mapped or compatible prefix. Its run search keeps counting a shorter run across the words that end it, which this keeps.
+fn ipv6_cidr_text(bytes: [u8; IPV6_BYTES], bits: u32) -> String {
+    if bits == 0 {
+        return "::/0".to_owned();
+    }
+    let words = (bits.div_ceil(16) as usize).max(GROUP_BYTES);
+    let word = |p: usize| u32::from(bytes[2 * p]) << 8 | u32::from(bytes[2 * p + 1]);
+    let (mut zero_s, mut zero_l, mut tmp_s, mut tmp_l) = (0, 0, 0, 0);
+    for p in 0..words {
+        if word(p) == 0 {
+            if tmp_l == 0 {
+                tmp_s = p;
+            }
+            tmp_l += 1;
+        } else if tmp_l > 0 && zero_l < tmp_l {
+            (zero_s, zero_l, tmp_l) = (tmp_s, tmp_l, 0);
+        }
+    }
+    if tmp_l > 0 && zero_l < tmp_l {
+        (zero_s, zero_l) = (tmp_s, tmp_l);
+    }
+    let ipv4 = zero_l != words
+        && zero_s == 0
+        && (zero_l == IPV4_TAIL_WORD
+            || (zero_l == IPV4_TAIL_WORD - 1 && u128::from(word(IPV4_TAIL_WORD - 1)) == V4_MAPPED)
+            || (zero_l == IPV4_TAIL_WORD + 1
+                && bytes[IPV6_BYTES - 2] != 0
+                && bytes[IPV6_BYTES - 1] != 1));
+    let mut text = String::new();
+    for p in 0..words {
+        if zero_l != 0 && (zero_s..zero_s + zero_l).contains(&p) {
+            if p == zero_s {
+                text.push(':');
+            }
+            if p == words - 1 {
+                text.push(':');
+            }
+        } else if ipv4 && p >= IPV4_TAIL_WORD {
+            text.push(if p == IPV4_TAIL_WORD { ':' } else { '.' });
+            text.push_str(&bytes[2 * p].to_string());
+            if p != IPV4_TAIL_WORD + 1 || bits > LAST_OCTET_FROM {
+                text.push('.');
+                text.push_str(&bytes[2 * p + 1].to_string());
+            }
+        } else {
+            if p > 0 {
+                text.push(':');
+            }
+            text.push_str(&format!("{:x}", word(p)));
+        }
+    }
+    format!("{text}/{bits}")
+}
+
+/// `ipv6_cidr_text` of an IPv6 cidr operand with a mask, as DuckDB SQL without the `/bits`: the words found by a reduce that keeps the same run state.
+fn ipv6_cidr_abbrev(v: &Fields) -> String {
+    let words = format!("greatest(({} + 15) // 16, 2)", v.bits);
+    let word = |p: &str| {
+        format!(
+            "CAST(({} >> CAST(112 - 16 * {p} AS UHUGEINT)) & 65535 AS BIGINT)",
+            v.address
+        )
+    };
+    let byte = |at: &str| {
+        format!(
+            "CAST(({} >> CAST(120 - 8 * ({at}) AS UHUGEINT)) & 255 AS BIGINT)",
+            v.address
+        )
+    };
+    let zero = "CAST(0 AS BIGINT)";
+    let run = format!(
+        "list_reduce(list_transform(range({words}), lambda net_p: {w}), lambda net_r, net_w, net_i: CASE \
+         WHEN net_w = 0 THEN {{'zs': net_r['zs'], 'zl': net_r['zl'], 'ts': if(net_r['tl'] = 0, net_i - 1, net_r['ts']), 'tl': net_r['tl'] + 1}} \
+         WHEN net_r['tl'] > 0 AND net_r['zl'] < net_r['tl'] THEN {{'zs': net_r['ts'], 'zl': net_r['tl'], 'ts': net_r['ts'], 'tl': {zero}}} \
+         ELSE net_r END, {{'zs': {zero}, 'zl': {zero}, 'ts': {zero}, 'tl': {zero}}})",
+        w = word("net_p")
+    );
+    let best = "if(net_z['tl'] > 0 AND net_z['zl'] < net_z['tl'], {'s': net_z['ts'], 'l': net_z['tl']}, {'s': net_z['zs'], 'l': net_z['zl']})";
+    let ipv4 = format!(
+        "net_b['l'] <> {words} AND net_b['s'] = 0 AND (net_b['l'] = 6 OR (net_b['l'] = 5 AND {} = 65535) OR (net_b['l'] = 7 AND {} <> 0 AND {} <> 1))",
+        word("5"),
+        byte("14"),
+        byte("15")
+    );
+    let part = format!(
+        "CASE WHEN net_b['l'] <> 0 AND net_p >= net_b['s'] AND net_p < net_b['s'] + net_b['l'] \
+         THEN if(net_p = net_b['s'], ':', '') || if(net_p = {words} - 1, ':', '') \
+         WHEN {ipv4} AND net_p > 5 THEN if(net_p = 6, ':', '.') || {} || if(net_p <> 7 OR {} > 120, '.' || {}, '') \
+         ELSE if(net_p > 0, ':', '') || format('{{:x}}', {}) END",
+        byte("2 * net_p"),
+        v.bits,
+        byte("2 * net_p + 1"),
+        word("net_p")
+    );
+    format!(
+        "list_transform([{run}], lambda net_z: list_transform([{best}], lambda net_b: \
+         array_to_string(list_transform(range({words}), lambda net_p: {part}), ''))[1])[1]"
+    )
 }
 
 /// The text of the address `x`: its address as inet_net_ntop writes it, then the suffix.
@@ -849,20 +1001,39 @@ fn mac_text(bytes: u64, digits: usize) -> String {
         .join(":")
 }
 
-/// The text column `x` read as `net`: an address or MAC address written in its plainest forms; text PostgreSQL rejects raises its error, and any other text raises that no rule reads it.
+/// The text column `x` read as `net`, as PostgreSQL's readers take it: dotted decimal IPv4 as inet_net_pton_ipv4 (inet: one to four octets, a trailing dot, all 32 bits without a mask, which fewer octets don't fill) and inet_cidr_pton_ipv4 (cidr: the first octet's class without a mask, widened to the octets written), a mask's leading zeros counting for nothing; IPv6 in its plain forms; macaddr in macaddr_in's formats, colon-separated groups other than six rejected; macaddr8 exactly as macaddr8_in. Text PostgreSQL rejects raises its error; cidr's hexadecimal form, a mask of ten or more digits, which C's int may wrap, and other text raise that no rule reads it.
 pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
     let target = PostgresType::Network(net);
     let syntax = rejected(&format!("invalid input syntax for type {}", net.sql_name()));
     let unread = quoted_text(UNREAD_NETWORK_ERROR);
     let body = match net {
         Net::Inet | Net::Cidr => {
-            let v4 = r"([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(/[0-9]{1,2})?";
+            let v4_octets = r"0*[0-9]{1,3}(\.0*[0-9]{1,3}){0,3}";
+            let v4_dot = match net {
+                Net::Inet => r"\.?",
+                _ => "",
+            };
+            let v4 = format!("{v4_octets}{v4_dot}(/0*[0-9]{{1,9}})?");
+            let v4_unread = match net {
+                Net::Cidr => {
+                    format!("{v4_octets}/0*[1-9][0-9]{{9,}}|0[xX][0-9a-fA-F]{{1,8}}(/[0-9]+)?")
+                }
+                _ => format!("{v4_octets}{v4_dot}/0*[1-9][0-9]{{9,}}"),
+            };
             let v6 = r"([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?(::([0-9a-fA-F]{1,4}(:[0-9a-fA-F]{1,4})*)?)?(/(0|[1-9][0-9]{0,2}))?";
-            let octets = "list_transform(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: CAST(net_octet AS BIGINT))";
+            let octets = "list_transform(list_filter(string_split(split_part(net_text, '/', 1), '.'), lambda net_octet: net_octet <> ''), lambda net_octet: CAST(net_octet AS BIGINT))";
+            let v4_default = match net {
+                Net::Cidr => "CASE WHEN len(net_octets) = 1 AND net_octets[1] = 224 THEN 4 ELSE greatest(8 * len(net_octets), CASE WHEN net_octets[1] >= 240 THEN 32 WHEN net_octets[1] >= 224 THEN 8 WHEN net_octets[1] >= 192 THEN 24 WHEN net_octets[1] >= 128 THEN 16 ELSE 8 END) END".to_owned(),
+                _ => IPV4_BITS.to_string(),
+            };
             let v4_bits = format!(
-                "coalesce(CAST(nullif(split_part(net_text, '/', 2), '') AS INTEGER), {IPV4_BITS})"
+                "if(strpos(net_text, '/') > 0, CAST(split_part(net_text, '/', 2) AS BIGINT), {v4_default})"
             );
-            let v4_value = "CAST(list_reduce(net_octets, lambda net_high, net_low: net_high * 256 + net_low) AS UHUGEINT)";
+            let v4_short = match net {
+                Net::Inet => " OR net_bits // 8 > len(net_octets)",
+                _ => "",
+            };
+            let v4_value = "CAST(list_reduce(net_octets, lambda net_high, net_low: net_high * 256 + net_low) << (8 * (4 - len(net_octets))) AS UHUGEINT)";
             let groups = |part: &str| {
                 format!(
                     "list_filter(string_split(coalesce(string_split(split_part(net_text, '/', 1), '::')[{part}], ''), ':'), lambda net_group: net_group <> '')"
@@ -886,7 +1057,7 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
                 _ => String::new(),
             };
             let v4_built = format!(
-                "list_transform([{octets}], lambda net_octets: list_transform([{v4_bits}], lambda net_bits: CASE WHEN list_max(net_octets) > 255 OR net_bits > {IPV4_BITS} THEN error({syntax}){} ELSE {{'family': 4, 'bits': net_bits, 'address': {v4_value}}} END)[1])[1]",
+                "list_transform([{octets}], lambda net_octets: list_transform([{v4_bits}], lambda net_bits: CASE WHEN list_max(net_octets) > {OCTET_MAX} OR net_bits > {IPV4_BITS}{v4_short} THEN error({syntax}){} ELSE {{'family': 4, 'bits': net_bits, 'address': {v4_value}}} END)[1])[1]",
                 host_bits_set(v4_value, "net_bits", IPV4_BITS)
             );
             let v6_value = format!(
@@ -898,48 +1069,46 @@ pub(crate) fn read_network(x: &str, net: Net) -> Emitted {
                 "list_transform([{v6_bits}], lambda net_bits: CASE WHEN net_bits > {IPV6_BITS} OR len({head}) + len({tail}) > if(strpos(net_text, '::') > 0, 7, 8) OR (strpos(net_text, '::') = 0 AND len({head}) <> 8) THEN error({syntax}){} ELSE {{'family': 6, 'bits': net_bits, 'address': {v6_value}}} END)[1]",
                 host_bits_set(&v6_value, "net_bits", IPV6_BITS)
             );
-            let v4_shape = match net {
-                Net::Cidr => "[0-9][0-9a-fA-FxX./]*",
-                _ => "[0-9][0-9./]*",
-            };
             format!(
                 "CASE WHEN strpos(net_text, ':') = 0 AND regexp_full_match(net_text, '{v4}') THEN {v4_built} \
-                 WHEN strpos(net_text, ':') = 0 AND NOT regexp_full_match(net_text, '{v4_shape}') THEN error({syntax}) \
-                 WHEN strpos(net_text, ':') = 0 OR strpos(net_text, '.') > 0 THEN error({unread}) \
+                 WHEN strpos(net_text, ':') = 0 AND regexp_full_match(net_text, '{v4_unread}') THEN error({unread}) \
+                 WHEN strpos(net_text, ':') = 0 THEN error({syntax}) \
+                 WHEN strpos(net_text, '.') > 0 THEN error({unread}) \
                  WHEN regexp_full_match(net_text, '{v6}') THEN {v6_built} ELSE error({syntax}) END"
             )
         }
-        Net::Macaddr | Net::Macaddr8 => {
+        Net::Macaddr => {
             let hex2 = "(?:[0-9a-fA-F]{2})";
-            let shapes: Vec<String> = match net {
-                Net::Macaddr => vec![
-                    format!("{hex2}(:{hex2}){{5}}"),
-                    format!("{hex2}(-{hex2}){{5}}"),
-                    format!("{hex2}{{3}}[:-]{hex2}{{3}}"),
-                    format!(r"{hex2}{{2}}\.{hex2}{{2}}\.{hex2}{{2}}"),
-                    format!("{hex2}{{2}}-{hex2}{{2}}-{hex2}{{2}}"),
-                    format!("{hex2}{{6}}"),
-                ],
-                _ => [":", "-", r"\.", ""]
-                    .iter()
-                    .flat_map(|sep| {
-                        [
-                            format!("{hex2}({sep}{hex2}){{5}}"),
-                            format!("{hex2}({sep}{hex2}){{7}}"),
-                        ]
-                    })
-                    .collect(),
-            };
-            let digits = "regexp_replace(net_text, '[^0-9a-fA-F]', '', 'g')";
-            let value = match net {
-                Net::Macaddr8 => format!(
-                    "list_transform([{digits}], lambda net_hex: CAST('0x' || if(length(net_hex) = 12, net_hex[1:6] || 'fffe' || net_hex[7:12], net_hex) AS UBIGINT))[1]"
-                ),
-                _ => format!("CAST('0x' || {digits} AS UBIGINT)"),
-            };
+            let shapes = [
+                format!("{hex2}(:{hex2}){{5}}"),
+                format!("{hex2}(-{hex2}){{5}}"),
+                format!("{hex2}{{3}}[:-]{hex2}{{3}}"),
+                format!(r"{hex2}{{2}}\.{hex2}{{2}}\.{hex2}{{2}}"),
+                format!("{hex2}{{2}}-{hex2}{{2}}-{hex2}{{2}}"),
+                format!("{hex2}{{6}}"),
+            ];
+            let group = "[0-9a-fA-F]{1,2}";
+            let colons = format!("{group}(:{group}){{0,4}}|{group}(:{group}){{6,}}");
             format!(
-                "CASE WHEN regexp_full_match(net_text, '{}') THEN {value} \
-                 WHEN NOT regexp_matches(net_text, '[0-9a-fA-F]') THEN error({syntax}) ELSE error({unread}) END",
+                "CASE WHEN regexp_full_match(net_text, '{}') THEN CAST('0x' || regexp_replace(net_text, '[^0-9a-fA-F]', '', 'g') AS UBIGINT) \
+                 WHEN regexp_full_match(net_text, '{colons}') OR NOT regexp_matches(net_text, '[0-9a-fA-F]') THEN error({syntax}) ELSE error({unread}) END",
+                shapes.join("|")
+            )
+        }
+        Net::Macaddr8 => {
+            let (hex2, space) = ("[0-9a-fA-F]{2}", r"[ \t\n\v\f\r]");
+            let shapes: Vec<String> = [(":", r"\-."), ("-", ":."), (r"\.", r":\-")]
+                .iter()
+                .map(|(spacer, others)| {
+                    format!(
+                        "{space}*{hex2}({spacer}?{hex2}){{5}}(({spacer}?{hex2}){{2}})?({spacer}?{space}+|{spacer}.?|[^{others}])?"
+                    )
+                })
+                .collect();
+            let bytes = format!("regexp_extract_all(net_text, '{hex2}')");
+            format!(
+                "CASE WHEN regexp_full_match(net_text, '(?s){}') THEN list_transform([{bytes}], lambda net_bytes: CAST('0x' || array_to_string(if(len(net_bytes) = 6, net_bytes[1:3] || ['ff', 'fe'] || net_bytes[4:6], net_bytes), '') AS UBIGINT))[1] \
+                 ELSE error({syntax}) END",
                 shapes.join("|")
             )
         }
@@ -986,18 +1155,20 @@ fn read_address(src: &[u8], cidr: bool) -> Read<Address> {
     Read::Value(address)
 }
 
-/// The mask length after `/` at `i`, digits to the end of the text, as the IPv4 readers take it: `None` where the text goes on, a length past `limit` raising too; more than 9 digits are left unread, as C's int may wrap.
+/// The mask length after `/` at `i`, digits to the end of the text, as the IPv4 readers take it: `None` where the text goes on, a length past `limit` raising too; more than 9 digits after its leading zeros are left unread, as C's int may wrap.
 fn ipv4_bits(src: &[u8], mut i: usize, limit: u32) -> Read<u32> {
     let mut bits: u32 = 0;
     let mut digits = 0;
     let mut ch = at(src, i);
     i += 1;
     loop {
-        bits = bits * 10 + u32::from(ch - b'0');
-        digits += 1;
-        if digits > MASK_DIGITS {
-            return Read::Unread;
+        if bits != 0 || ch != b'0' {
+            digits += 1;
+            if digits > MASK_DIGITS {
+                return Read::Unread;
+            }
         }
+        bits = bits * 10 + u32::from(ch - b'0');
         ch = at(src, i);
         i += 1;
         if !ch.is_ascii_digit() {
@@ -1338,12 +1509,26 @@ fn read_mac(value: &str) -> Read<u64> {
         || shaped(&[12], &[]);
     match (plain, digits.is_empty()) {
         (true, _) => u64::from_str_radix(&digits, 16).map_or(Read::Unread, Read::Value),
+        (false, _) if colon_groups_not_six(value) => Read::Rejected,
         (false, true) => Read::Rejected,
         (false, false) => Read::Unread,
     }
 }
 
-/// macaddr8_in: leading spaces, then six or eight bytes of two hexadecimal digits, one separator kind between any of them, then spaces; six bytes take FF:FE between the third and fourth.
+/// Whether `value` is colon-separated groups of one or two hexadecimal digits, other than six of them, which no format of macaddr_in reads to six values.
+fn colon_groups_not_six(value: &str) -> bool {
+    let groups: Vec<&str> = value.split(':').collect();
+    groups.len() != MAC_BYTES && groups.iter().all(|group| hex_group(group))
+}
+
+/// Whether `group` is one or two hexadecimal digits.
+fn hex_group(group: &str) -> bool {
+    !group.is_empty()
+        && group.len() <= BYTE_DIGITS as usize
+        && group.bytes().all(|ch| ch.is_ascii_hexdigit())
+}
+
+/// macaddr8_in: leading spaces, then six or eight bytes of two hexadecimal digits, one separator kind after any of them, then spaces or one last character; six bytes take FF:FE between the third and fourth.
 fn read_mac8(src: &[u8]) -> Read<u64> {
     let mut i = 0;
     while c_space(at(src, i)) {
@@ -1376,9 +1561,6 @@ fn read_mac8(src: &[u8]) -> Read<u64> {
                 return Read::Rejected;
             }
         }
-    }
-    if at(src, i) != 0 {
-        return Read::Unread;
     }
     let bytes = match bytes.len() {
         6 => [

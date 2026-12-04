@@ -170,6 +170,15 @@ const TYPED_OPERATORS: &[(&str, &[&str])] = &[
     ("textsearch", &["@@", "||", "&&", "<->", "@>", "<@"]),
 ];
 
+/// The arithmetic operators PostgreSQL documents for numbers, keyed `numeric_<name>` between a number and a number or an untyped string literal.
+const NUMERIC_OPERATORS: &[&str] = &["+", "-", "*", "/"];
+
+/// The first words of the number types.
+const NUMBER_TYPE_WORDS: &[&str] = &[
+    "smallint", "integer", "int", "int2", "int4", "int8", "bigint", "numeric", "decimal", "real",
+    "float", "float4", "float8", "double",
+];
+
 /// The names of those operators in their syntax keys, `<class>_<name>`.
 const OPERATOR_NAMES: &[(&str, &str)] = &[
     ("+", "plus"),
@@ -316,9 +325,9 @@ const JOIN_ENDS: &[&str] = &[
     "except",
 ];
 
-/// Words after which `a.b` names a relation, a type or a target rather than a column.
+/// Words after which `a.b` names a relation, a type, a collation or a target rather than a column.
 const NOT_COLUMN_BEFORE: &[&str] = &[
-    "from", "join", "only", "lateral", "table", "into", "update", "as",
+    "from", "join", "only", "lateral", "table", "into", "update", "as", "column", "collate", "view",
 ];
 
 /// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its typed operators over `inputs`.
@@ -389,6 +398,8 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     keys.extend(join_on(&tokens));
     keys.extend(query_commands(&tokens));
     keys.extend(qualified_column(&tokens));
+    keys.extend(field_selection(&tokens));
+    keys.extend(row_constructor(&tokens));
     if tokens
         .windows(2)
         .any(|pair| word(&pair[0]) == Some("operator") && pair[1].kind == TokenKind::Char('('))
@@ -482,7 +493,7 @@ fn type_class(type_text: &str) -> Option<&'static str> {
     }
 }
 
-/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type.
+/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type. The numeric operators key between a number and a number or an untyped string literal: PostgreSQL casts no text type to a number implicitly, so a text column or cast does not resolve to them.
 fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
     let column = |index: usize| {
@@ -509,6 +520,48 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             .or_else(|| column(index))
             .or_else(|| literal(index))
     };
+    let first_word = |type_text: &str| {
+        let lower = type_text.trim().to_ascii_lowercase();
+        let first = lower
+            .split(|character: char| !character.is_ascii_alphanumeric())
+            .next()
+            .unwrap_or_default()
+            .to_owned();
+        (!lower.ends_with(']')).then_some(first)
+    };
+    let number = |type_word: &str| NUMBER_TYPE_WORDS.contains(&type_word).then_some(true);
+    let number_or_text_operand = |index: usize| {
+        let token = tokens.get(index)?;
+        if matches!(token.kind, TokenKind::Integer | TokenKind::Numeric) {
+            return Some(true);
+        }
+        if is_string(token) {
+            return index
+                .checked_sub(1)
+                .and_then(|before| tokens.get(before))
+                .and_then(word)
+                .is_none_or(|before| !TYPE_WORDS.contains(&before))
+                .then_some(false);
+        }
+        let name = word(token)?;
+        if let Some(kind) = number(name) {
+            return Some(kind);
+        }
+        if tokens
+            .get(index + 1)
+            .is_some_and(|next| next.kind == TokenKind::Typecast)
+        {
+            return tokens.get(index + 2).and_then(word).and_then(number);
+        }
+        let followed = tokens
+            .get(index + 1)
+            .is_some_and(|next| matches!(next.kind, TokenKind::Char('[' | '.')));
+        let input = inputs.iter().find(|input| input.column.name == name)?;
+        (!followed)
+            .then(|| first_word(&input.column.data_type))
+            .flatten()
+            .and_then(|type_word| number(&type_word))
+    };
     let mut keys: BTreeSet<String> = BTreeSet::new();
     for (position, token) in tokens.iter().enumerate() {
         let text = sql.get(token.start..token.end).unwrap_or_default();
@@ -519,6 +572,18 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             position.checked_sub(1).and_then(operand),
             operand(position + 1),
         ];
+        let operands = [
+            position.checked_sub(1).and_then(number_or_text_operand),
+            number_or_text_operand(position + 1),
+        ];
+        let numeric = NUMERIC_OPERATORS.contains(&text)
+            && classes.iter().all(Option::is_none)
+            && operands.iter().all(Option::is_some)
+            && operands.contains(&Some(true));
+        if numeric {
+            let key = format!("numeric_{name}");
+            keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+        }
         for class in classes.into_iter().flatten() {
             let documented = TYPED_OPERATORS
                 .iter()
@@ -1126,7 +1191,7 @@ fn query_commands(tokens: &[Token]) -> Vec<&'static str> {
         .collect()
 }
 
-/// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type or target is named.
+/// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type, collation or target is named, nor after a plain name, where it is a column definition's type.
 fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
     let name = |token: &Token| word(token).is_some() || token.kind == TokenKind::QuotedIdent;
     let kind_at = |position: Option<usize>| {
@@ -1142,7 +1207,12 @@ fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
                 && name(&tokens[dot + 1])
                 && !matches!(
                     kind_at(before),
-                    Some(TokenKind::Char('.' | ',') | TokenKind::Typecast)
+                    Some(
+                        TokenKind::Char('.' | ',')
+                            | TokenKind::Typecast
+                            | TokenKind::Ident
+                            | TokenKind::QuotedIdent
+                    )
                 )
                 && !before
                     .and_then(|index| word(&tokens[index]))
@@ -1150,6 +1220,79 @@ fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
                 && !matches!(kind_at(Some(dot + 2)), Some(TokenKind::Char('.' | '(')))
         })
         .then_some("qualified_column")
+}
+
+/// The key of a field selected from a parenthesised row, as `(c).f` or `(c).*`; a qualified column or name is not one.
+fn field_selection(tokens: &[Token]) -> Option<&'static str> {
+    tokens
+        .windows(3)
+        .any(|three| {
+            three[0].kind == TokenKind::Char(')')
+                && three[1].kind == TokenKind::Char('.')
+                && (word(&three[2]).is_some()
+                    || matches!(three[2].kind, TokenKind::QuotedIdent | TokenKind::Char('*')))
+        })
+        .then_some("field_selection")
+}
+
+/// The key of a row constructor: `ROW (` or a parenthesised list in an expression, not a query, a `VALUES` row or the list of `DISTINCT ON`.
+fn row_constructor(tokens: &[Token]) -> Option<&'static str> {
+    let word_at = |index: Option<usize>| index.and_then(|index| tokens.get(index)).and_then(word);
+    (0..tokens.len())
+        .filter(|open| tokens[*open].kind == TokenKind::Char('('))
+        .any(|open| {
+            let before = open.checked_sub(1);
+            closing(tokens, open).is_some_and(|close| row_group(tokens, open, close))
+                && !opens_query(tokens, open)
+                && !values_row(tokens, open)
+                && !(word_at(before) == Some("on")
+                    && word_at(before.and_then(|index| index.checked_sub(1))) == Some("distinct"))
+        })
+        .then_some("row_constructor")
+}
+
+/// Whether the `(` at `open` starts a row of a `VALUES` list: after `VALUES`, or after a comma following such a row.
+fn values_row(tokens: &[Token], open: usize) -> bool {
+    let mut open = open;
+    loop {
+        let Some(before) = open.checked_sub(1) else {
+            return false;
+        };
+        if word(&tokens[before]) == Some("values") {
+            return true;
+        }
+        if tokens[before].kind != TokenKind::Char(',') {
+            return false;
+        }
+        let Some(previous) = before
+            .checked_sub(1)
+            .and_then(|close| opening(tokens, close))
+        else {
+            return false;
+        };
+        open = previous;
+    }
+}
+
+/// The position of the `(` opening the `)` at `close`.
+fn opening(tokens: &[Token], close: usize) -> Option<usize> {
+    if tokens.get(close)?.kind != TokenKind::Char(')') {
+        return None;
+    }
+    let mut depth: usize = 0;
+    for position in (0..=close).rev() {
+        match tokens[position].kind {
+            TokenKind::Char(')') => depth += 1,
+            TokenKind::Char('(') => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(position);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones, read from the separator after each argument's first token.

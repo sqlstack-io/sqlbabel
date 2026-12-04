@@ -10,7 +10,7 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
-use crate::databricks::conversion::constants::EXECUTE_IMMEDIATE;
+use crate::databricks::conversion::constants::{EXECUTE_IMMEDIATE, EXECUTE_IMMEDIATE_KEY};
 
 /// The one statement `sql` holds, read whole by the parser; for `EXECUTE IMMEDIATE 'statement'`, the statement it runs.
 pub(crate) fn one_statement(sql: &str) -> Result<Expression, Refusal> {
@@ -19,7 +19,7 @@ pub(crate) fn one_statement(sql: &str) -> Result<Expression, Refusal> {
         None => Ok(statement),
         Some(inner) if immediate(&inner)?.is_none() => Ok(inner),
         Some(_) => Err(missing(
-            Construct::new(ConstructFamily::Node, "utility_statement"),
+            Construct::new(ConstructFamily::Syntax, EXECUTE_IMMEDIATE_KEY),
             "no rule converts EXECUTE IMMEDIATE of EXECUTE IMMEDIATE".to_owned(),
         )),
     }
@@ -70,7 +70,7 @@ fn immediate(statement: &Expression) -> Result<Option<Expression>, Refusal> {
             parsed_statement(sql).map(Some)
         }
         _ => Err(missing(
-            Construct::new(ConstructFamily::Node, "utility_statement"),
+            Construct::new(ConstructFamily::Syntax, EXECUTE_IMMEDIATE_KEY),
             "no rule converts EXECUTE IMMEDIATE of anything but one string literal".to_owned(),
         )),
     }
