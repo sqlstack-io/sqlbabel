@@ -178,6 +178,15 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
                 "the policy file is invalid: edge-case category `numeric` requires no input",
             ),
         },
+        PolicyTestCase {
+            description: "a tagless edge-case category cannot require an input",
+            replace: "required = [\"null\", \"zero\"]",
+            with: "required = [\"null\", \"zero\"]\ntagless = true",
+            expected_error: Some(
+                "the policy file is invalid: edge-case category `numeric` is tagless and cannot \
+                 require an input",
+            ),
+        },
     ];
 
     for test_case in test_cases {

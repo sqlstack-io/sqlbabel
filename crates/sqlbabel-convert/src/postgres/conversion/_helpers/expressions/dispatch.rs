@@ -24,7 +24,9 @@ use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar
 use crate::postgres::conversion::_helpers::expressions::periods::overlaps;
 use crate::postgres::conversion::_helpers::expressions::spellings::plain_spelling;
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
 use crate::postgres::conversion::_helpers::expressions::windows::window;
+use crate::postgres::conversion::_helpers::expressions::xml::xml_call;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
 use crate::postgres::conversion::_helpers::functions::calls::call;
 use crate::postgres::conversion::_helpers::queries::subqueries::{
@@ -133,6 +135,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             if let Some(joined) = json_concat(&left, &right, site) {
                 return joined;
             }
+            if let Some(joined) = tsearch("||", &[left.clone(), right.clone()], site) {
+                return joined;
+            }
             let is = |data_type: fn(PostgresType) -> bool| {
                 data_type(left.data_type) || data_type(right.data_type)
             };
@@ -155,6 +160,14 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "similar_to" => similar(payload, site),
         "collation" => collate(payload, site),
         "is_json" => json_predicate(payload, site),
+        "keyword_call"
+            if payload
+                .get("kind")
+                .and_then(Value::as_str)
+                .is_some_and(|kind| kind.starts_with("XML")) =>
+        {
+            xml_call(payload, site)
+        }
         "keyword_call" => json_constructor(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }

@@ -50,6 +50,14 @@ fn given_case_file_when_loading_then_format_and_policy_rules_are_enforced() {
             expected_problem: Some("unknown variant `transaction`"),
         },
         LoadTestCase {
+            description: "a case of a tagless category carrying a tag is rejected",
+            replace: "category = \"string\"",
+            with: "category = \"retained\"",
+            expected_problem: Some(
+                "concat.toml#concat: category `retained` is tagless, so its cases carry no tag",
+            ),
+        },
+        LoadTestCase {
             description: "an unknown category is rejected",
             replace: "category = \"string\"",
             with: "category = \"dates\"",

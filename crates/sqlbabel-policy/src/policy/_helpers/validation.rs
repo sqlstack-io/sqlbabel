@@ -182,8 +182,12 @@ fn edge_case_problems(name: &str, requirement: &EdgeCaseRequirement) -> Vec<Stri
     if requirement.description.trim().is_empty() {
         found.push(format!("edge-case category `{name}` has no description"));
     }
-    if requirement.required.is_empty() {
-        found.push(format!("edge-case category `{name}` requires no input"));
+    match (requirement.tagless, requirement.required.is_empty()) {
+        (false, true) => found.push(format!("edge-case category `{name}` requires no input")),
+        (true, false) => found.push(format!(
+            "edge-case category `{name}` is tagless and cannot require an input"
+        )),
+        _ => {}
     }
     let unique: BTreeSet<&String> = requirement.required.iter().collect();
     if unique.len() != requirement.required.len() {

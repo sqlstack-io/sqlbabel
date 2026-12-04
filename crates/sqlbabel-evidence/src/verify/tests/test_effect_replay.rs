@@ -5,11 +5,11 @@ use crate::verify::tests::helpers::{
     DUPLICATE_KEY, NOT_A_NUMBER, ORDERED_ROWS, SELECT_ROWS, TAMPERED_ADD_COLUMN, TAMPERED_INSERT,
     TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip, receipt_count_changed,
     receipt_errors_foreign_key_violation, receipt_errors_invalid_reference,
-    receipt_errors_unique_violation, receipt_normalisation_added, receipt_parameters_edited,
-    receipt_probe_dropped, receipt_probes_edited, receipt_raised_invalid_reference,
-    receipt_raised_unique_violation, receipt_returned_changed, receipt_returned_dropped,
-    receipt_returned_swapped, receipt_setup_edited, receipt_shows_no_change,
-    receipt_statements_edited, untouched, zone,
+    receipt_errors_unique_violation, receipt_no_result_set, receipt_normalisation_added,
+    receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
+    receipt_raised_invalid_reference, receipt_raised_unique_violation, receipt_returned_changed,
+    receipt_returned_dropped, receipt_returned_swapped, receipt_setup_edited,
+    receipt_shows_no_change, receipt_statements_edited, untouched, zone,
 };
 use crate::verify::tests::test_types::{EffectTestCase, SessionIsolationTestCase};
 
@@ -104,6 +104,24 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
             dropping: false,
             expected_verdict: "failed",
             expected_reason: "omits the rows statement 1 returned",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a receipt saying a row-returning statement returned no result set cannot hide its rows: DuckDB's rows fail it",
+            tampered: TAMPERED_RETURNING,
+            tampering: receipt_no_result_set,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "DuckDB returned rows",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a receipt saying a statement returned no result set in a case not recording rows is stale",
+            tampered: TAMPERED_INSERT,
+            tampering: receipt_no_result_set,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "returned no result set, which only",
             expected_error_check: "",
         },
         EffectTestCase {

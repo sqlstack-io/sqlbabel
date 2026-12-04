@@ -312,6 +312,19 @@ fn file_problems(relative: &str, file: &CaseFile, policy: &Policy) -> Vec<String
                     missing.join(", ")
                 ));
             }
+            if requirement.tagless {
+                problems.extend(
+                    file.cases
+                        .iter()
+                        .filter(|case| !case.tags.is_empty())
+                        .map(|case| {
+                            format!(
+                                "{relative}#{}: category `{}` is tagless, so its cases carry no tag",
+                                case.id, file.category
+                            )
+                        }),
+                );
+            }
         }
     }
     problems

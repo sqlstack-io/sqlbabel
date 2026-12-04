@@ -156,6 +156,12 @@ fn known(x: &Emitted, path: &Emitted, result: &str) -> String {
     )
 }
 
+/// The items `path` selects from the jsonb `x`, as a DuckDB `JSON[]` in PostgreSQL's order, NULL where either is NULL: the rows of `JSON_TABLE`, which `name` calls.
+pub(crate) fn path_items(name: &str, (x, path): (&Emitted, &Emitted)) -> Result<String, Refusal> {
+    let (x, path) = operands(name, (x, path), |reason| refused("keyword_call", reason))?;
+    Ok(known(&x, &path, &items(&x.sql, &path.sql)))
+}
+
 /// `jsonb @? jsonpath`, `jsonb @@ jsonpath`, whose left operand is jsonb, as `@@` of text searches, and the `jsonb_path_*` calls of two arguments, each `_tz` form alike, since no accessor reads a time; `None` for other names.
 pub(crate) fn jsonpath_call(name: &str, args: &[Emitted]) -> Option<Result<Emitted, Refusal>> {
     use PostgresType as T;

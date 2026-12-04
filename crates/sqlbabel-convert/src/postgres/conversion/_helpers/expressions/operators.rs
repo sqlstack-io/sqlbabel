@@ -14,6 +14,8 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
 use crate::postgres::conversion::_helpers::expressions::network::network;
 use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
+use crate::postgres::conversion::_helpers::expressions::snapshots::snapshots;
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     HELD, folded_quotient, quotient, unscaled,
 };
@@ -43,6 +45,8 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         _ => "*",
     };
     if let Some(converted) = ranges(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| tsearch(symbol, &[left.clone(), right.clone()], site))
+        .or_else(|| snapshots(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| network(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
     {
@@ -131,6 +135,8 @@ pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Em
         _ => "%",
     };
     if let Some(converted) = ranges(symbol, &[left.clone(), right.clone()], site)
+        .or_else(|| tsearch(symbol, &[left.clone(), right.clone()], site))
+        .or_else(|| snapshots(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| network(symbol, &[left.clone(), right.clone()], site))
         .or_else(|| geometric(symbol, &[left.clone(), right.clone()], site))
     {
@@ -915,6 +921,38 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
         return Err(outside(
             kind,
             "PostgreSQL has no comparison for void".to_owned(),
+        ));
+    }
+    if values.iter().any(|value| {
+        matches!(
+            value.data_type,
+            PostgresType::TsVector | PostgresType::TsQuery
+        )
+    }) {
+        return Err(refused(
+            kind,
+            "no rule compares tsvector or tsquery values as PostgreSQL does".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::Xml)
+    {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for xml".to_owned(),
+        ));
+    }
+    if let Some(value) = values
+        .iter()
+        .find(|value| matches!(value.data_type, PostgresType::Snapshot { .. }))
+    {
+        return Err(outside(
+            kind,
+            format!(
+                "PostgreSQL has no comparison for {}",
+                value.data_type.name().to_lowercase()
+            ),
         ));
     }
     if values.iter().any(|value| {

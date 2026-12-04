@@ -354,7 +354,7 @@ fn quoted_identifier(text: &str) -> String {
         && text
             .chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-        && !QUOTED_KEYWORDS.contains(&text);
+        && !QUOTED_KEYWORDS.lines().any(|keyword| keyword == text);
     match plain {
         true => text.to_owned(),
         false => format!("\"{}\"", text.replace('"', "\"\"")),
@@ -366,10 +366,7 @@ fn quote_ident(x: &Emitted, sql: &str) -> String {
     if let Some(value) = literal_text(x) {
         return quoted_text(&quoted_identifier(value));
     }
-    let keywords: Vec<String> = QUOTED_KEYWORDS
-        .iter()
-        .map(|word| quoted_text(word))
-        .collect();
+    let keywords: Vec<String> = QUOTED_KEYWORDS.lines().map(quoted_text).collect();
     format!(
         "(CASE WHEN regexp_full_match({sql}, '{PLAIN_IDENTIFIER}') AND {sql} NOT IN ({}) \
          THEN {sql} ELSE '\"' || replace({sql}, '\"', '\"\"') || '\"' END)",

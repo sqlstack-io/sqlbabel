@@ -255,6 +255,7 @@ fn statement_outcome(
             command: statement.command.clone(),
             error: None,
             returned: None,
+            no_result_set: false,
         }),
         (FAILED, Some(error)) => {
             let failure = recorded_failure(error, names)?;
@@ -269,6 +270,7 @@ fn statement_outcome(
                 command: None,
                 error: Some(failure),
                 returned: None,
+                no_result_set: false,
             })
         }
         (state, _) => Err(format!("an effect statement ended {state}")),

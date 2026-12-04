@@ -93,10 +93,10 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("is utility_statement SET"),
         },
         LoadTestCase {
-            description: "RESET ALL is refused",
+            description: "RESET ALL in the setup is refused, as it resets the recorder's settings",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET ALL\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("is utility_statement SET"),
+            with: "tags = [\"effect\"]\nsetup = [\"RESET ALL\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("discards all session state"),
         },
         LoadTestCase {
             description: "a named setting may be set",
@@ -233,12 +233,6 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("uses OWNER TO"),
         },
         LoadTestCase {
-            description: "a materialized view is no object an effect case creates",
-            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("which an effect case may not run"),
-        },
-        LoadTestCase {
             description: "SET NAMES of any encoding changes only the case's own session",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET NAMES 'LATIN1'\", \"SET client_encoding TO 'UTF8'\"]\nstate = [{ table = \"t\" }]",
@@ -255,6 +249,26 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET search_path TO sc, public\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("reads names through the search path the case moves"),
+        },
+        LoadTestCase {
+            description: "a type the case creates may move to a schema the case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TYPE mood AS ENUM ('a')\"]\n\n[case.effect]\nstatements = [\"ALTER TYPE mood RENAME TO feeling\", \"ALTER TYPE feeling SET SCHEMA sc\"]\nstate = [{ catalogue = \"types\", names = [\"mood\", \"feeling\"] }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "moving a table the case creates to a schema it does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET SCHEMA other\"]\nstate = [{ catalogue = \"tables\" }]",
+            expected_problem: Some("uses SET SCHEMA, which reaches outside the case"),
+        },
+        LoadTestCase {
+            description: "moving an object the case does not create is outside it, even to a schema the case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER VIEW t SET SCHEMA sc\", \"ALTER TYPE mood SET SCHEMA sc\"]\nstate = [{ catalogue = \"tables\" }]",
+            expected_problem: Some(
+                "`ALTER VIEW t SET SCHEMA sc` uses SET SCHEMA, which reaches outside the case",
+            ),
         },
         LoadTestCase {
             description: "a comments probe after SET SCHEMA is refused",
@@ -359,6 +373,12 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SELECT set_config('datestyle', 'ISO', false)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
             expected_problem: Some("calls `set_config`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a case cannot claim a statement returns no result set: only the recorded receipt says so",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SELECT pg_typeof(1) AS r\"]\nreturning = true\nno_result_set = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("unknown field `no_result_set`"),
         },
         LoadTestCase {
             description: "pg_typeof, which names its argument's type, loads",
@@ -557,6 +577,124 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS void LANGUAGE sql AS 'DISCARD ALL'\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("has a function body statement that discards all session state"),
+        },
+        LoadTestCase {
+            description: "RESET ALL as the last statement loads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\", \"RESET ALL\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "RESET ALL before another statement is refused, as it resets the recorder's settings",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET ALL\", \"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("discards all session state"),
+        },
+        LoadTestCase {
+            description: "SET TRANSACTION and SET SESSION CHARACTERISTICS of the transaction modes load",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY, DEFERRABLE\", \"BEGIN\", \"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE, NOT DEFERRABLE\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SET TRANSACTION SNAPSHOT, which reads another session's snapshot, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"SET TRANSACTION SNAPSHOT '00000003-0000001B-1'\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "a transaction mode set as a plain setting beyond the listed modes is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET default_transaction_read_only = on\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "a transaction mode set for the database, outside the case's own session, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER DATABASE current SET default_transaction_read_only = on\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "a domain the case creates may be altered, used and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE DOMAIN d AS integer CHECK (VALUE > 0)\", \"ALTER DOMAIN d ADD CONSTRAINT d_max CHECK (VALUE < 100)\", \"CREATE TABLE u (a d)\", \"DROP TABLE u\", \"DROP DOMAIN d\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a collation the case creates, from a locale or a built-in one, may be renamed and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE COLLATION c1 (provider = libc, locale = 'C')\", \"CREATE COLLATION c2 FROM \\\"C\\\"\", \"ALTER COLLATION c1 RENAME TO c3\", \"DROP COLLATION c3, c2\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a materialized view the case creates may be refreshed, renamed and dropped",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT a FROM t\", \"INSERT INTO t VALUES (1)\", \"REFRESH MATERIALIZED VIEW mv\", \"ALTER MATERIALIZED VIEW mv RENAME TO mv2\", \"DROP MATERIALIZED VIEW mv2\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "cursors, which live only in the case's own session, may be declared, fetched, moved and closed",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DECLARE c CURSOR FOR SELECT a FROM t\", \"FETCH 2 FROM c\", \"MOVE NEXT IN c\", \"CLOSE c\", \"DECLARE h CURSOR WITH HOLD FOR SELECT a FROM t\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a domain created in the setup in a schema the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE DOMAIN other.d AS integer\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "`CREATE DOMAIN other.d AS integer` names schema `other`, which the case does not create",
+            ),
+        },
+        LoadTestCase {
+            description: "dropping a domain of a schema the case does not create is refused, though DROP DOMAIN writes its name as a type",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP DOMAIN other.d\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names type `other.d` outside the schemas the case creates"),
+        },
+        LoadTestCase {
+            description: "dropping a type of pg_catalog is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP TYPE pg_catalog.mood\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names type `pg_catalog.mood` outside the schemas the case creates",
+            ),
+        },
+        LoadTestCase {
+            description: "altering a collation of pg_catalog is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER COLLATION pg_catalog.\\\"C\\\" RENAME TO c9\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `pg_catalog`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "refreshing a materialized view of another database is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"REFRESH MATERIALIZED VIEW db.s.mv\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names an object of another database"),
+        },
+        LoadTestCase {
+            description: "a cursor over the system catalogue is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"BEGIN\", \"DECLARE c CURSOR FOR SELECT relname FROM pg_class\", \"COMMIT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names a table of the system catalogue"),
+        },
+        LoadTestCase {
+            description: "moving a materialized view to another tablespace is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT 1\", \"ALTER MATERIALIZED VIEW mv SET TABLESPACE ts\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("uses SET TABLESPACE, which reaches outside the case"),
+        },
+        LoadTestCase {
+            description: "a utility still off the list, LISTEN, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"LISTEN ch\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "an object kind still off the list, a conversion, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE CONVERSION cv FOR 'LATIN1' TO 'UTF8' FROM iso8859_1_to_utf8\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
         },
         LoadTestCase {
             description: "the setup is checked too",

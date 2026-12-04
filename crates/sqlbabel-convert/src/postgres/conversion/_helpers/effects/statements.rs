@@ -6,6 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
+use crate::postgres::conversion::_helpers::effects::collations::collated;
+use crate::postgres::conversion::_helpers::effects::cursors::uncursored;
 use crate::postgres::conversion::_helpers::effects::enums::{fold_enum_calls, mark_enum_casts};
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object, returned_query,
@@ -18,8 +20,8 @@ use crate::postgres::conversion::_helpers::effects::sequences::{advanced, read_l
 use crate::postgres::conversion::_helpers::effects::session::{time_zone_select, utility};
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, SCHEMA_PATH_FUNCTIONS,
-    SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
+    CURRVAL_FUNCTION, ENUM_FUNCTIONS, LASTVAL_FUNCTION, MAX_TREE_DEPTH, RUN_NOW_STATEMENTS,
+    SCHEMA_PATH_FUNCTIONS, SESSION_RULE, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -63,6 +65,12 @@ pub(crate) fn effect_statement(
             "no rule converts this statement under a changed search path, which PostgreSQL resolves its names by and DuckDB searches main beside".to_owned(),
         ));
     }
+    if catalog.discarded_sequences && calls(&node, CURRVAL_FUNCTION) {
+        return Err(refused(
+            CURRVAL_FUNCTION,
+            "no rule converts currval after DISCARD SEQUENCES or DISCARD ALL, where PostgreSQL raises until the session's next nextval of the sequence and DuckDB returns its last value".to_owned(),
+        ));
+    }
     let advancing = advanced(&node, catalog);
     let node = match calls(&node, LASTVAL_FUNCTION) {
         true => read_lastval(&node, catalog, &advancing)?,
@@ -71,6 +79,14 @@ pub(crate) fn effect_statement(
     let node = match ENUM_FUNCTIONS.iter().any(|name| calls(&node, name)) {
         true => fold_enum_calls(&node, catalog)?,
         false => node,
+    };
+    let node = match catalog.collations.is_empty() {
+        true => node,
+        false => {
+            let (node, collations) = collated(&node, catalog);
+            catalog.collations = collations;
+            node
+        }
     };
     let node = match catalog.types.is_empty() {
         true => node,
@@ -122,6 +138,12 @@ fn converted(
             "the statement is no single node".to_owned(),
         ));
     };
+    if matches!(
+        kind,
+        "alter_object" | "drop_object" | "create_object" | "truncate"
+    ) {
+        uncursored(catalog)?;
+    }
     match kind {
         "create_table" => create_table(payload, (catalog, log)),
         "create_view" => create_view(payload, (catalog, log)),

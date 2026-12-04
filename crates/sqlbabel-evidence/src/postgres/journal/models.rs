@@ -75,6 +75,9 @@ pub struct JournalStatement {
     /// The rows a succeeded statement returned, for a case recording them.
     #[serde(default)]
     pub returned: Option<JournalProbe>,
+    /// Whether the server answered a succeeded statement with no result set, as for `BEGIN` or `DECLARE`, so a case recording returned rows has none to record for it.
+    #[serde(default)]
+    pub no_result_set: bool,
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,

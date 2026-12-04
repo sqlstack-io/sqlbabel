@@ -56,7 +56,7 @@ pub(crate) fn advancing_view(query: &Value, catalog: &Catalog) -> bool {
 }
 
 /// Whether `node` names a table called like relation `name` anywhere within it, by its name without schema, so in doubt it does.
-fn reads(node: &Value, name: &str) -> bool {
+pub(crate) fn reads(node: &Value, name: &str) -> bool {
     let short = name.rsplit('.').next().unwrap_or(name);
     match node {
         Value::Object(fields) => {

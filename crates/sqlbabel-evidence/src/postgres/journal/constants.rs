@@ -18,5 +18,5 @@ pub const CLOCK_TYPE_STARTS: &[&str] = &["timestamp", "time"];
 pub const MICROSECOND_DIGITS: u8 = 6;
 /// The SQLSTATE classes a PostgreSQL case records beyond the shared ones: `2B`, dependent objects still exist, which a `DROP` of an object another one uses raises from the case's own objects alone.
 pub const POSTGRES_RECORDABLE_SQLSTATE_CLASSES: &[&str] = &["2B"];
-/// The SQLSTATEs a PostgreSQL case records outside the recordable classes: `23505`, a duplicate key, and `23502`, a NULL in a NOT NULL column, which the case's own rows and constraints alone raise and the profile reads as a constraint violation; the rest of class `23`, such as a foreign key's `23503`, stays no outcome.
-pub const POSTGRES_RECORDABLE_SQLSTATES: &[&str] = &["23505", "23502"];
+/// The SQLSTATEs a PostgreSQL case records outside the recordable classes: `23505`, a duplicate key, and `23502`, a NULL in a NOT NULL column, which the case's own rows and constraints alone raise and the profile reads as a constraint violation; the rest of class `23`, such as a foreign key's `23503`, stays no outcome; and `55006`, an object in use, which a statement altering, dropping or truncating a table the case's own open cursor reads raises, the rest of class `55` staying no outcome.
+pub const POSTGRES_RECORDABLE_SQLSTATES: &[&str] = &["23505", "23502", "55006"];
