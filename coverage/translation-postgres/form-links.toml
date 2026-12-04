@@ -2479,3 +2479,35 @@ forms = ["pg.ddl.drop-collation"]
 [[link]]
 constructs = ["syntax:stmt_declare"]
 forms = ["pg.utility.declare"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_add_attribute"]
+forms = ["pg.ddl.alter-type.add-attribute"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_add_value"]
+forms = ["pg.ddl.alter-type.add-value"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_alter_attribute"]
+forms = ["pg.ddl.alter-type.alter-attribute-type"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_drop_attribute"]
+forms = ["pg.ddl.alter-type.drop-attribute"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_attribute"]
+forms = ["pg.ddl.alter-type.rename-attribute-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_to"]
+forms = ["pg.ddl.alter-type.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_value"]
+forms = ["pg.ddl.alter-type.rename-value-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_set_schema"]
+forms = ["pg.ddl.alter-type.set-schema"]
