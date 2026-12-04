@@ -282,6 +282,7 @@ GRAPH_ELEMENT: dict[str, str] = {"graph_pattern_variable": "n", "element": "n"}
 YEAR_FORMAT: str = "'YYYY'"
 TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.alter-model": {
+        "`project_id.dataset.model`": f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m2`",
         "vertex_ai_model_id": "'m1'",
         "expiration_timestamp": "TIMESTAMP '2026-01-01 00:00:00+00'",
         "kms_key_name": "'k1'",
@@ -291,9 +292,18 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "endpoint_idle_ttl": "INTERVAL 1 HOUR",
     },
     "bq.ddl.create-model-": MODEL_HPARAMS,
+    **dict.fromkeys(
+        (
+            "bq.ddl.create-model-kmeans",
+            "bq.ddl.create-model-random-forest",
+        ),
+        {"range": "2 , 3", "candidates": "2 , 3"},
+    ),
+    "bq.ddl.create-model-dnn-models": {"range": "0.1 , 0.2", "candidates": "0.1 , 0.2"},
     "bq.ddl.create-model-automl": {"model_option_list": "MODEL_TYPE = 'AUTOML_REGRESSOR'"},
     "bq.ddl.create-model-contribution-analysis": {
-        "dimension_column_array": "[ 'c1' ]",
+        "query_statement": "SELECT 1 AS c1 , TRUE AS is_test , 'a' AS d1",
+        "dimension_column_array": "[ 'd1' ]",
         "min_apriori_support": "0.1",
         "top_k_insights_by_apriori_support": "10",
     },
@@ -306,6 +316,12 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "max_replica_count": "1",
         "reservation_affinity_values": "[ 'a' ]",
         "endpoint_idle_ttl": "INTERVAL 1 HOUR",
+    },
+    "bq.ddl.create-model": {"query_statement": "SELECT 1 AS c1 , 1 AS label"},
+    "bq.ddl.create-model-matrix-factorization": {
+        "query_statement": "SELECT 1 AS user , 1 AS item , 1.0 AS rating",
+        "range": "2 , 3",
+        "candidates": "2 , 3",
     },
     "bq.ddl.create-model-transform": {
         "select_list": "c1 AS f1",
@@ -378,7 +394,10 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "group_by_specification": "c1",
         "groupable_item": "c1",
     },
-    "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g1'", "start_node_name": "'t1'"},
+    "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g2'", "start_node_name": "'t1'"},
+    "bq.query.query-syntax.for-system-time-as-of": {
+        "timestamp_expression": "CURRENT_TIMESTAMP ( )"
+    },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
@@ -443,6 +462,17 @@ FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.lexical.range-literals": {
         "'[lower_bound, upper_bound)'": "'[2026-01-01, 2026-02-01)'"
     },
+    "bq.ddl.create-model-contribution-analysis": {
+        "'contribution_metric'": "'SUM(c1)'",
+        "'is_test_col'": "'is_test'",
+    },
+    "bq.ddl.create-model-remote-model-open.endpoint": {
+        "'vertex_ai_endpoint'": "'https://us-aiplatform.googleapis.com/v1/projects/p/locations/us/endpoints/1'"
+    },
+    "bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name": {
+        "'hugging_face_model_id'": "'Qwen/Qwen2.5-0.5B-Instruct'",
+        "'model_garden_model_name'": "'publishers/google/models/gemma2'",
+    },
     "bq.expressions.lexical.floating-point": {
         '"DIGITS.[DIGITS][e[+-]DIGITS]"': "1.5e+3",
         '"[DIGITS].DIGITS[e[+-]DIGITS]"': ".5e-3",
@@ -450,6 +480,10 @@ FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     },
 }
 QUALIFIED_TABLE: re.Pattern[str] = re.compile(rf"(?<= \. ){DATASET_TOKEN}\.")
+HPARAM_SEARCH: re.Pattern[str] = re.compile(r"\bHPARAM_(?:RANGE|CANDIDATES) \(")
+TUNING_OPTION: str = "NUM_TRIALS"
+MODEL_TYPE_OPTION: re.Pattern[str] = re.compile(r"(MODEL_TYPE = '[A-Z_]+')")
+TUNED_MODEL_TYPE: str = r"\1 , NUM_TRIALS = 2"
 QUOTE_SPAN: re.Pattern[str] = re.compile(r'"`?([^"`]+?)`?( ?Q)"')
 QUOTED_IDENTIFIER: str = r"`\1\2`"
 QUOTE_ACTION: str = "quote"
@@ -662,7 +696,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
             "bq.expressions.operators.all-different-predicate",
             "bq.expressions.operators.same-predicate",
         ),
-        (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1"),
+        (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1 AS a1"),
     ),
     "bq.expressions.window-function-calls.window-function-syntax": (
         "SELECT ",
@@ -805,6 +839,22 @@ FIXTURES: tuple[Fixture, ...] = (
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"
     ),
     Fixture(name="p1", ddl=f"CREATE PROCEDURE {DATASET_TOKEN}.p1 ( x INT64 ) BEGIN SELECT x ; END"),
+    Fixture(
+        name="m2",
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.m2 OPTIONS ( MODEL_TYPE = 'LINEAR_REG' , "
+            "INPUT_LABEL_COLS = [ 'y' ] ) AS SELECT 1.0 AS x , 2.0 AS y UNION ALL "
+            "SELECT 2.0 , 4.0 UNION ALL SELECT 3.0 , 6.0"
+        ),
+    ),
+    Fixture(
+        name="g2",
+        ddl=(
+            f"CREATE PROPERTY GRAPH {DATASET_TOKEN}.g2 NODE TABLES "
+            f"( {DATASET_TOKEN}.t1 KEY ( c1 ) )"
+        ),
+        needs=("t1",),
+    ),
     Fixture(
         name="g1",
         ddl=(

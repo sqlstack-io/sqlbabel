@@ -218,7 +218,10 @@ impl Parser<'_> {
                 subquery(query, self.table_alias()?, false)
             }
             false => {
-                let relation: TableRef = self.table_reference()?;
+                let relation: TableRef = match self.string_at(0) {
+                    true => table(vec![self.string_table_name()?]),
+                    false => self.table_reference()?,
+                };
                 Expression::Table(Box::new(with_alias(relation, self.table_alias()?)))
             }
         };

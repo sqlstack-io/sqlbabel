@@ -18,6 +18,8 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
     if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
+    // No BigQuery source converter exists, so nothing converts BigQuery's `RANGE<T>`
+    // (`DataType::Range`). The first one must refuse it with a named refusal code, and test that.
     match arguments.dialect {
         SourceDialect::Databricks => databricks_report(arguments, sql),
         SourceDialect::Postgres => postgres_report(arguments, sql),

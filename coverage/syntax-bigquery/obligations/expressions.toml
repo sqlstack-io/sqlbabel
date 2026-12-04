@@ -6447,17 +6447,76 @@ required = true
 target = "[ NOT ]"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o016"
-kind = "required_operand_missing"
+id = "bq.expressions.operators.op-not-in.o018"
+kind = "alternative"
 required = true
-target = "<value_set>"
-note = "omit <value_set>"
+target = "{ ( <expression> [ , ... ] ) | ( <subquery> ) | UNNEST ( <array_expression> ) } → ( <expression> [ , ... ] )"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o017"
+id = "bq.expressions.operators.op-not-in.o019"
+kind = "alternative"
+required = true
+target = "{ ( <expression> [ , ... ] ) | ( <subquery> ) | UNNEST ( <array_expression> ) } → ( <subquery> )"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o020"
+kind = "alternative"
+required = true
+target = "{ ( <expression> [ , ... ] ) | ( <subquery> ) | UNNEST ( <array_expression> ) } → UNNEST ( <array_expression> )"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o021"
+kind = "required_operand_missing"
+required = true
+target = "<expression>"
+note = "omit <expression>"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o022"
 kind = "operand_type_class"
 required = true
-target = "<value_set>"
+target = "<expression>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o023"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o024"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o025"
+kind = "required_operand_missing"
+required = true
+target = "<subquery>"
+note = "omit <subquery>"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o026"
+kind = "operand_type_class"
+required = true
+target = "<subquery>"
+note = "a valid query"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o027"
+kind = "required_operand_missing"
+required = true
+target = "<array_expression>"
+note = "omit <array_expression>"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o028"
+kind = "operand_type_class"
+required = true
+target = "<array_expression>"
 note = "a valid expression"
 
 [[obligation]]
@@ -6465,6 +6524,34 @@ id = "bq.expressions.operators.op-not-in.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required IN"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o029"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o030"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o031"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { ( <expression> [ , ... ] ) | ( <subquery> ) | UNNEST ( <array_expression> ) }"
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.o032"
+kind = "nesting_depth"
+required = true
+depths = [
+  2,
+  8,
+]
+note = "query operands nested; no documented bound"
 
 [[obligation]]
 id = "bq.expressions.operators.op-not-like.o001"

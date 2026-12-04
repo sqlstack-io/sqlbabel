@@ -53,6 +53,7 @@ from scripts.bigquery_receipts.constants import (
     MODE_CASE_DATASETS,
     MODE_HELD,
     MODE_TIMED,
+    MODEL_FIXTURE,
     REFEREE_COMMIT_KEY,
     REFEREE_DIRTY,
     REFEREE_PATHS,
@@ -111,7 +112,10 @@ def build_fixtures(*, transport: Transport, fixtures: list[Fixture], names: RunN
         if tokens != {TOKEN_DATASET}:
             raise RefereeError(f"fixture {fixture.name} names more than the run dataset: {tokens}")
         made: JobResult = execute(
-            transport=transport, sql=substitute(sql=fixture.ddl, names=names), names=names
+            transport=transport,
+            sql=substitute(sql=fixture.ddl, names=names),
+            names=names,
+            model=fixture.ddl.startswith(MODEL_FIXTURE),
         )
         if made.errors:
             stated: str = said(errors=list(made.errors), names=names)

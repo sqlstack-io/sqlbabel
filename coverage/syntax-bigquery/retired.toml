@@ -2382,6 +2382,8 @@ ids = [
   "bq.expressions.operators.op-not-in.o011",
   "bq.expressions.operators.op-not-in.o012",
   "bq.expressions.operators.op-not-in.o013",
+  "bq.expressions.operators.op-not-in.o016",
+  "bq.expressions.operators.op-not-in.o017",
   "bq.expressions.operators.op-not-like.o008",
   "bq.expressions.operators.same-predicate.o011",
   "bq.expressions.operators.same-predicate.o014",

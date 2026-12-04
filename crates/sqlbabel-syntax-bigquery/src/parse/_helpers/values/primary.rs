@@ -59,8 +59,9 @@ impl Parser<'_> {
     /// `primaryExpression` with its postfixes: subscripts, fields, casts, paths and `COLLATE`.
     pub(crate) fn primary_expression(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
+        let literal: bool = self.literal_starts();
         let base: Expression = self.primary_base()?;
-        let node: Expression = self.postfixes(base)?;
+        let node: Expression = self.postfixes(base, literal)?;
         Ok(self.spanned(first, node))
     }
 
@@ -794,9 +795,29 @@ impl Parser<'_> {
         Ok(args)
     }
 
-    /// The postfixes of a primary, left to right.
-    fn postfixes(&mut self, mut this: Expression) -> Parsing<Expression> {
+    /// Whether a literal starts here: a number, a string, `NULL`, `TRUE`, `FALSE` or a typed literal.
+    fn literal_starts(&self) -> bool {
+        let Some(token) = self.peek() else {
+            return false;
+        };
+        match token.kind {
+            TokenKind::Number(_) | TokenKind::String { .. } => true,
+            TokenKind::Word => {
+                let word: String = token.value.to_ascii_uppercase();
+                matches!(word.as_str(), "NULL" | "TRUE" | "FALSE")
+                    || (LITERAL_TYPES.contains(&word.as_str()) && self.string_at(1))
+                    || (word == "RANGE" && self.char_at(1, '<'))
+            }
+            _ => false,
+        }
+    }
+
+    /// The postfixes of a primary, left to right. A field after a literal is an identifier; after
+    /// anything else, a reserved word names a field too, as GoogleSQL's grammar reads `(x).SELECT`.
+    fn postfixes(&mut self, mut this: Expression, literal: bool) -> Parsing<Expression> {
+        let mut after_literal: bool = literal;
         loop {
+            let literal: bool = std::mem::replace(&mut after_literal, false);
             if self.eat_char('[') {
                 let index: Expression = self.nested_value()?;
                 self.expect_char(']')?;
@@ -830,6 +851,10 @@ impl Parser<'_> {
             } else if self.is_char('.') && self.is_at(1, is_identifier) {
                 self.at += 1;
                 let field: Identifier = self.name(is_identifier)?;
+                this = dot(this, field);
+            } else if !literal && self.is_char('.') && self.is_at(1, is_path_word) {
+                self.at += 1;
+                let field: Identifier = self.name(is_path_word)?;
                 this = dot(this, field);
             } else if self.eat_op("::") {
                 let to: DataType = self.data_type()?;

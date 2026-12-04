@@ -513,10 +513,23 @@ impl Parser<'_> {
         })
     }
 
+    /// A table named by a string literal, as GoogleSQL parses `FROM 'name'` and BigQuery refuses it
+    /// after parsing; the name keeps its quotes, so it differs from the identifier `` `name` ``.
+    pub(crate) fn string_table_name(&mut self) -> Parsing<Identifier> {
+        let start: usize = self.offset();
+        self.string_lit()?;
+        let end: usize = self.tokens[self.at - 1].end;
+        Ok(Identifier::quoted(self.sql[start..end].to_owned()))
+    }
+
     /// A `relationPrimary` that begins with a name: a table-valued function call or a table.
     fn named_relation(&mut self, is_lateral: bool) -> Parsing<Expression> {
-        let name: Vec<Identifier> = self.tvf_name()?;
-        if self.is_char('(') {
+        let string: bool = self.string_at(0);
+        let name: Vec<Identifier> = match string {
+            true => vec![self.string_table_name()?],
+            false => self.tvf_name()?,
+        };
+        if !string && self.is_char('(') {
             let call: Expression = self.tvf(name)?;
             if self.kw("IDENTIFIED") && self.kw_at(1, "BY") {
                 let clause: usize = self.offset();

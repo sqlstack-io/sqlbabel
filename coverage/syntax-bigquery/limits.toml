@@ -5913,8 +5913,8 @@ reason = "the Concatenation operator's syntax is STRING || STRING [ || ... ]; th
 [[reading]]
 form = "bq.expressions.operators.op-not-in"
 grammar_sha256 = "b0a70515626d18ff79a00b50ad3a2d0604232caf689882c5975dd771a9c91c7b"
-grammar = ["<search_value> [ NOT ] IN <value_set>"]
-reason = "the IN operator's syntax is search_value [NOT] IN value_set, and the page defines value_set as a parenthesised list, a parenthesised subquery or UNNEST(array_expression)"
+grammar = ["<search_value> [ NOT ] IN { ( <expression> [ , ... ] ) | ( <subquery> ) | UNNEST ( <array_expression> ) }"]
+reason = "the IN operator's syntax is search_value [NOT] IN value_set, and the page defines value_set as a parenthesised list, a parenthesised subquery or UNNEST(array_expression); the three branches are written in place, as this form does not use the page's value_set definition"
 
 [[reading]]
 form = "bq.expressions.graph-operators.all-different-predicate"
@@ -6077,3 +6077,10 @@ target = "<fieldname>"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 disposition = "observe"
 reason = "observe: after a dot the pinned parser takes a reserved keyword as a field name, as a path expression allows, so the unquoted keyword parses; the reference does not say whether a field access may name one unquoted, so BigQuery settles it. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.operators.op-not-in"
+kind = "negative_neighbour"
+note = "the form without its required UNNEST after IN"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and dropping UNNEST leaves IN ( array_expression ), the documented parenthesised-list branch of value_set with one expression (operators, IN operator); the build parses the withdrawn text and refuses the suppression if the parser refuses it"

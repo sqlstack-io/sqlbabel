@@ -129,6 +129,22 @@ fn given_an_optional_keyword_or_quoting_when_parsing_then_the_tree_tells_the_spe
             expected_distinct: 2,
         },
         DistinctTreesTestCase {
+            description: "a table named by a string, by a backquoted name and by a bare name",
+            texts: &[
+                "SELECT * FROM 'v1'",
+                "SELECT * FROM `v1`",
+                "SELECT * FROM v1",
+                "MERGE d.t USING 'v1' ON TRUE WHEN MATCHED THEN DELETE",
+                "MERGE d.t USING `v1` ON TRUE WHEN MATCHED THEN DELETE",
+            ],
+            expected_distinct: 5,
+        },
+        DistinctTreesTestCase {
+            description: "a field named by a reserved word, bare and backquoted",
+            texts: &["SELECT (1).SELECT", "SELECT (1).`SELECT`"],
+            expected_distinct: 2,
+        },
+        DistinctTreesTestCase {
             description: "a connection path backquoted whole and not quoted",
             texts: &[
                 "CREATE MODEL d.m REMOTE WITH CONNECTION `p.us.c` OPTIONS (endpoint = 'e')",
