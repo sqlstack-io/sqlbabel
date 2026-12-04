@@ -122,11 +122,13 @@ statements = [
 id = "create-database-comment"
 refusal = "SBL0002"
 construct = "syntax:stmt_create_database"
-reason = "CREATE DATABASE with a COMMENT, in the setup of the DESCRIBE DATABASE case. Databricks keeps the comment and DESCRIBE shows it. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
+reason = "CREATE DATABASE with a COMMENT, in the CREATE DATABASE case and the setup of the DESCRIBE DATABASE case. Databricks keeps the comment, and SHOW and DESCRIBE show the database. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
 receipts = [
+  "translation/ddl/create-database.toml#e001",
   "translation/utility/describe-database.toml#e001",
 ]
 statements = [
+  "translation/ddl/create-database.toml#e001",
   "translation/utility/describe-database.toml#e001",
 ]
 
@@ -134,12 +136,14 @@ statements = [
 id = "create-schema-comment"
 refusal = "SBL0002"
 construct = "syntax:stmt_create_schema"
-reason = "CREATE SCHEMA with a COMMENT, in the setup of the DESCRIBE SCHEMA cases. Databricks keeps the comment and DESCRIBE shows it. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
+reason = "CREATE SCHEMA with a COMMENT, in the CREATE SCHEMA case, where WITH DBPROPERTIES of the user's own keys beside it converts, and in the setup of the DESCRIBE SCHEMA cases. Databricks keeps the comment, and SHOW and DESCRIBE show the schema. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
 receipts = [
+  "translation/ddl/create-schema.toml#e001",
   "translation/utility/describe-schema.toml#e001",
   "translation/utility/describe-schema.toml#e002",
 ]
 statements = [
+  "translation/ddl/create-schema.toml#e001",
   "translation/utility/describe-schema.toml#e001",
   "translation/utility/describe-schema.toml#e002",
 ]
@@ -166,4 +170,16 @@ receipts = [
 ]
 statements = [
   "translation/ddl/drop-function.toml#e003",
+]
+
+[[refused]]
+id = "create-schema-existing"
+refusal = "SBL0002"
+construct = "syntax:stmt_create_schema"
+reason = "CREATE SCHEMA of a schema the case already created. Databricks raises SCHEMA_ALREADY_EXISTS (SQLSTATE 42P06). Convert knows the schema exists, but no rule yet writes Databricks's error where it does, so convert refuses the statement rather than run on without the error. Until such a rule exists, this case is held here and not counted against its form."
+receipts = [
+  "translation/ddl/create-schema.toml#e004",
+]
+statements = [
+  "translation/ddl/create-schema.toml#e004",
 ]
