@@ -8,6 +8,11 @@ use crate::databricks::conversion::tests::test_types::{
 
 /// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
 const SCRIPT_ZONE: &str = "after the script sets the session time zone to";
+/// The Databricks form links, where each key a whole-statement refusal names needs a link of its own.
+const FORM_LINKS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../coverage/translation-databricks/form-links.toml"
+);
 
 #[test]
 fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
@@ -1451,6 +1456,60 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_set_query_tags",
         },
         EffectConstructTestCase {
+            description: "SET TIME ZONE LOCAL names the time zone's key, not the SET",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["SET TIME ZONE LOCAL"],
+            expected_key: "syntax:stmt_set_time_zone",
+        },
+        EffectConstructTestCase {
+            description: "EXECUTE IMMEDIATE with USING names its own key, not the utility statement",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["EXECUTE IMMEDIATE 'SELECT ?' USING 1"],
+            expected_key: "syntax:stmt_execute_immediate",
+        },
+        EffectConstructTestCase {
+            description: "ANALYZE TABLE FOR COLUMNS names its own key",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["ANALYZE TABLE t COMPUTE STATISTICS FOR COLUMNS a"],
+            expected_key: "syntax:stmt_analyze_table",
+        },
+        EffectConstructTestCase {
+            description: "REPLACE WHERE names the INSERT INTO form that documents it, not the INSERT node",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t REPLACE WHERE a > 1 SELECT * FROM u"],
+            expected_key: "syntax:stmt_insert_into",
+        },
+        EffectConstructTestCase {
+            description: "REPLACE USING inside a transaction the case opened names its own key",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO t REPLACE USING (a) SELECT * FROM u",
+            ],
+            expected_key: "syntax:stmt_insert_replace_using",
+        },
+        EffectConstructTestCase {
+            description: "a shallow clone of a shallow clone names the CLONE key",
+            setup: &["CREATE TABLE t (a INT)", "CREATE TABLE s SHALLOW CLONE t"],
+            statements: &["CREATE TABLE u SHALLOW CLONE s"],
+            expected_key: "syntax:stmt_create_table_clone",
+        },
+        EffectConstructTestCase {
             description: "a SET of a setting that is no form of its own names the SET",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["SET STATEMENT_TIMEOUT = 10"],
@@ -1499,6 +1558,7 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_set_timezone",
         },
     ];
+    let links: String = std::fs::read_to_string(FORM_LINKS).expect("Databricks form links read");
     for test_case in test_cases {
         let setup: Vec<String> = test_case
             .setup
@@ -1521,6 +1581,13 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             "{}: {:?}",
             test_case.description,
             refusal.map(|refusal| refusal.reason)
+        );
+        assert!(
+            !test_case.expected_key.starts_with("syntax:")
+                || links.contains(&format!("constructs = [\"{}\"]", test_case.expected_key)),
+            "{}: no form link names {}, so the refusal would name no form",
+            test_case.description,
+            test_case.expected_key
         );
     }
 }
