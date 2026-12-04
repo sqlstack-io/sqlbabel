@@ -291,9 +291,8 @@ pub(crate) fn iff_obligation(number: u32, case: &str) -> String {
     )
 }
 
-/// The cited-forms section listing IFF's form.
-pub(crate) const CITED_IFF: &str =
-    "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"no key tells it apart\"\n";
+/// The cited-forms section listing IFF's form, with the column key every IFF case shares.
+pub(crate) const CITED_IFF: &str = "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"no key tells it apart\"\nconstructs = [\"node:column\"]\n";
 
 /// The cited case of the COUNT_IF obligations, as a statement reference and as a case path.
 pub(crate) const COUNT_IF_CASE: &str = "translation/functions/count-if.toml#t001";

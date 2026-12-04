@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
-use crate::results::_helpers::obligations::{obligation_states, unreached_citations};
+use crate::results::_helpers::obligations::{
+    cited_form_citations, obligation_states, unreached_citations,
+};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
     link_all,
@@ -73,6 +75,8 @@ pub fn measure_results(
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
     report.credited_rejections = credited;
+    report.cited_form_citations =
+        cited_form_citations(&files.obligations, statements, &files.links);
     report.unreached_citations = unreached;
     Ok(report)
 }

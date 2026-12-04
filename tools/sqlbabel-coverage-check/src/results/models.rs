@@ -209,6 +209,9 @@ pub struct FormLink {
 pub struct CitedForms {
     pub forms: Vec<String>,
     pub reason: String,
+    /// The shared keys every form of the group uses: a cited case reaches one of its forms only when a statement of the case, its setup or a referenced column's type holds them all. Without them, no citation of the group reaches its form.
+    #[serde(default)]
+    pub constructs: Vec<String>,
 }
 
 /// Constructs that are part of other forms' grammar and name no form of their own.
@@ -596,6 +599,9 @@ pub struct ResultsReport {
     /// The listed citations whose case reaches no form of its obligation, as `<obligation> <case>`; each counts unmet.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unreached_citations: Vec<String>,
+    /// The citations reaching their form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cited_form_citations: Vec<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,

@@ -136,6 +136,9 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         if group.reason.trim().is_empty() || group.forms.is_empty() {
             problems.push("cited_forms: needs forms and a reason".to_owned());
         }
+        for construct in group.constructs.iter().filter(|key| !is_construct(key)) {
+            problems.push(format!("cited_forms: {construct} is not a construct key"));
+        }
         for form in &group.forms {
             if !catalogued.contains(form.as_str()) {
                 problems.push(format!("cited_forms: {form} is not a catalogued form"));

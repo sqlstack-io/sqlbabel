@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::results::_helpers::files::cited_forms;
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
@@ -370,7 +369,7 @@ fn reached_forms(
     forms
 }
 
-/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it, except for a form `[[cited_forms]]` lists, which no key tells apart and only its cited cases link.
+/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it. A form `[[cited_forms]]` lists, which no key tells apart, is reached when a statement of the case holds every shared key its group names.
 pub(crate) fn unreached_citations(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
@@ -383,23 +382,85 @@ pub(crate) fn unreached_citations(
             .or_default()
             .extend(reached_forms(statement, functions, links));
     }
-    let by_citation = cited_forms(links);
+    let shared = shared_keys(statements);
+    citations(obligations)
+        .filter(|(obligation, case)| {
+            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+            let by_key = by_shared_key(links, &shared, (&obligation.form, reference));
+            !by_key
+                && reached
+                    .get(reference)
+                    .is_some_and(|forms| !forms.contains(&obligation.form))
+        })
+        .map(|(obligation, case)| format!("{} {case}", obligation.id))
+        .collect()
+}
+
+/// Each citation reaching its form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`.
+pub(crate) fn cited_form_citations(
+    obligations: &[TranslationObligation],
+    statements: &[RecordedStatement],
+    links: &LinksFile,
+) -> Vec<String> {
+    let shared = shared_keys(statements);
+    citations(obligations)
+        .filter(|(obligation, case)| {
+            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+            by_shared_key(links, &shared, (&obligation.form, reference))
+        })
+        .map(|(obligation, case)| format!("{} {case}", obligation.id))
+        .collect()
+}
+
+/// Every obligation with each case it cites.
+fn citations(
+    obligations: &[TranslationObligation],
+) -> impl Iterator<Item = (&TranslationObligation, &String)> {
     obligations
         .iter()
-        .filter(|obligation| !by_citation.contains(obligation.form.as_str()))
-        .flat_map(|obligation| {
-            obligation
-                .cases
-                .iter()
-                .filter(|case| {
-                    let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
-                    reached
-                        .get(reference)
-                        .is_some_and(|forms| !forms.contains(&obligation.form))
-                })
-                .map(move |case| format!("{} {case}", obligation.id))
+        .flat_map(|obligation| obligation.cases.iter().map(move |case| (obligation, case)))
+}
+
+/// Whether a statement of `reference` holds every shared key of the `[[cited_forms]]` group listing `form`; false when no group naming keys lists it.
+fn by_shared_key(
+    links: &LinksFile,
+    shared: &BTreeMap<&str, Vec<BTreeSet<&str>>>,
+    (form, reference): (&str, &str),
+) -> bool {
+    cited_form_keys(links, form).is_some_and(|keys| {
+        shared.get(reference).is_some_and(|held| {
+            held.iter()
+                .any(|held| keys.iter().all(|key| held.contains(key.as_str())))
         })
-        .collect()
+    })
+}
+
+/// The shared keys of the `[[cited_forms]]` group listing `form`, when the group names any.
+fn cited_form_keys<'a>(links: &'a LinksFile, form: &str) -> Option<&'a [String]> {
+    links
+        .cited_forms
+        .iter()
+        .find(|group| group.forms.iter().any(|listed| listed == form))
+        .map(|group| group.constructs.as_slice())
+        .filter(|keys| !keys.is_empty())
+}
+
+/// For each case, the key sets its statements hold: each statement's own keys with its setup's and its referenced columns' type keys.
+fn shared_keys(statements: &[RecordedStatement]) -> BTreeMap<&str, Vec<BTreeSet<&str>>> {
+    let mut held: BTreeMap<&str, Vec<BTreeSet<&str>>> = BTreeMap::new();
+    for statement in statements {
+        let keys: BTreeSet<&str> = statement
+            .constructs
+            .iter()
+            .chain(&statement.setup_constructs)
+            .chain(statement.column_types.iter().flatten())
+            .map(String::as_str)
+            .collect();
+        held.entry(statement.reference.as_str())
+            .or_default()
+            .push(keys);
+    }
+    held
 }
 
 /// The recorded translation cases no obligation cites, by reference.
