@@ -935,6 +935,13 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
+            description: "a text call with two arguments fits neither one-argument form",
+            calls: &[("LENGTH", &["TEXT", "INT4"])],
+            argument_types: LENGTH_TYPES,
+            expected_forms: Ok(&[]),
+        },
+        TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a call of a family no form lists credits neither",
             calls: &[("LENGTH", &["INT4"])],
             argument_types: LENGTH_TYPES,

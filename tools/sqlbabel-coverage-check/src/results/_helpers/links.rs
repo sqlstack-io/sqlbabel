@@ -20,6 +20,8 @@ pub(crate) struct FunctionIndex {
     pub(crate) forms: BTreeMap<String, Vec<FunctionForm>>,
     /// The type families a form's first argument takes, for the forms `argument-types.toml` lists.
     pub(crate) first: BTreeMap<String, BTreeSet<String>>,
+    /// The argument count of each form `first` lists whose one grammar line takes a fixed number of arguments.
+    pub(crate) arity: BTreeMap<String, usize>,
     pub(crate) sha256: String,
 }
 
@@ -143,6 +145,7 @@ pub(crate) fn function_index(
         .filter_map(|reading| Some((reading.form.as_str(), reading.grammar.first()?.as_str())))
         .collect();
     let mut forms: BTreeMap<String, Vec<FunctionForm>> = BTreeMap::new();
+    let mut arity: BTreeMap<String, usize> = BTreeMap::new();
     for form in coverage
         .catalogue
         .get(FUNCTIONS_FAMILY)
@@ -166,6 +169,14 @@ pub(crate) fn function_index(
             .entry(name)
             .or_default()
             .push((form.id.clone(), shape));
+        if let ([grammar], true, None) = (
+            form.grammar.as_slice(),
+            first.contains_key(&form.id),
+            readings.get(form.id.as_str()),
+        ) && let Some(count) = fixed_arity(grammar)
+        {
+            arity.insert(form.id.clone(), count);
+        }
     }
     let mut text: String = String::new();
     for (name, ids) in &forms {
@@ -179,18 +190,36 @@ pub(crate) fn function_index(
         let families: Vec<&str> = families.iter().map(String::as_str).collect();
         text.push_str(&format!("first {id} {}\n", families.join(",")));
     }
+    for (id, count) in &arity {
+        text.push_str(&format!("arity {id} {count}\n"));
+    }
     FunctionIndex {
         sha256: content_sha256(text.as_bytes()),
         forms,
         first: first.clone(),
+        arity,
     }
 }
 
-/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, or the form lists none, or the statement records no call of `name`.
+/// The number of arguments a call grammar takes when it is fixed: no optional, repeated or alternative part.
+fn fixed_arity(grammar: &str) -> Option<usize> {
+    let open = grammar.find('(')?;
+    let inner = grammar[open + 1..].trim_end().strip_suffix(')')?;
+    if inner.contains(['[', '{', '|', '(']) || inner.contains("...") {
+        return None;
+    }
+    Some(match inner.trim().is_empty() {
+        true => 0,
+        false => inner.matches(',').count() + 1,
+    })
+}
+
+/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with the form's argument count when it is fixed, or the form lists none, or the statement records no call of `name`.
 fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
     let Some(families) = functions.first.get(id) else {
         return true;
     };
+    let count = functions.arity.get(id);
     let mut typed = false;
     let mut fits = false;
     for call in calls.iter().filter(|call| call.name == name) {
@@ -198,7 +227,8 @@ fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionI
         fits |= call
             .arguments
             .first()
-            .is_some_and(|family| families.contains(family));
+            .is_some_and(|family| families.contains(family))
+            && count.is_none_or(|count| call.arguments.len() == *count);
     }
     !typed || fits
 }

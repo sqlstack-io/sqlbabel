@@ -19,12 +19,14 @@ use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
-use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
+use crate::statements::_helpers::postgres_spellings::{
+    postgres_token_spellings, word_joined_calls,
+};
 use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
-use crate::statements::constants::{NTZ_CAST_TYPE, SPELLING};
+use crate::statements::constants::{CALL, NTZ_CAST_TYPE, SPELLING};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -90,6 +92,11 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
             });
+        }
+    }
+    if case.source_dialect == EvidenceDialect::Postgres {
+        for name in word_joined_calls(sql) {
+            keys.remove(&format!("{CALL}{name}"));
         }
     }
     if case.source_dialect == EvidenceDialect::Databricks
