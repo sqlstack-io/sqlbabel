@@ -45,7 +45,7 @@ pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String,
     join_condition_sql(condition, site, |_| false)
 }
 
-/// A join's ON condition as `condition_sql`, each conjunct `is_key` names an ungated join key.
+/// A join's ON condition as `condition_sql`; a join key named by `is_key` that may raise is no gate.
 pub(crate) fn join_condition_sql(
     condition: &Value,
     site: Site<'_>,
@@ -81,9 +81,17 @@ pub(crate) fn join_condition_sql(
                 false => others.push(boolean_operand(conjunct, site)?),
             }
         }
-        return Ok(match others.is_empty() {
-            true => format!("({})", keys.join(" AND ")),
-            false => format!("({} AND {})", keys.join(" AND "), split_conjunction(others)),
+        let (ungated, mut gates): (Vec<String>, Vec<String>) =
+            keys.into_iter().partition(|sql| may_raise(sql));
+        gates.extend(others);
+        return Ok(match (ungated.is_empty(), gates.is_empty()) {
+            (_, true) => format!("({})", ungated.join(" AND ")),
+            (true, false) => split_conjunction(gates),
+            (false, false) => format!(
+                "({} AND {})",
+                ungated.join(" AND "),
+                split_conjunction(gates)
+            ),
         });
     }
     let mut conjuncts: Vec<String> = Vec::new();
