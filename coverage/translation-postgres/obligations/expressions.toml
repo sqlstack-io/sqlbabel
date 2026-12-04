@@ -3250,6 +3250,39 @@ cases = ["cases/translation/expressions/datatype.character-varying.toml#t003_nul
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.cidr.t003"
+form = "pg.expressions.datatype.cidr"
+kind = "type_combination"
+target = "text"
+note = "Text read as cidr in its classful and short forms: one to three octets, a leading zero, a mask without the octets it covers, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.cidr.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.cidr.t004"
+form = "pg.expressions.datatype.cidr"
+kind = "type_combination"
+target = "integer"
+note = "Classful and short cidr constants, folded when converted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.cidr.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.cidr.t005"
+form = "pg.expressions.datatype.cidr"
+kind = "error_parity"
+target = "text"
+note = "Short cidr text with bits set right of its mask raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.cidr.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.cidr.t001"
 form = "pg.expressions.datatype.cidr"
 kind = "type_combination"
@@ -3412,6 +3445,72 @@ note = "Text double precision does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.double-precision.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t004"
+form = "pg.expressions.datatype.inet"
+kind = "error_parity"
+target = "text"
+note = "inet text of three octets raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t005"
+form = "pg.expressions.datatype.inet"
+kind = "type_combination"
+target = "inet, cidr"
+note = "inet compared with cidr: equal, a host inside the network, the same network, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t006"
+form = "pg.expressions.datatype.inet"
+kind = "type_combination"
+target = "inet, cidr"
+note = "coalesce of an inet and a cidr is an inet. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t007"
+form = "pg.expressions.datatype.inet"
+kind = "type_combination"
+target = "integer"
+note = "An inet constant compared with a cidr constant. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t008"
+form = "pg.expressions.datatype.inet"
+kind = "type_combination"
+target = "text"
+note = "inet text with fewer octets than four under a mask they cover, a trailing dot, leading zeros, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.inet.t009"
+form = "pg.expressions.datatype.inet"
+kind = "error_parity"
+target = "text"
+note = "inet text of two octets under a mask wider than them raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.inet.hand.toml#h006"]
 required = true
 
 [[obligation]]
@@ -3833,6 +3932,28 @@ cases = ["cases/translation/expressions/datatype.lseg.toml#t002_null_1"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.macaddr.t003"
+form = "pg.expressions.datatype.macaddr"
+kind = "error_parity"
+target = "text"
+note = "macaddr text of five bytes raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr.t004"
+form = "pg.expressions.datatype.macaddr"
+kind = "type_combination"
+target = "text"
+note = "Text read as macaddr in its documented formats, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.macaddr.t001"
 form = "pg.expressions.datatype.macaddr"
 kind = "type_combination"
@@ -3852,6 +3973,39 @@ note = "NULL cast to macaddr."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.macaddr.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr8.t003"
+form = "pg.expressions.datatype.macaddr8"
+kind = "type_combination"
+target = "text"
+note = "Text read as macaddr8 in every documented format, four-digit groups, a six-byte address widened with ff:fe, leading and trailing spaces, one last character after the bytes, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr8.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr8.t004"
+form = "pg.expressions.datatype.macaddr8"
+kind = "error_parity"
+target = "text"
+note = "macaddr8 text mixing separators raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr8.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.macaddr8.t005"
+form = "pg.expressions.datatype.macaddr8"
+kind = "error_parity"
+target = "text"
+note = "macaddr8 text of five bytes raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.macaddr8.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -4182,6 +4336,17 @@ note = "pg_snapshot text whose xmax precedes its xmin raises. Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t006"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "type_combination"
+target = "integer"
+note = "pg_snapshot constants spelled in the statement, written back and read by the snapshot functions. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -4765,6 +4930,17 @@ note = "txid_snapshot text whose xmax precedes its xmin raises. Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t005"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "type_combination"
+target = "integer"
+note = "txid_snapshot constants spelled in the statement, written back and read by the txid snapshot functions. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -10422,6 +10598,83 @@ cases = ["cases/translation/expressions/net.op-lt-lt-eq.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.net.op-minus.t005"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "inet"
+note = "An IPv4 address minus an integer below 0.0.0.0 raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t006"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "inet"
+note = "An IPv6 address minus an integer below :: raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t007"
+form = "pg.expressions.net.op-minus"
+kind = "type_combination"
+target = "inet, inet"
+note = "inet minus inet: the IPv4 extremes both ways, a small gap, both bigint edges, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t008"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "inet, inet"
+note = "inet minus inet far past bigint raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t009"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "inet, inet"
+note = "inet minus inet one past the top of bigint raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t010"
+form = "pg.expressions.net.op-minus"
+kind = "error_parity"
+target = "inet, inet"
+note = "inet minus inet one past the bottom of bigint raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t011"
+form = "pg.expressions.net.op-minus"
+kind = "type_combination"
+target = "integer"
+note = "inet constants subtracted, folded when converted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.hand.toml#h007"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.net.op-minus.t001"
 form = "pg.expressions.net.op-minus"
 kind = "type_combination"
@@ -10463,6 +10716,39 @@ note = "op-minus with a text value where the page documents inet."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/net.op-minus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t005"
+form = "pg.expressions.net.op-plus"
+kind = "error_parity"
+target = "inet"
+note = "An IPv6 address plus an integer past the top raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t006"
+form = "pg.expressions.net.op-plus"
+kind = "error_parity"
+target = "inet"
+note = "An IPv4 address plus an integer past 255.255.255.255 raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-plus.t007"
+form = "pg.expressions.net.op-plus"
+kind = "type_combination"
+target = "inet, bigint"
+note = "inet plus bigint within range: an IPv4 host and network up to the top address, IPv6, and NULL on either side. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-plus.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -11574,6 +11860,17 @@ note = "A discrete range constructor raises where the canonical upper bound pass
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.rangetypes.range-constructor.t007"
+form = "pg.expressions.rangetypes.range-constructor"
+kind = "error_parity"
+target = "integer, integer"
+note = "int4range whose inclusive upper bound is the largest integer raises, as its canonical form adds one. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/rangetypes.range-constructor.hand.toml#h007"]
 required = true
 
 [[obligation]]

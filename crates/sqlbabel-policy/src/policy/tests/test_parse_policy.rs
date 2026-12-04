@@ -108,6 +108,14 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             expected_error: None,
         },
         PolicyTestCase {
+            description: "a fixture-schema default needs a parameter name",
+            replace: "TIMEZONE = \"UTC\"\nWEEK_START = 0",
+            with: "TIMEZONE = \"UTC\"\nWEEK_START = 0\n\n[session_profiles.utc-v1.fixture_schema]\n\"default collation\" = \"UTF8_BINARY\"",
+            expected_error: Some(
+                "the policy file is invalid: session profile `utc-v1` has an invalid fixture-schema default name `default collation`",
+            ),
+        },
+        PolicyTestCase {
             description: "a pinned time zone must be UTC too",
             replace: "TIMEZONE = \"UTC\"\nWEEK_START = 0",
             with: "WEEK_START = 0\n\n[session_profiles.utc-v1.pinned]\nTIMEZONE = \"Europe/London\"",

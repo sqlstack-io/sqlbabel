@@ -57,6 +57,16 @@ the statement's own start only while each statement commits alone, so run the co
 autocommit and don't wrap it in a transaction of your own. Inside a `BEGIN` the script opens itself,
 `statement_timestamp()` is refused.
 
+## Databricks scripts
+
+`INSERT INTO ... REPLACE USING` and `REPLACE ON` become a transaction of their own:
+`BEGIN TRANSACTION`, the `DELETE`, the `INSERT` and `COMMIT`. Run the converted script in
+autocommit; inside a transaction the script opens itself, these statements are refused.
+
+When the converted statement fails, DuckDB leaves the table as it was but keeps the failed
+transaction open: every later statement fails with `Current transaction is aborted (please
+ROLLBACK)` until you run `ROLLBACK`.
+
 ## Details
 
 - `convert --json` names the recorded session conversion ran under as `profile`, such as

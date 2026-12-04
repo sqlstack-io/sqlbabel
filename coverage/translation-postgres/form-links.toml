@@ -2282,6 +2282,18 @@ forms = ["pg.expressions.datatype.tsquery"]
 constructs = ["cast:TSVECTOR"]
 forms = ["pg.expressions.datatype.tsvector"]
 
+[[link]]
+constructs = ["cast:PG_SNAPSHOT"]
+forms = ["pg.expressions.datatype.pg-snapshot"]
+
+[[link]]
+constructs = ["cast:TXID_SNAPSHOT"]
+forms = ["pg.expressions.datatype.txid-snapshot"]
+
+[[no_form]]
+constructs = ["cast:XID8"]
+reason = "The catalogue has no xid8 type form: PostgreSQL's documentation names xid8 only as an argument and result type of the snapshot and transaction functions, whose forms link by the function's name."
+
 # Domains, collations, materialized views, ALTER TYPE actions, typed tables, row-level security and cursors,
 # by the statement-form key their effect statements spell.
 
