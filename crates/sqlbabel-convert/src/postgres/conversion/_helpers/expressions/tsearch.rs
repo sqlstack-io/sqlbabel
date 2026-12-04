@@ -30,6 +30,8 @@ const MAX_LEXEME_BYTES: usize = 2047;
 const MAX_DISTANCE: u16 = 16384;
 /// The deepest operator stack `makepol` keeps, `STACKDEPTH`.
 const MAX_OPERATORS: usize = 32;
+/// The deepest parenthesis nesting this reader follows, each level a call of `makepol`; deeper text is left unread rather than risk the converter's stack.
+const MAX_NESTING: usize = 256;
 /// The most digits of a position this reader takes, below where C's `atoi` overflows.
 const POSITION_DIGITS: usize = 9;
 /// The bits a weight is shifted by above its position.
@@ -66,8 +68,8 @@ const SPACE_CLASS: &str = r"[ \t\n\x0B\f\r]";
 const QUOTED_LEXEME: &str = r"'(?:[^'\\]|''|\\.)*'";
 /// An unquoted tsvector lexeme, which white space and a colon end.
 const VECTOR_WORD: &str = r"(?:[^ \t\n\x0B\f\r:'\\]|\\.)(?:[^ \t\n\x0B\f\r:\\]|\\.)*";
-/// A tsvector lexeme's positions, each with at most one weight.
-const VECTOR_POSITIONS: &str = r"[0-9]{1,9}[A-Da-d*]?(?:,[0-9]{1,9}[A-Da-d*]?)*";
+/// A tsvector lexeme's positions as gettoken_tsvector reads them: digits, then any `D` and digits it skips, then at most one other weight and digits it skips.
+const VECTOR_POSITIONS: &str = r"[0-9]{1,9}(?:[dD][0-9dD]*)?(?:[A-Ca-c*][0-9]*)?(?:,[0-9]{1,9}(?:[dD][0-9dD]*)?(?:[A-Ca-c*][0-9]*)?)*";
 /// An unquoted tsquery operand, which white space, an operator and a colon end.
 const QUERY_WORD: &str = r"(?:[^ \t\n\x0B\f\r!&|()<:'\\]|\\.)(?:[^ \t\n\x0B\f\r!&|()<:\\]|\\.)*";
 /// A tsquery node while text is read: as `TS_QUERY`'s nodes, with kind 5 for `(`, 6 for `)` and room for a distance past the largest.
@@ -341,6 +343,9 @@ impl QueryParser {
             (Wait::FirstOperand | Wait::Operand, Some('(')) => {
                 self.at += 1;
                 self.open += 1;
+                if self.open > MAX_NESTING {
+                    return None;
+                }
                 self.wait = Wait::Operand;
                 Token::Open
             }
@@ -1063,19 +1068,21 @@ fn converted(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
         ("setweight", [a, letter, rest @ ..]) if rest.len() <= 1 => {
             let a = as_vector(a)?;
             let bits = match (&letter.literal, letter.data_type) {
-                (Some(Literal::Text(letter)), _) => match weight(letter) {
-                    Some(bits) => (bits << WEIGHT_SHIFT).to_string(),
-                    None => {
-                        return Ok(typed(
-                            format!(
-                                "CAST(error({}) AS {TS_VECTOR})",
-                                rejected(&format!("unrecognized weight: \"{letter}\""))
-                            ),
-                            TsVector,
-                        ));
+                (Some(Literal::Text(letter)), _) => {
+                    match weight(&letter.chars().take(1).collect::<String>()) {
+                        Some(bits) => (bits << WEIGHT_SHIFT).to_string(),
+                        None => {
+                            return Ok(typed(
+                                format!(
+                                    "CAST(error({}) AS {TS_VECTOR})",
+                                    rejected(&format!("unrecognized weight: \"{letter}\""))
+                                ),
+                                TsVector,
+                            ));
+                        }
                     }
-                },
-                (_, PostgresType::Char | PostgresType::Text | PostgresType::Varchar) => {
+                }
+                (_, PostgresType::Char) => {
                     let message = format!(
                         "'{ARGUMENT_REJECTED}: unrecognized weight: \"' || {w} || '\"'",
                         w = letter.sql
@@ -1350,7 +1357,7 @@ fn read_vector_text(x: &str) -> String {
         quoted_text(UNREAD_TSVECTOR_ERROR)
     );
     let position = format!(
-        "CAST(CASE upper(right(ts_s, 1)) WHEN 'A' THEN 49152 WHEN '*' THEN 49152 WHEN 'B' THEN 32768 WHEN 'C' THEN 16384 ELSE 0 END \
+        "CAST(CASE upper(regexp_extract(ts_s, '([A-Da-d*])[0-9]*$', 1)) WHEN 'A' THEN 49152 WHEN '*' THEN 49152 WHEN 'B' THEN 32768 WHEN 'C' THEN 16384 ELSE 0 END \
          | least(CAST(regexp_extract(ts_s, '^[0-9]+') AS INTEGER), {MAX_POSITION}) AS USMALLINT)"
     );
     let lexemes = format!(

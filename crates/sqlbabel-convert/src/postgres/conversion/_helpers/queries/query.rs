@@ -594,6 +594,15 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
                 format!("`{name}` names no input column, and no rule reads it as an output name"),
             ));
         };
+        if matches!(data_type, PostgresType::Xml | PostgresType::Snapshot { .. }) {
+            return Err(outside(
+                "group_by",
+                format!(
+                    "PostgreSQL has no equality for {} to group by",
+                    data_type.name().to_lowercase()
+                ),
+            ));
+        }
         if data_type.is_float()
             || matches!(
                 data_type,

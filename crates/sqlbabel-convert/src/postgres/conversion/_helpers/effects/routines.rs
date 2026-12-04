@@ -163,7 +163,16 @@ pub(crate) fn create_function(
                     ),
                 ));
             }
-            let sql = macro_sql(&routine, true);
+            let sql = std::iter::once(macro_sql(&routine, true))
+                .chain(aliases_of(&routine.name, catalog).map(|alias| {
+                    let kept = Routine {
+                        name: alias.to_owned(),
+                        ..routine.clone()
+                    };
+                    macro_sql(&kept, true)
+                }))
+                .collect::<Vec<_>>()
+                .join("; ");
             catalog.routines[index] = routine;
             Ok(sql)
         }

@@ -9,7 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, 
 use crate::postgres::conversion::_helpers::queries::records::RecordSource;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
-    Payload, field, identifier, list, node_kind, quoted, refused, understood,
+    Payload, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
@@ -89,6 +89,13 @@ fn table(call: &Value, alias: Option<&Value>, site: Site<'_>) -> Result<RecordSo
             return Err(unconverted(&format!(
                 "naming column {name} twice, which PostgreSQL rejects"
             )));
+        }
+        let ordinality = |sql: &str| sql.contains(&quoted(SET_POSITION));
+        if ordinality(&column.sql) && items.iter().any(|item| ordinality(item)) {
+            return Err(outside(
+                "keyword_call",
+                "PostgreSQL allows only one FOR ORDINALITY column".to_owned(),
+            ));
         }
         items.push(format!("{} AS {}", column.sql, quoted(&name)));
         output.push((name, column.data_type));

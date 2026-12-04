@@ -7,6 +7,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, LastSequence};
 use crate::postgres::conversion::_helpers::effects::collations::collated;
+use crate::postgres::conversion::_helpers::effects::cursors::uncursored;
 use crate::postgres::conversion::_helpers::effects::enums::{fold_enum_calls, mark_enum_casts};
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object, returned_query,
@@ -137,6 +138,12 @@ fn converted(
             "the statement is no single node".to_owned(),
         ));
     };
+    if matches!(
+        kind,
+        "alter_object" | "drop_object" | "create_object" | "truncate"
+    ) {
+        uncursored(catalog)?;
+    }
     match kind {
         "create_table" => create_table(payload, (catalog, log)),
         "create_view" => create_view(payload, (catalog, log)),
