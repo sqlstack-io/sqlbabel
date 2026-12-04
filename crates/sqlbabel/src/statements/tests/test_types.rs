@@ -67,3 +67,10 @@ pub(crate) struct ColumnTypesTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_timestamptz: bool,
 }
+
+/// One PostgreSQL statement and the call names it joins only by words, never by commas.
+pub(crate) struct WordJoinedCallsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_names: &'static [&'static str],
+}

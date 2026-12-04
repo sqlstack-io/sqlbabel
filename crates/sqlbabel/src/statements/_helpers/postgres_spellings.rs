@@ -325,6 +325,12 @@ const JOIN_ENDS: &[&str] = &[
     "except",
 ];
 
+/// Words that join a call's arguments in place of commas, as `substring(s FROM 1 FOR 2)` and `substring(s SIMILAR p ESCAPE e)` do.
+const JOINING_WORDS: &[&str] = &["from", "for", "similar", "placing"];
+
+/// Words that open a query standing as a call's argument, whose own FROM joins no arguments.
+const QUERY_WORDS: &[&str] = &["select", "with", "values"];
+
 /// Words after which `a.b` names a relation, a type, a collation or a target rather than a column.
 const NOT_COLUMN_BEFORE: &[&str] = &[
     "from", "join", "only", "lateral", "table", "into", "update", "as", "column", "collate", "view",
@@ -455,6 +461,39 @@ fn special_call_shapes(tokens: &[Token]) -> BTreeSet<String> {
         }
     }
     keys
+}
+
+/// The upper-case names every call of which in PostgreSQL `sql` joins its arguments by words rather than commas: none of them is the comma-separated call form, so the statement keys no plain call of them.
+pub(crate) fn word_joined_calls(sql: &str) -> BTreeSet<String> {
+    let tokens: Vec<Token> = scan(sql)
+        .into_iter()
+        .filter(|token| !matches!(token.kind, TokenKind::Fault(_)))
+        .collect();
+    let (mut joined, mut plain): (BTreeSet<String>, BTreeSet<String>) = Default::default();
+    for open in 1..tokens.len() {
+        if tokens[open].kind != TokenKind::Char('(') {
+            continue;
+        }
+        let (Some(name), Some(close)) = (word(&tokens[open - 1]), closing(tokens.as_slice(), open))
+        else {
+            continue;
+        };
+        let top = top_level(&tokens, open, close);
+        let query = top
+            .first()
+            .and_then(|token| word(token))
+            .is_some_and(|first| QUERY_WORDS.contains(&first));
+        let by_words = !query
+            && !top.iter().any(|token| token.kind == TokenKind::Char(','))
+            && top
+                .iter()
+                .any(|token| word(token).is_some_and(|word| JOINING_WORDS.contains(&word)));
+        match by_words {
+            true => joined.insert(name.to_ascii_uppercase()),
+            false => plain.insert(name.to_ascii_uppercase()),
+        };
+    }
+    &joined - &plain
 }
 
 /// The tokens between the `(` at `open` and the `)` at `close` that no inner parenthesis or bracket holds.

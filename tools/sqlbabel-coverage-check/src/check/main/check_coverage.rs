@@ -8,7 +8,7 @@ use crate::check::_helpers::join::join;
 use crate::check::_helpers::references::reference_problems;
 use crate::check::_helpers::reviews::{current_exclusions, unexcluded_pages};
 use crate::check::models::{CheckResult, FamilyContext, FormResult, Joined, LocalVerdict};
-use crate::formats::models::SyntaxCoverage;
+use crate::formats::models::{AdoptedReason, SyntaxCoverage};
 
 /// Checks every catalogued form against `parse`, the current parser, built from `parser_tree`.
 pub fn check_coverage(
@@ -42,6 +42,12 @@ pub fn check_coverage(
         receipt_contradictions: contradicted,
         unjudged_receipts: unjudged,
         orphaned_refusals,
+        adopted_former_orphans: coverage
+            .adopted
+            .iter()
+            .filter(|row| row.reason == Some(AdoptedReason::FormerOrphan))
+            .map(|row| row.case_id.clone())
+            .collect(),
         suppressed: coverage.suppressed.clone(),
         releases: joined
             .cases

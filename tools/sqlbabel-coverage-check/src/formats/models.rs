@@ -227,6 +227,48 @@ pub struct Case {
     /// For an accepted case expected to fail later, where; informational, never compared.
     #[serde(default)]
     pub stage: Option<Stage>,
+    /// Adopted rows only: why a row judges a refusal no case cites.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<AdoptedReason>,
+    /// Adopted rows whose reason is `suppressed_option` only: the limits.toml entry that suppressed it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suppressed: Option<SuppressKey>,
+    /// Adopted rows whose reason is `documented_restriction` only: the catalogued form and the documentation that rules the statement out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restriction: Option<Restriction>,
+}
+
+/// The documentation that rules out a spelling a form's synopsis offers.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Restriction {
+    /// The catalogued form whose synopsis offers the spelling.
+    pub form: String,
+    /// The page and anchor, or the quoted sentence, that rules it out.
+    pub citation: String,
+}
+
+/// Why an adopted row judges a refusal that no case cites.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AdoptedReason {
+    /// Its receipt was an orphaned refusal on the target branch.
+    FormerOrphan,
+    /// An option limits.toml suppresses, which the row names.
+    SuppressedOption,
+    /// A construct the documentation does not offer.
+    NotDocumented,
+    /// A spelling a form's synopsis offers and its page's prose rules out, which the row names.
+    DocumentedRestriction,
+}
+
+/// One `[[suppress]]` entry of limits.toml, by its form, obligation kind and target.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SuppressKey {
+    pub form: String,
+    pub kind: String,
+    pub target: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -329,6 +371,9 @@ pub struct Receipt {
     /// Format `/2` only: the parse-only pass's code; none when it parsed or was not judged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parse_only_sqlstate: Option<String>,
+    /// Phase `raw_parser_refusal` only: the raw parser and its version that refused the text too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_parser: Option<String>,
     /// RFC 3339 in UTC.
     pub recorded_at: String,
     pub outcome: String,
@@ -454,6 +499,15 @@ pub enum Phase {
     SemanticError,
     RuntimeError,
     UnsupportedFeature,
+    /// The engine refused the text and the raw parser the receipt names refused it too.
+    RawParserRefusal,
+}
+
+impl Phase {
+    /// Whether the engine refused the text at parse: a syntax error, or a raw parser's refusal.
+    pub fn refused_at_parse(self) -> bool {
+        matches!(self, Self::SyntaxError | Self::RawParserRefusal)
+    }
 }
 
 /// `reviews/*.toml`.
@@ -631,6 +685,8 @@ pub struct SyntaxCoverage {
     pub definitions: BTreeMap<String, Vec<Definition>>,
     pub obligations: BTreeMap<String, Vec<Obligation>>,
     pub cases: BTreeMap<String, Vec<Case>>,
+    /// Adopted reject rows: they judge their receipts and cite no obligation.
+    pub adopted: Vec<Case>,
     /// Current receipts: none superseded by a later receipt or withdrawn by a run report.
     pub receipts: Vec<Receipt>,
     /// SHA-256 of each published receipt line that is superseded or withdrawn.
@@ -644,6 +700,8 @@ pub struct SyntaxCoverage {
     pub readings: Vec<Reading>,
     /// Derived obligations `limits.toml` suppresses, by family: never issued, so never counted.
     pub suppressed: BTreeMap<String, usize>,
+    /// Every `[[suppress]]` entry of limits.toml, which an adopted row may name.
+    pub suppress_keys: BTreeSet<SuppressKey>,
     /// SHA-256 of the sources, aliases, catalogue and obligation files, by relative path.
     pub file_hashes: BTreeMap<String, String>,
     /// Cases marked documented, whose acceptance against a syntax error is intended.

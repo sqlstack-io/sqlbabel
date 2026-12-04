@@ -1,0 +1,17 @@
+[package]
+name = "sqlbabel-postgres-raw-parser"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "Apache-2.0"
+description = "Recorder-only oracle: whether PostgreSQL's raw parser, through libpg_query, refuses each statement"
+
+[dependencies]
+pg_query = "=18.1.0"
+serde_json = "1"
+
+# Kept out of the SQLBabel workspace, so no check, test or release builds libpg_query; only
+# `make record-syntax DIALECT=postgres` builds it. bindgen needs libclang, and on some hosts
+# BINDGEN_EXTRA_CLANG_ARGS="-I$(dirname $(gcc -print-file-name=include/stdbool.h))".
+[workspace]
+members = ["."]

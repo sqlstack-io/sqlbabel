@@ -1,0 +1,12 @@
+# PostgreSQL receipts the parser contradicts today, which the syntax gate tolerates until fixed.
+#
+# See coverage/syntax/receipt-disagreements.toml for what `make check-syntax` holds this file to.
+
+[syntax_errors_accepted]
+
+[parsed_cases_refused]
+
+# Receipts refused as syntax that no case or adopted row judges, each with why it stays open.
+[removed_cases]
+"pg.ddl.alter-text-search-configuration.alter-mapping-replace-with.k9f7a09abd33f" = "the same statement is judged by reject case pg.ddl.alter-text-search-configuration.alter-mapping-for-with.k9f7a09abd33f"
+"pg.functions.string.substring-from.k94f44faf0fe8" = "the same statement is judged by reject case pg.functions.binarystring.substring.k94f44faf0fe8"

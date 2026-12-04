@@ -114,8 +114,8 @@ fn newest_release<'a>(
 fn expected(case: &Case, phase: Phase) -> bool {
     match case.expect {
         None | Some(Expect::Terminates) => true,
-        Some(Expect::Reject) => phase == Phase::SyntaxError,
-        Some(Expect::Accept) => phase != Phase::SyntaxError,
+        Some(Expect::Reject) => phase.refused_at_parse(),
+        Some(Expect::Accept) => !phase.refused_at_parse(),
         Some(Expect::Observe) => false,
     }
 }
@@ -125,10 +125,9 @@ fn agreement(phase: Phase, local: &LocalVerdict, terminates: bool) -> Result<boo
     match (phase, local) {
         (_, LocalVerdict::Failed { .. }) => Err(Reason::LocalParseFailure),
         _ if terminates => Ok(false),
-        (Phase::SyntaxError, LocalVerdict::Rejected) => Ok(false),
-        (Phase::SyntaxError, LocalVerdict::Accepted { .. }) | (_, LocalVerdict::Rejected) => {
-            Err(Reason::Disagreement)
-        }
+        (_, LocalVerdict::Rejected) if phase.refused_at_parse() => Ok(false),
+        (_, LocalVerdict::Accepted { .. }) if phase.refused_at_parse() => Err(Reason::Disagreement),
+        (_, LocalVerdict::Rejected) => Err(Reason::Disagreement),
         (_, LocalVerdict::Accepted { opaque: true, .. }) => Err(Reason::OpaqueFallback),
         (Phase::Accepted, LocalVerdict::Accepted { opaque: false, .. }) => Ok(false),
         (_, LocalVerdict::Accepted { opaque: false, .. }) => Ok(true),
@@ -142,7 +141,7 @@ pub(crate) fn snowflake_syntax(statement_receipts: &[&Receipt]) -> Option<Snowfl
         .filter(|receipt| receipt.measure.is_none())
         .map(|receipt| match (receipt.phase, receipt.errno) {
             _ if receipt.is_engine() => engine_syntax(receipt),
-            (Phase::SyntaxError, _) => Some(SnowflakeSyntax::Refused),
+            (phase, _) if phase.refused_at_parse() => Some(SnowflakeSyntax::Refused),
             (_, Some(errno)) if errno == SYNTAX_ERRNO => None,
             _ => Some(SnowflakeSyntax::Parsed),
         })
@@ -160,6 +159,7 @@ fn engine_syntax(receipt: &Receipt) -> Option<SnowflakeSyntax> {
         .as_ref()
         .is_some_and(|code| current_dialect().syntax_codes.contains(code));
     match (receipt.phase, syntax_code) {
+        (Phase::RawParserRefusal, _) => Some(SnowflakeSyntax::Refused),
         (Phase::SyntaxError, true) => Some(SnowflakeSyntax::Refused),
         (Phase::SyntaxError, false) => None,
         _ => Some(SnowflakeSyntax::Parsed),

@@ -11,6 +11,8 @@ pub fn diff_fails(diff: &SnapshotDiff) -> bool {
         &diff.disagreements_resolved,
         &diff.disagreements_added,
         &diff.reject_cases_removed,
+        &diff.baseline_fields_missing,
+        &diff.former_orphans_unproven,
         &diff.forms_lost,
         &diff.obligations_lost,
         &diff.receipts_contradicted,
