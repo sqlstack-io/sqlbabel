@@ -874,6 +874,7 @@ impl Parser {
             };
 
             let insert_expr = Expression::Insert(Box::new(Insert {
+                no_into: false,
                 keyword_span: Default::default(),
                 column_targets: Vec::new(),
                 table: table_ref,

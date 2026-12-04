@@ -398,6 +398,7 @@ impl Parser<'_> {
             ));
         }
         Ok(Expression::Merge(Box::new(Merge {
+            no_into: false,
             returning_aliases: Vec::new(),
             this: Box::new(Expression::Table(Box::new(target))),
             using: Box::new(source),

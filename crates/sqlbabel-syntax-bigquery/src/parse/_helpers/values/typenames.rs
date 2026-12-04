@@ -124,12 +124,10 @@ impl Parser<'_> {
             }
             "RANGE" => {
                 self.expect_char('<')?;
-                let element_at: usize = self.at;
-                self.data_type()?;
-                let element: String = self.type_text(element_at);
+                let element: DataType = self.data_type()?;
                 self.expect_char('>')?;
-                DataType::Custom {
-                    name: format!("RANGE<{element}>"),
+                DataType::Range {
+                    element_type: Box::new(element),
                 }
             }
             "STRING" | "BYTES" if self.eat_max() => {

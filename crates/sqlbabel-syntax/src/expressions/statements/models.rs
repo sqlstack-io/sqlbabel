@@ -141,6 +141,9 @@ pub struct Insert {
     /// Source table (Hive/Spark): INSERT OVERWRITE TABLE target TABLE source
     #[serde(default)]
     pub source: Option<Box<Expression>>,
+    /// BigQuery: INSERT without the INTO keyword, as `INSERT t VALUES (1)`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_into: bool,
     /// ClickHouse: INSERT INTO FUNCTION func_name(...) - the function call
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub function_target: Option<Box<Expression>>,
@@ -1525,6 +1528,9 @@ pub struct Merge {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ast(skip)]
     pub schema_evolution: bool,
+    /// BigQuery: MERGE without the INTO keyword, as `MERGE t USING s ON ...`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_into: bool,
 }
 
 /// When

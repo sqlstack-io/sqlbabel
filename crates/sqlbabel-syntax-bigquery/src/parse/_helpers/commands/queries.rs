@@ -371,17 +371,16 @@ impl Parser<'_> {
             };
             first_term = false;
             let start: usize = self.offset();
+            let written_side: Option<String> = match self.word_at(0) {
+                Some(side) if outer > 0 && side != "OUTER" => Some(side),
+                _ => None,
+            };
+            let outer_written: bool = outer > 0 && self.kw_at(outer - 1, "OUTER");
             let outer_kind: Option<String> = match outer {
                 0 => None,
-                _ => {
-                    let side: String = match self.word_at(0).unwrap_or_default().as_str() {
-                        "OUTER" => "FULL".to_string(),
-                        side => side.to_string(),
-                    };
-                    self.at += outer;
-                    Some(side)
-                }
+                _ => Some(written_side.clone().unwrap_or_else(|| "FULL".to_string())),
             };
+            self.at += outer;
             self.at += 1;
             let operator_span: SourceSpan = self.source_range(self.at - 1);
             let all: bool = self.eat_kw("ALL");
@@ -431,7 +430,8 @@ impl Parser<'_> {
                     $node.corresponding = corresponding;
                     $node.strict = strict;
                     $node.on_columns = on.iter().cloned().map(Expression::Identifier).collect();
-                    $node.side = outer_kind.clone();
+                    $node.side = written_side.clone();
+                    $node.outer = outer_written;
                 }};
             }
             match &mut node {

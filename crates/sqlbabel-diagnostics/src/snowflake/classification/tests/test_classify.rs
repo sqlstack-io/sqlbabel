@@ -144,3 +144,14 @@ fn given_multi_line_query_when_classifying_then_locations_point_into_the_source(
         );
     }
 }
+
+#[test]
+fn given_a_range_type_when_naming_a_cast_target_then_it_is_unknown_to_snowflake() {
+    let range = sqlbabel_syntax::DataType::Range {
+        element_type: Box::new(sqlbabel_syntax::DataType::Date),
+    };
+    assert_eq!(
+        crate::snowflake::classification::main::cast_type_name::cast_type_name(&range),
+        "UNKNOWN"
+    );
+}

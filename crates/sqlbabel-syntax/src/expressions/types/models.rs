@@ -334,6 +334,14 @@ pub enum DataType {
         dimension: Option<u32>,
     },
 
+    /// BigQuery: `RANGE<T>`, a range of DATE, DATETIME or TIMESTAMP values.
+    Range {
+        #[serde(
+            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
+        )]
+        element_type: Box<DataType>,
+    },
+
     /// Materialize postfix LIST type, such as `INT LIST`.
     List {
         #[serde(
@@ -462,6 +470,7 @@ impl DataType {
             match data_type {
                 DataType::Array { element_type, .. }
                 | DataType::List { element_type }
+                | DataType::Range { element_type }
                 | DataType::Vector {
                     element_type: Some(element_type),
                     ..
@@ -513,9 +522,9 @@ impl DataType {
     pub fn contains_unknown(&self) -> bool {
         match self {
             DataType::Unknown => true,
-            DataType::Array { element_type, .. } | DataType::List { element_type } => {
-                element_type.contains_unknown()
-            }
+            DataType::Array { element_type, .. }
+            | DataType::List { element_type }
+            | DataType::Range { element_type } => element_type.contains_unknown(),
             DataType::Nullable { inner } | DataType::NotNull { inner } => inner.contains_unknown(),
             DataType::Map {
                 key_type,

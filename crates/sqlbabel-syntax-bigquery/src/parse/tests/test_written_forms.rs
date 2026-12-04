@@ -184,3 +184,96 @@ fn given_delete_without_from_when_parsing_then_the_tree_marks_the_missing_from()
         assert_eq!(tree[0]["delete"]["no_from"], expected_no_from, "{sql}");
     }
 }
+
+#[test]
+fn given_insert_or_merge_without_into_when_parsing_then_the_tree_marks_the_missing_into() {
+    let test_cases = [
+        ("INSERT INTO d.t VALUES (1)", "insert", false),
+        ("INSERT d.t VALUES (1)", "insert", true),
+        (
+            "MERGE INTO d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
+            "merge",
+            false,
+        ),
+        (
+            "MERGE d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
+            "merge",
+            true,
+        ),
+    ];
+    for (sql, node, expected_no_into) in test_cases {
+        let parsed = parse(sql).expect("the statement parses");
+        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
+        assert_eq!(
+            tree[0][node]["no_into"].as_bool().unwrap_or(false),
+            expected_no_into,
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn given_a_set_operation_side_when_parsing_then_the_written_side_and_outer_are_kept() {
+    let test_cases = [
+        (
+            "SELECT 1 FULL UNION ALL BY NAME SELECT 1",
+            Some("FULL"),
+            false,
+        ),
+        (
+            "SELECT 1 FULL OUTER UNION ALL BY NAME SELECT 1",
+            Some("FULL"),
+            true,
+        ),
+        ("SELECT 1 OUTER UNION ALL BY NAME SELECT 1", None, true),
+        (
+            "SELECT 1 LEFT OUTER INTERSECT ALL BY NAME SELECT 1",
+            Some("LEFT"),
+            true,
+        ),
+        (
+            "SELECT 1 LEFT EXCEPT DISTINCT BY NAME SELECT 1",
+            Some("LEFT"),
+            false,
+        ),
+    ];
+    for (sql, expected_side, expected_outer) in test_cases {
+        let parsed = parse(sql).expect("the set operation parses");
+        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
+        let node: &serde_json::Value = tree[0]
+            .as_object()
+            .and_then(|object| object.values().next())
+            .expect("one set operation node");
+        assert_eq!(node["side"].as_str(), expected_side, "{sql}");
+        assert_eq!(
+            node["outer"].as_bool().unwrap_or(false),
+            expected_outer,
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn given_a_string_grantee_when_parsing_then_its_kind_says_string() {
+    for sql in [
+        "GRANT x ON TABLE d.t TO 'user:a@example.com'",
+        "REVOKE x ON TABLE d.t FROM r'user:a@example.com'",
+    ] {
+        let parsed = parse(sql).expect("the grant parses");
+        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
+        let node: &serde_json::Value = tree[0]
+            .as_object()
+            .and_then(|object| object.values().next())
+            .expect("one grant node");
+        assert_eq!(node["principals"][0]["kind"], "STRING", "{sql}");
+    }
+}
+
+#[test]
+fn given_a_range_type_when_parsing_then_its_element_type_is_structured() {
+    let parsed = parse("SELECT RANGE<DATE> '[2020-01-01, 2020-02-01)'").expect("parses");
+    let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
+    let to: &serde_json::Value = &tree[0]["select"]["expressions"][0]["cast"]["to"];
+    assert_eq!(to["data_type"], "range", "{to}");
+    assert_eq!(to["element_type"]["data_type"], "date", "{to}");
+}
