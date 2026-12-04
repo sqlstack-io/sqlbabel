@@ -1643,6 +1643,8 @@ pub const QUERY_ROW_NAME: &str = "sqlbabel_set_row";
 pub const REPLACE_SOURCE: &str = "sqlbabel_replace_source";
 /// The keywords of `EXECUTE IMMEDIATE`, whose one string literal holds the statement it runs.
 pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
+/// The key of `EXECUTE IMMEDIATE`, which a refusal of it names.
+pub const EXECUTE_IMMEDIATE_KEY: &str = "stmt_execute_immediate";
 /// What names an unaliased column of an INSERT's query, followed by its position: the INSERT writes it by position, so no name reaches Databricks' result.
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
@@ -1689,3 +1691,34 @@ pub const FROM_CLAUSE: &str = "from";
 pub const FROM_RELATIONS: &str = "expressions";
 /// The set operation that, with ALL, keeps every row without comparing them.
 pub const UNION_KIND: &str = "union";
+/// The `CREATE TABLE` properties that are forms of their own, by the parser's node, and their keys.
+pub const TABLE_PROPERTY_KEYS: &[(&str, &str)] = &[
+    ("partitioned_by_property", "stmt_partitioned_by"),
+    ("cluster_by_columns_property", "stmt_cluster_by"),
+    ("properties", "stmt_tblproperties"),
+];
+/// The `ALTER TABLE` actions by the parser's name, and their keys; adding, dropping and altering columns are keyed by their spelling.
+pub const ALTER_TABLE_KEYS: &[(&str, &str)] = &[
+    ("RenameColumn", "stmt_alter_table_rename_column"),
+    ("RenameTable", "stmt_alter_table_rename_to"),
+    ("SetTableProperties", "stmt_set_tblproperties"),
+    ("UnsetTableProperties", "stmt_unset_tblproperties"),
+    ("AddConstraint", "stmt_alter_table_add_constraint"),
+    ("DropConstraint", "stmt_alter_table_drop_constraint"),
+];
+/// The utility statements by the parser's kind, and their keys.
+pub const UTILITY_KEYS: &[(&str, &str)] = &[
+    ("BEGIN TRANSACTION", "stmt_begin"),
+    ("BEGIN WORK", "stmt_begin"),
+    ("COMMIT", "stmt_commit"),
+    ("ROLLBACK", "stmt_rollback"),
+    ("DROP TEMPORARY VARIABLE", "stmt_drop_variable"),
+    (EXECUTE_IMMEDIATE, EXECUTE_IMMEDIATE_KEY),
+    ("ANALYZE TABLE", "stmt_analyze_table"),
+    ("REFRESH TABLE", "stmt_refresh_table"),
+    ("REFRESH FUNCTION", REFRESH_FUNCTION_KEY),
+];
+/// The keyword of `CHANGE COLUMN`, a form apart from `ALTER COLUMN`.
+pub const CHANGE_KEYWORD: &str = "CHANGE";
+/// The keyword `DEFAULT` in a value's place, as the parser writes it.
+pub const DEFAULT_KEYWORD_NODE: &str = "default_keyword";

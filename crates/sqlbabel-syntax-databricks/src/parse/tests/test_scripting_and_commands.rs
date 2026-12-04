@@ -697,6 +697,66 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "an external location refuses an unquoted URL",
+            sql: "CREATE EXTERNAL LOCATION v1 URL v1 WITH ( STORAGE CREDENTIAL v1 )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an external location takes its URL as a string",
+            sql: "CREATE EXTERNAL LOCATION v1 URL 's3://b1/p1' WITH ( STORAGE CREDENTIAL v1 )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "SET URL of an external location refuses an unquoted URL",
+            sql: "ALTER EXTERNAL LOCATION v1 SET URL v1 FORCE",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "SET URL of an external location takes a string",
+            sql: "ALTER EXTERNAL LOCATION v1 SET URL 's3://b1/p1' FORCE",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a governed tag refuses an unquoted description",
+            sql: "ALTER GOVERNED TAG v1 SET DESCRIPTION v1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a governed tag takes its description as a string",
+            sql: "ALTER GOVERNED TAG v1 SET DESCRIPTION 'x'",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "SET TAGS of a catalog refuses a value that is not a string",
+            sql: "ALTER CATALOG SET TAGS ( 'v1' = 1 )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "SET TAGS of a catalog takes string values",
+            sql: "ALTER CATALOG v1 SET TAGS ( 'k' = 'v' , 'k2' = 'v' )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "SET TAGS of a schema refuses a value that is not a string",
+            sql: "ALTER SCHEMA s1 SET TAGS ( 'v1' = 1 )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "SET TAGS of a schema takes string values",
+            sql: "ALTER SCHEMA s1 SET TAGS ( 'k' = 'v' )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "SET TAG ON refuses a numeric value",
+            sql: "SET TAG ON CATALOG v1 v1 = 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "SET TAG ON takes a name as its value",
+            sql: "SET TAG ON CATALOG v1 v1 = v2",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
             description: "a SQL function refuses CREDENTIALS",
             sql: "CREATE FUNCTION f1 ( ) CREDENTIALS ( c1 ) RETURN 1",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
