@@ -1,8 +1,8 @@
 //! `engine_failure`: the kind of a DuckDB error message.
 
 use crate::failures::constants::{
-    CONSTRAINT_ERROR_PREFIX, DUCKDB_MESSAGE_KINDS, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
-    SNOWFLAKE_ERRORS, USER_RAISED_PREFIX,
+    CATALOG_ERROR_PREFIX, CATALOG_OBJECT_ENDINGS, CATALOG_OBJECT_MARKER, CONSTRAINT_ERROR_PREFIX,
+    DUCKDB_MESSAGE_KINDS, ERROR_TAG_PREFIX, RAISE_ID_MARKER, SNOWFLAKE_ERRORS, USER_RAISED_PREFIX,
 };
 use crate::failures::models::{DuckdbFailure, ErrorKind};
 
@@ -32,6 +32,19 @@ pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
             kind: ErrorKind::ConstraintViolation,
             snowflake: None,
         });
+    }
+    if let Some(rest) = message.strip_prefix(CATALOG_ERROR_PREFIX) {
+        let line = rest.lines().next().unwrap_or_default();
+        if !line.contains(CATALOG_OBJECT_MARKER) {
+            return None;
+        }
+        return CATALOG_OBJECT_ENDINGS
+            .iter()
+            .find(|(ending, _)| line.ends_with(ending))
+            .map(|(_, kind)| DuckdbFailure {
+                kind: *kind,
+                snowflake: None,
+            });
     }
     DUCKDB_MESSAGE_KINDS
         .iter()

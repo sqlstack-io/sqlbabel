@@ -132,6 +132,8 @@ pub(crate) fn statement(
         effect: None,
         calls: Vec::new(),
         rejection_siblings: Vec::new(),
+        setup_constructs: Vec::new(),
+        column_types: Vec::new(),
     }
 }
 
@@ -289,9 +291,8 @@ pub(crate) fn iff_obligation(number: u32, case: &str) -> String {
     )
 }
 
-/// The cited-forms section listing IFF's form.
-pub(crate) const CITED_IFF: &str =
-    "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"no key tells it apart\"\n";
+/// The cited-forms section listing IFF's form, with the column key every IFF case shares.
+pub(crate) const CITED_IFF: &str = "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"no key tells it apart\"\nconstructs = [\"node:column\"]\n";
 
 /// The cited case of the COUNT_IF obligations, as a statement reference and as a case path.
 pub(crate) const COUNT_IF_CASE: &str = "translation/functions/count-if.toml#t001";
@@ -362,6 +363,30 @@ pub(crate) fn measure_tolerant(
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
+/// As `measure_linked`, with `listed` as `unreached-citations.toml`.
+pub(crate) fn measure_listed(
+    statements: Vec<RecordedStatement>,
+    (links, obligations, listed): (&str, &str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", links);
+    write(&translation, "obligations/functions.toml", obligations);
+    write(&translation, "unreached-citations.toml", listed);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     measure_results(
         &coverage,
         &files,
@@ -635,7 +660,7 @@ pub(crate) fn receipt_problems(
 const EFFECT_HASH: &str = "00000000000000000000000000000000000000000000000000000000000000ee";
 
 /// The citation of the effect receipt fixture: one statement and one probe.
-fn effect_citation() -> EffectCitation {
+pub(crate) fn effect_citation() -> EffectCitation {
     EffectCitation {
         statements_sha256: sha256("statements"),
         setup_sha256: sha256("setup"),
@@ -812,5 +837,22 @@ pub(crate) fn coded(
     RecordedStatement {
         codes: codes.iter().map(|code| (*code).to_owned()).collect(),
         ..statement(reference, outcome, &["fn:COUNT_IF"])
+    }
+}
+
+/// The matching COUNT_IF case using `constructs`, its setup using `setup`, and one referenced column whose type adds `column_type`.
+pub(crate) fn reaching(
+    constructs: &[&str],
+    setup: &[&str],
+    column_type: &[&str],
+) -> RecordedStatement {
+    RecordedStatement {
+        setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+        column_types: [column_type]
+            .into_iter()
+            .filter(|keys| !keys.is_empty())
+            .map(|keys| keys.iter().map(|key| (*key).to_owned()).collect())
+            .collect(),
+        ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
     }
 }

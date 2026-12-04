@@ -3,14 +3,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
-    BOUNDARY_SUBKINDS, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION, OBLIGATIONS_DIR,
-    RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
+    BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION,
+    OBLIGATIONS_DIR, RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
+    UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
-    CaseFileHeader, LinksFile, ObligationKind, ObligationState, ObligationsFile, RecordedStatement,
-    RetiredFile, TranslationObligation,
+    CaseFileHeader, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
+    RecordedStatement, ResultsFiles, RetiredFile, TranslationObligation,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -265,6 +267,7 @@ pub(crate) fn obligation_states(
         &BTreeMap<&str, BTreeSet<String>>,
         &BTreeSet<&str>,
     ),
+    unreached: &BTreeSet<String>,
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
     let outcomes: BTreeMap<&str, _> = statements
         .iter()
@@ -304,6 +307,10 @@ pub(crate) fn obligation_states(
                 )),
             }
         }
+        met &= !obligation
+            .cases
+            .iter()
+            .any(|case| unreached.contains(&format!("{} {case}", obligation.id)));
         let all_uncredited = credited.is_empty() && !references.is_empty();
         let state = match (obligation.required, obligation.held.is_some(), met) {
             (false, _, _) => ObligationState::Unmeasured,
@@ -319,6 +326,202 @@ pub(crate) fn obligation_states(
         true => Ok(states),
         false => Err(problems),
     }
+}
+
+/// The forms a recorded statement reaches through links of its own: those its constructs and calls link to, those its refusal names, those its case's setup statements link to, and, through links of type keys alone, the forms other than functions the types of the input columns it references link to.
+fn reached_forms(
+    statement: &RecordedStatement,
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> BTreeSet<String> {
+    let linked = link_statement(statement, functions, links);
+    let setup = RecordedStatement {
+        constructs: statement.setup_constructs.clone(),
+        refused: Vec::new(),
+        ..statement.clone()
+    };
+    let call_forms: BTreeSet<&str> = functions
+        .forms
+        .values()
+        .flatten()
+        .map(|(id, _)| id.as_str())
+        .collect();
+    let mut forms = linked.forms;
+    forms.extend(linked.refused_forms);
+    if !setup.constructs.is_empty() {
+        forms.extend(link_statement(&setup, functions, links).forms);
+    }
+    for keys in &statement.column_types {
+        for link in links.links.iter().filter(|link| is_type_link(link, keys)) {
+            forms.extend(
+                link.forms
+                    .iter()
+                    .filter(|form| !call_forms.contains(form.as_str()))
+                    .cloned(),
+            );
+        }
+    }
+    forms
+}
+
+/// Whether `link` is a type link a column of type `keys` reaches: it names a cast key and only keys of the type.
+fn is_type_link(link: &FormLink, keys: &[String]) -> bool {
+    link.constructs
+        .iter()
+        .any(|key| key.starts_with(CAST_PREFIX))
+        && link.constructs.iter().all(|key| keys.contains(key))
+}
+
+/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it. A form `[[cited_forms]]` lists, which no key tells apart, is reached when a statement of the case holds every shared key its group names.
+fn unreached_citations(
+    obligations: &[TranslationObligation],
+    statements: &[RecordedStatement],
+    (functions, links): (&FunctionIndex, &LinksFile),
+) -> Vec<String> {
+    let mut reached: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for statement in statements {
+        reached
+            .entry(statement.reference.as_str())
+            .or_default()
+            .extend(reached_forms(statement, functions, links));
+    }
+    let shared = shared_keys(statements);
+    citations(obligations)
+        .into_iter()
+        .filter(|(obligation, case)| {
+            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+            let by_key = by_shared_key(links, &shared, (&obligation.form, reference));
+            !by_key
+                && reached
+                    .get(reference)
+                    .is_some_and(|forms| !forms.contains(&obligation.form))
+        })
+        .map(|(obligation, case)| format!("{} {case}", obligation.id))
+        .collect()
+}
+
+/// The citations no statement of their case reaches, or a problem for each `files` does not list and each it lists that now reaches; with the citations reaching through `[[cited_forms]]` keys, split as `cited_form_citations` splits them: unreached, distinct, setup-wide.
+pub(crate) fn cited_cases(
+    files: &ResultsFiles,
+    statements: &[RecordedStatement],
+    functions: &FunctionIndex,
+) -> Result<[Vec<String>; 3], Vec<String>> {
+    let unreached = unreached_citations(&files.obligations, statements, (functions, &files.links));
+    let problems: Vec<String> = unreached_problems(&unreached, &files.unreached);
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let (distinct, setup_wide) = cited_form_citations(&files.obligations, statements, &files.links);
+    Ok([unreached, distinct, setup_wide])
+}
+
+/// An unreached citation `listed` lacks, or a listed one now reaching its form: each a problem.
+fn unreached_problems(unreached: &[String], listed: &BTreeSet<String>) -> Vec<String> {
+    let found: BTreeSet<&String> = unreached.iter().collect();
+    let added = unreached
+        .iter()
+        .filter(|citation| !listed.contains(*citation))
+        .map(|citation| {
+            format!("citation {citation}: no statement of the case reaches its obligation's form; fix the case or list it in {UNREACHED_CITATIONS_FILE}")
+        });
+    let stale = listed
+        .iter()
+        .filter(|citation| !found.contains(citation))
+        .map(|citation| {
+            format!("citation {citation} now reaches its obligation's form; remove it from {UNREACHED_CITATIONS_FILE}")
+        });
+    added.chain(stale).collect()
+}
+
+/// The citations reaching their form only through its `[[cited_forms]]` group's shared keys, as `<obligation> <case>`: those whose group names a key some effect case's setup lacks, then those whose every key every effect case's setup holds, which tell the group's forms apart from no other effect case's.
+fn cited_form_citations(
+    obligations: &[TranslationObligation],
+    statements: &[RecordedStatement],
+    links: &LinksFile,
+) -> (Vec<String>, Vec<String>) {
+    let shared = shared_keys(statements);
+    let mut setups = statements
+        .iter()
+        .filter(|statement| statement.effect.is_some())
+        .map(|statement| {
+            statement
+                .setup_constructs
+                .iter()
+                .map(String::as_str)
+                .collect::<BTreeSet<&str>>()
+        });
+    let first = setups.next().unwrap_or_default();
+    let every_setup: BTreeSet<&str> = setups.fold(first, |held, keys| &held & &keys);
+    let (mut distinct, mut setup_wide): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    for (obligation, case) in citations(obligations) {
+        let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+        if !by_shared_key(links, &shared, (&obligation.form, reference)) {
+            continue;
+        }
+        let citation = format!("{} {case}", obligation.id);
+        let wide = cited_form_keys(links, &obligation.form)
+            .is_some_and(|keys| holds_all(&every_setup, keys));
+        match wide {
+            true => setup_wide.push(citation),
+            false => distinct.push(citation),
+        }
+    }
+    (distinct, setup_wide)
+}
+
+/// Every obligation with each case it cites.
+fn citations(obligations: &[TranslationObligation]) -> Vec<(&TranslationObligation, &String)> {
+    let mut pairs: Vec<(&TranslationObligation, &String)> = Vec::new();
+    for obligation in obligations {
+        for case in &obligation.cases {
+            pairs.push((obligation, case));
+        }
+    }
+    pairs
+}
+
+/// Whether a statement of `reference` holds every shared key of the `[[cited_forms]]` group listing `form`; false when no group naming keys lists it.
+fn by_shared_key(
+    links: &LinksFile,
+    shared: &BTreeMap<&str, Vec<BTreeSet<&str>>>,
+    (form, reference): (&str, &str),
+) -> bool {
+    let (Some(keys), Some(held)) = (cited_form_keys(links, form), shared.get(reference)) else {
+        return false;
+    };
+    held.iter().any(|held| holds_all(held, keys))
+}
+
+/// Whether `held` holds every key of `keys`.
+fn holds_all(held: &BTreeSet<&str>, keys: &[String]) -> bool {
+    keys.iter().all(|key| held.contains(key.as_str()))
+}
+
+/// The shared keys of the `[[cited_forms]]` group listing `form`, when the group names any.
+fn cited_form_keys<'a>(links: &'a LinksFile, form: &str) -> Option<&'a [String]> {
+    let group = links
+        .cited_forms
+        .iter()
+        .find(|group| group.forms.contains(&form.to_owned()))?;
+    Some(group.constructs.as_slice()).filter(|keys| !keys.is_empty())
+}
+
+/// For each case, the key sets its statements hold: each statement's own keys with its setup's and its referenced columns' type keys.
+fn shared_keys(statements: &[RecordedStatement]) -> BTreeMap<&str, Vec<BTreeSet<&str>>> {
+    let mut held: BTreeMap<&str, Vec<BTreeSet<&str>>> = BTreeMap::new();
+    for statement in statements {
+        let keys: BTreeSet<&str> = statement
+            .constructs
+            .iter()
+            .chain(&statement.setup_constructs)
+            .chain(statement.column_types.iter().flatten())
+            .map(String::as_str)
+            .collect();
+        held.entry(statement.reference.as_str())
+            .or_default()
+            .push(keys);
+    }
+    held
 }
 
 /// The recorded translation cases no obligation cites, by reference.
