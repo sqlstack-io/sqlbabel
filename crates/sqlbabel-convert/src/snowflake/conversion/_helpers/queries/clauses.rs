@@ -90,6 +90,9 @@ pub(crate) fn join_condition_sql(
     for conjunct in conjuncts_of(condition) {
         conjuncts.push(boolean_operand(conjunct, site)?);
     }
+    if conjuncts.iter().all(|sql| may_raise(sql)) {
+        return Ok(emitted.sql);
+    }
     Ok(split_conjunction(conjuncts))
 }
 
