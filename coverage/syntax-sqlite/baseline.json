@@ -12,7 +12,7 @@
     "catalogue/utility.toml": "d56396ff693232ef7b3c7ae77463d9c71e1affb7da0cc15d8505d70bb1046ece",
     "sources.toml": "c2ecc83c45f73d63d0d39e3a9caaf09c7d96b6df6a03f8e84c847248d1c652d3"
   },
-  "parser_tree": "8aa6bdb94763f83baea6d23a97268ea842249765",
+  "parser_tree": "ae92c7b1748ff3f8522febf7cda1df6f985395a1",
   "forms": {
     "sl.ddl.alter-table-stmt.add-check": "verified",
     "sl.ddl.alter-table-stmt.add-column": "verified",
@@ -7331,5 +7331,6 @@
   "documented_cases": [],
   "receipt_contradictions": [],
   "unjudged_receipts": [],
-  "orphaned_refusals": []
+  "orphaned_refusals": [],
+  "adopted_former_orphans": []
 }
