@@ -259,7 +259,7 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
         "create_schema" => {
             let properties: &[Value] = payload.get("properties").and_then(Value::as_array).map_or(&[], Vec::as_slice);
             let reason = match properties.iter().all(schema_option_allowed) {
-                true => properties_problem(properties.iter().filter_map(|property| property.pointer("/properties/expressions")).filter_map(Value::as_array).flatten()),
+                true => properties_problem("schema", properties.iter().filter_map(|property| property.pointer("/properties/expressions")).filter_map(Value::as_array).flatten()),
                 false => Some("creates a schema with a location, which reaches outside the case".to_owned()),
             };
             (payload.get("name").into_iter().collect(), reason)
@@ -267,7 +267,7 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
         ALTER_OBJECT_NODE if NAMESPACE_DESCRIBE_KINDS.contains(&text("kind")) => {
             let operands: &[Value] = payload.get("operands").and_then(Value::as_array).map_or(&[], Vec::as_slice);
             let reason = match SCHEMA_ACTIONS.contains(&text("action")) {
-                true => properties_problem(operands.iter()),
+                true => properties_problem("schema", operands.iter()),
                 false => Some(format!("runs {} on a schema, which names an owner, a location or tags outside the case", text("action"))),
             };
             (payload.get("name").into_iter().collect(), reason)
@@ -321,6 +321,9 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
     if let Some(problem) = namespace_problem(kind, payload, scope) {
         return problem;
+    }
+    if let Some(problem) = table_properties_problem(kind, payload) {
+        return Some(problem);
     }
     let keywords = payload
         .get("kind")
@@ -559,41 +562,102 @@ fn schema_option_allowed(property: &Value) -> bool {
             .is_some_and(|option| NAMESPACE_OPTIONS.contains(&option))
 }
 
-/// Why schema properties, each `key = 'value'` or a bare key to unset, the key quoted or not, set or unset what a case may not, if they do: an owner or a location key, or a value holding an address or a path.
-fn properties_problem<'a>(properties: impl Iterator<Item = &'a Value>) -> Option<String> {
-    let literal = |value: Option<&'a Value>| {
-        value
-            .and_then(|value| {
-                value
-                    .pointer("/literal/value")
-                    .or_else(|| value.pointer("/identifier/name"))
-            })
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-    };
+/// Why the properties of a `subject`, each `key = 'value'` or a bare key to unset, the key quoted or not, set or unset what a case may not, if they do: an owner or a location key, or a value holding an address or a path.
+fn properties_problem<'a>(
+    subject: &str,
+    properties: impl Iterator<Item = &'a Value>,
+) -> Option<String> {
     properties
         .into_iter()
         .find_map(|property| match property.get("eq") {
-            Some(pair) => property_problem(literal(pair.get("left")), literal(pair.get("right"))),
-            None => property_problem(literal(Some(property)), ""),
+            Some(pair) => property_problem(
+                subject,
+                property_text(pair.get("left")),
+                property_text(pair.get("right")),
+            ),
+            None => property_problem(subject, property_text(Some(property)), ""),
         })
 }
 
-/// Why setting schema property `key` to `value`, empty when unset, reaches outside the case, if it does.
-fn property_problem(key: &str, value: &str) -> Option<String> {
+/// The text of a property's key or value, a literal or a bare name; empty for anything else.
+fn property_text(value: Option<&Value>) -> &str {
+    value
+        .and_then(|value| {
+            value
+                .pointer("/literal/value")
+                .or_else(|| value.pointer("/identifier/name"))
+        })
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
+/// Why the `TBLPROPERTIES` a `CREATE TABLE` gives, or an `ALTER TABLE` sets or unsets, name an owner, a location, an address or a path, which would reach outside the case or put an address into the evidence, if they do.
+fn table_properties_problem(kind: &str, payload: &Value) -> Option<String> {
+    match kind {
+        CREATE_TABLE_NODE => properties_problem(
+            "table",
+            payload
+                .get("properties")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|property| property.pointer("/properties/expressions"))
+                .filter_map(Value::as_array)
+                .flatten(),
+        ),
+        "alter_table" => payload
+            .get("actions")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .find_map(action_properties_problem),
+        _ => None,
+    }
+}
+
+/// Why one `ALTER TABLE` action sets or unsets a table property a case may not, if it does.
+fn action_properties_problem(action: &Value) -> Option<String> {
+    match action
+        .pointer("/SetTableProperties/properties")
+        .and_then(Value::as_array)
+    {
+        Some(pairs) => pairs.iter().find_map(table_pair_problem),
+        None => properties_problem(
+            "table",
+            action
+                .pointer("/UnsetTableProperties/properties")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten(),
+        ),
+    }
+}
+
+/// Why one `key value` pair `ALTER TABLE ... SET TBLPROPERTIES` writes sets what a case may not, if it does.
+fn table_pair_problem(pair: &Value) -> Option<String> {
+    property_problem(
+        "table",
+        property_text(pair.get(0)),
+        property_text(pair.get(1)),
+    )
+}
+
+/// Why setting property `key` of a `subject` to `value`, empty when unset, reaches outside the case, if it does.
+fn property_problem(subject: &str, key: &str, value: &str) -> Option<String> {
     if RESERVED_PROPERTY_KEYS
         .iter()
         .any(|reserved| reserved.eq_ignore_ascii_case(key))
     {
         return Some(format!(
-            "sets or unsets the schema property `{key}`, which names an owner or a location"
+            "sets or unsets the {subject} property `{key}`, which names an owner or a location"
         ));
     }
+    let lower: String = value.to_ascii_lowercase();
     (value.starts_with(PATH_START)
         || IDENTIFYING_PROPERTY_TEXT
             .iter()
-            .any(|text| value.contains(text)))
-    .then(|| format!("sets the schema property `{key}` to an address or a path"))
+            .any(|text| lower.contains(text)))
+    .then(|| format!("sets the {subject} property `{key}` to an address or a path"))
 }
 
 /// Whether a `SHOW USER FUNCTIONS` names its functions by a qualified name or a pattern holding a schema's name before a dot.
@@ -704,7 +768,7 @@ fn options_allowed(options: &Value) -> bool {
             .pointer("/value/literal/value")
             .and_then(Value::as_str);
         match (key, value) {
-            (Some(key), Some(value)) => property_problem(key, value).is_none(),
+            (Some(key), Some(value)) => property_problem("table", key, value).is_none(),
             _ => false,
         }
     })

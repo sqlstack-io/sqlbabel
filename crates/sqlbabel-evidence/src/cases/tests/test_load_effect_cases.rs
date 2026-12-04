@@ -923,6 +923,68 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("creates a table with a location"),
         },
         LoadTestCase {
+            description: "a table's own TBLPROPERTIES, set at creation and later, stay inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('delta.appendOnly' = 'true', 'k' = 1)\", \"ALTER TABLE t SET TBLPROPERTIES ('k' = 'v')\", \"ALTER TABLE t UNSET TBLPROPERTIES ('k')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a table property `path` names a location",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('path' = 'x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "sets or unsets the table property `path`, which names an owner or a location",
+            ),
+        },
+        LoadTestCase {
+            description: "a table property holding a path",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = '/tmp/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a table property holding an s3 URI",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = 's3://b/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a table property holding an abfss URI",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = 'abfss://b/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a table property holding a gs URI",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = 'gs://b/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a table property holding a dbfs path without a slash, in any case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = 'DBFS:tmp')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "ALTER TABLE SET TBLPROPERTIES of a path key",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET TBLPROPERTIES ('path' = 'x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or unsets the table property `path`"),
+        },
+        LoadTestCase {
+            description: "ALTER TABLE SET TBLPROPERTIES of a URI value, written without `=`",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET TBLPROPERTIES (k 's3://b/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the table property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "ALTER TABLE UNSET TBLPROPERTIES of a path key",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t UNSET TBLPROPERTIES IF EXISTS ('path')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets or unsets the table property `path`"),
+        },
+        LoadTestCase {
             description: "a Hive format name is no format `USING` may give",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING TEXTFILE\"]\nstate = [{ table = \"t\" }]",

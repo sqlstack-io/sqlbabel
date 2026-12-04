@@ -265,8 +265,8 @@ pub const SCHEMA_ACTIONS: &[&str] = &[
 pub const NAMESPACE_OPTIONS: &[&str] = &["COMMENT", "DEFAULT COLLATION"];
 /// The schema property keys a case may not set or unset, compared without case: the owner and the location, which name a person or storage outside the case.
 pub const RESERVED_PROPERTY_KEYS: &[&str] = &["owner", "location", "path"];
-/// What a schema property or table option value may not hold: an address or a path.
-pub const IDENTIFYING_PROPERTY_TEXT: &[&str] = &["@", ":/"];
+/// What a schema or table property or table option value may not hold, compared in lower case: an address, a URI such as `s3://`, `abfss://` or `gs://`, or a `dbfs:` path.
+pub const IDENTIFYING_PROPERTY_TEXT: &[&str] = &["@", ":/", "dbfs:"];
 /// What starts a value that is a path, which a schema property or table option may not hold.
 pub const PATH_START: char = '/';
 /// The parser's node of `OPTIONS (...)` on `CREATE TABLE`, which a case may give only a Delta table, each key and value as a schema property's.
