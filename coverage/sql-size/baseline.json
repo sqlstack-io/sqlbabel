@@ -7032,6 +7032,8 @@
     "string/regexp_extraction_parameters.toml#substr_group_without_e": 435,
     "string/regexp_extraction_parameters.toml#substr_multi_line_dot_all": 377,
     "string/regexp_extraction_parameters.toml#substr_tab_return_escapes": 689,
+    "string/regexp_like_word_boundary.toml#regexp_like_word_boundary": 740,
+    "string/regexp_like_word_boundary.toml#regexp_like_word_boundary_parameters": 632,
     "string/regexp_parameters.toml#regexp_like_dot_all": 517,
     "string/regexp_parameters.toml#regexp_like_insensitive": 556,
     "string/regexp_posix.toml#posix_space_collapse": 557,
