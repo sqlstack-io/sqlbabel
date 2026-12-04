@@ -26,7 +26,8 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
         .unreached_citations
         .iter()
         .flatten()
-        .filter_map(|citation| citation.split_once(' ').map(|(obligation, _)| obligation))
+        .filter_map(|citation| citation.split_once(' '))
+        .map(|(obligation, _)| obligation)
         .collect();
     let excused = excused_forms(head, &listed_obligations);
     let unexcused = |forms: &BTreeMap<String, ResultState>| {
@@ -101,15 +102,15 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
 
 /// The forms whose obligations go unmet in `head` for a citation it lists as unreached: leaving matching for that is the list's doing, which may only shrink, not a regression; an obligation going unmet for any other reason still regresses.
 fn excused_forms<'a>(head: &'a ResultsBaseline, listed: &BTreeSet<&str>) -> BTreeSet<&'a str> {
+    let owners: BTreeSet<&str> = listed
+        .iter()
+        .filter_map(|obligation| obligation.rsplit_once('.'))
+        .map(|(owner, _)| owner)
+        .collect();
     head.forms
         .iter()
         .filter(|(form, state)| {
-            **state == ResultState::UnmetObligations
-                && listed.iter().any(|obligation| {
-                    obligation
-                        .rsplit_once('.')
-                        .is_some_and(|(owner, _)| owner == form.as_str())
-                })
+            **state == ResultState::UnmetObligations && owners.contains(form.as_str())
         })
         .map(|(form, _)| form.as_str())
         .collect()

@@ -356,7 +356,7 @@ pub(crate) struct UnreachedCitationTestCase<'a> {
     pub(crate) statement: RecordedStatement,
     pub(crate) links: &'a str,
     pub(crate) listed: &'static str,
-    pub(crate) expected: Result<Option<ObligationState>, &'static str>,
+    pub(crate) expected_state: Result<Option<ObligationState>, &'static str>,
 }
 
 /// Two baselines' listed unreached citations, and how many regressions and changes the diff finds.
@@ -364,12 +364,12 @@ pub(crate) struct UnreachedListTestCase {
     pub(crate) description: &'static str,
     pub(crate) base: ResultsBaseline,
     pub(crate) head: ResultsBaseline,
-    pub(crate) expected: (usize, usize),
+    pub(crate) expected_counts: (usize, usize),
 }
 
 /// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
 pub(crate) struct SetupKeyTestCase {
     pub(crate) description: &'static str,
     pub(crate) key: &'static str,
-    pub(crate) expected: (usize, usize),
+    pub(crate) expected_counts: (usize, usize),
 }

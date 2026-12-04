@@ -839,3 +839,20 @@ pub(crate) fn coded(
         ..statement(reference, outcome, &["fn:COUNT_IF"])
     }
 }
+
+/// The matching COUNT_IF case using `constructs`, its setup using `setup`, and one referenced column whose type adds `column_type`.
+pub(crate) fn reaching(
+    constructs: &[&str],
+    setup: &[&str],
+    column_type: &[&str],
+) -> RecordedStatement {
+    RecordedStatement {
+        setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+        column_types: [column_type]
+            .into_iter()
+            .filter(|keys| !keys.is_empty())
+            .map(|keys| keys.iter().map(|key| (*key).to_owned()).collect())
+            .collect(),
+        ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
+    }
+}

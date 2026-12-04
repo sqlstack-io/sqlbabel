@@ -387,15 +387,15 @@ fn load_unreached(
     let path = directory.join(UNREACHED_CITATIONS_FILE);
     let text = read_text(&path).map_err(|problem| vec![problem])?;
     let file: UnreachedCitationsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
-    let cited: BTreeSet<String> = obligations
-        .iter()
-        .flat_map(|obligation| {
+    let mut cited: BTreeSet<String> = BTreeSet::new();
+    for obligation in obligations {
+        cited.extend(
             obligation
                 .cases
                 .iter()
-                .map(move |case| format!("{} {case}", obligation.id))
-        })
-        .collect();
+                .map(|case| format!("{} {case}", obligation.id)),
+        );
+    }
     let mut problems: Vec<String> = Vec::new();
     let mut listed: BTreeSet<String> = BTreeSet::new();
     for citation in file.citations {

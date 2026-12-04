@@ -16,7 +16,7 @@ use crate::results::tests::helpers::{
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
     declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
     measure_declared_citing, measure_linked, measure_listed, measure_obligations, measure_tolerant,
-    obligation, statement, tree,
+    obligation, reaching, statement, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
@@ -1604,56 +1604,56 @@ fn given_a_cited_case_when_measuring_then_only_its_own_statement_setup_or_refere
             statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
             links: LINKS,
             listed: "",
-            expected: Ok(Some(ObligationState::Met)),
+            expected_state: Ok(Some(ObligationState::Met)),
         },
         UnreachedCitationTestCase {
             description: "the case's setup calls the cited function",
             statement: reaching(&["node:select"], &["fn:COUNT_IF", "call:COUNT_IF"], &[]),
             links: LINKS,
             listed: "",
-            expected: Ok(Some(ObligationState::Met)),
+            expected_state: Ok(Some(ObligationState::Met)),
         },
         UnreachedCitationTestCase {
             description: "the case reads a column and uses no construct of the form",
             statement: reaching(&["node:select", "node:column"], &[], &[]),
             links: LINKS,
             listed: "",
-            expected: Err("no statement of the case reaches"),
+            expected_state: Err("no statement of the case reaches"),
         },
         UnreachedCitationTestCase {
             description: "a referenced column's type never reaches a function form, even through a link of its type key",
             statement: reaching(&["node:select", "node:column"], &[], &["cast:BOOLEAN"]),
             links: &typed_links,
             listed: "",
-            expected: Err("no statement of the case reaches"),
+            expected_state: Err("no statement of the case reaches"),
         },
         UnreachedCitationTestCase {
             description: "the case calls another function form",
             statement: reaching(&["node:select", "fn:IFF"], &[], &[]),
             links: LINKS,
             listed: "",
-            expected: Err("no statement of the case reaches"),
+            expected_state: Err("no statement of the case reaches"),
         },
         UnreachedCitationTestCase {
             description: "a listed unreached citation counts unmet though the case matches",
             statement: reaching(&["node:select", "node:column"], &[], &[]),
             links: LINKS,
             listed,
-            expected: Ok(Some(ObligationState::Unmet)),
+            expected_state: Ok(Some(ObligationState::Unmet)),
         },
         UnreachedCitationTestCase {
             description: "a listed citation that now reaches its form is stale",
             statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
             links: LINKS,
             listed,
-            expected: Err("now reaches its obligation's form"),
+            expected_state: Err("now reaches its obligation's form"),
         },
         UnreachedCitationTestCase {
             description: "a listed entry no obligation cites",
             statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
             links: LINKS,
             listed: "[[citation]]\nobligation = \"sf.functions.count-if.t001\"\ncase = \"cases/translation/functions/count-if.toml#t404\"\n",
-            expected: Err("is no citation an obligation makes"),
+            expected_state: Err("is no citation an obligation makes"),
         },
     ];
     for test_case in test_cases {
@@ -1665,36 +1665,26 @@ fn given_a_cited_case_when_measuring_then_only_its_own_statement_setup_or_refere
                 test_case.listed,
             ),
         );
-        match (result, test_case.expected) {
-            (Ok(report), Ok(state)) => assert_eq!(
+        let shown = format!("{result:?}");
+        let observed = result
+            .map(|report| {
                 report
                     .obligation_states
                     .get("sf.functions.count-if.t001")
-                    .copied(),
-                state,
-                "{}",
-                test_case.description
-            ),
-            (Err(problems), Err(expected)) => assert!(
-                problems.iter().any(|problem| problem.contains(expected)),
-                "{}: {problems:?}",
-                test_case.description
-            ),
-            (result, _) => panic!("{}: {result:?}", test_case.description),
-        }
-    }
-}
-
-/// The matching COUNT_IF case using `constructs`, its setup using `setup`, and one referenced column whose type adds `column_type`.
-fn reaching(constructs: &[&str], setup: &[&str], column_type: &[&str]) -> RecordedStatement {
-    RecordedStatement {
-        setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
-        column_types: [column_type]
-            .into_iter()
-            .filter(|keys| !keys.is_empty())
-            .map(|keys| keys.iter().map(|key| (*key).to_owned()).collect())
-            .collect(),
-        ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
+                    .copied()
+            })
+            .map_err(|problems| {
+                test_case
+                    .expected_state
+                    .err()
+                    .filter(|text| problems.iter().any(|problem| problem.contains(text)))
+                    .unwrap_or("a problem the case does not name")
+            });
+        assert_eq!(
+            observed, test_case.expected_state,
+            "{}: {shown}",
+            test_case.description
+        );
     }
 }
 
@@ -1705,12 +1695,12 @@ fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_
         SetupKeyTestCase {
             description: "the group's key is in every effect case's setup: it tells the form apart from none",
             key: "node:create_table",
-            expected: (0, 1),
+            expected_counts: (0, 1),
         },
         SetupKeyTestCase {
             description: "the group's key is in only the cited case's setup",
             key: "node:alter_table",
-            expected: (1, 0),
+            expected_counts: (1, 0),
         },
     ];
     for test_case in test_cases {
@@ -1737,7 +1727,7 @@ fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_
                 report.cited_form_citations.len(),
                 report.setup_key_citations.len()
             ),
-            test_case.expected,
+            test_case.expected_counts,
             "{}",
             test_case.description
         );
