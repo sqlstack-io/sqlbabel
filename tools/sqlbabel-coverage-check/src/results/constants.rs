@@ -10,6 +10,8 @@ pub const LINKS_FILE: &str = "form-links.toml";
 pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
 /// The type families of the first argument of function forms that share a name, in the translation directory; optional.
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
+/// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
+pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.
@@ -34,6 +36,8 @@ pub const CONVERT_REFUSAL_HASH_PREFIX: &str = "convert-refusal:";
 pub const DIVERGENCE_CODE_PREFIX: &str = "divergence:";
 /// The construct key prefix of a function call.
 pub const FUNCTION_PREFIX: &str = "fn:";
+/// The prefix of a cast target's key; a link holding one, and type keys alone, names a type's forms.
+pub const CAST_PREFIX: &str = "cast:";
 /// The catalogue family of functions, whose call forms link by name.
 pub const FUNCTIONS_FAMILY: &str = "functions";
 /// Statement references listed per worklist entry.

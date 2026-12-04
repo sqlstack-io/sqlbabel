@@ -26,6 +26,8 @@ pub const CATEGORIES: [RefusalCategory; 9] = [
 pub const JOIN_HINTS: [&str; 4] = ["BROADCASTJOIN", "MAPJOIN", "SHUFFLE_MERGE", "MERGEJOIN"];
 /// The key prefix of a spelling the construct keys merge, such as `<>` beside `!=`.
 pub const SPELLING: &str = "spelling:";
+/// The prefix of a cast target's construct key, which an input column's type adds.
+pub const CAST_PREFIX: &str = "cast:";
 /// The key prefix of a plain function call.
 pub const CALL: &str = "call:";
 /// The key prefix of a function call over a window.

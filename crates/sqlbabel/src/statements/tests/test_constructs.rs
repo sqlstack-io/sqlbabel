@@ -2,8 +2,10 @@ use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
-use crate::statements::_helpers::constructs::constructs;
-use crate::statements::tests::test_types::{ConstructsTestCase, DatabricksConstructsTestCase};
+use crate::statements::_helpers::constructs::{column_types, constructs};
+use crate::statements::tests::test_types::{
+    ColumnTypesTestCase, ConstructsTestCase, DatabricksConstructsTestCase,
+};
 
 /// Keys of a Databricks query and of the input fixture around it: clauses, a Databricks-only operator, the fixture's WITH and VALUES.
 const PROBED: &[&str] = &[
@@ -243,5 +245,65 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             .filter(|key| keys.iter().any(|held| held == key))
             .collect();
         assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_adds_its_type() {
+    let test_cases = [
+        ColumnTypesTestCase {
+            description: "the query reads the timestamptz column",
+            query: "SELECT x2 AS r FROM input ORDER BY ordinal",
+            expected_timestamptz: true,
+        },
+        ColumnTypesTestCase {
+            description: "the timestamptz column only exists in the fixture: its type reaches nothing",
+            query: "SELECT x1 AS r FROM input ORDER BY ordinal",
+            expected_timestamptz: false,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-postgres.toml"))
+        .expect("the PostgreSQL policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"translation\"\nconstruct = \"pg.expressions.datatype.timestamptz\"\n\
+             session_profile = \"pg-default-v1\"\n\n[[case]]\nid = \"t001\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"x1\", type = \"integer\" }}, {{ name = \"x2\", type = \"timestamptz\" }}]\n\
+             rows = [[\"1\", \"'2026-01-02 03:04:05+00'\"]]\n\
+             query = \"{}\"\norder = \"ordered\"\ntags = [\"type-combination\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("typed.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+        let typed = |data_type: &str| {
+            let case = &cases[0];
+            constructs(
+                &sqlbabel_evidence::cases::models::LoadedCase {
+                    source_sql: format!("SELECT CAST(NULL AS {data_type})"),
+                    inputs: Vec::new(),
+                    ..case.clone()
+                },
+                &Default::default(),
+            )
+            .expect("the cast reads")
+        };
+        let timestamptz: Vec<String> = typed("timestamptz")
+            .into_iter()
+            .filter(|key| key.starts_with("cast:"))
+            .collect();
+
+        let types = column_types(&cases[0]);
+
+        assert!(!timestamptz.is_empty(), "the cast keys a type");
+        assert_eq!(
+            types
+                .iter()
+                .any(|keys| timestamptz.iter().all(|key| keys.contains(key))),
+            test_case.expected_timestamptz,
+            "{}: {types:?}",
+            test_case.description
+        );
     }
 }

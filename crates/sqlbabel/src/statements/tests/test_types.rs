@@ -60,3 +60,10 @@ pub(crate) struct SqliteSpellingsTestCase {
     pub(crate) expected_keys: &'static [&'static str],
     pub(crate) expected_absent_keys: &'static [&'static str],
 }
+
+/// A PostgreSQL case over an integer and a timestamptz column, and whether its column types hold timestamptz's.
+pub(crate) struct ColumnTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_timestamptz: bool,
+}

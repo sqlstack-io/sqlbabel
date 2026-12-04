@@ -3,9 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
-    BOUNDARY_SUBKINDS, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION, OBLIGATIONS_DIR,
+    BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION, OBLIGATIONS_DIR,
     RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
 };
 use crate::results::models::{
@@ -260,10 +261,11 @@ fn obligation_problems(
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
-    (links, charged, refused): (
+    (links, charged, refused, unreached): (
         &LinksFile,
         &BTreeMap<&str, BTreeSet<String>>,
         &BTreeSet<&str>,
+        &BTreeSet<String>,
     ),
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
     let outcomes: BTreeMap<&str, _> = statements
@@ -304,6 +306,10 @@ pub(crate) fn obligation_states(
                 )),
             }
         }
+        met &= !obligation
+            .cases
+            .iter()
+            .any(|case| unreached.contains(&format!("{} {case}", obligation.id)));
         let all_uncredited = credited.is_empty() && !references.is_empty();
         let state = match (obligation.required, obligation.held.is_some(), met) {
             (false, _, _) => ObligationState::Unmeasured,
@@ -319,6 +325,76 @@ pub(crate) fn obligation_states(
         true => Ok(states),
         false => Err(problems),
     }
+}
+
+/// The forms a recorded statement reaches through links of its own: those its constructs and calls link to, those its refusal names, those its case's setup statements link to, and, through links of type keys alone, the forms other than functions the types of the input columns it references link to.
+fn reached_forms(
+    statement: &RecordedStatement,
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> BTreeSet<String> {
+    let linked = link_statement(statement, functions, links);
+    let setup = RecordedStatement {
+        constructs: statement.setup_constructs.clone(),
+        refused: Vec::new(),
+        ..statement.clone()
+    };
+    let call_forms: BTreeSet<&str> = functions
+        .forms
+        .values()
+        .flatten()
+        .map(|(id, _)| id.as_str())
+        .collect();
+    let typed = statement.column_types.iter().flat_map(|keys| {
+        links
+            .links
+            .iter()
+            .filter(|link| {
+                link.constructs.iter().any(|key| key.starts_with(CAST_PREFIX))
+                    && link.constructs.iter().all(|key| keys.contains(key))
+            })
+            .flat_map(|link| link.forms.iter())
+            .filter(|form| !call_forms.contains(form.as_str()))
+            .cloned()
+            .collect::<Vec<String>>()
+    });
+    let mut forms = linked.forms;
+    forms.extend(linked.refused_forms);
+    if !setup.constructs.is_empty() {
+        forms.extend(link_statement(&setup, functions, links).forms);
+    }
+    forms.extend(typed);
+    forms
+}
+
+/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it.
+pub(crate) fn unreached_citations(
+    obligations: &[TranslationObligation],
+    statements: &[RecordedStatement],
+    (functions, links): (&FunctionIndex, &LinksFile),
+) -> Vec<String> {
+    let mut reached: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for statement in statements {
+        reached
+            .entry(statement.reference.as_str())
+            .or_default()
+            .extend(reached_forms(statement, functions, links));
+    }
+    obligations
+        .iter()
+        .flat_map(|obligation| {
+            obligation
+                .cases
+                .iter()
+                .filter(|case| {
+                    let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+                    reached
+                        .get(reference)
+                        .is_some_and(|forms| !forms.contains(&obligation.form))
+                })
+                .map(move |case| format!("{} {case}", obligation.id))
+        })
+        .collect()
 }
 
 /// The recorded translation cases no obligation cites, by reference.

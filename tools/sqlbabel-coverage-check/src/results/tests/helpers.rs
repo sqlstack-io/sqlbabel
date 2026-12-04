@@ -132,6 +132,8 @@ pub(crate) fn statement(
         effect: None,
         calls: Vec::new(),
         rejection_siblings: Vec::new(),
+        setup_constructs: Vec::new(),
+        column_types: Vec::new(),
     }
 }
 
@@ -362,6 +364,30 @@ pub(crate) fn measure_tolerant(
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
+/// As `measure_linked`, with `listed` as `unreached-citations.toml`.
+pub(crate) fn measure_listed(
+    statements: Vec<RecordedStatement>,
+    (links, obligations, listed): (&str, &str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", links);
+    write(&translation, "obligations/functions.toml", obligations);
+    write(&translation, "unreached-citations.toml", listed);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     measure_results(
         &coverage,
         &files,

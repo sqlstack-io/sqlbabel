@@ -14,13 +14,14 @@ use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
     declared_signoff, declared_state, iff_obligation, measure_declared, measure_declared_citing,
-    measure_linked, measure_obligations, measure_tolerant, obligation, statement, tree,
+    measure_linked, measure_listed, measure_obligations, measure_tolerant, obligation, statement,
+    tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
     ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
     ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
-    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase,
+    ResultsArgumentsTestCase, ResultsRootsTestCase, ShellLinkTestCase, UnreachedCitationTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -1560,5 +1561,113 @@ fn given_an_obligation_citing_a_signed_refusal_charged_to_another_form_when_meas
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_cited_case_when_measuring_then_only_its_own_statement_setup_or_referenced_column_types_reach_the_form()
+ {
+    let listed = "[[citation]]\nobligation = \"sf.functions.count-if.t001\"\n\
+        case = \"cases/translation/functions/count-if.toml#t001\"\n";
+    let typed_links = format!(
+        "{LINKS}[[link]]\nconstructs = [\"cast:BOOLEAN\"]\nforms = [\"sf.functions.count-if\"]\n"
+    );
+    let test_cases = [
+        UnreachedCitationTestCase {
+            description: "the case calls the cited function",
+            statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
+            links: LINKS,
+            listed: "",
+            expected: Ok(Some(ObligationState::Met)),
+        },
+        UnreachedCitationTestCase {
+            description: "the case's setup calls the cited function",
+            statement: reaching(&["node:select"], &["fn:COUNT_IF", "call:COUNT_IF"], &[]),
+            links: LINKS,
+            listed: "",
+            expected: Ok(Some(ObligationState::Met)),
+        },
+        UnreachedCitationTestCase {
+            description: "the case reads a column and uses no construct of the form",
+            statement: reaching(&["node:select", "node:column"], &[], &[]),
+            links: LINKS,
+            listed: "",
+            expected: Err("no statement of the case reaches"),
+        },
+        UnreachedCitationTestCase {
+            description: "a referenced column's type never reaches a function form, even through a link of its type key",
+            statement: reaching(&["node:select", "node:column"], &[], &["cast:BOOLEAN"]),
+            links: &typed_links,
+            listed: "",
+            expected: Err("no statement of the case reaches"),
+        },
+        UnreachedCitationTestCase {
+            description: "the case calls another function form",
+            statement: reaching(&["node:select", "fn:IFF"], &[], &[]),
+            links: LINKS,
+            listed: "",
+            expected: Err("no statement of the case reaches"),
+        },
+        UnreachedCitationTestCase {
+            description: "a listed unreached citation counts unmet though the case matches",
+            statement: reaching(&["node:select", "node:column"], &[], &[]),
+            links: LINKS,
+            listed,
+            expected: Ok(Some(ObligationState::Unmet)),
+        },
+        UnreachedCitationTestCase {
+            description: "a listed citation that now reaches its form is stale",
+            statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
+            links: LINKS,
+            listed,
+            expected: Err("now reaches its obligation's form"),
+        },
+        UnreachedCitationTestCase {
+            description: "a listed entry no obligation cites",
+            statement: reaching(&["node:select", "fn:COUNT_IF"], &[], &[]),
+            links: LINKS,
+            listed: "[[citation]]\nobligation = \"sf.functions.count-if.t001\"\ncase = \"cases/translation/functions/count-if.toml#t404\"\n",
+            expected: Err("is no citation an obligation makes"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = measure_listed(
+            vec![test_case.statement],
+            (
+                test_case.links,
+                &obligation(1, &citing(COUNT_IF_CASE)),
+                test_case.listed,
+            ),
+        );
+        match (result, test_case.expected) {
+            (Ok(report), Ok(state)) => assert_eq!(
+                report
+                    .obligation_states
+                    .get("sf.functions.count-if.t001")
+                    .copied(),
+                state,
+                "{}",
+                test_case.description
+            ),
+            (Err(problems), Err(expected)) => assert!(
+                problems.iter().any(|problem| problem.contains(expected)),
+                "{}: {problems:?}",
+                test_case.description
+            ),
+            (result, _) => panic!("{}: {result:?}", test_case.description),
+        }
+    }
+}
+
+/// The matching COUNT_IF case using `constructs`, its setup using `setup`, and one referenced column whose type adds `column_type`.
+fn reaching(constructs: &[&str], setup: &[&str], column_type: &[&str]) -> RecordedStatement {
+    RecordedStatement {
+        setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+        column_types: [column_type]
+            .into_iter()
+            .filter(|keys| !keys.is_empty())
+            .map(|keys| keys.iter().map(|key| (*key).to_owned()).collect())
+            .collect(),
+        ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
     }
 }

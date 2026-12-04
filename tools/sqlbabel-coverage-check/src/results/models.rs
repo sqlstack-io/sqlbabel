@@ -40,6 +40,12 @@ pub struct RecordedStatement {
     /// For a recorded rejection verify kept refused only because valid cases of its file are refused on one of its keys: those cases.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rejection_siblings: Vec<String>,
+    /// Every construct the case's setup statements use; a cited case reaches the forms they link to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup_constructs: Vec<String>,
+    /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach only forms other than functions, through links of type keys alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub column_types: Vec<Vec<String>>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -414,6 +420,24 @@ pub struct ResultsFiles {
     pub tolerance: BTreeSet<String>,
     /// SHA-256 of the policy file `tolerance` comes from; empty without one.
     pub policy_sha256: String,
+    /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
+    pub unreached: BTreeSet<String>,
+}
+
+/// `unreached-citations.toml`: citations whose case reaches no form of its obligation yet.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnreachedCitationsFile {
+    #[serde(default, rename = "citation")]
+    pub citations: Vec<UnreachedCitation>,
+}
+
+/// One listed citation: the obligation and the case it cites, as the obligation writes it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnreachedCitation {
+    pub obligation: String,
+    pub case: String,
 }
 
 /// `argument-types.toml`: for function names several forms share, the type families each form's first argument takes, so a typed call links only to its own forms.
@@ -569,6 +593,9 @@ pub struct ResultsReport {
     /// The rejections credited back as matching because a signed declared convert-refusal group lists every valid case that kept them refused.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub credited_rejections: BTreeSet<String>,
+    /// The listed citations whose case reaches no form of its obligation, as `<obligation> <case>`; each counts unmet.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unreached_citations: Vec<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
@@ -590,6 +617,9 @@ pub struct ResultsBaseline {
     /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub declared_refusals: BTreeSet<String>,
+    /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unreached_citations: Option<BTreeSet<String>>,
 }
 
 /// How a report differs from the baseline.
