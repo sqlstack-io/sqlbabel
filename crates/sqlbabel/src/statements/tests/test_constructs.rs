@@ -36,6 +36,9 @@ const KEYWORD_PROBED: &[&str] = &[
     "spelling:trim_trailing_characters_from",
 ];
 
+/// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
+const TIMESTAMP_PROBED: &[&str] = &["cast:TIMESTAMP", "cast:TIMESTAMPNTZ", "cast:TIMESTAMPTZ"];
+
 /// Keys of Databricks query forms the tree alone does not tell apart: typed number suffixes, raw strings, pipes, stars, EXCEPT, aliases, FILTER, join hints, table functions and GROUPING SETS.
 const QUERY_PROBED: &[&str] = &[
     "fn:GROUPING_SETS",
@@ -182,6 +185,24 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:qualified_star",
                 "spelling:table_column_aliases",
             ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to TIMESTAMP_NTZ keys the no-time-zone type, not the session-zone TIMESTAMP",
+            query: "SELECT CAST ( x1 AS TIMESTAMP_NTZ ) AS r FROM input ORDER BY ordinal",
+            probed: TIMESTAMP_PROBED,
+            expected_keys: &["cast:TIMESTAMPNTZ"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to TIMESTAMP WITHOUT TIME ZONE keys the no-time-zone type too",
+            query: "SELECT CAST ( x1 AS TIMESTAMP WITHOUT TIME ZONE ) AS r FROM input ORDER BY ordinal",
+            probed: TIMESTAMP_PROBED,
+            expected_keys: &["cast:TIMESTAMPNTZ"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to TIMESTAMP or TIMESTAMP_LTZ keys the session-zone type",
+            query: "SELECT CAST ( x1 AS TIMESTAMP ) AS r , CAST ( x1 AS TIMESTAMP_LTZ ) AS s FROM input ORDER BY ordinal",
+            probed: TIMESTAMP_PROBED,
+            expected_keys: &["cast:TIMESTAMPTZ"],
         },
         DatabricksConstructsTestCase {
             description: "an aggregate's FILTER, a join hint, a table function in FROM and GROUPING SETS key apart",

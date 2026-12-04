@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::databricks::conversion::constants::SETTING_KEYS;
 
 /// The key of the setting a SET item's `name` names, `QUERY_TAGS[key]` by its tag setting, when it is a form of its own.
-pub fn setting_key(name: &Value) -> Option<&'static str> {
+pub(crate) fn setting_key(name: &Value) -> Option<&'static str> {
     let named = name
         .pointer("/subscript/this/identifier/name")
         .or_else(|| name.pointer("/identifier/name"))
