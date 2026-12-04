@@ -281,6 +281,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
     },
     "bq.ddl.alter-search-index": {"alter_action": "ADD COLUMN c1"},
+    "bq.ddl.create-ai-index": {"table_name": f"{DATASET_TOKEN}.s1"},
     "bq.ddl.alter-table-add-column": {"column": "c1 INT64"},
     "bq.ddl.create-procedure.with-connection-language": {
         "connection_project_id": f"`{PROJECT_TOKEN}`",
@@ -644,6 +645,7 @@ FIXTURE_COLUMNS: str = "( c1 INT64 , c2 INT64 , c3 INT64 , v1 INT64 )"
 FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
+    Fixture(name="s1", ddl=f"CREATE TABLE {DATASET_TOKEN}.s1 ( c1 STRING , c2 STRING , v1 INT64 )"),
     Fixture(
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"
     ),
