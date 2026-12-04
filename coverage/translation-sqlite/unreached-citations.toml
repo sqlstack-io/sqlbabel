@@ -1,0 +1,50 @@
+# Citations whose case reaches no form of its obligation yet. Each counts unmet everywhere. The list may
+# only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
+
+[[citation]]
+obligation = "sl.expressions.aggregate-function-invocation.t001"
+case = "cases/translation/expressions/aggregate-function-invocation.toml#t001"
+
+[[citation]]
+obligation = "sl.expressions.function-arguments.t001"
+case = "cases/translation/expressions/function-arguments.toml#t001"
+
+[[citation]]
+obligation = "sl.query.join-constraint.t001"
+case = "cases/translation/query/join-constraint.toml#t001"
+
+[[citation]]
+obligation = "sl.query.select.join-keywords-any-order.t001"
+case = "cases/translation/query/select.join-keywords-any-order.toml#t001"
+
+[[citation]]
+obligation = "sl.query.select.join-keywords-any-order.t002"
+case = "cases/translation/query/select.join-keywords-any-order.toml#t002"
+
+[[citation]]
+obligation = "sl.dml.qualified-table-name.t001"
+case = "cases/translation/dml/qualified-table-name.toml#e001"
+
+[[citation]]
+obligation = "sl.dml.qualified-table-name.t002"
+case = "cases/translation/dml/qualified-table-name.toml#e002"
+
+[[citation]]
+obligation = "sl.dml.returning-clause.t001"
+case = "cases/translation/dml/returning-clause.toml#e001"
+
+[[citation]]
+obligation = "sl.dml.returning-clause.t002"
+case = "cases/translation/dml/returning-clause.toml#e002"
+
+[[citation]]
+obligation = "sl.dml.returning-clause.t003"
+case = "cases/translation/dml/returning-clause.toml#e003"
+
+[[citation]]
+obligation = "sl.dml.returning-clause.t004"
+case = "cases/translation/dml/returning-clause.toml#e004"
+
+[[citation]]
+obligation = "sl.dml.returning-clause.t005"
+case = "cases/translation/dml/returning-clause.toml#e005"

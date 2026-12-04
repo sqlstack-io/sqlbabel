@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
-use crate::results::_helpers::obligations::obligation_states;
+use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
     link_all,
@@ -36,10 +36,12 @@ pub fn measure_results(
     let functions = function_index(coverage, &files.argument_types);
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
+    let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
     let states = obligation_states(
         &files.obligations,
         statements,
         (&files.links, &charged, &refused),
+        &files.unreached,
     )?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
@@ -52,5 +54,8 @@ pub fn measure_results(
     );
     report.declared_convert_refusals = refused.into_iter().map(str::to_owned).collect();
     report.credited_rejections = credited;
+    report.cited_form_citations = cited_forms;
+    report.setup_key_citations = setup_keys;
+    report.unreached_citations = unreached;
     Ok(report)
 }

@@ -26,7 +26,7 @@ use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
-use crate::statements::constants::{CALL, NTZ_CAST_TYPE, SPELLING};
+use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -50,7 +50,63 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
 
 /// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_` and the EXCEPT spelling only for an EXCEPT set operation, not MINUS, as `* EXCEPT (...)` tokenizes the same; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
-    let sql = measured_sql(case);
+    sql_constructs(case, measured_sql(case), own)
+}
+
+/// Every construct and spelling key of the case's setup statements, read as its statement is; a setup statement that does not parse keeps its token spellings.
+pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec<String> {
+    let keys: BTreeSet<String> = case
+        .setup
+        .iter()
+        .flat_map(|sql| sql_constructs(case, sql, own).unwrap_or_default())
+        .collect();
+    keys.into_iter().collect()
+}
+
+/// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
+pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
+    let read: Vec<Expression> = std::iter::once(measured_sql(case))
+        .chain(case.setup.iter().map(String::as_str))
+        .flat_map(|sql| parsed(sql, case.source_dialect).unwrap_or_default())
+        .collect();
+    let scaffold = type_keys(case, "INTEGER");
+    let mut types: BTreeSet<Vec<String>> = BTreeSet::new();
+    for input in &case.inputs {
+        let name = input.column.name.as_str();
+        let referenced = read.iter().any(|statement| {
+            statement.contains(|node| {
+                matches!(node, Expression::Column(column) if column.name.name.eq_ignore_ascii_case(name))
+            })
+        });
+        if !referenced {
+            continue;
+        }
+        let keys: Vec<String> = type_keys(case, &input.column.data_type)
+            .into_iter()
+            .filter(|key| key.starts_with(CAST_PREFIX) || !scaffold.contains(key))
+            .collect();
+        if keys.iter().any(|key| key.starts_with(CAST_PREFIX)) {
+            types.insert(keys);
+        }
+    }
+    types.into_iter().collect()
+}
+
+/// The keys the reader gives `SELECT CAST(NULL AS <data_type>)` in the case's dialect.
+fn type_keys(case: &LoadedCase, data_type: &str) -> BTreeSet<String> {
+    let sql = format!("SELECT CAST(NULL AS {data_type})");
+    sql_constructs(case, &sql, &BTreeSet::new())
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
+}
+
+/// Every construct and spelling key of `sql`, one of `case`'s statements.
+fn sql_constructs(
+    case: &LoadedCase,
+    sql: &str,
+    own: &BTreeSet<String>,
+) -> Result<Vec<String>, String> {
     let lines = SourceLines::new(sql);
     let statements = match parsed(sql, case.source_dialect) {
         Ok(statements) => statements,
