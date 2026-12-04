@@ -1,4 +1,4 @@
-//! Range types a script created over `float8` or `integer`: `CREATE TYPE name AS RANGE (subtype = ...)`, held in the catalog, and each cast to one, which the catalog pass marks with the type so the cast reads its text as the type's range.
+//! Range types a script created over `float8` or `integer`: `CREATE TYPE name AS RANGE (subtype = ...)`, held in the catalog, and each cast to one and call of its constructor, which the catalog pass marks with the type so the cast reads its text as the type's range and the call builds one.
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -72,7 +72,7 @@ pub(crate) fn multirange_name(name: &str) -> String {
     }
 }
 
-/// `node` with each cast to a range type the script created marked with its subtype, which typing reads.
+/// `node` with each cast to a range type the script created, and each call of its constructor, marked with its subtype, which typing and the call read.
 pub(crate) fn mark_range_casts(node: &Value, catalog: &Catalog) -> Value {
     match node {
         Value::Object(fields) => {
@@ -80,18 +80,26 @@ pub(crate) fn mark_range_casts(node: &Value, catalog: &Catalog) -> Value {
             for (key, value) in fields {
                 marked.insert(key.clone(), mark_range_casts(value, catalog));
             }
-            if let Some(Value::Object(cast)) = marked.get_mut("cast")
-                && let Some(Value::Object(to)) = cast.get_mut("to")
-                && to.get("data_type").and_then(Value::as_str) == Some(CUSTOM_TYPE)
-                && let Some(name) = to.get("name").and_then(Value::as_str)
+            let target = match marked.get_mut("cast") {
+                Some(Value::Object(cast)) => match cast.get_mut("to") {
+                    Some(Value::Object(to))
+                        if to.get("data_type").and_then(Value::as_str) == Some(CUSTOM_TYPE) =>
+                    {
+                        Some(to)
+                    }
+                    _ => None,
+                },
+                _ => match marked.get_mut("function") {
+                    Some(Value::Object(call)) => Some(call),
+                    _ => None,
+                },
+            };
+            if let Some(target) = target
+                && let Some(name) = target.get("name").and_then(Value::as_str)
                 && let Some((_, subtype)) = catalog.ranges.iter().find(|(known, _)| known == name)
+                && let Some(mark) = mark(*subtype)
             {
-                let (over, id) = match subtype {
-                    Subtype::Float { id } => ("float8", id),
-                    Subtype::Integer { id } => ("integer", id),
-                    _ => return Value::Object(marked),
-                };
-                to.insert(RANGE_TYPE.to_owned(), json!({ "over": over, "id": id }));
+                target.insert(RANGE_TYPE.to_owned(), mark);
             }
             Value::Object(marked)
         }
@@ -105,7 +113,17 @@ pub(crate) fn mark_range_casts(node: &Value, catalog: &Catalog) -> Value {
     }
 }
 
-/// The subtype of the range type a marked cast names.
+/// The mark of a range type the script created: its subtype and its place among them.
+fn mark(subtype: Subtype) -> Option<Value> {
+    let (over, id) = match subtype {
+        Subtype::Float { id } => ("float8", id),
+        Subtype::Integer { id } => ("integer", id),
+        _ => return None,
+    };
+    Some(json!({ "over": over, "id": id }))
+}
+
+/// The subtype of the range type a marked cast or call names.
 pub(crate) fn marked_subtype(mark: &Value) -> Option<Subtype> {
     let id = u8::try_from(mark.get("id")?.as_u64()?).ok()?;
     match mark.get("over")?.as_str()? {

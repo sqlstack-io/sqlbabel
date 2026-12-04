@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quot
 use crate::postgres::conversion::_helpers::expressions::network::{
     BINARY, off_family, overloads_known, plain,
 };
+use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::texts::{
     integer_text, numeric_text, plain_float, special_float,
 };
@@ -29,6 +30,8 @@ const DIFFERENCE_ERROR: &str = "result of range difference would not be contiguo
 const NULL_MEMBER_ERROR: &str = "multirange values cannot contain null members";
 const DATE_BEFORE_ERROR: &str =
     "no rule writes a range bound of a date before year 1 as PostgreSQL does";
+/// The error a range of a script's float8 range type raises for a bound of -0, which compares equal to 0 but which DuckDB's `least` and `greatest` do not pick as range_intersect and range_union do.
+const NEGATIVE_ZERO_ERROR: &str = "no rule keeps a -0 bound of a float8 range";
 /// The error a range constant raises where no rule shows how PostgreSQL reads its bound.
 const UNREAD_BOUND_ERROR: &str = "no rule reads this text as PostgreSQL reads a range bound";
 /// What reading a range bound returns where a `timestamptz` has no offset, so the session's zone reads it at run time.
@@ -747,6 +750,17 @@ pub(crate) fn range_aggregate(name: &str, data_type: PostgresType, list: &str) -
     Some(typed(sql, result))
 }
 
+/// The constructor of a range type the script created, `name(lower, upper[, flags])`.
+pub(crate) fn created_range(
+    name: &str,
+    sub: Subtype,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(RANGE_RULE);
+    constructor(name, sub, args)
+}
+
 /// A range constructor, `int4range(lower, upper[, flags])` and its kin, as `range_constructor2` and `3` build one: a discrete range moves an exclusive lower and an inclusive upper bound up by one, as its canonical function does.
 fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let (bounds, flags) = match args {
@@ -798,7 +812,16 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
                 || value.data_type == PostgresType::Null
                 || matches!(value.literal, Some(Literal::Text(_)))
         }
-        Subtype::Float { .. } | Subtype::Integer { .. } => false,
+        Subtype::Float { .. } => {
+            value.data_type.is_exact()
+                || value.data_type.is_float()
+                || value.data_type == PostgresType::Null
+                || matches!(value.literal, Some(Literal::Text(_)))
+        }
+        Subtype::Integer { .. } => matches!(
+            value.data_type,
+            PostgresType::Integer | PostgresType::SmallInt | PostgresType::Null
+        ),
     };
     if !bounds.iter().all(|value| fits(value)) {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
@@ -811,6 +834,11 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         match (&value.literal, value.data_type) {
             (_, PostgresType::Null) => Some(None),
             (Some(Literal::Number(digits)), _) => number_bound(digits, sub).map(Some),
+            (Some(Literal::Float(bits)), _) if matches!(sub, Subtype::Float { .. }) => {
+                let value = f64::from_bits(*bits);
+                let negative_zero = value == 0.0 && value.is_sign_negative();
+                (!negative_zero).then_some(Some((float_key(value), 0)))
+            }
             (Some(Literal::Text(text)), _) => match bound_value(text, sub) {
                 Ok(bound) => Some(Some(bound)),
                 Err(_) => None,
@@ -847,6 +875,9 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
             (_, _) if matches!(sub, Subtype::Int8 | Subtype::Num) => {
                 Ok(format!("CAST({} AS {})", value.sql, sub.value_duckdb()))
             }
+            (_, Some(element)) if sub.created() && value.data_type != PostgresType::Null => {
+                coerced(value, element, name)
+            }
             _ => Ok(value.sql.clone()),
         }
     };
@@ -878,6 +909,20 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
         format!("{a} > {b}"),
         format!("error({})", rejected(LOWER_ABOVE_ERROR)),
     )];
+    let signed_zeros: Vec<String> = [(bounds[0], &a), (bounds[1], &b)]
+        .iter()
+        .filter(|(value, _)| value.data_type.is_float() && value.literal.is_none())
+        .map(|(_, x)| format!("signbit({x}) AND {x} = 0"))
+        .collect();
+    if !signed_zeros.is_empty() {
+        checks.insert(
+            0,
+            (
+                signed_zeros.join(" OR "),
+                format!("error({})", quoted_text(NEGATIVE_ZERO_ERROR)),
+            ),
+        );
+    }
     if !(lo_inc && hi_inc) {
         checks.push((format!("{a} = {b}"), empty_sql(sub)));
     }
@@ -956,7 +1001,8 @@ fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
             let decimal = Decimal::plain(digits)?;
             scaled(&decimal)
         }
-        Subtype::Date | Subtype::Ts | Subtype::Tstz | Subtype::Float { .. } => None,
+        Subtype::Float { .. } => float_bound(digits).map(|value| (float_key(value), 0)),
+        Subtype::Date | Subtype::Ts | Subtype::Tstz => None,
     }
 }
 

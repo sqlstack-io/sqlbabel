@@ -349,6 +349,10 @@ pub const BYTEA_RULE: &str = "rule.postgres.bytea";
 pub const PATTERN_RULE: &str = "rule.postgres.pattern_match";
 /// `ORDER BY` with the null ordering written out: PostgreSQL puts NULLs last ascending.
 pub const ORDER_RULE: &str = "rule.postgres.order";
+/// `UNION`, `INTERSECT` and `EXCEPT`, with or without `ALL`, of query blocks whose columns share their types.
+pub const SET_OPERATION_RULE: &str = "rule.postgres.set_operation";
+/// The name a set operation's rows go by where its results are written as the recording reads them.
+pub const SET_RESULT: &str = "set";
 
 /// The ASCII capital letters, which alone change case in the C collation.
 pub const ASCII_UPPER: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

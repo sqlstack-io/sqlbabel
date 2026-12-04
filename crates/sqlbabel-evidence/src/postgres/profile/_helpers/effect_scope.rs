@@ -11,7 +11,7 @@ use crate::postgres::profile::constants::{
     CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, CUSTOM_TYPE, DISCARD_ALL,
     DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
     EFFECT_STATEMENTS, EFFECT_UTILITIES, EQUALITY_NODE, FIELD_FUNCTION, OUTSIDE_ALTERATIONS,
-    PATH_FREE_PROBES, PUBLIC_SCHEMA, RESET_ALL_VERB, RETURN_NODE, ROUTINE_ACTIONS,
+    PATH_FREE_PROBES, PUBLIC_SCHEMA, RANGE_TYPE, RESET_ALL_VERB, RETURN_NODE, ROUTINE_ACTIONS,
     ROUTINE_ALTERATIONS, ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION,
     ROUTINE_SCHEMA_ACTION, SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS,
     SETTING_FUNCTION_SETTINGS, SETTING_VERBS, TRANSACTION_MODE_SETTINGS, TRANSACTION_MODE_VERBS,
@@ -658,10 +658,23 @@ fn routine_kind(kind: Option<&Value>) -> bool {
         .is_some_and(|kind| ROUTINE_KINDS.contains(&kind))
 }
 
-/// The names a statement gives SQL functions: the one `CREATE FUNCTION` creates, or the new name `ALTER FUNCTION ... RENAME TO` gives, lower case.
+/// The names a statement gives SQL functions: the one `CREATE FUNCTION` creates, the new name `ALTER FUNCTION ... RENAME TO` gives, or the name of a range type `CREATE TYPE ... AS RANGE` creates, which its constructors take unless pg_catalog holds a function of that name, lower case.
 fn routine_names(tree: &Value) -> Vec<String> {
     if let Some(created) = tree.get("create_function") {
         return created.get("name").and_then(name_of).into_iter().collect();
+    }
+    if let Some(created) = tree.get("create_object").filter(|created| {
+        (
+            created.get("kind").and_then(Value::as_str),
+            created.get("source").and_then(Value::as_str),
+        ) == (Some(RANGE_TYPE.0), Some(RANGE_TYPE.1))
+    }) {
+        return created
+            .get("name")
+            .and_then(name_of)
+            .filter(|name| !postgres_builtin_function(name))
+            .into_iter()
+            .collect();
     }
     let renamed = tree
         .get("alter_object")

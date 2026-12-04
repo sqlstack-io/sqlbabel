@@ -20,6 +20,7 @@ use crate::postgres::conversion::_helpers::expressions::ranges::range_text;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_text;
 use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_text;
 use crate::postgres::conversion::_helpers::queries::joins::from_scope;
+use crate::postgres::conversion::_helpers::queries::set_operations::set_operation;
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -33,10 +34,10 @@ use crate::postgres::conversion::constants::{
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// A common table expression: its name, its DuckDB definition and its columns.
-struct Table {
-    name: String,
-    sql: String,
-    columns: Columns,
+pub(crate) struct Table {
+    pub(crate) name: String,
+    pub(crate) sql: String,
+    pub(crate) columns: Columns,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -46,6 +47,7 @@ pub(crate) fn statement(
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     match node_kind(node) {
         Some(("select", payload)) => block(payload, log, (&[], &[]), true),
+        Some(("union" | "intersect" | "except", _)) => set_operation(node, log),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -57,13 +59,40 @@ pub(crate) fn statement(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block writes its results as the recording reads them, a subquery's stay DuckDB values, its unnamed columns named by place and a bare NULL cast to text, as PostgreSQL types it.
+/// Where a query block's results go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// The statement's own block, whose results are written as the recording reads them.
+    Statement,
+    /// A branch of the statement's set operation, whose results stay DuckDB values; the first branch names them.
+    Branch { first: bool },
+    /// A subquery, whose results stay DuckDB values, its unnamed columns named by place and a bare NULL cast to text, as PostgreSQL types it.
+    Subquery,
+}
+
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block when `top`, else a subquery.
 pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
-    (visible, routines): (&[(String, Columns)], &[Routine]),
+    scopes: (&[(String, Columns)], &[Routine]),
     top: bool,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
+    let role = match top {
+        true => Role::Statement,
+        false => Role::Subquery,
+    };
+    role_block(payload, log, scopes, role)
+}
+
+/// One query block in the role `role`, reading the relations `visible` names.
+pub(crate) fn role_block(
+    payload: &Value,
+    log: &ProvenanceLog,
+    (visible, routines): (&[(String, Columns)], &[Routine]),
+    role: Role,
+) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
+    let top = role != Role::Subquery;
+    let named = matches!(role, Role::Statement | Role::Branch { first: true });
     let select = understood(
         payload,
         "select",
@@ -76,6 +105,7 @@ pub(crate) fn block(
             "offset",
             "fetch",
             "distinct",
+            "distinct_on",
             "with",
             "group_by",
             "having",
@@ -84,10 +114,10 @@ pub(crate) fn block(
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
-    let tables = match (field(select, "with"), top) {
+    let tables = match (field(select, "with"), role) {
         (Value::Null, _) => Vec::new(),
-        (with, true) => common_tables(with, log)?,
-        (_, false) => {
+        (with, Role::Statement) => common_tables(with, log)?,
+        (_, _) => {
             return Err(refused(
                 "with",
                 "no rule converts a WITH inside a subquery".to_owned(),
@@ -124,10 +154,7 @@ pub(crate) fn block(
         let definitions: Vec<&str> = tables.iter().map(|table| table.sql.as_str()).collect();
         sql.push_str(&format!("WITH {} ", definitions.join(", ")));
     }
-    sql.push_str(match flag(select, "distinct") {
-        true => "SELECT DISTINCT ",
-        false => "SELECT ",
-    });
+    let distinct = flag(select, "distinct") && field(select, "distinct_on").is_null();
     let row = Site {
         log,
         scope: &scope,
@@ -153,7 +180,7 @@ pub(crate) fn block(
             Some(item) if item.at == index => {
                 outputs.push((item.name.clone(), item.element.clone()));
             }
-            _ if top || matches!(node_kind(item), Some(("alias" | "star" | "column", _))) => {
+            _ if named || matches!(node_kind(item), Some(("alias" | "star" | "column", _))) => {
                 outputs.extend(projected(item, projection)?);
             }
             _ => outputs.push((
@@ -176,7 +203,7 @@ pub(crate) fn block(
             "no rule returns a value of an enum type the script created, whose type name the result carries".to_owned(),
         ));
     }
-    if flag(select, "distinct") {
+    if distinct {
         json_compared(
             "distinct",
             &outputs.iter().map(|(_, value)| value).collect::<Vec<_>>(),
@@ -184,26 +211,27 @@ pub(crate) fn block(
     }
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| match top {
-            true => format!("{} AS {}", rendered(emitted), quoted(name)),
-            false if emitted.data_type == PostgresType::Null => {
+        .map(|(name, emitted)| match role {
+            Role::Statement => format!("{} AS {}", rendered(emitted), quoted(name)),
+            Role::Subquery if emitted.data_type == PostgresType::Null => {
                 format!("CAST({} AS VARCHAR) AS {}", emitted.sql, quoted(name))
             }
-            false => format!("{} AS {}", emitted.sql, quoted(name)),
+            Role::Branch { first: false } => emitted.sql.clone(),
+            _ => format!("{} AS {}", emitted.sql, quoted(name)),
         })
         .collect();
-    sql.push_str(&items.join(", "));
+    let mut body = items.join(", ");
     match (&scope.from, &set, &scope.relation) {
-        (Some(from), Some(_), Some(relation)) => sql.push_str(&format!(
+        (Some(from), Some(_), Some(relation)) => body.push_str(&format!(
             " FROM (SELECT *, row_number() OVER () AS {} FROM {from}) AS {}",
             quoted(SET_ROW),
             quoted(relation)
         )),
-        (Some(from), _, _) => sql.push_str(&format!(" FROM {from}")),
+        (Some(from), _, _) => body.push_str(&format!(" FROM {from}")),
         (None, _, _) => {}
     }
     if let Some(item) = &set {
-        sql.push_str(&format!(", {}", lateral(&item.source)));
+        body.push_str(&format!(", {}", lateral(&item.source)));
     }
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(
@@ -213,35 +241,70 @@ pub(crate) fn block(
                 ..row
             },
         )?;
-        sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
+        body.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
         let keys: Vec<String> = groups.iter().map(|key| group_key(key, &scope)).collect();
-        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
+        body.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let having_site = having;
     if let Some(having) = clause(select, "having")? {
         let condition = expression(having, having_site)?;
-        sql.push_str(&format!(" HAVING {}", boolean(&condition, "having")?));
+        body.push_str(&format!(" HAVING {}", boolean(&condition, "having")?));
     }
     let columns: Vec<(String, PostgresType)> = outputs
         .iter()
         .map(|(name, emitted)| (name.clone(), emitted.data_type))
         .collect();
     scope.outputs = outputs;
-    if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
-        let ordering = Site {
-            log,
-            scope: &scope,
-            outputs: true,
-            aggregates: true,
-            windows: true,
-            filter: false,
+    let ordering = Site {
+        log,
+        scope: &scope,
+        outputs: true,
+        aggregates: true,
+        windows: true,
+        filter: false,
+    };
+    let sorted = match select.get("order_by").filter(|order| !order.is_null()) {
+        Some(order_by) => Some(order(order_by, ordering, distinct)?),
+        None => None,
+    };
+    sql.push_str(&match field(select, "distinct_on") {
+        Value::Null if distinct => "SELECT DISTINCT ".to_owned(),
+        Value::Null => "SELECT ".to_owned(),
+        keys => format!(
+            "SELECT DISTINCT ON ({}) ",
+            distinct_keys(keys, sorted.as_deref(), ordering)?
+        ),
+    });
+    sql.push_str(&body);
+    let (limits, ties) = row_clauses(select)?;
+    if let Some(count) = ties {
+        let Some(sorted) = &sorted else {
+            return Err(outside(
+                "fetch",
+                "WITH TIES cannot be specified without ORDER BY clause".to_owned(),
+            ));
         };
-        sql.push_str(&format!(
-            " ORDER BY {}",
-            order(order_by, ordering, flag(select, "distinct"))?
-        ));
+        if flag(select, "distinct") || set.is_some() {
+            return Err(refused(
+                "fetch",
+                "no rule converts FETCH ... WITH TIES beside DISTINCT or a set-returning call"
+                    .to_owned(),
+            ));
+        }
+        let inline: Vec<String> = sorted
+            .iter()
+            .map(|item| format!("{}{}", item.inline, item.direction))
+            .collect();
+        sql.push_str(&tied(&inline, &count));
+    }
+    if let Some(sorted) = &sorted {
+        let keys: Vec<String> = sorted
+            .iter()
+            .map(|item| format!("{}{}", item.key, item.direction))
+            .collect();
+        sql.push_str(&format!(" ORDER BY {}", keys.join(", ")));
         if let (Some(_), Some(relation)) = (&set, &scope.relation) {
             sql.push_str(&format!(
                 ", {}.{}, {}",
@@ -251,8 +314,38 @@ pub(crate) fn block(
             ));
         }
     }
-    sql.push_str(&row_clauses(select)?);
+    sql.push_str(&limits);
     Ok((sql, columns))
+}
+
+/// The `DISTINCT ON` keys, which must be the leading `ORDER BY` keys in some order, as PostgreSQL requires and as picks the row it keeps: each key's DuckDB SQL with an output's expression in place of its name.
+fn distinct_keys(
+    keys: &Value,
+    sorted: Option<&[Sorted]>,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let mut inline: Vec<String> = Vec::new();
+    for key in keys.as_array().map(Vec::as_slice).unwrap_or_default() {
+        let (emitted, written) = sort_key(key, site, false)?;
+        equality_type("distinct_on", emitted.data_type)?;
+        inline.push(written);
+    }
+    let leading = sorted.and_then(|sorted| sorted.get(..inline.len()));
+    let mut wanted: Vec<&str> = inline.iter().map(String::as_str).collect();
+    let mut found: Vec<&str> = leading
+        .unwrap_or_default()
+        .iter()
+        .map(|item| item.inline.as_str())
+        .collect();
+    wanted.sort_unstable();
+    found.sort_unstable();
+    if inline.is_empty() || wanted != found {
+        return Err(refused(
+            "distinct_on",
+            "no rule converts DISTINCT ON unless ORDER BY leads with its expressions, which pick the row it keeps".to_owned(),
+        ));
+    }
+    Ok(inline.join(", "))
 }
 
 /// A refusal when two names differ only in ASCII case, which DuckDB resolves as one name.
@@ -276,7 +369,7 @@ fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Ref
 }
 
 /// A result column as the recording reads it: a UUID as its lower-case text, a time with time zone as its text, which keeps the offset DuckDB's Arrow output drops, an interval or an array as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
-fn rendered(emitted: &Emitted) -> String {
+pub(crate) fn rendered(emitted: &Emitted) -> String {
     if let Some(Literal::Labels(labels)) = &emitted.literal {
         return quoted_text(&labels_text(labels));
     }
@@ -383,7 +476,7 @@ fn clause<'a>(
 }
 
 /// The `WITH` list: only the input fixture, `input AS (SELECT * FROM (VALUES ...) AS input(...))`.
-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<Vec<Table>, Refusal> {
+pub(crate) fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<Vec<Table>, Refusal> {
     let with = understood(with, "with", &["ctes"])?;
     let mut tables: Vec<Table> = Vec::new();
     for cte in list(with, "ctes") {
@@ -594,44 +687,70 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
                 format!("`{name}` names no input column, and no rule reads it as an output name"),
             ));
         };
-        if matches!(data_type, PostgresType::Xml | PostgresType::Snapshot { .. }) {
-            return Err(outside(
-                "group_by",
-                format!(
-                    "PostgreSQL has no equality for {} to group by",
-                    data_type.name().to_lowercase()
-                ),
-            ));
-        }
-        if data_type.is_float()
-            || matches!(
-                data_type,
-                PostgresType::Json
-                    | PostgresType::JsonText
-                    | PostgresType::JsonPath
-                    | PostgresType::Record
-            )
-            || matches!(
-                data_type,
-                PostgresType::Numeric {
-                    declared: false,
-                    ..
-                }
-            )
-        {
-            return Err(refused(
-                "group_by",
-                format!(
-                    "no rule groups {} values, whose equal values PostgreSQL may write differently",
-                    data_type.name()
-                ),
-            ));
-        }
+        grouped_type("group_by", *data_type)?;
         if !names.contains(&written) {
             names.push(written);
         }
     }
     Ok(Some(names))
+}
+
+/// A refusal, under `kind`, for a type whose equal values PostgreSQL cannot group, or may write differently than DuckDB keeps them.
+fn grouped_type(kind: &str, data_type: PostgresType) -> Result<(), Refusal> {
+    if matches!(data_type, PostgresType::Xml | PostgresType::Snapshot { .. }) {
+        return Err(outside(
+            kind,
+            format!(
+                "PostgreSQL has no equality for {} to group by",
+                data_type.name().to_lowercase()
+            ),
+        ));
+    }
+    if data_type.is_float()
+        || matches!(
+            data_type,
+            PostgresType::Json
+                | PostgresType::JsonText
+                | PostgresType::JsonPath
+                | PostgresType::Record
+        )
+        || matches!(
+            data_type,
+            PostgresType::Numeric {
+                declared: false,
+                ..
+            }
+        )
+    {
+        return Err(refused(
+            kind,
+            format!(
+                "no rule groups {} values, whose equal values PostgreSQL may write differently",
+                data_type.name()
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// A refusal, under `kind`, for a type whose equal values PostgreSQL cannot compare, or may write differently: as for grouping, and an interval, equal to another written in other units, and the geometric types, which have no equality.
+pub(crate) fn equality_type(kind: &str, data_type: PostgresType) -> Result<(), Refusal> {
+    grouped_type(kind, data_type)?;
+    match data_type {
+        PostgresType::Geometric(_) => Err(outside(
+            kind,
+            format!(
+                "PostgreSQL could not identify an equality operator for type {}",
+                data_type.name().to_lowercase()
+            ),
+        )),
+        PostgresType::Interval => Err(refused(
+            kind,
+            "no rule compares intervals, whose equal values PostgreSQL may write differently"
+                .to_owned(),
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// Whether a window call holds an aggregate in its call's arguments or its window, but not as its call itself.
@@ -733,61 +852,92 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
     Ok(named)
 }
 
+/// An `ORDER BY` item in DuckDB.
+struct Sorted {
+    /// The key as `ORDER BY` reads it, an output by its name.
+    key: String,
+    /// The key with an output's expression in place of its name, as a window or `DISTINCT ON` reads it.
+    inline: String,
+    /// The direction with the null ordering written out.
+    direction: String,
+}
+
 /// `ORDER BY` with each item's null ordering written out: PostgreSQL sorts NULLs as larger than every value.
-fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Refusal> {
+fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<Vec<Sorted>, Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
     let _rule = site.log.rule(ORDER_RULE);
-    let mut items: Vec<String> = Vec::new();
+    let mut items: Vec<Sorted> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let by_position = output_at(field(ordered, "this"), site)?;
-        let key_node = by_position.as_ref().unwrap_or(field(ordered, "this"));
-        let output = output_name(key_node, site);
-        if output.is_none()
-            && let Some(name) = case_shadowed_column(key_node, site)
-        {
-            return Err(refused(
-                "order_by",
-                format!(
-                    "no rule tells `{name}` from an output name differing only in case, as DuckDB does not"
-                ),
-            ));
+        let (key, inline) = sort_key(field(ordered, "this"), site, distinct)?;
+        items.push(Sorted {
+            key: key.sql,
+            inline,
+            direction: direction(ordered),
+        });
+    }
+    Ok(items)
+}
+
+/// An `ORDER BY` item's direction as DuckDB writes it, the null ordering written out: PostgreSQL sorts NULLs as larger than every value.
+pub(crate) fn direction(ordered: &Payload) -> String {
+    let desc = flag(ordered, "desc");
+    let nulls_first = field(ordered, "nulls_first").as_bool().unwrap_or(desc);
+    format!(
+        "{}{}",
+        match desc {
+            true => " DESC",
+            false => " ASC",
+        },
+        match nulls_first {
+            true => " NULLS FIRST",
+            false => " NULLS LAST",
         }
-        if distinct && output.is_none() {
-            return Err(refused(
-                "order_by",
-                "no rule converts a SELECT DISTINCT key that is not an output name".to_owned(),
-            ));
-        }
-        let key_site = Site {
-            outputs: site.outputs && matches!(node_kind(key_node), Some(("column", _))),
-            ..site
-        };
-        let key = expression(key_node, key_site)?;
-        json_compared("order_by", &[&key])?;
-        if key.literal.is_some() {
-            return Err(refused(
-                "order_by",
-                "no rule converts an ORDER BY key that is a constant other than a position"
-                    .to_owned(),
-            ));
-        }
-        let desc = flag(ordered, "desc");
-        let nulls_first = field(ordered, "nulls_first").as_bool().unwrap_or(desc);
-        items.push(format!(
-            "{}{}{}",
-            key.sql,
-            match desc {
-                true => " DESC",
-                false => " ASC",
-            },
-            match nulls_first {
-                true => " NULLS FIRST",
-                false => " NULLS LAST",
-            }
+    )
+}
+
+/// An `ORDER BY` or `DISTINCT ON` key, read as PostgreSQL reads it: a position or a bare output name names an output, anything else reads the input. The key as `ORDER BY` reads it, and its SQL with an output's expression in place of its name.
+pub(crate) fn sort_key(
+    node: &Value,
+    site: Site<'_>,
+    distinct: bool,
+) -> Result<(Emitted, String), Refusal> {
+    let by_position = output_at(node, site)?;
+    let key_node = by_position.as_ref().unwrap_or(node);
+    let output = output_name(key_node, site);
+    if output.is_none()
+        && let Some(name) = case_shadowed_column(key_node, site)
+    {
+        return Err(refused(
+            "order_by",
+            format!(
+                "no rule tells `{name}` from an output name differing only in case, as DuckDB does not"
+            ),
         ));
     }
-    Ok(items.join(", "))
+    if distinct && output.is_none() {
+        return Err(refused(
+            "order_by",
+            "no rule converts a SELECT DISTINCT key that is not an output name".to_owned(),
+        ));
+    }
+    let key_site = Site {
+        outputs: site.outputs && matches!(node_kind(key_node), Some(("column", _))),
+        ..site
+    };
+    let key = expression(key_node, key_site)?;
+    json_compared("order_by", &[&key])?;
+    if key.literal.is_some() {
+        return Err(refused(
+            "order_by",
+            "no rule converts an ORDER BY key that is a constant other than a position".to_owned(),
+        ));
+    }
+    let inline = match output.as_deref().and_then(|name| site.scope.output(name)) {
+        Some((_, emitted)) => emitted.sql.clone(),
+        None => key.sql.clone(),
+    };
+    Ok((key, inline))
 }
 
 /// The output a key names: PostgreSQL reads an output name only as a whole bare key, and under DISTINCT sorts only by outputs.
@@ -862,10 +1012,13 @@ fn column_name(column: &Payload) -> Option<String> {
     Some(name)
 }
 
-/// `LIMIT`, `FETCH FIRST ... ROWS ONLY` and `OFFSET`, each a non-negative integer literal, as DuckDB's `LIMIT` and `OFFSET`: `LIMIT ALL`, which PostgreSQL reads as `LIMIT NULL`, limits nothing, and a `FETCH` without a count takes one row.
-fn row_clauses(select: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
+/// `LIMIT`, `FETCH FIRST ... ROWS ONLY` and `OFFSET`, each a non-negative integer literal, as DuckDB's `LIMIT` and `OFFSET`: `LIMIT ALL`, which PostgreSQL reads as `LIMIT NULL`, limits nothing, and a `FETCH` without a count takes one row. `FETCH ... WITH TIES` writes no `LIMIT`: its count comes back, for the block to keep the rows ranked within it.
+fn row_clauses(
+    select: &serde_json::Map<String, Value>,
+) -> Result<(String, Option<String>), Refusal> {
     let present = |key: &str| select.get(key).filter(|clause| !clause.is_null());
     let mut sql = String::new();
+    let mut ties = None;
     match (present("limit"), present("fetch")) {
         (Some(_), Some(_)) => {
             return Err(refused(
@@ -880,23 +1033,40 @@ fn row_clauses(select: &serde_json::Map<String, Value>) -> Result<String, Refusa
             ) => {}
         (Some(limit), None) => sql.push_str(&format!(" LIMIT {}", row_limit(limit)?)),
         (None, Some(fetch)) => {
-            let fetch = understood(fetch, "fetch", &["count", "direction", "rows"])?;
+            let fetch = understood(fetch, "fetch", &["count", "direction", "rows", "with_ties"])?;
             let count = match field(fetch, "count") {
                 Value::Null => "1".to_owned(),
                 count => row_count(count, "fetch")?,
             };
-            sql.push_str(&format!(" LIMIT {count}"));
+            match flag(fetch, "with_ties") {
+                true => ties = Some(count),
+                false => sql.push_str(&format!(" LIMIT {count}")),
+            }
         }
         (None, None) => {}
     }
     if let Some(offset) = present("offset") {
+        if ties.is_some() {
+            return Err(refused(
+                "fetch",
+                "no rule converts FETCH ... WITH TIES after an OFFSET".to_owned(),
+            ));
+        }
         let offset = understood(offset, "offset", &["this", "rows"])?;
         sql.push_str(&format!(
             " OFFSET {}",
             row_count(field(offset, "this"), "offset")?
         ));
     }
-    Ok(sql)
+    Ok((sql, ties))
+}
+
+/// The DuckDB clause keeping the rows that rank within `count` by the `ORDER BY` items, `FETCH FIRST count ROWS WITH TIES`: a row ties with the last one PostgreSQL takes exactly when its rank is within the count.
+pub(crate) fn tied(inline: &[String], count: &str) -> String {
+    format!(
+        " QUALIFY rank() OVER (ORDER BY {}) <= {count}",
+        inline.join(", ")
+    )
 }
 
 /// A `LIMIT` of a non-negative integer literal.
@@ -906,7 +1076,7 @@ pub(crate) fn row_limit(limit: &Value) -> Result<String, Refusal> {
 }
 
 /// The row count `node` of the clause `kind`, a non-negative integer literal.
-fn row_count(node: &Value, kind: &str) -> Result<String, Refusal> {
+pub(crate) fn row_count(node: &Value, kind: &str) -> Result<String, Refusal> {
     let count = match node_kind(node) {
         Some(("literal", literal)) => {
             let literal = understood(literal, "literal", &["literal_type", "value"])?;
