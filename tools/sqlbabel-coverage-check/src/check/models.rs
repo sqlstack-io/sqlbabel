@@ -214,6 +214,8 @@ pub struct CheckResult {
     pub unjudged_receipts: BTreeSet<String>,
     /// Receipt case ids the engine refused as syntax whose case no longer exists.
     pub orphaned_refusals: BTreeSet<String>,
+    /// Adopted rows whose reason is `former_orphan`: each must be an orphan on the target branch.
+    pub adopted_former_orphans: BTreeSet<String>,
     /// Derived obligations `limits.toml` suppresses, by family; reported, never counted.
     pub suppressed: BTreeMap<String, usize>,
     /// The cases whose receipts the engine pin or floor set aside or settled, by case id.

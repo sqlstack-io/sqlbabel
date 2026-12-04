@@ -23,6 +23,8 @@ class PhaseTestCase:
     expected_basis: str
     expected_engine_code: str | None
     expected_parse_only: str | None
+    raw_parser: str | None = None
+    expected_raw_parser: str | None = None
 
 
 @dataclass(frozen=True)

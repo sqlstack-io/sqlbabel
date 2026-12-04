@@ -24,6 +24,7 @@ class Observation:
     parse_only_code: str | None
     message: str | None
     parser_check: str
+    raw_parser: str | None = None
 
 
 @dataclass(frozen=True)

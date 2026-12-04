@@ -21,6 +21,7 @@ from scripts.postgres_receipts._helpers.receipts import (
     run_audit,
     write_jsonl,
 )
+from scripts.postgres_receipts.classes.raw_parser import RawParser
 from scripts.postgres_receipts.classes.server import Server
 from scripts.postgres_receipts.constants import (
     CAPTURES,
@@ -111,8 +112,9 @@ def new_run(*, out: Path, private: Path, image: str) -> Run:
 class _Recorder:
     """The server of one run, replaced by a new container whenever a case changed it for good."""
 
-    def __init__(self, run: Run) -> None:
+    def __init__(self, run: Run, raw_parser: Path) -> None:
         self.run: Run = run
+        self.raw_parser: RawParser = RawParser(raw_parser)
         self.server: Server = Server(run.container, run.image)
         try:
             self.server.start()
@@ -121,6 +123,7 @@ class _Recorder:
             self.catalogue: list[tuple[str | None, ...]] = catalogue(self.server)
         except BaseException:
             self.server.remove()
+            self.raw_parser.close()
             raise
         self.restarts: Counter[str] = Counter()
         self.evidence: Row = {}
@@ -135,16 +138,16 @@ class _Recorder:
 
     def judge(self, case: Row) -> Observation | Undecided:
         """One case, then the server put back as it was before the case."""
-        found, self.evidence = observe(server=self.server, case=case)
+        found, self.evidence = observe(server=self.server, raw_parser=self.raw_parser, case=case)
         if not restore(server=self.server, baseline=(self.baseline, self.catalogue)):
             self.restart("a case changed what the cleanup cannot restore")
         return found
 
 
-def record(*, cases: list[Row], out: Path, private: Path, image: str) -> Row:
+def record(*, cases: list[Row], out: Path, private: Path, image: str, raw_parser: Path) -> Row:
     """Judge every case; write receipts for the decided ones, the raw records and a report."""
     run: Run = new_run(out=out, private=private, image=image)
-    recorder: _Recorder = _Recorder(run)
+    recorder: _Recorder = _Recorder(run, raw_parser)
     decided: list[tuple[Row, Observation, Row, str]] = []
     undecided: dict[str, str] = {}
     try:
@@ -158,6 +161,7 @@ def record(*, cases: list[Row], out: Path, private: Path, image: str) -> Row:
                 print(f"{done}/{len(cases)} cases, {len(undecided)} undecided", file=sys.stderr)
     finally:
         recorder.server.remove()
+        recorder.raw_parser.close()
     return finish(run=run, cases=cases, decided=decided, undecided=undecided, recorder=recorder)
 
 
@@ -194,6 +198,7 @@ def finish(
         image_digest=recorder.image_digest,
         raw_digests=raw_digests,
         phases=phases,
+        raw_parser=recorder.raw_parser.name,
     )
     capture: str = capture_sha256(
         run_audit_sha256=digest(canonical(audit)), packet_sha256=digest(canonical(cases))
@@ -226,6 +231,7 @@ def finish(
         UNDECIDED_REASONS_KEY: dict(sorted(undecided.items())),
         "container_restarts": dict(sorted(recorder.restarts.items())),
         "image_digest": recorder.image_digest,
+        "raw_parser": recorder.raw_parser.name,
     }
     (run.private / f"{run.run_id}.report.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n"

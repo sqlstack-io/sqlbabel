@@ -89,6 +89,9 @@ pub struct Snapshot {
     /// Receipt case ids refused as syntax whose case no longer exists; none before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub orphaned_refusals: Option<BTreeSet<String>>,
+    /// Adopted rows whose reason is `former_orphan`; none before adopted rows were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted_former_orphans: Option<BTreeSet<String>>,
 }
 
 /// `receipt-disagreements.toml`: receipted cases the parser contradicts today, case keys by form.
@@ -149,6 +152,10 @@ pub struct SnapshotDiff {
     pub disagreements_added: Vec<String>,
     /// Receipts refused as syntax that lost their case since the target branch, unlisted: regressions.
     pub reject_cases_removed: Vec<String>,
+    /// Fields the committed baseline lacks, so a guard that reads them would be off: failing.
+    pub baseline_fields_missing: Vec<String>,
+    /// Adopted rows marked former_orphan that the target branch neither lists as orphans nor adopted.
+    pub former_orphans_unproven: Vec<String>,
 }
 
 /// One focus form: its uses and how far it is.

@@ -15578,5 +15578,7 @@
     "dd.transaction_session.set.reset.k57b1dfd6657a",
     "dd.transaction_session.set.set-to.k773cc02e3ae7"
   ],
-  "unjudged_receipts": []
+  "unjudged_receipts": [],
+  "orphaned_refusals": [],
+  "adopted_former_orphans": []
 }

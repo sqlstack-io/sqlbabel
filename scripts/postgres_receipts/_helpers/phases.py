@@ -8,8 +8,10 @@ from scripts.postgres_receipts.constants import (
     BASIS_CLASS,
     BASIS_PARSE_ONLY,
     BASIS_RAN,
+    BASIS_RAW_PARSER,
     BASIS_SQLSTATE,
     CLASS_WIDTH,
+    RAW_PARSER_REFUSAL,
     RUNTIME_ERROR,
     SEMANTIC_CLASSES,
     SEMANTIC_ERROR,
@@ -38,17 +40,23 @@ def execution_phase(sqlstate: str) -> tuple[str, str]:
     return RUNTIME_ERROR, BASIS_SQLSTATE.format(sqlstate=sqlstate)
 
 
-def decide(*, check: str, refusal: Failure | None, failure: Failure | None) -> Observation:
-    """The case's observation: a syntax refusal decides alone, else execution's error or success."""
+def decide(
+    *, check: str, refusal: Failure | None, failure: Failure | None, raw_parser: str | None = None
+) -> Observation:
+    """Syntax refusal first, then a parse-only refusal `raw_parser` refused too, else execution."""
     parse_only: str | None = None if refusal is None else refusal.sqlstate
-    if refusal is not None and refused(refusal):
+    if refusal is not None and (refused(refusal) or raw_parser is not None):
+        syntax: bool = refused(refusal)
         return Observation(
-            phase=SYNTAX_ERROR,
-            basis=BASIS_PARSE_ONLY.format(sqlstate=refusal.sqlstate),
+            phase=SYNTAX_ERROR if syntax else RAW_PARSER_REFUSAL,
+            basis=(BASIS_PARSE_ONLY if syntax else BASIS_RAW_PARSER).format(
+                sqlstate=refusal.sqlstate
+            ),
             engine_code=refusal.sqlstate,
             parse_only_code=parse_only,
             message=refusal.message,
             parser_check=check,
+            raw_parser=None if syntax else raw_parser,
         )
     if failure is None:
         return Observation(
