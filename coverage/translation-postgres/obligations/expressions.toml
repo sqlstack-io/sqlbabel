@@ -4515,25 +4515,25 @@ cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.time-with-time-zone.t006"
+id = "pg.expressions.datatype.time-with-time-zone.t008"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "type_combination"
 target = "text"
-note = "Text cast to time without time zone."
+note = "text cast to timetz with explicit offsets, to the microsecond Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t001_cast_text"]
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.time-with-time-zone.t007"
+id = "pg.expressions.datatype.time-with-time-zone.t009"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "null_argument"
 target = "text"
-note = "NULL cast to time without time zone."
+note = "a NULL text column cast to timetz Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t003_null_1"]
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h008"]
 required = true
 
 [[obligation]]
@@ -4614,36 +4614,36 @@ cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.t
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t007"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "type_combination"
 target = "text"
-note = "Text cast to timestamp without time zone."
+note = "text cast to timestamptz with explicit offsets: a leap day, the last microsecond of a day, a quarter-hour offset Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t001_cast_text"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h004"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t008"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "null_argument"
 target = "text"
-note = "NULL cast to timestamp without time zone."
+note = "a NULL text column and a NULL literal cast to timestamptz Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t004_null_1"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t006"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t009"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "error_parity"
 target = "text"
-note = "Text timestamp without time zone does not read."
+note = "text cast to timestamptz with a month out of range Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t005_invalid_text"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h007"]
 required = true
 
 [[obligation]]
@@ -12248,47 +12248,47 @@ cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t005"
+id = "pg.expressions.sql-expressions.slice.t009"
 form = "pg.expressions.sql-expressions.slice"
 kind = "type_combination"
 target = "integer"
-note = "slice with arguments of type integer."
+note = "an integer column as a slice's lower bound: inside, at 0, below 1 and past the end Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t001_types_1"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h007"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t006"
+id = "pg.expressions.sql-expressions.slice.t010"
 form = "pg.expressions.sql-expressions.slice"
 kind = "type_combination"
-target = "text"
-note = "slice with arguments of type text."
+target = "integer"
+note = "a text array's slice up to an integer column Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t002_types_2"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h008"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t007"
+id = "pg.expressions.sql-expressions.slice.t011"
 form = "pg.expressions.sql-expressions.slice"
 kind = "null_argument"
-target = "integer"
-note = "slice with NULL as argument 1."
+target = "integer, integer[]"
+note = "a NULL bound, and a slice of a NULL array Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t003_null_1"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h009"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t008"
+id = "pg.expressions.sql-expressions.slice.t012"
 form = "pg.expressions.sql-expressions.slice"
 kind = "error_parity"
 target = "text"
-note = "slice with a text value where the page documents integer."
+note = "a text slice bound, which PostgreSQL rejects Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t006_wrong_kind"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h010"]
 required = true
 
 [[obligation]]
@@ -12336,47 +12336,47 @@ cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h005
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t005"
+id = "pg.expressions.sql-expressions.subscript.t009"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "type_combination"
 target = "integer"
-note = "subscript with arguments of type integer."
+note = "an integer column as a subscript: inside, at 0, below 1 and past the end Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t001_types_1"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t006"
+id = "pg.expressions.sql-expressions.subscript.t010"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "type_combination"
-target = "text"
-note = "subscript with arguments of type text."
+target = "integer"
+note = "a text array's element at an integer column Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t002_types_2"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h007"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t007"
+id = "pg.expressions.sql-expressions.subscript.t011"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "null_argument"
-target = "integer"
-note = "subscript with NULL as argument 1."
+target = "integer, integer[]"
+note = "a NULL subscript column, and a subscript of a NULL array Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t003_null_1"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h008"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t008"
+id = "pg.expressions.sql-expressions.subscript.t012"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "error_parity"
 target = "text"
-note = "subscript with a text value where the page documents integer."
+note = "a text subscript, which PostgreSQL rejects Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t006_wrong_kind"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h009"]
 required = true
 
 [[obligation]]

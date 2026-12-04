@@ -643,7 +643,8 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             to @ (PostgresType::Date
             | PostgresType::Timestamp
             | PostgresType::Timestamptz
-            | PostgresType::Time),
+            | PostgresType::Time
+            | PostgresType::Timetz),
         ) => read_datetime(x, to),
         CastTarget::Numeric => Some(read_numeric(x, None)),
         CastTarget::Exact(PostgresType::Numeric {
