@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.49.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.0...v0.49.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **snowflake:** convert the word boundary \b in REGEXP_LIKE and RLIKE ([#467](https://github.com/sqlstack-io/sqlbabel/issues/467)) ([1f3ba4b](https://github.com/sqlstack-io/sqlbabel/commit/1f3ba4b2cddd49fa30b74f7d6c53429a2b5aa3fa))
+
 ## [0.49.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.48.0...v0.49.0) (2026-12-04)
 
 
