@@ -51,6 +51,22 @@ pub(crate) fn join_condition_sql(
     site: Site<'_>,
     is_key: impl Fn(&Value) -> bool,
 ) -> Result<String, Refusal> {
+    let emitted = convert_expression(condition, site)?;
+    if !matches!(
+        emitted.data_type,
+        SnowflakeType::Boolean | SnowflakeType::Null
+    ) {
+        return Err(outside_conditions(
+            node_construct("where"),
+            format!(
+                "a condition of type {} needs an implicit conversion",
+                emitted.data_type
+            ),
+        ));
+    }
+    if !may_raise(&emitted.sql) {
+        return Ok(emitted.sql);
+    }
     let conjuncts = conjuncts_of(condition);
     if conjuncts.iter().any(|conjunct| is_key(conjunct)) {
         let key_site = site.placed(Placement {
@@ -69,22 +85,6 @@ pub(crate) fn join_condition_sql(
             true => format!("({})", keys.join(" AND ")),
             false => format!("({} AND {})", keys.join(" AND "), split_conjunction(others)),
         });
-    }
-    let emitted = convert_expression(condition, site)?;
-    if !matches!(
-        emitted.data_type,
-        SnowflakeType::Boolean | SnowflakeType::Null
-    ) {
-        return Err(outside_conditions(
-            node_construct("where"),
-            format!(
-                "a condition of type {} needs an implicit conversion",
-                emitted.data_type
-            ),
-        ));
-    }
-    if !may_raise(&emitted.sql) {
-        return Ok(emitted.sql);
     }
     let mut conjuncts: Vec<String> = Vec::new();
     for conjunct in conjuncts_of(condition) {
