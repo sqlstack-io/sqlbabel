@@ -166,7 +166,6 @@ pub(crate) fn retire_select_top(root: &Path) {
     review(root);
 }
 
-/// `snapshot` with `sf.query.select.k5`'s refusal adopted as a former orphan.
 /// `sf.query.select.k3`, a case `base()` judges, gone and its receipt adopted with any reason.
 pub(crate) fn adopting_k3(mut snapshot: Snapshot) -> Snapshot {
     snapshot
@@ -187,6 +186,7 @@ pub(crate) fn k3_removal_listed() -> ReceiptDisagreements {
     }
 }
 
+/// `snapshot` with `sf.query.select.k5`'s refusal adopted as a former orphan.
 pub(crate) fn adopting_k5(snapshot: Snapshot) -> Snapshot {
     Snapshot {
         adopted_former_orphans: Some(BTreeSet::from(["sf.query.select.k5".to_owned()])),
