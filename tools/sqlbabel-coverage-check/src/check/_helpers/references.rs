@@ -128,13 +128,13 @@ pub(crate) fn reference_problems(
             }
         }
     }
-    problems.extend(adopted_problems(coverage));
+    problems.extend(adopted_problems(coverage, forms));
     problems.extend(resolve_problems(&coverage.reviews));
     problems
 }
 
-/// Adopted rows without a current receipt that refused their statement as syntax under their id.
-fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
+/// Adopted rows without a current receipt that refused their statement as syntax under their id, or naming a suppress entry or restricted form that is not there.
+fn adopted_problems(coverage: &SyntaxCoverage, forms: &BTreeMap<&str, &Form>) -> Vec<String> {
     let refused: BTreeSet<(&str, (&str, &str, &str))> = coverage
         .receipts
         .iter()
@@ -158,6 +158,14 @@ fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
             unknown_keys.push(format!(
                 "adopted {}: suppress entry {} {} {:?} is not in limits.toml",
                 row.case_id, key.form, key.kind, key.target
+            ));
+        }
+        if let Some(form) = &row.restricted_form
+            && !forms.contains_key(form.as_str())
+        {
+            unknown_keys.push(format!(
+                "adopted {}: restricted form {form} is not catalogued",
+                row.case_id
             ));
         }
     }

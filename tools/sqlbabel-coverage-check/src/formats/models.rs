@@ -233,6 +233,9 @@ pub struct Case {
     /// Adopted rows whose reason is `suppressed_option` only: the limits.toml entry that suppressed it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suppressed: Option<SuppressKey>,
+    /// Adopted rows whose reason is `documented_restriction` only: the catalogued form whose page rules the statement out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restricted_form: Option<String>,
 }
 
 /// Why an adopted row judges a refusal that no case cites.
@@ -245,6 +248,8 @@ pub enum AdoptedReason {
     SuppressedOption,
     /// A construct the documentation does not offer.
     NotDocumented,
+    /// A spelling a form's synopsis offers and its page's prose rules out, which the row names.
+    DocumentedRestriction,
 }
 
 /// One `[[suppress]]` entry of limits.toml, by its form, obligation kind and target.

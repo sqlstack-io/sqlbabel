@@ -129,7 +129,7 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
             parse: rejecting_bare_top,
             expected_outcome: outcome(
                 &[
-                    "adopted orphan-1: needs a reason: former_orphan, suppressed_option or not_documented",
+                    "adopted orphan-1: needs a reason: former_orphan, suppressed_option, not_documented or documented_restriction",
                 ],
                 &[],
                 &[],
@@ -220,7 +220,63 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
             ),
         },
         AdoptedTestCase {
-            description: "a reason outside the three",
+            description: "a documented restriction naming a catalogued form",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "documented_restriction",
+                        "restricted_form": "sf.query.select.top",
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(&[], &[], &[], &[]),
+        },
+        AdoptedTestCase {
+            description: "a documented restriction naming a form the catalogue does not have",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(serde_json::json!({
+                        "reason": "documented_restriction",
+                        "restricted_form": "sf.query.select.limit",
+                    }))],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &["adopted orphan-1: restricted form sf.query.select.limit is not catalogued"],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a documented restriction naming no form",
+            mutate: |root| {
+                orphan_receipt(root);
+                adopt(
+                    root,
+                    &[adopted_as(
+                        serde_json::json!({"reason": "documented_restriction"}),
+                    )],
+                );
+            },
+            parse: rejecting_bare_top,
+            expected_outcome: outcome(
+                &[
+                    "adopted orphan-1: names a restricted form exactly when its reason is documented_restriction",
+                ],
+                &[],
+                &[],
+                &[],
+            ),
+        },
+        AdoptedTestCase {
+            description: "a reason outside the four",
             mutate: |root| {
                 orphan_receipt(root);
                 adopt(
@@ -232,7 +288,7 @@ fn given_adopted_rows_when_checking_then_each_judges_its_own_refusal_or_the_chec
             expected_outcome: outcome(
                 &[
                     "adopted/query.jsonl:1: unknown variant `new_receipt`, expected one of \
-                   `former_orphan`, `suppressed_option`, `not_documented` at line 1 column 99",
+                   `former_orphan`, `suppressed_option`, `not_documented`, `documented_restriction` at line 1 column 99",
                 ],
                 &[],
                 &[],
