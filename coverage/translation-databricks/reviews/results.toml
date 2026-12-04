@@ -158,12 +158,6 @@ scope = "full"
 reviewed_utc = "2026-12-04T00:30:00Z"
 
 [[signoff]]
-subject = "declared-convert-refusal:window-time-grouped-window"
-sha256 = "df85c94cd798cd4b2d0e8a9cb7ab4f33c0c84bf5e9cd9829fd858394a2756a18"
-scope = "full"
-reviewed_utc = "2026-12-04T11:29:15Z"
-
-[[signoff]]
 subject = "declared-convert-refusal:alter-database-dbproperties"
 sha256 = "fbbed70f620e4e122d15280f1ce8ca5ddba015d666cb84272d9a5a1811d625a4"
 scope = "full"
