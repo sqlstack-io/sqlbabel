@@ -197,6 +197,7 @@ fn expand(
         session_profile: file.session_profile.clone(),
         session_parameters: parameters.clone(),
         pinned_parameters: pinned.clone(),
+        fixture_schema: profile.fixture_schema.clone(),
         source_sql: sql,
         order: row_order(case),
         hash,

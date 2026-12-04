@@ -241,6 +241,9 @@ pub struct SessionDefaults {
     pub parameters: BTreeMap<String, String>,
     /// SHA-256 of `parameters` as sorted `KEY=value` lines.
     pub parameters_sha256: String,
+    /// The fixture schema's effective defaults, by upper-case name; empty when not read.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fixture_schema: BTreeMap<String, String>,
 }
 
 /// The fields of a project-run recording's sidecar a comparison reads; other fields are ignored.
