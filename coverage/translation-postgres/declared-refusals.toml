@@ -312,7 +312,7 @@ statements = [
 id = "cursor-hold-scroll-binary"
 refusal = "SBL0002"
 construct = "syntax:stmt_declare"
-reason = "DECLARE CURSOR WITH HOLD, SCROLL or BINARY. Convert writes a cursor as a DuckDB temporary table of its rows, open only inside its transaction block, and FETCH and MOVE as a delete of the rows they pass. A WITH HOLD cursor stays open past COMMIT and may be declared outside a block, a SCROLL cursor reads the rows it passed again with FETCH BACKWARD, and a BINARY cursor returns the rows' binary encoding; the deleting stand-in keeps none of these, so convert refuses them. A cursor with only NO SCROLL or INSENSITIVE converts."
+reason = "DECLARE CURSOR WITH HOLD, SCROLL or BINARY. Convert writes a cursor as a DuckDB temporary table of its rows in order, open only inside its transaction block; FETCH reads the next rows at the position convert tracks, and MOVE deletes the rows it passes. A WITH HOLD cursor stays open past COMMIT and may be declared outside a block, a SCROLL cursor reads rows it passed again with FETCH BACKWARD or ABSOLUTE, and a BINARY cursor returns the rows' binary encoding; this forward-only stand-in keeps none of these, so convert refuses them. A cursor with only NO SCROLL or INSENSITIVE converts."
 receipts = [
   "translation/utility/declare.hand.toml#h001",
   "translation/utility/declare.hand.toml#h002",
