@@ -77,6 +77,8 @@ pub const CALL_PREFIXES: [&str; 8] = [
 ];
 /// The subfamilies of function form ids, as in `pg.functions.window.rank`, whose forms are window functions: their calls need `OVER`.
 pub const WINDOW_SUBFAMILIES: [&str; 2] = ["window", "window-functions"];
+/// The dot-separated parts of a function form id beyond its subfamily start at this count, as `pg.functions.window.rank` has four.
+pub const SUBFAMILY_PARTS: usize = 3;
 /// The refused construct of a refusal that names no construct: the whole statement.
 pub const STATEMENT_REFUSAL: &str = "statement";
 /// The directory of per-family obligation files, in the translation directory.

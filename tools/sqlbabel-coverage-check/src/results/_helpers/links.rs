@@ -8,7 +8,7 @@ use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
     CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_PREFIXES,
     CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY, STATEMENT_REFUSAL,
-    WINDOW_SUBFAMILIES,
+    SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{LinksFile, RecordedCall, RecordedStatement, StatementOutcome};
 
@@ -110,7 +110,7 @@ fn window_function(id: &str) -> bool {
     id.split('.')
         .nth(2)
         .is_some_and(|subfamily| WINDOW_SUBFAMILIES.contains(&subfamily))
-        && id.split('.').count() > 3
+        && id.split('.').count() > SUBFAMILY_PARTS
 }
 
 /// Whether the parenthesised arguments that `call` starts with are joined by FROM or IN.

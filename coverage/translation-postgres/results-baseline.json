@@ -5274,7 +5274,7 @@
     "pg.functions.datetime.pg-sleep-until": "matching",
     "pg.functions.datetime.statement-timestamp": "matching",
     "pg.functions.datetime.timeofday": "not_translatable",
-    "pg.functions.datetime.to-timestamp": "matching_with_declared_refusals",
+    "pg.functions.datetime.to-timestamp": "matching",
     "pg.functions.datetime.transaction-timestamp": "matching",
     "pg.functions.enum.enum-first": "matching",
     "pg.functions.enum.enum-last": "matching",
