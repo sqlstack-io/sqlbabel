@@ -27,11 +27,14 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
+use crate::postgres::conversion::_helpers::expressions::snapshots::snapshots;
 use crate::postgres::conversion::_helpers::expressions::strings::{
     literal_integer, string_function,
 };
 use crate::postgres::conversion::_helpers::expressions::templates::template_function;
 use crate::postgres::conversion::_helpers::expressions::texts::input_is_valid;
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch;
+use crate::postgres::conversion::_helpers::expressions::xml::xml;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::exact_numerics;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
@@ -219,6 +222,9 @@ fn shape_argument(argument: &Emitted) -> ShapeArgument {
 /// A scalar function, a function-style cast or `mod` over its converted arguments.
 fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     if let Some(converted) = ranges(name, args, site)
+        .or_else(|| tsearch(name, args, site))
+        .or_else(|| snapshots(name, args, site))
+        .or_else(|| xml(name, args, site))
         .or_else(|| network(name, args, site))
         .or_else(|| geometric(name, args, site))
     {

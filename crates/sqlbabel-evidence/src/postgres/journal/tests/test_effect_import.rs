@@ -17,6 +17,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 1,
             expected_pending: 0,
             expected_receipt: true,
@@ -27,6 +28,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -37,6 +39,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: false,
             returning: "",
             returned: "null",
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -47,6 +50,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "returning = true\n",
             returned: ROWS,
+            no_result_set: false,
             expected_effects: 1,
             expected_pending: 0,
             expected_receipt: true,
@@ -57,6 +61,29 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "returning = true\n",
             returned: "null",
+            no_result_set: false,
+            expected_effects: 0,
+            expected_pending: 1,
+            expected_receipt: false,
+        },
+        EffectImportTestCase {
+            description: "a case recording returned rows imports a statement the server answered with no result set, as BEGIN, with none",
+            outcomes: 1,
+            own_hash: true,
+            returning: "returning = true\n",
+            returned: "null",
+            no_result_set: true,
+            expected_effects: 1,
+            expected_pending: 0,
+            expected_receipt: true,
+        },
+        EffectImportTestCase {
+            description: "a line saying a statement returned rows and no result set contradicts itself and leaves the case pending",
+            outcomes: 1,
+            own_hash: true,
+            returning: "returning = true\n",
+            returned: ROWS,
+            no_result_set: true,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -67,6 +94,7 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             own_hash: true,
             returning: "",
             returned: ROWS,
+            no_result_set: false,
             expected_effects: 0,
             expected_pending: 1,
             expected_receipt: false,
@@ -76,7 +104,10 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
         assert_eq!(
             effect_import(
                 (test_case.outcomes, test_case.own_hash),
-                (test_case.returning, test_case.returned)
+                (
+                    test_case.returning,
+                    (test_case.no_result_set, test_case.returned)
+                )
             ),
             (
                 test_case.expected_effects,
@@ -107,6 +138,16 @@ fn given_postgres_errors_when_recorded_then_only_the_case_s_own_classes_are_outc
             description: "a duplicate key's 23505, which the case's rows and keys alone raise, records",
             sqlstate: "23505",
             expected_recorded: Some("23505"),
+        },
+        RecordedFailureTestCase {
+            description: "55006, a TRUNCATE or DROP of a table the case's own open cursor reads, records",
+            sqlstate: "55006",
+            expected_recorded: Some("55006"),
+        },
+        RecordedFailureTestCase {
+            description: "another object-state error of class 55, such as a lock not available, stays no outcome",
+            sqlstate: "55P03",
+            expected_recorded: None,
         },
         RecordedFailureTestCase {
             description: "a NULL in a NOT NULL column's 23502 records",

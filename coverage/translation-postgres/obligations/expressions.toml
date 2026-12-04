@@ -2645,6 +2645,17 @@ cases = ["cases/translation/expressions/datatype-datetime.typed-datetime-literal
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-json.jsonpath-type.t001"
+form = "pg.expressions.datatype-json.jsonpath-type"
+kind = "type_combination"
+target = "integer"
+note = "jsonpath constants written back as PostgreSQL writes them: keys quoted, spaces dropped, wildcards and subscripts. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-json.jsonpath-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-numeric.float-precision.t001"
 form = "pg.expressions.datatype-numeric.float-precision"
 kind = "type_combination"
@@ -2675,6 +2686,50 @@ note = "float(53) of NULL Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype-numeric.float-precision.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-oid.oid.t001"
+form = "pg.expressions.datatype-oid.oid"
+kind = "type_combination"
+target = "oid, oid"
+note = "oid read as oidin reads it: hexadecimal, octal, spaces, negatives as their 32 bits and the largest value; compared, and shown as text, bigint and integer. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-oid.oid.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-oid.oid.t002"
+form = "pg.expressions.datatype-oid.oid"
+kind = "type_combination"
+target = "integer, bigint"
+note = "integer and bigint cast to oid, an integer taken as its 32 bits. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-oid.oid.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-oid.oid.t003"
+form = "pg.expressions.datatype-oid.oid"
+kind = "error_parity"
+target = "bigint"
+note = "A bigint past the 32 bits of an oid raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-oid.oid.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-oid.oid.t004"
+form = "pg.expressions.datatype-oid.oid"
+kind = "error_parity"
+target = "bigint"
+note = "A negative bigint cast to oid raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-oid.oid.hand.toml#h004"]
 required = true
 
 [[obligation]]
@@ -4042,6 +4097,116 @@ cases = ["cases/translation/expressions/datatype.path.toml#t002_null_1"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.pg-lsn.t001"
+form = "pg.expressions.datatype.pg-lsn"
+kind = "type_combination"
+target = "pg_lsn, pg_lsn, numeric"
+note = "pg_lsn compared, moved by integers and numerics, and subtracted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-lsn.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-lsn.t002"
+form = "pg.expressions.datatype.pg-lsn"
+kind = "error_parity"
+target = "pg_lsn"
+note = "pg_lsn moved before its first location raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-lsn.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-lsn.t003"
+form = "pg.expressions.datatype.pg-lsn"
+kind = "error_parity"
+target = "text"
+note = "pg_lsn text with a half longer than eight digits raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-lsn.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-lsn.t004"
+form = "pg.expressions.datatype.pg-lsn"
+kind = "type_combination"
+target = "text"
+note = "Text cast to pg_lsn."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-lsn.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-lsn.t005"
+form = "pg.expressions.datatype.pg-lsn"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to pg_lsn."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-lsn.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t001"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "type_combination"
+target = "pg_snapshot"
+note = "pg_snapshot read from text and written back: in-progress IDs, none, duplicates, IDs past 2^63, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t002"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "pg_snapshot text with in-progress IDs out of order raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t003"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "pg_snapshot text whose xmax precedes its xmin raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t004"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "pg_snapshot has no equality, which PostgreSQL refuses. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t005"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "GROUP BY a pg_snapshot, which has no equality PostgreSQL groups by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h006"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.point.t001"
 form = "pg.expressions.datatype.point"
 kind = "type_combination"
@@ -4350,25 +4515,25 @@ cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.time-with-time-zone.t006"
+id = "pg.expressions.datatype.time-with-time-zone.t008"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "type_combination"
 target = "text"
-note = "Text cast to time without time zone."
+note = "text cast to timetz with explicit offsets, to the microsecond Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t001_cast_text"]
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.time-with-time-zone.t007"
+id = "pg.expressions.datatype.time-with-time-zone.t009"
 form = "pg.expressions.datatype.time-with-time-zone"
 kind = "null_argument"
 target = "text"
-note = "NULL cast to time without time zone."
+note = "a NULL text column cast to timetz Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t003_null_1"]
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.hand.toml#h008"]
 required = true
 
 [[obligation]]
@@ -4449,36 +4614,168 @@ cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.t
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t007"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "type_combination"
 target = "text"
-note = "Text cast to timestamp without time zone."
+note = "text cast to timestamptz with explicit offsets: a leap day, the last microsecond of a day, a quarter-hour offset Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t001_cast_text"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h004"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t008"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "null_argument"
 target = "text"
-note = "NULL cast to timestamp without time zone."
+note = "a NULL text column and a NULL literal cast to timestamptz Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t004_null_1"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.timestamp-with-time-zone.t006"
+id = "pg.expressions.datatype.timestamp-with-time-zone.t009"
 form = "pg.expressions.datatype.timestamp-with-time-zone"
 kind = "error_parity"
 target = "text"
-note = "Text timestamp without time zone does not read."
+note = "text cast to timestamptz with a month out of range Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t005_invalid_text"]
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsquery.t001"
+form = "pg.expressions.datatype.tsquery"
+kind = "type_combination"
+target = "text"
+note = "tsquery read from text: precedence of !, <->, & and |, parentheses kept where needed, weights and prefixes, quoted operands. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsquery.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsquery.t002"
+form = "pg.expressions.datatype.tsquery"
+kind = "error_parity"
+target = "text"
+note = "A phrase distance past 16384 raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsquery.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsquery.t003"
+form = "pg.expressions.datatype.tsquery"
+kind = "type_combination"
+target = "text"
+note = "Text cast to tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsquery.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsquery.t004"
+form = "pg.expressions.datatype.tsquery"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to tsquery."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsquery.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsvector.t001"
+form = "pg.expressions.datatype.tsvector"
+kind = "type_combination"
+target = "text"
+note = "tsvector read from text: quoted and escaped lexemes, duplicates merged with their positions, the highest weight kept, a position past the largest. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsvector.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsvector.t004"
+form = "pg.expressions.datatype.tsvector"
+kind = "type_combination"
+target = "text"
+note = "Text read as tsvector with letters after a position: digits and D weights skipped, one other weight kept. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsvector.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsvector.t002"
+form = "pg.expressions.datatype.tsvector"
+kind = "type_combination"
+target = "text"
+note = "Text cast to tsvector."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsvector.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.tsvector.t003"
+form = "pg.expressions.datatype.tsvector"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to tsvector."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsvector.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t001"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "type_combination"
+target = "txid_snapshot"
+note = "txid_snapshot read from text and written back: in-progress IDs, none, duplicates, IDs past 2^63, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t002"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "error_parity"
+target = "txid_snapshot"
+note = "txid_snapshot text with in-progress IDs out of order raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t003"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "error_parity"
+target = "txid_snapshot"
+note = "txid_snapshot text whose xmax precedes its xmin raises. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t004"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "error_parity"
+target = "txid_snapshot"
+note = "ORDER BY a txid_snapshot, which has no ordering PostgreSQL sorts by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h005"]
 required = true
 
 [[obligation]]
@@ -4512,6 +4809,28 @@ note = "Text uuid does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.uuid.toml#t003_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.xml.t001"
+form = "pg.expressions.datatype.xml"
+kind = "error_parity"
+target = "xml"
+note = "GROUP BY an xml value, which has no equality PostgreSQL groups by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.xml.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.xml.t002"
+form = "pg.expressions.datatype.xml"
+kind = "type_combination"
+target = "xml"
+note = "An xml column written back as its text: an element, text content and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.xml.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -9102,6 +9421,17 @@ cases = ["cases/translation/expressions/math.op-bar-slash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.math.op-caret.t006"
+form = "pg.expressions.math.op-caret"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "power(2.0, 0.5) is 1.4142135623730950 and power(1.5, 2.5) 2.7556759606310754 in PostgreSQL's decimal arithmetic; DuckDB's DOUBLE power gives 1.4142135623730951 and 2.7556759606310752. Receipt of the declared refusal of ^ of numerics. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.math.op-caret.t005"
 form = "pg.expressions.math.op-caret"
 kind = "type_combination"
@@ -9110,6 +9440,39 @@ note = "^ of doubles in its domain: fractional, negative and large exponents of 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-caret.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t007"
+form = "pg.expressions.math.op-caret"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "op-caret with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t008"
+form = "pg.expressions.math.op-caret"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "op-caret with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t009"
+form = "pg.expressions.math.op-caret"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "op-caret with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t003_null_2"]
 required = true
 
 [[obligation]]
@@ -11885,47 +12248,47 @@ cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t005"
+id = "pg.expressions.sql-expressions.slice.t009"
 form = "pg.expressions.sql-expressions.slice"
 kind = "type_combination"
 target = "integer"
-note = "slice with arguments of type integer."
+note = "an integer column as a slice's lower bound: inside, at 0, below 1 and past the end Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t001_types_1"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h007"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t006"
+id = "pg.expressions.sql-expressions.slice.t010"
 form = "pg.expressions.sql-expressions.slice"
 kind = "type_combination"
-target = "text"
-note = "slice with arguments of type text."
+target = "integer"
+note = "a text array's slice up to an integer column Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t002_types_2"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h008"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t007"
+id = "pg.expressions.sql-expressions.slice.t011"
 form = "pg.expressions.sql-expressions.slice"
 kind = "null_argument"
-target = "integer"
-note = "slice with NULL as argument 1."
+target = "integer, integer[]"
+note = "a NULL bound, and a slice of a NULL array Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t003_null_1"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h009"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.slice.t008"
+id = "pg.expressions.sql-expressions.slice.t012"
 form = "pg.expressions.sql-expressions.slice"
 kind = "error_parity"
 target = "text"
-note = "slice with a text value where the page documents integer."
+note = "a text slice bound, which PostgreSQL rejects Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.slice.toml#t006_wrong_kind"]
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h010"]
 required = true
 
 [[obligation]]
@@ -11973,47 +12336,47 @@ cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h005
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t005"
+id = "pg.expressions.sql-expressions.subscript.t009"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "type_combination"
 target = "integer"
-note = "subscript with arguments of type integer."
+note = "an integer column as a subscript: inside, at 0, below 1 and past the end Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t001_types_1"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h006"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t006"
+id = "pg.expressions.sql-expressions.subscript.t010"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "type_combination"
-target = "text"
-note = "subscript with arguments of type text."
+target = "integer"
+note = "a text array's element at an integer column Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t002_types_2"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h007"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t007"
+id = "pg.expressions.sql-expressions.subscript.t011"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "null_argument"
-target = "integer"
-note = "subscript with NULL as argument 1."
+target = "integer, integer[]"
+note = "a NULL subscript column, and a subscript of a NULL array Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t003_null_1"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h008"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.subscript.t008"
+id = "pg.expressions.sql-expressions.subscript.t012"
 form = "pg.expressions.sql-expressions.subscript"
 kind = "error_parity"
 target = "text"
-note = "subscript with a text value where the page documents integer."
+note = "a text subscript, which PostgreSQL rejects Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t006_wrong_kind"]
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h009"]
 required = true
 
 [[obligation]]
@@ -12971,4 +13334,279 @@ note = "a row <> SOME of rows with NULLs Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/subquery.some-row.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-amp-amp.t001"
+form = "pg.expressions.textsearch.op-amp-amp"
+kind = "type_combination"
+target = "tsquery, tsquery"
+note = "op-amp-amp with arguments of type tsquery, tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-amp-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-amp-amp.t002"
+form = "pg.expressions.textsearch.op-amp-amp"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-amp-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-amp-amp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-amp-amp.t003"
+form = "pg.expressions.textsearch.op-amp-amp"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-amp-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-amp-amp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-amp-amp.t004"
+form = "pg.expressions.textsearch.op-amp-amp"
+kind = "error_parity"
+target = "text, tsquery"
+note = "op-amp-amp with a text value where the page documents tsquery."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-amp-amp.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-at.t001"
+form = "pg.expressions.textsearch.op-at-at"
+kind = "type_combination"
+target = "tsvector, tsquery"
+note = "@@ with phrases at a distance, prefixes, weights, negation inside a phrase, a stripped vector and an empty query. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-at.t002"
+form = "pg.expressions.textsearch.op-at-at"
+kind = "type_combination"
+target = "tsvector, tsquery"
+note = "op-at-at with arguments of type tsvector, tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-at.t003"
+form = "pg.expressions.textsearch.op-at-at"
+kind = "null_argument"
+target = "tsvector, tsquery"
+note = "op-at-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-at.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-at.t004"
+form = "pg.expressions.textsearch.op-at-at"
+kind = "null_argument"
+target = "tsvector, tsquery"
+note = "op-at-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-at.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-at.t005"
+form = "pg.expressions.textsearch.op-at-at"
+kind = "error_parity"
+target = "text, tsquery"
+note = "op-at-at with a text value where the page documents tsvector."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-at.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-gt.t001"
+form = "pg.expressions.textsearch.op-at-gt"
+kind = "type_combination"
+target = "tsquery, tsquery"
+note = "op-at-gt with arguments of type tsquery, tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-gt.t002"
+form = "pg.expressions.textsearch.op-at-gt"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-at-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-gt.t003"
+form = "pg.expressions.textsearch.op-at-gt"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-at-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-at-gt.t004"
+form = "pg.expressions.textsearch.op-at-gt"
+kind = "error_parity"
+target = "text, tsquery"
+note = "op-at-gt with a text value where the page documents tsquery."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-at-gt.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bang-bang.t001"
+form = "pg.expressions.textsearch.op-bang-bang"
+kind = "type_combination"
+target = "tsquery"
+note = "op-bang-bang with arguments of type tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bang-bang.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bang-bang.t002"
+form = "pg.expressions.textsearch.op-bang-bang"
+kind = "null_argument"
+target = "tsquery"
+note = "op-bang-bang with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bang-bang.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bang-bang.t003"
+form = "pg.expressions.textsearch.op-bang-bang"
+kind = "error_parity"
+target = "text"
+note = "op-bang-bang with a text value where the page documents tsquery."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bang-bang.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bar-bar.t001"
+form = "pg.expressions.textsearch.op-bar-bar"
+kind = "type_combination"
+target = "tsvector, tsvector"
+note = "op-bar-bar with arguments of type tsvector, tsvector."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bar-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bar-bar.t002"
+form = "pg.expressions.textsearch.op-bar-bar"
+kind = "null_argument"
+target = "tsvector, tsvector"
+note = "op-bar-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bar-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bar-bar.t003"
+form = "pg.expressions.textsearch.op-bar-bar"
+kind = "null_argument"
+target = "tsvector, tsvector"
+note = "op-bar-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bar-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-bar-bar.t004"
+form = "pg.expressions.textsearch.op-bar-bar"
+kind = "error_parity"
+target = "text, tsvector"
+note = "op-bar-bar with a text value where the page documents tsvector."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-bar-bar.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-lt-at.t001"
+form = "pg.expressions.textsearch.op-lt-at"
+kind = "type_combination"
+target = "tsquery, tsquery"
+note = "op-lt-at with arguments of type tsquery, tsquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-lt-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-lt-at.t002"
+form = "pg.expressions.textsearch.op-lt-at"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-lt-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-lt-at.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-lt-at.t003"
+form = "pg.expressions.textsearch.op-lt-at"
+kind = "null_argument"
+target = "tsquery, tsquery"
+note = "op-lt-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-lt-at.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-lt-at.t004"
+form = "pg.expressions.textsearch.op-lt-at"
+kind = "error_parity"
+target = "text, tsquery"
+note = "op-lt-at with a text value where the page documents tsquery."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-lt-at.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.textsearch.op-lt-minus-gt.t001"
+form = "pg.expressions.textsearch.op-lt-minus-gt"
+kind = "type_combination"
+target = "tsquery, tsquery"
+note = "<-> of two queries: lexemes, operators that need parentheses, an empty side, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/textsearch.op-lt-minus-gt.hand.toml#h001"]
 required = true

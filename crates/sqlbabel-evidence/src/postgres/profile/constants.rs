@@ -11,7 +11,7 @@ pub const UNCONSTRAINED_NUMERIC_START: &str = "UNCONSTRAINED NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, `record` as its parenthesised fields, `void`, what `pg_sleep` returns, as the empty text, the geometric types as their points, `money` with its currency sign, `"char"` as its one byte, the network types as their addresses and the range and multirange types as their bounds.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists, `timetz` with its offset, `record` as its parenthesised fields, `void`, what `pg_sleep` returns, as the empty text, the geometric types as their points, `money` with its currency sign, `"char"` as its one byte, the network types as their addresses, the range and multirange types as their bounds, WAL locations, transaction IDs and snapshots as PostgreSQL writes them, text-search vectors and queries as their lexemes, and xml as its text.
 pub const TEXT_TYPES: &[&str] = &[
     "TEXT",
     "NAME",
@@ -53,6 +53,13 @@ pub const TEXT_TYPES: &[&str] = &[
     "DATEMULTIRANGE",
     "TSMULTIRANGE",
     "TSTZMULTIRANGE",
+    "PG_LSN",
+    "XID8",
+    "PG_SNAPSHOT",
+    "TXID_SNAPSHOT",
+    "TSVECTOR",
+    "TSQUERY",
+    "XML",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
@@ -122,6 +129,9 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
     ("polygon", ErrorKind::InvalidArgument),
     ("circle", ErrorKind::InvalidArgument),
     ("money", ErrorKind::InvalidArgument),
+    ("pg_lsn", ErrorKind::InvalidArgument),
+    ("xid8", ErrorKind::InvalidArgument),
+    ("pg_snapshot", ErrorKind::InvalidArgument),
     ("inet", ErrorKind::InvalidArgument),
     ("cidr", ErrorKind::InvalidArgument),
     ("macaddr", ErrorKind::InvalidArgument),
@@ -196,6 +206,10 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22004", ErrorKind::InvalidArgument),
     ("22030", ErrorKind::InvalidArgument),
     ("22038", ErrorKind::InvalidArgument),
+    ("2200F", ErrorKind::InvalidArgument),
+    ("2200L", ErrorKind::InvalidArgument),
+    ("2200S", ErrorKind::InvalidArgument),
+    ("2200T", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
     ("23505", ErrorKind::ConstraintViolation),
     ("23502", ErrorKind::ConstraintViolation),
@@ -216,24 +230,46 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
 ];
 /// The object kinds an effect case may create, alter, drop or comment on: `create_object`, `alter_object`, `drop_object` and `comment` nodes.
 pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
-    ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
+    (
+        "create_object",
+        &["INDEX", "SEQUENCE", "SCHEMA", "TYPE", "DOMAIN", "COLLATION"],
+    ),
     (
         "alter_object",
         &[
-            "TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE", "FUNCTION", "ROUTINE",
+            "TABLE",
+            "VIEW",
+            "INDEX",
+            "SEQUENCE",
+            "TYPE",
+            "FUNCTION",
+            "ROUTINE",
+            "DOMAIN",
+            "COLLATION",
+            "MATERIALIZED VIEW",
         ],
     ),
     (
         "drop_object",
         &[
-            "TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE", "FUNCTION", "ROUTINE",
+            "TABLE",
+            "VIEW",
+            "INDEX",
+            "SEQUENCE",
+            "SCHEMA",
+            "TYPE",
+            "FUNCTION",
+            "ROUTINE",
+            "DOMAIN",
+            "COLLATION",
+            "MATERIALIZED VIEW",
         ],
     ),
     ("comment", &["TABLE", "VIEW", "COLUMN"]),
 ];
 /// The object kind of a column comment, whose name ends with the column after its relation.
 pub const COLUMN_KIND: &str = "COLUMN";
-/// The utility statements an effect case may run: transactions, prepared statements, and SET, RESET and SHOW of a named setting.
+/// The utility statements an effect case may run: transactions, prepared statements, SET, RESET and SHOW of a named setting, REFRESH of a materialized view, and cursors, which live only in the case's own session.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
     "START TRANSACTION",
@@ -246,6 +282,11 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "DISCARD",
     "SET",
     "SHOW",
+    "REFRESH MATERIALIZED VIEW",
+    "DECLARE CURSOR",
+    "FETCH",
+    "MOVE",
+    "CLOSE",
 ];
 /// The settings an effect case may SET, RESET or SHOW, each changing only how its own session reads or writes values; never a role or an authorization, and the path only as [`SEARCH_PATH_SETTING`] allows.
 pub const EFFECT_SETTINGS: &[&str] = &[
@@ -364,6 +405,8 @@ pub const UTILITY_NODE: &str = "utility_statement";
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
 /// The object kind of a schema, which an effect case may create and then qualify names with.
 pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The `data_type` of a type named rather than built in, whose name is written whole, `schema.name` when qualified.
+pub const CUSTOM_TYPE: &str = "custom";
 
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
@@ -387,3 +430,13 @@ pub const PUBLIC_SCHEMA: &str = "public";
 pub const DISCARD_UTILITY: &str = "DISCARD";
 /// What `DISCARD ALL` resets: every setting and the session authorization too, so the recorder's own session settings with them; an effect case may run it only as its last statement.
 pub const DISCARD_ALL: &str = "ALL";
+/// The verb the parser writes for `RESET ALL`, which resets every setting, the recorder's own session settings with them; an effect case may run it only as its last statement.
+pub const RESET_ALL_VERB: &str = "RESET ALL";
+/// The verbs the parser writes for `SET TRANSACTION` and `SET SESSION CHARACTERISTICS AS TRANSACTION`, which set only the case's own session's transaction modes.
+pub const TRANSACTION_MODE_VERBS: &[&str] = &["SET TRANSACTION", "SET SESSION CHARACTERISTICS"];
+/// The transaction modes those may set: the isolation level, READ ONLY and DEFERRABLE. The recorder cleans up from its own session, and its probes only read, which no mode stops.
+pub const TRANSACTION_MODE_SETTINGS: &[&str] = &[
+    "transaction_isolation",
+    "transaction_read_only",
+    "transaction_deferrable",
+];

@@ -986,6 +986,10 @@ forms = ["pg.query.select.select"]
 constructs = ["clause:window"]
 forms = ["pg.query.select.select"]
 
+[[link]]
+constructs = ["clause:distinct"]
+forms = ["pg.query.select.select"]
+
 # Aggregate and window calls, by the shape PostgreSQL's scanner reads: a plain aggregate call, ALL, DISTINCT or *,
 # WITHIN GROUP, and OVER a window definition or a window name. A * elsewhere is the SELECT list's.
 [[link]]
@@ -1349,6 +1353,18 @@ forms = ["pg.transaction_session.show.all"]
 [[link]]
 constructs = ["spelling:stmt_discard"]
 forms = ["pg.transaction_session.discard"]
+
+[[link]]
+constructs = ["spelling:stmt_set_transaction"]
+forms = ["pg.transaction_session.set-transaction.transaction"]
+
+[[link]]
+constructs = ["spelling:stmt_set_transaction_snapshot"]
+forms = ["pg.transaction_session.set-transaction.transaction-snapshot"]
+
+[[link]]
+constructs = ["spelling:stmt_set_session_characteristics"]
+forms = ["pg.transaction_session.set-transaction.session-characteristics-as-transaction"]
 
 [[link]]
 constructs = ["spelling:stmt_show_name"]
@@ -1814,6 +1830,7 @@ cases = [
   "translation/functions/aggregate.var-pop.toml#t003_types_3",
   "translation/functions/aggregate.var-samp.toml#t003_types_3",
   "translation/functions/aggregate.variance.toml#t003_types_3",
+  "translation/functions/xml.xmlagg.toml#t001_types_1",
 ]
 
 # Geometric operators. The reader keys an operator beside a point, lseg, line, box, path, polygon or
@@ -2241,3 +2258,256 @@ forms = ["pg.expressions.rangetypes.multirange-constructor"]
 [[link]]
 constructs = ["fn:TSTZMULTIRANGE"]
 forms = ["pg.expressions.rangetypes.multirange-constructor"]
+
+# The remaining built-in types as cast targets.
+
+[[link]]
+constructs = ["cast:JSONPATH"]
+forms = ["pg.expressions.datatype-json.jsonpath-type"]
+
+[[link]]
+constructs = ["cast:OID"]
+forms = ["pg.expressions.datatype-oid.oid"]
+
+[[link]]
+constructs = ["cast:PG_LSN"]
+forms = ["pg.expressions.datatype.pg-lsn"]
+
+[[link]]
+constructs = ["cast:TSQUERY"]
+forms = ["pg.expressions.datatype.tsquery"]
+
+[[link]]
+constructs = ["cast:TSVECTOR"]
+forms = ["pg.expressions.datatype.tsvector"]
+
+# Domains, collations, materialized views, ALTER TYPE actions, typed tables, row-level security and cursors,
+# by the statement-form key their effect statements spell.
+
+[[link]]
+constructs = ["spelling:stmt_create_domain"]
+forms = ["pg.ddl.create-domain"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_domain_rename_to"]
+forms = ["pg.ddl.alter-domain.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_domain_set_schema"]
+forms = ["pg.ddl.alter-domain.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_domain"]
+forms = ["pg.ddl.drop-domain"]
+
+[[link]]
+constructs = ["spelling:stmt_create_collation_from"]
+forms = ["pg.ddl.create-collation.from"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_collation_rename_to"]
+forms = ["pg.ddl.alter-collation.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_collation_set_schema"]
+forms = ["pg.ddl.alter-collation.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_collation"]
+forms = ["pg.ddl.drop-collation"]
+
+[[link]]
+constructs = ["spelling:stmt_create_materialized_view"]
+forms = ["pg.ddl.create-materialized-view"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_materialized_view_rename_to"]
+forms = ["pg.ddl.alter-materialized-view.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_materialized_view_rename_column"]
+forms = ["pg.ddl.alter-materialized-view.rename-to-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_materialized_view_set_schema"]
+forms = ["pg.ddl.alter-materialized-view.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_materialized_view"]
+forms = ["pg.ddl.drop-materialized-view"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_materialized_view"]
+forms = ["pg.utility.refresh-materialized-view"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_add_attribute"]
+forms = ["pg.ddl.alter-type.add-attribute"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_add_value"]
+forms = ["pg.ddl.alter-type.add-value"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_alter_attribute"]
+forms = ["pg.ddl.alter-type.alter-attribute-type"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_drop_attribute"]
+forms = ["pg.ddl.alter-type.drop-attribute"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_rename_attribute"]
+forms = ["pg.ddl.alter-type.rename-attribute-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_rename_to"]
+forms = ["pg.ddl.alter-type.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_rename_value"]
+forms = ["pg.ddl.alter-type.rename-value-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_type_set_schema"]
+forms = ["pg.ddl.alter-type.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_of"]
+forms = ["pg.ddl.alter-table.of"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_not_of"]
+forms = ["pg.ddl.alter-table.not-of"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_disable_row_level_security"]
+forms = ["pg.ddl.alter-table.disable-row-level-security"]
+
+[[link]]
+constructs = ["spelling:stmt_declare"]
+forms = ["pg.utility.declare"]
+
+[[link]]
+constructs = ["spelling:stmt_fetch"]
+forms = ["pg.utility.fetch"]
+
+[[link]]
+constructs = ["spelling:stmt_move"]
+forms = ["pg.utility.move"]
+
+[[link]]
+constructs = ["spelling:stmt_close"]
+forms = ["pg.utility.close"]
+
+# The XML constructors and JSON_TABLE PostgreSQL's grammar writes as keyword calls, by the call's own word.
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_xmlconcat"]
+forms = ["pg.functions.xml.xmlconcat"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_xmlelement"]
+forms = ["pg.functions.xml.xmlelement-name"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_xmlforest"]
+forms = ["pg.functions.xml.xmlforest"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_xmlpi"]
+forms = ["pg.functions.xml.xmlpi-name"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_xmlserialize"]
+forms = ["pg.functions.datatype-xml.xmlserialize-as"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_table"]
+forms = ["pg.functions.json.json-table-columns"]
+
+# The tsquery NOT, PostgreSQL's only !! operator since its factorial !! left in version 14.
+[[link]]
+constructs = ["fn:!!"]
+forms = ["pg.expressions.textsearch.op-bang-bang"]
+
+# Text search operators, keyed by the reader beside a tsvector or tsquery operand (syntax:textsearch_*), as the
+# same spellings are array, range, geometric and JSON operators too; a refusal of text @@ tsquery names its key.
+
+[[link]]
+constructs = ["syntax:textsearch_at_at"]
+forms = ["pg.expressions.textsearch.op-at-at"]
+
+[[link]]
+constructs = ["syntax:textsearch_bar_bar"]
+forms = ["pg.expressions.textsearch.op-bar-bar"]
+
+[[link]]
+constructs = ["syntax:textsearch_amp_amp"]
+forms = ["pg.expressions.textsearch.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:textsearch_lt_minus_gt"]
+forms = ["pg.expressions.textsearch.op-lt-minus-gt"]
+
+[[link]]
+constructs = ["syntax:textsearch_at_gt"]
+forms = ["pg.expressions.textsearch.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:textsearch_lt_at"]
+forms = ["pg.expressions.textsearch.op-lt-at"]
+
+# Refusals of a whole statement name its key, so each reaches that statement's form alone.
+
+[[link]]
+constructs = ["syntax:stmt_create_domain"]
+forms = ["pg.ddl.create-domain"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_domain"]
+forms = ["pg.ddl.drop-domain"]
+
+[[link]]
+constructs = ["syntax:stmt_create_collation_from"]
+forms = ["pg.ddl.create-collation.from"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_collation"]
+forms = ["pg.ddl.drop-collation"]
+
+[[link]]
+constructs = ["syntax:stmt_declare"]
+forms = ["pg.utility.declare"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_add_attribute"]
+forms = ["pg.ddl.alter-type.add-attribute"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_add_value"]
+forms = ["pg.ddl.alter-type.add-value"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_alter_attribute"]
+forms = ["pg.ddl.alter-type.alter-attribute-type"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_drop_attribute"]
+forms = ["pg.ddl.alter-type.drop-attribute"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_attribute"]
+forms = ["pg.ddl.alter-type.rename-attribute-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_to"]
+forms = ["pg.ddl.alter-type.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_rename_value"]
+forms = ["pg.ddl.alter-type.rename-value-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_type_set_schema"]
+forms = ["pg.ddl.alter-type.set-schema"]

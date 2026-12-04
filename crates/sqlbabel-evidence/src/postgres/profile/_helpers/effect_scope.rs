@@ -8,13 +8,14 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
     ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CAST_NODE, CATALOGUE_TABLE_START,
-    CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, DISCARD_ALL,
+    CLIENT_ENCODING_SETTING, CLOCK_FUNCTIONS, CLOCK_SHIELDS, COLUMN_KIND, CUSTOM_TYPE, DISCARD_ALL,
     DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
     EFFECT_STATEMENTS, EFFECT_UTILITIES, EQUALITY_NODE, FIELD_FUNCTION, OUTSIDE_ALTERATIONS,
-    PATH_FREE_PROBES, PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS,
-    ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION,
-    SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS, SETTING_FUNCTION_SETTINGS,
-    SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE, ZONE_FIELDS,
+    PATH_FREE_PROBES, PUBLIC_SCHEMA, RESET_ALL_VERB, RETURN_NODE, ROUTINE_ACTIONS,
+    ROUTINE_ALTERATIONS, ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION,
+    ROUTINE_SCHEMA_ACTION, SCHEMA_KIND, SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_CALLS,
+    SETTING_FUNCTION_SETTINGS, SETTING_VERBS, TRANSACTION_MODE_SETTINGS, TRANSACTION_MODE_VERBS,
+    UTF8_ENCODING_NAMES, UTILITY_NODE, ZONE_FIELDS,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -46,9 +47,14 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .flat_map(|(_, tree)| routine_names(tree))
         .collect();
+    let objects: BTreeSet<(String, String)> = trees
+        .iter()
+        .filter_map(|(_, tree)| created_object(tree))
+        .collect();
     let scope = Reach {
         schemas: &schemas,
         routines: &routines,
+        objects: &objects,
     };
     for (statement, tree) in &trees {
         let unknown_drop = dropped_schemas(tree)
@@ -270,7 +276,7 @@ fn statement_problem(tree: &Value, schemas: &BTreeSet<String>, compared: bool) -
         .unwrap_or_default();
     let allowed = match kind.as_str() {
         UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload, schemas),
-        "create_view" => payload.get("materialized") != Some(&Value::Bool(true)),
+        "create_view" => true,
         "select" => compared || !payload.get("into").is_none_or(Value::is_null),
         "create_function" => true,
         kind if EFFECT_STATEMENTS.contains(&kind) => true,
@@ -286,7 +292,7 @@ fn statement_problem(tree: &Value, schemas: &BTreeSet<String>, compared: bool) -
     }
 }
 
-/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, and SET of the path to schemas in `schemas` and `public` (a RESET of the path names none, so it is refused); nothing for other utilities.
+/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, SET of the path to schemas in `schemas` and `public` (a RESET of the path names none, so it is refused), RESET ALL, and SET TRANSACTION or SET SESSION CHARACTERISTICS AS TRANSACTION of the transaction modes; nothing for other utilities.
 fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
     let operands: &[Value] = payload
         .get("operands")
@@ -313,6 +319,12 @@ fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
                     .and_then(|word| word.get("var"))
                     .and_then(|var| var.get("this"))
                     .and_then(Value::as_str);
+                if verb == Some(RESET_ALL_VERB) {
+                    return words.len() == 1;
+                }
+                if verb.is_some_and(|verb| TRANSACTION_MODE_VERBS.contains(&verb)) {
+                    return words.len() > 1 && words[1..].iter().all(transaction_mode);
+                }
                 match words.get(1).and_then(setting_name) {
                     Some(SEARCH_PATH_SETTING) => path_allowed(&words[2..], schemas),
                     _ => {
@@ -324,6 +336,18 @@ fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
         }
         _ => true,
     }
+}
+
+/// Whether `mode`, one `(setting, value)` pair of `SET TRANSACTION` or `SET SESSION CHARACTERISTICS AS TRANSACTION`, sets a transaction mode.
+fn transaction_mode(mode: &Value) -> bool {
+    mode.get("tuple")
+        .and_then(|tuple| tuple.get("expressions"))
+        .and_then(Value::as_array)
+        .and_then(|pair| pair.first())
+        .and_then(|name| name.get("identifier"))
+        .and_then(|identifier| identifier.get("name"))
+        .and_then(Value::as_str)
+        .is_some_and(|name| TRANSACTION_MODE_SETTINGS.contains(&name))
 }
 
 /// The setting a `SET` or `RESET` names, as written.
@@ -348,11 +372,26 @@ fn path_allowed(entries: &[Value], schemas: &BTreeSet<String>) -> bool {
         })
 }
 
-/// Whether `tree` is `DISCARD ALL`.
+/// Whether `tree` is `DISCARD ALL` or `RESET ALL`, either of which resets the recorder's own session settings.
 fn discards_all(tree: &Value) -> bool {
     let Some(utility) = tree.get(UTILITY_NODE) else {
         return false;
     };
+    let reset_all = utility
+        .get("operands")
+        .and_then(Value::as_array)
+        .and_then(|operands| operands.first())
+        .and_then(|operand| operand.get("tuple"))
+        .and_then(|tuple| tuple.get("expressions"))
+        .and_then(Value::as_array)
+        .and_then(|words| words.first())
+        .and_then(|word| word.get("var"))
+        .and_then(|var| var.get("this"))
+        .and_then(Value::as_str)
+        == Some(RESET_ALL_VERB);
+    if reset_all {
+        return true;
+    }
     let discarded = utility
         .get("operands")
         .and_then(Value::as_array)
@@ -364,7 +403,7 @@ fn discards_all(tree: &Value) -> bool {
         && discarded.is_some_and(|what| what.eq_ignore_ascii_case(DISCARD_ALL))
 }
 
-/// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
+/// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a type so qualified, as `DROP DOMAIN` and `DROP TYPE` name theirs, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
 fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
     let schemas = scope.schemas;
     match tree {
@@ -395,6 +434,18 @@ fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
             {
                 return Some("names a table of the system catalogue".to_owned());
             }
+            if let Some(name) = fields
+                .get("data_type")
+                .filter(|kind| kind.as_str() == Some(CUSTOM_TYPE))
+                .and(fields.get("name"))
+                .and_then(Value::as_str)
+                && let Some((schema, _)) = name.to_ascii_lowercase().rsplit_once('.')
+                && !schemas.contains(schema)
+            {
+                return Some(format!(
+                    "names type `{name}` outside the schemas the case creates"
+                ));
+            }
             if let Some(this) = fields
                 .get("var")
                 .and_then(|var| var.get("this"))
@@ -405,7 +456,8 @@ fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
             }
             if let Some(action) = fields.get("action").and_then(Value::as_str)
                 && OUTSIDE_ALTERATIONS.contains(&action)
-                && !(action == ROUTINE_SCHEMA_ACTION && routine_kind(fields.get("kind")))
+                && !(action == ROUTINE_SCHEMA_ACTION
+                    && (routine_kind(fields.get("kind")) || moves_own_object(fields, scope)))
             {
                 return Some(format!("uses {action}, which reaches outside the case"));
             }
@@ -542,6 +594,62 @@ fn call_problem(call: &Value, scope: Reach<'_>) -> Option<String> {
 struct Reach<'a> {
     schemas: &'a BTreeSet<String>,
     routines: &'a BTreeSet<String>,
+    objects: &'a BTreeSet<(String, String)>,
+}
+
+/// The kind and lower-case name of the object a statement creates outside the routines, or the new name `ALTER ... RENAME TO` gives one: a table, a view or materialized view, or what `CREATE kind` makes, such as a type, domain or collation; never a schema.
+fn created_object(tree: &Value) -> Option<(String, String)> {
+    let (node, payload) = tree.as_object()?.iter().next()?;
+    let kind = match node.as_str() {
+        "create_table" => "TABLE".to_owned(),
+        "create_view" if payload.get("materialized") == Some(&Value::Bool(true)) => {
+            "MATERIALIZED VIEW".to_owned()
+        }
+        "create_view" => "VIEW".to_owned(),
+        "create_object" | ALTER_NODE => payload.get("kind")?.as_str()?.to_owned(),
+        _ => return None,
+    };
+    if kind == SCHEMA_KIND || routine_kind(payload.get("kind")) {
+        return None;
+    }
+    let name = match node.as_str() {
+        ALTER_NODE
+            if payload.get("action").and_then(Value::as_str) == Some(ROUTINE_RENAME_ACTION) =>
+        {
+            payload
+                .get("operands")?
+                .as_array()?
+                .last()?
+                .get("identifier")?
+                .get("name")?
+                .as_str()?
+                .to_ascii_lowercase()
+        }
+        ALTER_NODE => return None,
+        _ => name_of(payload.get("name")?)?,
+    };
+    Some((kind, name))
+}
+
+/// Whether an `ALTER kind name SET SCHEMA schema` moves an object the case created, or renamed to that name, of that kind, into a schema the case creates. A name pg_catalog also holds, which an unqualified name may find first, cannot move what the case does not own, since the recorder's role owns no object outside the case's database.
+fn moves_own_object(fields: &serde_json::Map<String, Value>, scope: Reach<'_>) -> bool {
+    let kind = fields
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let name = fields.get("name").and_then(name_of);
+    let schema = fields
+        .get("operands")
+        .and_then(Value::as_array)
+        .and_then(|operands| operands.last())
+        .and_then(|operand| operand.get("identifier")?.get("name")?.as_str())
+        .map(str::to_ascii_lowercase);
+    match (name, schema) {
+        (Some(name), Some(schema)) => {
+            scope.schemas.contains(&schema) && scope.objects.contains(&(kind.to_owned(), name))
+        }
+        _ => false,
+    }
 }
 
 /// Whether an object kind names a function: `FUNCTION` or `ROUTINE`.

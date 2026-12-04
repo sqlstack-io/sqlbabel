@@ -43,10 +43,10 @@ statements = ["INSERT INTO t VALUES (1)"]
 state = [{ table = "t" }]
 "#;
 
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise, `e001`'s effect table holding the line `returning` after its statements and the line's statement the `returned` rows as JSON, `null` for none: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and as many returned readings as it records.
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise, `e001`'s effect table holding the line `returning` after its statements and the line's statement the `returned` rows as JSON, `null` for none, and `no_result_set` when the line says the server answered it with no result set: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and as many returned readings as it records.
 pub(crate) fn effect_import(
     (outcomes, own_hash): (usize, bool),
-    (returning, returned): (&str, &str),
+    (returning, (no_result_set, returned)): (&str, (bool, &str)),
 ) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
@@ -67,8 +67,10 @@ pub(crate) fn effect_import(
     };
     let column = serde_json::json!([{ "name": "a", "type_name": "INT4", "type_text": "integer" }]);
     let returned: serde_json::Value = serde_json::from_str(returned).expect("returned rows");
+    let rows_returned = returned.is_object();
     let statement = serde_json::json!({
-        "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1, "returned": returned
+        "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1, "returned": returned,
+        "no_result_set": no_result_set
     });
     let line = serde_json::json!({
         "key": first.reference,
@@ -101,7 +103,8 @@ pub(crate) fn effect_import(
                 && loaded.receipt.state_sha256 == parts.state_sha256
                 && loaded.receipt.parameters_sha256 == parts.parameters_sha256
                 && loaded.probes.len() == 1
-                && loaded.returned.iter().flatten().count() == usize::from(!returning.is_empty())
+                && loaded.returned.iter().flatten().count()
+                    == usize::from(!returning.is_empty() && rows_returned)
         });
     (
         summary.effects,

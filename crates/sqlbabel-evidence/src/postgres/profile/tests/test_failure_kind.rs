@@ -11,6 +11,18 @@ use crate::results::models::RecordedFailure;
 fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() {
     let test_cases = [
         FailureKindTestCase {
+            description: "an invalid XML comment is an argument rejected",
+            sqlstate: "2200S",
+            message: "invalid XML comment",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a zero-length string where a lexeme is needed is an argument rejected",
+            sqlstate: "2200F",
+            message: "lexeme array may not contain empty strings",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "malformed integer input is number text",
             sqlstate: "22P02",
             message: "invalid input syntax for type integer: \"1.5\"",
