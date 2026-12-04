@@ -133,6 +133,24 @@ fn no_such_aggregate(name: &str, args: &[Emitted], types: &str) -> Refusal {
     }
 }
 
+/// The converted arguments of the aggregate `name`, none for `*`, logged as its typed call at `site`, and whether it was `*`.
+fn aggregate_arguments(
+    name: &str,
+    written: &[Value],
+    (inner, site): (Site<'_>, Site<'_>),
+) -> Result<(Vec<Emitted>, bool), Refusal> {
+    let star = matches!(written, [argument] if matches!(node_kind(argument), Some(("star", _))));
+    let args: Vec<Emitted> = match star {
+        true => Vec::new(),
+        false => written
+            .iter()
+            .map(|argument| expression(argument, inner))
+            .collect::<Result<_, _>>()?,
+    };
+    site.log.call(name, argument_families(&args));
+    Ok((args, star))
+}
+
 /// An aggregate call, over a window when `over` is not empty.
 fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Refusal> {
     let call = understood(
@@ -175,16 +193,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             ));
         }
     };
-    let written = list(call, "args");
-    let star = matches!(written, [argument] if matches!(node_kind(argument), Some(("star", _))));
-    let args: Vec<Emitted> = match star {
-        true => Vec::new(),
-        false => written
-            .iter()
-            .map(|argument| expression(argument, inner))
-            .collect::<Result<_, _>>()?,
-    };
-    site.log.call(&name, argument_families(&args));
+    let (args, star) = aggregate_arguments(&name, list(call, "args"), (inner, site))?;
     let condition = filter(call, inner)?;
     let rows = Rows {
         distinct,
