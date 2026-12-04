@@ -5,7 +5,7 @@ use arrow::datatypes::DataType;
 use duckdb::Connection;
 use sqlbabel_compare::values::models::ResultSet;
 
-use crate::replay::constants::{COUNT_COLUMN, SUCCESS_COLUMN};
+use crate::replay::constants::{COUNT_COLUMN, OWN_TRANSACTION, SUCCESS_COLUMN};
 use crate::replay::models::ReplayedStatement;
 
 /// Each probe's rows, or the first probe's error.
@@ -21,12 +21,24 @@ pub(crate) fn read_probes(
         .collect()
 }
 
-/// What `statement` did: its affected rows, no count, rows, or DuckDB's error; and the rows themselves where it returned rows.
+/// What `statement` did: its affected rows, no count, rows, or DuckDB's error; and the rows themselves where it returned rows. A statement that begins a transaction of its own, as a conversion writing two statements as one unit does, and fails inside it is rolled back, so it changes nothing.
 pub(crate) fn run_statement(
     connection: &Connection,
     statement: &str,
 ) -> (ReplayedStatement, Option<ResultSet>) {
-    match query(connection, statement) {
+    let result = query(connection, statement);
+    if result.is_err()
+        && statement.trim_start().starts_with(OWN_TRANSACTION)
+        && let Err(error) = connection.execute_batch("ROLLBACK")
+    {
+        return (
+            ReplayedStatement::Raised(format!(
+                "the failed statement's transaction did not roll back: {error}"
+            )),
+            None,
+        );
+    }
+    match result {
         Ok(result) => match reported(&result) {
             ReplayedStatement::Rows => (ReplayedStatement::Rows, Some(result)),
             outcome => (outcome, None),

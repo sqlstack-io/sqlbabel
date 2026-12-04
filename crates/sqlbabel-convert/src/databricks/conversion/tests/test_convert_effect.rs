@@ -3,7 +3,7 @@
 use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::EffectProbe;
 use crate::databricks::conversion::tests::test_types::{
-    EffectTestCase, ProbeTestCase, ZoneTestCase,
+    EffectConstructTestCase, EffectTestCase, ProbeTestCase, ZoneTestCase,
 };
 
 /// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
@@ -454,7 +454,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &[],
             statements: &[
                 "SET USE_CACHED_RESULT = false",
-                "SET max_partition_bytes = 128m",
+                "SET max_file_partition_bytes = 128m",
                 "SET QUERY_TAGS['team'] = 'eng'",
                 "RESET USE_CACHED_RESULT",
             ],
@@ -504,11 +504,526 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "a value Databricks may reject",
         },
         EffectTestCase {
+            description: "MAX_PARTITION_BYTES is refused, as a SQL warehouse rejects it",
+            setup: &[],
+            statements: &["SET MAX_PARTITION_BYTES = 64mb"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the setting `MAX_PARTITION_BYTES`",
+        },
+        EffectTestCase {
+            description: "CACHE TABLE and REFRESH FUNCTION are refused, as a SQL warehouse rejects them",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["CACHE TABLE t"],
+            expected_statements: &[],
+            expected_refusal: "a Databricks SQL warehouse rejects this statement",
+        },
+        EffectTestCase {
             description: "a byte size in an unknown unit is refused",
             setup: &[],
-            statements: &["SET MAX_PARTITION_BYTES = 128x"],
+            statements: &["SET MAX_FILE_PARTITION_BYTES = 128x"],
             expected_statements: &[],
             expected_refusal: "a value Databricks may reject",
+        },
+        EffectTestCase {
+            description: "REPLACE USING deletes the rows whose column equals a row of the query's, then inserts the query's rows",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t REPLACE USING (a) SELECT * FROM u"],
+            expected_statements: &[
+                "BEGIN TRANSACTION; DELETE FROM \"t\" AS \"t\" WHERE EXISTS (SELECT 1 FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\") AS \"sqlbabel_replace_source\" WHERE (\"t\".\"a\" = \"sqlbabel_replace_source\".\"a\")); SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\")); INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"u\"; COMMIT; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"Count\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPLACE ON BY NAME matches by its condition, reading the query by the relation it selects from",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &[
+                "INSERT INTO t AS x BY NAME REPLACE ON x.a <=> y.a SELECT b, a FROM u AS y",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION; DELETE FROM \"t\" AS \"x\" WHERE EXISTS (SELECT 1 FROM (SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\") AS \"y\" WHERE (\"x\".\"a\" IS NOT DISTINCT FROM \"y\".\"a\")); SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\")); INSERT INTO \"t\" BY NAME SELECT \"b\" AS \"b\", \"a\" AS \"a\" FROM \"u\" AS \"y\"; COMMIT; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"Count\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPLACE inside a transaction the case opened is refused, as its delete and insert run in a transaction of their own",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO t REPLACE USING (a) SELECT * FROM u",
+            ],
+            expected_statements: &[],
+            expected_refusal: "inside a transaction the case opened",
+        },
+        EffectTestCase {
+            description: "REPLACE ON over a join is refused, as no receipt shows which rows its condition names",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t AS x REPLACE ON x.a = u.a SELECT * FROM u JOIN t ON true"],
+            expected_statements: &[],
+            expected_refusal: "no rule shows which rows REPLACE ON names",
+        },
+        EffectTestCase {
+            description: "REPLACE with a query reading the table is refused, as DuckDB reads the query again after the delete",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t REPLACE USING (a) SELECT a + 1 AS a, b FROM t"],
+            expected_statements: &[],
+            expected_refusal: "a query that reads the table or a view",
+        },
+        EffectTestCase {
+            description: "REPLACE USING with a column list is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t (a, b) REPLACE USING (a) SELECT * FROM u"],
+            expected_statements: &[],
+            expected_refusal: "REPLACE with a column list",
+        },
+        EffectTestCase {
+            description: "REPLACE USING of a column the query does not write is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t REPLACE USING (c) SELECT * FROM u"],
+            expected_statements: &[],
+            expected_refusal: "`c` is no column of the query",
+        },
+        EffectTestCase {
+            description: "an INSERT writes an unaliased computed column by position, so it needs no name",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t SELECT a + 10, b FROM u"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT (\"a\" + 10) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"u\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "EXECUTE IMMEDIATE of a string literal converts the statement it holds",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["EXECUTE IMMEDIATE 'UPDATE t SET a = a * 2'"],
+            expected_statements: &["UPDATE \"t\" SET \"a\" = (\"a\" * 2)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "EXECUTE IMMEDIATE with USING is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["EXECUTE IMMEDIATE 'INSERT INTO t VALUES (?, ?)' USING 1, 'x'"],
+            expected_statements: &[],
+            expected_refusal: "EXECUTE IMMEDIATE of anything but one string literal",
+        },
+        EffectTestCase {
+            description: "a function of a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, upper(b) FROM s1.t"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "an aggregate of a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, max(b) FROM s1.t GROUP BY a"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "GROUP BY a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT min(a), b FROM s1.t GROUP BY b"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "DISTINCT over a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT DISTINCT a, b FROM s1.t"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a UNION over a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT * FROM s1.t UNION SELECT * FROM s1.u"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a join on UTF8_LCASE columns is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT t.a, t.b FROM s1.t JOIN s1.u ON t.b = u.b"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a join USING a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t JOIN s1.u USING (b)"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "LIKE on a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t WHERE b LIKE 'x%'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "IN on a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t WHERE b IN ('x', 'y')"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "ORDER BY a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t ORDER BY b"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a UTF8_LCASE column compared under an explicit COLLATE is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &[
+                "INSERT INTO s1.u SELECT a, b FROM s1.t WHERE b = 'x' COLLATE UTF8_BINARY",
+            ],
+            expected_statements: &[],
+            expected_refusal: "under an explicit COLLATE",
+        },
+        EffectTestCase {
+            description: "an ordering comparison of a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t WHERE b < 'x'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts lt of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a column created before ALTER SCHEMA ... DEFAULT COLLATION keeps its binary collation",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE SCHEMA s1",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "ALTER SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO t SELECT a, b FROM s1.t WHERE b = 'x'"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"s1\".\"t\" AS \"t\" WHERE (\"b\" = 'x')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a table of a schema the script did not create is refused, its collation unknown",
+            setup: &[],
+            statements: &["CREATE TABLE x.t (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create the schema `x`",
+        },
+        EffectTestCase {
+            description: "a table copied into a UTF8_LCASE schema is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["CREATE TABLE s1.v AS SELECT * FROM s1.t"],
+            expected_statements: &[],
+            expected_refusal: "which collation a table copied or selected into a UTF8_LCASE schema",
+        },
+        EffectTestCase {
+            description: "a call of a SQL function is inlined, each argument cast to its parameter's type and the body to the return type",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["INSERT INTO t VALUES (f(2), 'f'), (f(), 'd')"],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES ((CAST(((CAST(2 AS INTEGER)) + 1) AS INTEGER)), 'f'), ((CAST(((CAST(5 AS INTEGER)) + 1) AS INTEGER)), 'd')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a SQL table function in FROM is inlined as an aliased subquery",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(n INT) RETURNS TABLE (c INT) RETURN SELECT n UNION ALL SELECT n + 1",
+            ],
+            statements: &["INSERT INTO t SELECT c, 'tf' FROM f1(3)"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT \"c\" AS \"c\", 'tf' AS \"sqlbabel_column_1\" FROM ((SELECT (CAST((CAST(3 AS INTEGER)) AS INTEGER)) AS \"c\") UNION ALL (SELECT (CAST(((CAST(3 AS INTEGER)) + 1) AS INTEGER)) AS \"c\")) AS \"f1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a SQL function passed a column is refused, as only literals bind to its parameters",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["UPDATE t SET a = f(a)"],
+            expected_statements: &[],
+            expected_refusal: "an argument other than a literal it stores",
+        },
+        EffectTestCase {
+            description: "a function named as a built-in is refused, as Databricks calls the built-in",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE FUNCTION upper(x STRING) RETURNS STRING RETURN x"],
+            expected_statements: &[],
+            expected_refusal: "is a built-in function's name",
+        },
+        EffectTestCase {
+            description: "a function body whose type the return type does not store is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE FUNCTION f(a INT) RETURNS TINYINT RETURN a + 1"],
+            expected_statements: &[],
+            expected_refusal: "declared to return TINYINT",
+        },
+        EffectTestCase {
+            description: "CLONE copies the source's rows as CREATE TABLE AS",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["CREATE TABLE c SHALLOW CLONE t"],
+            expected_statements: &["CREATE TABLE \"c\" AS SELECT * FROM \"t\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a shallow clone of a shallow clone is refused, as Unity Catalog rejects it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE TABLE d SHALLOW CLONE c"],
+            expected_statements: &[],
+            expected_refusal: "does not clone shallowly",
+        },
+        EffectTestCase {
+            description: "a deep clone of a shallow clone copies its rows",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE TABLE d DEEP CLONE c"],
+            expected_statements: &["CREATE TABLE \"d\" AS SELECT * FROM \"c\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE OR REPLACE over a shallow clone is refused, as Unity Catalog rejects it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE c SHALLOW CLONE t",
+            ],
+            statements: &["CREATE OR REPLACE TABLE c (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "does not replace",
+        },
+        EffectTestCase {
+            description: "a column default calling a SQL function the case created is refused, as Databricks allows only built-in functions there",
+            setup: &["CREATE FUNCTION f() RETURNS INT RETURN 5"],
+            statements: &[
+                "CREATE TABLE t (a INT DEFAULT f()) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "calls only built-in functions",
+        },
+        EffectTestCase {
+            description: "SET DEFAULT calling a SQL function the case created is refused",
+            setup: &[
+                "CREATE FUNCTION f() RETURNS INT RETURN 5",
+                "CREATE TABLE t (a INT) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &["ALTER TABLE t ALTER COLUMN a SET DEFAULT f()"],
+            expected_statements: &[],
+            expected_refusal: "calls only built-in functions",
+        },
+        EffectTestCase {
+            description: "ANALYZE TABLE and REFRESH TABLE change no rows",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE u (a INT, b STRING)",
+            ],
+            statements: &["ANALYZE TABLE t COMPUTE STATISTICS", "REFRESH TABLE t"],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "GROUP BY the position of a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT min(a), b FROM s1.t GROUP BY 2"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "GROUP BY ALL over a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT min(a), b FROM s1.t GROUP BY ALL"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "ORDER BY the position of a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t ORDER BY 2"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "ORDER BY ALL over a UTF8_LCASE column is refused",
+            setup: &[
+                "CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &["INSERT INTO s1.u SELECT a, b FROM s1.t ORDER BY ALL"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts this read of a UTF8_LCASE column",
+        },
+        EffectTestCase {
+            description: "a view calling a SQL function the case created is refused, as Databricks resolves the function each time the view is read",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["CREATE VIEW v AS SELECT f(a) AS c FROM t"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a view that calls a SQL function the case created",
+        },
+        EffectTestCase {
+            description: "a MERGE into an unaliased table of a schema reads the table by the last part of its name",
+            setup: &[
+                "CREATE SCHEMA s1",
+                "CREATE TABLE s1.t (a INT, b STRING)",
+                "CREATE TABLE s1.u (a INT, b STRING)",
+            ],
+            statements: &[
+                "MERGE INTO s1.t USING s1.u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.b",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"s1\".\"t\" AS \"t\" USING \"s1\".\"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"b\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an UPDATE of an unaliased table of a schema reads the table by the last part of its name",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.t (a INT, b STRING)"],
+            statements: &["UPDATE s1.t SET b = 'x' WHERE t.a = 1"],
+            expected_statements: &["UPDATE \"s1\".\"t\" SET \"b\" = 'x' WHERE (\"a\" = 1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an INSERT of a generator in the SELECT list keeps the generator's own column names",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["INSERT INTO t SELECT EXPLODE(ARRAY(1, 2))"],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT \"__select_generator\".\"col\" AS \"col\" FROM (SELECT unnest([1, 2]) AS \"col\", generate_subscripts([1, 2], 1) AS \"__position\") AS \"__select_generator\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a STRING column added to a table of a schema is refused, as no receipt shows its collation",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.t (a INT)"],
+            statements: &["ALTER TABLE s1.t ADD COLUMN b STRING"],
+            expected_statements: &[],
+            expected_refusal: "no rule shows which collation a STRING column added",
+        },
+        EffectTestCase {
+            description: "an INT column added to a table of a schema converts",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.t (a INT)"],
+            statements: &["ALTER TABLE s1.t ADD COLUMN b INT"],
+            expected_statements: &["ALTER TABLE \"s1\".\"t\" ADD COLUMN \"b\" INTEGER"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE SCHEMA of a schema DuckDB or Databricks holds already is refused",
+            setup: &[],
+            statements: &["CREATE SCHEMA default"],
+            expected_statements: &[],
+            expected_refusal: "exists before the case runs",
         },
     ];
     for test_case in test_cases {
@@ -522,7 +1037,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             .iter()
             .map(|sql| (*sql).to_owned())
             .collect();
-        let converted = analyze_effect((&setup, &statements), &[]);
+        let converted = analyze_effect((&setup, &statements), &[], false);
         let converted_statements: Vec<String> = converted
             .as_ref()
             .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());
@@ -544,6 +1059,93 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 expected_statements,
                 true,
                 test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_case_recording_returned_rows_when_converted_then_each_statement_returns_what_databricks_returns()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "a schema statement returns an empty Result",
+            setup: &[],
+            statements: &["CREATE SCHEMA s1 DEFAULT COLLATION UTF8_LCASE"],
+            expected_statements: &[
+                "CREATE SCHEMA \"s1\"; SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an INSERT of VALUES returns the rows it writes as affected and inserted",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["INSERT INTO t VALUES (1, 'x'), (2, 'y')"],
+            expected_statements: &[
+                "SET VARIABLE sqlbabel_inserted_rows = 2; INSERT INTO \"t\" VALUES (1, 'x'), (2, 'y'); SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_affected_rows\", CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_inserted_rows\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an INSERT of a query counts the query's rows before it writes them",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["INSERT INTO t SELECT a, b FROM t"],
+            expected_statements: &[
+                "SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\")); INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_affected_rows\", CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_inserted_rows\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a CREATE TABLE AS, whose returned rows no receipt shows, is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE TABLE u AS SELECT * FROM t"],
+            expected_statements: &[],
+            expected_refusal: "no rule returns the rows Databricks returns for a create_table statement",
+        },
+        EffectTestCase {
+            description: "a CREATE TABLE LIKE, whose returned rows no receipt shows, is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE TABLE u LIKE t"],
+            expected_statements: &[],
+            expected_refusal: "no rule returns the rows Databricks returns for a create_table statement",
+        },
+        EffectTestCase {
+            description: "an UPDATE, whose returned rows no receipt shows, is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["UPDATE t SET a = 1"],
+            expected_statements: &[],
+            expected_refusal: "no rule returns the rows Databricks returns for a update statement",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], true);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                converted.map_or_else(|_| Vec::new(), |converted| converted.statements),
+                reason.contains(test_case.expected_refusal),
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
             ),
             "{}: {reason}",
             test_case.description
@@ -749,7 +1351,7 @@ fn given_a_zone_the_script_sets_when_converted_then_only_the_recorded_time_reads
             .iter()
             .map(|sql| (*sql).to_owned())
             .collect();
-        let reason = analyze_effect((&setup, &statements), &[])
+        let reason = analyze_effect((&setup, &statements), &[], false)
             .err()
             .map(|refusal| refusal.reason);
         assert_eq!(
@@ -809,7 +1411,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
                 .map(|name| (*name).to_owned())
                 .collect(),
         };
-        let converted: (String, String) = analyze_effect((&[], &[]), &[probe])
+        let converted: (String, String) = analyze_effect((&[], &[]), &[probe], false)
             .map(|converted| (converted.setup.concat(), converted.probes.concat()))
             .unwrap_or_default();
         assert_eq!(
@@ -820,6 +1422,105 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             ),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own_statement_key() {
+    let test_cases = [
+        EffectConstructTestCase {
+            description: "a SET of a setting that is a form of its own names that setting's key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_key: "syntax:stmt_set_ansi_mode",
+        },
+        EffectConstructTestCase {
+            description: "the spelling a SQL warehouse rejects names its own key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET MAX_PARTITION_BYTES = 64mb"],
+            expected_key: "syntax:stmt_set_max_partition_bytes",
+        },
+        EffectConstructTestCase {
+            description: "a query tag set to a value Databricks may reject names the tag setting's key",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET QUERY_TAGS['k'] = UNSET"],
+            expected_key: "syntax:stmt_set_query_tags",
+        },
+        EffectConstructTestCase {
+            description: "a SET of a setting that is no form of its own names the SET",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            expected_key: "node:set_statement",
+        },
+        EffectConstructTestCase {
+            description: "an INSERT into a partition spec names the partition spec, not the INSERT",
+            setup: &["CREATE TABLE p (a INT, b INT) PARTITIONED BY (b)"],
+            statements: &["INSERT INTO p PARTITION (b = 3) VALUES (7)"],
+            expected_key: "syntax:stmt_partition_spec",
+        },
+        EffectConstructTestCase {
+            description: "ANALYZE TABLE of a table the case did not create names its own key, not the table",
+            setup: &[],
+            statements: &["ANALYZE TABLE t COMPUTE STATISTICS"],
+            expected_key: "syntax:stmt_analyze_table",
+        },
+        EffectConstructTestCase {
+            description: "REFRESH TABLE of a table the case did not create names its own key, not the table",
+            setup: &[],
+            statements: &["REFRESH TABLE t"],
+            expected_key: "syntax:stmt_refresh_table",
+        },
+        EffectConstructTestCase {
+            description: "REFRESH FUNCTION names its own key",
+            setup: &["CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1"],
+            statements: &["REFRESH FUNCTION f"],
+            expected_key: "syntax:stmt_refresh_function",
+        },
+        EffectConstructTestCase {
+            description: "a time read after SET TIME ZONE names that SET, not the statement reading",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'America/Havana'",
+                "INSERT INTO log SELECT CAST(TIMESTAMP '2026-01-01 00:00:00' AS STRING) AS z",
+            ],
+            expected_key: "syntax:stmt_set_time_zone",
+        },
+        EffectConstructTestCase {
+            description: "a time read after SET TIMEZONE = names that spelling's key",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIMEZONE = America/Havana",
+                "INSERT INTO log SELECT CAST(TIMESTAMP '2026-01-01 00:00:00' AS STRING) AS z",
+            ],
+            expected_key: "syntax:stmt_set_timezone",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let refusal = analyze_effect((&setup, &statements), &[], false).err();
+        let key = refusal
+            .as_ref()
+            .and_then(|refusal| refusal.construct.as_ref())
+            .map(|construct| construct.key());
+        assert_eq!(
+            key.as_deref(),
+            Some(test_case.expected_key),
+            "{}: {:?}",
+            test_case.description,
+            refusal.map(|refusal| refusal.reason)
         );
     }
 }

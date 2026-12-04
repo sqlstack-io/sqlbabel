@@ -7,18 +7,22 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
+use crate::databricks::conversion::_helpers::effects::functions::{
+    create_function, drop_function, inlined,
+};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
+use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
-use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
+use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
-    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT,
-    ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
+    ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::models::DatabricksType;
@@ -36,6 +40,29 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    let node = match node_kind(&node) {
+        Some(("create_function", _)) => node,
+        Some((kind @ ("create_view" | "alter_view"), _)) => {
+            if !matches!(inlined(&node, (catalog, log)), Ok(same) if same == node) {
+                return Err(refused(
+                    kind,
+                    "no rule converts a view that calls a SQL function the case created, which Databricks resolves each time the view is read"
+                        .to_owned(),
+                ));
+            }
+            node
+        }
+        Some((kind @ ("create_table" | "alter_table"), _))
+            if defaults_call_case_functions(&node, (catalog, log)) =>
+        {
+            return Err(refused(
+                kind,
+                "no rule converts a column default that calls a SQL function the case created, which Databricks rejects: a default calls only built-in functions"
+                    .to_owned(),
+            ));
+        }
+        _ => inlined(&node, (catalog, log))?,
+    };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
             "statement",
@@ -59,6 +86,13 @@ pub(crate) fn effect_statement(
         "set_statement" => set,
         "reset_statement" => reset,
         "utility_statement" => utility,
+        "create_schema" => create_schema,
+        "alter_object" => alter_object,
+        "create_function" => create_function,
+        "drop_function" => drop_function,
+        "cache" | "uncache" => {
+            return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
+        }
         kind => {
             return Err(refused(
                 kind,
@@ -73,10 +107,11 @@ pub(crate) fn effect_statement(
         && reads_times(payload, convert, catalog)
         && !zone_read_recorded(payload, catalog)
     {
-        return Err(refused(
-            kind,
-            format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}"),
-        ));
+        let reason = format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}");
+        return Err(match catalog.zone_key {
+            Some(key) => refused_syntax(key, reason),
+            None => refused(kind, reason),
+        });
     }
     convert(payload, (catalog, log))
 }
@@ -257,6 +292,22 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
                 _ => holds_timestamp(value, timed),
             }),
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
+        _ => false,
+    }
+}
+
+/// Whether a column default in `node`, a `DEFAULT` of a column definition or an `ALTER COLUMN ... SET DEFAULT`, calls a SQL function the case created: inlining it changes it.
+fn defaults_call_case_functions(node: &Value, (catalog, log): (&Catalog, &ProvenanceLog)) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            let calls = matches!(key.as_str(), "default" | "SetDefault")
+                && !value.is_null()
+                && !matches!(inlined(value, (catalog, log)), Ok(same) if same == *value);
+            calls || defaults_call_case_functions(value, (catalog, log))
+        }),
+        Value::Array(items) => items
+            .iter()
+            .any(|item| defaults_call_case_functions(item, (catalog, log))),
         _ => false,
     }
 }

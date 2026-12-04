@@ -1640,9 +1640,9 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             expected_refused: true,
         },
         RefuseTestCase {
-            description: "a text column read as a time with time zone, whose spellings DuckDB reads fewer of",
+            description: "a text column read as a time with time zone converts, reading only the spellings both engines read alike and raising on the rest",
             query: "SELECT CAST(s AS timetz) AS r FROM input",
-            expected_refused: true,
+            expected_refused: false,
         },
         RefuseTestCase {
             description: "an interval literal whose letters are a date word, which PostgreSQL splits into fields of its own",

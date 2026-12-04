@@ -23,6 +23,7 @@ fn case(inputs: &[(&str, &[&str])]) -> LoadedCase {
         session_profile: String::new(),
         session_parameters: BTreeMap::new(),
         pinned_parameters: BTreeMap::new(),
+        fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),

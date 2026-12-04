@@ -671,6 +671,11 @@ that sets no parameters; it keeps only the parameters pending cases set or pin, 
 setting reaches the repository. A pinned parameter whose account default differs fails those results, and
 `verify --require-verified` fails while no defaults are recorded.
 
+A profile's `fixture_schema` names defaults of the schema its cases run in, such as
+`DEFAULT_COLLATION`. They are never set, and no result reports its schema's, so only the defaults
+file proves them: its `fixture_schema` object records each one, and verify fails every result of the
+profile when a recorded value differs or is missing.
+
 ### Flow
 
 1. `make pending DIALECT=snowflake` (`sqlbabel pending`) writes `evidence/pending/<hash>.json` for

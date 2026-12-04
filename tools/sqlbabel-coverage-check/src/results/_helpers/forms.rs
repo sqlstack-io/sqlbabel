@@ -51,12 +51,12 @@ fn undeclared_state(
     }
 }
 
-/// One form's result from the statements linked to it.
+/// One form's result from the statements linked to it; `refusing` says an obligation of it is a declared refusal, which keeps it from matching outright.
 pub(crate) fn form_result(
     (id, family): (&str, &str),
     listed: bool,
     (linked, accepted): (&[&RecordedStatement], &BTreeSet<&str>),
-    (unmet_obligations, declared): (Vec<String>, bool),
+    (unmet_obligations, declared, refusing): (Vec<String>, bool, bool),
 ) -> FormResult {
     let outcomes: Vec<StatementOutcome> =
         linked.iter().map(|statement| statement.outcome).collect();
@@ -75,7 +75,7 @@ pub(crate) fn form_result(
         family: family.to_owned(),
         state: form_state(
             listed,
-            (&counted, counted.len() < outcomes.len()),
+            (&counted, refusing || counted.len() < outcomes.len()),
             declared.then_some(unmet_obligations.is_empty()),
         ),
         statements: linked.len(),

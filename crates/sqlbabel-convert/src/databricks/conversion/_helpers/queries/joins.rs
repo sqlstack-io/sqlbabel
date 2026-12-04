@@ -4,7 +4,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::dispatch::{
+    expression, reads_lower_case,
+};
 use crate::databricks::conversion::_helpers::queries::generators::generated;
 use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation, Scope, Site, column_read, named,
@@ -13,7 +15,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    FUNCTION_KIND, JOIN_RULE, LATERAL_VIEW_NAME, RANGE_NAME,
+    FUNCTION_KIND, JOIN_RULE, LATERAL_VIEW_NAME, LOWER_CASE_READ, RANGE_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -303,6 +305,26 @@ fn combined(
         .iter()
         .map(identifier)
         .collect::<Result<_, _>>()?;
+    let collated = |name: &str| {
+        let lower = |column: &str, data_type: DatabricksType| {
+            column.eq_ignore_ascii_case(name) && data_type == DatabricksType::LowerCaseString
+        };
+        right
+            .columns
+            .iter()
+            .any(|(column, data_type)| lower(column, *data_type))
+            || left
+                .visible
+                .iter()
+                .any(|(column, read)| lower(column, read.data_type))
+    };
+    let keyed_by_case = match kind {
+        "Natural" => right.columns.iter().any(|(name, _)| collated(name)),
+        _ => using.iter().any(|name| collated(name)),
+    };
+    if keyed_by_case || reads_lower_case(on, site.scope) {
+        return Err(refused("join", LOWER_CASE_READ.to_owned()));
+    }
     let condition = |on: &Value| -> Result<String, Refusal> {
         let condition = expression(on, site)?;
         match condition.data_type {

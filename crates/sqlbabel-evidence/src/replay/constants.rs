@@ -57,6 +57,8 @@ pub const EXPRESSION_TEMPLATE: &str = "SELECT (NULL)";
 pub const SELECT_ITEMS: &str = "select_list";
 /// The one column DuckDB answers a statement that changes rows with, holding how many.
 pub const COUNT_COLUMN: &str = "Count";
+/// How a converted statement that runs as one unit begins: its own transaction, followed by the statements it holds.
+pub const OWN_TRANSACTION: &str = "BEGIN TRANSACTION;";
 /// The one column DuckDB answers a statement with when it changes no rows and reports no count.
 pub const SUCCESS_COLUMN: &str = "Success";
 /// DuckDB's aggregate returning any one of a group's values, which a members query replaces.
