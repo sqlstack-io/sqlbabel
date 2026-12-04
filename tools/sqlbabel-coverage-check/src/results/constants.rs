@@ -52,8 +52,27 @@ pub const CALL_OVER: &str = "call_over:";
 pub const CALL_NAMED: &str = "call_named:";
 /// The key prefix of a function called without parentheses.
 pub const CALL_BARE: &str = "call_bare:";
+/// The key prefix of an aggregate call followed by `WITHIN GROUP`.
+pub const CALL_WITHIN_GROUP: &str = "call_within_group:";
+/// The key prefix of an aggregate call with `ORDER BY` among its arguments.
+pub const CALL_ORDERED: &str = "call_ordered:";
+/// The key prefix of a call with `SIMILAR` between its arguments.
+pub const CALL_SIMILAR: &str = "call_similar:";
+/// The key prefix of a call pairing keys with values by `VALUE` or `:`.
+pub const CALL_KEY_VALUE: &str = "call_key_value:";
 /// Every call-shape prefix; these keys qualify a function's construct and link nothing alone.
-pub const CALL_PREFIXES: [&str; 4] = [CALL, CALL_OVER, CALL_NAMED, CALL_BARE];
+pub const CALL_PREFIXES: [&str; 8] = [
+    CALL,
+    CALL_OVER,
+    CALL_NAMED,
+    CALL_BARE,
+    CALL_WITHIN_GROUP,
+    CALL_ORDERED,
+    CALL_SIMILAR,
+    CALL_KEY_VALUE,
+];
+/// The subfamilies of function form ids, as in `pg.functions.window.rank`, whose forms are window functions: their calls need `OVER`.
+pub const WINDOW_SUBFAMILIES: [&str; 2] = ["window", "window-functions"];
 /// The refused construct of a refusal that names no construct: the whole statement.
 pub const STATEMENT_REFUSAL: &str = "statement";
 /// The directory of per-family obligation files, in the translation directory.

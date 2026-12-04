@@ -38,7 +38,7 @@ fn call_form(id: &str, grammar: &str) -> String {
 }
 
 /// Call shapes the fixture catalogue tells apart: plain, windowed, keyword and bare forms.
-pub(crate) const SHAPE_FORMS: [(&str, &str); 8] = [
+pub(crate) const SHAPE_FORMS: [(&str, &str); 13] = [
     ("sf.functions.sum", "SUM( <x> )"),
     (
         "sf.functions.sum-over",
@@ -56,6 +56,23 @@ pub(crate) const SHAPE_FORMS: [(&str, &str); 8] = [
     ),
     ("sf.functions.current-date", "CURRENT_DATE()"),
     ("sf.functions.current-date.syntax", "CURRENT_DATE"),
+    (
+        "sf.functions.percentile-cont.by",
+        "PERCENTILE_CONT( <p> ) WITHIN GROUP (ORDER BY <o>)",
+    ),
+    (
+        "sf.functions.listagg",
+        "LISTAGG( <x> ) [ WITHIN GROUP ( ORDER BY <o> ) ]",
+    ),
+    (
+        "sf.functions.string-agg-order-by",
+        "STRING_AGG( <x>, <d> ORDER BY <o> )",
+    ),
+    (
+        "sf.functions.substring-similar",
+        "SUBSTRING( <s> SIMILAR <p> ESCAPE <e> )",
+    ),
+    ("sf.functions.window.rank", "RANK()"),
 ];
 
 /// Links beside `LINKS`: MATCH_RECOGNIZE, and IFF linked by name only within it, as a row-pattern function is.

@@ -39,6 +39,16 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
             sql: "SELECT NULL_COUNT(c) FROM t",
             expected_keys: &["call:NULL_COUNT"],
         },
+        SpellingsTestCase {
+            description: "an aggregate before WITHIN GROUP keys its WITHIN GROUP shape beside its call",
+            sql: "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY c) FROM t",
+            expected_keys: &["call:PERCENTILE_CONT", "call_within_group:PERCENTILE_CONT"],
+        },
+        SpellingsTestCase {
+            description: "WITHIN GROUP over a window keys the window shape, not WITHIN GROUP",
+            sql: "SELECT LISTAGG(c) WITHIN GROUP (ORDER BY c) OVER (PARTITION BY d) FROM t",
+            expected_keys: &["call_over:LISTAGG"],
+        },
     ];
     for test_case in test_cases {
         let statements =
@@ -197,6 +207,32 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "syntax:datetime_slash",
             ],
             expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "WITHIN GROUP, ORDER BY among the arguments, SIMILAR and key VALUE pairs key the call's special shape",
+            sql: "SELECT rank(1) WITHIN GROUP (ORDER BY x), string_agg(s, ',' ORDER BY s), substring(s SIMILAR 'a' ESCAPE '#'), json_object('k' VALUE 1), json_object('k' : 2) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "call_within_group:RANK",
+                "call_ordered:STRING_AGG",
+                "call_similar:SUBSTRING",
+                "call_key_value:JSON_OBJECT",
+            ],
+            expected_absent_keys: &["call_ordered:RANK"],
+        },
+        PostgresSpellingsTestCase {
+            description: "plain calls, an ORDER BY inside a nested query or OVER, and a slice's colon key no special shape",
+            sql: "SELECT string_agg(s, ','), rank() OVER (ORDER BY x), count((SELECT max(a) FROM u ORDER BY 1)), json_object(ARRAY['a'], a[1:2]), substring(s FROM 1) FROM t",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "call_ordered:STRING_AGG",
+                "call_ordered:RANK",
+                "call_ordered:COUNT",
+                "call_key_value:JSON_OBJECT",
+                "call_similar:SUBSTRING",
+                "call_within_group:RANK",
+            ],
         },
         PostgresSpellingsTestCase {
             description: "|| and @> beside an array or a JSON column key the operator form of that type, not the string or other one",

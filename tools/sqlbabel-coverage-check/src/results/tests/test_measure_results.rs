@@ -33,7 +33,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "refused for one recorded type: not matching",
@@ -45,7 +45,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "a guard raised where Snowflake returned rows",
@@ -56,7 +56,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "types only beside a match: the match decides, then the obligations",
@@ -64,7 +64,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "only a matching error: no rows compared, so not matching",
@@ -72,7 +72,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "a refusal Snowflake also refused to compile counts as a matching error",
@@ -80,7 +80,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "rows beside a refusal Snowflake also refused to compile: not refused",
@@ -91,7 +91,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "types only: syntax only, never matching",
@@ -99,7 +99,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "converts but nothing recorded: a missing receipt counts against the form",
@@ -107,7 +107,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "a pending case beside a matching one still counts against the form",
@@ -118,7 +118,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "a differing replay outranks a refusal",
@@ -130,7 +130,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Differs,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "no recorded statement",
@@ -138,7 +138,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
         FormStateTestCase {
             description: "listed and signed off: out of the denominator",
@@ -146,7 +146,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: list_signoff,
             expected_state: ResultState::NotTranslatable,
-            expected_translatable: 11,
+            expected_translatable: 16,
         },
         FormStateTestCase {
             description: "listed without a sign-off: still counted",
@@ -154,7 +154,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 12,
+            expected_translatable: 17,
         },
     ];
     for test_case in test_cases {
@@ -739,6 +739,51 @@ fn given_call_shapes_when_measuring_then_each_call_credits_only_its_own_form() {
             description: "CURRENT_DATE() credits the call form only",
             constructs: &["fn:CURRENT_DATE"],
             expected_forms: &["sf.functions.current-date"],
+        },
+        CallShapeTestCase {
+            description: "a plain PERCENTILE_CONT never credits the form whose WITHIN GROUP is required",
+            constructs: &["fn:PERCENTILE_CONT"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "PERCENTILE_CONT before WITHIN GROUP credits the WITHIN GROUP form",
+            constructs: &["fn:PERCENTILE_CONT", "call_within_group:PERCENTILE_CONT"],
+            expected_forms: &["sf.functions.percentile-cont.by"],
+        },
+        CallShapeTestCase {
+            description: "a plain LISTAGG credits the form whose WITHIN GROUP is optional",
+            constructs: &["fn:LISTAGG"],
+            expected_forms: &["sf.functions.listagg"],
+        },
+        CallShapeTestCase {
+            description: "only STRING_AGG with ORDER BY among its arguments credits the ordered form",
+            constructs: &["fn:STRING_AGG", "call_ordered:STRING_AGG"],
+            expected_forms: &["sf.functions.string-agg-order-by"],
+        },
+        CallShapeTestCase {
+            description: "a plain STRING_AGG never credits the ordered form",
+            constructs: &["fn:STRING_AGG"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "a plain SUBSTRING never credits the SIMILAR form",
+            constructs: &["fn:SUBSTRING"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "SUBSTRING with SIMILAR credits the SIMILAR form",
+            constructs: &["fn:SUBSTRING", "call_similar:SUBSTRING"],
+            expected_forms: &["sf.functions.substring-similar"],
+        },
+        CallShapeTestCase {
+            description: "a window function without OVER never credits its form, though the page prints none",
+            constructs: &["fn:RANK"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "a window function over a window credits its form",
+            constructs: &["fn:RANK", "call_over:RANK", "node:window_function"],
+            expected_forms: &["sf.functions.window.rank"],
         },
     ];
     for test_case in test_cases {

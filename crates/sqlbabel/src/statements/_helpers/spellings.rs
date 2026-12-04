@@ -14,7 +14,9 @@ use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
-use crate::statements::constants::{CALL, CALL_BARE, CALL_NAMED, CALL_OVER, JOIN_HINTS, SPELLING};
+use crate::statements::constants::{
+    CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP, JOIN_HINTS, SPELLING,
+};
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
 pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
@@ -86,6 +88,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
             EvidenceDialect::Postgres | EvidenceDialect::Sqlite => None,
         };
         if let Some(key) = keyword.or_else(|| node_key(node, windowed)) {
+            keys.insert(key);
+        }
+        if let Some(key) = clause_call_key(node, windowed) {
             keys.insert(key);
         }
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
@@ -248,6 +253,22 @@ fn node_key(node: &Expression, windowed: bool) -> Option<String> {
         _ => return None,
     };
     Some(format!("{SPELLING}{spelling}"))
+}
+
+/// The shape key of a call its clause sets apart: an aggregate before `WITHIN GROUP` outside a window, or one with `ORDER BY` among its arguments.
+fn clause_call_key(node: &Expression, windowed: bool) -> Option<String> {
+    let (prefix, name) = match node {
+        Expression::WithinGroup(within) if !windowed => match &within.this {
+            Expression::Function(function) => (CALL_WITHIN_GROUP, &function.name),
+            Expression::AggregateFunction(function) => (CALL_WITHIN_GROUP, &function.name),
+            _ => return None,
+        },
+        Expression::AggregateFunction(function) if !function.order_by.is_empty() => {
+            (CALL_ORDERED, &function.name)
+        }
+        _ => return None,
+    };
+    Some(format!("{prefix}{}", name.to_ascii_uppercase()))
 }
 
 /// A call's shape key: over a window, with named arguments, without parentheses, or plain.

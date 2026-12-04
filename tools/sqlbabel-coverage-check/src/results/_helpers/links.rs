@@ -6,8 +6,9 @@ use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::models::{FormStatus, SyntaxCoverage};
 use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
-    CALL, CALL_BARE, CALL_NAMED, CALL_OVER, CALL_PREFIXES, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
-    STATEMENT_REFUSAL,
+    CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_PREFIXES,
+    CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY, STATEMENT_REFUSAL,
+    WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{LinksFile, RecordedCall, RecordedStatement, StatementOutcome};
 
@@ -65,15 +66,51 @@ fn call_shape(grammar: &str) -> Option<(String, &'static str)> {
     if keyword_arguments(&upper[grammar.len() - rest.len()..]) {
         return None;
     }
+    let required = required_words(&upper[grammar.len() - rest.len()..]);
     let shape =
         if upper.contains(" OVER ") || upper.contains(" OVER(") || upper.contains("PARTITION BY") {
             CALL_OVER
+        } else if required.contains("WITHIN GROUP") {
+            CALL_WITHIN_GROUP
         } else if upper.contains("=>") {
             CALL_NAMED
+        } else if required.contains("ORDER BY") {
+            CALL_ORDERED
+        } else if required.contains(" SIMILAR ") {
+            CALL_SIMILAR
+        } else if upper.contains(" VALUE ") {
+            CALL_KEY_VALUE
         } else {
             CALL
         };
     Some((name.to_ascii_uppercase(), shape))
+}
+
+/// `grammar` without what its `[ ]` groups hold, which a call may leave out: the words every call of the form writes.
+fn required_words(grammar: &str) -> String {
+    let mut depth: usize = 0;
+    let mut kept = String::new();
+    for character in grammar.chars() {
+        match character {
+            '[' => depth += 1,
+            ']' => depth = depth.saturating_sub(1),
+            _ if depth == 0 => kept.push(character),
+            _ => {}
+        }
+    }
+    kept.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace('(', "( ")
+        .replace(')', " )")
+}
+
+/// Whether the form id names a window function's subfamily, as `pg.functions.window.rank`.
+fn window_function(id: &str) -> bool {
+    id.split('.')
+        .nth(2)
+        .is_some_and(|subfamily| WINDOW_SUBFAMILIES.contains(&subfamily))
+        && id.split('.').count() > 3
 }
 
 /// Whether the parenthesised arguments that `call` starts with are joined by FROM or IN.
@@ -120,6 +157,10 @@ pub(crate) fn function_index(
             .and_then(|grammar| call_shape(grammar));
         let Some((name, shape)) = read.or_else(|| call_shape(form.grammar.first()?)) else {
             continue;
+        };
+        let shape = match window_function(&form.id) {
+            true => CALL_OVER,
+            false => shape,
         };
         forms
             .entry(name)
