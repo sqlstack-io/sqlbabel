@@ -10,6 +10,7 @@ pub fn diff_fails(diff: &SnapshotDiff) -> bool {
         &diff.unlisted_receipts_contradicted,
         &diff.disagreements_resolved,
         &diff.disagreements_added,
+        &diff.reject_cases_removed,
         &diff.forms_lost,
         &diff.obligations_lost,
         &diff.receipts_contradicted,

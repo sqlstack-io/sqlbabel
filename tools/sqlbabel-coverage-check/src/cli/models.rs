@@ -214,6 +214,9 @@ pub enum Command {
         /// The target branch's disagreements file: fail on any entry it does not have.
         #[arg(long)]
         disagreements_against: Option<PathBuf>,
+        /// The target branch's baseline: a syntax-error receipt's case removed since fails unless listed.
+        #[arg(long)]
+        baseline_against: Option<PathBuf>,
         #[command(flatten)]
         common: Common,
     },

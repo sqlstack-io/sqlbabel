@@ -4185,6 +4185,28 @@ cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t004"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "pg_snapshot has no equality, which PostgreSQL refuses. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.pg-snapshot.t005"
+form = "pg.expressions.datatype.pg-snapshot"
+kind = "error_parity"
+target = "pg_snapshot"
+note = "GROUP BY a pg_snapshot, which has no equality PostgreSQL groups by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.pg-snapshot.hand.toml#h006"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.point.t001"
 form = "pg.expressions.datatype.point"
 kind = "type_combination"
@@ -4680,6 +4702,17 @@ cases = ["cases/translation/expressions/datatype.tsvector.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.tsvector.t004"
+form = "pg.expressions.datatype.tsvector"
+kind = "type_combination"
+target = "text"
+note = "Text read as tsvector with letters after a position: digits and D weights skipped, one other weight kept. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.tsvector.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.tsvector.t002"
 form = "pg.expressions.datatype.tsvector"
 kind = "type_combination"
@@ -4735,6 +4768,17 @@ cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.txid-snapshot.t004"
+form = "pg.expressions.datatype.txid-snapshot"
+kind = "error_parity"
+target = "txid_snapshot"
+note = "ORDER BY a txid_snapshot, which has no ordering PostgreSQL sorts by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.txid-snapshot.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.uuid.t001"
 form = "pg.expressions.datatype.uuid"
 kind = "type_combination"
@@ -4765,6 +4809,28 @@ note = "Text uuid does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.uuid.toml#t003_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.xml.t001"
+form = "pg.expressions.datatype.xml"
+kind = "error_parity"
+target = "xml"
+note = "GROUP BY an xml value, which has no equality PostgreSQL groups by. Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.xml.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.xml.t002"
+form = "pg.expressions.datatype.xml"
+kind = "type_combination"
+target = "xml"
+note = "An xml column written back as its text: an element, text content and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.xml.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -9355,6 +9421,17 @@ cases = ["cases/translation/expressions/math.op-bar-slash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.math.op-caret.t006"
+form = "pg.expressions.math.op-caret"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "power(2.0, 0.5) is 1.4142135623730950 and power(1.5, 2.5) 2.7556759606310754 in PostgreSQL's decimal arithmetic; DuckDB's DOUBLE power gives 1.4142135623730951 and 2.7556759606310752. Receipt of the declared refusal of ^ of numerics. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.math.op-caret.t005"
 form = "pg.expressions.math.op-caret"
 kind = "type_combination"
@@ -9363,6 +9440,39 @@ note = "^ of doubles in its domain: fractional, negative and large exponents of 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-caret.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t007"
+form = "pg.expressions.math.op-caret"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "op-caret with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t008"
+form = "pg.expressions.math.op-caret"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "op-caret with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-caret.t009"
+form = "pg.expressions.math.op-caret"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "op-caret with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-caret.toml#t003_null_2"]
 required = true
 
 [[obligation]]

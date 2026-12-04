@@ -315,3 +315,20 @@ note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence
 
 [review.definitions]
 "db.security_admin.msck" = "8fcb33f2a5daf79b4c07c85c0ba9aabcf6adf943e99f5cf77d508087a8efa702"
+
+[[review]]
+id = "db-security_admin-017"
+family = "security_admin"
+parser_tree = "f9bb58693fcb1dbf119570b3799a1028abe8863c"
+reviewed_utc = "2026-12-03T19:57:35Z"
+verdict = "approved"
+forms = [
+  "db.security_admin.msck",
+]
+note = "Re-read at the parse-refusal fix. MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES is a reject row (k5e98148e2717) with its PARSE_SYNTAX_ERROR receipt at VIEW, which the parser matches; MSCK REPAIR TABLE and MSCK REPAIR VIEW ... PRIVILEGES keep accepted cases. Every required obligation is satisfied, every scored case agrees with its receipt, no two of the form's cases parse to one tree, and the one-token screen of the form's accepted cases flags no variant."
+
+[review.fingerprints]
+"db.security_admin.msck" = "0df8cfd68276fbeed4fd5afca6ac7b1f9ba46df0f83264ae404f65a08be4c042"
+
+[review.definitions]
+"db.security_admin.msck" = "793efdd2606dd93a9c0fb6298756e6f65adfcf50b6a82057f7053c84318b4acf"

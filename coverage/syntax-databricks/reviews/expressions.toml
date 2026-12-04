@@ -1551,3 +1551,20 @@ note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence
 "db.expressions.interval-type.interval.literals" = "f013f5f9c233da4cb4b0023d89bd114c88611747f7bd034318e734cdd0c0ecd8"
 "db.expressions.names.identifier.syntax" = "c72152a718ea7a898fdee6e89ca97d4f660a172c89782c8fbb2779a69a35666e"
 "db.expressions.window-functions-frame" = "d2909653229d5f4fcfa8e9415e32353439a803bca1c64d826c17ca4db225c5ea"
+
+[[review]]
+id = "db-expressions-076"
+family = "expressions"
+parser_tree = "f9bb58693fcb1dbf119570b3799a1028abe8863c"
+reviewed_utc = "2026-12-03T19:57:35Z"
+verdict = "approved"
+forms = [
+  "db.expressions.interval-type.interval.literals",
+]
+note = "Re-read at the parse-refusal fix. The interval texts that do not fit their qualifier ('1 02:03:04' DAY TO MINUTE and DAY TO HOUR) are back as reject rows k6fd5a6276629 and k83cacf5cf58c with INVALID_INTERVAL_FORMAT syntax_error receipts, which the parser now matches by counting the qualifier's fields; '1 02' DAY TO HOUR and '1 02:03' DAY TO MINUTE stay accepted. The check counts fields but does not bound their width, so a text such as '1 123' DAY TO HOUR still parses; no receipt records one. Every required obligation is satisfied, every scored case agrees with its receipt, no two of the form's cases parse to one tree, and the one-token screen of the form's accepted cases flags no variant."
+
+[review.fingerprints]
+"db.expressions.interval-type.interval.literals" = "dd68bf84fdec4ec4d93f07eb5733ec2bf93ed21ded176c87bbb64efe7a8b82e5"
+
+[review.definitions]
+"db.expressions.interval-type.interval.literals" = "01d45723409b6bf5f9a26eab1de340e8dddce7f89f243af93746adc7d8ab8602"

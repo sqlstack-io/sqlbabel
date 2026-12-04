@@ -959,6 +959,18 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
             "PostgreSQL has no comparison for xml".to_owned(),
         ));
     }
+    if let Some(value) = values
+        .iter()
+        .find(|value| matches!(value.data_type, PostgresType::Snapshot { .. }))
+    {
+        return Err(outside(
+            kind,
+            format!(
+                "PostgreSQL has no comparison for {}",
+                value.data_type.name().to_lowercase()
+            ),
+        ));
+    }
     if values.iter().any(|value| {
         matches!(
             value.data_type,

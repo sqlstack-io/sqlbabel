@@ -78,11 +78,12 @@ pub(crate) struct Collation {
     pub(crate) used: bool,
 }
 
-/// A cursor the case declared in the open transaction: its name, and the DuckDB temporary table holding the rows it has yet to read.
+/// A cursor the case declared in the open transaction: its name, the DuckDB temporary table holding its rows in order, and the rows earlier `FETCH`es read and left in it, `None` once a `FETCH` or `MOVE` read them all.
 #[derive(Clone, Debug)]
 pub(crate) struct Cursor {
     pub(crate) name: String,
     pub(crate) snapshot: String,
+    pub(crate) position: Option<u64>,
 }
 
 /// What the script shows of the sequence the session's last nextval advanced.

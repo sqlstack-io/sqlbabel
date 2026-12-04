@@ -1,4 +1,4 @@
-//! `ALTER TYPE` on an enum or composite type the script created in `public`. DuckDB has no `ALTER TYPE`, and resolves a type's name where a statement uses it, so the type is dropped and created again as it stands after the change. No table column holds such a type, since no rule stores one; a view, function or prepared statement could read it, so the change is refused while any exists.
+//! `ALTER TYPE` on an enum or composite type the script created in `public`. DuckDB has no `ALTER TYPE`, and resolves a type's name where a statement uses it, so the type is dropped and created again as it stands after the change. A table column could hold its values, as a label and position or a record's text that DuckDB keeps as written, and a view, function or prepared statement could read it, so the change is refused while any exists.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -12,9 +12,10 @@ use crate::postgres::conversion::_helpers::effects::typed_tables::untyped_tables
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::support::scope::Columns;
 use crate::postgres::conversion::_helpers::support::tree::{
-    Payload, field, identifier, list, node_kind, quoted, refused,
+    Payload, field, identifier, list, node_kind, of_statement, quoted, refused,
 };
 use crate::postgres::conversion::constants::{MAX_NAME_BYTES, TUPLE_NODE};
+use crate::postgres::conversion::models::PostgresType;
 
 /// A script type as the change leaves it: an enum's labels in order, or a composite's attributes in order.
 enum Shape {
@@ -217,6 +218,25 @@ pub(crate) fn alter_type(
         }
     };
     untyped_tables(name, catalog)?;
+    if catalog.relations.iter().any(|relation| {
+        relation.columns.iter().any(|(_, data_type)| {
+            matches!(data_type, PostgresType::Enum { .. } | PostgresType::Record)
+        })
+    }) {
+        let refusal = unconverted(
+            "a table column may hold the type's values, whose labels, order or attributes PostgreSQL changes in place and DuckDB keeps as stored",
+        );
+        let action = field(alter, "action").as_str().unwrap_or_default();
+        let words: Vec<String> = action
+            .split_whitespace()
+            .take(2)
+            .map(str::to_ascii_lowercase)
+            .collect();
+        return Err(match words.is_empty() {
+            true => refusal,
+            false => of_statement(refusal, &format!("stmt_alter_type_{}", words.join("_"))),
+        });
+    }
     if catalog.relations.iter().any(Relation::reads)
         || !catalog.routines.is_empty()
         || !catalog.prepared.is_empty()

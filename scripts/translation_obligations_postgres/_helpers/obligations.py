@@ -20,7 +20,6 @@ from scripts.translation_obligations_postgres.constants import (
     NO_INPUT,
     READING,
     READINGS,
-    REFUSED_SUBJECT,
     TRANSLATION_DIR,
 )
 from scripts.translation_obligations_postgres.types import Case, Entry
@@ -42,16 +41,12 @@ def _declared_subject(*, group: dict[str, Any]) -> tuple[str, str]:
     return f"{DECLARED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
 
 
-def _refused_subject(*, group: dict[str, Any]) -> tuple[str, str]:
-    """A [[refused]] group's sign-off subject and SHA-256, computed as the checker does."""
-    text: str = f"convert-refusal:{group['refusal']}\n{group['construct']}\n{group['reason']}"
-    text += "".join(f"\nreceipt {receipt}" for receipt in group["receipts"])
-    text += "".join(f"\n{statement}" for statement in group["statements"])
-    return f"{REFUSED_SUBJECT}{group['id']}", hashlib.sha256(text.encode()).hexdigest()
-
-
 def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
-    """The statements the signed declared-refusal groups list, which they set aside."""
+    """The statements the signed [[declared]] groups list, which they set aside.
+
+    A signed [[refused]] group's statements stay cited: their obligations count as declared
+    refusals rather than drop out.
+    """
     if not declared.exists():
         return set()
     signoffs: set[tuple[str, str]] = {
@@ -61,9 +56,6 @@ def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
     groups: dict[str, Any] = tomllib.loads(declared.read_text())
     signed: list[dict[str, Any]] = [
         group for group in groups.get("declared", []) if _declared_subject(group=group) in signoffs
-    ]
-    signed += [
-        group for group in groups.get("refused", []) if _refused_subject(group=group) in signoffs
     ]
     statements: set[str] = set()
     for group in signed:

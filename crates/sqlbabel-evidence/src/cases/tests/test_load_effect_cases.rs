@@ -375,6 +375,12 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("calls `set_config`, which no effect case may call"),
         },
         LoadTestCase {
+            description: "a case cannot claim a statement returns no result set: only the recorded receipt says so",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SELECT pg_typeof(1) AS r\"]\nreturning = true\nno_result_set = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("unknown field `no_result_set`"),
+        },
+        LoadTestCase {
             description: "pg_typeof, which names its argument's type, loads",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SELECT pg_typeof(1) AS r\"]\nreturning = true\nstate = [{ table = \"t\" }]",

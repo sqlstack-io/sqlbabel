@@ -2,9 +2,14 @@
 
 use crate::postgres::journal::_helpers::outcomes::recorded_failure;
 use crate::postgres::journal::models::JournalFailure;
-use crate::postgres::journal::tests::helpers::effect_import;
+use crate::postgres::journal::tests::helpers::{NO_RESULT_SET, effect_import};
 use crate::postgres::journal::tests::test_types::{EffectImportTestCase, RecordedFailureTestCase};
 
+/// A line claiming a statement returned no result set, and also one row.
+const ROWS_WITHOUT_RESULT_SET: &str = concat!(
+    "no result set: ",
+    r#"{ "columns": [{ "name": "a", "type_name": "INT4", "type_text": "integer" }], "rows": [["1"]], "row_count": 1 }"#
+);
 /// One row a statement returned, as a journal line holds it.
 const ROWS: &str = r#"{ "columns": [{ "name": "a", "type_name": "INT4", "type_text": "integer" }], "rows": [["1"]], "row_count": 1 }"#;
 
@@ -62,6 +67,26 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
             expected_receipt: false,
         },
         EffectImportTestCase {
+            description: "a case recording returned rows imports a statement the server answered with no result set, as BEGIN, with none",
+            outcomes: 1,
+            own_hash: true,
+            returning: "returning = true\n",
+            returned: NO_RESULT_SET,
+            expected_effects: 1,
+            expected_pending: 0,
+            expected_receipt: true,
+        },
+        EffectImportTestCase {
+            description: "a line saying a statement returned rows and no result set contradicts itself and leaves the case pending",
+            outcomes: 1,
+            own_hash: true,
+            returning: "returning = true\n",
+            returned: ROWS_WITHOUT_RESULT_SET,
+            expected_effects: 0,
+            expected_pending: 1,
+            expected_receipt: false,
+        },
+        EffectImportTestCase {
             description: "rows a statement returned, which the case does not record, leave it pending",
             outcomes: 1,
             own_hash: true,
@@ -107,6 +132,16 @@ fn given_postgres_errors_when_recorded_then_only_the_case_s_own_classes_are_outc
             description: "a duplicate key's 23505, which the case's rows and keys alone raise, records",
             sqlstate: "23505",
             expected_recorded: Some("23505"),
+        },
+        RecordedFailureTestCase {
+            description: "55006, a TRUNCATE or DROP of a table the case's own open cursor reads, records",
+            sqlstate: "55006",
+            expected_recorded: Some("55006"),
+        },
+        RecordedFailureTestCase {
+            description: "another object-state error of class 55, such as a lock not available, stays no outcome",
+            sqlstate: "55P03",
+            expected_recorded: None,
         },
         RecordedFailureTestCase {
             description: "a NULL in a NOT NULL column's 23502 records",

@@ -325,6 +325,64 @@ statements = [
 ]
 
 [[refused]]
+id = "stored-enum-label-add"
+refusal = "SBL0002"
+construct = "syntax:stmt_alter_type_add_value"
+reason = "ALTER TYPE ADD VALUE while a table column holds an enum or composite value. PostgreSQL adds the label in place, so a value a table already holds compares under the new order ('ok' > 'meh' after ADD VALUE 'meh' BEFORE 'ok'). DuckDB has no ALTER TYPE; convert writes it as dropping the type and creating it again, which leaves a stored value as it was, so convert refuses it while any table column holds an enum or composite value. Without such a column it converts."
+receipts = [
+  "translation/ddl/alter-type.add-value.hand.toml#h003",
+]
+statements = [
+  "translation/ddl/alter-type.add-value.hand.toml#h003",
+]
+
+[[refused]]
+id = "stored-enum-label-rename"
+refusal = "SBL0002"
+construct = "syntax:stmt_alter_type_rename_value"
+reason = "ALTER TYPE RENAME VALUE while a table column holds an enum or composite value. PostgreSQL renames the label in place, so a value a table already holds reads as the new label ('ok' reads as 'fine'). DuckDB has no ALTER TYPE; convert writes it as dropping the type and creating it again, which leaves a stored value as it was, so convert refuses it while any table column holds an enum or composite value. Without such a column it converts."
+receipts = [
+  "translation/ddl/alter-type.rename-value-to.hand.toml#h002",
+]
+statements = [
+  "translation/ddl/alter-type.rename-value-to.hand.toml#h002",
+]
+
+[[refused]]
+id = "cursor-open-relation-change"
+refusal = "SBL0002"
+construct = "syntax:stmt_declare"
+reason = "TRUNCATE, DROP, ALTER, CREATE or REFRESH MATERIALIZED VIEW while a cursor is open. PostgreSQL raises 55006 (object in use) when such a statement changes a relation an open cursor reads, and the block rolls back. Convert writes a cursor as a DuckDB temporary table of its rows, which no change to the relation it read blocks, so convert refuses these statements while any cursor is open."
+receipts = [
+  "translation/utility/declare.hand.toml#h004",
+  "translation/utility/declare.hand.toml#h005",
+  "translation/utility/declare.hand.toml#h006",
+  "translation/utility/declare.hand.toml#h007",
+  "translation/utility/declare.hand.toml#h008",
+]
+statements = [
+  "translation/utility/declare.hand.toml#h004",
+  "translation/utility/declare.hand.toml#h005",
+  "translation/utility/declare.hand.toml#h006",
+  "translation/utility/declare.hand.toml#h007",
+  "translation/utility/declare.hand.toml#h008",
+]
+
+[[refused]]
+id = "cursor-unfixed-rows"
+refusal = "SBL0002"
+construct = "syntax:stmt_declare"
+reason = "DECLARE CURSOR over a query without ORDER BY or reading a view. Without ORDER BY PostgreSQL returns rows in an order it does not fix, so which rows FETCH returns is not determined. Over a view PostgreSQL computes rows only as FETCH reaches them, so a row FETCH never reaches never raises (here a division by zero), while the temporary table convert writes computes every row at DECLARE. Convert refuses both."
+receipts = [
+  "translation/utility/declare.hand.toml#h009",
+  "translation/utility/declare.hand.toml#h010",
+]
+statements = [
+  "translation/utility/declare.hand.toml#h009",
+  "translation/utility/declare.hand.toml#h010",
+]
+
+[[refused]]
 id = "text-search-match-of-text"
 refusal = "SBL0002"
 construct = "syntax:textsearch_at_at"

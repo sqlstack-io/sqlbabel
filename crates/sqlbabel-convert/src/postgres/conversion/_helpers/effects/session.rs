@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, LastSequence, keyword_tuple, literal_text, object_name, written_name,
 };
-use crate::postgres::conversion::_helpers::effects::cursors::{close, declare, fetch};
+use crate::postgres::conversion::_helpers::effects::cursors::{close, declare, fetch, uncursored};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
@@ -63,14 +63,21 @@ pub(crate) fn utility(
             Ok(sql)
         }
         ("SHOW", [name]) => show(name),
-        (REFRESH_UTILITY, [view]) => refresh(view, catalog),
+        (REFRESH_UTILITY, [view]) => {
+            uncursored(catalog)?;
+            refresh(view, catalog)
+        }
         (CURSOR_UTILITY, operands) => {
             let (sql, cursor) = declare(operands, (catalog, log))?;
             catalog.cursors.push(cursor);
             catalog.cursors_declared += 1;
             Ok(sql)
         }
-        ("FETCH" | "MOVE", operands) => fetch(operands, catalog),
+        (kind @ ("FETCH" | "MOVE"), operands) => {
+            let (sql, cursors) = fetch(kind == "MOVE", operands, catalog)?;
+            catalog.cursors = cursors;
+            Ok(sql)
+        }
         ("CLOSE", operands) => {
             let (sql, cursors) = close(operands, catalog)?;
             catalog.cursors = cursors;

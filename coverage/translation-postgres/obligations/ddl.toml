@@ -104,6 +104,17 @@ cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-function.rename-to.t003"
+form = "pg.ddl.alter-function.rename-to"
+kind = "effect"
+target = "no input"
+note = "Renaming a function a view calls, then replacing it under the new name: the view reads the new body. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-function.set-schema.t001"
 form = "pg.ddl.alter-function.set-schema"
 kind = "effect"
@@ -324,6 +335,28 @@ cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t003"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD CHECK, which DuckDB does not add with ALTER TABLE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t004"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD FOREIGN KEY, which DuckDB does not add with ALTER TABLE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-table.alter-drop-default.t001"
 form = "pg.ddl.alter-table.alter-drop-default"
 kind = "effect"
@@ -511,6 +544,17 @@ cases = ["cases/translation/ddl/alter-type.add-value.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-type.add-value.t003"
+form = "pg.ddl.alter-type.add-value"
+kind = "effect"
+target = "no input"
+note = "ADD VALUE BEFORE a label a table holds: the stored value orders after the new label. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.add-value.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-type.alter-attribute-type.t001"
 form = "pg.ddl.alter-type.alter-attribute-type"
 kind = "effect"
@@ -563,6 +607,17 @@ note = "RENAME VALUE keeps the label in its place. Hand-written."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-type.rename-value-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.rename-value-to.t002"
+form = "pg.ddl.alter-type.rename-value-to"
+kind = "effect"
+target = "no input"
+note = "RENAME VALUE of a label a table holds: the stored value reads as the new label. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.rename-value-to.hand.toml#h002"]
 required = true
 
 [[obligation]]

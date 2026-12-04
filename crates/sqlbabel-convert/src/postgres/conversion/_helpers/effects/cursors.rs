@@ -1,4 +1,4 @@
-//! Cursors an effect case declares inside a transaction block: each a DuckDB temporary table of its query's rows in order, taken at `DECLARE` as PostgreSQL's insensitive cursor sees them, from which `FETCH` and `MOVE` remove the rows they pass.
+//! Cursors an effect case declares inside a transaction block: each a DuckDB temporary table of its query's rows in order, taken at `DECLARE` as PostgreSQL's insensitive cursor sees them. `FETCH` selects the next rows in the table's order, past the ones it read before, and `MOVE` deletes the rows it passes, so its count is the rows it passed; the converter keeps how many rows earlier `FETCH`es read as an offset, since each count is a constant, and DuckDB numbers the rows of a table created in a transaction from no fixed start.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::effects::catalog::{Catalog, Cursor};
 use crate::postgres::conversion::_helpers::effects::objects::query;
+use crate::postgres::conversion::_helpers::effects::sequences::reads;
 use crate::postgres::conversion::_helpers::effects::session::skipped;
 use crate::postgres::conversion::_helpers::support::tree::{
     identifier, node_kind, quoted, refused, refused_syntax,
@@ -22,6 +23,16 @@ fn unconverted(node: &str, reason: &str) -> Refusal {
 /// A refusal of a whole `DECLARE` for `reason`, named by its statement key, so it reaches that form alone.
 fn declare_refused(reason: &str) -> Refusal {
     refused_syntax(DECLARE_SYNTAX, reason.to_owned())
+}
+
+/// Refuses a statement that may alter, drop, truncate, index or refresh a relation while a cursor is open, which PostgreSQL refuses (55006) for a relation the cursor reads and DuckDB carries out under the cursor's table; named by `DECLARE`, the statement whose rule is missing.
+pub(crate) fn uncursored(catalog: &Catalog) -> Result<(), Refusal> {
+    match catalog.cursors.is_empty() {
+        true => Ok(()),
+        false => Err(declare_refused(
+            "no rule converts a statement that alters, drops, truncates, indexes or refreshes a relation while a cursor is open, which PostgreSQL refuses for the relations the cursor reads",
+        )),
+    }
 }
 
 /// The name an operand writes, an identifier wrapped in its node or not.
@@ -47,7 +58,7 @@ fn raise_free(node: &Value) -> bool {
     }
 }
 
-/// `DECLARE name CURSOR FOR query` inside a transaction block as DuckDB's temporary table of the query's rows, and the cursor the catalog gains; refused outside a block, where PostgreSQL raises 25P01, for a name an open cursor has, for a query without `ORDER BY`, whose rows `FETCH` would read in an order neither engine fixes, and for a query that may raise.
+/// `DECLARE name CURSOR FOR query` inside a transaction block as DuckDB's temporary table of the query's rows, and the cursor the catalog gains; refused outside a block, where PostgreSQL raises 25P01, for a name an open cursor has, for a query without `ORDER BY`, whose rows `FETCH` would read in an order neither engine fixes, and for a query that may raise or reads a view, whose query may raise for a row `FETCH` never reaches.
 pub(crate) fn declare(
     operands: &[Value],
     (catalog, log): (&Catalog, &ProvenanceLog),
@@ -69,16 +80,21 @@ pub(crate) fn declare(
     let ordered = select
         .get("select")
         .and_then(|payload| payload.get("order_by"))
-        .is_some();
-    if !ordered || !raise_free(select) {
+        .is_some_and(|order| !order.is_null());
+    let views = catalog
+        .relations
+        .iter()
+        .any(|relation| relation.view && reads(select, &relation.name));
+    if !ordered || views || !raise_free(select) {
         return Err(declare_refused(
-            "no rule converts a cursor over a query without ORDER BY, or one that may raise, which PostgreSQL does as FETCH reads it and DuckDB as the cursor is declared",
+            "no rule converts a cursor over a query without ORDER BY, or one that reads a view or may raise, which PostgreSQL evaluates as FETCH reads it and DuckDB as the cursor is declared",
         ));
     }
     let (sql, _) = query(select, (catalog, log))?;
     let cursor = Cursor {
         name,
         snapshot: format!("{CURSOR_PREFIX}{}", catalog.cursors_declared),
+        position: Some(0),
     };
     Ok((
         format!("CREATE TEMP TABLE {} AS {sql}", quoted(&cursor.snapshot)),
@@ -106,7 +122,7 @@ fn forward_count(operands: &[Value]) -> Result<(Option<u64>, String), Refusal> {
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             match digits.parse::<u64>() {
-                Ok(count) if count > 0 => Some(count),
+                Ok(count) if count > 0 && i64::try_from(count).is_ok() => Some(count),
                 _ => {
                     return Err(unconverted(
                         "fetch",
@@ -125,8 +141,12 @@ fn forward_count(operands: &[Value]) -> Result<(Option<u64>, String), Refusal> {
     Ok((count, named(name)?))
 }
 
-/// `FETCH [FORWARD] count | ALL FROM name`, or `MOVE`, as DuckDB's delete of the next rows of the cursor's table, which reports the count PostgreSQL's command tag does and leaves the rows after them for the next read; refused for a cursor the script has not opened in this transaction.
-pub(crate) fn fetch(operands: &[Value], catalog: &Catalog) -> Result<String, Refusal> {
+/// `FETCH [FORWARD] count | ALL FROM name` as DuckDB's select of the next rows of the cursor's table in order, or `MOVE` as its delete of the rows it passes, which reports the count PostgreSQL's command tag does, and the cursors with the new position; refused for a cursor the script has not opened in this transaction.
+pub(crate) fn fetch(
+    moving: bool,
+    operands: &[Value],
+    catalog: &Catalog,
+) -> Result<(String, Vec<Cursor>), Refusal> {
     let (count, name) = forward_count(operands)?;
     let Some(cursor) = catalog.cursors.iter().find(|cursor| cursor.name == name) else {
         return Err(unconverted(
@@ -135,12 +155,43 @@ pub(crate) fn fetch(operands: &[Value], catalog: &Catalog) -> Result<String, Ref
         ));
     };
     let table = format!("temp.{}", quoted(&cursor.snapshot));
-    Ok(match count {
-        Some(count) => format!(
-            "DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} ORDER BY rowid LIMIT {count})"
-        ),
-        None => format!("DELETE FROM {table}"),
-    })
+    let sql = match (moving, cursor.position) {
+        (false, None) => format!("SELECT * FROM {table} LIMIT 0"),
+        (true, None) => format!("DELETE FROM {table} WHERE false"),
+        (moving, Some(position)) => {
+            let limit = count.map_or_else(String::new, |count| format!(" LIMIT {count}"));
+            let offset = match position {
+                0 => String::new(),
+                _ => format!(" OFFSET {position}"),
+            };
+            let next = format!("ORDER BY rowid{limit}{offset}");
+            match moving {
+                false => format!("SELECT * FROM {table} {next}"),
+                true => {
+                    format!("DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} {next})")
+                }
+            }
+        }
+    };
+    let moved = |position: Option<u64>| match moving {
+        true => position.filter(|_| count.is_some()),
+        false => position
+            .zip(count)
+            .map(|(position, count)| position.saturating_add(count))
+            .filter(|position| i64::try_from(*position).is_ok()),
+    };
+    let cursors = catalog
+        .cursors
+        .iter()
+        .map(|kept| match kept.name == name {
+            true => Cursor {
+                position: moved(kept.position),
+                ..kept.clone()
+            },
+            false => kept.clone(),
+        })
+        .collect();
+    Ok((sql, cursors))
 }
 
 /// `CLOSE name` or `CLOSE ALL` as DuckDB's drop of the cursors' tables, and the cursors left open; refused for a cursor the script has not opened.

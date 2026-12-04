@@ -14162,6 +14162,27 @@ depths = [
 note = "statement operands nested; no documented bound"
 
 [[obligation]]
+id = "db.ddl.create-procedure.o056"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SQL SECURITY"
+note = "SQL SECURITY written twice; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o057"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → LANGUAGE SQL"
+note = "LANGUAGE SQL written twice; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-procedure.o058"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → DEFINER"
+note = "SQL SECURITY INVOKER then DEFINER; the warehouse refuses the repeat at parse (DUPLICATE_CLAUSES), so the row settles to reject"
+
+[[obligation]]
 id = "db.ddl.create-recipient.o001"
 kind = "positive"
 required = true
@@ -16388,6 +16409,70 @@ required = true
 target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
 anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
 note = "SECRETS on a LANGUAGE PYTHON function, with the environment_version 6 the page requires"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o245"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → CREDENTIALS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "CREDENTIALS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o246"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SECRETS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "SECRETS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o247"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PARAMETER STYLE PANDAS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "PARAMETER STYLE PANDAS on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o248"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → SCALA"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "LANGUAGE SCALA with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o249"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> AS"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "an aliased service credential on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o250"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → <service_credential> DEFAULT"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "a DEFAULT service credential on a SQL function's RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o251"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → PYTHON"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "LANGUAGE PYTHON with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-sql-function.o252"
+kind = "alternative"
+required = true
+target = "<characteristic> in [ <characteristic> [ ... ] ] → JAVA"
+anchor = "doc.sql-ref-syntax-ddl-create-sql-function / Parameters"
+note = "LANGUAGE JAVA with a RETURN body; the warehouse refuses it at parse, so the row settles to reject"
 
 [[obligation]]
 id = "db.ddl.create-streaming-table.o001"
@@ -22169,6 +22254,46 @@ anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
 note = "an identity INCREMENT BY on the BIGINT column an identity column needs"
 
 [[obligation]]
+id = "db.ddl.create-table-using.o193"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> INCREMENT BY"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an INT identity column with INCREMENT BY; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o194"
+kind = "alternative"
+required = true
+target = "<table_clauses> in [ <table_clauses> ] → <clustered_by_clause> DESC"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "a DESC bucket sort order; the warehouse refuses it at parse ('Column ordering must be ASC'), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o195"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> START WITH"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an INT identity column with START WITH; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o196"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> GENERATED"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an INT identity column; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+
+[[obligation]]
+id = "db.ddl.create-table-using.o197"
+kind = "alternative"
+required = true
+target = "<table_specification> in [ <table_specification> ] → <column_properties> BY DEFAULT"
+anchor = "doc.sql-ref-syntax-ddl-create-table-using / Parameters"
+note = "an INT identity column generated BY DEFAULT; the warehouse refuses an identity column narrower than BIGINT (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), so the row settles to reject"
+
+[[obligation]]
 id = "db.ddl.create-view.temporary-view-using.o001"
 kind = "positive"
 required = true
@@ -23354,6 +23479,14 @@ required = true
 target = "<with_clause>"
 anchor = "doc.sql-ref-syntax-ddl-create-view / Syntax"
 note = "the parenthesised WITH ( SCHEMA COMPENSATION ) the with_clause definition documents, which the warehouse refuses"
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.o203"
+kind = "alternative"
+required = true
+target = "<with_clause> → WITH METRICS"
+anchor = "doc.sql-ref-syntax-ddl-create-view / Parameters"
+note = "WITH METRICS before a query body, without the LANGUAGE YAML and $$ body a metric view needs; the warehouse refuses it at parse, so the row settles to reject"
 
 [[obligation]]
 id = "db.ddl.create-volume.o001"
