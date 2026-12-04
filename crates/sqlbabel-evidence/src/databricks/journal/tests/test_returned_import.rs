@@ -173,6 +173,14 @@ fn given_rows_an_effect_statement_returned_when_imported_then_only_the_case_s_ow
             expected_refusals: &[],
         },
         ReturnedImportTestCase {
+            description: "a fact naming the home catalog in prose keeps its text, as a name column does",
+            columns: &["info_name", "info_value"],
+            rows: &[&[Some("Comment"), Some("the workspace default")]],
+            names: run_names(),
+            expected_rows: &[&["Comment", "the workspace default"]],
+            expected_refusals: &[],
+        },
+        ReturnedImportTestCase {
             description: "an address in a fact no list names still fails the import",
             columns: &["info_name", "info_value"],
             rows: &[&[Some("Comment"), Some("someone@example.com")]],

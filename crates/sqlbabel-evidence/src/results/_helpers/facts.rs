@@ -33,10 +33,9 @@ pub(crate) fn fact_row(
 /// `cell` of `column`, whose row's fact key is `key` where `column` holds a fact row's value, written as `fact_row` writes it.
 fn fact_cell(column: &str, key: Option<&str>, cell: &str, names: &[(&str, &str)]) -> String {
     if fact_key_column(column).is_some() {
-        return match key.and_then(listed_fact) {
-            Some(written) => written.to_owned(),
-            None => named_words(cell, names),
-        };
+        return key
+            .and_then(listed_fact)
+            .map_or_else(|| cell.to_owned(), str::to_owned);
     }
     if !is_fact_text_column(column) {
         return cell.to_owned();
