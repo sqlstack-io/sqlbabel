@@ -277,7 +277,14 @@ fn alter_key(kind: &str, words: &[&str]) -> Option<&'static str> {
         ("table", "rename", _) => Some("stmt_alter_table_rename_column"),
         ("view", "rename", _) => Some("stmt_alter_view_rename_column"),
         ("table", "add", [first, ..]) if CONSTRAINT_STARTS.contains(first) => {
-            Some("stmt_alter_table_add_constraint")
+            let using_index = after
+                .windows(3)
+                .any(|three| matches!(three, ["using", "index", next] if *next != "tablespace"))
+                || after.ends_with(&["using", "index"]);
+            match using_index {
+                true => Some("stmt_alter_table_add_constraint_using_index"),
+                false => Some("stmt_alter_table_add_constraint"),
+            }
         }
         ("table", "add", _) => Some("stmt_alter_table_add_column"),
         ("table", "drop", ["constraint", ..]) => Some("stmt_alter_table_drop_constraint"),
