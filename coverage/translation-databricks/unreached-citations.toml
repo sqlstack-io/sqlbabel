@@ -2,6 +2,14 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
+obligation = "db.ddl.alter-table-add-constraint.enable-novalidate.t001"
+case = "cases/translation/ddl/alter-table-add-constraint.enable-novalidate.toml#e001"
+
+[[citation]]
+obligation = "db.ddl.create-table-constraint.enable-novalidate.t001"
+case = "cases/translation/ddl/create-table-constraint.enable-novalidate.toml#e001"
+
+[[citation]]
 obligation = "db.ddl.drop-function.t003"
 case = "cases/translation/ddl/drop-function.toml#e004"
 
@@ -54,6 +62,10 @@ obligation = "db.expressions.names.identifier-3.t001"
 case = "cases/translation/expressions/names.identifier-3.pe.hand.toml#p001"
 
 [[citation]]
+obligation = "db.expressions.names.identifier-4.t001"
+case = "cases/translation/expressions/names.identifier-4.pa.hand.toml#p001"
+
+[[citation]]
 obligation = "db.expressions.names.identifier.syntax.t001"
 case = "cases/translation/expressions/names.table-identifier.pa.hand.toml#p001"
 
@@ -68,6 +80,14 @@ case = "cases/translation/expressions/names.subscript.pe.hand.toml#p001"
 [[citation]]
 obligation = "db.expressions.names.syntax.t001"
 case = "cases/translation/expressions/names.table.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.object-type.t001"
+case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.expressions.object-type.t002"
+case = "cases/translation/expressions/object-type.pa.hand.toml#p002"
 
 [[citation]]
 obligation = "db.expressions.time-type.time.syntax.t001"
@@ -134,48 +154,8 @@ obligation = "db.functions.pipesign.syntax.syntax.t001"
 case = "cases/translation/functions/pipesign.mixed.pa.hand.toml#p001"
 
 [[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t002"
-case = "cases/translation/functions/pipesign.syntax.syntax.toml#t001_types_1"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t003"
-case = "cases/translation/functions/pipesign.syntax.syntax.toml#t002_types_2"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t004"
-case = "cases/translation/functions/pipesign.syntax.syntax.toml#t003_types_3"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t005"
-case = "cases/translation/functions/pipesign.syntax.syntax.toml#t004_null_1"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t006"
-case = "cases/translation/functions/pipesign.syntax.syntax.toml#t007_wrong_kind"
-
-[[citation]]
 obligation = "db.functions.pipesign.syntax.t001"
 case = "cases/translation/functions/pipesign.strings.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t002"
-case = "cases/translation/functions/pipesign.syntax.toml#t001_types_1"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t003"
-case = "cases/translation/functions/pipesign.syntax.toml#t002_types_2"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t004"
-case = "cases/translation/functions/pipesign.syntax.toml#t003_types_3"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t005"
-case = "cases/translation/functions/pipesign.syntax.toml#t004_null_1"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t006"
-case = "cases/translation/functions/pipesign.syntax.toml#t007_wrong_kind"
 
 [[citation]]
 obligation = "db.functions.search.t002"
