@@ -58,7 +58,8 @@ fensu:
 	uv run fensu check
 
 # Fails on any unresolved coverage reference, a form or obligation the baseline claims and the
-# current parser no longer supports, or a catalogue change the baseline was not re-recorded for.
+# current parser no longer supports, a form or obligation it supports that the baseline does not
+# claim, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
 CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse databricks
@@ -516,8 +517,8 @@ pending: ## What DIALECT has not recorded yet, in both suites.
 # Every receipted case the parser contradicts must be in the root's receipt-disagreements.toml,
 # which only shrinks: an entry the target branch (EVIDENCE_BASE) does not have fails, as does one
 # the parser now agrees with.
-# A receipt refused as syntax whose case EVIDENCE_BASE's baseline judged and is now gone fails too,
-# unless the file's removed_cases gives the reason.
+# A receipt refused as syntax whose case EVIDENCE_BASE's baseline judged and is now gone, orphaned
+# or adopted, fails too, unless the file's removed_cases gives the reason.
 DISAGREEMENTS := receipt-disagreements.toml
 DISAGREEMENTS_BASE_FILE = target/receipt-disagreements-base-$(DIALECT).toml
 BASELINE_BASE_FILE = target/baseline-base-$(DIALECT).json

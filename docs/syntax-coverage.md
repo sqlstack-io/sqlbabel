@@ -443,7 +443,8 @@ results on stdout and progress on stderr:
 ## Baseline
 
 `coverage/syntax/baseline.json` is a snapshot on the frozen catalogue. `make syntax-coverage`,
-part of `make check-ci`, runs `diff` against it and fails in two cases. The first is a coverage
+part of `make check-ci`, runs `diff` against it. Besides the receipt checks in the next two
+sections, it fails on three kinds of change to the baseline. The first is a coverage
 regression: a form the baseline records as verified or excluded that no longer is, a satisfied
 obligation that no longer is, or a receipted case Snowflake parsed that the base parser accepted
 and the current one rejects, or a case Snowflake refused as syntax that the base parser rejected
@@ -457,11 +458,13 @@ has one explains each case; a case marked `documented` is listed on its own line
 same. A snapshot taken before these case lists existed has none, so it reports no such case. The
 second is a catalogue change: a changed sources, aliases or
 catalogue file, or a form added or removed. Catalogue changes are reported separately from
-coverage changes. Gains pass. After a reviewed gain or catalogue change, re-record the baseline
-with `snapshot` and commit it with the change. A review without fingerprints binds the parser
-tree, so any parser commit makes its verified forms stale until it is renewed; a review with
-fingerprints goes stale only for the forms whose cases now parse differently. Either shows up as a
-regression.
+coverage changes. The third is a gain the baseline does not claim: a form now verified or
+excluded, or an obligation now satisfied, that it does not record, each named in the failure, so
+the baseline always states what the parser supports. After a reviewed gain or catalogue change,
+re-record the baseline with `snapshot` and commit it with the change. A review without
+fingerprints binds the parser tree, so any parser commit makes its verified forms stale until it
+is renewed; a review with fingerprints goes stale only for the forms whose cases now parse
+differently. Either shows up as a regression.
 
 ## Receipt contradictions
 
@@ -487,6 +490,12 @@ on an entry the parser now agrees with, or whose receipt is gone, until the chan
 given `--disagreements-against` with the target branch's copy, on any entry that copy does not
 have; `make check-syntax` passes the copy at `EVIDENCE_BASE`. A dialect without the file lists
 nothing.
+
+A dropped case cannot take its disagreement with it. Given `--baseline-against` with the target
+branch's baseline, `diff` fails on a receipt refused as syntax whose case that baseline judged and
+that is now gone, orphaned or adopted under any reason, unless the file's `removed_cases` gives
+the reason. A base snapshot without `orphaned_refusals`, `adopted_former_orphans` or
+`adopted_rows` fails, naming the missing field.
 
 The tracked baseline and receipts are a subset of the evidence, so a merge gate takes both snapshots
 on the full catalogue and evidence: `snapshot` with the target branch's binary, `snapshot` with the

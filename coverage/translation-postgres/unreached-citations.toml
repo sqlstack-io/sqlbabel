@@ -1,0 +1,342 @@
+# Citations whose case reaches no form of its obligation yet. Each counts unmet everywhere. The list may
+# only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
+
+[[citation]]
+obligation = "pg.expressions.datatype.xml.t001"
+case = "cases/translation/expressions/datatype.xml.hand.toml#h001"
+
+[[citation]]
+obligation = "pg.expressions.datatype.xml.t002"
+case = "cases/translation/expressions/datatype.xml.hand.toml#h002"
+
+[[citation]]
+obligation = "pg.expressions.datetime.op-minus.t004"
+case = "cases/translation/expressions/datetime.op-minus.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.datetime.op-plus.t002"
+case = "cases/translation/expressions/datetime.op-plus.hand.toml#h002"
+
+[[citation]]
+obligation = "pg.expressions.datetime.op-plus.t008"
+case = "cases/translation/expressions/datetime.op-plus.toml#t008_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.datetime.op-slash.t006"
+case = "cases/translation/expressions/datetime.op-slash.toml#t008_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.datetime.op-star.t006"
+case = "cases/translation/expressions/datetime.op-star.toml#t008_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.json.op-at-at.t004"
+case = "cases/translation/expressions/json.op-at-at.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.json.op-minus.t008"
+case = "cases/translation/expressions/json.op-minus.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-minus.t007"
+case = "cases/translation/expressions/math.op-minus.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-plus.t007"
+case = "cases/translation/expressions/math.op-plus.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-slash.t007"
+case = "cases/translation/expressions/math.op-slash.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.math.op-star.t007"
+case = "cases/translation/expressions/math.op-star.toml#t011_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.net.op-minus.t004"
+case = "cases/translation/expressions/net.op-minus.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.net.op-plus.t004"
+case = "cases/translation/expressions/net.op-plus.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.net.op-tilde.t003"
+case = "cases/translation/expressions/net.op-tilde.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.expressions.sql-expressions.aggregate.t005"
+case = "cases/translation/expressions/sql-expressions.aggregate.hand.toml#h005"
+
+[[citation]]
+obligation = "pg.expressions.sql-expressions.function-call.t001"
+case = "cases/translation/expressions/sql-expressions.function-call.hand.toml#h001"
+
+[[citation]]
+obligation = "pg.expressions.sql-expressions.function-call.t002"
+case = "cases/translation/expressions/sql-expressions.function-call.hand.toml#h002"
+
+[[citation]]
+obligation = "pg.expressions.sql-expressions.function-call.t003"
+case = "cases/translation/expressions/sql-expressions.function-call.hand.toml#h003"
+
+[[citation]]
+obligation = "pg.expressions.sql-syntax-calling-funcs.mixed-notation.t004"
+case = "cases/translation/expressions/sql-syntax-calling-funcs.mixed-notation.hand.toml#h004"
+
+[[citation]]
+obligation = "pg.expressions.sql-syntax-lexical.type-string.t002"
+case = "cases/translation/expressions/sql-syntax-lexical.type-string.hand.toml#h002"
+
+[[citation]]
+obligation = "pg.expressions.sql-syntax-lexical.type-string.t003"
+case = "cases/translation/expressions/sql-syntax-lexical.type-string.hand.toml#h003"
+
+[[citation]]
+obligation = "pg.functions.aggregate.json-arrayagg.t001"
+case = "cases/translation/functions/aggregate.json-arrayagg.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.aggregate.json-objectagg.t001"
+case = "cases/translation/functions/aggregate.json-objectagg.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.array.unnest.t003"
+case = "cases/translation/functions/array.unnest.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.bit-count.t003"
+case = "cases/translation/functions/binarystring.bit-count.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.bit-length.t003"
+case = "cases/translation/functions/binarystring.bit-length.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.btrim.t004"
+case = "cases/translation/functions/binarystring.btrim.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.get-bit.t004"
+case = "cases/translation/functions/binarystring.get-bit.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.length.t003"
+case = "cases/translation/functions/binarystring.length.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.ltrim.t004"
+case = "cases/translation/functions/binarystring.ltrim.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.md5.t003"
+case = "cases/translation/functions/binarystring.md5.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.octet-length.t003"
+case = "cases/translation/functions/binarystring.octet-length.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.reverse.t003"
+case = "cases/translation/functions/binarystring.reverse.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.rtrim.t004"
+case = "cases/translation/functions/binarystring.rtrim.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.set-bit.t005"
+case = "cases/translation/functions/binarystring.set-bit.toml#t009_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.substr.t004"
+case = "cases/translation/functions/binarystring.substr.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.binarystring.substring.t001"
+case = "cases/translation/functions/binarystring.substring.toml#t001_types_1"
+
+[[citation]]
+obligation = "pg.functions.binarystring.substring.t002"
+case = "cases/translation/functions/binarystring.substring.toml#t002_null_1"
+
+[[citation]]
+obligation = "pg.functions.binarystring.substring.t003"
+case = "cases/translation/functions/binarystring.substring.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.bit-count.t003"
+case = "cases/translation/functions/bitstring.bit-count.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.bit-length.t003"
+case = "cases/translation/functions/bitstring.bit-length.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.get-bit.t004"
+case = "cases/translation/functions/bitstring.get-bit.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.length.t003"
+case = "cases/translation/functions/bitstring.length.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.octet-length.t003"
+case = "cases/translation/functions/bitstring.octet-length.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.set-bit.t005"
+case = "cases/translation/functions/bitstring.set-bit.toml#t007_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.bitstring.substring.t001"
+case = "cases/translation/functions/bitstring.substring.toml#t001_types_1"
+
+[[citation]]
+obligation = "pg.functions.bitstring.substring.t002"
+case = "cases/translation/functions/bitstring.substring.toml#t002_null_1"
+
+[[citation]]
+obligation = "pg.functions.bitstring.substring.t003"
+case = "cases/translation/functions/bitstring.substring.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.datetime.localtime.t002"
+case = "cases/translation/functions/datetime.localtime.hand.toml#h002"
+
+[[citation]]
+obligation = "pg.functions.datetime.to-timestamp.t005"
+case = "cases/translation/functions/datetime.to-timestamp.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.formatting.to-timestamp.t001"
+case = "cases/translation/functions/formatting.to-timestamp.toml#t008_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.geometry.length.t003"
+case = "cases/translation/functions/geometry.length.toml#t001_types_1"
+
+[[citation]]
+obligation = "pg.functions.geometry.length.t004"
+case = "cases/translation/functions/geometry.length.toml#t002_types_2"
+
+[[citation]]
+obligation = "pg.functions.geometry.length.t005"
+case = "cases/translation/functions/geometry.length.toml#t003_types_3"
+
+[[citation]]
+obligation = "pg.functions.geometry.length.t006"
+case = "cases/translation/functions/geometry.length.toml#t004_null_1"
+
+[[citation]]
+obligation = "pg.functions.geometry.length.t007"
+case = "cases/translation/functions/geometry.length.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.matching.substring.t005"
+case = "cases/translation/functions/matching.substring.toml#t009_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.math.trunc.t004"
+case = "cases/translation/functions/math.trunc.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.net.trunc.t004"
+case = "cases/translation/functions/net.trunc.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.range.lower.t004"
+case = "cases/translation/functions/range.lower.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.range.unnest.t003"
+case = "cases/translation/functions/range.unnest.toml#t003_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.range.upper.t004"
+case = "cases/translation/functions/range.upper.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.bit-length.t003"
+case = "cases/translation/functions/string.bit-length.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.btrim.t003"
+case = "cases/translation/functions/string.btrim.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.length.t003"
+case = "cases/translation/functions/string.length.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.lower.t003"
+case = "cases/translation/functions/string.lower.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.ltrim.t003"
+case = "cases/translation/functions/string.ltrim.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.md5.t003"
+case = "cases/translation/functions/string.md5.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.octet-length.t004"
+case = "cases/translation/functions/string.octet-length.toml#t006_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.reverse.t003"
+case = "cases/translation/functions/string.reverse.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.rtrim.t003"
+case = "cases/translation/functions/string.rtrim.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.substr.t004"
+case = "cases/translation/functions/string.substr.toml#t008_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.substring.t001"
+case = "cases/translation/functions/string.substring.toml#t001_types_1"
+
+[[citation]]
+obligation = "pg.functions.string.substring.t002"
+case = "cases/translation/functions/string.substring.toml#t002_null_1"
+
+[[citation]]
+obligation = "pg.functions.string.substring.t003"
+case = "cases/translation/functions/string.substring.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.string.upper.t003"
+case = "cases/translation/functions/string.upper.toml#t005_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.textsearch.length.t003"
+case = "cases/translation/functions/textsearch.length.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.textsearch.unnest.t003"
+case = "cases/translation/functions/textsearch.unnest.toml#t004_wrong_kind"
+
+[[citation]]
+obligation = "pg.functions.window.cume-dist.t003"
+case = "cases/translation/functions/window.cume-dist.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.window.dense-rank.t002"
+case = "cases/translation/functions/window.dense-rank.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.window.percent-rank.t002"
+case = "cases/translation/functions/window.percent-rank.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.window.rank.t003"
+case = "cases/translation/functions/window.rank.toml#t001_literal"
+
+[[citation]]
+obligation = "pg.functions.window.row-number.t003"
+case = "cases/translation/functions/window.row-number.toml#t001_literal"

@@ -38,6 +38,7 @@ pub(crate) fn base() -> Snapshot {
         unjudged_receipts: Some(BTreeSet::new()),
         orphaned_refusals: Some(BTreeSet::new()),
         adopted_former_orphans: Some(BTreeSet::new()),
+        adopted_rows: Some(BTreeSet::new()),
     }
 }
 
@@ -163,6 +164,26 @@ pub(crate) fn retire_select_top(root: &Path) {
     let retired: String = top.replace("status = \"catalogued\"", "status = \"absent_from_source\"");
     replace(root, "catalogue/query.toml", &top, &retired);
     review(root);
+}
+
+/// `sf.query.select.k3`, a case `base()` judges, gone and its receipt adopted with any reason.
+pub(crate) fn adopting_k3(mut snapshot: Snapshot) -> Snapshot {
+    snapshot
+        .syntax_error_cases_rejected
+        .remove("sf.query.select.k3");
+    snapshot.adopted_rows = Some(BTreeSet::from(["sf.query.select.k3".to_owned()]));
+    snapshot
+}
+
+/// `listed_today()` giving `sf.query.select.k3`'s removal a reason.
+pub(crate) fn k3_removal_listed() -> ReceiptDisagreements {
+    ReceiptDisagreements {
+        removed_cases: BTreeMap::from([(
+            "sf.query.select.k3".to_owned(),
+            "the documentation no longer shows it".to_owned(),
+        )]),
+        ..listed_today()
+    }
 }
 
 /// `snapshot` with `sf.query.select.k5`'s refusal adopted as a former orphan.

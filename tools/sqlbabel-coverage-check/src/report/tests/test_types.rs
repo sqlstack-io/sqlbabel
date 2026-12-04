@@ -3,11 +3,12 @@ use std::path::Path;
 use crate::check::models::LocalVerdict;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 
-/// A change from the base snapshot, and the diff it must produce.
+/// A change from the base snapshot, the diff it must produce, and whether that diff fails.
 pub(crate) struct DiffTestCase {
     pub(crate) description: &'static str,
     pub(crate) head: fn(Snapshot) -> Snapshot,
     pub(crate) expected_diff: SnapshotDiff,
+    pub(crate) fails: bool,
 }
 
 /// A change to both snapshots, and the diff it must produce.

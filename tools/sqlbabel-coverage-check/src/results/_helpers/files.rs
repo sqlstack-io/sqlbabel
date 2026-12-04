@@ -13,12 +13,12 @@ use crate::results::constants::{
     ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, DECLARED_CONVERT_REFUSAL_SUBJECT,
     DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
     FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT,
-    RESULTS_REVIEW_FILE,
+    RESULTS_REVIEW_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, LinksFile,
     NotTranslatableFile, NotTranslatableGroup, ResultsFiles, ResultsReviewFile,
-    TranslationObligation,
+    TranslationObligation, UnreachedCitationsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -135,6 +135,9 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     for group in &links.cited_forms {
         if group.reason.trim().is_empty() || group.forms.is_empty() {
             problems.push("cited_forms: needs forms and a reason".to_owned());
+        }
+        for construct in group.constructs.iter().filter(|key| !is_construct(key)) {
+            problems.push(format!("cited_forms: {construct} is not a construct key"));
         }
         for form in &group.forms {
             if !catalogued.contains(form.as_str()) {
@@ -355,6 +358,7 @@ pub(crate) fn load_files(
     }
     let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
+    let unreached = load_unreached(directory, &obligations)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -371,7 +375,43 @@ pub(crate) fn load_files(
         argument_types,
         tolerance: BTreeSet::new(),
         policy_sha256: String::new(),
+        unreached,
     })
+}
+
+/// The citations `unreached-citations.toml` under `directory` lists, empty without the file, or every problem: an entry listed twice or naming no citation an obligation makes.
+fn load_unreached(
+    directory: &Path,
+    obligations: &[TranslationObligation],
+) -> Result<BTreeSet<String>, Vec<String>> {
+    let path = directory.join(UNREACHED_CITATIONS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: UnreachedCitationsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut cited: BTreeSet<String> = BTreeSet::new();
+    for obligation in obligations {
+        cited.extend(
+            obligation
+                .cases
+                .iter()
+                .map(|case| format!("{} {case}", obligation.id)),
+        );
+    }
+    let mut problems: Vec<String> = Vec::new();
+    let mut listed: BTreeSet<String> = BTreeSet::new();
+    for citation in file.citations {
+        let key = format!("{} {}", citation.obligation, citation.case);
+        if !cited.contains(&key) {
+            problems.push(format!(
+                "unreached citations: {key} is no citation an obligation makes"
+            ));
+        } else if !listed.insert(key.clone()) {
+            problems.push(format!("unreached citations: {key} is listed twice"));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(listed),
+        false => Err(problems),
+    }
 }
 
 /// The forms `[[cited_forms]]` lists.

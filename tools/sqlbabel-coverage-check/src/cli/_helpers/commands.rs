@@ -539,7 +539,7 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
             &diff.disagreements_added,
         ),
         (
-            "REGRESSION receipts refused as syntax whose case was removed, that receipt-disagreements.toml's removed_cases does not give a reason for",
+            "REGRESSION receipts refused as syntax whose case was removed, orphaned or adopted, that receipt-disagreements.toml's removed_cases does not give a reason for",
             &diff.reject_cases_removed,
         ),
         (
@@ -575,8 +575,14 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
         ("CATALOGUE files changed", &diff.catalogue_files_changed),
         ("CATALOGUE forms added", &diff.forms_added),
         ("CATALOGUE forms removed", &diff.forms_removed),
-        ("forms gained", &diff.forms_gained),
-        ("obligations gained", &diff.obligations_gained),
+        (
+            "GAINED forms the baseline does not claim; re-record it",
+            &diff.forms_gained,
+        ),
+        (
+            "GAINED obligations the baseline does not claim; re-record it",
+            &diff.obligations_gained,
+        ),
     ];
     let mut lines: Vec<String> = lists
         .iter()
