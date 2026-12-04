@@ -115,8 +115,29 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: None,
         },
         DuckdbMessageTestCase {
-            description: "a catalog error has no kind",
-            message: "Catalog Error: Table with name t does not exist".to_owned(),
+            description: "a missing table is an object not found",
+            message: "Catalog Error: Table with name u does not exist!\nDid you mean \"t\"?"
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectNotFound),
+        },
+        DuckdbMessageTestCase {
+            description: "a table in a missing schema is an object not found",
+            message: "Catalog Error: Table with name \"s9.x\" does not exist because schema \"s9\" does not exist.".to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectNotFound),
+        },
+        DuckdbMessageTestCase {
+            description: "a schema created again is an object that exists",
+            message: "Catalog Error: Schema with name \"s1\" already exists!".to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectExists),
+        },
+        DuckdbMessageTestCase {
+            description: "a missing object whose name holds another kind's words is still an object not found",
+            message: "Catalog Error: Table with name Overflow does not exist!".to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectNotFound),
+        },
+        DuckdbMessageTestCase {
+            description: "a catalog error naming no object has no kind, though its words name another",
+            message: "Catalog Error: Cannot drop entry \"out of range\" because there are entries that depend on it.".to_owned(),
             expected_failure: None,
         },
     ];

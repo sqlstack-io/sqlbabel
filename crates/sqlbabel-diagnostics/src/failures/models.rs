@@ -36,6 +36,10 @@ pub enum ErrorKind {
     ConstraintViolation,
     /// An error the query raises on purpose with its own message, as Databricks' RAISE_ERROR and ASSERT_TRUE.
     UserRaised,
+    /// A catalog object, such as a table, view, schema or function, created under a name one already has.
+    ObjectExists,
+    /// A catalog object, such as a table, view, schema or function, named but missing.
+    ObjectNotFound,
 }
 
 impl ErrorKind {
@@ -56,6 +60,8 @@ impl ErrorKind {
             Self::Compilation => "compilation",
             Self::ConstraintViolation => "constraint_violation",
             Self::UserRaised => "user_raised",
+            Self::ObjectExists => "object_exists",
+            Self::ObjectNotFound => "object_not_found",
         }
     }
 }

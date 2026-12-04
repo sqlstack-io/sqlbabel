@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
-use crate::databricks::profile::tests::test_types::{FailureKindTestCase, UserRaisedTestCase};
+use crate::databricks::profile::tests::test_types::{
+    FailureKindTestCase, ObjectErrorTestCase, UserRaisedTestCase,
+};
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
 use crate::verify::_helpers::error_check::error_check;
@@ -118,6 +120,34 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "a schema created again is an object that exists",
+            message: Some(
+                "[SCHEMA_ALREADY_EXISTS] Cannot create schema `s1` because it already exists. SQLSTATE: 42P06",
+            ),
+            expected_kind: Some(ErrorKind::ObjectExists),
+        },
+        FailureKindTestCase {
+            description: "a missing table or view is an object not found",
+            message: Some(
+                "[TABLE_OR_VIEW_NOT_FOUND] The table or view `u` cannot be found. SQLSTATE: 42P01",
+            ),
+            expected_kind: Some(ErrorKind::ObjectNotFound),
+        },
+        FailureKindTestCase {
+            description: "a missing catalog, as the warehouse names it, is an object not found",
+            message: Some(
+                "[NO_SUCH_CATALOG_EXCEPTION] Catalog 'c9' was not found. Please verify the catalog name and then retry the query or command again. SQLSTATE: 42704",
+            ),
+            expected_kind: Some(ErrorKind::ObjectNotFound),
+        },
+        FailureKindTestCase {
+            description: "a missing struct field is no catalog object",
+            message: Some(
+                "[FIELD_NOT_FOUND] No such struct field `c` in `a`, `b`. SQLSTATE: 42704",
+            ),
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "a class no kind is known for",
             message: Some("[H3_INVALID_CELL_ID] -7 is not a valid H3 cell ID SQLSTATE: 22023"),
             expected_kind: None,
@@ -210,6 +240,100 @@ fn given_a_recorded_user_raised_error_when_duckdb_fails_then_only_its_own_raise_
                     kind: ErrorKind::UserRaised
                 }
             ),
+            test_case.expected_agrees,
+            "{}: {check:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_recorded_object_error_when_duckdb_fails_then_only_the_same_object_kind_agrees() {
+    let policy = load_policy(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-databricks.toml"),
+    )
+    .expect("the Databricks policy loads");
+    let rule = "rule.databricks.object";
+    let failure_modes: FailureModes = [(
+        rule.to_owned(),
+        [
+            ErrorKind::ObjectExists,
+            ErrorKind::ObjectNotFound,
+            ErrorKind::DivisionByZero,
+        ]
+        .map(|kind| FailureMode {
+            kind,
+            snowflake: &[],
+        })
+        .to_vec(),
+    )]
+    .into();
+    let provenance = Provenance {
+        rules: [rule.to_owned()].into(),
+        ..Provenance::default()
+    };
+    let exists = "[SCHEMA_ALREADY_EXISTS] Cannot create schema `s1` because it already exists. SQLSTATE: 42P06";
+    let missing =
+        "[TABLE_OR_VIEW_NOT_FOUND] The table or view `u` cannot be found. SQLSTATE: 42P01";
+    let test_cases = [
+        ObjectErrorTestCase {
+            description: "a schema DuckDB also finds existing agrees",
+            recorded: exists,
+            error: "Catalog Error: Schema with name \"s1\" already exists!",
+            expected_agrees: true,
+        },
+        ObjectErrorTestCase {
+            description: "a table DuckDB also finds missing agrees",
+            recorded: missing,
+            error: "Catalog Error: Table with name u does not exist!",
+            expected_agrees: true,
+        },
+        ObjectErrorTestCase {
+            description: "an existing object is no match for a missing one",
+            recorded: exists,
+            error: "Catalog Error: Schema with name s1 does not exist!",
+            expected_agrees: false,
+        },
+        ObjectErrorTestCase {
+            description: "a missing object is no match for an existing one",
+            recorded: missing,
+            error: "Catalog Error: Table with name \"u\" already exists!",
+            expected_agrees: false,
+        },
+        ObjectErrorTestCase {
+            description: "a value error is no match for a missing object",
+            recorded: missing,
+            error: "Invalid Input Error: Division by zero",
+            expected_agrees: false,
+        },
+        ObjectErrorTestCase {
+            description: "a missing object is no match for a value error",
+            recorded: "[DIVIDE_BY_ZERO] Division by zero. SQLSTATE: 22012",
+            error: "Catalog Error: Table with name u does not exist!",
+            expected_agrees: false,
+        },
+        ObjectErrorTestCase {
+            description: "a catalog error naming no object stays unknown, so no match",
+            recorded: missing,
+            error: "Catalog Error: Cannot drop entry \"u\" because there are entries that depend on it.",
+            expected_agrees: false,
+        },
+    ];
+    for test_case in test_cases {
+        let recorded = RecordedFailure {
+            environment: None,
+            errno: None,
+            sqlstate: None,
+            message: Some(test_case.recorded.to_owned()),
+        };
+        let check = error_check(
+            (&recorded, test_case.error),
+            &provenance,
+            (&policy, &failure_modes),
+        );
+        assert_eq!(
+            matches!(check, ErrorCheck::Agrees { .. }),
             test_case.expected_agrees,
             "{}: {check:?}",
             test_case.description

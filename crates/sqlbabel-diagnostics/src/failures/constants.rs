@@ -221,6 +221,19 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
 /// How DuckDB starts the message of a row a constraint refuses; read only as a prefix, as the message quotes the key or the CHECK, whose text may hold any fragment below, and other messages may quote these words.
 pub const CONSTRAINT_ERROR_PREFIX: &str = "Constraint Error:";
 
+/// How DuckDB starts the message of a catalog failure; read only as a prefix, as the message quotes the object's name, which may hold any fragment below.
+pub const CATALOG_ERROR_PREFIX: &str = "Catalog Error:";
+
+/// How DuckDB ends the first line of a catalog failure naming an object, `<Type> with name <name> ...`, and the kind each ending gives; any other catalog failure has no kind.
+pub const CATALOG_OBJECT_ENDINGS: &[(&str, ErrorKind)] = &[
+    (" already exists!", ErrorKind::ObjectExists),
+    (" does not exist!", ErrorKind::ObjectNotFound),
+    (" does not exist.", ErrorKind::ObjectNotFound),
+];
+
+/// The words a catalog failure naming an object puts after its type.
+pub const CATALOG_OBJECT_MARKER: &str = " with name ";
+
 /// How DuckDB words a MERGE whose source matches one target row more than once under an UPDATE or DELETE, which the source rejects as a cardinality violation.
 pub const MERGE_ROW_MATCHED_TWICE: &str =
     "MERGE INTO command cannot affect the same target row more than once";
