@@ -12,6 +12,7 @@ use crate::postgres::conversion::_helpers::effects::enums::{fold_enum_calls, mar
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object, returned_query,
 };
+use crate::postgres::conversion::_helpers::effects::range_types::mark_range_casts;
 use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
     delete, execute, insert, merge, prepare, select_into, truncate, update,
@@ -91,6 +92,10 @@ pub(crate) fn effect_statement(
     let node = match catalog.types.is_empty() {
         true => node,
         false => mark_enum_casts(&node, catalog)?,
+    };
+    let node = match catalog.ranges.is_empty() {
+        true => node,
+        false => mark_range_casts(&node, catalog),
     };
     let sql = converted(&node, (catalog, log))?;
     if advancing != LastSequence::Undefined {

@@ -18,6 +18,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
     let test_cases = [
         DiffTestCase {
             description: "only the parser tree moved",
+            fails: false,
             head: |head| Snapshot {
                 parser_tree: None,
                 ..head
@@ -26,6 +27,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a verified form went stale and an excluded one lost its review",
+            fails: true,
             head: |mut head| {
                 head.forms
                     .insert("sf.query.select".to_owned(), FormState::Unverified);
@@ -41,7 +43,8 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
             },
         },
         DiffTestCase {
-            description: "a form verified that was not, which is a gain and no regression",
+            description: "a form verified that was not: a gain, failing until the baseline claims it",
+            fails: true,
             head: |mut head| {
                 head.forms
                     .insert("sf.query.with".to_owned(), FormState::Verified);
@@ -56,7 +59,21 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
             },
         },
         DiffTestCase {
-            description: "obligations gained past 999 are listed by number, not as text",
+            description: "a form newly excluded by review, with no obligation gained, fails too",
+            fails: true,
+            head: |mut head| {
+                head.forms
+                    .insert("sf.query.with".to_owned(), FormState::Excluded);
+                head
+            },
+            expected_diff: SnapshotDiff {
+                forms_gained: ids(&["sf.query.with"]),
+                ..SnapshotDiff::default()
+            },
+        },
+        DiffTestCase {
+            description: "obligations gained past 999 are listed by number, not as text, and fail",
+            fails: true,
             head: |mut head| {
                 for number in ["o1000", "o999", "o100"] {
                     head.satisfied_obligations
@@ -75,6 +92,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "the catalogue changed: a file hash, a form added and one removed",
+            fails: true,
             head: |mut head| {
                 head.catalogue_files
                     .insert("catalogue/query.toml".to_owned(), "b".repeat(64));
@@ -94,6 +112,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a case Snowflake parsed and the base parser accepted is now rejected",
+            fails: true,
             head: |mut head| {
                 head.parsed_cases.remove("sf.query.select.k1");
                 head.refused_cases.insert("sf.query.select.k1".to_owned());
@@ -107,6 +126,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a refused case now parsing, or one leaving the receipts, is no regression but resolves its entry",
+            fails: true,
             head: |mut head| {
                 head.refused_cases.remove("sf.query.with.k2");
                 head.parsed_cases.insert("sf.query.with.k2".to_owned());
@@ -120,6 +140,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a receipt the head newly contradicts, cited by a form or not, is a regression",
+            fails: true,
             head: |head| Snapshot {
                 receipt_contradictions: Some(BTreeSet::from(["retired-1".to_owned()])),
                 ..head
@@ -132,6 +153,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a documented case's receipt newly contradicted is listed apart",
+            fails: true,
             head: |mut head| {
                 head.documented_cases
                     .insert("sf.query.select.k3".to_owned());
@@ -147,6 +169,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a receipt without SQL to judge is listed, not a regression",
+            fails: false,
             head: |head| Snapshot {
                 unjudged_receipts: Some(BTreeSet::from(["retired-2".to_owned()])),
                 ..head
@@ -158,6 +181,7 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
         },
         DiffTestCase {
             description: "a verified form removed from the catalogue is also lost",
+            fails: true,
             head: |mut head| {
                 head.forms.remove("sf.query.select");
                 head
@@ -176,7 +200,12 @@ fn given_a_later_snapshot_when_diffing_then_regressions_and_catalogue_changes_ar
             &listed_today(),
             (Some(&listed_today()), None),
         );
-        assert_eq!(diff, test_case.expected_diff, "{}", test_case.description);
+        assert_eq!(
+            (&diff, diff_fails(&diff)),
+            (&test_case.expected_diff, test_case.fails),
+            "{}",
+            test_case.description
+        );
     }
 }
 

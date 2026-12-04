@@ -994,6 +994,35 @@ forms = ["pg.query.select.select"]
 constructs = ["clause:distinct"]
 forms = ["pg.query.select.select"]
 
+[[link]]
+constructs = ["clause:distinct_on"]
+forms = ["pg.query.select.select"]
+
+# UNION, INTERSECT and EXCEPT, with or without ALL: the SELECT synopsis's set operations.
+[[link]]
+constructs = ["node:union"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["node:intersect"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:union_all"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:intersect_all"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:except_all"]
+forms = ["pg.query.select.select"]
+
 # Aggregate and window calls, by the shape PostgreSQL's scanner reads: a plain aggregate call, ALL, DISTINCT or *,
 # WITHIN GROUP, and OVER a window definition or a window name. A * elsewhere is the SELECT list's.
 [[link]]
@@ -1789,6 +1818,15 @@ forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[link]]
 constructs = ["fn:VS"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+# The constructors of the range types the CREATE TYPE ... AS RANGE cases create, called by the type's name.
+[[link]]
+constructs = ["fn:FLOATRANGE"]
+forms = ["pg.expressions.sql-expressions.function-call"]
+
+[[link]]
+constructs = ["fn:INTSPAN"]
 forms = ["pg.expressions.sql-expressions.function-call"]
 
 [[no_form]]

@@ -148,6 +148,127 @@ cases = ["cases/translation/query/select-into.toml#e001"]
 required = true
 
 [[obligation]]
+id = "pg.query.select.select.t001"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer, text"
+note = "SELECT DISTINCT with WHERE, GROUP BY, HAVING, ORDER BY NULLS LAST, LIMIT and OFFSET, the synopsis's clauses in one statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t002"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer, text"
+note = "SELECT DISTINCT ON keeps the first row of each group in the ORDER BY order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t003"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "numeric"
+note = "FETCH FIRST n ROWS WITH TIES keeps the rows that tie with the last one. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t004"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "bigint, text"
+note = "A window the WINDOW clause names, read by a window function in the select list. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t005"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "double precision, boolean"
+note = "A select list of * and an expression, with an output name ORDER BY reads. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t006"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer"
+note = "UNION, INTERSECT and EXCEPT of SELECTs, INTERSECT binding first, then ORDER BY of the whole. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t007"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer"
+note = "FETCH FIRST 3 ROWS WITH TIES where the third row ties with the fourth: four rows. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t008"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer"
+note = "WITH TIES over a descending key, whose NULLs sort first and tie with each other. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h008"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t009"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer"
+note = "WITH TIES where the NULLs an ascending key sorts last straddle the cut. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h009"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t010"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer"
+note = "UNION ALL, INTERSECT ALL and EXCEPT ALL keep and count duplicates, INTERSECT ALL binding first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h010"]
+required = true
+
+[[obligation]]
+id = "pg.query.select.select.t011"
+form = "pg.query.select.select"
+kind = "type_combination"
+target = "integer, text"
+note = "A set operation's ORDER BY names the first branch's output column, and LIMIT cuts the whole result. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.hand.toml#h011"]
+required = true
+
+[[obligation]]
 id = "pg.query.select.table.t001"
 form = "pg.query.select.table"
 kind = "type_combination"
