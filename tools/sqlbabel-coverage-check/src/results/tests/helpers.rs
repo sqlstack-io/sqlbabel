@@ -538,16 +538,32 @@ pub(crate) fn form_state_diff(base: ResultState, head: ResultState) -> (bool, us
 /// The measure of `statements` with COUNT_IF's one obligation met by its cited case, and the given declared refusals and sign-offs.
 pub(crate) fn measure_declared(
     statements: Vec<RecordedStatement>,
+    files: (&str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    measure_declared_citing(statements, files, &[COUNT_IF_CASE])
+}
+
+/// The measure of `statements` with `declared` and `review` as the declared-refusal and review files, and COUNT_IF's one required obligation citing `cited`.
+pub(crate) fn measure_declared_citing(
+    statements: Vec<RecordedStatement>,
     (declared, review): (&str, &str),
+    cited: &[&str],
 ) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     let translation = directory.path().join("translation");
     write(&translation, "form-links.toml", LINKS);
+    let cases: Vec<String> = cited
+        .iter()
+        .map(|reference| format!("\"cases/{reference}\""))
+        .collect();
     write(
         &translation,
         "obligations/functions.toml",
-        &obligation(1, &citing(COUNT_IF_CASE)),
+        &obligation(
+            1,
+            &format!("cases = [{}]\nrequired = true", cases.join(", ")),
+        ),
     );
     write(&translation, "declared-refusals.toml", declared);
     write(&translation, "reviews/results.toml", review);

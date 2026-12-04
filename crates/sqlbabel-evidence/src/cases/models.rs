@@ -292,6 +292,8 @@ pub struct LoadedCase {
     pub session_parameters: BTreeMap<String, SessionValue>,
     /// Its profile's pinned parameters, set while recording but not hashed.
     pub pinned_parameters: BTreeMap<String, SessionValue>,
+    /// Its profile's fixture-schema defaults, proven only by the recorded session defaults.
+    pub fixture_schema: BTreeMap<String, SessionValue>,
     /// The full source SQL that is recorded.
     pub source_sql: String,
     /// How rows compare.

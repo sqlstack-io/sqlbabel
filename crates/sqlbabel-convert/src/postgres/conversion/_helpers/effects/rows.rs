@@ -51,6 +51,7 @@ pub(crate) fn insert(
     let _rule = log.rule(DML_RULE);
     let name = object_name(field(insert, "table"))?;
     let relation: Relation = catalog.relation(&name)?.clone();
+    relation.unmaterialized("insert")?;
     if !relation.keys.is_empty() || !relation.not_null.is_empty() {
         drop(log.rule(CONSTRAINT_RULE));
     }
@@ -184,6 +185,7 @@ pub(crate) fn update(
     let _rule = log.rule(DML_RULE);
     let name = object_name(field(update, "table"))?;
     let relation = catalog.relation(&name)?.clone();
+    relation.unmaterialized("update")?;
     let scope = relation_scope(&relation);
     let mut assignments: Vec<String> = Vec::new();
     for pair in list(update, "set") {
@@ -216,7 +218,9 @@ pub(crate) fn delete(
     let delete = understood(payload, "delete", &["table", "where_clause"])?;
     let _rule = log.rule(DML_RULE);
     let name = object_name(field(delete, "table"))?;
-    let scope = relation_scope(catalog.relation(&name)?);
+    let relation = catalog.relation(&name)?;
+    relation.unmaterialized("delete")?;
+    let scope = relation_scope(relation);
     let filter = condition(field(delete, "where_clause"), &scope, log)?;
     Ok(format!("DELETE FROM {}{filter}", written_name(&name)))
 }
@@ -254,6 +258,7 @@ pub(crate) fn merge(
     let _rule = log.rule(MERGE_RULE);
     let (target, target_alias) = aliased_table(field(merge, "this"))?;
     let relation = catalog.relation(&target)?.clone();
+    relation.unmaterialized("merge")?;
     if relation.view {
         return Err(refused(
             "merge",
@@ -651,6 +656,7 @@ pub(crate) fn truncate(
     for table in tables {
         let name = object_name(table)?;
         let relation = catalog.relation(&name)?;
+        relation.unmaterialized("truncate")?;
         if relation.view {
             return Err(refused(
                 "truncate",

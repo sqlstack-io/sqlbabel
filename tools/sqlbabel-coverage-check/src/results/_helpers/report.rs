@@ -310,6 +310,7 @@ pub(crate) fn form_results(
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut declared: BTreeSet<&str> = BTreeSet::new();
+    let mut refusing: BTreeSet<&str> = BTreeSet::new();
     let effect_forms = effect_forms(files);
     for obligation in files
         .obligations
@@ -317,6 +318,10 @@ pub(crate) fn form_results(
         .filter(|obligation| obligation.required)
     {
         declared.insert(obligation.form.as_str());
+        if states.get(&obligation.id) == Some(&ObligationState::DeclaredRefusal) {
+            refusing.insert(obligation.form.as_str());
+            continue;
+        }
         if !matches!(
             states.get(&obligation.id),
             Some(ObligationState::Met | ObligationState::Uncredited)
@@ -362,7 +367,7 @@ pub(crate) fn form_results(
             (id, family),
             is_listed,
             (statements, accepted),
-            (unmet_here, declared.contains(id)),
+            (unmet_here, declared.contains(id), refusing.contains(id)),
         ));
     }
     match problems.is_empty() {
@@ -423,6 +428,7 @@ pub(crate) fn assemble(
             ObligationState::Held => &mut obligations.held,
             ObligationState::Unmeasured => &mut obligations.unmeasured,
             ObligationState::Uncredited => &mut obligations.uncredited,
+            ObligationState::DeclaredRefusal => &mut obligations.declared_refusal,
         } += 1;
     }
     let uncredited = uncredited_cases(&files.links);

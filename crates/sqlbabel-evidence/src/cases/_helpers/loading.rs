@@ -197,6 +197,7 @@ fn expand(
         session_profile: file.session_profile.clone(),
         session_parameters: parameters.clone(),
         pinned_parameters: pinned.clone(),
+        fixture_schema: profile.fixture_schema.clone(),
         source_sql: sql,
         order: row_order(case),
         hash,
@@ -310,6 +311,19 @@ fn file_problems(relative: &str, file: &CaseFile, policy: &Policy) -> Vec<String
                     file.category,
                     missing.join(", ")
                 ));
+            }
+            if requirement.tagless {
+                problems.extend(
+                    file.cases
+                        .iter()
+                        .filter(|case| !case.tags.is_empty())
+                        .map(|case| {
+                            format!(
+                                "{relative}#{}: category `{}` is tagless, so its cases carry no tag",
+                                case.id, file.category
+                            )
+                        }),
+                );
             }
         }
     }

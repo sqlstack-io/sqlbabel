@@ -377,6 +377,8 @@ pub enum ObligationState {
     Unmeasured,
     /// Required, and every cited case is uncredited; an obligation of its form and kind with credited cases stands in for it.
     Uncredited,
+    /// Required, and every credited cited case is a statement of a signed-off declared convert-refusal group: neither met nor unmet, and its form at best matches apart from declared refusals.
+    DeclaredRefusal,
 }
 
 /// Obligation counts by state.
@@ -389,6 +391,8 @@ pub struct ObligationTally {
     pub unmeasured: usize,
     #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
     pub uncredited: usize,
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub declared_refusal: usize,
 }
 
 /// The loaded link and list files, checked against the catalogue.

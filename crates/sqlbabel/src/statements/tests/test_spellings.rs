@@ -370,6 +370,34 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &["spelling:sql_json_array", "spelling:sql_json_object"],
         },
         PostgresSpellingsTestCase {
+            description: "an operator beside a tsvector or tsquery column or cast keys its text search form, and not beside text alone",
+            sql: "SELECT v @@ q, q || q, q && CAST('a' AS tsquery), q <-> q, q @> q, q <@ q, s || s FROM t",
+            columns: &[("v", "tsvector"), ("q", "tsquery"), ("s", "text")],
+            expected_keys: &[
+                "syntax:textsearch_at_at",
+                "syntax:textsearch_bar_bar",
+                "syntax:textsearch_amp_amp",
+                "syntax:textsearch_lt_minus_gt",
+                "syntax:textsearch_at_gt",
+                "syntax:textsearch_lt_at",
+            ],
+            expected_absent_keys: &["syntax:array_bar_bar", "syntax:geometry_lt_minus_gt"],
+        },
+        PostgresSpellingsTestCase {
+            description: "the XML constructors and JSON_TABLE, which the grammar writes as keyword calls, key their names",
+            sql: "SELECT XMLCONCAT(x, x), xmlelement(name a, x), xmlforest(x), xmlpi(name p), XMLSERIALIZE(CONTENT x AS text) FROM t, json_table(j, '$' COLUMNS (k text)) AS jt",
+            columns: &[],
+            expected_keys: &[
+                "spelling:sql_xmlconcat",
+                "spelling:sql_xmlelement",
+                "spelling:sql_xmlforest",
+                "spelling:sql_xmlpi",
+                "spelling:sql_xmlserialize",
+                "spelling:sql_json_table",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
             description: "a JSON or array column cast or subscripted beside an operator, a CTE's subquery and json_object of arrays key no JSON, array or SQL/JSON form",
             sql: "WITH u AS (SELECT 1), v AS MATERIALIZED (SELECT 2) SELECT 'a' || j::text, 'x' || a[1], json_object(ARRAY['k', 'v']), x UNION DISTINCT (SELECT 2) FROM t",
             columns: &[("j", "jsonb"), ("a", "text[]")],
@@ -564,6 +592,77 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             description: "SET TIME ZONE, SET of a parameter and SET ROLE are three forms, the last none here",
             sql: "SET TIME ZONE 'UTC';\nSET LOCAL TimeZone = 'UTC';\nSET ROLE r",
             expected_keys: &["spelling:stmt_set_parameter", "spelling:stmt_set_time_zone"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "SET TRANSACTION, its SNAPSHOT and SET SESSION CHARACTERISTICS are three forms, none a parameter",
+            sql: "SET TRANSACTION READ WRITE;\nSET TRANSACTION SNAPSHOT '1';\nSET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE",
+            expected_keys: &[
+                "spelling:stmt_set_transaction",
+                "spelling:stmt_set_transaction_snapshot",
+                "spelling:stmt_set_session_characteristics",
+            ],
+            expected_absent_keys: &["spelling:stmt_set_parameter"],
+        },
+        EffectSpellingsTestCase {
+            description: "domains, collations and materialized views are created, renamed, moved and dropped as forms of their own; their other actions are none of these",
+            sql: "CREATE DOMAIN d AS integer;\nALTER DOMAIN d RENAME TO e;\nALTER DOMAIN e SET SCHEMA s;\nALTER DOMAIN s.e ADD CONSTRAINT k CHECK (VALUE > 0);\nDROP DOMAIN s.e;\nCREATE COLLATION c1 FROM \"C\";\nCREATE COLLATION c3 (locale = 'C');\nALTER COLLATION c1 RENAME TO c2;\nALTER COLLATION c2 SET SCHEMA s;\nDROP COLLATION s.c2;\nCREATE MATERIALIZED VIEW mv AS SELECT 1 AS a;\nALTER MATERIALIZED VIEW mv RENAME COLUMN a TO b;\nALTER MATERIALIZED VIEW mv RENAME TO mv2;\nALTER MATERIALIZED VIEW mv2 SET SCHEMA s;\nALTER MATERIALIZED VIEW s.mv2 SET TABLESPACE x;\nREFRESH MATERIALIZED VIEW s.mv2;\nDROP MATERIALIZED VIEW s.mv2",
+            expected_keys: &[
+                "spelling:stmt_create_domain",
+                "spelling:stmt_alter_domain_rename_to",
+                "spelling:stmt_alter_domain_set_schema",
+                "spelling:stmt_drop_domain",
+                "spelling:stmt_create_collation_from",
+                "spelling:stmt_alter_collation_rename_to",
+                "spelling:stmt_alter_collation_set_schema",
+                "spelling:stmt_drop_collation",
+                "spelling:stmt_create_materialized_view",
+                "spelling:stmt_alter_materialized_view_rename_column",
+                "spelling:stmt_alter_materialized_view_rename_to",
+                "spelling:stmt_alter_materialized_view_set_schema",
+                "spelling:stmt_refresh_materialized_view",
+                "spelling:stmt_drop_materialized_view",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_create_view",
+                "spelling:stmt_drop_view",
+                "spelling:stmt_alter_view_rename_to",
+                "spelling:stmt_alter_view_set_schema",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "ALTER TYPE's actions are a form each by their first action; its OWNER TO is none",
+            sql: "ALTER TYPE mood ADD VALUE 'great' BEFORE 'ok';\nALTER TYPE mood RENAME VALUE 'ok' TO 'fine';\nALTER TYPE comp RENAME ATTRIBUTE a TO z;\nALTER TYPE comp ALTER ATTRIBUTE b TYPE bigint, ADD ATTRIBUTE e date;\nALTER TYPE comp DROP ATTRIBUTE IF EXISTS zz;\nALTER TYPE mood RENAME TO feeling;\nALTER TYPE feeling SET SCHEMA s;\nALTER TYPE s.feeling OWNER TO r",
+            expected_keys: &[
+                "spelling:stmt_alter_type_add_value",
+                "spelling:stmt_alter_type_rename_value",
+                "spelling:stmt_alter_type_rename_attribute",
+                "spelling:stmt_alter_type_alter_attribute",
+                "spelling:stmt_alter_type_drop_attribute",
+                "spelling:stmt_alter_type_rename_to",
+                "spelling:stmt_alter_type_set_schema",
+            ],
+            expected_absent_keys: &["spelling:stmt_alter_type_add_attribute"],
+        },
+        EffectSpellingsTestCase {
+            description: "a typed table's OF and NOT OF and turning row-level security off are forms; turning it on is not one here",
+            sql: "ALTER TABLE u OF comp;\nALTER TABLE u NOT OF;\nALTER TABLE t DISABLE ROW LEVEL SECURITY;\nALTER TABLE t ENABLE ROW LEVEL SECURITY",
+            expected_keys: &[
+                "spelling:stmt_alter_table_of",
+                "spelling:stmt_alter_table_not_of",
+                "spelling:stmt_alter_table_disable_row_level_security",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "DECLARE, FETCH, MOVE and CLOSE of a cursor are four forms",
+            sql: "BEGIN;\nDECLARE c CURSOR FOR SELECT 1 AS a ORDER BY a;\nMOVE 1 IN c;\nFETCH ALL FROM c;\nCLOSE ALL;\nCOMMIT",
+            expected_keys: &[
+                "spelling:stmt_declare",
+                "spelling:stmt_move",
+                "spelling:stmt_fetch",
+                "spelling:stmt_close",
+            ],
             expected_absent_keys: &[],
         },
     ];
@@ -762,6 +861,57 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
             expected_absent_keys: &["spelling:stmt_set_variable", "spelling:stmt_set_time_zone"],
         },
+        EffectSpellingsTestCase {
+            description: "CLONE keys its CREATE or REPLACE form, not CREATE TABLE",
+            sql: "CREATE TABLE u SHALLOW CLONE t;\nCREATE OR REPLACE TABLE v DEEP CLONE t",
+            expected_keys: &[
+                "spelling:stmt_create_table_clone",
+                "spelling:stmt_replace_table_clone",
+            ],
+            expected_absent_keys: &["spelling:stmt_create_table"],
+        },
+        EffectSpellingsTestCase {
+            description: "INSERT REPLACE ON and REPLACE USING key their forms, and a PARTITION spec its own",
+            sql: "INSERT INTO t AS x REPLACE ON x.a <=> y.a (SELECT * FROM u) AS y;\nINSERT INTO t REPLACE USING (a) SELECT * FROM u;\nINSERT INTO p PARTITION (b = 3) VALUES (7)",
+            expected_keys: &[
+                "spelling:stmt_insert_into",
+                "spelling:stmt_insert_replace_on",
+                "spelling:stmt_insert_replace_using",
+                "spelling:stmt_partition_spec",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a plain INSERT keys no REPLACE form and no PARTITION spec",
+            sql: "INSERT INTO t SELECT * FROM u",
+            expected_keys: &["spelling:stmt_insert_into"],
+            expected_absent_keys: &[
+                "spelling:stmt_insert_replace_on",
+                "spelling:stmt_insert_replace_using",
+                "spelling:stmt_partition_spec",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "EXECUTE IMMEDIATE, ANALYZE, REFRESH TABLE and REFRESH FUNCTION each key theirs",
+            sql: "EXECUTE IMMEDIATE 'UPDATE t SET a = 1';\nANALYZE TABLE t COMPUTE STATISTICS;\nREFRESH TABLE t;\nREFRESH FUNCTION f",
+            expected_keys: &[
+                "spelling:stmt_analyze_table",
+                "spelling:stmt_execute_immediate",
+                "spelling:stmt_refresh_function",
+                "spelling:stmt_refresh_table",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a SET of a setting that is a form of its own keys that setting, a query tag by its setting, any case",
+            sql: "SET use_cached_result = FALSE;\nSET QUERY_TAGS['k'] = 'v';\nSET MAX_PARTITION_BYTES = 64mb",
+            expected_keys: &[
+                "spelling:stmt_set_max_partition_bytes",
+                "spelling:stmt_set_query_tags",
+                "spelling:stmt_set_use_cached_result",
+            ],
+            expected_absent_keys: &["spelling:stmt_set_variable"],
+        },
     ];
     for test_case in test_cases {
         let statements = parse_databricks(test_case.sql)
@@ -780,6 +930,53 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             .collect();
         assert_eq!(
             present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_keys_the_table_pipeline()
+ {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a pipeline starting TABLE keys the table pipeline",
+            sql: "TABLE t |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a TABLE pipeline in a subquery keys it too",
+            sql: "SELECT * FROM (TABLE t |> WHERE a > 0) AS q",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a pipeline starting FROM or SELECT, and a TABLE statement without a pipe, key no table pipeline",
+            sql: "FROM t |> WHERE a > 0;\nSELECT * FROM t |> WHERE a > 0;\nTABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = parse_databricks(test_case.sql)
+            .map(|parsed| parsed.statements)
+            .unwrap_or_default();
+        let keys: BTreeSet<String> = statements
+            .iter()
+            .flat_map(|statement| tree_spellings(statement, EvidenceDialect::Databricks))
+            .collect();
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            (present.as_slice(), !statements.is_empty()),
+            (test_case.expected_keys, true),
             "{}: {keys:?}",
             test_case.description
         );

@@ -66,6 +66,8 @@ const TO_WORD: &str = "to";
 const AS_WORD: &str = "as";
 /// The word of a `CREATE TABLE` that makes it `OF` a type.
 const OF_WORD: &str = "of";
+/// The word of a `CREATE COLLATION` that copies an existing collation.
+const FROM_WORD: &str = "from";
 /// The word of a `CREATE FUNCTION` whose body is one `RETURN` expression.
 const RETURN_WORD: &str = "return";
 /// The word that closes a `BEGIN ATOMIC` body.
@@ -169,6 +171,11 @@ fn statement_key(words: &[&str]) -> Option<&'static str> {
         ["show", "all"] => Some("stmt_show_all"),
         ["show", _] => Some("stmt_show_name"),
         ["deallocate", ..] => Some("stmt_deallocate"),
+        ["declare", ..] => Some("stmt_declare"),
+        ["fetch", ..] => Some("stmt_fetch"),
+        ["move", ..] => Some("stmt_move"),
+        ["close", ..] => Some("stmt_close"),
+        ["refresh", "materialized", "view", ..] => Some("stmt_refresh_materialized_view"),
         ["discard", ..] => Some("stmt_discard"),
         ["create", rest @ ..] => create_key(rest),
         ["drop", kind, ..] => drop_key(kind),
@@ -187,10 +194,10 @@ fn set_key(words: &[&str]) -> Option<&'static str> {
         ["time", "zone", ..] => Some("stmt_set_time_zone"),
         ["names", ..] => Some("stmt_set_names"),
         ["schema", ..] => Some("stmt_set_schema"),
-        [
-            "transaction" | "constraints" | "role" | "authorization" | "characteristics",
-            ..,
-        ] => None,
+        ["transaction", "snapshot", ..] => Some("stmt_set_transaction_snapshot"),
+        ["transaction", ..] => Some("stmt_set_transaction"),
+        ["characteristics", ..] => Some("stmt_set_session_characteristics"),
+        ["constraints" | "role" | "authorization", ..] => None,
         [_, ..] => Some("stmt_set_parameter"),
         [] => None,
     }
@@ -207,6 +214,9 @@ fn create_key(words: &[&str]) -> Option<&'static str> {
         ["table", rest @ ..] if rest.contains(&OF_WORD) => Some("stmt_create_table_of"),
         ["table", ..] => Some("stmt_create_table"),
         ["index", ..] => Some("stmt_create_index"),
+        ["materialized", "view", ..] => Some("stmt_create_materialized_view"),
+        ["domain", ..] => Some("stmt_create_domain"),
+        ["collation", rest @ ..] if rest.contains(&FROM_WORD) => Some("stmt_create_collation_from"),
         ["sequence", ..] => Some("stmt_create_sequence"),
         ["schema", "if", ..] => Some("stmt_create_schema_if_not_exists"),
         ["schema", ..] => Some("stmt_create_schema"),
@@ -234,6 +244,9 @@ fn drop_key(kind: &str) -> Option<&'static str> {
         "type" => Some("stmt_drop_type"),
         "function" => Some("stmt_drop_function"),
         "routine" => Some("stmt_drop_routine"),
+        "domain" => Some("stmt_drop_domain"),
+        "collation" => Some("stmt_drop_collation"),
+        "materialized" => Some("stmt_drop_materialized_view"),
         _ => None,
     }
 }
@@ -245,6 +258,11 @@ fn alter_key(kind: &str, words: &[&str]) -> Option<&'static str> {
             ("sequence", _) => Some("stmt_alter_sequence_options"),
             ("function", [.., "input" | "strict"] | [.., "input" | "strict", "restrict"]) => {
                 Some("stmt_alter_function_null_input")
+            }
+            ("table", [.., "not", "of"]) => Some("stmt_alter_table_not_of"),
+            ("table", [.., "of", _]) => Some("stmt_alter_table_of"),
+            ("table", [.., "disable", "row", "level", "security"]) => {
+                Some("stmt_alter_table_disable_row_level_security")
             }
             _ => None,
         };
@@ -274,6 +292,21 @@ fn alter_key(kind: &str, words: &[&str]) -> Option<&'static str> {
         ("routine", "set", ["schema", ..]) => Some("stmt_alter_routine_set_schema"),
         ("sequence", "set", ["logged" | "unlogged", ..]) => Some("stmt_alter_sequence_set_logged"),
         ("table", "validate", _) => Some("stmt_alter_table_validate_constraint"),
+        ("materialized", "rename", ["to", ..]) => Some("stmt_alter_materialized_view_rename_to"),
+        ("materialized", "rename", _) => Some("stmt_alter_materialized_view_rename_column"),
+        ("materialized", "set", ["schema", ..]) => Some("stmt_alter_materialized_view_set_schema"),
+        ("domain", "rename", ["to", ..]) => Some("stmt_alter_domain_rename_to"),
+        ("domain", "set", ["schema", ..]) => Some("stmt_alter_domain_set_schema"),
+        ("collation", "rename", ["to", ..]) => Some("stmt_alter_collation_rename_to"),
+        ("collation", "set", ["schema", ..]) => Some("stmt_alter_collation_set_schema"),
+        ("type", "rename", ["to", ..]) => Some("stmt_alter_type_rename_to"),
+        ("type", "rename", ["attribute", ..]) => Some("stmt_alter_type_rename_attribute"),
+        ("type", "rename", ["value", ..]) => Some("stmt_alter_type_rename_value"),
+        ("type", "set", ["schema", ..]) => Some("stmt_alter_type_set_schema"),
+        ("type", "add", ["attribute", ..]) => Some("stmt_alter_type_add_attribute"),
+        ("type", "add", ["value", ..]) => Some("stmt_alter_type_add_value"),
+        ("type", "drop", ["attribute", ..]) => Some("stmt_alter_type_drop_attribute"),
+        ("type", "alter", ["attribute", ..]) => Some("stmt_alter_type_alter_attribute"),
         _ => None,
     }
 }

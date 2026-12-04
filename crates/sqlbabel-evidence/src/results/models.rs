@@ -132,6 +132,9 @@ pub struct StatementOutcome {
     /// The rows a done statement returned, in their Arrow file `<hash>.s<index>.arrow`, where the case records them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub returned: Option<ProbeRows>,
+    /// Whether the engine answered a done statement with no result set, as for `BEGIN`, in a case recording returned rows, so the receipt holds none for it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_result_set: bool,
 }
 
 /// Whether an effect statement completed.
@@ -239,6 +242,9 @@ pub struct SessionDefaults {
     pub parameters: BTreeMap<String, String>,
     /// SHA-256 of `parameters` as sorted `KEY=value` lines.
     pub parameters_sha256: String,
+    /// The fixture schema's effective defaults, by upper-case name; empty when not read.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fixture_schema: BTreeMap<String, String>,
 }
 
 /// The fields of a project-run recording's sidecar a comparison reads; other fields are ignored.

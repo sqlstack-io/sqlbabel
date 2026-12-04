@@ -320,6 +320,7 @@ pub(crate) fn defaults_with((date_format, time_zone): (&str, &str)) -> SessionDe
             ("TIMEZONE".to_owned(), time_zone.to_owned()),
         ]),
         parameters_sha256: STAND_IN_PARAMETERS_SHA256.to_owned(),
+        fixture_schema: BTreeMap::new(),
     }
 }
 
@@ -518,6 +519,7 @@ pub(crate) fn compile_error_judgement_for(
         session_profile: String::new(),
         session_parameters: BTreeMap::new(),
         pinned_parameters: BTreeMap::new(),
+        fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),
@@ -754,6 +756,7 @@ fn done_outcome(
         command: statement.split_whitespace().next().map(str::to_owned),
         error: None,
         returned: Some(rows),
+        no_result_set: false,
     }
 }
 
@@ -771,6 +774,7 @@ fn counted_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOut
             command: Some("ALTER TABLE".to_owned()),
             error: None,
             returned: None,
+            no_result_set: false,
         };
     };
     StatementOutcome {
@@ -779,6 +783,7 @@ fn counted_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOut
         command: statement.split_whitespace().next().map(str::to_owned),
         error: None,
         returned: None,
+        no_result_set: false,
     }
 }
 
@@ -839,6 +844,7 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
                     message: Some(error.clone()),
                 }),
                 returned: None,
+                no_result_set: false,
             }
         })
         .collect();
@@ -921,6 +927,7 @@ pub(crate) fn receipt_raised_unique_violation(results: &Path, hash: &str) {
                 environment: None,
             }),
             returned: None,
+            no_result_set: false,
         };
     });
 }
@@ -939,6 +946,7 @@ pub(crate) fn receipt_raised_invalid_reference(results: &Path, hash: &str) {
                 environment: None,
             }),
             returned: None,
+            no_result_set: false,
         };
     });
 }
@@ -1059,6 +1067,14 @@ pub(crate) fn receipt_normalisation_added(results: &Path, hash: &str) {
 /// Drops the rows the first statement returned from the receipt.
 pub(crate) fn receipt_returned_dropped(results: &Path, hash: &str) {
     edit_receipt(results, hash, |receipt| receipt.outcomes[0].returned = None);
+}
+
+/// Says the first statement returned no result set, dropping any rows the receipt held for it.
+pub(crate) fn receipt_no_result_set(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0].returned = None;
+        receipt.outcomes[0].no_result_set = true;
+    });
 }
 
 pub(crate) fn receipt_count_changed(results: &Path, hash: &str) {
@@ -1373,6 +1389,7 @@ pub(crate) fn clock_session_case(clock: bool, (zone, pinned): (Option<&str>, boo
         session_profile: String::new(),
         session_parameters,
         pinned_parameters,
+        fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),

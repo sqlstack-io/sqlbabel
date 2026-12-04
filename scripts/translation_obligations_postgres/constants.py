@@ -10,7 +10,6 @@ DEFAULT_RETIRED: Path = Path("coverage/translation-postgres/retired-obligations.
 DEFAULT_DECLARED: Path = Path("coverage/translation-postgres/declared-refusals.toml")
 DEFAULT_REVIEW: Path = Path("coverage/translation-postgres/reviews/results.toml")
 DECLARED_SUBJECT: str = "declared-refusal:"
-REFUSED_SUBJECT: str = "declared-convert-refusal:"
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"

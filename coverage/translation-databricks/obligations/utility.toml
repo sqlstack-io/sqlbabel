@@ -1,0 +1,93 @@
+# Translation obligations of family utility: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case, or a set-aside type combination with a loud divergence by the form's other
+# cases of its types. Written by scripts/build_translation_obligations_databricks.py from
+# the published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "db.utility.analyze-compute-statistics.table-compute-statistics.t001"
+form = "db.utility.analyze-compute-statistics.table-compute-statistics"
+kind = "effect"
+target = "no input"
+note = "ANALYZE TABLE COMPUTE STATISTICS."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze-compute-statistics.table-compute-statistics.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.analyze-compute-statistics.table-compute-statistics.t002"
+form = "db.utility.analyze-compute-statistics.table-compute-statistics"
+kind = "effect"
+target = "no input"
+note = "ANALYZE TABLE COMPUTE STATISTICS FOR ALL COLUMNS."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/analyze-compute-statistics.table-compute-statistics.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-cache-table.t001"
+form = "db.utility.cache-cache-table"
+kind = "effect"
+target = "no input"
+note = "CACHE TABLE, then an insert the table shows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-cache-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-cache-table.t002"
+form = "db.utility.cache-cache-table"
+kind = "effect"
+target = "no input"
+note = "CACHE LAZY TABLE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-cache-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-refresh-function.t001"
+form = "db.utility.cache-refresh-function"
+kind = "effect"
+target = "no input"
+note = "REFRESH FUNCTION of the case's SQL function."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-refresh-function.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-refresh-table.t001"
+form = "db.utility.cache-refresh-table"
+kind = "effect"
+target = "no input"
+note = "REFRESH TABLE of the case's table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-refresh-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-uncache-table.t001"
+form = "db.utility.cache-uncache-table"
+kind = "effect"
+target = "no input"
+note = "UNCACHE TABLE IF EXISTS of a table never cached."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-uncache-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.cache-uncache-table.t002"
+form = "db.utility.cache-uncache-table"
+kind = "effect"
+target = "no input"
+note = "UNCACHE TABLE of a table never cached."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-uncache-table.toml#e002"]
+required = true

@@ -1,8 +1,11 @@
 pub(crate) mod alter;
 pub(crate) mod catalog;
+pub(crate) mod functions;
+pub(crate) mod maintenance;
 pub(crate) mod objects;
 pub(crate) mod probes;
 pub(crate) mod properties;
 pub(crate) mod rows;
+pub(crate) mod schemas;
 pub(crate) mod session;
 pub(crate) mod statements;

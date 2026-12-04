@@ -3,6 +3,10 @@
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_convert::databricks::conversion::constants::{
+    EXECUTE_IMMEDIATE, PARTITION_SPEC_KEY, REFRESH_FUNCTION_KEY,
+};
+use sqlbabel_convert::databricks::conversion::main::setting_key::setting_key;
 use sqlbabel_syntax::Expression;
 
 use crate::statements::constants::SPELLING;
@@ -29,11 +33,13 @@ const UTILITY_KEYS: &[(&str, &str)] = &[
     ("COMMIT", "stmt_commit"),
     ("ROLLBACK", "stmt_rollback"),
     ("DROP TEMPORARY VARIABLE", "stmt_drop_variable"),
+    (EXECUTE_IMMEDIATE, "stmt_execute_immediate"),
+    ("ANALYZE TABLE", "stmt_analyze_table"),
+    ("REFRESH TABLE", "stmt_refresh_table"),
+    ("REFRESH FUNCTION", REFRESH_FUNCTION_KEY),
 ];
 /// The keyword of `CHANGE COLUMN`, a form apart from `ALTER COLUMN`.
 const CHANGE_KEYWORD: &str = "CHANGE";
-/// The spellings of the time zone in `SET TIME ZONE`, then in `SET TIMEZONE =`.
-const TIME_ZONE_NAMES: [&str; 2] = ["TIME ZONE", "TIMEZONE"];
 /// The keyword `DEFAULT` in a value's place, as the parser writes it.
 const DEFAULT_KEYWORD: &str = "default_keyword";
 
@@ -46,7 +52,7 @@ pub(crate) fn databricks_effect_spellings(statement: &Expression) -> BTreeSet<St
     let keys: Vec<&'static str> = match kind.as_str() {
         "create_table" => create_table_keys(payload),
         "alter_table" => alter_table_keys(payload),
-        "insert" => vec![insert_key(payload)],
+        "insert" => insert_keys(payload),
         "utility_statement" => utility_key(payload).into_iter().collect(),
         "set_statement" => set_keys(payload),
         _ => Vec::new(),
@@ -56,15 +62,21 @@ pub(crate) fn databricks_effect_spellings(statement: &Expression) -> BTreeSet<St
         .collect()
 }
 
-/// The keys of `CREATE TABLE`: `LIKE` or the table itself, and each property that is a form of its own.
+/// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, and each property that is a form of its own.
 fn create_table_keys(payload: &Value) -> Vec<&'static str> {
     let constraints: &[Value] = items(payload, "constraints");
-    let mut keys: Vec<&'static str> = vec![match constraints
+    let cloned = payload
+        .get("clone_source")
+        .is_some_and(|source| !source.is_null());
+    let replaced = payload.get("or_replace").and_then(Value::as_bool) == Some(true);
+    let liked = constraints
         .iter()
-        .any(|constraint| constraint.get("Like").is_some())
-    {
-        true => "stmt_create_table_like",
-        false => "stmt_create_table",
+        .any(|constraint| constraint.get("Like").is_some());
+    let mut keys: Vec<&'static str> = vec![match (cloned, replaced, liked) {
+        (true, true, _) => "stmt_replace_table_clone",
+        (true, false, _) => "stmt_create_table_clone",
+        (false, _, true) => "stmt_create_table_like",
+        (false, _, false) => "stmt_create_table",
     }];
     if constraints
         .iter()
@@ -112,7 +124,24 @@ fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
     keys
 }
 
-/// The key of `INSERT`: `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`.
+/// The keys of `INSERT`: `REPLACE ON`, `REPLACE USING`, `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`, and a `PARTITION` spec.
+fn insert_keys(payload: &Value) -> Vec<&'static str> {
+    let present = |name: &str| payload.get(name).is_some_and(|value| !value.is_null());
+    let mut keys = vec![match (
+        present("replace_on"),
+        !items(payload, "replace_using").is_empty(),
+    ) {
+        (true, _) => "stmt_insert_replace_on",
+        (false, true) => "stmt_insert_replace_using",
+        (false, false) => insert_key(payload),
+    }];
+    if !items(payload, "partition").is_empty() {
+        keys.push(PARTITION_SPEC_KEY);
+    }
+    keys
+}
+
+/// The key of a plain `INSERT`: `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`.
 fn insert_key(payload: &Value) -> &'static str {
     let set = |name: &str| payload.get(name).and_then(Value::as_bool) == Some(true);
     let defaulted = items(payload, "values")
@@ -137,26 +166,16 @@ fn utility_key(payload: &Value) -> Option<&'static str> {
         .map(|(_, key)| *key)
 }
 
-/// The keys of `SET`'s items: a session variable set from a query or a value, or the time zone by either spelling.
+/// The keys of `SET`'s items: a session variable set from a query or a value, or a setting that is a form of its own, such as the time zone by either spelling.
 fn set_keys(payload: &Value) -> Vec<&'static str> {
     let mut keys: Vec<&'static str> = Vec::new();
     for item in items(payload, "items") {
         let variable = item.get("kind").is_some_and(|kind| !kind.is_null());
         let listed = item.pointer("/name/tuple").is_some();
-        let setting = item
-            .pointer("/name/identifier/name")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
         let key = match (variable, listed) {
             (true, true) => Some("stmt_set_variable_query"),
             (true, false) => Some("stmt_set_variable"),
-            (false, _) if setting.eq_ignore_ascii_case(TIME_ZONE_NAMES[0]) => {
-                Some("stmt_set_time_zone")
-            }
-            (false, _) if setting.eq_ignore_ascii_case(TIME_ZONE_NAMES[1]) => {
-                Some("stmt_set_timezone")
-            }
-            (false, _) => None,
+            (false, _) => item.get("name").and_then(setting_key),
         };
         keys.extend(key);
     }
