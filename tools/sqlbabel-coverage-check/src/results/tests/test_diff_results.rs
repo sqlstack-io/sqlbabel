@@ -1,5 +1,5 @@
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
     DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
 };
@@ -334,6 +334,61 @@ fn given_listed_unreached_citations_when_diffing_then_the_list_may_only_shrink()
             base: listed(None),
             head: listed(Some(&["o.t001 a"])),
             expected: (0, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let diff = diff_results(&test_case.base, &test_case.head);
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citation_of_its_own_excuses_it()
+ {
+    let state = |form_state: ResultState, met: bool, listed: Option<&str>| ResultsBaseline {
+        forms: [("f.a".to_owned(), form_state)].into(),
+        obligations: [(
+            "f.a.t001".to_owned(),
+            match met {
+                true => ObligationState::Met,
+                false => ObligationState::Unmet,
+            },
+        )]
+        .into(),
+        unreached_citations: listed.map(|citation| [citation.to_owned()].into()),
+        ..ResultsBaseline::default()
+    };
+    let test_cases = [
+        UnreachedListTestCase {
+            description: "the form and its obligation go unmet for a citation the head lists: two changes",
+            base: state(ResultState::Matching, true, None),
+            head: state(
+                ResultState::UnmetObligations,
+                false,
+                Some("f.a.t001 cases/a.toml#h001"),
+            ),
+            expected: (0, 2),
+        },
+        UnreachedListTestCase {
+            description: "the same drop without the listing regresses the form and its obligation",
+            base: state(ResultState::Matching, true, None),
+            head: state(ResultState::UnmetObligations, false, Some("")),
+            expected: (2, 0),
+        },
+        UnreachedListTestCase {
+            description: "a listed citation of another form excuses nothing",
+            base: state(ResultState::Matching, true, None),
+            head: state(
+                ResultState::UnmetObligations,
+                false,
+                Some("f.ab.t001 cases/a.toml#h001"),
+            ),
+            expected: (2, 0),
         },
     ];
     for test_case in test_cases {
