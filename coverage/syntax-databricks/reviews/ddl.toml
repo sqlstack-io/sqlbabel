@@ -2376,3 +2376,20 @@ note = "Re-read at the fix for review db-ddl-115. The page's table_clauses offer
 
 [review.definitions]
 "db.ddl.create-table-like" = "99543388f4203b7de5b854bb40d8e4423269ee92442b71bb490459fff39a650a"
+
+[[review]]
+id = "db-ddl-117"
+family = "ddl"
+parser_tree = "f9bb58693fcb1dbf119570b3799a1028abe8863c"
+reviewed_utc = "2026-12-03T19:57:35Z"
+verdict = "approved"
+forms = [
+  "db.ddl.create-procedure",
+]
+note = "Re-read at the parse-refusal fix. The three repeated characteristics the warehouse refuses at parse ([DUPLICATE_CLAUSES], SQLSTATE 42614: SQL SECURITY twice, LANGUAGE twice, SQL SECURITY INVOKER then DEFINER) are back as reject rows under their original ids, k61ddd266a786, kf4b072cb1c3a and kf59ebfd86046, each with a syntax_error receipt the parser now matches with the same clause name (SECURITY RIGHTS, LANGUAGE); LANGUAGE SQL, SQL SECURITY INVOKER and SQL SECURITY DEFINER each keep an accepted case. Every required obligation is satisfied, every scored case agrees with its receipt, no two of the form's cases parse to one tree, and the one-token screen of the form's accepted cases flags no variant."
+
+[review.fingerprints]
+"db.ddl.create-procedure" = "65308afb35f915c2872034b992013d319c162d532b03313fbe73f280b71bc986"
+
+[review.definitions]
+"db.ddl.create-procedure" = "5c332cb7a6f9dad0ff8355fd22613d55cdf02ff200b624a36f5c764a75ec0d4c"

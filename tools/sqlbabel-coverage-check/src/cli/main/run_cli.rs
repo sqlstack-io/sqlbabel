@@ -56,10 +56,14 @@ pub fn run_cli() -> ExitCode {
             base,
             head,
             disagreements_against,
+            baseline_against,
             common,
         } => diff(
             (&base, head.as_deref()),
-            disagreements_against.as_deref(),
+            (
+                disagreements_against.as_deref(),
+                baseline_against.as_deref(),
+            ),
             &common,
         ),
         Command::ParseWorker {

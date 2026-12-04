@@ -1863,6 +1863,22 @@ anchor = "doc.data-types.interval-type / Literals"
 note = "an interval text in the DAY TO MINUTE qualifier's own format"
 
 [[obligation]]
+id = "db.expressions.interval-type.interval.literals.o023"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → MINUTE #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "a day-to-second text under DAY TO MINUTE; the warehouse refuses a text that does not fit its qualifier (INVALID_INTERVAL_FORMAT), so the row settles to reject"
+
+[[obligation]]
+id = "db.expressions.interval-type.interval.literals.o024"
+kind = "alternative"
+required = true
+target = "<day_time_interval_qualifier> → HOUR #2"
+anchor = "doc.data-types.interval-type / Literals"
+note = "a day-to-second text under DAY TO HOUR; the warehouse refuses a text that does not fit its qualifier (INVALID_INTERVAL_FORMAT), so the row settles to reject"
+
+[[obligation]]
 id = "db.expressions.json-path-expression.o001"
 kind = "positive"
 required = true

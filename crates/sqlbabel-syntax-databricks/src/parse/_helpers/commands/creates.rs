@@ -89,6 +89,16 @@ fn order_unsaid(written: &[String]) -> bool {
     distinct.len() < written.len() || between
 }
 
+/// Spark's name for an integer type narrower than BIGINT, which an identity column refuses.
+fn narrow_identity_type(data_type: &DataType) -> Option<&'static str> {
+    match data_type {
+        DataType::TinyInt { .. } => Some("ByteType"),
+        DataType::SmallInt { .. } => Some("ShortType"),
+        DataType::Int { .. } => Some("IntegerType"),
+        _ => None,
+    }
+}
+
 /// The deferral options a constraint reads: both on a primary or foreign key, `DEFERRABLE` on `UNIQUE`, none on `CHECK`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Deferral {
@@ -447,8 +457,12 @@ impl Parser<'_> {
             self.at += 2;
             self.parenthesized(|parser| {
                 parser.ident()?;
-                if !parser.eat_kw("ASC") {
-                    parser.eat_kw("DESC");
+                if !parser.eat_kw("ASC") && parser.kw("DESC") {
+                    return Err(parser.error_with(
+                        "Operation not allowed: Column ordering must be ASC, was 'DESC'.",
+                        parser.offset(),
+                        true,
+                    ));
                 }
                 Ok(())
             })?;
@@ -707,8 +721,23 @@ impl Parser<'_> {
                 let (comment, written) = self.written_string()?;
                 column.comment = Some(comment);
                 column.comment_written = written;
-            } else if self.eat_kw("GENERATED") {
-                column.constraints.push(self.generation_expression()?);
+            } else if self.kw("GENERATED") {
+                let generated: usize = self.offset();
+                self.at += 1;
+                let constraint: ColumnConstraint = self.generation_expression()?;
+                if let ColumnConstraint::GeneratedAsIdentity(_) = constraint
+                    && let Some(spark_type) = narrow_identity_type(&column.data_type)
+                {
+                    return Err(self.error_with(
+                        &format!(
+                            "[IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE] DataType {spark_type} is not \
+                             supported for IDENTITY columns."
+                        ),
+                        generated,
+                        true,
+                    ));
+                }
+                column.constraints.push(constraint);
             } else if self.kw("MASK") {
                 let start: usize = self.offset();
                 self.at += 1;

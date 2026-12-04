@@ -27,8 +27,25 @@ pub fn diff_snapshots(
     base: &Snapshot,
     head: &Snapshot,
     disagreements: &ReceiptDisagreements,
-    target_disagreements: Option<&ReceiptDisagreements>,
+    target: (Option<&ReceiptDisagreements>, Option<&Snapshot>),
 ) -> SnapshotDiff {
+    let (target_disagreements, target_baseline) = target;
+    let removed: Vec<String> = match (
+        &target_baseline.unwrap_or(base).orphaned_refusals,
+        &head.orphaned_refusals,
+    ) {
+        (Some(orphaned), Some(refusals)) => refusals
+            .difference(orphaned)
+            .filter(|id| {
+                disagreements
+                    .removed_cases
+                    .get(*id)
+                    .is_none_or(|reason| reason.trim().is_empty())
+            })
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    };
     let accepted: BTreeSet<String> = listed(&disagreements.syntax_errors_accepted);
     let refused: BTreeSet<String> = listed(&disagreements.parsed_cases_refused);
     let other: &BTreeSet<String> = &disagreements.other_receipts_contradicted;
@@ -155,5 +172,6 @@ pub fn diff_snapshots(
             .cloned()
             .collect(),
         disagreements_added: added,
+        reject_cases_removed: removed,
     }
 }
