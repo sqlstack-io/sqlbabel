@@ -15,7 +15,9 @@ use sqlbabel_evidence::verify::models::{CaseVerdict, Conversion, ErrorCheck, Ver
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
 
-use crate::statements::_helpers::constructs::{constructs, own_functions, project_key};
+use crate::statements::_helpers::constructs::{
+    column_types, constructs, own_functions, project_key, setup_constructs,
+};
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
 use crate::statements::models::{Call, EffectCitation, Outcome, Statement};
 use crate::statements::types::Judged;
@@ -42,6 +44,8 @@ pub(crate) fn case_statement(
         effect: effect_citation(case),
         calls: calls(verdict, converter.typed_calls(case)),
         rejection_siblings: Vec::new(),
+        setup_constructs: setup_constructs(case, &own),
+        column_types: column_types(case),
     })
 }
 

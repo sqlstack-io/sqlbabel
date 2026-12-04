@@ -481,6 +481,9 @@ pub(crate) fn assemble(
         declared_refusals: accepted.into_iter().map(str::to_owned).collect(),
         declared_convert_refusals: BTreeSet::new(),
         credited_rejections: BTreeSet::new(),
+        unreached_citations: Vec::new(),
+        cited_form_citations: Vec::new(),
+        setup_key_citations: Vec::new(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

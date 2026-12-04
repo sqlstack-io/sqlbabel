@@ -21,5 +21,7 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
         effect: None,
         calls: Vec::new(),
         rejection_siblings: Vec::new(),
+        setup_constructs: Vec::new(),
+        column_types: Vec::new(),
     }
 }

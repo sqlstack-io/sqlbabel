@@ -55,6 +55,12 @@ pub struct Statement {
     /// For a recorded rejection kept refused only because valid cases of its file are refused on one of its keys: those cases' references, sorted; absent otherwise.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rejection_siblings: Vec<String>,
+    /// Every construct the case's setup statements use, read as its statement is; a cited case reaches the forms they link to.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub setup_constructs: Vec<String>,
+    /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach datatype forms only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub column_types: Vec<Vec<String>>,
 }
 
 /// One function call as conversion recorded it: its upper-case name and its arguments' type families, in order.

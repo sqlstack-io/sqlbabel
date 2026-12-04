@@ -141,7 +141,7 @@ forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
 constructs = ["node:bitwise_right_shift"]
 forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
 
-# IS NOT DISTINCT FROM and IS DISTINCT FROM.
+# `==` and `!=`.
 [[no_form]]
 constructs = ["spelling:op_eq_eq", "spelling:op_bang_eq"]
 reason = "`==` and `!=` are SQLite's other spellings of `=` and `<>`, in the same binary-operator forms, which link by node:eq and node:neq."
@@ -505,8 +505,18 @@ forms = ["sl.query.table-or-subquery.table-function"]
 # Forms every statement's grammar holds, which no construct key tells apart: each counts only for
 # the cases its own required obligations cite.
 [[cited_forms]]
-forms = ["sl.ddl.alter-table-stmt.add-check", "sl.ddl.alter-table-stmt.drop-constraint", "sl.ddl.column-constraint.collate", "sl.dml.returning-clause", "sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments", "sl.query.ordering-term", "sl.query.select.join-keywords-any-order", "sl.query.table-or-subquery.table"]
-reason = "A table name, an ordering term, the join keywords, an aggregate call and its arguments are part of nearly every query's grammar, so a construct key would credit them for any statement."
+forms = ["sl.query.ordering-term"]
+reason = "An ordering term is part of nearly every query's grammar, so a construct key would credit it for any statement; its cases must order."
+constructs = ["clause:order_by"]
+
+[[cited_forms]]
+forms = ["sl.query.table-or-subquery.table"]
+reason = "A table name is part of nearly every query's grammar, so a construct key would credit it for any statement; its cases must read a table."
+constructs = ["node:table"]
+
+[[cited_forms]]
+forms = ["sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments", "sl.query.select.join-keywords-any-order"]
+reason = "An aggregate call, a function's arguments and the join keywords are part of nearly every query's grammar, and no one key is shared by every case of each, so no citation reaches them yet."
 
 # A column's COLLATE constraint other than BINARY read anywhere but as a comparison operand, which
 # conversion refuses: SQLite applies the collation wherever the column is sorted or grouped too.
@@ -518,8 +528,78 @@ reason = "The key names only that refusal, which no statement tree carries; the 
 # and so on) is shared by several documented forms, so each form counts only for the effect cases its own
 # required obligations cite.
 [[cited_forms]]
-forms = ["sl.ddl.alter-table-stmt.add-column", "sl.ddl.alter-table-stmt.drop-column", "sl.ddl.alter-table-stmt.drop-not-null", "sl.ddl.alter-table-stmt.rename-column", "sl.ddl.alter-table-stmt.rename-table", "sl.ddl.alter-table-stmt.set-not-null", "sl.ddl.column-constraint.check", "sl.ddl.column-constraint.default", "sl.ddl.column-constraint.foreign-key", "sl.ddl.column-constraint.generated", "sl.ddl.column-constraint.not-null", "sl.ddl.column-constraint.primary-key", "sl.ddl.column-constraint.unique", "sl.ddl.column-def", "sl.ddl.column-name-list", "sl.ddl.conflict-clause", "sl.ddl.create-index-stmt", "sl.ddl.create-table-stmt.as-select", "sl.ddl.create-table-stmt.columns", "sl.ddl.create-view-stmt", "sl.ddl.drop-index-stmt", "sl.ddl.drop-table-stmt", "sl.ddl.drop-view-stmt", "sl.ddl.foreign-key-clause", "sl.ddl.indexed-column", "sl.ddl.stricttables.strict-column-types", "sl.ddl.table-constraint.check", "sl.ddl.table-constraint.foreign-key", "sl.ddl.table-constraint.primary-key-autoincrement", "sl.ddl.table-constraint.primary-key-or-unique", "sl.ddl.table-options", "sl.dml.delete-stmt", "sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values", "sl.dml.qualified-table-name", "sl.dml.update-stmt", "sl.dml.upsert-clause", "sl.transaction_session.begin-stmt", "sl.transaction_session.commit-stmt", "sl.transaction_session.rollback-stmt"]
-reason = "An effect case's statement node, such as node:alter_table or node:insert, is common to every form of that statement, so a construct key would credit ADD COLUMN for a RENAME or a VALUES insert for an upsert."
+forms = ["sl.ddl.alter-table-stmt.add-check", "sl.ddl.alter-table-stmt.drop-constraint", "sl.ddl.alter-table-stmt.add-column", "sl.ddl.alter-table-stmt.drop-column", "sl.ddl.alter-table-stmt.drop-not-null", "sl.ddl.alter-table-stmt.rename-column", "sl.ddl.alter-table-stmt.rename-table", "sl.ddl.alter-table-stmt.set-not-null"]
+reason = "Every ALTER TABLE form shares node:alter_table, so a construct key would credit ADD COLUMN for a RENAME."
+constructs = ["node:alter_table"]
+
+[[cited_forms]]
+forms = ["sl.ddl.create-index-stmt", "sl.ddl.indexed-column"]
+reason = "CREATE INDEX and its indexed columns share node:create_index."
+constructs = ["node:create_index"]
+
+[[cited_forms]]
+forms = ["sl.ddl.create-view-stmt"]
+reason = "An effect case's CREATE VIEW."
+constructs = ["node:create_view"]
+
+[[cited_forms]]
+forms = ["sl.ddl.drop-index-stmt"]
+reason = "An effect case's DROP INDEX."
+constructs = ["node:drop_index"]
+
+[[cited_forms]]
+forms = ["sl.ddl.drop-table-stmt"]
+reason = "An effect case's DROP TABLE."
+constructs = ["node:drop_table"]
+
+[[cited_forms]]
+forms = ["sl.ddl.drop-view-stmt"]
+reason = "An effect case's DROP VIEW."
+constructs = ["node:drop_view"]
+
+[[cited_forms]]
+forms = ["sl.dml.delete-stmt"]
+reason = "An effect case's DELETE."
+constructs = ["node:delete"]
+
+[[cited_forms]]
+forms = ["sl.dml.update-stmt"]
+reason = "An effect case's UPDATE."
+constructs = ["node:update"]
+
+[[cited_forms]]
+forms = ["sl.dml.upsert-clause"]
+reason = "An INSERT's ON CONFLICT clause."
+constructs = ["node:on_conflict"]
+
+[[cited_forms]]
+forms = ["sl.transaction_session.begin-stmt"]
+reason = "An effect case's BEGIN."
+constructs = ["node:transaction"]
+
+[[cited_forms]]
+forms = ["sl.transaction_session.commit-stmt"]
+reason = "An effect case's COMMIT."
+constructs = ["node:commit"]
+
+[[cited_forms]]
+forms = ["sl.transaction_session.rollback-stmt"]
+reason = "An effect case's ROLLBACK."
+constructs = ["node:rollback"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.check", "sl.ddl.column-constraint.collate", "sl.ddl.column-constraint.default", "sl.ddl.column-constraint.foreign-key", "sl.ddl.column-constraint.generated", "sl.ddl.column-constraint.not-null", "sl.ddl.column-constraint.primary-key", "sl.ddl.column-constraint.unique", "sl.ddl.column-def", "sl.ddl.column-name-list", "sl.ddl.conflict-clause", "sl.ddl.create-table-stmt.as-select", "sl.ddl.create-table-stmt.columns", "sl.ddl.foreign-key-clause", "sl.ddl.stricttables.strict-column-types", "sl.ddl.table-constraint.check", "sl.ddl.table-constraint.foreign-key", "sl.ddl.table-constraint.primary-key-autoincrement", "sl.ddl.table-constraint.primary-key-or-unique", "sl.ddl.table-options"]
+reason = "The parts of CREATE TABLE share node:create_table, which every effect case's setup holds, so this key only keeps them to effect cases; no key tells the constraints apart yet."
+constructs = ["node:create_table"]
+
+[[cited_forms]]
+forms = ["sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values"]
+reason = "The INSERT forms share node:insert, which every effect case's setup holds, so this key only keeps them to effect cases."
+constructs = ["node:insert"]
+
+[[cited_forms]]
+forms = ["sl.dml.returning-clause", "sl.dml.qualified-table-name"]
+reason = "RETURNING and a qualified table name are parts of the UPDATE and DELETE grammars too, and no key tells them apart from the statement they are in, so no citation reaches them yet."
 
 # The statement nodes of effect cases, and the parts of them no construct key tells apart.
 [[no_form]]
