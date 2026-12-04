@@ -967,6 +967,20 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("sets the table property `k` to an address or a path"),
         },
         LoadTestCase {
+            description: "a view property holding a path",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE VIEW v TBLPROPERTIES ('k' = '/tmp/x') AS SELECT a FROM t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets the view property `k` to an address or a path"),
+        },
+        LoadTestCase {
+            description: "a table property value of adjacent literals, read as one, is not read",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) TBLPROPERTIES ('k' = '' '/tmp/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "gives a table property a key or a value that is not one literal or name",
+            ),
+        },
+        LoadTestCase {
             description: "ALTER TABLE SET TBLPROPERTIES of a path key",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET TBLPROPERTIES ('path' = 'x')\"]\nstate = [{ table = \"t\" }]",

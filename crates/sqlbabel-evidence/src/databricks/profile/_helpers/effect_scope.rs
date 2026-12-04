@@ -570,49 +570,59 @@ fn properties_problem<'a>(
     properties
         .into_iter()
         .find_map(|property| match property.get("eq") {
-            Some(pair) => property_problem(
-                subject,
-                property_text(pair.get("left")),
-                property_text(pair.get("right")),
-            ),
-            None => property_problem(subject, property_text(Some(property)), ""),
+            Some(pair) => pair_problem(subject, pair.get("left"), pair.get("right")),
+            None => pair_problem(subject, Some(property), None),
         })
 }
 
-/// The text of a property's key or value, a literal or a bare name; empty for anything else.
-fn property_text(value: Option<&Value>) -> &str {
+/// Why setting a `subject`'s property `key` to `value`, or unsetting it when `value` is `None`, reaches outside the case, if it does; a key or value that is not one literal or one bare name, such as adjacent literals read as one, is refused, because its text is not read.
+fn pair_problem(subject: &str, key: Option<&Value>, value: Option<&Value>) -> Option<String> {
+    let value: Option<&str> = match value {
+        Some(value) => property_text(value),
+        None => Some(""),
+    };
+    match (key.and_then(property_text), value) {
+        (Some(key), Some(value)) => property_problem(subject, key, value),
+        _ => Some(format!(
+            "gives a {subject} property a key or a value that is not one literal or name"
+        )),
+    }
+}
+
+/// The text of a property's key or value when it is one literal or one bare name.
+fn property_text(value: &Value) -> Option<&str> {
     value
-        .and_then(|value| {
-            value
-                .pointer("/literal/value")
-                .or_else(|| value.pointer("/identifier/name"))
-        })
+        .pointer("/literal/value")
+        .or_else(|| value.pointer("/identifier/name"))
         .and_then(Value::as_str)
-        .unwrap_or_default()
 }
 
-/// Why the `TBLPROPERTIES` a `CREATE TABLE` gives, or an `ALTER TABLE` sets or unsets, name an owner, a location, an address or a path, which would reach outside the case or put an address into the evidence, if they do.
+/// Why the `TBLPROPERTIES` a `CREATE TABLE` or `CREATE VIEW` gives, or an `ALTER TABLE` sets or unsets, name an owner, a location, an address or a path, which would reach outside the case or put an address into the evidence, if they do.
 fn table_properties_problem(kind: &str, payload: &Value) -> Option<String> {
-    match kind {
-        CREATE_TABLE_NODE => properties_problem(
-            "table",
-            payload
-                .get("properties")
+    let (subject, clauses) = match kind {
+        CREATE_TABLE_NODE => ("table", "properties"),
+        "create_view" => ("view", "table_properties"),
+        "alter_table" => {
+            return payload
+                .get("actions")
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .filter_map(|property| property.pointer("/properties/expressions"))
-                .filter_map(Value::as_array)
-                .flatten(),
-        ),
-        "alter_table" => payload
-            .get("actions")
+                .find_map(action_properties_problem);
+        }
+        _ => return None,
+    };
+    properties_problem(
+        subject,
+        payload
+            .get(clauses)
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .find_map(action_properties_problem),
-        _ => None,
-    }
+            .filter_map(|property| property.pointer("/properties/expressions"))
+            .filter_map(Value::as_array)
+            .flatten(),
+    )
 }
 
 /// Why one `ALTER TABLE` action sets or unsets a table property a case may not, if it does.
@@ -635,10 +645,10 @@ fn action_properties_problem(action: &Value) -> Option<String> {
 
 /// Why one `key value` pair `ALTER TABLE ... SET TBLPROPERTIES` writes sets what a case may not, if it does.
 fn table_pair_problem(pair: &Value) -> Option<String> {
-    property_problem(
+    pair_problem(
         "table",
-        property_text(pair.get(0)),
-        property_text(pair.get(1)),
+        pair.get(0),
+        Some(pair.get(1).unwrap_or(&Value::Null)),
     )
 }
 
