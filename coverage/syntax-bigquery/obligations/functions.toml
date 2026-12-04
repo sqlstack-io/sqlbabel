@@ -35289,18 +35289,6 @@ target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
-id = "bq.functions.navigation.percentile-cont.o014"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> ASC"
-
-[[obligation]]
-id = "bq.functions.navigation.percentile-cont.o015"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> DESC"
-
-[[obligation]]
 id = "bq.functions.navigation.percentile-cont.o010"
 kind = "negative_neighbour"
 required = true
@@ -35381,18 +35369,6 @@ kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
-
-[[obligation]]
-id = "bq.functions.navigation.percentile-disc.o014"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> ASC"
-
-[[obligation]]
-id = "bq.functions.navigation.percentile-disc.o015"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> DESC"
 
 [[obligation]]
 id = "bq.functions.navigation.percentile-disc.o010"

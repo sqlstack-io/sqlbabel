@@ -274,6 +274,113 @@ GRAPH_PREDICATE_FORMS: tuple[str, ...] = (
     "bq.expressions.operators.is-destination-predicate",
 )
 GRAPH_LABEL_FILLS: dict[str, str] = {"x": "l1", "y": "l2"}
+BOOL_OPERAND: dict[str, str] = {"x": "TRUE", "y": "TRUE"}
+STRING_OPERAND: dict[str, str] = {"x": "'a'", "y": "'a'"}
+NUMBER_OPERAND: dict[str, str] = {"x": "1"}
+MODEL_HPARAMS: dict[str, str] = {"range": "1 , 2", "candidates": "1 , 2"}
+GRAPH_ELEMENT: dict[str, str] = {"graph_pattern_variable": "n", "element": "n"}
+YEAR_FORMAT: str = "'YYYY'"
+TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
+    "bq.ddl.alter-model": {
+        "vertex_ai_model_id": "'m1'",
+        "expiration_timestamp": "TIMESTAMP '2026-01-01 00:00:00+00'",
+        "kms_key_name": "'k1'",
+        "description": "'a'",
+        "labels": "[ ( 'k' , 'v' ) ]",
+        "deploy_model": "TRUE",
+        "endpoint_idle_ttl": "INTERVAL 1 HOUR",
+    },
+    "bq.ddl.create-model-": MODEL_HPARAMS,
+    "bq.ddl.create-model-automl": {"model_option_list": "MODEL_TYPE = 'AUTOML_REGRESSOR'"},
+    "bq.ddl.create-model-contribution-analysis": {
+        "dimension_column_array": "[ 'c1' ]",
+        "min_apriori_support": "0.1",
+        "top_k_insights_by_apriori_support": "10",
+    },
+    "bq.ddl.create-model-remote-model-https": {
+        "vertex_ai_https_endpoint": "'https://us-aiplatform.googleapis.com/v1/projects/p/locations/us/endpoints/1'",
+    },
+    "bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name": {
+        "optional_model_option_list": "MIN_REPLICA_COUNT = 1",
+        "min_replica_count": "1",
+        "max_replica_count": "1",
+        "reservation_affinity_values": "[ 'a' ]",
+        "endpoint_idle_ttl": "INTERVAL 1 HOUR",
+    },
+    "bq.ddl.create-model-transform": {
+        "select_list": "c1 AS f1",
+        "query_statement": "SELECT 1 AS c1",
+    },
+    "bq.dml.merge": {"merge_condition": "TRUE"},
+    "bq.expressions.format-elements.format-bytes-as-string": {
+        "bytes_expression": "b'a'",
+        "format_string_expression": "'BASE64'",
+    },
+    "bq.expressions.format-elements.format-string-as-literal": {
+        "string_expression": "'2026'",
+        "data_type": "DATE",
+        "format_string_expression": YEAR_FORMAT,
+    },
+    "bq.expressions.format-elements.format-string-as-year-part": {
+        "string_expression": "'2026'",
+        "type": "DATE",
+        "format_string_expression": YEAR_FORMAT,
+    },
+    "bq.expressions.format-elements.format-year-part-as-string": {
+        "expression": "DATE '2026-01-01'",
+        "format_string_expression": YEAR_FORMAT,
+    },
+    "bq.expressions.graph-operators.all-different-predicate": GRAPH_ELEMENT,
+    "bq.expressions.graph-operators.same-predicate": GRAPH_ELEMENT,
+    "bq.expressions.operators.all-different-predicate": GRAPH_ELEMENT,
+    "bq.expressions.operators.same-predicate": GRAPH_ELEMENT,
+    "bq.expressions.lexical.array": {"literal": "1"},
+    "bq.expressions.lexical.range-literals": {
+        "t": "DATE",
+        "range_bounds_string": "'[2026-01-01, 2026-02-01)'",
+    },
+    "bq.expressions.operators.field-access-operator": {
+        "expression": "STRUCT ( STRUCT ( 1 AS v1 ) AS v1 )",
+    },
+    "bq.expressions.operators.like-operator": {"expression": "'a'"},
+    "bq.expressions.operators.quantified-like-operator": {"search_value": "'a'"},
+    "bq.expressions.operators.op-and": BOOL_OPERAND,
+    "bq.expressions.operators.op-or": BOOL_OPERAND,
+    "bq.expressions.operators.op-not": BOOL_OPERAND,
+    "bq.expressions.operators.op-not-between": NUMBER_OPERAND,
+    "bq.expressions.operators.op-not-equal": NUMBER_OPERAND,
+    "bq.expressions.operators.op-not-in": NUMBER_OPERAND,
+    "bq.expressions.operators.op-not-like": STRING_OPERAND,
+    "bq.expressions.operators.op-is-not-true": BOOL_OPERAND,
+    "bq.expressions.operators.op-is-not-false": BOOL_OPERAND,
+    "bq.expressions.operators.op-x-is-unknown": BOOL_OPERAND,
+    "bq.expressions.operators.op-x-is-not-unknown": BOOL_OPERAND,
+    "bq.expressions.operators.struct-subscript-operator": {
+        "struct_expression": "STRUCT ( 1 , 2 )",
+        "index": "0",
+    },
+    "bq.expressions.window-function-calls.window-function-syntax": {
+        "function_name": "COUNT",
+        "argument_list": "*",
+    },
+    "bq.functions.aggregate.countif": {"expression": "TRUE"},
+    "bq.functions.aggregate.string-agg": {"expression": "'a'", "delimiter": "','"},
+    "bq.functions.geography.st-clusterdbscan": {
+        "geography_column": "g1",
+        "epsilon": "1",
+        "minimum_geographies": "1",
+    },
+    "bq.functions.navigation.lag": {"offset": "1"},
+    "bq.functions.navigation.lead": {"offset": "1"},
+    "bq.functions.navigation.percentile-cont": {"percentile": "0.5", "over_clause": "( )"},
+    "bq.functions.navigation.percentile-disc": {"percentile": "0.5", "over_clause": "( )"},
+    "bq.query.aggregate-pipe.aggregate-group-by": {
+        "group_by_specification": "c1",
+        "groupable_item": "c1",
+    },
+    "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g1'", "start_node_name": "'t1'"},
+    "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
+}
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
@@ -296,7 +403,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "limit_and_offset_clauses": "LIMIT 1",
         "subquery": "MATCH ( m ) RETURN m",
     },
-    "bq.query.match-recognize": {"pattern": "a", "symbol": "a"},
+    "bq.query.match-recognize": {
+        "pattern": "a",
+        "symbol": "a",
+        "partition_expr": "c1",
+        "order_expr": "c1",
+        "boolean_expr": "TRUE",
+    },
     "bq.expressions.lexical.dashed-table-name": {
         "dashed_project_id": DASHED_PROJECT_TOKEN,
         "dashed_table_name": "sqlquack-table",
@@ -314,9 +427,27 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.with-expression": {"variable_assignment": "a1 AS 1"},
     "bq.functions.navigation.": WINDOW_ORDERED,
     "bq.functions.numbering.": WINDOW_ORDERED,
+    **TYPED_FORM_FILLS,
 }
 FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.lexical.block-comment": {'"/*"': "/*", '"*/"': "*/"},
+    "bq.expressions.lexical.date-literals": {"'date_canonical_format'": "'2026-01-01'"},
+    "bq.expressions.lexical.datetime-literals": {
+        "'datetime_canonical_format'": "'2026-01-01 00:00:00'"
+    },
+    "bq.expressions.lexical.time-literals": {"'time_canonical_format'": "'00:00:00'"},
+    "bq.expressions.lexical.timestamp-literals": {
+        "'timestamp_canonical_format'": "'2026-01-01 00:00:00+00'"
+    },
+    "bq.expressions.lexical.json-literals": {"'json_formatted_data'": "'{}'"},
+    "bq.expressions.lexical.range-literals": {
+        "'[lower_bound, upper_bound)'": "'[2026-01-01, 2026-02-01)'"
+    },
+    "bq.expressions.lexical.floating-point": {
+        '"DIGITS.[DIGITS][e[+-]DIGITS]"': "1.5e+3",
+        '"[DIGITS].DIGITS[e[+-]DIGITS]"': ".5e-3",
+        '"DIGITSe[+-]DIGITS"': "15e3",
+    },
 }
 QUALIFIED_TABLE: re.Pattern[str] = re.compile(rf"(?<= \. ){DATASET_TOKEN}\.")
 QUOTE_SPAN: re.Pattern[str] = re.compile(r'"`?([^"`]+?)`?( ?Q)"')
@@ -515,7 +646,6 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         (
             "bq.query.where",
             "bq.query.group-by",
-            "bq.query.having",
             "bq.query.window",
             "bq.query.order-by",
             "bq.query.limit-and-offset",
@@ -523,7 +653,25 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ),
         CLAUSE_CONTEXT,
     ),
-    "bq.query.qualify": (f"SELECT 1 FROM {TABLE_FILL} WHERE TRUE ", ""),
+    "bq.query.having": (f"SELECT COUNT ( * ) FROM {TABLE_FILL} ", ""),
+    "bq.query.qualify": (f"SELECT c1 FROM {TABLE_FILL} WHERE TRUE ", ""),
+    **dict.fromkeys(
+        (
+            "bq.expressions.graph-operators.all-different-predicate",
+            "bq.expressions.graph-operators.same-predicate",
+            "bq.expressions.operators.all-different-predicate",
+            "bq.expressions.operators.same-predicate",
+        ),
+        (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1"),
+    ),
+    "bq.expressions.window-function-calls.window-function-syntax": (
+        "SELECT ",
+        f" FROM {TABLE_FILL}",
+    ),
+    "bq.functions.geography.st-clusterdbscan": (
+        "SELECT ",
+        " FROM ( SELECT ST_GEOGPOINT ( 0 , 0 ) AS g1 )",
+    ),
     "bq.query.join-operation": (f"SELECT 1 FROM {TABLE_FILL} JOIN {DATASET_TOKEN}.t2 ", ""),
     **dict.fromkeys(
         ("bq.query.differential-privacy", "bq.query.aggregation-threshold"),

@@ -45,6 +45,7 @@ _shared_derive_trees: Callable[..., tuple[list[Draft], list[tuple[Node, ...]], C
 )
 _shared_suppressions: Callable[..., list[Row]] = obligations.suppressions
 _shared_suppressed: Callable[..., bool] = obligations._suppressed  # noqa: SLF001
+_shared_definitions: Callable[..., dict[str, str]] = obligations._definitions  # noqa: SLF001
 
 
 def suppress_rows(*, path: Path, disposition: str) -> list[Row]:
@@ -186,6 +187,22 @@ def bq_derive_trees(
         shared_grammar.CLASS_RULES = general
 
 
+def bq_definitions(
+    *, rows: list[Row], form: Row, readings: dict[tuple[str, str], Row]
+) -> dict[str, str]:
+    """The page's definitions by name, where a numbered variant the form uses replaces its name.
+
+    A page can define one name twice, such as `position_keyword` for arrays and
+    `position_keyword-2` for structs; the form's `uses` says which one its grammar means.
+    """
+    found: dict[str, str] = _shared_definitions(rows=rows, form=form, readings=readings)
+    for used in form.get("uses", []):
+        name, dash, number = str(used).rpartition("-")
+        if dash and number.isdigit() and str(used) in found:
+            found[name] = found[str(used)]
+    return found
+
+
 def documented_rows(*, path: Path) -> list[Row]:
     """The [[suppress]] rows that withdraw a draft: those whose text is a documented form."""
     return suppress_rows(path=path, disposition=DISPOSITION_DOCUMENTED)
@@ -208,6 +225,7 @@ def install(root: Path) -> Withdrawals:
         )
     setattr(shared_grammar, "TOKEN", BQ_TOKEN)  # noqa: B010
     setattr(obligations, "derive_trees", bq_derive_trees)  # noqa: B010
+    setattr(obligations, "_definitions", bq_definitions)  # noqa: B010
     setattr(obligations, "limit_drafts", bq_limit_drafts)  # noqa: B010
     setattr(obligations, "existing_ids", bq_existing_ids)  # noqa: B010
     setattr(obligations, "suppressions", documented_rows)  # noqa: B010

@@ -1899,10 +1899,86 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.expressions.date.current-date.o002"
+kind = "option_present"
+required = true
+target = "[ <time_zone_expression> ]"
+
+[[obligation]]
+id = "bq.expressions.date.current-date.o003"
+kind = "option_absent"
+required = true
+target = "[ <time_zone_expression> ]"
+
+[[obligation]]
+id = "bq.expressions.date.current-date.o004"
+kind = "operand_type_class"
+required = true
+target = "<time_zone_expression> in [ <time_zone_expression> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.expressions.date.current-date.o005"
+kind = "alternative"
+required = true
+target = "CURRENT_DATE"
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
+id = "bq.expressions.date.current-date.o006"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.expressions.date.current-date.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
 id = "bq.expressions.datetime.current-datetime.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o002"
+kind = "option_present"
+required = true
+target = "[ <time_zone> ]"
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o003"
+kind = "option_absent"
+required = true
+target = "[ <time_zone> ]"
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o004"
+kind = "operand_type_class"
+required = true
+target = "<time_zone> in [ <time_zone> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o005"
+kind = "alternative"
+required = true
+target = "CURRENT_DATETIME"
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o006"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
 
 [[obligation]]
 id = "bq.expressions.format-elements.format-bytes-as-string.o001"
@@ -2835,46 +2911,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o011"
+id = "bq.expressions.graph-operators.all-different-predicate.o023"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable>"
-note = "omit <graph_pattern_variable>"
+target = "<element>"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o017"
+id = "bq.expressions.graph-operators.all-different-predicate.o024"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable>"
-note = "a valid identifier"
+target = "<element>"
+note = "a valid operand"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o018"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o014"
+id = "bq.expressions.graph-operators.all-different-predicate.o025"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o019"
+id = "bq.expressions.graph-operators.all-different-predicate.o026"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o020"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.expressions.graph-operators.all-different-predicate.o006"
@@ -2900,22 +2962,6 @@ id = "bq.expressions.graph-operators.all-different-predicate.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o021"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.all-different-predicate.o022"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.expressions.graph-operators.is-destination-predicate.o001"
@@ -3076,46 +3122,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o011"
+id = "bq.expressions.graph-operators.same-predicate.o023"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable>"
-note = "omit <graph_pattern_variable>"
+target = "<element>"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o017"
+id = "bq.expressions.graph-operators.same-predicate.o024"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable>"
-note = "a valid identifier"
+target = "<element>"
+note = "a valid operand"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o018"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o014"
+id = "bq.expressions.graph-operators.same-predicate.o025"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o019"
+id = "bq.expressions.graph-operators.same-predicate.o026"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o020"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.expressions.graph-operators.same-predicate.o006"
@@ -3141,22 +3173,6 @@ id = "bq.expressions.graph-operators.same-predicate.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o021"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.expressions.graph-operators.same-predicate.o022"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.expressions.graph-subqueries.array-subquery.o001"
@@ -3787,52 +3803,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.lexical.date-literals.o005"
-kind = "required_operand_missing"
-required = true
-target = "<date_canonical_format>"
-note = "omit <date_canonical_format>"
-
-[[obligation]]
-id = "bq.expressions.lexical.date-literals.o003"
-kind = "operand_type_class"
-required = true
-target = "<date_canonical_format>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.date-literals.o004"
-kind = "negative_neighbour"
-required = true
-target = "<date_canonical_format>"
-note = "an unquoted identifier in place of <date_canonical_format>"
-
-[[obligation]]
 id = "bq.expressions.lexical.datetime-literals.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "bq.expressions.lexical.datetime-literals.o005"
-kind = "required_operand_missing"
-required = true
-target = "<datetime_canonical_format>"
-note = "omit <datetime_canonical_format>"
-
-[[obligation]]
-id = "bq.expressions.lexical.datetime-literals.o003"
-kind = "operand_type_class"
-required = true
-target = "<datetime_canonical_format>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.datetime-literals.o004"
-kind = "negative_neighbour"
-required = true
-target = "<datetime_canonical_format>"
-note = "an unquoted identifier in place of <datetime_canonical_format>"
 
 [[obligation]]
 id = "bq.expressions.lexical.floating-point.o001"
@@ -3865,18 +3839,35 @@ required = true
 target = "{ + | - } → -"
 
 [[obligation]]
-id = "bq.expressions.lexical.floating-point.o007"
-kind = "required_operand_missing"
+id = "bq.expressions.lexical.floating-point.o008"
+kind = "option_present"
 required = true
-target = "<floating_point_literal>"
-note = "omit <floating_point_literal>"
+target = "[ { + | - } ] #2"
 
 [[obligation]]
-id = "bq.expressions.lexical.floating-point.o006"
-kind = "operand_type_class"
+id = "bq.expressions.lexical.floating-point.o009"
+kind = "option_absent"
 required = true
-target = "<floating_point_literal>"
-note = "a valid operand"
+target = "[ { + | - } ] #2"
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.o010"
+kind = "alternative"
+required = true
+target = "{ + | - } → + #2"
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.o011"
+kind = "alternative"
+required = true
+target = "{ + | - } → - #2"
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.o012"
+kind = "alternative"
+required = true
+target = "\"DIGITSe[+-]DIGITS\""
+note = "a documented production with no option or operand of its own"
 
 [[obligation]]
 id = "bq.expressions.lexical.hash-comment.o001"
@@ -4108,27 +4099,6 @@ id = "bq.expressions.lexical.json-literals.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "bq.expressions.lexical.json-literals.o008"
-kind = "required_operand_missing"
-required = true
-target = "<json_formatted_data>"
-note = "omit <json_formatted_data>"
-
-[[obligation]]
-id = "bq.expressions.lexical.json-literals.o003"
-kind = "operand_type_class"
-required = true
-target = "<json_formatted_data>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.json-literals.o004"
-kind = "negative_neighbour"
-required = true
-target = "<json_formatted_data>"
-note = "an unquoted identifier in place of <json_formatted_data>"
 
 [[obligation]]
 id = "bq.expressions.lexical.json-literals.o005"
@@ -4434,27 +4404,6 @@ target = "<T>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.expressions.lexical.range-literals.o004"
-kind = "required_operand_missing"
-required = true
-target = "<range_bounds_string>"
-note = "omit <range_bounds_string>"
-
-[[obligation]]
-id = "bq.expressions.lexical.range-literals.o005"
-kind = "operand_type_class"
-required = true
-target = "<range_bounds_string>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.range-literals.o006"
-kind = "negative_neighbour"
-required = true
-target = "<range_bounds_string>"
-note = "an unquoted identifier in place of <range_bounds_string>"
-
-[[obligation]]
 id = "bq.expressions.lexical.raw-bytes.o001"
 kind = "positive"
 required = true
@@ -4508,52 +4457,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.lexical.time-literals.o005"
-kind = "required_operand_missing"
-required = true
-target = "<time_canonical_format>"
-note = "omit <time_canonical_format>"
-
-[[obligation]]
-id = "bq.expressions.lexical.time-literals.o003"
-kind = "operand_type_class"
-required = true
-target = "<time_canonical_format>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.time-literals.o004"
-kind = "negative_neighbour"
-required = true
-target = "<time_canonical_format>"
-note = "an unquoted identifier in place of <time_canonical_format>"
-
-[[obligation]]
 id = "bq.expressions.lexical.timestamp-literals.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "bq.expressions.lexical.timestamp-literals.o005"
-kind = "required_operand_missing"
-required = true
-target = "<timestamp_canonical_format>"
-note = "omit <timestamp_canonical_format>"
-
-[[obligation]]
-id = "bq.expressions.lexical.timestamp-literals.o003"
-kind = "operand_type_class"
-required = true
-target = "<timestamp_canonical_format>"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "bq.expressions.lexical.timestamp-literals.o004"
-kind = "negative_neighbour"
-required = true
-target = "<timestamp_canonical_format>"
-note = "an unquoted identifier in place of <timestamp_canonical_format>"
 
 [[obligation]]
 id = "bq.expressions.lexical.triple-quoted-string.o001"
@@ -4608,46 +4515,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o011"
+id = "bq.expressions.operators.all-different-predicate.o023"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable>"
-note = "omit <graph_pattern_variable>"
+target = "<element>"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o017"
+id = "bq.expressions.operators.all-different-predicate.o024"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable>"
-note = "a valid identifier"
+target = "<element>"
+note = "a valid operand"
 
 [[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o018"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
-
-[[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o014"
+id = "bq.expressions.operators.all-different-predicate.o025"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o019"
+id = "bq.expressions.operators.all-different-predicate.o026"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o020"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.expressions.operators.all-different-predicate.o006"
@@ -4673,22 +4566,6 @@ id = "bq.expressions.operators.all-different-predicate.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o021"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.expressions.operators.all-different-predicate.o022"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.expressions.operators.array-subscript-operator.o001"
@@ -5660,12 +5537,6 @@ target = "<pattern>"
 note = "an unquoted identifier in place of <pattern>"
 
 [[obligation]]
-id = "bq.expressions.operators.like-operator.o009"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required LIKE"
-
-[[obligation]]
 id = "bq.expressions.operators.op-and.o001"
 kind = "positive"
 required = true
@@ -5894,6 +5765,19 @@ kind = "operand_type_class"
 required = true
 target = "<y>"
 note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.operators.op-concat.o006"
+kind = "option_present"
+required = true
+target = "[ || ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.expressions.operators.op-concat.o007"
+kind = "option_absent"
+required = true
+target = "[ || ... ]"
 
 [[obligation]]
 id = "bq.expressions.operators.op-divide.o001"
@@ -6537,18 +6421,18 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o002"
+id = "bq.expressions.operators.op-not-in.o014"
 kind = "required_operand_missing"
 required = true
-target = "<x>"
-note = "omit <x>"
+target = "<search_value>"
+note = "omit <search_value>"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o003"
+id = "bq.expressions.operators.op-not-in.o015"
 kind = "operand_type_class"
 required = true
-target = "<x>"
-note = "a valid operand"
+target = "<search_value>"
+note = "a valid expression"
 
 [[obligation]]
 id = "bq.expressions.operators.op-not-in.o004"
@@ -6563,55 +6447,24 @@ required = true
 target = "[ NOT ]"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o006"
+id = "bq.expressions.operators.op-not-in.o016"
 kind = "required_operand_missing"
 required = true
-target = "<y>"
-note = "omit <y>"
+target = "<value_set>"
+note = "omit <value_set>"
 
 [[obligation]]
-id = "bq.expressions.operators.op-not-in.o007"
+id = "bq.expressions.operators.op-not-in.o017"
 kind = "operand_type_class"
 required = true
-target = "<y>"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-in.o008"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-in.o009"
-kind = "option_absent"
-required = true
-target = "[ , ... ]"
+target = "<value_set>"
+note = "a valid expression"
 
 [[obligation]]
 id = "bq.expressions.operators.op-not-in.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required IN"
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-in.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-in.o012"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-in.o013"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "bq.expressions.operators.op-not-like.o001"
@@ -6658,12 +6511,6 @@ kind = "operand_type_class"
 required = true
 target = "<y>"
 note = "a valid operand"
-
-[[obligation]]
-id = "bq.expressions.operators.op-not-like.o008"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required LIKE"
 
 [[obligation]]
 id = "bq.expressions.operators.op-not.graph-logical-operators.o001"
@@ -7030,46 +6877,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.operators.same-predicate.o011"
+id = "bq.expressions.operators.same-predicate.o023"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable>"
-note = "omit <graph_pattern_variable>"
+target = "<element>"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.operators.same-predicate.o017"
+id = "bq.expressions.operators.same-predicate.o024"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable>"
-note = "a valid identifier"
+target = "<element>"
+note = "a valid operand"
 
 [[obligation]]
-id = "bq.expressions.operators.same-predicate.o018"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
-
-[[obligation]]
-id = "bq.expressions.operators.same-predicate.o014"
+id = "bq.expressions.operators.same-predicate.o025"
 kind = "required_operand_missing"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 
 [[obligation]]
-id = "bq.expressions.operators.same-predicate.o019"
+id = "bq.expressions.operators.same-predicate.o026"
 kind = "operand_type_class"
 required = true
-target = "<graph_pattern_variable> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.expressions.operators.same-predicate.o020"
-kind = "negative_neighbour"
-required = true
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.expressions.operators.same-predicate.o006"
@@ -7095,22 +6928,6 @@ id = "bq.expressions.operators.same-predicate.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.expressions.operators.same-predicate.o021"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.expressions.operators.same-predicate.o022"
-kind = "identifier_class"
-required = true
-target = "<graph_pattern_variable>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.expressions.operators.struct-subscript-operator.o001"
@@ -7146,22 +6963,10 @@ required = true
 target = "<struct_subscript_specifier> → <position_keyword> OFFSET"
 
 [[obligation]]
-id = "bq.expressions.operators.struct-subscript-operator.o006"
-kind = "alternative"
-required = true
-target = "<struct_subscript_specifier> → <position_keyword> SAFE_OFFSET"
-
-[[obligation]]
 id = "bq.expressions.operators.struct-subscript-operator.o007"
 kind = "alternative"
 required = true
 target = "<struct_subscript_specifier> → <position_keyword> ORDINAL"
-
-[[obligation]]
-id = "bq.expressions.operators.struct-subscript-operator.o008"
-kind = "alternative"
-required = true
-target = "<struct_subscript_specifier> → <position_keyword> SAFE_ORDINAL"
 
 [[obligation]]
 id = "bq.expressions.operators.with-expression.o001"

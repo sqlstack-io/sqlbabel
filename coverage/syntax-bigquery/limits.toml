@@ -1671,48 +1671,48 @@ reason = "observe: identifier_class: the pinned parser takes a reserved keyword 
 [[suppress]]
 form = "bq.expressions.graph-operators.all-different-predicate"
 kind = "required_operand_missing"
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.graph-operators.all-different-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element>"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.graph-operators.all-different-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.graph-operators.same-predicate"
 kind = "required_operand_missing"
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.graph-operators.same-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element>"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.graph-operators.same-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
@@ -1855,24 +1855,24 @@ reason = "observe: omitting the operand leaves a unary operator, a call with few
 [[suppress]]
 form = "bq.expressions.operators.all-different-predicate"
 kind = "required_operand_missing"
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.operators.all-different-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element>"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.operators.all-different-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
@@ -1975,24 +1975,24 @@ reason = "observe: omitting the operand leaves a unary operator, a call with few
 [[suppress]]
 form = "bq.expressions.operators.same-predicate"
 kind = "required_operand_missing"
-target = "<graph_pattern_variable> #2"
-note = "omit <graph_pattern_variable>"
+target = "<element> #2"
+note = "omit <element>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.operators.same-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable>"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element>"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.operators.same-predicate"
 kind = "negative_neighbour"
-target = "<graph_pattern_variable> #2"
-note = "a string literal in place of <graph_pattern_variable>"
+target = "<element> #2"
+note = "a string literal in place of <element>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
@@ -5855,3 +5855,225 @@ definition = "doc.query-syntax::query_expr"
 grammar_sha256 = "b89da28d4596e7a4069ccde9bed661c07cf95e13d456f43ef17900472a864197"
 grammar = "<query_expr> ::= ( [ WITH [ RECURSIVE ] { <non_recursive_cte> | <recursive_cte> } [ , ... ] ] { <select> | ( <query_expr> ) | <set_operation> } [ ORDER BY <expression> [ { ASC | DESC } ] [ , ... ] ] [ LIMIT <count> [ OFFSET <skip_rows> ] ] )"
 reason = "an ORDER BY inside the unparenthesised left operand of a set operation is refused (Expected end of input but got keyword UNION), while a parenthesised operand takes it (( SELECT 1 ORDER BY 1 ASC ) UNION ALL SELECT 1 parses), so the operand's keyword options are written in a parenthesised operand"
+
+[[reading]]
+form = "bq.expressions.date.current-date"
+grammar_sha256 = "aef81ff065da42f7a162b43a4e63fcb1835a245641a61cedd09287e9cb6f921a"
+grammar = ["CURRENT_DATE ( [ <time_zone_expression> ] )", "CURRENT_DATE"]
+reason = "the page's syntax lists CURRENT_DATE(), CURRENT_DATE(time_zone_expression) and CURRENT_DATE, and its argument list defines time_zone_expression; read as the call with its optional argument and the bare keyword"
+
+[[reading]]
+form = "bq.expressions.datetime.current-datetime"
+grammar_sha256 = "d724dba795aaed1d50839b1a51161bf10dd10f40c29fd6fc8a1f40bca922a95b"
+grammar = ["CURRENT_DATETIME ( [ <time_zone> ] )", "CURRENT_DATETIME"]
+reason = "the page's syntax lists CURRENT_DATETIME([time_zone]) and CURRENT_DATETIME; read as the call with its optional time_zone argument and the bare keyword"
+
+[[reading]]
+form = "bq.expressions.lexical.date-literals"
+grammar_sha256 = "ef11fe4991a24ee4a1513cbad20e7f97a6cb22a0b01b53067754317a0b27caca"
+grammar = ["DATE 'date_canonical_format'"]
+reason = "a literal's syntax line writes the placeholder inside quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS), so the grammar still requires a string literal"
+
+[[reading]]
+form = "bq.expressions.lexical.datetime-literals"
+grammar_sha256 = "bee06c0fcdf2ec828c45c53d8d38790573e58dfd16d1f6d277ee9b5babd93e3a"
+grammar = ["DATETIME 'datetime_canonical_format'"]
+reason = "a literal's syntax line writes the placeholder inside quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS), so the grammar still requires a string literal"
+
+[[reading]]
+form = "bq.expressions.lexical.time-literals"
+grammar_sha256 = "4cbb9ea3951c2d6553b3be7267b9dbcc2c38c1c43feab4a68ee6222757cc7ed3"
+grammar = ["TIME 'time_canonical_format'"]
+reason = "a literal's syntax line writes the placeholder inside quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS), so the grammar still requires a string literal"
+
+[[reading]]
+form = "bq.expressions.lexical.timestamp-literals"
+grammar_sha256 = "eb0a549fcdded100c6252ee6bb4e8310f6ea75e7a19847881926c23096251601"
+grammar = ["TIMESTAMP 'timestamp_canonical_format'"]
+reason = "a literal's syntax line writes the placeholder inside quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS), so the grammar still requires a string literal"
+
+[[reading]]
+form = "bq.expressions.lexical.json-literals"
+grammar_sha256 = "661b1f8048174b6f4213c104a3c13ae1ba9e60880d8e275bb1b91e11832c1d0e"
+grammar = ["JSON 'json_formatted_data'"]
+reason = "a literal's syntax line writes the placeholder inside quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS), so the grammar still requires a string literal"
+
+[[reading]]
+form = "bq.expressions.lexical.range-literals"
+grammar_sha256 = "9d743b9cdb3285752c9312fc395ade69771dc5b9c6d7f0b9e7256b6c2ca14881"
+grammar = ["RANGE \"<\" <T> \">\" '[lower_bound, upper_bound)'"]
+reason = "the page writes RANGE<T> '[lower_bound, upper_bound)': T is the element type and the bounds are one string literal in quote marks; read as that string literal, which the case fills with a canonical value (FORM_LITERAL_FILLS)"
+
+[[reading]]
+form = "bq.expressions.operators.op-concat"
+grammar_sha256 = "e4a6a34d82e0efc5f07e39a61630029ca9fa9ff0bc7bba8d24895c86ebbc2159"
+grammar = ["<x> || <y> [ || ... ]"]
+reason = "the Concatenation operator's syntax is STRING || STRING [ || ... ]; the repetition chains further operands"
+
+[[reading]]
+form = "bq.expressions.operators.op-not-in"
+grammar_sha256 = "b0a70515626d18ff79a00b50ad3a2d0604232caf689882c5975dd771a9c91c7b"
+grammar = ["<search_value> [ NOT ] IN <value_set>"]
+reason = "the IN operator's syntax is search_value [NOT] IN value_set, and the page defines value_set as a parenthesised list, a parenthesised subquery or UNNEST(array_expression)"
+
+[[reading]]
+form = "bq.expressions.graph-operators.all-different-predicate"
+grammar_sha256 = "eac93122b741551611cda4bf9fba6e02a1d4c261ed133565042a305a89df51a8"
+grammar = ["ALL_DIFFERENT ( <element> , <element> [ , ... ] )"]
+reason = "the page writes ALL_DIFFERENT(element, element[, ...]); the placeholder keeps the page's name"
+
+[[reading]]
+form = "bq.expressions.operators.all-different-predicate"
+grammar_sha256 = "eac93122b741551611cda4bf9fba6e02a1d4c261ed133565042a305a89df51a8"
+grammar = ["ALL_DIFFERENT ( <element> , <element> [ , ... ] )"]
+reason = "the page writes ALL_DIFFERENT(element, element[, ...]); the placeholder keeps the page's name"
+
+[[reading]]
+form = "bq.expressions.graph-operators.same-predicate"
+grammar_sha256 = "ba69e11e34f02ac0ec1cbca69bd84483e1a03fff2fed1fb6184fbd86276c3184"
+grammar = ["SAME ( <element> , <element> [ , ... ] )"]
+reason = "the page writes SAME (element, element[, ...]); the placeholder keeps the page's name"
+
+[[reading]]
+form = "bq.expressions.operators.same-predicate"
+grammar_sha256 = "ba69e11e34f02ac0ec1cbca69bd84483e1a03fff2fed1fb6184fbd86276c3184"
+grammar = ["SAME ( <element> , <element> [ , ... ] )"]
+reason = "the page writes SAME (element, element[, ...]); the placeholder keeps the page's name"
+
+[[reading]]
+form = "bq.query.query-syntax.for-system-time-as-of"
+grammar_sha256 = "6828c0ac99c70d1dec547d9cebef12d586ee04af62016007f5b6938526d371aa"
+grammar = ["FROM <table_name> [ [ AS ] <alias> ] FOR SYSTEM_TIME AS OF <timestamp_expression>"]
+reason = "the page defines as_alias as [ AS ] alias; read inline so the optional AS has its own place"
+
+[[reading]]
+form = "bq.security_admin.grant"
+grammar_sha256 = "7bd89810762f1fedaa551d347d8fd4b4eabd0d9a8799cecbe73f4d5ea67d9e19"
+grammar = ["GRANT <role_list> ON { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } <resource_name> TO <user_list>"]
+reason = "the page lists resource_type's values: SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT"
+
+[[reading]]
+form = "bq.security_admin.revoke"
+grammar_sha256 = "85e19bfb38b0a230e83a6cd4dcaae369ccddc59dd5017237a5ea7a076eb9f6a5"
+grammar = ["REVOKE <role_list> ON { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } <resource_name> FROM <user_list>"]
+reason = "the page lists resource_type's values: SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT"
+
+[[reading]]
+form = "bq.query.with"
+grammar_sha256 = "8f1633113dd389d9273ee7cfc95600b8506b62b352aded2676ce073d1f7ef6ef"
+grammar = ["WITH [ RECURSIVE ] <non_recursive_cte> [ , ... ]", "WITH RECURSIVE { <non_recursive_cte> | <recursive_cte> } [ , ... ]"]
+reason = "the page requires RECURSIVE when any CTE of the clause is recursive; read as a clause of non-recursive CTEs with an optional RECURSIVE, and a RECURSIVE clause that may hold either kind"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-autoencoder::model_option_list"
+grammar_sha256 = "28ae8cbd6d65964e7099606593d60737a380f6717fc2dccc721ca40076d073b4"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'AUTOENCODER' } [ , L1_REG_ACTIVATION = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , LEARN_RATE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , OPTIMIZER = { { 'ADAGRAD' | 'ADAM' | 'FTRL' | 'RMSPROP' | 'SGD' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , ACTIVATION_FN = { { 'RELU' | 'RELU6' | 'ELU' | 'SELU' | 'SIGMOID' | 'TANH' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , BATCH_SIZE = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , DROPOUT = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , HIDDEN_UNITS = { <int_array> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , MAX_ITERATIONS = <int64_value> ] [ , WARM_START = { TRUE | FALSE } ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { MEAN_SQUARED_ERROR | ... } ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-boosted-tree::model_option_list"
+grammar_sha256 = "326b013e9c03b82d82c37ddaaf923aca77b2920dc1d3d22ae62ba7a3799b818b"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'BOOSTED_TREE_CLASSIFIER' | 'BOOSTED_TREE_REGRESSOR' } [ , APPROX_GLOBAL_FEATURE_CONTRIB = { TRUE | FALSE } ] [ , CATEGORY_ENCODING_METHOD = { 'ONE_HOT_ENCODING' | 'TARGET_ENCODING' | 'LABEL_ENCODING' } ] [ , BOOSTER_TYPE = { { 'GBTREE' | 'DART' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , DART_NORMALIZE_TYPE = { { 'TREE' | 'FOREST' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , NUM_PARALLEL_TREE = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MAX_TREE_DEPTH = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , DROPOUT = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L1_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , LEARN_RATE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , TREE_METHOD = { { 'AUTO' | 'EXACT' | 'APPROX' | 'HIST' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MIN_TREE_CHILD_WEIGHT = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYTREE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYLEVEL = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYNODE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MIN_SPLIT_LOSS = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , SUBSAMPLE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , INSTANCE_WEIGHT_COL = <string_value> ] [ , AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ] [ , CLASS_WEIGHTS = <struct_array> ] [ , ENABLE_GLOBAL_EXPLAIN = { TRUE | FALSE } ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , INPUT_LABEL_COLS = <string_array> ] [ , MAX_ITERATIONS = <int64_value> ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'ROC_AUC' | 'R2_SCORE' | ... } ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-dnn-models::model_option_list"
+grammar_sha256 = "5a79fe91c0a4b8cc8920acc6e43f5dcdcb3c1ca0d45b2d6984467dab255cdd30"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'DNN_CLASSIFIER' | 'DNN_REGRESSOR' } [ , LEARN_RATE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , OPTIMIZER = { { 'ADAGRAD' | 'ADAM' | 'FTRL' | 'RMSPROP' | 'SGD' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L1_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , ACTIVATION_FN = { { 'RELU' | 'RELU6' | 'CRELU' | 'ELU' | 'SELU' | 'SIGMOID' | 'TANH' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , BATCH_SIZE = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , DROPOUT = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , HIDDEN_UNITS = { <int_array> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ] [ , CLASS_WEIGHTS = <struct_array> ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , INPUT_LABEL_COLS = <string_array> ] [ , MAX_ITERATIONS = <int64_value> ] [ , WARM_START = { TRUE | FALSE } ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'ROC_AUC' | 'R2_SCORE' | ... } ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-glm::model_option_list"
+grammar_sha256 = "cb5fac3aac00e3ccf2526ff1e35c7bec536670e85dd1e2c88925c2b8e1ac8b4f"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'LINEAR_REG' | 'LOGISTIC_REG' } [ , OPTIMIZE_STRATEGY = { 'AUTO_STRATEGY' | 'BATCH_GRADIENT_DESCENT' | 'NORMAL_EQUATION' } ] [ , LEARN_RATE_STRATEGY = { 'LINE_SEARCH' | 'CONSTANT' } ] [ , LEARN_RATE = <float64_value> ] [ , LS_INIT_LEARN_RATE = <float64_value> ] [ , CALCULATE_P_VALUES = { TRUE | FALSE } ] [ , FIT_INTERCEPT = { TRUE | FALSE } ] [ , CATEGORY_ENCODING_METHOD = { 'ONE_HOT_ENCODING' | 'DUMMY_ENCODING' } ] [ , AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ] [ , CLASS_WEIGHTS = <struct_array> ] [ , ENABLE_GLOBAL_EXPLAIN = { TRUE | FALSE } ] [ , INPUT_LABEL_COLS = <string_array> ] [ , L1_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MAX_ITERATIONS = <int64_value> ] [ , WARM_START = { TRUE | FALSE } ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'R2_SCORE' | 'ROC_AUC' | ... } ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-kmeans::model_option_list"
+grammar_sha256 = "c9f911a2e6a4357d8b8767e5571f81a8488420b283e29db4ad8a6492decd4252"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'KMEANS' } [ , NUM_CLUSTERS = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , KMEANS_INIT_METHOD = { 'RANDOM' | 'KMEANS++' | 'CUSTOM' } ] [ , KMEANS_INIT_COL = <string_value> ] [ , DISTANCE_TYPE = { 'EUCLIDEAN' | 'COSINE' } ] [ , STANDARDIZE_FEATURES = { TRUE | FALSE } ] [ , MAX_ITERATIONS = <int64_value> ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , WARM_START = { TRUE | FALSE } ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = 'DAVIES_BOULDIN_INDEX' ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument; the page's stray comma after MODEL_TYPE = { 'KMEANS' } is left out, as every other option starts with its own comma"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-matrix-factorization::model_option_list"
+grammar_sha256 = "7d643855314991832740b9016b51d569ed8352164447199d2af5f31f64814b18"
+grammar = "<model_option_list> ::= MODEL_TYPE = 'MATRIX_FACTORIZATION' [ , FEEDBACK_TYPE = { 'EXPLICIT' | 'IMPLICIT' } ] [ , NUM_FACTORS = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , USER_COL = <string_value> ] [ , ITEM_COL = <string_value> ] [ , RATING_COL = <string_value> ] [ , WALS_ALPHA = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MAX_ITERATIONS = <int64_value> ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'MEAN_SQUARED_ERROR' | 'MEAN_AVERAGE_PRECISION' | ... } ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-random-forest::model_option_list"
+grammar_sha256 = "258992ed0e32c00b4cdb14d06a7126802796652ea57490891e276ac7270f9352"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'RANDOM_FOREST_CLASSIFIER' | 'RANDOM_FOREST_REGRESSOR' } [ , APPROX_GLOBAL_FEATURE_CONTRIB = { TRUE | FALSE } ] [ , NUM_PARALLEL_TREE = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MAX_TREE_DEPTH = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L1_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , TREE_METHOD = { { 'AUTO' | 'EXACT' | 'APPROX' | 'HIST' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MIN_TREE_CHILD_WEIGHT = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYTREE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYLEVEL = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , COLSAMPLE_BYNODE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , MIN_SPLIT_LOSS = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , SUBSAMPLE = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , INSTANCE_WEIGHT_COL = <string_value> ] [ , AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ] [ , CLASS_WEIGHTS = <struct_array> ] [ , ENABLE_GLOBAL_EXPLAIN = { TRUE | FALSE } ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , INPUT_LABEL_COLS = <string_array> ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'ROC_AUC' | 'R2_SCORE' | ... } ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-wnd-models::model_option_list"
+grammar_sha256 = "e9911f143c103ffe4beaff73d991aedcafc00bbb25da5f02d6d1ebc097a682a4"
+grammar = "<model_option_list> ::= MODEL_TYPE = { 'DNN_LINEAR_COMBINED_CLASSIFIER' | 'DNN_LINEAR_COMBINED_REGRESSOR' } [ , LEARN_RATE = <float64_value> | <struct_array> ] [ , OPTIMIZER = <string_value> | <struct_array> ] [ , L1_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , L2_REG = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , ACTIVATION_FN = { { 'RELU' | 'RELU6' | 'CRELU' | 'ELU' | 'SELU' | 'SIGMOID' | 'TANH' } | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , BATCH_SIZE = { <int64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , DROPOUT = { <float64_value> | HPARAM_RANGE ( <range> ) | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , HIDDEN_UNITS = { <int_array> | HPARAM_CANDIDATES ( \"[\" <candidates> \"]\" ) } ] [ , AUTO_CLASS_WEIGHTS = { TRUE | FALSE } ] [ , CLASS_WEIGHTS = <struct_array> ] [ , EARLY_STOP = { TRUE | FALSE } ] [ , MIN_REL_PROGRESS = <float64_value> ] [ , INPUT_LABEL_COLS = <string_array> ] [ , MAX_ITERATIONS = <int64_value> ] [ , WARM_START = { TRUE | FALSE } ] [ , DATA_SPLIT_METHOD = { 'AUTO_SPLIT' | 'RANDOM' | 'CUSTOM' | 'SEQ' | 'NO_SPLIT' } ] [ , DATA_SPLIT_EVAL_FRACTION = <float64_value> ] [ , DATA_SPLIT_TEST_FRACTION = <float64_value> ] [ , DATA_SPLIT_COL = <string_value> ] [ , NUM_TRIALS = <int64_value> ] [ , MAX_PARALLEL_TRIALS = <int64_value> ] [ , HPARAM_TUNING_ALGORITHM = { 'VIZIER_DEFAULT' | 'RANDOM_SEARCH' | 'GRID_SEARCH' } ] [ , HPARAM_TUNING_OBJECTIVES = { 'ROC_AUC' | 'R2_SCORE' | ... } ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page writes HPARAM_CANDIDATES([candidates]), whose brackets are an ARRAY literal of candidate values, not an optional argument"
+
+[[reading]]
+form = "bq.expressions.lexical.floating-point"
+grammar_sha256 = "768e462a80b8c072ef7488e15d58945cc9eec4e7a1a94896f869f936a6add50b"
+grammar = ["[ { + | - } ] \"DIGITS.[DIGITS][e[+-]DIGITS]\"", "[ { + | - } ] \"[DIGITS].DIGITS[e[+-]DIGITS]\"", "\"DIGITSe[+-]DIGITS\""]
+reason = "the page lists three syntax lines, [+-]DIGITS.[DIGITS][e[+-]DIGITS], [+-][DIGITS].DIGITS[e[+-]DIGITS] and DIGITSe[+-]DIGITS; each line after its sign is one lexical token, written here as the page prints it and filled with a literal of that shape that writes the exponent (FORM_LITERAL_FILLS); the third line has no sign"
+
+[[suppress]]
+form = "bq.security_admin.grant"
+kind = "negative_neighbour"
+note = "the form without its required TABLE"
+disposition = "observe"
+reason = "observe: the pinned parser reads up to two words before the path as the object's kind (GRANT ... ON [kind [kind]] path), so a missing or shortened resource type parses, but the reference lists SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT, so BigQuery refuses the text after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.security_admin.grant"
+kind = "negative_neighbour"
+note = "the form without its required { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT }"
+disposition = "observe"
+reason = "observe: the pinned parser reads up to two words before the path as the object's kind (GRANT ... ON [kind [kind]] path), so a missing or shortened resource type parses, but the reference lists SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT, so BigQuery refuses the text after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.security_admin.revoke"
+kind = "negative_neighbour"
+note = "the form without its required TABLE"
+disposition = "observe"
+reason = "observe: the pinned parser reads up to two words before the path as the object's kind (GRANT ... ON [kind [kind]] path), so a missing or shortened resource type parses, but the reference lists SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT, so BigQuery refuses the text after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.security_admin.revoke"
+kind = "negative_neighbour"
+note = "the form without its required { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT }"
+disposition = "observe"
+reason = "observe: the pinned parser reads up to two words before the path as the object's kind (GRANT ... ON [kind [kind]] path), so a missing or shortened resource type parses, but the reference lists SCHEMA, TABLE, VIEW, EXTERNAL TABLE and PROJECT, so BigQuery refuses the text after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "required_operand_missing"
+target = "<array_expression>"
+note = "omit <array_expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and [ ... ] without the operand before it is the documented array literal (lexical, Array literals); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "required_operand_missing"
+target = "<json_expression>"
+note = "omit <json_expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and [ ... ] without the operand before it is the documented array literal (lexical, Array literals); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.expressions.operators.struct-subscript-operator"
+kind = "required_operand_missing"
+target = "<struct_expression>"
+note = "omit <struct_expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and [ ... ] without the operand before it is the documented array literal (lexical, Array literals); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.expressions.operators.field-access-operator"
+kind = "identifier_class"
+target = "<fieldname>"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+disposition = "observe"
+reason = "observe: after a dot the pinned parser takes a reserved keyword as a field name, as a path expression allows, so the unquoted keyword parses; the reference does not say whether a field access may name one unquoted, so BigQuery settles it. The case stays observed and its receipts settle it"
