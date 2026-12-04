@@ -1142,14 +1142,14 @@ impl Parser<'_> {
         Ok(Expression::AlterView(Box::new(node)))
     }
 
-    /// `( 'key' = value, ... )` after `SET TAGS`, or `( 'key', ... )` after `UNSET TAGS`.
+    /// `( 'key' = 'value', ... )` after `SET TAGS`, or `( 'key', ... )` after `UNSET TAGS`; Databricks refuses a value that is not a string at parse.
     fn tags(&mut self, set: bool) -> Parsing<Vec<Expression>> {
         self.parenthesized(|parser| {
             let key: Expression = parser.string_literal()?;
             match set {
                 true => {
                     parser.expect_char('=')?;
-                    let value: Expression = parser.primary_expression()?;
+                    let value: Expression = parser.string_literal()?;
                     Ok(binary(Expression::Eq, key, value))
                 }
                 false => Ok(key),

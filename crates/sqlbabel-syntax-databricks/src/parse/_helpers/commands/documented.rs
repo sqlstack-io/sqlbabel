@@ -18,7 +18,7 @@ pub(crate) const RULES: &[(&str, &str)] = &[
     ("tags", "SET TAGS props | UNSET TAGS keys"),
     (
         "string_tags",
-        "SET TAGS ( { str = literal } ,... ) | UNSET TAGS ( str ,... )",
+        "SET TAGS ( { str = str } ,... ) | UNSET TAGS ( str ,... )",
     ),
     ("if_exists", "IF EXISTS"),
     ("if_not_exists", "IF NOT EXISTS"),
@@ -29,7 +29,6 @@ pub(crate) const RULES: &[(&str, &str)] = &[
     ),
     ("comment", "COMMENT str"),
     ("collation", "DEFAULT COLLATION id"),
-    ("text", "str | id"),
     ("catalog", "str | name"),
     ("argument", "literal | name"),
     ("principals", "id ,..."),
@@ -75,7 +74,7 @@ pub(crate) const RULES: &[(&str, &str)] = &[
         "CATALOG name | COLUMN id . name | EXTERNAL METADATA name | { FUNCTION | PROCEDURE } name \
          | { SCHEMA | DATABASE } name | SECRET name | TABLE name | VIEW name | VOLUME name",
     ),
-    ("tag_value", "literal | id"),
+    ("tag_value", "str | id"),
     (
         "share_object",
         "MATERIALIZED VIEW name [ comment ] [ AS name ] | MODEL name [ comment ] [ AS name ] \
@@ -170,13 +169,13 @@ const FORMS: &[Form] = &[
     Form {
         construct: "alter_governed_tag",
         leads: &[&["ALTER", "GOVERNED"]],
-        patterns: &["ALTER GOVERNED TAG id { SET DESCRIPTION text | SET VALUES ( [ str ,... ] ) }"],
+        patterns: &["ALTER GOVERNED TAG id { SET DESCRIPTION str | SET VALUES ( [ str ,... ] ) }"],
     },
     Form {
         construct: "alter_external_location",
         leads: &[&["ALTER", "EXTERNAL"]],
         patterns: &[
-            "ALTER EXTERNAL LOCATION name { rename | SET URL text [ FORCE ] \
+            "ALTER EXTERNAL LOCATION name { rename | SET URL str [ FORCE ] \
              | SET STORAGE CREDENTIAL name | owner }",
         ],
     },
@@ -244,12 +243,12 @@ const FORMS: &[Form] = &[
     Form {
         construct: "create_governed_tag",
         leads: &[&["CREATE", "GOVERNED"]],
-        patterns: &["CREATE GOVERNED TAG id [ DESCRIPTION text ] [ VALUES ( [ str ,... ] ) ]"],
+        patterns: &["CREATE GOVERNED TAG id [ DESCRIPTION str ] [ VALUES ( [ str ,... ] ) ]"],
     },
     Form {
         construct: "create_external_location",
         leads: &[&["CREATE", "EXTERNAL", "LOCATION"]],
-        patterns: &["CREATE EXTERNAL LOCATION [ if_not_exists ] name URL text \
+        patterns: &["CREATE EXTERNAL LOCATION [ if_not_exists ] name URL str \
              WITH ( [ STORAGE ] CREDENTIAL name ) [ comment ]"],
     },
     Form {
