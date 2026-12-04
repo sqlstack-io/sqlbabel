@@ -191,11 +191,7 @@ def execute(  # noqa: PLR0913
     timed: bool = False,
     model: bool = False,
 ) -> JobResult:
-    """A query job of the text, capped in bytes and time; a `timed` one is cancelled if it lasts.
-
-    A `model` job trains a fixture model, which BigQuery ML bills at least 10 MB and which takes
-    longer than a query, so it gets its own caps.
-    """
+    """A query job of the text, capped in bytes and time; a `timed` one is cancelled if it lasts."""
     poll_limit: float = MODEL_POLL_LIMIT_SECONDS if model else POLL_LIMIT_SECONDS
     job_id: str = JOB_PREFIX + uuid.uuid4().hex
     body: Row = {

@@ -18,7 +18,7 @@ use crate::parse::_helpers::tree::nodes::{
 };
 use crate::parse::constants::{
     AFTER_FROM_QUERY, AFTER_SELECT_LIST, CUBE, GROUPING_SETS, MIXED_SET_MODIFIERS,
-    MIXED_SET_OPERATIONS, PIPE_EXTEND, ROLLUP,
+    MIXED_SET_OPERATIONS, OUTER_WORD, PIPE_EXTEND, ROLLUP,
 };
 
 /// What a set operation in a chain must share with the first: its operation and modifiers.
@@ -372,7 +372,7 @@ impl Parser<'_> {
             first_term = false;
             let start: usize = self.offset();
             let written_side: Option<String> = match self.word_at(0) {
-                Some(side) if outer > 0 && side != "OUTER" => Some(side),
+                Some(side) if outer > 0 && side != OUTER_WORD => Some(side),
                 _ => None,
             };
             let outer_written: bool = outer > 0 && self.kw_at(outer - 1, "OUTER");

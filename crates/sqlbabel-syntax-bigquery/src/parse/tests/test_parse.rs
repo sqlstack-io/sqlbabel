@@ -36,56 +36,6 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "a string literal names a table, which BigQuery refuses only after parsing",
-            sql: "SELECT * FROM 'v1' AS x FOR SYSTEM_TIME AS OF CURRENT_TIMESTAMP()",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
-        },
-        VerdictTestCase {
-            description: "a string literal names a MERGE source",
-            sql: "MERGE d.t USING 'v1' ON TRUE WHEN MATCHED THEN DELETE",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
-        },
-        VerdictTestCase {
-            description: "a string literal is no MERGE target",
-            sql: "MERGE 'v1' USING d.t ON TRUE WHEN MATCHED THEN DELETE",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
-            description: "a bytes literal names no table",
-            sql: "SELECT * FROM b'v1'",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
-            description: "a table named by a string takes no arguments",
-            sql: "SELECT * FROM 'v1' (1)",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
-            description: "a reserved word names a field of a parenthesised or called value",
-            sql: "SELECT (1).SELECT, f(1).FROM, STRUCT(1 AS v1).SELECT, [1].SELECT",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
-        },
-        VerdictTestCase {
-            description: "a reserved word names a field after a first field of a literal",
-            sql: "SELECT ( 1 . v1 . SELECT )",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
-        },
-        VerdictTestCase {
-            description: "a reserved word names no field of a number",
-            sql: "SELECT ( 1 . SELECT )",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
-            description: "a reserved word names no field of NULL",
-            sql: "SELECT NULL . SELECT",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
-            description: "a reserved word names no field of a typed literal",
-            sql: "SELECT JSON '{}' . SELECT",
-            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
-        },
-        VerdictTestCase {
             description: "a non-reserved word such as DATE is a bare alias",
             sql: "SELECT * FROM t date",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

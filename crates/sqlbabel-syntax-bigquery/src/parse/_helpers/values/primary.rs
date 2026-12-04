@@ -18,7 +18,7 @@ use crate::parse::_helpers::tree::nodes::{
 };
 use crate::parse::constants::{
     CURRENT_LIKE, DATETIME_UNITS, EXTRACT_CALL, INTERVAL_UNITS, LITERAL_TYPES,
-    MIN_LAMBDA_LIST_PARAMETERS, RESERVED_CALLS, SAFE_CAST_CALL, SYSTEM_VARIABLE_PREFIX,
+    MIN_LAMBDA_LIST_PARAMETERS, RANGE_WORD, RESERVED_CALLS, SAFE_CAST_CALL, SYSTEM_VARIABLE_PREFIX,
     TIMESTAMP_ADD_NAMES, TIMESTAMP_DIFF_NAMES, TRUE_LITERAL,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -222,8 +222,7 @@ impl Parser<'_> {
         Ok(null())
     }
 
-    /// `[ expression, ... ]`, possibly empty, as the call `ARRAY` of its elements.
-    /// The elements of `[ ... ]`, with or without the ARRAY keyword before it.
+    /// The elements of `[ expression, ... ]`, possibly empty, with or without the ARRAY keyword before it.
     fn array_items(&mut self) -> Parsing<Vec<Expression>> {
         self.expect_char('[')?;
         let items: Vec<Expression> = match self.is_char(']') {
@@ -806,14 +805,13 @@ impl Parser<'_> {
                 let word: String = token.value.to_ascii_uppercase();
                 matches!(word.as_str(), "NULL" | "TRUE" | "FALSE")
                     || (LITERAL_TYPES.contains(&word.as_str()) && self.string_at(1))
-                    || (word == "RANGE" && self.char_at(1, '<'))
+                    || (word == RANGE_WORD && self.char_at(1, '<'))
             }
             _ => false,
         }
     }
 
-    /// The postfixes of a primary, left to right. A field after a literal is an identifier; after
-    /// anything else, a reserved word names a field too, as GoogleSQL's grammar reads `(x).SELECT`.
+    /// The postfixes of a primary, left to right; after anything but a literal a reserved word names a field, as in `(x).SELECT`.
     fn postfixes(&mut self, mut this: Expression, literal: bool) -> Parsing<Expression> {
         let mut after_literal: bool = literal;
         loop {

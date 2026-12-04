@@ -13,11 +13,7 @@ from scripts.syntax_obligations_bigquery.models import Fixture
 
 
 def case_setup(sql: str) -> list[str]:
-    """The declared fixtures a case text names, with those they need, in FIXTURES order.
-
-    A quoted path such as `DATASET.s1 Q` names its unquoted prefix, and also the quoted name
-    when a fixture has it.
-    """
+    """The declared fixtures a case text names, with those they need, in FIXTURES order."""
     named: set[str] = set(NAMED_OBJECT.findall(sql))
     known: dict[str, Fixture] = {fixture.name: fixture for fixture in FIXTURES}
     named.update(name for name in QUOTED_OBJECT.findall(sql) if name in known)

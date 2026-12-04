@@ -166,11 +166,7 @@ def unqualified(rendered: Rendered) -> Rendered:
 
 
 def tuned(rendered: Rendered) -> Rendered:
-    """A CREATE MODEL case with a hyperparameter search space: BigQuery allows one only in tuning.
-
-    HPARAM_RANGE and HPARAM_CANDIDATES need NUM_TRIALS above 1, an option the grammar lists
-    separately, so the case sets it after MODEL_TYPE.
-    """
+    """A CREATE MODEL case with a hyperparameter search space, given the NUM_TRIALS tuning needs."""
     if not HPARAM_SEARCH.search(rendered.sql) or TUNING_OPTION in rendered.sql:
         return rendered
     return replace(rendered, sql=MODEL_TYPE_OPTION.sub(TUNED_MODEL_TYPE, rendered.sql, count=1))

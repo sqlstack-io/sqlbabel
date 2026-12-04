@@ -1,7 +1,12 @@
 //! BigQuery literals written raw, as adjacent pieces or plain: each form keeps its own tree.
 
+use serde_json::Value;
+
 use crate::parse::main::parse::parse;
-use crate::parse::tests::test_types::DistinctTreesTestCase;
+use crate::parse::tests::helpers::verdict;
+use crate::parse::tests::test_types::{
+    DistinctTreesTestCase, ExpectedVerdict, OptionalValueTestCase, VerdictTestCase,
+};
 
 #[test]
 fn given_a_literal_written_in_different_ways_when_parsing_then_each_tree_keeps_what_was_written() {
@@ -178,118 +183,198 @@ fn given_an_optional_keyword_or_quoting_when_parsing_then_the_tree_tells_the_spe
 }
 
 #[test]
-fn given_in_unnest_when_parsing_then_the_array_is_the_in_nodes_unnest_and_not_a_list_item() {
-    let parsed = parse("SELECT 1 IN UNNEST([1, 2])").expect("IN UNNEST parses");
-    let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
-    let node: &serde_json::Value = &tree[0]["select"]["expressions"][0]["in"];
-    assert!(
-        node["expressions"].as_array().is_none_or(Vec::is_empty),
-        "{node}"
-    );
-    assert_eq!(node["unnest"]["function"]["name"], "ARRAY", "{node}");
-}
-
-#[test]
-fn given_delete_without_from_when_parsing_then_the_tree_marks_the_missing_from() {
-    for (sql, expected_no_from) in [
-        ("DELETE FROM d.t WHERE TRUE", false),
-        ("DELETE d.t WHERE TRUE", true),
-    ] {
-        let parsed = parse(sql).expect("DELETE parses");
-        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
-        assert_eq!(tree[0]["delete"]["no_from"], expected_no_from, "{sql}");
-    }
-}
-
-#[test]
-fn given_insert_or_merge_without_into_when_parsing_then_the_tree_marks_the_missing_into() {
+fn given_string_tables_and_reserved_field_names_when_parsing_then_the_verdict_is_googlesql() {
     let test_cases = [
-        ("INSERT INTO d.t VALUES (1)", "insert", false),
-        ("INSERT d.t VALUES (1)", "insert", true),
-        (
-            "MERGE INTO d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
-            "merge",
-            false,
-        ),
-        (
-            "MERGE d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
-            "merge",
-            true,
-        ),
+        VerdictTestCase {
+            description: "a string literal names a table, which BigQuery refuses only after parsing",
+            sql: "SELECT * FROM 'v1' AS x FOR SYSTEM_TIME AS OF CURRENT_TIMESTAMP()",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a string literal names a MERGE source",
+            sql: "MERGE d.t USING 'v1' ON TRUE WHEN MATCHED THEN DELETE",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a string literal is no MERGE target",
+            sql: "MERGE 'v1' USING d.t ON TRUE WHEN MATCHED THEN DELETE",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a bytes literal names no table",
+            sql: "SELECT * FROM b'v1'",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a table named by a string takes no arguments",
+            sql: "SELECT * FROM 'v1' (1)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a reserved word names a field of a parenthesised or called value",
+            sql: "SELECT (1).SELECT, f(1).FROM, STRUCT(1 AS v1).SELECT, [1].SELECT",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a reserved word names a field after a first field of a literal",
+            sql: "SELECT ( 1 . v1 . SELECT )",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
+            description: "a reserved word names no field of a number",
+            sql: "SELECT ( 1 . SELECT )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a reserved word names no field of NULL",
+            sql: "SELECT NULL . SELECT",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a reserved word names no field of a typed literal",
+            sql: "SELECT JSON '{}' . SELECT",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
     ];
-    for (sql, node, expected_no_into) in test_cases {
-        let parsed = parse(sql).expect("the statement parses");
-        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
+    for test_case in test_cases {
         assert_eq!(
-            tree[0][node]["no_into"].as_bool().unwrap_or(false),
-            expected_no_into,
-            "{sql}"
+            verdict(test_case.sql),
+            test_case.expected_verdict,
+            "{}",
+            test_case.description
         );
     }
 }
 
 #[test]
-fn given_a_set_operation_side_when_parsing_then_the_written_side_and_outer_are_kept() {
+fn given_written_forms_when_parsing_then_the_tree_keeps_what_was_written() {
     let test_cases = [
-        (
-            "SELECT 1 FULL UNION ALL BY NAME SELECT 1",
-            Some("FULL"),
-            false,
-        ),
-        (
-            "SELECT 1 FULL OUTER UNION ALL BY NAME SELECT 1",
-            Some("FULL"),
-            true,
-        ),
-        ("SELECT 1 OUTER UNION ALL BY NAME SELECT 1", None, true),
-        (
-            "SELECT 1 LEFT OUTER INTERSECT ALL BY NAME SELECT 1",
-            Some("LEFT"),
-            true,
-        ),
-        (
-            "SELECT 1 LEFT EXCEPT DISTINCT BY NAME SELECT 1",
-            Some("LEFT"),
-            false,
-        ),
+        OptionalValueTestCase {
+            description: "IN UNNEST keeps the array as its UNNEST",
+            sql: "SELECT 1 IN UNNEST([1, 2])",
+            pointer: "/0/select/expressions/0/in/unnest/function/name",
+            expected_json: Some("\"ARRAY\""),
+        },
+        OptionalValueTestCase {
+            description: "IN UNNEST holds no list item",
+            sql: "SELECT 1 IN UNNEST([1, 2])",
+            pointer: "/0/select/expressions/0/in/expressions/0",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "DELETE with FROM",
+            sql: "DELETE FROM d.t WHERE TRUE",
+            pointer: "/0/delete/no_from",
+            expected_json: Some("false"),
+        },
+        OptionalValueTestCase {
+            description: "DELETE without FROM marks the missing FROM",
+            sql: "DELETE d.t WHERE TRUE",
+            pointer: "/0/delete/no_from",
+            expected_json: Some("true"),
+        },
+        OptionalValueTestCase {
+            description: "INSERT with INTO",
+            sql: "INSERT INTO d.t VALUES (1)",
+            pointer: "/0/insert/no_into",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "INSERT without INTO marks the missing INTO",
+            sql: "INSERT d.t VALUES (1)",
+            pointer: "/0/insert/no_into",
+            expected_json: Some("true"),
+        },
+        OptionalValueTestCase {
+            description: "MERGE with INTO",
+            sql: "MERGE INTO d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
+            pointer: "/0/merge/no_into",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "MERGE without INTO marks the missing INTO",
+            sql: "MERGE d.t USING d.s ON TRUE WHEN MATCHED THEN DELETE",
+            pointer: "/0/merge/no_into",
+            expected_json: Some("true"),
+        },
+        OptionalValueTestCase {
+            description: "FULL UNION keeps its side",
+            sql: "SELECT 1 FULL UNION ALL BY NAME SELECT 1",
+            pointer: "/0/union/side",
+            expected_json: Some("\"FULL\""),
+        },
+        OptionalValueTestCase {
+            description: "FULL UNION without OUTER",
+            sql: "SELECT 1 FULL UNION ALL BY NAME SELECT 1",
+            pointer: "/0/union/outer",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "FULL OUTER UNION keeps OUTER",
+            sql: "SELECT 1 FULL OUTER UNION ALL BY NAME SELECT 1",
+            pointer: "/0/union/outer",
+            expected_json: Some("true"),
+        },
+        OptionalValueTestCase {
+            description: "OUTER UNION with no side",
+            sql: "SELECT 1 OUTER UNION ALL BY NAME SELECT 1",
+            pointer: "/0/union/side",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "LEFT OUTER INTERSECT keeps its side",
+            sql: "SELECT 1 LEFT OUTER INTERSECT ALL BY NAME SELECT 1",
+            pointer: "/0/intersect/side",
+            expected_json: Some("\"LEFT\""),
+        },
+        OptionalValueTestCase {
+            description: "LEFT EXCEPT keeps its side",
+            sql: "SELECT 1 LEFT EXCEPT DISTINCT BY NAME SELECT 1",
+            pointer: "/0/except/side",
+            expected_json: Some("\"LEFT\""),
+        },
+        OptionalValueTestCase {
+            description: "LEFT EXCEPT without OUTER",
+            sql: "SELECT 1 LEFT EXCEPT DISTINCT BY NAME SELECT 1",
+            pointer: "/0/except/outer",
+            expected_json: None,
+        },
+        OptionalValueTestCase {
+            description: "a GRANT to a string grantee says STRING",
+            sql: "GRANT x ON TABLE d.t TO 'user:a@example.com'",
+            pointer: "/0/grant/principals/0/kind",
+            expected_json: Some("\"STRING\""),
+        },
+        OptionalValueTestCase {
+            description: "a REVOKE from a raw string grantee says STRING",
+            sql: "REVOKE x ON TABLE d.t FROM r'user:a@example.com'",
+            pointer: "/0/revoke/principals/0/kind",
+            expected_json: Some("\"STRING\""),
+        },
+        OptionalValueTestCase {
+            description: "a RANGE type is a range",
+            sql: "SELECT RANGE<DATE> '[2020-01-01, 2020-02-01)'",
+            pointer: "/0/select/expressions/0/cast/to/data_type",
+            expected_json: Some("\"range\""),
+        },
+        OptionalValueTestCase {
+            description: "a RANGE type keeps its element type",
+            sql: "SELECT RANGE<DATE> '[2020-01-01, 2020-02-01)'",
+            pointer: "/0/select/expressions/0/cast/to/element_type/data_type",
+            expected_json: Some("\"date\""),
+        },
     ];
-    for (sql, expected_side, expected_outer) in test_cases {
-        let parsed = parse(sql).expect("the set operation parses");
-        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
-        let node: &serde_json::Value = tree[0]
-            .as_object()
-            .and_then(|object| object.values().next())
-            .expect("one set operation node");
-        assert_eq!(node["side"].as_str(), expected_side, "{sql}");
+    for test_case in test_cases {
+        let parsed = parse(test_case.sql).expect(test_case.description);
+        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
         assert_eq!(
-            node["outer"].as_bool().unwrap_or(false),
-            expected_outer,
-            "{sql}"
+            tree.pointer(test_case.pointer)
+                .filter(|value| !value.is_null())
+                .map(Value::to_string)
+                .as_deref(),
+            test_case.expected_json,
+            "{}",
+            test_case.description
         );
     }
-}
-
-#[test]
-fn given_a_string_grantee_when_parsing_then_its_kind_says_string() {
-    for sql in [
-        "GRANT x ON TABLE d.t TO 'user:a@example.com'",
-        "REVOKE x ON TABLE d.t FROM r'user:a@example.com'",
-    ] {
-        let parsed = parse(sql).expect("the grant parses");
-        let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
-        let node: &serde_json::Value = tree[0]
-            .as_object()
-            .and_then(|object| object.values().next())
-            .expect("one grant node");
-        assert_eq!(node["principals"][0]["kind"], "STRING", "{sql}");
-    }
-}
-
-#[test]
-fn given_a_range_type_when_parsing_then_its_element_type_is_structured() {
-    let parsed = parse("SELECT RANGE<DATE> '[2020-01-01, 2020-02-01)'").expect("parses");
-    let tree: serde_json::Value = serde_json::to_value(&parsed.statements).expect("serialises");
-    let to: &serde_json::Value = &tree[0]["select"]["expressions"][0]["cast"]["to"];
-    assert_eq!(to["data_type"], "range", "{to}");
-    assert_eq!(to["element_type"]["data_type"], "date", "{to}");
 }

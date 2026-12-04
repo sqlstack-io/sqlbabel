@@ -513,8 +513,7 @@ impl Parser<'_> {
         })
     }
 
-    /// A table named by a string literal, as GoogleSQL parses `FROM 'name'` and BigQuery refuses it
-    /// after parsing; the name keeps its quotes, so it differs from the identifier `` `name` ``.
+    /// A table named by a string literal, as GoogleSQL parses `FROM 'name'`, keeping its quotes so it differs from `` `name` ``.
     pub(crate) fn string_table_name(&mut self) -> Parsing<Identifier> {
         let start: usize = self.offset();
         self.string_lit()?;

@@ -2,7 +2,7 @@ use crate::snowflake::classification::tests::helpers::{
     line_and_column, missing_keys, unclassified_nodes, unlocated_constructs,
 };
 use crate::snowflake::classification::tests::test_types::{
-    CompletenessTestCase, ConstructTestCase, LocationTestCase,
+    CastTypeNameTestCase, CompletenessTestCase, ConstructTestCase, LocationTestCase,
 };
 
 #[test]
@@ -146,12 +146,29 @@ fn given_multi_line_query_when_classifying_then_locations_point_into_the_source(
 }
 
 #[test]
-fn given_a_range_type_when_naming_a_cast_target_then_it_is_unknown_to_snowflake() {
-    let range = sqlbabel_syntax::DataType::Range {
-        element_type: Box::new(sqlbabel_syntax::DataType::Date),
-    };
-    assert_eq!(
-        crate::snowflake::classification::main::cast_type_name::cast_type_name(&range),
-        "UNKNOWN"
-    );
+fn given_a_cast_target_when_naming_it_then_snowflake_names_only_the_types_it_has() {
+    let test_cases = [
+        CastTypeNameTestCase {
+            description: "a DATE is DATE",
+            data_type: sqlbabel_syntax::DataType::Date,
+            expected_name: "DATE",
+        },
+        CastTypeNameTestCase {
+            description: "a RANGE of DATE, which Snowflake has no type for, is UNKNOWN",
+            data_type: sqlbabel_syntax::DataType::Range {
+                element_type: Box::new(sqlbabel_syntax::DataType::Date),
+            },
+            expected_name: "UNKNOWN",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            crate::snowflake::classification::main::cast_type_name::cast_type_name(
+                &test_case.data_type
+            ),
+            test_case.expected_name,
+            "{}",
+            test_case.description
+        );
+    }
 }

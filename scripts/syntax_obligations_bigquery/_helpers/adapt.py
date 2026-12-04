@@ -190,11 +190,7 @@ def bq_derive_trees(
 def bq_definitions(
     *, rows: list[Row], form: Row, readings: dict[tuple[str, str], Row]
 ) -> dict[str, str]:
-    """The page's definitions by name, where a numbered variant the form uses replaces its name.
-
-    A page can define one name twice, such as `position_keyword` for arrays and
-    `position_keyword-2` for structs; the form's `uses` says which one its grammar means.
-    """
+    """The page's definitions by name, a numbered variant the form `uses` replacing its name."""
     found: dict[str, str] = _shared_definitions(rows=rows, form=form, readings=readings)
     for used in form.get("uses", []):
         name, dash, number = str(used).rpartition("-")
