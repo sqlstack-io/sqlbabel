@@ -1,5 +1,5 @@
-# Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed.
+# Sign-offs of the result-matching measure's link map and not-translatable groups. The function
+# links are unreviewed.
 
 [[signoff]]
 subject = "not-translatable:engine-configuration-and-storage"
@@ -36,3 +36,9 @@ subject = "declared-refusal:integer-overflow-real"
 sha256 = "3a1ec489df2129bb6455bcfd2a55e9d6c33d1be5ab17d1267bcfd2d08b5ef6e2"
 scope = "full"
 reviewed_utc = "2026-12-01T06:31:37Z"
+
+[[signoff]]
+subject = "form-links"
+sha256 = "c20c1950b73cecf25402e0c6f4f6c876b99625c169640b528d68f44144399c3c"
+scope = "full"
+reviewed_utc = "2026-12-04T20:00:29Z"
