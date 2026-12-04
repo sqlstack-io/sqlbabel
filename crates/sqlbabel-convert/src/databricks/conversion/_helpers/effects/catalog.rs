@@ -123,6 +123,8 @@ pub(crate) struct Catalog {
     pub(crate) returning: bool,
     /// Whether the case created a temporary table, which DuckDB lists among the tables a probe reads.
     pub(crate) temporary_tables: bool,
+    /// The schemas the script creates anywhere, setup included, which `SHOW SCHEMAS LIKE` may name before they exist.
+    pub(crate) scripted_schemas: Vec<String>,
 }
 
 impl Catalog {
@@ -174,6 +176,26 @@ impl Catalog {
                 ),
             )),
             false => Ok(()),
+        }
+    }
+
+    /// Whether `query` reads a temporary table the case created by its unqualified name.
+    pub(crate) fn reads_temporary(&self, query: &Value) -> bool {
+        match query {
+            Value::Object(fields) => {
+                let read = match node_kind(query) {
+                    Some(("table", table)) if table.get("schema").is_none_or(Value::is_null) => {
+                        identifier(table.get("name").unwrap_or(&Value::Null)).is_ok_and(|name| {
+                            self.relation(&name)
+                                .is_ok_and(|relation| relation.temporary)
+                        })
+                    }
+                    _ => false,
+                };
+                read || fields.values().any(|value| self.reads_temporary(value))
+            }
+            Value::Array(items) => items.iter().any(|item| self.reads_temporary(item)),
+            _ => false,
         }
     }
 

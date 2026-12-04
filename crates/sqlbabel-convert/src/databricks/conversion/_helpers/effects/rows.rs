@@ -103,6 +103,9 @@ pub(crate) fn insert(
                 .to_owned(),
         ));
     }
+    if replacing || flag(insert, "overwrite") {
+        catalog.lasting(&relation.name, "insert")?;
+    }
     if replacing {
         return replace(insert, &relation, (catalog, log));
     }

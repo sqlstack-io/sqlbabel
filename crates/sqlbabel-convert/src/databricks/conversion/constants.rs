@@ -1555,6 +1555,8 @@ pub const ANALYZE_STATISTICS: &[&str] =
     &["COMPUTE STATISTICS", "COMPUTE STATISTICS FOR ALL COLUMNS"];
 /// The probe reading the tables and views of the case's schema.
 pub const TABLES_PROBE: &str = "tables";
+/// Where a CREATE SCHEMA's tree holds the one name it creates.
+pub const CREATED_SCHEMA_NAME: &str = "/create_schema/name/0/name";
 /// The column `SHOW SCHEMAS` and `SHOW DATABASES` return each schema's name in.
 pub const SHOWN_SCHEMA_COLUMN: &str = "databaseName";
 /// The statement kind that may write a temporary table: the recordings show only INSERT doing so.

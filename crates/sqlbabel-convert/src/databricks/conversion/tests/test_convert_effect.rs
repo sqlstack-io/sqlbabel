@@ -1041,12 +1041,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "SHOW DATABASES LIKE is SHOW SCHEMAS LIKE",
+            description: "SHOW DATABASES LIKE a schema the script creates only later is SHOW SCHEMAS LIKE",
             setup: &[],
-            statements: &["SHOW DATABASES LIKE 's2'"],
+            statements: &["SHOW DATABASES LIKE 's2'", "CREATE DATABASE s2"],
             expected_statements: &[
                 "SELECT schema_name AS \"databaseName\" FROM information_schema.schemata \
                 WHERE catalog_name = current_database() AND lower(schema_name) = 's2' ORDER BY 1",
+                "CREATE SCHEMA \"s2\"",
             ],
             expected_refusal: "",
         },
@@ -1156,6 +1157,52 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["CREATE TEMPORARY TABLE u (a INT)"],
             expected_statements: &[],
             expected_refusal: "temporary table other than by a new name",
+        },
+        EffectTestCase {
+            description: "SHOW SCHEMAS LIKE a schema the script never creates is refused, as its result depends on schemas outside the case",
+            setup: &[],
+            statements: &["SHOW SCHEMAS LIKE 'sales'"],
+            expected_statements: &[],
+            expected_refusal: "LIKE one plain name the script creates",
+        },
+        EffectTestCase {
+            description: "a view over a temporary table is refused, as Databricks rejects it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE VIEW v AS SELECT * FROM u"],
+            expected_statements: &[],
+            expected_refusal: "a view over a temporary table",
+        },
+        EffectTestCase {
+            description: "a view replaced by a query over a temporary table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE VIEW v AS SELECT a FROM t",
+                "CREATE TEMPORARY TABLE u (a INT)",
+            ],
+            statements: &["ALTER VIEW v AS SELECT a FROM t JOIN u USING (a)"],
+            expected_statements: &[],
+            expected_refusal: "a view over a temporary table",
+        },
+        EffectTestCase {
+            description: "a CLONE of a temporary table is refused, as Databricks does not clone one",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE TABLE w CLONE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "a table LIKE a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE TABLE w LIKE u"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
+        },
+        EffectTestCase {
+            description: "INSERT OVERWRITE into a temporary table is refused, as no recording shows it",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["INSERT OVERWRITE u VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "is a temporary table",
         },
         EffectTestCase {
             description: "CREATE TEMPORARY TABLE AS a query is refused",

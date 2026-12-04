@@ -86,14 +86,18 @@ pub(crate) fn show(
     let name = match (kind, pattern) {
         ("SCHEMAS" | "DATABASES", Some(pattern)) => {
             let name = plain_name(pattern, "show")?;
-            (!EXISTING_SCHEMAS.contains(&name.as_str())).then_some(name)
+            let scripted = catalog
+                .scripted_schemas
+                .iter()
+                .any(|scripted| scripted.eq_ignore_ascii_case(&name));
+            (scripted && !EXISTING_SCHEMAS.contains(&name.as_str())).then_some(name)
         }
         _ => None,
     };
     let Some(name) = name else {
         return Err(refused(
             "show",
-            format!("no rule converts SHOW {kind} but of LIKE one plain name the case may create"),
+            format!("no rule converts SHOW {kind} but of LIKE one plain name the script creates"),
         ));
     };
     Ok(format!(

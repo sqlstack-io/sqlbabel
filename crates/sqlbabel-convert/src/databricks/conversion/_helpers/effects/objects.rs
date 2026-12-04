@@ -124,8 +124,9 @@ pub(crate) fn create_table(
             ));
         }
         (None, Value::Null) if defined && !field(create, "clone_source").is_null() => {
-            let source =
-                catalog.table(&object_name(field(create, "clone_source"))?, "create_table")?;
+            let source = object_name(field(create, "clone_source"))?;
+            catalog.lasting(&source, "create_table")?;
+            let source = catalog.table(&source, "create_table")?;
             if shallow && source.shallow_clone {
                 return Err(refused(
                     "create_table",
@@ -165,6 +166,7 @@ pub(crate) fn create_table(
         }
         (Some(like), Value::Null) if list(create, "columns").is_empty() => {
             let source = object_name(like.pointer("/Like/source").unwrap_or(&Value::Null))?;
+            catalog.lasting(&source, "create_table")?;
             let source = catalog.table(&source, "create_table")?;
             if source
                 .columns
@@ -584,6 +586,13 @@ fn view_query(
     name: &str,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<(String, Vec<Column>), Refusal> {
+    if catalog.reads_temporary(query) {
+        return Err(refused(
+            "create_view",
+            "a view over a temporary table, which Databricks rejects for a lasting view and DuckDB binds when the view is read"
+                .to_owned(),
+        ));
+    }
     let readable: Vec<_> = catalog
         .readable()
         .into_iter()

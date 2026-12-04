@@ -10,7 +10,8 @@ use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START, TABLES_PROBE,
+    CREATED_SCHEMA_NAME, DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START,
+    TABLES_PROBE,
 };
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
 
@@ -21,7 +22,14 @@ pub(crate) fn convert_effect(
     returning: bool,
 ) -> Result<ConvertedEffect, Refusal> {
     let log = ProvenanceLog::default();
-    let mut catalog = Catalog::default();
+    let mut scripted_schemas: Vec<String> = Vec::new();
+    for tree in setup.iter().chain(statements) {
+        scripted_schemas.extend(created_schema(tree)?);
+    }
+    let mut catalog = Catalog {
+        scripted_schemas,
+        ..Catalog::default()
+    };
     let converted = |trees: &[Expression], catalog: &mut Catalog| -> Result<Vec<String>, Refusal> {
         let written: Vec<String> = trees
             .iter()
@@ -69,6 +77,16 @@ pub(crate) fn convert_effect(
         probes,
         provenance: log.finish(),
     })
+}
+
+/// The schema `tree` creates, when it is a CREATE SCHEMA or CREATE DATABASE.
+fn created_schema(tree: &Expression) -> Result<Option<String>, Refusal> {
+    let node = serde_json::to_value(tree)
+        .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    Ok(node
+        .pointer(CREATED_SCHEMA_NAME)
+        .and_then(Value::as_str)
+        .map(str::to_owned))
 }
 
 /// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema statement or a CREATE TABLE of columns. An INSERT returns its counts itself; any other statement is refused, as no rule shows what Databricks returns for it.
