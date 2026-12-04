@@ -10,10 +10,10 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, UNREACHED_CITATIONS_FILE, DECLARED_CONVERT_REFUSAL_SUBJECT,
+    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, DECLARED_CONVERT_REFUSAL_SUBJECT,
     DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
     FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT,
-    RESULTS_REVIEW_FILE,
+    RESULTS_REVIEW_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, LinksFile,
@@ -398,7 +398,9 @@ fn load_unreached(
     for citation in file.citations {
         let key = format!("{} {}", citation.obligation, citation.case);
         if !cited.contains(&key) {
-            problems.push(format!("unreached citations: {key} is no citation an obligation makes"));
+            problems.push(format!(
+                "unreached citations: {key} is no citation an obligation makes"
+            ));
         } else if !listed.insert(key.clone()) {
             problems.push(format!("unreached citations: {key} is listed twice"));
         }

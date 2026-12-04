@@ -3,11 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::results::_helpers::files::cited_forms;
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
-    BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION, OBLIGATIONS_DIR,
-    RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
+    BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION,
+    OBLIGATIONS_DIR, RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
 };
 use crate::results::models::{
     CaseFileHeader, LinksFile, ObligationKind, ObligationState, ObligationsFile, RecordedStatement,
@@ -350,7 +351,9 @@ fn reached_forms(
             .links
             .iter()
             .filter(|link| {
-                link.constructs.iter().any(|key| key.starts_with(CAST_PREFIX))
+                link.constructs
+                    .iter()
+                    .any(|key| key.starts_with(CAST_PREFIX))
                     && link.constructs.iter().all(|key| keys.contains(key))
             })
             .flat_map(|link| link.forms.iter())
@@ -367,7 +370,7 @@ fn reached_forms(
     forms
 }
 
-/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it.
+/// Each citation, as `<obligation> <case>`, whose case has no recorded statement reaching the obligation's form through links of its own (see `reached_forms`). Citing the form is not reaching it, except for a form `[[cited_forms]]` lists, which no key tells apart and only its cited cases link.
 pub(crate) fn unreached_citations(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
@@ -380,8 +383,10 @@ pub(crate) fn unreached_citations(
             .or_default()
             .extend(reached_forms(statement, functions, links));
     }
+    let by_citation = cited_forms(links);
     obligations
         .iter()
+        .filter(|obligation| !by_citation.contains(obligation.form.as_str()))
         .flat_map(|obligation| {
             obligation
                 .cases

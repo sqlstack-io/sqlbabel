@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -436,13 +437,13 @@ fn given_a_grammar_form_no_key_tells_apart_when_measuring_then_only_its_listed_o
             expected_problem: "",
         },
         CitedFormTestCase {
-            description: "not listed: its own matching cases link nothing, so the form stays unmeasured",
+            description: "not listed: its cited case reaches nothing of the form, which fails",
             cited: "",
             obligations: iff_obligation(1, "t001"),
             outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
             refused: &[],
-            expected_state: Some(ResultState::Unmeasured),
-            expected_problem: "",
+            expected_state: None,
+            expected_problem: "no statement of the case reaches its obligation's form",
         },
         CitedFormTestCase {
             description: "listed, but one of two obligations cites a case recorded only in shape: partly covered stays unmatched",
@@ -1542,7 +1543,13 @@ fn given_an_obligation_citing_a_signed_refusal_charged_to_another_form_when_meas
             RecordedStatement {
                 codes: vec![CODE.to_owned()],
                 refused: vec![test_case.key.to_owned()],
-                ..statement(DIVERGED, Refused, &[test_case.key])
+                ..statement(
+                    DIVERGED,
+                    Refused,
+                    &BTreeSet::from([test_case.key, "fn:COUNT_IF"])
+                        .into_iter()
+                        .collect::<Vec<&str>>(),
+                )
             },
             statement(RECEIPT, Matching, &[test_case.key]),
         ];
