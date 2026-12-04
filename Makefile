@@ -58,7 +58,8 @@ fensu:
 	uv run fensu check
 
 # Fails on any unresolved coverage reference, a form or obligation the baseline claims and the
-# current parser no longer supports, or a catalogue change the baseline was not re-recorded for.
+# current parser no longer supports, a form or obligation it supports that the baseline does not
+# claim, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
 CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse databricks

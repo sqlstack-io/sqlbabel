@@ -574,8 +574,14 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
         ("CATALOGUE files changed", &diff.catalogue_files_changed),
         ("CATALOGUE forms added", &diff.forms_added),
         ("CATALOGUE forms removed", &diff.forms_removed),
-        ("forms gained", &diff.forms_gained),
-        ("obligations gained", &diff.obligations_gained),
+        (
+            "GAINED forms the baseline does not claim; re-record it",
+            &diff.forms_gained,
+        ),
+        (
+            "GAINED obligations the baseline does not claim; re-record it",
+            &diff.obligations_gained,
+        ),
     ];
     let mut lines: Vec<String> = lists
         .iter()
