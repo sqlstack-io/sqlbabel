@@ -2,7 +2,7 @@
 
 use crate::report::models::SnapshotDiff;
 
-/// A regression, an unlisted receipt disagreement, a stale or added entry, or a catalogue change.
+/// A regression, an unclaimed gain, an unlisted disagreement, a stale or added entry, or a catalogue change.
 pub fn diff_fails(diff: &SnapshotDiff) -> bool {
     [
         &diff.unlisted_syntax_errors_accepted,
@@ -15,6 +15,8 @@ pub fn diff_fails(diff: &SnapshotDiff) -> bool {
         &diff.former_orphans_unproven,
         &diff.forms_lost,
         &diff.obligations_lost,
+        &diff.forms_gained,
+        &diff.obligations_gained,
         &diff.receipts_contradicted,
         &diff.parsed_cases_refused,
         &diff.syntax_error_cases_accepted,

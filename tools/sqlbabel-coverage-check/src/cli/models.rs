@@ -206,7 +206,7 @@ pub enum Command {
         #[command(flatten)]
         common: Common,
     },
-    /// A snapshot against a later one or the current tree; fails on any regression or unlisted disagreement.
+    /// A snapshot against a later one or the current tree; fails on any regression, unclaimed gain or unlisted disagreement.
     Diff {
         base: PathBuf,
         /// A later snapshot; the current tree when omitted.
