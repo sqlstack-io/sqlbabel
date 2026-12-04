@@ -19,7 +19,9 @@ use crate::databricks::profile::constants::{
     USE_NODE, UTILITY_NODE,
 };
 use crate::databricks::profile::constants::{
-    CASE_SCHEMA_PREFIX, NAME_SEPARATOR, USE_CATALOG_KIND, USER_FUNCTIONS_LIST,
+    CASE_CATALOG_PREFIX, CASE_SCHEMA_PREFIX, FACT_DESCRIBE_KINDS, FUNCTION_DESCRIBE_KIND,
+    NAME_SEPARATOR, OPTIONS_PROPERTY, PATH_START, READ_SETTINGS, SETTINGS_LIST, USE_CATALOG_KIND,
+    USER_FUNCTIONS_LIST,
 };
 
 /// What one statement of an effect case may reach: the schemas and catalogs the case creates, whether it is a statement under test of a case recording the rows it returns, and whether its case records them at all.
@@ -235,9 +237,22 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
             )),
         ),
         "show" => (["scope", "db"].iter().filter_map(|key| payload.get(*key)).collect(), None),
+        "describe" if FACT_DESCRIBE_KINDS.contains(&text("kind")) => match text("kind") {
+            FUNCTION_DESCRIBE_KIND => {
+                let own = payload
+                    .pointer("/target/table/name/name")
+                    .and_then(Value::as_str)
+                    .is_some_and(is_case_function);
+                (
+                    Vec::new(),
+                    (!own).then(|| "describes a function other than one the case creates, `f` or `f<n>`".to_owned()),
+                )
+            }
+            _ => (payload.get("target").into_iter().collect(), None),
+        },
         "describe" if !DESCRIBE_KINDS.contains(&text("kind")) || payload.get("extended").is_some_and(|extended| extended == true) => (
             Vec::new(),
-            Some("describes something other than a table or a query, or describes it extended, which reads an owner and a storage location".to_owned()),
+            Some("describes something other than a table, a query, or a schema, catalog or function the case creates, or describes a table extended, which reads its owner and storage".to_owned()),
         ),
         "describe" => (Vec::new(), None),
         "create_schema" => {
@@ -257,15 +272,19 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
             (payload.get("name").into_iter().collect(), reason)
         }
         USE_NODE => {
-            let schema = match payload.get("parts").and_then(Value::as_array).map(Vec::as_slice) {
+            let prefix = match text("kind") == USE_CATALOG_KIND {
+                true => CASE_CATALOG_PREFIX,
+                false => CASE_SCHEMA_PREFIX,
+            };
+            let own = match payload.get("parts").and_then(Value::as_array).map(Vec::as_slice) {
                 Some([part]) => part
                     .get("name")
                     .and_then(Value::as_str)
-                    .is_some_and(|name| name.starts_with(CASE_SCHEMA_PREFIX)),
+                    .is_some_and(|name| name.starts_with(prefix)),
                 _ => false,
             };
-            let reason = (text("kind") == USE_CATALOG_KIND || !schema).then(|| {
-                "uses a catalog, after which the probes of the case's schema read another catalog; USE only a schema the case creates".to_owned()
+            let reason = (!own).then(|| {
+                "uses a catalog or a schema the case does not create, or a schema qualified by a catalog; USE only a schema `s<n>` or a catalog `c<n>` the case creates".to_owned()
             });
             (payload.get("parts").into_iter().collect(), reason)
         }
@@ -320,9 +339,10 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
     let allowed = match kind.as_str() {
         UTILITY_NODE => {
             EFFECT_UTILITIES.contains(&keywords)
-                && !(CURRENT_SCHEMA_UTILITIES.contains(&keywords) && names_other_schema(payload))
+                && !(CURRENT_SCHEMA_UTILITIES.contains(&keywords)
+                    && names_other_schema(payload, scope.created))
         }
-        SET_NODE => setting_allowed(payload),
+        SET_NODE => setting_allowed(payload, scope.case_returning, scope.returning),
         RESET_NODE => payload
             .pointer("/name/identifier/name")
             .and_then(Value::as_str)
@@ -345,11 +365,11 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
         (true, _) => None,
         (false, UTILITY_NODE) => Some(format!("is {keywords}, which an effect case may not run")),
         (false, SET_NODE | RESET_NODE) => Some(
-            "sets or resets something other than the time zone, ANSI mode, the time parser policy, the partition size, the result cache, query tags or a session variable, or reads a setting"
+            "sets or resets something other than the time zone, ANSI mode, the time parser policy, the partition size, the result cache, query tags, the statement timeout or a session variable, or reads a setting other than the query tags of a case recording returned rows, or lists the settings in one"
                 .to_owned(),
         ),
         (false, "create_table") => Some(
-            "creates a table with a location, or a format other than Delta, which reaches files outside the case"
+            "creates a table with a location, a format other than Delta, or options other than a Delta table's own keys and values, which reach files outside the case"
                 .to_owned(),
         ),
         (false, CREATE_FUNCTION_NODE) => Some(
@@ -415,28 +435,51 @@ fn actions_allowed(payload: &Value, allowed: &[&str]) -> bool {
     })
 }
 
-/// Whether every item of a `SET` sets a session variable, or gives a setting `EFFECT_SETTINGS` names a value; a bare `SET key` parses with a null value and reads the setting instead.
-fn setting_allowed(payload: &Value) -> bool {
+/// Whether a `SET` stays inside the case: each item sets a session variable or gives a setting `EFFECT_SETTINGS` names a value; a statement under test of a case recording returned rows may also read a setting `READ_SETTINGS` names with a bare `SET key`, which parses with a null value; and a case not recording returned rows may list the settings with `SET` or `SET -v`, whose rows it never records.
+fn setting_allowed(payload: &Value, case_returning: bool, returning: bool) -> bool {
     let items: &[Value] = payload
         .get("items")
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
+    let name = |item: &Value| {
+        [
+            "/name/identifier/name",
+            "/name/subscript/this/identifier/name",
+        ]
+        .iter()
+        .find_map(|pointer| item.pointer(pointer))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+    };
     let allowed = |item: &Value| {
         let valued = item
             .get("value")
             .is_some_and(|value| value.get("null").is_none());
+        let named = name(item);
         item.get("kind").is_some_and(|kind| !kind.is_null())
-            || valued
-                && [
-                    "/name/identifier/name",
-                    "/name/subscript/this/identifier/name",
-                ]
-                .iter()
-                .find_map(|pointer| item.pointer(pointer))
-                .and_then(Value::as_str)
-                .is_some_and(is_effect_setting)
+            || valued && named.as_deref().is_some_and(is_effect_setting)
+            || !valued
+                && returning
+                && item.pointer("/name/identifier/name").is_some()
+                && named.as_deref().is_some_and(|name| {
+                    READ_SETTINGS
+                        .iter()
+                        .any(|setting| setting.eq_ignore_ascii_case(name))
+                })
     };
-    !items.is_empty() && items.iter().all(allowed)
+    let listing = match items {
+        [] => true,
+        [item] => {
+            item.get("value")
+                .is_some_and(|value| value.get("null").is_some())
+                && name(item).as_deref() == Some(SETTINGS_LIST)
+        }
+        _ => false,
+    };
+    match listing {
+        true => !case_returning,
+        false => items.iter().all(allowed),
+    }
 }
 
 /// Whether `name` is a setting `EFFECT_SETTINGS` names, compared without case.
@@ -446,8 +489,8 @@ fn is_effect_setting(name: &str) -> bool {
         .any(|setting| setting.eq_ignore_ascii_case(name))
 }
 
-/// Whether a statement kept by its keywords names a schema in an operand, `IN` or `FROM` one.
-fn names_other_schema(payload: &Value) -> bool {
+/// Whether a statement kept by its keywords names, in an `IN` or `FROM` operand, a schema other than one the case creates.
+fn names_other_schema(payload: &Value, created: &BTreeSet<String>) -> bool {
     let operands: &[Value] = payload
         .get("operands")
         .and_then(Value::as_array)
@@ -457,7 +500,22 @@ fn names_other_schema(payload: &Value) -> bool {
             .pointer("/property/this/var/this")
             .and_then(Value::as_str)
             .is_some_and(|word| SCHEMA_OPERANDS.contains(&word))
+            && !operand
+                .pointer("/property/value/table")
+                .and_then(unqualified_name)
+                .is_some_and(|name| created.contains(name))
     })
+}
+
+/// The name of `table`, written without a schema or catalog.
+fn unqualified_name(table: &Value) -> Option<&str> {
+    let qualified = QUALIFIER_FIELDS
+        .iter()
+        .any(|qualifier| table.get(*qualifier).is_some_and(|part| !part.is_null()));
+    match qualified {
+        true => None,
+        false => table.pointer("/name/name").and_then(Value::as_str),
+    }
 }
 
 /// Whether every partition action of an `ALTER TABLE` stays inside the case: each `SetProperty` renames or recovers partitions, and no `ADD PARTITION` gives a location.
@@ -524,10 +582,11 @@ fn property_problem(key: &str, value: &str) -> Option<String> {
             "sets or unsets the schema property `{key}`, which names an owner or a location"
         ));
     }
-    IDENTIFYING_PROPERTY_TEXT
-        .iter()
-        .any(|text| value.contains(text))
-        .then(|| format!("sets the schema property `{key}` to an address or a path"))
+    (value.starts_with(PATH_START)
+        || IDENTIFYING_PROPERTY_TEXT
+            .iter()
+            .any(|text| value.contains(text)))
+    .then(|| format!("sets the schema property `{key}` to an address or a path"))
 }
 
 /// Whether a `SHOW USER FUNCTIONS` names its functions by a qualified name or a pattern holding a schema's name before a dot.
@@ -539,27 +598,53 @@ fn qualified_function_pattern(payload: &Value) -> bool {
             .is_some_and(|pattern| pattern.contains(NAME_SEPARATOR))
 }
 
-/// Whether `CREATE TABLE` carries only properties of a Delta table the case's schema holds.
+/// Whether `CREATE TABLE` carries only properties of a Delta table the case's schema holds, `OPTIONS` only with `USING DELTA`.
 fn properties_allowed(payload: &Value) -> bool {
     let properties: &[Value] = payload
         .get("properties")
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
-    properties.iter().all(property_allowed)
+    let delta = properties
+        .iter()
+        .any(|property| property.get(FORMAT_PROPERTY).is_some());
+    properties
+        .iter()
+        .all(|property| property_allowed(property, delta))
 }
 
-/// Whether one `CREATE TABLE` property is one the allow-list names, a file format only Delta's.
-fn property_allowed(property: &Value) -> bool {
+/// Whether one `CREATE TABLE` property is one the allow-list names, a file format only Delta's, and options only of a Delta table, each a key and a literal value no schema property would refuse.
+fn property_allowed(property: &Value, delta: bool) -> bool {
     let Some(fields) = property.as_object() else {
         return false;
     };
-    fields.iter().all(|(kind, value)| {
-        TABLE_PROPERTIES.contains(&kind.as_str())
-            && (kind != FORMAT_PROPERTY
-                || value
-                    .pointer("/this/identifier/name")
-                    .and_then(Value::as_str)
-                    .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT)))
+    fields.iter().all(|(kind, value)| match kind.as_str() {
+        OPTIONS_PROPERTY => delta && options_allowed(value),
+        _ => {
+            TABLE_PROPERTIES.contains(&kind.as_str())
+                && (kind != FORMAT_PROPERTY
+                    || value
+                        .pointer("/this/identifier/name")
+                        .and_then(Value::as_str)
+                        .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT)))
+        }
+    })
+}
+
+/// Whether every entry of `OPTIONS (...)` is a key and a literal value that name no owner, location, path or address.
+fn options_allowed(options: &Value) -> bool {
+    let entries: &[Value] = options
+        .get("entries")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    entries.iter().all(|entry| {
+        let key = entry.pointer("/key/name").and_then(Value::as_str);
+        let value = entry
+            .pointer("/value/literal/value")
+            .and_then(Value::as_str);
+        match (key, value) {
+            (Some(key), Some(value)) => property_problem(key, value).is_none(),
+            _ => false,
+        }
     })
 }
 

@@ -959,9 +959,9 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: None,
         },
         LoadTestCase {
-            description: "a statement timeout is no setting an effect case may change",
+            description: "a setting the list does not name, the shuffle partitions, is no setting an effect case may change",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET STATEMENT_TIMEOUT = 10\"]\nstate = [{ table = \"t\" }]",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET spark.sql.shuffle.partitions = 10\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("sets or resets something other than the time zone"),
         },
         LoadTestCase {
@@ -1173,28 +1173,22 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: None,
         },
         LoadTestCase {
-            description: "USE CATALOG moves the probes to another catalog",
+            description: "USE CATALOG of a catalog the case creates stays inside the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\nsetup = [\"CREATE CATALOG c1\"]\n\n[case.effect]\nstatements = [\"USE CATALOG c1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some(
-                "uses a catalog, after which the probes of the case's schema read another catalog",
-            ),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE CATALOG c1\"]\n\n[case.effect]\nstatements = [\"USE CATALOG c1\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
         },
         LoadTestCase {
             description: "USE of a schema qualified by a catalog moves the probes to another catalog",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE CATALOG c1\", \"CREATE SCHEMA c1.s1\"]\n\n[case.effect]\nstatements = [\"USE c1.s1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some(
-                "uses a catalog, after which the probes of the case's schema read another catalog",
-            ),
+            expected_problem: Some("uses a catalog or a schema the case does not create"),
         },
         LoadTestCase {
             description: "USE of a catalog the case creates, read as a schema, is no schema of the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE CATALOG c1\"]\n\n[case.effect]\nstatements = [\"USE c1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some(
-                "uses a catalog, after which the probes of the case's schema read another catalog",
-            ),
+            expected_problem: Some("uses a catalog or a schema the case does not create"),
         },
         LoadTestCase {
             description: "an unquoted owner key is a schema property naming an owner",
@@ -1213,6 +1207,126 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ALTER SCHEMA s1 UNSET DBPROPERTIES (owner)\"]\nstate = [{ table = \"t\" }]",
             expected_problem: Some("sets or unsets the schema property `owner`"),
+        },
+        LoadTestCase {
+            description: "DROP TEMPORARY TABLE of the case's own temporary table stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE TEMPORARY TABLE u (a INT)\"]\n\n[case.effect]\nstatements = [\"DROP TEMPORARY TABLE u\", \"DROP TEMP TABLE IF EXISTS u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "DROP TEMPORARY TABLE of another schema's table is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DROP TEMPORARY TABLE IF EXISTS other.u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`"),
+        },
+        LoadTestCase {
+            description: "OPTIONS of a Delta table's own key stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING DELTA OPTIONS ('sqb.note' 'kept')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "OPTIONS naming a path is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING DELTA OPTIONS ('path' = 'x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("options other than a Delta table's own keys and values"),
+        },
+        LoadTestCase {
+            description: "OPTIONS holding a path value is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING DELTA OPTIONS ('k' = '/tmp/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("options other than a Delta table's own keys and values"),
+        },
+        LoadTestCase {
+            description: "OPTIONS without USING DELTA is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) OPTIONS ('k' = 'v')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("options other than a Delta table's own keys and values"),
+        },
+        LoadTestCase {
+            description: "ANALYZE TABLES of the current schema, as the parser names it with COMPUTE STATISTICS, stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES COMPUTE STATISTICS\", \"ANALYZE TABLES COMPUTE STATISTICS NOSCAN\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "ANALYZE TABLES IN a schema the case creates stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES IN s1 COMPUTE STATISTICS\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "ANALYZE TABLES FROM a schema the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES FROM s1 COMPUTE STATISTICS\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "SET STATEMENT_TIMEOUT stays inside the case's session",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET STATEMENT_TIMEOUT = 3600\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a bare SET STATEMENT_TIMEOUT reads a setting, which is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET STATEMENT_TIMEOUT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("or reads a setting other than the query tags"),
+        },
+        LoadTestCase {
+            description: "SET QUERY_TAGS read in a case not recording returned rows is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET QUERY_TAGS\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("or reads a setting other than the query tags"),
+        },
+        LoadTestCase {
+            description: "SET and SET -v list the settings in a case not recording them",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET\", \"SET -v\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "CACHE SELECT of the case's table stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CACHE SELECT a FROM t WHERE a > 0\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "CACHE SELECT of another schema's table is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CACHE SELECT a FROM other.t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`"),
+        },
+        LoadTestCase {
+            description: "CACHE SELECT calling a function outside the list is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CACHE SELECT a FROM t WHERE current_user() = 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `current_user`"),
+        },
+        LoadTestCase {
+            description: "CLEAR CACHE stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"CLEAR CACHE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "USE CATALOG of a catalog the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"USE CATALOG main\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("uses a catalog or a schema the case does not create"),
+        },
+        LoadTestCase {
+            description: "SET CATALOG of a quoted catalog the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET CATALOG 'main'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("uses a catalog or a schema the case does not create"),
+        },
+        LoadTestCase {
+            description: "REFRESH of a path reaches files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"REFRESH '/tmp/x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is REFRESH, which an effect case may not run"),
         },
     ];
     for test_case in test_cases {
@@ -1327,16 +1441,16 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             expected_problem: None,
         },
         LoadTestCase {
-            description: "DESCRIBE SCHEMA reads the schema's owner and storage location",
+            description: "DESCRIBE SCHEMA of the schema the case creates, its owner and location normalised in the receipt",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE SCHEMA s1\"]\nreturning = true\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("describes something other than a table or a query"),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE SCHEMA EXTENDED s1\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
         },
         LoadTestCase {
             description: "DESCRIBE EXTENDED reads the table's owner and storage",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE TABLE EXTENDED t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("or describes it extended"),
+            expected_problem: Some("or describes a table extended"),
         },
         LoadTestCase {
             description: "SHOW FUNCTIONS lists objects outside the case",
@@ -1385,10 +1499,10 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             expected_problem: Some("shows FUNCTIONS, outside the case's own objects"),
         },
         LoadTestCase {
-            description: "DESCRIBE FUNCTION names the run's catalog inside text the receipt does not rename",
+            description: "DESCRIBE FUNCTION of the case's function, its catalog text normalised in the receipt",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE FUNCTION f\"]\nreturning = true\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("describes something other than a table or a query"),
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"DESC FUNCTION EXTENDED f\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
         },
         LoadTestCase {
             description: "SHOW USER FUNCTIONS of a qualified name lists another schema's functions",
@@ -1407,6 +1521,66 @@ fn given_a_databricks_effect_case_recording_returned_rows_when_loading_then_it_r
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"SHOW USER FUNCTIONS LIKE 'f*'\", \"INSERT INTO t VALUES (1)\"]\nreturning = true\nstate = [{ table = \"t\" }]",
             expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SET QUERY_TAGS read by a statement under test records the case's own tags",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET QUERY_TAGS['k'] = 'v'\", \"SET QUERY_TAGS\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SET in a case recording returned rows would record every warehouse setting",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SET -v\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("or lists the settings in one"),
+        },
+        LoadTestCase {
+            description: "DESCRIBE SCHEMA of a schema the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE SCHEMA other\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema or catalog `other`"),
+        },
+        LoadTestCase {
+            description: "DESCRIBE CATALOG of a catalog the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE CATALOG main\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema or catalog `main`"),
+        },
+        LoadTestCase {
+            description: "DESCRIBE CATALOG of the catalog the case creates stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE CATALOG c1\"]\n\n[case.effect]\nstatements = [\"DESCRIBE CATALOG c1\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "DESCRIBE FUNCTION of a function the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"DESCRIBE FUNCTION g\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("describes a function other than one the case creates"),
+        },
+        LoadTestCase {
+            description: "SHOW TABLE EXTENDED of the case's tables stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW TABLE EXTENDED LIKE 't'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SHOW TABLE EXTENDED IN a schema the case does not create is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW TABLE EXTENDED IN other LIKE 't'\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema or catalog `other`"),
+        },
+        LoadTestCase {
+            description: "SHOW CREATE TABLE of the case's table stays inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW CREATE TABLE t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "SHOW CREATE TABLE of another schema's table is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\"]\n\n[case.effect]\nstatements = [\"SHOW CREATE TABLE other.t\"]\nreturning = true\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`"),
         },
     ];
     for test_case in test_cases {
@@ -1584,6 +1758,20 @@ fn given_a_databricks_effect_case_running_use_when_pending_then_its_probes_read_
                     "EXECUTE IMMEDIATE 'USE SCHEMA {{s1}}'",
                 ],
                 &["SELECT * FROM {{case_schema}}.t ORDER BY ALL"],
+            )),
+        },
+        PendingProbeTestCase {
+            description: "after USE CATALOG of the case's catalog, probes name the home catalog and the case's schema, and ANALYZE TABLES IN marks its schema",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT)\", \"CREATE CATALOG c1\", \"CREATE SCHEMA s1\"]\n\n[case.effect]\nstatements = [\"ANALYZE TABLES IN s1 COMPUTE STATISTICS\", \"SET CATALOG 'c1'\"]\nreturning = true\nstate = [{ table = \"t\" }, { catalogue = \"tables\" }]",
+            expected_effect: Ok((
+                &[
+                    "ANALYZE TABLES IN {{s1}} COMPUTE STATISTICS",
+                    "SET CATALOG '{{c1}}'",
+                ],
+                &[
+                    "SELECT * FROM {{home_catalog}}.{{case_schema}}.t ORDER BY ALL",
+                    "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, comment FROM {{home_catalog}}.information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2",
+                ],
             )),
         },
         PendingProbeTestCase {

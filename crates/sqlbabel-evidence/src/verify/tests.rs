@@ -14,6 +14,8 @@ mod test_float_tolerance;
 mod test_members_query;
 #[path = "tests/test_microsecond_evidence.rs"]
 mod test_microsecond_evidence;
+#[path = "tests/test_returned_facts.rs"]
+mod test_returned_facts;
 #[path = "tests/test_round_trip.rs"]
 mod test_round_trip;
 #[path = "tests/test_types.rs"]

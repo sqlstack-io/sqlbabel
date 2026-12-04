@@ -112,6 +112,8 @@ pub struct EffectReceipt {
 pub enum ReturnedNormalisation {
     /// In name columns, a whole cell or dot-separated part naming the schema the case ran in is `<case_schema>`, the catalog it ran in `<home_catalog>`, and a schema or catalog the case created the case's own `s<n>` or `c<n>`.
     CaseNames,
+    /// As `CaseNames`, and in fact columns, as `FACT_ROW_COLUMNS` and `FACT_TEXT_COLUMNS` name them, each fact `LISTED_FACT_KEYS` names, an owner, a location or a time, written as it names, and every whole word naming the case's schema or catalogs written as its case name; every other fact compares as returned.
+    CaseFacts,
 }
 
 /// What one effect statement did.

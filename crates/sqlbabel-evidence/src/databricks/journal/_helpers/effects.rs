@@ -17,8 +17,10 @@ use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::pending::models::{PendingCase, PendingEffect};
+use crate::results::main::case_fact_row::case_fact_row;
 use crate::results::main::case_name_cell::case_name_cell;
 use crate::results::main::content_sha256::content_sha256;
+use crate::results::main::holds_facts::holds_facts;
 use crate::results::main::is_name_column::is_name_column;
 use crate::results::models::{
     EffectReceipt, ProbeReceipt, ProbeRows, RecordedOutcome, ResultMetadata, ReturnedNormalisation,
@@ -76,10 +78,17 @@ fn imported_effect(
         .collect();
     let mut outcomes: Vec<StatementOutcome> = Vec::with_capacity(journal.statements.len());
     let mut returned: Vec<(usize, Vec<u8>)> = Vec::new();
+    let mut facts = false;
     for (index, statement) in journal.statements.iter().enumerate() {
         let mut outcome = statement_outcome(statement, &names)?;
         match (&statement.returned, effect.returning, outcome.outcome) {
             (Some(rows), true, StatementResult::Done) => {
+                let columns: Vec<&str> = rows
+                    .columns
+                    .iter()
+                    .map(|column| column.name.as_str())
+                    .collect();
+                facts |= holds_facts(&columns);
                 let rows = with_case_names(rows, &names)
                     .map_err(|why| format!("statement {}: {why}", index + 1))?;
                 let (read, file) = probe_rows(&rows, &base)?;
@@ -123,7 +132,10 @@ fn imported_effect(
         parameters_sha256: parts.parameters_sha256.clone(),
         outcomes,
         probes,
-        returned_normalisation: effect.returning.then_some(ReturnedNormalisation::CaseNames),
+        returned_normalisation: effect.returning.then_some(match facts {
+            true => ReturnedNormalisation::CaseFacts,
+            false => ReturnedNormalisation::CaseNames,
+        }),
     };
     Ok(ImportedEffect {
         metadata: ResultMetadata {
@@ -167,7 +179,7 @@ fn case_names(names: &RunNames) -> Result<Vec<(String, String)>, String> {
     Ok(pairs)
 }
 
-/// `rows` with each name the case ran under written as the receipt writes it, in name columns only; or why a cell cannot be recorded: one naming an object of another run or case, or holding an address or a path.
+/// `rows` with each name the case ran under written as the receipt writes it, in name columns, and each fact as `case_fact_cell` writes it, in fact columns; or why a cell cannot be recorded: one naming an object of another run or case, or holding an address or a path.
 fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<JournalProbe, String> {
     if let Some(column) = rows
         .columns
@@ -179,13 +191,18 @@ fn with_case_names(rows: &JournalProbe, names: &[(&str, &str)]) -> Result<Journa
             column.name
         ));
     }
-    let named: Vec<bool> = rows
+    let columns: Vec<&str> = rows
         .columns
         .iter()
-        .map(|column| is_name_column(&column.name))
+        .map(|column| column.name.as_str())
+        .collect();
+    let named: Vec<bool> = columns
+        .iter()
+        .map(|column| is_name_column(column))
         .collect();
     let mut written = rows.clone();
     for row in &mut written.rows {
+        *row = case_fact_row(&columns, row, names);
         for (cell, named) in row.iter_mut().zip(&named) {
             let Some(text) = cell.as_mut() else {
                 continue;

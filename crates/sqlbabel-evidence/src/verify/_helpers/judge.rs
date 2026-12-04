@@ -970,7 +970,12 @@ fn replayed_judgement(
         if let (Some(recorded_rows), replayed_rows) = returned {
             let checked_rows = match replayed_rows {
                 Some(rows) => match loaded.receipt.returned_normalisation {
-                    Some(ReturnedNormalisation::CaseNames) => with_case_names(rows).map(Cow::Owned),
+                    Some(ReturnedNormalisation::CaseNames) => {
+                        with_case_names(rows, false).map(Cow::Owned)
+                    }
+                    Some(ReturnedNormalisation::CaseFacts) => {
+                        with_case_names(rows, true).map(Cow::Owned)
+                    }
                     None => Ok(Cow::Borrowed(rows)),
                 }
                 .and_then(|rows| {

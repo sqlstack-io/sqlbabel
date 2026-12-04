@@ -168,7 +168,7 @@ pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PART
 pub const ALTER_VIEW_ACTIONS: &[&str] = &["Rename", "AsSelect"];
 /// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
 pub const UTILITY_NODE: &str = "utility_statement";
-/// The statements kept by their keywords that an effect case may run: transactions, dropping a session variable, the collation, maintaining the case's tables and dropping or refreshing its functions.
+/// The statements kept by their keywords that an effect case may run: transactions, dropping a session variable or a temporary table, the collation, maintaining and caching the case's tables, clearing the session's cache and dropping or refreshing its functions.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",
     "BEGIN TRANSACTION",
@@ -181,14 +181,21 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "REFRESH TABLE",
     "ANALYZE TABLE",
     "ANALYZE TABLES",
+    "ANALYZE TABLES COMPUTE STATISTICS",
     "DROP BLOOMFILTER INDEX ON",
     "REPAIR TABLE",
     "MSCK REPAIR TABLE",
     "DROP TEMPORARY FUNCTION",
     "REFRESH FUNCTION",
+    "DROP TEMPORARY TABLE",
+    "DROP TEMP TABLE",
+    "CACHE SELECT",
+    "CLEAR CACHE",
 ];
-/// The statements kept by their keywords that run only on the case's current schema when written without an operand naming another: `ANALYZE TABLES IN` or `FROM` a schema names one the recorder does not rename.
+/// The statements kept by their keywords whose `IN` or `FROM` operand names the schema they run on, which must be one the case creates; without one they run on the case's current schema.
 pub const CURRENT_SCHEMA_UTILITIES: &[&str] = &["ANALYZE TABLES"];
+/// The path within an operand of a statement kept by its keywords to the schema an `IN` or `FROM` operand names.
+pub const SCHEMA_OPERAND_PATH: [&str; 2] = ["property", "value"];
 /// The words of a statement's operand that name a schema other than the current one.
 pub const SCHEMA_OPERANDS: &[&str] = &["IN", "FROM"];
 /// The parser's node of `SET`, whose items each name a setting or, with a `kind`, a session variable.
@@ -203,7 +210,12 @@ pub const EFFECT_SETTINGS: &[&str] = &[
     "MAX_FILE_PARTITION_BYTES",
     "USE_CACHED_RESULT",
     "QUERY_TAGS",
+    "STATEMENT_TIMEOUT",
 ];
+/// The settings a statement under test of a case recording returned rows may read with a bare `SET`, compared without case: the query tags, which hold only what the case's own session set.
+pub const READ_SETTINGS: &[&str] = &["QUERY_TAGS"];
+/// The bare `SET` that lists every setting with its meaning; it and `SET` alone list the warehouse's settings, so only a case not recording returned rows may run them.
+pub const SETTINGS_LIST: &str = "-v";
 /// The parser's node of `RESET`, whose `name` is the one setting it resets; without one it resets every setting.
 pub const RESET_NODE: &str = "reset_statement";
 /// The parser's node of `USE`, whose `parts` are the catalog and schema it switches to.
@@ -223,9 +235,13 @@ pub const SCHEMA_ACTIONS: &[&str] = &[
 /// The options a schema or catalog the case creates may carry besides properties: its comment and default collation; a location, a share or options reach outside the case.
 pub const NAMESPACE_OPTIONS: &[&str] = &["COMMENT", "DEFAULT COLLATION"];
 /// The schema property keys a case may not set or unset, compared without case: the owner and the location, which name a person or storage outside the case.
-pub const RESERVED_PROPERTY_KEYS: &[&str] = &["owner", "location"];
-/// What a schema property value may not hold: an address or a path.
+pub const RESERVED_PROPERTY_KEYS: &[&str] = &["owner", "location", "path"];
+/// What a schema property or table option value may not hold: an address or a path.
 pub const IDENTIFYING_PROPERTY_TEXT: &[&str] = &["@", ":/"];
+/// What starts a value that is a path, which a schema property or table option may not hold.
+pub const PATH_START: char = '/';
+/// The parser's node of `OPTIONS (...)` on `CREATE TABLE`, which a case may give only a Delta table, each key and value as a schema property's.
+pub const OPTIONS_PROPERTY: &str = "options_property";
 /// The table properties `CREATE TABLE` may carry: Delta's format, partition and clustering columns, and TBLPROPERTIES; a location or another format reaches files outside the case.
 pub const TABLE_PROPERTIES: &[&str] = &[
     FORMAT_PROPERTY,
@@ -266,6 +282,9 @@ pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'vie
 /// The case schema's tables and views as `TABLES_PROBE_SQL` reads them, the schema named by the recorder's mark in place of the session's current one, which a `USE` moves.
 pub const QUALIFIED_TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, comment FROM information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2";
+/// The case schema's tables and views as `QUALIFIED_TABLES_PROBE_SQL` reads them, read from the home catalog's information schema by the recorder's mark, in place of the current catalog's, which `USE CATALOG` moves.
+pub const CATALOG_QUALIFIED_TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name, comment FROM {{home_catalog}}.information_schema.tables WHERE table_schema = '{{case_schema}}' ORDER BY 1, 2";
 /// How a pending probe of a case that runs `USE` names the schema the case runs in; the recorder writes that schema's name in its place.
 pub const CASE_SCHEMA_MARK: &str = "{{case_schema}}";
 /// The time zone, as DuckDB's probe reads it.
@@ -301,8 +320,12 @@ pub const CASE_FUNCTION_PREFIX: &str = "f";
 pub const USER_FUNCTIONS_LIST: &str = "USER FUNCTIONS";
 /// What separates the parts of a qualified name, in a pattern or a name the parser keeps as one text.
 pub const NAME_SEPARATOR: char = '.';
-/// The kind of `USE` that moves to a catalog, after which probes of the case's schema resolve in that catalog.
+/// The kind of `USE` and `SET CATALOG` that moves to a catalog, after which the probes name the home catalog and the case's schema.
 pub const USE_CATALOG_KIND: &str = "Catalog";
+/// What starts the name of a catalog a case creates, `c<n>`, the only catalog `USE CATALOG` may move to.
+pub const CASE_CATALOG_PREFIX: char = 'c';
+/// How a pending probe of a case that moves to another catalog names the catalog the case runs in; the recorder writes that catalog's name in its place.
+pub const HOME_CATALOG_MARK: &str = "{{home_catalog}}";
 /// What starts the name of a schema a case creates, `s<n>`, the only schema `USE` may move to.
 pub const CASE_SCHEMA_PREFIX: char = 's';
 /// The node of `CREATE TABLE`, whose `CLONE` form a case recording returned rows may not run.
@@ -326,6 +349,13 @@ pub const SHOW_LISTS: &[&str] = &[
     "DATABASES",
     "CATALOGS",
     "USER FUNCTIONS",
+    "TABLE EXTENDED",
+    "CREATE TABLE",
 ];
-/// What `DESCRIBE` an effect case recording returned rows may run: a table's columns and a query's; a schema's or a catalog's description reads its owner and its storage location, and a function's names its catalog inside text the receipt does not rename.
+/// What `DESCRIBE` an effect case recording returned rows may run, not extended: a table's columns and a query's; an extended table's description reads its owner and storage, which no receipt normalises.
 pub const DESCRIBE_KINDS: &[&str] = &["TABLE", "QUERY"];
+/// What else `DESCRIBE` an effect case recording returned rows may run, extended or not, of a schema, catalog or function the case creates: the owner, location, times and catalog text they return are normalised in the receipt, as `LISTED_FACT_KEYS` names them.
+pub const FACT_DESCRIBE_KINDS: &[&str] =
+    &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG", "FUNCTION"];
+/// The kind of `DESCRIBE` whose target is a function.
+pub const FUNCTION_DESCRIBE_KIND: &str = "FUNCTION";

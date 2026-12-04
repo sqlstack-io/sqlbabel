@@ -1486,3 +1486,34 @@ pub(crate) fn zone(rows: &ResultSet) -> String {
         .expect("the zone is text");
     texts.value(0).to_owned()
 }
+
+/// The cells of a description's facts, one a row, as DuckDB returns them for the given comment, owner, location and time and the replay writes them, with `facts` as a receipt naming its facts: each row's value as text.
+pub(crate) fn replayed_facts(
+    (comment, owner, location, created): (&str, &str, &str, &str),
+    facts: bool,
+) -> Vec<String> {
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    let query = format!(
+        "SELECT info_name, info_value FROM (VALUES (1, 'Catalog Name', 'memory'), (2, 'Namespace Name', 'main'), \
+         (3, 'Comment', '{comment}'), (4, 'Owner', '{owner}'), (5, 'Location', '{location}'), \
+         (6, 'Created Time', '{created}')) AS v (k, info_name, info_value) ORDER BY k"
+    );
+    let mut statement = connection.prepare(&query).expect("the rows prepare");
+    let arrow = statement.query_arrow([]).expect("the rows run");
+    let rows = ResultSet {
+        schema: arrow.get_schema(),
+        batches: arrow.collect(),
+    };
+    let written = crate::results::main::with_case_names::with_case_names(&rows, facts)
+        .expect("the rows normalise");
+    let mut values: Vec<String> = Vec::new();
+    for batch in &written.batches {
+        for row in 0..batch.num_rows() {
+            values.push(
+                arrow::util::display::array_value_to_string(batch.column(1), row)
+                    .expect("a cell displays"),
+            );
+        }
+    }
+    values
+}

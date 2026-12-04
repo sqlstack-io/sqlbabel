@@ -286,3 +286,14 @@ pub(crate) struct ClockMembersTestCase {
     pub(crate) members: bool,
     pub(crate) expected_clock_members_failure: bool,
 }
+
+/// The facts a description returns on replay, against a receipt recorded with comment `c`, owner `alice`, location `/a` and time `2026-12-03 15:27`, and whether they compare equal once normalised.
+pub(crate) struct ReturnedFactsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) comment: &'static str,
+    pub(crate) owner: &'static str,
+    pub(crate) location: &'static str,
+    pub(crate) created: &'static str,
+    pub(crate) facts: bool,
+    pub(crate) expected_equal: bool,
+}
