@@ -112,6 +112,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
+    site.log.call(&name, argument_families(&args));
     site.log
         .enter(&format!("fn:{}", name.to_ascii_uppercase()), false);
     for (index, argument) in args.iter().enumerate() {
@@ -206,11 +207,21 @@ fn grouping(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed("0".to_owned(), PostgresType::Integer))
 }
 
+/// A converted argument's type family: its type's name without a length or precision.
+pub(crate) fn argument_family(argument: &Emitted) -> String {
+    let name = argument.data_type.name();
+    name.split('(').next().unwrap_or_default().to_owned()
+}
+
+/// The type families of converted arguments, in order.
+pub(crate) fn argument_families(args: &[Emitted]) -> Vec<String> {
+    args.iter().map(argument_family).collect()
+}
+
 /// A converted argument as a shape records it: its type's name without a length or precision, and whether it is a literal.
 fn shape_argument(argument: &Emitted) -> ShapeArgument {
-    let name = argument.data_type.name();
     ShapeArgument {
-        family: name.split('(').next().unwrap_or_default().to_owned(),
+        family: argument_family(argument),
         literal: argument.literal.is_some(),
         source: None,
     }

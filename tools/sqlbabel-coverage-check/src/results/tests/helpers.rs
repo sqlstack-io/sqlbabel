@@ -187,8 +187,9 @@ pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
     ("sf.functions.length-geometry", "LENGTH( <geometric_type> )"),
 ];
 
-/// The `LENGTH` forms a matching statement making `calls` credits, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+/// The `LENGTH` forms a statement with `outcome` making `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
 pub(crate) fn typed_credits(
+    outcome: StatementOutcome,
     calls: &[(&str, &[&str])],
     argument_types: &str,
 ) -> Result<Vec<&'static str>, Vec<String>> {
@@ -225,7 +226,7 @@ pub(crate) fn typed_credits(
                     .collect(),
             })
             .collect(),
-        ..statement("f.toml#c", StatementOutcome::Matching, &["fn:LENGTH"])
+        ..statement("f.toml#c", outcome, &["fn:LENGTH"])
     };
     let report = measure_results(
         &coverage,

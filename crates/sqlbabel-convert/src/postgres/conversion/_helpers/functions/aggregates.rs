@@ -10,6 +10,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
 use crate::postgres::conversion::_helpers::expressions::ranges::range_aggregate;
 use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
+use crate::postgres::conversion::_helpers::functions::calls::argument_families;
 use crate::postgres::conversion::_helpers::functions::collected::collected;
 use crate::postgres::conversion::_helpers::functions::exact_numerics::{
     self, HELD, VARIANCE_VALUE_DIGITS, quotient, unscaled,
@@ -183,6 +184,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             .map(|argument| expression(argument, inner))
             .collect::<Result<_, _>>()?,
     };
+    site.log.call(&name, argument_families(&args));
     let condition = filter(call, inner)?;
     let rows = Rows {
         distinct,
@@ -651,6 +653,7 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     };
     let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
     let key = expression(field(ordered, "this"), inner)?;
+    site.log.call(&name, argument_families(&direct));
     let desc = flag(ordered, "desc");
     let condition = filter(call, inner)?;
     let rows = Rows {

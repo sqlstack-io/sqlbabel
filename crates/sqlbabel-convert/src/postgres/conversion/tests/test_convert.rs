@@ -1,5 +1,6 @@
 //! PostgreSQL statements converted to DuckDB, and the ones refused.
 
+use crate::postgres::analysis::main::typed_calls::typed_calls;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::postgres::analysis::main::analyze::analyze;
@@ -1877,6 +1878,38 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_calls_conversion_refuses_or_records_no_shape_for_when_typing_calls_then_each_typed_call_keeps_its_families()
+ {
+    let test_cases = [
+        RecordedCallTestCase {
+            description: "to_timestamp of text, which conversion refuses, keeps the text overload's families",
+            query: "SELECT to_timestamp(s, s) AS r FROM input",
+            expected_calls: &["TO_TIMESTAMP(TEXT, TEXT)"],
+        },
+        RecordedCallTestCase {
+            description: "an aggregate, which records no shape, keeps its families",
+            query: "SELECT count(x1) AS a, string_agg(s, ',') AS b FROM input",
+            expected_calls: &["COUNT(INT4)", "STRING_AGG(TEXT, TEXT)"],
+        },
+        RecordedCallTestCase {
+            description: "a set-returning call, which records no shape, keeps its families",
+            query: "SELECT unnest(ARRAY['a']) AS b FROM input",
+            expected_calls: &["UNNEST(_TEXT)"],
+        },
+    ];
+
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}{}", test_case.query);
+        let calls: Vec<String> = typed_calls(&sql)
+            .into_iter()
+            .map(|(name, families)| format!("{name}({})", families.join(", ")))
+            .collect();
+
+        assert_eq!(calls, test_case.expected_calls, "{}", test_case.description);
     }
 }
 

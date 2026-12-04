@@ -913,63 +913,79 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
 {
     let test_cases = [
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a text call credits the text form, not the geometry form of the same name",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: LENGTH_TYPES,
             expected_forms: Ok(&["sf.functions.length"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a geometry call credits only the geometry form",
             calls: &[("LENGTH", &["LSEG"])],
             argument_types: LENGTH_TYPES,
             expected_forms: Ok(&["sf.functions.length-geometry"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a text and a geometry call credit both forms",
             calls: &[("LENGTH", &["VARCHAR"]), ("LENGTH", &["LSEG"])],
             argument_types: LENGTH_TYPES,
             expected_forms: Ok(&["sf.functions.length", "sf.functions.length-geometry"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a call of a family no form lists credits neither",
             calls: &[("LENGTH", &["INT4"])],
             argument_types: LENGTH_TYPES,
             expected_forms: Ok(&[]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a statement recording no LENGTH call links by name, as before",
             calls: &[("UPPER", &["TEXT"])],
             argument_types: LENGTH_TYPES,
             expected_forms: Ok(&["sf.functions.length", "sf.functions.length-geometry"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "without argument types, a typed call links by name, as before",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: "",
             expected_forms: Ok(&["sf.functions.length", "sf.functions.length-geometry"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a form the file does not list links by name beside a listed one",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: "[[form]]\nid = \"sf.functions.length-geometry\"\nfirst = [\"LSEG\"]\n",
             expected_forms: Ok(&["sf.functions.length"]),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "argument types of an uncatalogued form",
             calls: &[],
             argument_types: "[[form]]\nid = \"sf.functions.lenght\"\nfirst = [\"TEXT\"]\n",
             expected_forms: Err("sf.functions.lenght is no catalogued function form"),
         },
         TypedCallTestCase {
+            outcome: StatementOutcome::Matching,
             description: "a form listed with no family",
             calls: &[],
             argument_types: "[[form]]\nid = \"sf.functions.length\"\nfirst = []\n",
             expected_forms: Err("sf.functions.length needs its first argument's families"),
         },
+        TypedCallTestCase {
+            outcome: StatementOutcome::Refused,
+            description: "a refused statement's typed call counts against its own overload only",
+            calls: &[("LENGTH", &["TEXT"])],
+            argument_types: LENGTH_TYPES,
+            expected_forms: Ok(&["sf.functions.length"]),
+        },
     ];
 
     for test_case in test_cases {
-        let credited = typed_credits(test_case.calls, test_case.argument_types);
+        let credited = typed_credits(test_case.outcome, test_case.calls, test_case.argument_types);
 
         assert_eq!(
             credited.as_deref().map_err(|problems| problems.join("\n")),
