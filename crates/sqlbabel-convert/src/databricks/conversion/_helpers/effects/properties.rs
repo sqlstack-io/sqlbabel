@@ -5,11 +5,12 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::Column;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, refused, string_literal, understood,
+    field, identifier, list, node_kind, refused, refused_syntax, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
     CATALOG_MANAGED_PROPERTY, COLUMN_DEFAULTS_PROPERTY, COLUMN_MAPPING_NAME,
-    COLUMN_MAPPING_PROPERTY, DELTA_FORMAT, FEATURE_SUPPORTED, RESERVED_PROPERTY_PREFIXES,
+    COLUMN_MAPPING_PROPERTY, DELTA_FORMAT, FEATURE_SUPPORTED, HIVE_FORMAT_KEY,
+    RESERVED_PROPERTY_PREFIXES,
 };
 
 /// The table features a `CREATE TABLE`'s properties turn on, and its partition and clustering columns.
@@ -112,6 +113,12 @@ pub(crate) fn properties(nodes: &[Value]) -> Result<Features, Refusal> {
     for node in nodes {
         match node_kind(node) {
             Some(("file_format_property", format)) => {
+                if format.pointer("/hive_format/boolean/value") == Some(&Value::Bool(true)) {
+                    return Err(refused_syntax(
+                        HIVE_FORMAT_KEY,
+                        "no rule converts a table stored in a Hive format".to_owned(),
+                    ));
+                }
                 let format = understood(format, "file_format_property", &["this"])?;
                 let named = match node_kind(field(format, "this")) {
                     Some(("identifier", name)) => identifier(name)?,

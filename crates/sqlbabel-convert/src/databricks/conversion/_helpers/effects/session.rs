@@ -9,6 +9,8 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
 };
 use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
 use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
+use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
+use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -16,8 +18,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, REFRESH_FUNCTION_KEY,
-    SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, QUERY_TAGS_LIST_KEY,
+    REFRESH_FUNCTION_KEY, SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
+    WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
@@ -67,6 +70,9 @@ pub(crate) fn utility(
         }
         ("DROP TEMPORARY VARIABLE", _) => drop_variable(operands, (catalog, log)),
         ("DROP TEMPORARY FUNCTION", _) => drop_temporary_function(operands, (catalog, log)),
+        ("DROP TEMPORARY TABLE" | "DROP TEMP TABLE", _) => {
+            drop_temporary_table(operands, (catalog, log))
+        }
         ("REFRESH FUNCTION", _) => Err(refused_syntax(
             REFRESH_FUNCTION_KEY,
             WAREHOUSE_REJECTED.to_owned(),
@@ -243,6 +249,12 @@ pub(crate) fn set(
     let items = list(set, "items");
     if items.is_empty() {
         return Err(refused("set_statement", "the SET sets nothing".to_owned()));
+    }
+    if set_keys(payload).contains(&QUERY_TAGS_LIST_KEY) {
+        return Err(refused_syntax(
+            QUERY_TAGS_LIST_KEY,
+            "no rule lists the session's query tags as Databricks does".to_owned(),
+        ));
     }
     let mut written: Vec<String> = Vec::new();
     for item in items {

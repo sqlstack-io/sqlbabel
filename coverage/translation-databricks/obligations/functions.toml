@@ -5461,6 +5461,17 @@ cases = ["cases/translation/functions/collation.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.collations.t001"
+form = "db.functions.collations"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "COLLATIONS() lists the binary and lower-case collations by name. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collations.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.collect-list.t001"
 form = "db.functions.collect-list"
 kind = "type_combination"
@@ -25151,6 +25162,105 @@ cases = ["cases/translation/functions/raise-error.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.rand.t001"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand returns a DOUBLE: LEAST with -1 returns -1 in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.rand.t002"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand lies in [0, 1) on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.rand.t003"
+form = "db.functions.rand"
+kind = "type_combination"
+target = "INT"
+note = "rand with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rand.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.randn.t001"
+form = "db.functions.randn"
+kind = "type_combination"
+target = "INT"
+note = "randn returns a DOUBLE that is never NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randn.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.randn.t002"
+form = "db.functions.randn"
+kind = "type_combination"
+target = "INT"
+note = "randn with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randn.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.random.t001"
+form = "db.functions.random"
+kind = "type_combination"
+target = "INT"
+note = "random lies in [0, 1) on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/random.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.random.t002"
+form = "db.functions.random"
+kind = "type_combination"
+target = "INT"
+note = "random with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/random.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.randstr.t001"
+form = "db.functions.randstr"
+kind = "type_combination"
+target = "INT"
+note = "randstr returns a string of the requested length, of letters and digits only. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randstr.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.randstr.t002"
+form = "db.functions.randstr"
+kind = "type_combination"
+target = "INT"
+note = "randstr with a seed gives the same string for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/randstr.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
 id = "db.functions.range.t001"
 form = "db.functions.range"
 kind = "type_combination"
@@ -43499,6 +43609,39 @@ cases = ["cases/translation/functions/unhex.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.uniform.t001"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform over INT bounds returns an INT: LEAST with -1 returns -1 in that type. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.uniform.t002"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform lies between its bounds on every row, for INT and DOUBLE bounds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.uniform.t003"
+form = "db.functions.uniform"
+kind = "type_combination"
+target = "INT"
+note = "uniform with a seed gives the same value for the same seed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uniform.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.unix-date.t001"
 form = "db.functions.unix-date"
 kind = "type_combination"
@@ -46477,6 +46620,17 @@ note = "window with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/window.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.window-time.t001"
+form = "db.functions.window-time"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "window_time of a tumbling window read from a grouped subquery, the shape Databricks accepts: the window's end less a microsecond. Hand-written for session 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window-time.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
