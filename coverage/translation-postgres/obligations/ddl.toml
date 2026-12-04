@@ -5,6 +5,61 @@
 # sets aside are uncited. See README.md.
 
 [[obligation]]
+id = "pg.ddl.alter-collation.rename-to.t001"
+form = "pg.ddl.alter-collation.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER COLLATION RENAME TO, then an order by the new name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-collation.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-collation.set-schema.t001"
+form = "pg.ddl.alter-collation.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER COLLATION SET SCHEMA into a schema the case created, then an order by the moved name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-collation.set-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-domain.rename-to.t001"
+form = "pg.ddl.alter-domain.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER DOMAIN RENAME TO, then a table column of the new name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-domain.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-domain.rename-to.t002"
+form = "pg.ddl.alter-domain.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER DOMAIN RENAME TO of a domain a column uses, whose rows stay as they were. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-domain.rename-to.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-domain.set-schema.t001"
+form = "pg.ddl.alter-domain.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER DOMAIN SET SCHEMA into a schema the case created, then a column of the moved domain. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-domain.set-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-function.called-on-null-input.t001"
 form = "pg.ddl.alter-function.called-on-null-input"
 kind = "effect"
@@ -49,6 +104,17 @@ cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-function.rename-to.t003"
+form = "pg.ddl.alter-function.rename-to"
+kind = "effect"
+target = "no input"
+note = "Renaming a function a view calls, then replacing it under the new name: the view reads the new body. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-function.rename-to.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-function.set-schema.t001"
 form = "pg.ddl.alter-function.set-schema"
 kind = "effect"
@@ -71,6 +137,28 @@ cases = ["cases/translation/ddl/alter-function.set-schema.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-index.rename-to.t002"
+form = "pg.ddl.alter-index.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER INDEX RENAME TO of a unique index keeps it unique under its new name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-index.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-index.rename-to.t003"
+form = "pg.ddl.alter-index.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER INDEX RENAME TO, then a new index under the old name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-index.rename-to.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-index.rename-to.t001"
 form = "pg.ddl.alter-index.rename-to"
 kind = "effect"
@@ -79,6 +167,39 @@ note = "ALTER INDEX renames an index."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-index.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-materialized-view.rename-to.t001"
+form = "pg.ddl.alter-materialized-view.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER MATERIALIZED VIEW RENAME TO, then a refresh under the new name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-materialized-view.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-materialized-view.rename-to-column.t001"
+form = "pg.ddl.alter-materialized-view.rename-to-column"
+kind = "effect"
+target = "no input"
+note = "ALTER MATERIALIZED VIEW RENAME COLUMN, which a refresh keeps. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-materialized-view.rename-to-column.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-materialized-view.set-schema.t001"
+form = "pg.ddl.alter-materialized-view.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER MATERIALIZED VIEW SET SCHEMA into a schema the case created, in place of a table there, then a refresh. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-materialized-view.set-schema.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -112,6 +233,17 @@ note = "ALTER SEQUENCE renames a sequence."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-sequence.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-sequence.set.t001"
+form = "pg.ddl.alter-sequence.set"
+kind = "effect"
+target = "no input"
+note = "ALTER SEQUENCE SET UNLOGGED and back to LOGGED keeps its values. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-sequence.set.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -203,6 +335,28 @@ cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t003"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD CHECK, which DuckDB does not add with ALTER TABLE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-not-valid.t004"
+form = "pg.ddl.alter-table.add-not-valid"
+kind = "effect"
+target = "no input"
+note = "ADD FOREIGN KEY, which DuckDB does not add with ALTER TABLE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-not-valid.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-table.alter-drop-default.t001"
 form = "pg.ddl.alter-table.alter-drop-default"
 kind = "effect"
@@ -258,6 +412,17 @@ cases = ["cases/translation/ddl/alter-table.alter-type.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-table.disable-row-level-security.t001"
+form = "pg.ddl.alter-table.disable-row-level-security"
+kind = "effect"
+target = "no input"
+note = "DISABLE ROW LEVEL SECURITY on a table, then writes to it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.disable-row-level-security.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-table.drop.t001"
 form = "pg.ddl.alter-table.drop"
 kind = "effect"
@@ -277,6 +442,28 @@ note = "DROP without COLUMN removes a column."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-table.drop.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.not-of.t001"
+form = "pg.ddl.alter-table.not-of"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE NOT OF frees a typed table, which then takes a new column the type lacks. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.not-of.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.of.t001"
+form = "pg.ddl.alter-table.of"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE OF ties a table whose columns are the attributes to the type; the rows stay. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.of.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -313,6 +500,138 @@ cases = ["cases/translation/ddl/alter-table.rename-to-only-column.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-table.set-schema.t001"
+form = "pg.ddl.alter-table.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE SET SCHEMA moves a table and its rows into a schema the case created, in place of a table there. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.set-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.add-attribute.t001"
+form = "pg.ddl.alter-type.add-attribute"
+kind = "effect"
+target = "no input"
+note = "ADD ATTRIBUTE appends attributes, one with CASCADE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.add-attribute.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.add-value.t001"
+form = "pg.ddl.alter-type.add-value"
+kind = "effect"
+target = "no input"
+note = "ADD VALUE appends a label, or places it BEFORE or AFTER another. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.add-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.add-value.t002"
+form = "pg.ddl.alter-type.add-value"
+kind = "effect"
+target = "no input"
+note = "ADD VALUE IF NOT EXISTS of a label the enum holds changes nothing. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.add-value.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.add-value.t003"
+form = "pg.ddl.alter-type.add-value"
+kind = "effect"
+target = "no input"
+note = "ADD VALUE BEFORE a label a table holds: the stored value orders after the new label. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.add-value.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.alter-attribute-type.t001"
+form = "pg.ddl.alter-type.alter-attribute-type"
+kind = "effect"
+target = "no input"
+note = "ALTER ATTRIBUTE changes an attribute type in place, with and without SET DATA, and several actions in one statement. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.alter-attribute-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.drop-attribute.t001"
+form = "pg.ddl.alter-type.drop-attribute"
+kind = "effect"
+target = "no input"
+note = "DROP ATTRIBUTE removes an attribute; IF EXISTS of a missing one changes nothing. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.drop-attribute.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.rename-attribute-to.t001"
+form = "pg.ddl.alter-type.rename-attribute-to"
+kind = "effect"
+target = "no input"
+note = "RENAME ATTRIBUTE keeps the attribute in its place. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.rename-attribute-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.rename-to.t001"
+form = "pg.ddl.alter-type.rename-to"
+kind = "effect"
+target = "no input"
+note = "RENAME TO renames an enum and a composite type. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.rename-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.rename-value-to.t001"
+form = "pg.ddl.alter-type.rename-value-to"
+kind = "effect"
+target = "no input"
+note = "RENAME VALUE keeps the label in its place. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.rename-value-to.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.rename-value-to.t002"
+form = "pg.ddl.alter-type.rename-value-to"
+kind = "effect"
+target = "no input"
+note = "RENAME VALUE of a label a table holds: the stored value reads as the new label. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.rename-value-to.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-type.set-schema.t001"
+form = "pg.ddl.alter-type.set-schema"
+kind = "effect"
+target = "no input"
+note = "SET SCHEMA moves a type out of public. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-type.set-schema.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-view.rename-to.t001"
 form = "pg.ddl.alter-view.rename-to"
 kind = "effect"
@@ -324,6 +643,17 @@ cases = ["cases/translation/ddl/alter-view.rename-to.toml#e001"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.alter-view.rename-to-column.t002"
+form = "pg.ddl.alter-view.rename-to-column"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW RENAME COLUMN of the second of two columns, then read by its new name. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.rename-to-column.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.alter-view.rename-to-column.t001"
 form = "pg.ddl.alter-view.rename-to-column"
 kind = "effect"
@@ -332,6 +662,17 @@ note = "ALTER VIEW renames a view's column."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-view.rename-to-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-view.set-schema.t001"
+form = "pg.ddl.alter-view.set-schema"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW SET SCHEMA into a schema the case created, in place of a table there, still reading its table. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.set-schema.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -376,6 +717,72 @@ note = "Comments on a table and its column in a schema the case creates, leaving
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/comment.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-collation.from.t001"
+form = "pg.ddl.create-collation.from"
+kind = "effect"
+target = "no input"
+note = "CREATE COLLATION FROM a locale other than C, POSIX or ucs_basic, which the converter refuses. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-collation.from.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-collation.from.t002"
+form = "pg.ddl.create-collation.from"
+kind = "effect"
+target = "no input"
+note = "CREATE COLLATION FROM \"C\" orders text by its bytes. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-collation.from.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-collation.from.t003"
+form = "pg.ddl.create-collation.from"
+kind = "effect"
+target = "no input"
+note = "CREATE COLLATION FROM ucs_basic orders text by code point. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-collation.from.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-domain.t001"
+form = "pg.ddl.create-domain"
+kind = "effect"
+target = "no input"
+note = "CREATE DOMAIN over integer, used by a table column whose rows are copied to t. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-domain.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-domain.t002"
+form = "pg.ddl.create-domain"
+kind = "effect"
+target = "no input"
+note = "CREATE DOMAIN over numeric(10,2) rounds a stored value to the base type. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-domain.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-domain.t003"
+form = "pg.ddl.create-domain"
+kind = "effect"
+target = "no input"
+note = "CREATE DOMAIN with a CHECK constraint, which the converter refuses. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-domain.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -489,6 +896,28 @@ cases = ["cases/translation/ddl/create-index.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.create-materialized-view.t001"
+form = "pg.ddl.create-materialized-view"
+kind = "effect"
+target = "no input"
+note = "CREATE MATERIALIZED VIEW keeps the rows of its query when it was created. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-materialized-view.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-materialized-view.t002"
+form = "pg.ddl.create-materialized-view"
+kind = "effect"
+target = "no input"
+note = "CREATE MATERIALIZED VIEW over a filtered DISTINCT query, read back. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-materialized-view.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.create-schema.if-not-exists.t001"
 form = "pg.ddl.create-schema.if-not-exists"
 kind = "effect"
@@ -552,6 +981,17 @@ note = "CREATE TABLE AS copies the selected rows."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-table-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-table.of.t001"
+form = "pg.ddl.create-table.of"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE OF a composite type takes its attributes as columns, which rows fill. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.of.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -665,6 +1105,50 @@ cases = ["cases/translation/ddl/create-view.toml#e002"]
 required = true
 
 [[obligation]]
+id = "pg.ddl.drop-collation.t001"
+form = "pg.ddl.drop-collation"
+kind = "effect"
+target = "no input"
+note = "DROP COLLATION of two collations frees a name, which a collation from another base then takes. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-collation.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-domain.t001"
+form = "pg.ddl.drop-domain"
+kind = "effect"
+target = "no input"
+note = "DROP DOMAIN frees its name, which a domain over another type then takes. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-domain.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-domain.t002"
+form = "pg.ddl.drop-domain"
+kind = "effect"
+target = "no input"
+note = "DROP DOMAIN of two unused domains at once. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-domain.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-domain.t003"
+form = "pg.ddl.drop-domain"
+kind = "effect"
+target = "no input"
+note = "DROP DOMAIN of a domain a column uses raises, as PostgreSQL refuses to drop it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-domain.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.ddl.drop-function.t001"
 form = "pg.ddl.drop-function"
 kind = "effect"
@@ -706,6 +1190,17 @@ note = "DROP INDEX IF EXISTS of no index changes nothing."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop-index.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-materialized-view.t001"
+form = "pg.ddl.drop-materialized-view"
+kind = "effect"
+target = "no input"
+note = "DROP MATERIALIZED VIEW frees its name for a table. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-materialized-view.hand.toml#h001"]
 required = true
 
 [[obligation]]

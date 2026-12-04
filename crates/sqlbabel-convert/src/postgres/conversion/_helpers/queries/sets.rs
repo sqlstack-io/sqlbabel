@@ -9,6 +9,8 @@ use crate::postgres::conversion::_helpers::expressions::jsonpath::jsonpath_set;
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, typed};
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
+use crate::postgres::conversion::_helpers::expressions::snapshots::snapshot_set;
+use crate::postgres::conversion::_helpers::expressions::tsearch::tsearch_set;
 use crate::postgres::conversion::_helpers::functions::calls::argument_families;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -17,7 +19,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::_helpers::support::typing::as_numeric;
 use crate::postgres::conversion::constants::{
     GENERATE_SERIES, JSON_RULE, MAX_DECIMAL_PRECISION, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT,
-    SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE, SPLIT_SETS,
+    SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE, SNAPSHOT_RULE, SPLIT_SETS,
+    TEXT_SEARCH_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -92,6 +95,14 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
     if let Some(set) = jsonpath_set(name, &args) {
         let _rule = site.log.rule(JSON_RULE);
         return set.map(|list| (list, typed(element, T::Jsonb)));
+    }
+    if let Some(set) = snapshot_set(name, &args, &element) {
+        let _rule = site.log.rule(SNAPSHOT_RULE);
+        return set;
+    }
+    if let Some(set) = tsearch_set(name, &args, &element) {
+        let _rule = site.log.rule(TEXT_SEARCH_RULE);
+        return Ok(set);
     }
     if let Some(set) = json_set(name, &args, &element) {
         let _rule = site.log.rule(JSON_RULE);

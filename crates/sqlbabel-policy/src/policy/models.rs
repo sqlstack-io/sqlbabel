@@ -233,6 +233,9 @@ pub struct EdgeCaseRequirement {
     pub description: String,
     /// Tags that at least one case of every case file must carry.
     pub required: Vec<String>,
+    /// Whether the category's cases carry no tag at all: cases kept because evidence is append-only, which measure no form.
+    #[serde(default)]
+    pub tagless: bool,
 }
 
 /// A known divergence and how each mode treats it.

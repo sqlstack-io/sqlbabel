@@ -132,6 +132,9 @@ pub struct StatementOutcome {
     /// The rows a done statement returned, in their Arrow file `<hash>.s<index>.arrow`, where the case records them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub returned: Option<ProbeRows>,
+    /// Whether the engine answered a done statement with no result set, as for `BEGIN`, in a case recording returned rows, so the receipt holds none for it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_result_set: bool,
 }
 
 /// Whether an effect statement completed.

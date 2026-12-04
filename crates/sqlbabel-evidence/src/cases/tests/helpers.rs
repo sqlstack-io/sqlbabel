@@ -40,6 +40,11 @@ WEEK_START = 1
 [edge_cases.string]
 description = "strings"
 required = ["null", "empty"]
+
+[edge_cases.retained]
+description = "kept, measuring no form"
+required = []
+tagless = true
 "#;
 
 pub(crate) const CASE_FILE: &str = r#"

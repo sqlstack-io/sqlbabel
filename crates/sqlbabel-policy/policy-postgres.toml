@@ -230,6 +230,41 @@ duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of money under lc_monetary C, such as -$1,234.56, which the conversion writes from whole cents."
 
 [[comparator.type_equality]]
+snowflake = "PG_LSN"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a WAL location, two upper-case hexadecimal halves without leading zeros as pg_lsn_out writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "XID8"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a full transaction ID, its unsigned decimal digits, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "PG_SNAPSHOT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a snapshot, xmin:xmax: and the in-progress IDs ascending, comma-separated, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TXID_SNAPSHOT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a txid_snapshot, written as a pg_snapshot is, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSVECTOR"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a tsvector, each lexeme quoted with its positions and weights as tsvectorout writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "TSQUERY"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a tsquery, its operands quoted and operators spaced and parenthesised as tsqueryout writes them, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "XML"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of an xml value, which the conversion builds as xml.c does and holds as that text."
+
+[[comparator.type_equality]]
 snowflake = "INET"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of inet, the address with its prefix unless it covers the whole address, IPv6 compressed as inet_out writes it, which the conversion writes."
@@ -387,6 +422,11 @@ required = ["type-combination"]
 description = "Per-form effect obligations: each DDL, DML, transaction, session and prepared-statement form's cases, their statements' outcomes and the state their probes read before and after, measured against PostgreSQL's recorded receipts."
 required = ["effect"]
 
+[edge_cases.retained]
+description = "Cases kept because evidence is append-only, which measure no form: recorded cases later found not to exercise the form their file names. They carry no tag, so they cite no obligation, and credit only the constructs their statements use."
+required = []
+tagless = true
+
 [divergences.float_sum_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:CORR", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:REGR_SXX", "fn:REGR_SYY", "fn:REGR_SXY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT", "fn:REGR_R2"]
 replay = "warn"
@@ -404,7 +444,7 @@ reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, a
 native_errors = ["Invalid Input Error: window_row_order: *"]
 
 [divergences.aggregate_row_order]
-constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:PERCENTILE_CONT"]
+constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT", "fn:XMLAGG", "fn:PERCENTILE_CONT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -414,6 +454,8 @@ native_errors = ["Invalid Input Error: aggregate_row_order: *"]
 # Effect statements PostgreSQL reports no affected-row count for, where DuckDB reports one.
 [uncounted_statements]
 "TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."
+"REFRESH MATERIALIZED VIEW" = "PostgreSQL's REFRESH MATERIALIZED VIEW command tag carries no row count; DuckDB's CREATE OR REPLACE TABLE ... AS standing for it reports the rows it wrote. The probes compare the rows the view then holds."
+"DECLARE CURSOR" = "PostgreSQL's DECLARE CURSOR command tag carries no row count; DuckDB's CREATE TEMP TABLE ... AS standing for it reports the rows it took. FETCH and MOVE then delete the rows they pass, whose count DuckDB reports as PostgreSQL's command tag does."
 
 # Generated cases recorded before conversion guarded row order: their rows hold different values with no
 # ORDER BY, so PostgreSQL's result follows an order neither engine fixes, for the float statistics the order it adds them in. The evidence is append-only, so
