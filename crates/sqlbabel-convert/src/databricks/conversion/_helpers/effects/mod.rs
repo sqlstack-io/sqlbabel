@@ -8,4 +8,5 @@ pub(crate) mod properties;
 pub(crate) mod rows;
 pub(crate) mod schemas;
 pub(crate) mod session;
+pub(crate) mod statement_forms;
 pub(crate) mod statements;

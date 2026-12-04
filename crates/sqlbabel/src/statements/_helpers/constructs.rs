@@ -15,7 +15,7 @@ use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
-use sqlbabel_syntax::{Expression, ExpressionWalk};
+use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
@@ -24,7 +24,7 @@ use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
-use crate::statements::constants::SPELLING;
+use crate::statements::constants::{NTZ_CAST_TYPE, SPELLING};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -80,7 +80,11 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
         if case.source_dialect == EvidenceDialect::Databricks && case.effect.is_some() {
             keys.extend(databricks_effect_spellings(statement));
         }
-        for occurrence in classify(statement, &lines, cast_type_name) {
+        let type_name: fn(&DataType) -> String = match case.source_dialect {
+            EvidenceDialect::Databricks => databricks_cast_type_name,
+            _ => cast_type_name,
+        };
+        for occurrence in classify(statement, &lines, type_name) {
             let key = project_key(occurrence.construct.key(), own);
             keys.insert(match case.source_dialect {
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
@@ -98,6 +102,16 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
         keys.remove(&format!("{SPELLING}except"));
     }
     Ok(keys.into_iter().collect())
+}
+
+/// A Databricks cast's type key: a timestamp without a time zone, spelled `TIMESTAMP_NTZ` or `TIMESTAMP WITHOUT TIME ZONE`, is its own type, not the session-zone `TIMESTAMP`.
+fn databricks_cast_type_name(data_type: &DataType) -> String {
+    match data_type {
+        DataType::Timestamp {
+            timezone: false, ..
+        } => NTZ_CAST_TYPE.to_owned(),
+        _ => cast_type_name(data_type),
+    }
 }
 
 /// The SQL whose constructs count: a Databricks, PostgreSQL or SQLite case's own query, without the input fixture every case shares.
