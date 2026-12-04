@@ -150,3 +150,9 @@ subject = "not-translatable:row-pattern-matching"
 sha256 = "0adb51addd04ccfc251584ec65fd3c5d8d0b657b36d8fac02d6825d10be96e23"
 scope = "full"
 reviewed_utc = "2026-11-30T19:38:12Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:session-zone-repeated-midnight"
+sha256 = "7eac1031c5ad2108e48beb91c5d1eea49fba072949f3d5d23b2ecf28693e9b57"
+scope = "full"
+reviewed_utc = "2026-12-04T00:30:00Z"
