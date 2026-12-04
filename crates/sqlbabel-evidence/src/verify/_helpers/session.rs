@@ -23,7 +23,35 @@ pub(crate) fn session_check(
     metadata: &ResultMetadata,
     defaults: Option<&SessionDefaults>,
 ) -> SessionCheck {
-    clock_session(case, recorded_session(case, metadata, defaults))
+    clock_session(
+        case,
+        fixture_schema(case, defaults, recorded_session(case, metadata, defaults)),
+    )
+}
+
+/// `checked` unless the profile names fixture-schema defaults: only the recorded session defaults prove them, as no result reports its schema's.
+fn fixture_schema(
+    case: &LoadedCase,
+    defaults: Option<&SessionDefaults>,
+    checked: SessionCheck,
+) -> SessionCheck {
+    if case.fixture_schema.is_empty() || matches!(checked, SessionCheck::Mismatch(_)) {
+        return checked;
+    }
+    let Some(defaults) = defaults else {
+        return SessionCheck::Unproven;
+    };
+    for (key, value) in &case.fixture_schema {
+        let recorded = defaults.fixture_schema.get(key);
+        if !recorded.is_some_and(|recorded| same(recorded, value)) {
+            return SessionCheck::Mismatch(format!(
+                "the recorded defaults give the fixture schema's {key} as {}, not {}",
+                recorded.map_or("unrecorded", String::as_str),
+                value.text()
+            ));
+        }
+    }
+    checked
 }
 
 /// How the recorded session compares with the profile's set and pinned parameters.

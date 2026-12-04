@@ -247,6 +247,13 @@ pub(crate) struct ClockSessionTestCase {
     pub(crate) expected_check: SessionCheck,
 }
 
+/// A Databricks session-defaults file: the session `COLLATION` and the fixture schema's `DEFAULT_COLLATION` it records, `None` when unread, and a fragment of the check it gives.
+pub(crate) struct CollationDefaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: (&'static str, Option<&'static str>),
+    pub(crate) expected_check: &'static str,
+}
+
 /// The `LC_MONETARY` a PostgreSQL recording's server defaults report, and the check of a result recorded under them.
 pub(crate) struct MonetaryDefaultTestCase {
     pub(crate) description: &'static str,

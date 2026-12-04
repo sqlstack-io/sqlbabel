@@ -1,7 +1,11 @@
 //! A clock case's date and time columns between each engine's readings, rounded outwards to their precision.
 
-use arrow::datatypes::{DataType, TimeUnit};
+use std::collections::BTreeMap;
 
+use arrow::datatypes::{DataType, TimeUnit};
+use sqlbabel_policy::policy::models::SessionValue;
+
+use crate::results::main::load_session_defaults::load_session_defaults;
 use crate::results::models::SessionDefaults;
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::tests::helpers::{
@@ -11,7 +15,8 @@ use crate::verify::tests::helpers::{
 };
 use crate::verify::tests::test_types::{
     ClockBoundTestCase, ClockMembersTestCase, ClockSessionTestCase, ClockTestCase,
-    FloatClockTestCase, MonetaryDefaultTestCase, SingleClockColumnTestCase,
+    CollationDefaultTestCase, FloatClockTestCase, MonetaryDefaultTestCase,
+    SingleClockColumnTestCase,
 };
 
 #[test]
@@ -420,11 +425,72 @@ fn given_postgres_server_defaults_when_a_result_is_checked_then_only_a_c_lc_mone
             recorded_at: "1970-01-01T00:00:00Z".to_owned(),
             parameters,
             parameters_sha256: String::new(),
+            fixture_schema: std::collections::BTreeMap::new(),
         };
         let check = session_check(&case, &clock_session_metadata(None), Some(&defaults));
         assert_eq!(
             check == SessionCheck::Matches,
             test_case.expected_matches,
+            "{}: {check:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_session_defaults_when_a_result_is_checked_then_only_binary_session_and_fixture_collations_prove_it()
+ {
+    let binary = || SessionValue::Text("UTF8_BINARY".to_owned());
+    let mut case = clock_session_case(false, (None, true));
+    case.pinned_parameters = BTreeMap::from([("COLLATION".to_owned(), binary())]);
+    case.fixture_schema = BTreeMap::from([("DEFAULT_COLLATION".to_owned(), binary())]);
+    let test_cases = [
+        CollationDefaultTestCase {
+            description: "a binary session and fixture schema",
+            recorded: ("UTF8_BINARY", Some("UTF8_BINARY")),
+            expected_check: "Matches",
+        },
+        CollationDefaultTestCase {
+            description: "a session collating case-insensitively",
+            recorded: ("UTF8_LCASE", Some("UTF8_BINARY")),
+            expected_check: "the account default is UTF8_LCASE, not UTF8_BINARY",
+        },
+        CollationDefaultTestCase {
+            description: "a fixture schema collating case-insensitively",
+            recorded: ("UTF8_BINARY", Some("UTF8_LCASE")),
+            expected_check: "fixture schema's DEFAULT_COLLATION as UTF8_LCASE, not UTF8_BINARY",
+        },
+        CollationDefaultTestCase {
+            description: "defaults recorded before the fixture schema was read",
+            recorded: ("UTF8_BINARY", None),
+            expected_check: "fixture schema's DEFAULT_COLLATION as unrecorded, not UTF8_BINARY",
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let path = directory.path().join("session_defaults.json");
+        let (session, schema) = test_case.recorded;
+        let fixture: BTreeMap<&str, &str> = schema
+            .map(|schema| ("DEFAULT_COLLATION", schema))
+            .into_iter()
+            .collect();
+        let file = serde_json::json!({
+            "format": 1,
+            "recorder": "r",
+            "recorded_at": "1970-01-01T00:00:00Z",
+            "parameters": { "COLLATION": session },
+            "parameters_sha256": "",
+            "fixture_schema": fixture,
+        });
+        std::fs::write(&path, file.to_string()).expect("defaults written");
+        let defaults = load_session_defaults(&path)
+            .expect("the defaults file loads")
+            .expect("the defaults file exists");
+
+        let check = session_check(&case, &clock_session_metadata(None), Some(&defaults));
+
+        assert!(
+            format!("{check:?}").contains(test_case.expected_check),
             "{}: {check:?}",
             test_case.description
         );

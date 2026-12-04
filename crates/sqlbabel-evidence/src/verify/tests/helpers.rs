@@ -320,6 +320,7 @@ pub(crate) fn defaults_with((date_format, time_zone): (&str, &str)) -> SessionDe
             ("TIMEZONE".to_owned(), time_zone.to_owned()),
         ]),
         parameters_sha256: STAND_IN_PARAMETERS_SHA256.to_owned(),
+        fixture_schema: BTreeMap::new(),
     }
 }
 
@@ -518,6 +519,7 @@ pub(crate) fn compile_error_judgement_for(
         session_profile: String::new(),
         session_parameters: BTreeMap::new(),
         pinned_parameters: BTreeMap::new(),
+        fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),
@@ -1373,6 +1375,7 @@ pub(crate) fn clock_session_case(clock: bool, (zone, pinned): (Option<&str>, boo
         session_profile: String::new(),
         session_parameters,
         pinned_parameters,
+        fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),
