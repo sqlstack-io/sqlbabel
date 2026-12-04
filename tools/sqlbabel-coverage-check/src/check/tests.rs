@@ -6,5 +6,7 @@ mod test_adopted;
 mod test_check_coverage;
 #[path = "tests/test_engine_releases.rs"]
 mod test_engine_releases;
+#[path = "tests/test_raw_parser_refusal.rs"]
+mod test_raw_parser_refusal;
 #[path = "tests/test_types.rs"]
 mod test_types;

@@ -30,6 +30,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--only", nargs="*", default=None)
     run.add_argument("--unrecorded-in", type=Path, default=None, metavar="RECEIPTS")
     run.add_argument("--image", type=pinned_image, required=True)
+    run.add_argument("--raw-parser", type=Path, required=True, metavar="ORACLE")
     pair: argparse.ArgumentParser = commands.add_parser(COMMAND_COMPARE)
     pair.add_argument("--first", type=Path, nargs="+", required=True)
     pair.add_argument("--second", type=Path, nargs="+", required=True)
@@ -59,6 +60,7 @@ def run_referee(argv: list[str] | None = None) -> int:
         out=arguments.out,
         private=arguments.private,
         image=arguments.image,
+        raw_parser=arguments.raw_parser,
     )
     print(json.dumps(summary, sort_keys=True))
     return 0

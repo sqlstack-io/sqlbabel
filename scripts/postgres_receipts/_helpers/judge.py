@@ -7,6 +7,7 @@ from typing import cast
 from scripts.postgres_receipts._helpers.checks import check_text, parser_check
 from scripts.postgres_receipts._helpers.phases import decide, refused
 from scripts.postgres_receipts.classes.client import Client
+from scripts.postgres_receipts.classes.raw_parser import RawParser
 from scripts.postgres_receipts.classes.server import Server
 from scripts.postgres_receipts.constants import (
     BEGIN,
@@ -15,6 +16,7 @@ from scripts.postgres_receipts.constants import (
     CHECK_BODIES,
     CREATE_DATABASE,
     MAINTENANCE_DATABASE,
+    REFUSED_KEY,
     ROLLBACK,
     THROWAWAY_DATABASE,
     UNDECIDED_LOST,
@@ -60,16 +62,22 @@ def execute(*, server: Server, case: Row) -> Failure | None:
         client.close()
 
 
-def observe(*, server: Server, case: Row) -> tuple[Observation | Undecided, Row]:
-    """The case's phase and the answers that establish it."""
+def observe(
+    *, server: Server, raw_parser: RawParser, case: Row
+) -> tuple[Observation | Undecided, Row]:
+    """The case's phase and the answers that establish it; the raw parser is asked only about a
+    parse-only refusal that is no syntax error."""
     sql: str = str(case["sql"])
     check: str = parser_check(sql)
     try:
         refusal: Failure | None = parse_only(
             client=server.parse_session(session_of(case)), check=check, sql=sql
         )
+        oracle: Row | None = None
+        if refusal is not None and not refused(refusal):
+            oracle = raw_parser.refuses(sql)
         failure: Failure | None = None
-        if not refused(refusal):
+        if not refused(refusal) and not (oracle is not None and oracle[REFUSED_KEY]):
             failure = execute(server=server, case=case)
     except ServerLost as error:
         return Undecided(f"{UNDECIDED_LOST}: {error}"), {}
@@ -79,5 +87,7 @@ def observe(*, server: Server, case: Row) -> tuple[Observation | Undecided, Row]
         "parser_check": check,
         "parse_only": None if refusal is None else refusal.__dict__,
         "execution": None if failure is None else failure.__dict__,
+        "raw_parser": None if oracle is None else {"name": raw_parser.name, **oracle},
     }
-    return decide(check=check, refusal=refusal, failure=failure), evidence
+    named: str | None = raw_parser.name if oracle is not None and oracle[REFUSED_KEY] else None
+    return decide(check=check, refusal=refusal, failure=failure, raw_parser=named), evidence

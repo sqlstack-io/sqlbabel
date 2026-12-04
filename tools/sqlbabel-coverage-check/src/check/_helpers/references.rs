@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
-    Case, Form, FormStatus, Phase, Review, ReviewVerdict, SyntaxCoverage, UnobservableCause,
+    Case, Form, FormStatus, Review, ReviewVerdict, SyntaxCoverage, UnobservableCause,
 };
 
 /// Every unresolved reference between the catalogue, obligations, cases, aliases and reviews.
@@ -138,7 +138,7 @@ fn adopted_problems(coverage: &SyntaxCoverage) -> Vec<String> {
     let refused: BTreeSet<(&str, (&str, &str, &str))> = coverage
         .receipts
         .iter()
-        .filter(|receipt| receipt.measure.is_none() && receipt.phase == Phase::SyntaxError)
+        .filter(|receipt| receipt.measure.is_none() && receipt.phase.refused_at_parse())
         .map(|receipt| {
             (
                 receipt.case_id.as_str(),

@@ -426,6 +426,18 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
     problems.extend(dcm_problems(receipt));
     problems.extend(redaction_problem(receipt));
     problems.extend(no_effect_problems(receipt));
+    let names_raw_parser: bool = receipt
+        .raw_parser
+        .as_deref()
+        .is_some_and(|name| !blank(name));
+    if receipt.raw_parser.is_some()
+        && (receipt.phase != Phase::RawParserRefusal || !names_raw_parser || !receipt.is_engine())
+        || receipt.phase == Phase::RawParserRefusal && receipt.raw_parser.is_none()
+    {
+        problems.push(format!(
+            "receipt {id}: phase raw_parser_refusal goes with an engine receipt naming its raw_parser, and only with it"
+        ));
+    }
     let hashes: [Option<&String>; 13] = [
         Some(&receipt.sql_sha256),
         Some(&receipt.setup_sha256),
@@ -464,7 +476,7 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
     let categorized: bool = match (&receipt.reason_category, &receipt.reason_category_basis) {
         (None, None) => true,
         (Some(_), Some(basis)) => {
-            !blank(basis) && !matches!(receipt.phase, Phase::Accepted | Phase::SyntaxError)
+            !blank(basis) && receipt.phase != Phase::Accepted && !receipt.phase.refused_at_parse()
         }
         _ => false,
     };

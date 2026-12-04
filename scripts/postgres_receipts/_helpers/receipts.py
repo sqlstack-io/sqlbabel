@@ -82,11 +82,13 @@ def receipt(*, case: Row, observation: Observation, context: Row) -> Row:
         "phase_basis": observation.basis,
         "message": observation.message,
         "raw_record_sha256": context["raw_record_sha256"],
-    }
+    } | ({} if observation.raw_parser is None else {"raw_parser": observation.raw_parser})
 
 
-def run_audit(*, run_id: str, image_digest: str, raw_digests: list[str], phases: Row) -> Row:
-    """The private audit of a run: the image that answered and every raw record's digest."""
+def run_audit(
+    *, run_id: str, image_digest: str, raw_digests: list[str], phases: Row, raw_parser: str
+) -> Row:
+    """A run's private audit: the image and raw parser that answered, each raw record's digest."""
     return {
         "format": RUN_AUDIT_FORMAT,
         "run_id": run_id,
@@ -95,6 +97,7 @@ def run_audit(*, run_id: str, image_digest: str, raw_digests: list[str], phases:
         "engine_build": ENGINE_BUILD,
         "image": IMAGE,
         "image_digest": image_digest,
+        "raw_parser": raw_parser,
         "raw_records_sha256": digest(canonical(raw_digests)),
         "receipts": len(raw_digests),
         "phases": phases,

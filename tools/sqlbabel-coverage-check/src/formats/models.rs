@@ -329,6 +329,9 @@ pub struct Receipt {
     /// Format `/2` only: the parse-only pass's code; none when it parsed or was not judged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parse_only_sqlstate: Option<String>,
+    /// Phase `raw_parser_refusal` only: the raw parser and its version that refused the text too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_parser: Option<String>,
     /// RFC 3339 in UTC.
     pub recorded_at: String,
     pub outcome: String,
@@ -454,6 +457,15 @@ pub enum Phase {
     SemanticError,
     RuntimeError,
     UnsupportedFeature,
+    /// The engine refused the text and the raw parser the receipt names refused it too.
+    RawParserRefusal,
+}
+
+impl Phase {
+    /// Whether the engine refused the text at parse: a syntax error, or a raw parser's refusal.
+    pub fn refused_at_parse(self) -> bool {
+        matches!(self, Self::SyntaxError | Self::RawParserRefusal)
+    }
 }
 
 /// `reviews/*.toml`.

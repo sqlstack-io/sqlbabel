@@ -254,6 +254,37 @@ fn given_a_dialect_fault_when_loading_then_the_problem_is_named() {
             expected_problem: "receipt query.select-17: locations_redacted on a capture other than definition_plan",
         },
         FormatFaultTestCase {
+            description: "a raw parser refusal that names no raw parser",
+            mutate: |root| {
+                let line = engine_receipt_line()
+                    .replace("\"phase\":\"accepted\"", "\"phase\":\"raw_parser_refusal\"");
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "phase raw_parser_refusal goes with an engine receipt naming its raw_parser",
+        },
+        FormatFaultTestCase {
+            description: "a raw parser named on a receipt of another phase",
+            mutate: |root| {
+                let line = engine_receipt_line().replace(
+                    "\"phase\":\"accepted\"",
+                    "\"phase\":\"accepted\",\"raw_parser\":\"pg_query 18.1.0 / libpg_query PostgreSQL 18.6\"",
+                );
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "phase raw_parser_refusal goes with an engine receipt naming its raw_parser",
+        },
+        FormatFaultTestCase {
+            description: "a raw parser refusal on a warehouse receipt, which has no raw parser oracle",
+            mutate: |root| {
+                let line = receipt_line().replace(
+                    "\"phase\":\"accepted\"",
+                    "\"phase\":\"raw_parser_refusal\",\"raw_parser\":\"pg_query 18.1.0 / libpg_query PostgreSQL 18.6\"",
+                );
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "phase raw_parser_refusal goes with an engine receipt naming its raw_parser",
+        },
+        FormatFaultTestCase {
             description: "a /2 receipt without its parser check",
             mutate: |root| {
                 let line = engine_receipt_line().replace("\"parser_check\":\"do_block\",", "");

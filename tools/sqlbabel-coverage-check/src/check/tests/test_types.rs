@@ -89,3 +89,12 @@ pub(crate) struct MissingCaseTestCase {
     pub(crate) expected_reasons: Vec<Reason>,
     pub(crate) expected_satisfied: usize,
 }
+
+/// A case's expectation, its receipt's phase and the local verdict, and the case's result.
+pub(crate) struct RawParserTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expect: &'static str,
+    pub(crate) phase: &'static str,
+    pub(crate) local: LocalVerdict,
+    pub(crate) expected_reason: Option<Reason>,
+}
