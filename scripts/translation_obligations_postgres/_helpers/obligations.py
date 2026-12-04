@@ -42,11 +42,7 @@ def _declared_subject(*, group: dict[str, Any]) -> tuple[str, str]:
 
 
 def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
-    """The statements the signed [[declared]] groups list, which they set aside.
-
-    A signed [[refused]] group's statements stay cited: their obligations count as declared
-    refusals rather than drop out.
-    """
+    """The statements signed [[declared]] groups set aside; signed [[refused]] ones stay cited."""
     if not declared.exists():
         return set()
     signoffs: set[tuple[str, str]] = {
