@@ -392,6 +392,19 @@ uses = [
 status = "catalogued"
 
 [[form]]
+id = "bq.ddl.create-ai-index"
+family = "ddl"
+source = "doc.data-definition-language"
+anchor = "`CREATE AI INDEX` statement / Syntax"
+kind = "statement"
+grammar = [
+  "CREATE AI INDEX [ IF NOT EXISTS ] <index_name> ON <table_name> ( { AUTO COLUMNS | <column_name> [ , ... ] } )",
+]
+grammar_sha256 = "e512c2f60ef2c70996fb27191e91f8b8aa7598ad73bfe81212149903364a01c5"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "bq.ddl.create-connection"
 family = "ddl"
 source = "doc.data-definition-language"
@@ -1127,6 +1140,19 @@ grammar = [
   "ALTER TABLE [ IF EXISTS ] <table_name> ALTER COLUMN [ IF EXISTS ] <column_name> SET OPTIONS ( DATA_POLICIES += <data_policies> )",
 ]
 grammar_sha256 = "c2c3b42f4c548c66cfa110b1b0b6208a66c1af373383c634c3bfd33d9ed9c62a"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "bq.ddl.drop-ai-index"
+family = "ddl"
+source = "doc.data-definition-language"
+anchor = "`DROP AI INDEX` statement / Syntax"
+kind = "statement"
+grammar = [
+  "DROP AI INDEX [ IF EXISTS ] <index_name> ON <table_name>",
+]
+grammar_sha256 = "89df11e8f01e15f5208f9daca16a2108b8743b5d371e1c6ec182c199c6ec83b0"
 uses = []
 status = "catalogued"
 

@@ -5507,6 +5507,220 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.ddl.create-ai-index.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o003"
+kind = "option_absent"
+required = true
+target = "[ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o004"
+kind = "required_operand_missing"
+required = true
+target = "<index_name>"
+note = "omit <index_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o005"
+kind = "operand_type_class"
+required = true
+target = "<index_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o006"
+kind = "negative_neighbour"
+required = true
+target = "<index_name>"
+note = "a string literal in place of <index_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o007"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o008"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o009"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o010"
+kind = "alternative"
+required = true
+target = "{ AUTO COLUMNS | <column_name> [ , ... ] } → AUTO COLUMNS"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o011"
+kind = "alternative"
+required = true
+target = "{ AUTO COLUMNS | <column_name> [ , ... ] } → <column_name> [ , ... ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o012"
+kind = "required_operand_missing"
+required = true
+target = "<column_name>"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o013"
+kind = "operand_type_class"
+required = true
+target = "<column_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o014"
+kind = "negative_neighbour"
+required = true
+target = "<column_name>"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o015"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o016"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o017"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AI"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o018"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required INDEX"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o019"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required NOT in [ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o020"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o023"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AUTO after ("
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o024"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required COLUMNS"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o025"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { AUTO COLUMNS | <column_name> [ , ... ] }"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o027"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o028"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o029"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o030"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o031"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o032"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
 id = "bq.ddl.create-connection.o001"
 kind = "positive"
 required = true
@@ -19812,6 +20026,122 @@ id = "bq.ddl.data-definition-language.alter-column-set-options-append.o028"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o003"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o004"
+kind = "required_operand_missing"
+required = true
+target = "<index_name>"
+note = "omit <index_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o005"
+kind = "operand_type_class"
+required = true
+target = "<index_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o006"
+kind = "negative_neighbour"
+required = true
+target = "<index_name>"
+note = "a string literal in place of <index_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o007"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o008"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o009"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o010"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AI"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o011"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required INDEX"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o012"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o014"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o015"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o016"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o017"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

@@ -584,6 +584,35 @@ disposition = "observe"
 reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
 
 [[suppress]]
+form = "bq.ddl.create-ai-index"
+kind = "negative_neighbour"
+note = "the form without its required AI"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-ai-index"
+kind = "negative_neighbour"
+note = "the form without its required AUTO after ("
+disposition = "observe"
+reason = "observe: without AUTO or COLUMNS the one remaining word reads to the pinned parser as a column name, which the documented alternative <column_name> [ , ... ] takes, so BigQuery decides the text after parsing (no such column) if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-ai-index"
+kind = "negative_neighbour"
+note = "the form without its required COLUMNS"
+disposition = "observe"
+reason = "observe: without AUTO or COLUMNS the one remaining word reads to the pinned parser as a column name, which the documented alternative <column_name> [ , ... ] takes, so BigQuery decides the text after parsing (no such column) if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-ai-index"
+kind = "negative_neighbour"
+target = "<column_name>"
+note = "a string literal in place of <column_name>"
+disposition = "observe"
+reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
 form = "bq.ddl.create-connection"
 kind = "required_operand_missing"
 target = "<connection_option_list>"
@@ -1443,6 +1472,13 @@ target = "<view_option_list> in [ OPTIONS ( <view_option_list> ) ]"
 note = "omit <view_option_list>"
 disposition = "observe"
 reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.drop-ai-index"
+kind = "negative_neighbour"
+note = "the form without its required AI"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
 
 [[suppress]]
 form = "bq.ddl.drop-materialized-view"
