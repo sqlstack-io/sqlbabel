@@ -20,6 +20,7 @@ pub(crate) mod periods;
 pub(crate) mod qualifiers;
 pub(crate) mod ranges;
 pub(crate) mod readers;
+pub(crate) mod shape_routines;
 pub(crate) mod shapes;
 pub(crate) mod snapshots;
 pub(crate) mod spellings;

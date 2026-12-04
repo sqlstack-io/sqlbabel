@@ -94,6 +94,20 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "a second type named `t`",
         },
         EffectTestCase {
+            description: "a range type named like a built-in function, whose call PostgreSQL may resolve to pg_catalog's function before the constructor",
+            setup: &[],
+            statements: &["CREATE TYPE lower AS RANGE (subtype = float8)"],
+            expected_statements: &[],
+            expected_refusal: "built-in type or function",
+        },
+        EffectTestCase {
+            description: "a range type named like a built-in type, which an unqualified cast reads as pg_catalog's type",
+            setup: &[],
+            statements: &["CREATE TYPE point AS RANGE (subtype = float8)"],
+            expected_statements: &[],
+            expected_refusal: "built-in type or function",
+        },
+        EffectTestCase {
             description: "a table named like a type, which PostgreSQL refuses",
             setup: &["CREATE TYPE mood AS ENUM ('a')"],
             statements: &["CREATE TABLE mood (a integer)"],

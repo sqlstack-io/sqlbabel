@@ -405,3 +405,17 @@ receipts = [
 statements = [
   "translation/ddl/drop-function.hand.toml#h002",
 ]
+
+[[refused]]
+id = "polygon-of-circle"
+refusal = "SBL0002"
+construct = "fn:POLYGON"
+reason = "polygon of a circle, the 12-point polygon around it. PostgreSQL's circle_poly computes each point as the center minus the radius times cos(i * 2pi / 12), and plus the radius times sin of it, with the C library's cos and sin, whose last bit differs between libraries: their published accuracy is within 1 ulp, not exact. float8out writes the shortest digits that read back, so a 1-ulp difference shows in the text. The float limit stays 0 ulp, and a coordinate is cos or sin scaled and shifted, not one call's value, so the per-function 1-ulp allowance does not apply, and convert refuses it; polygon of a box or a closed path converts."
+receipts = [
+  "translation/functions/geometry.polygon.hand.toml#h001",
+  "translation/functions/geometry.polygon.toml#t002_types_2",
+]
+statements = [
+  "translation/functions/geometry.polygon.hand.toml#h001",
+  "translation/functions/geometry.polygon.toml#t002_types_2",
+]

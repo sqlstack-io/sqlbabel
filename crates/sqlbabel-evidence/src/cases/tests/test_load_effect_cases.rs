@@ -869,6 +869,24 @@ fn given_a_sql_function_in_an_effect_case_when_loading_then_only_the_case_s_own_
             expected_problem: Some("must be one statement, without `;`"),
         },
         LoadTestCase {
+            description: "the constructor of a range type the case creates may be called",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a text)\"]\n\n[case.effect]\nstatements = [\"CREATE TYPE floatrange AS RANGE (subtype = float8)\", \"INSERT INTO t VALUES (floatrange(1, 2)::text)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a range type gives no constructor under another name",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a text)\"]\n\n[case.effect]\nstatements = [\"CREATE TYPE floatrange AS RANGE (subtype = float8)\", \"INSERT INTO t VALUES (pg_read_file('x'))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `pg_read_file`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a range type named like a pg_catalog function gives no call the case may make, since the call reaches the built-in first",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a text)\"]\n\n[case.effect]\nstatements = [\"CREATE TYPE pg_read_file AS RANGE (subtype = float8)\", \"INSERT INTO t VALUES (pg_read_file('x'))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `pg_read_file`, which no effect case may call"),
+        },
+        LoadTestCase {
             description: "two statements joined by `;` are still refused on PostgreSQL",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1); DROP TABLE t\"]\nstate = [{ table = \"t\" }]",

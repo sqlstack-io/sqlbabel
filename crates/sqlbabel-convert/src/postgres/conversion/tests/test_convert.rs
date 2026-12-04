@@ -1880,6 +1880,56 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             query: "SELECT '{\"a\": 1}'::json -> 'a' AS r FROM input",
             expected_refused: true,
         },
+        RefuseTestCase {
+            description: "a UNION of floats, which keeps one of -0 and 0 as PostgreSQL may not",
+            query: "SELECT d FROM input UNION SELECT -d FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a UNION ALL of floats, which compares no rows",
+            query: "SELECT d FROM input UNION ALL SELECT -d FROM input",
+            expected_refused: false,
+        },
+        RefuseTestCase {
+            description: "an INTERSECT of intervals, whose equal values PostgreSQL writes in other units",
+            query: "SELECT CAST('1 day' AS interval) AS i FROM input INTERSECT SELECT CAST('24 hours' AS interval) FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a set operation of integer and bigint, whose common type PostgreSQL resolves",
+            query: "SELECT x1 FROM input EXCEPT SELECT CAST(x1 AS bigint) FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a set operation ordered by an expression, which PostgreSQL rejects",
+            query: "SELECT x1 FROM input UNION SELECT 2 ORDER BY x1 + 1",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON keys that do not lead ORDER BY, which PostgreSQL rejects",
+            query: "SELECT DISTINCT ON (s) s, x1 FROM input ORDER BY x1, s",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON without ORDER BY, whose kept row PostgreSQL leaves unspecified",
+            query: "SELECT DISTINCT ON (s) s, x1 FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "DISTINCT ON keys leading ORDER BY in another order",
+            query: "SELECT DISTINCT ON (s, x1) s, x1 FROM input ORDER BY x1, s, ordinal",
+            expected_refused: false,
+        },
+        RefuseTestCase {
+            description: "WITH TIES after an OFFSET",
+            query: "SELECT x1 FROM input ORDER BY x1 OFFSET 1 ROWS FETCH FIRST 1 ROW WITH TIES",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "WITH TIES beside DISTINCT, which PostgreSQL applies before the limit",
+            query: "SELECT DISTINCT x1 FROM input ORDER BY x1 FETCH FIRST 1 ROW WITH TIES",
+            expected_refused: true,
+        },
     ];
     for test_case in test_cases {
         let refused = analyze(&format!("{FIXTURE}{}", test_case.query)).is_err();

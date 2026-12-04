@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::provenance::models::ShapeArgument;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::effects::range_types::marked_subtype;
 use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
@@ -25,7 +26,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
-use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
+use crate::postgres::conversion::_helpers::expressions::ranges::{created_range, ranges};
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshots;
 use crate::postgres::conversion::_helpers::expressions::strings::{
@@ -51,7 +52,7 @@ use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, BOOLEAN_CONSTANTS, CAST_FUNCTIONS, CAST_RULE,
     CLIENT_ENCODING, COALESCE, CURRENT_SCHEMA, GREGORIAN_TO_UNIX_MICROS, GROUP_RULE,
     GROUPING_FUNCTION, JSON_RULE, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS,
-    NUMERIC_DIGITS_DIVERGENCE, RANDOM_BOUNDS_ERROR, ROW_TYPE_ERROR, SAME_FUNCTION_RULE,
+    NUMERIC_DIGITS_DIVERGENCE, RANDOM_BOUNDS_ERROR, RANGE_TYPE, ROW_TYPE_ERROR, SAME_FUNCTION_RULE,
     SCHEMA_PATH_FUNCTIONS, SEED_RANGE_ERROR, SEQUENCE_RULE, TIME_ZONE_SETTING, TYPE_OF_RULE,
     UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
@@ -85,7 +86,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let call = understood(
         payload,
         "function",
-        &["name", "args", "set_quantifier", "no_parens"],
+        &["name", "args", "set_quantifier", "no_parens", RANGE_TYPE],
     )?;
     let name = field(call, "name").as_str().unwrap_or_default().to_owned();
     match field(call, "set_quantifier").as_str() {
@@ -123,7 +124,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         site.log
             .leave(Some(shape_argument(argument)), (index, Some(index)));
     }
+    let created = field(call, RANGE_TYPE);
     let converted = match flag(call, "no_parens") {
+        _ if let Some(sub) = marked_subtype(created) => created_range(&name, sub, &args, site),
         true if name == SCHEMA_PATH_FUNCTIONS[0] => known_function(&name, &args, site),
         true => clock_value(&name, site),
         false => known_function(&name, &args, site),

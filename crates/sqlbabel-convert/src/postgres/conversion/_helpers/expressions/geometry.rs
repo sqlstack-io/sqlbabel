@@ -626,7 +626,7 @@ pub(crate) fn float_text(value: f64) -> Option<String> {
 }
 
 /// DuckDB SQL writing the double `v` as float8out does; from 2^54 to 2^132 it raises that no rule writes it.
-fn float_sql(v: &str) -> String {
+pub(crate) fn float_sql(v: &str) -> String {
     format!(
         "CASE WHEN isnan({v}) THEN 'NaN' WHEN isinf({v}) THEN if({v} > 0, 'Infinity', '-Infinity') \
          WHEN abs({v}) >= {TIE_LOW:e} AND abs({v}) < {TIE_HIGH:e} THEN error('{UNWRITTEN_FLOAT_ERROR}') \
