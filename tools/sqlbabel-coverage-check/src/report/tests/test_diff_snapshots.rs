@@ -5,8 +5,8 @@ use crate::report::main::diff_fails::diff_fails;
 use crate::report::main::diff_snapshots::diff_snapshots;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 use crate::report::tests::helpers::{
-    adopting_k5, base, documented_false_accept, ids, listed_today, listing_k4, listing_retired,
-    reject_case_removed, removal_listed,
+    adopting_k3, adopting_k5, base, documented_false_accept, ids, k3_removal_listed, listed_today,
+    listing_k4, listing_retired, reject_case_removed, removal_listed,
 };
 use crate::report::tests::test_types::{
     BaseDiffTestCase, BaselineFieldTestCase, DiffTestCase, DisagreementTestCase,
@@ -390,6 +390,27 @@ fn given_a_reject_receipt_whose_case_was_removed_when_diffing_then_only_a_listed
             expected_removed: vec![],
         },
         RemovedCaseTestCase {
+            description: "a case the target branch judged, gone and its receipt adopted, unlisted",
+            head: adopting_k3,
+            target: |target| target,
+            listed: listed_today,
+            expected_removed: vec!["sf.query.select.k3"],
+        },
+        RemovedCaseTestCase {
+            description: "the same adoption listed with a reason",
+            head: adopting_k3,
+            target: |target| target,
+            listed: k3_removal_listed,
+            expected_removed: vec![],
+        },
+        RemovedCaseTestCase {
+            description: "a row the target branch already adopted, which judged no case for it",
+            head: adopting_k3,
+            target: adopting_k3,
+            listed: listed_today,
+            expected_removed: vec![],
+        },
+        RemovedCaseTestCase {
             description: "a target baseline from before removals were tracked checks nothing",
             head: reject_case_removed,
             target: |target| Snapshot {
@@ -443,6 +464,14 @@ fn given_a_baseline_without_orphaned_refusals_when_diffing_then_it_fails_naming_
                 ..base
             },
             expected_missing: vec!["orphaned_refusals"],
+        },
+        BaselineFieldTestCase {
+            description: "a baseline without every adopted row, so adoptions of judged cases pass",
+            committed: |base| Snapshot {
+                adopted_rows: None,
+                ..base
+            },
+            expected_missing: vec!["adopted_rows"],
         },
     ];
     for test_case in test_cases {

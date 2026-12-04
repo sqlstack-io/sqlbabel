@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::check::models::FormState;
+use crate::report::_helpers::lost_cases::lost_cases;
 use crate::report::_helpers::obligation_order::sorted_obligations;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 
@@ -30,39 +31,9 @@ pub fn diff_snapshots(
     target: (Option<&ReceiptDisagreements>, Option<&Snapshot>),
 ) -> SnapshotDiff {
     let (target_disagreements, target_baseline) = target;
-    let removed: Vec<String> = match (
-        &target_baseline.unwrap_or(base).orphaned_refusals,
-        &head.orphaned_refusals,
-    ) {
-        (Some(orphaned), Some(refusals)) => refusals
-            .difference(orphaned)
-            .filter(|id| {
-                disagreements
-                    .removed_cases
-                    .get(*id)
-                    .is_none_or(|reason| reason.trim().is_empty())
-            })
-            .cloned()
-            .collect(),
-        _ => Vec::new(),
-    };
     let target: &Snapshot = target_baseline.unwrap_or(base);
-    let unproven: Vec<String> = match &target.orphaned_refusals {
-        Some(orphaned) => head
-            .adopted_former_orphans
-            .iter()
-            .flatten()
-            .filter(|id| {
-                !orphaned.contains(*id)
-                    && !target
-                        .adopted_former_orphans
-                        .as_ref()
-                        .is_some_and(|adopted| adopted.contains(*id))
-            })
-            .cloned()
-            .collect(),
-        None => Vec::new(),
-    };
+    let (removed, unproven, missing): (Vec<String>, Vec<String>, Vec<String>) =
+        lost_cases(base, target, head, disagreements);
     let accepted: BTreeSet<String> = listed(&disagreements.syntax_errors_accepted);
     let refused: BTreeSet<String> = listed(&disagreements.parsed_cases_refused);
     let other: &BTreeSet<String> = &disagreements.other_receipts_contradicted;
@@ -190,17 +161,7 @@ pub fn diff_snapshots(
             .collect(),
         disagreements_added: added,
         reject_cases_removed: removed,
-        baseline_fields_missing: [
-            ("orphaned_refusals", base.orphaned_refusals.is_none()),
-            (
-                "adopted_former_orphans",
-                base.adopted_former_orphans.is_none(),
-            ),
-        ]
-        .into_iter()
-        .filter(|(_, missing)| *missing)
-        .map(|(field, _)| field.to_owned())
-        .collect(),
+        baseline_fields_missing: missing,
         former_orphans_unproven: unproven,
     }
 }

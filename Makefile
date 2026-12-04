@@ -517,8 +517,8 @@ pending: ## What DIALECT has not recorded yet, in both suites.
 # Every receipted case the parser contradicts must be in the root's receipt-disagreements.toml,
 # which only shrinks: an entry the target branch (EVIDENCE_BASE) does not have fails, as does one
 # the parser now agrees with.
-# A receipt refused as syntax whose case EVIDENCE_BASE's baseline judged and is now gone fails too,
-# unless the file's removed_cases gives the reason.
+# A receipt refused as syntax whose case EVIDENCE_BASE's baseline judged and is now gone, orphaned
+# or adopted, fails too, unless the file's removed_cases gives the reason.
 DISAGREEMENTS := receipt-disagreements.toml
 DISAGREEMENTS_BASE_FILE = target/receipt-disagreements-base-$(DIALECT).toml
 BASELINE_BASE_FILE = target/baseline-base-$(DIALECT).json
