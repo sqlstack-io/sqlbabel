@@ -14316,6 +14316,28 @@ cases = ["cases/translation/functions/merge-support.merge-action.hand.toml#h001"
 required = true
 
 [[obligation]]
+id = "pg.functions.net.abbrev.t005"
+form = "pg.functions.net.abbrev"
+kind = "type_combination"
+target = "cidr"
+note = "abbrev of cidr values: IPv6 networks with zero runs at either end, IPv4-mapped and compatible ones, the default route, an IPv4 network, and NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.abbrev.t006"
+form = "pg.functions.net.abbrev"
+kind = "type_combination"
+target = "integer"
+note = "abbrev of IPv6 cidr constants, folded when converted. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.abbrev.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.functions.net.abbrev.t001"
 form = "pg.functions.net.abbrev"
 kind = "type_combination"

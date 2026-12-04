@@ -11,7 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
-use crate::postgres::conversion::_helpers::expressions::network::network;
+use crate::postgres::conversion::_helpers::expressions::network::{network, ordering_key};
 use crate::postgres::conversion::_helpers::expressions::ranges::ranges;
 use crate::postgres::conversion::_helpers::expressions::shapes::geometric;
 use crate::postgres::conversion::_helpers::expressions::snapshots::snapshots;
@@ -35,6 +35,9 @@ use crate::postgres::conversion::constants::{
     NULL_TEST_RULE, NUMERIC_DIGITS_DIVERGENCE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, Net, PostgresType, Subtype};
+
+/// The binary comparisons that order their operands, as their kinds.
+const COMPARISONS: &[&str] = &["lt", "lte", "gt", "gte"];
 
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -726,7 +729,7 @@ fn unknown_target(data_type: PostgresType) -> CastTarget {
     }
 }
 
-/// The one type values resolve to, `varchar` beside `text` as `text`, bit strings of one kind keeping only a length all share; `None` across categories or beyond a DECIMAL.
+/// The one type values resolve to, `varchar` beside `text` as `text`, `cidr` beside `inet` as `inet`, bit strings of one kind keeping only a length all share; `None` across categories or beyond a DECIMAL.
 pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
     let rank = |data_type: PostgresType| match data_type {
         PostgresType::SmallInt => Some(0),
@@ -748,6 +751,19 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
             ) =>
             {
                 PostgresType::Text
+            }
+            _ if matches!(
+                (common, data_type),
+                (
+                    PostgresType::Network(Net::Inet),
+                    PostgresType::Network(Net::Cidr)
+                ) | (
+                    PostgresType::Network(Net::Cidr),
+                    PostgresType::Network(Net::Inet)
+                )
+            ) =>
+            {
+                PostgresType::Network(Net::Inet)
             }
             _ if let (
                 PostgresType::Bit { varying, .. },
@@ -779,7 +795,7 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
     Some(common)
 }
 
-/// `value`'s SQL as `target`, the type it resolves to implicitly, unchanged for varchar to text and for a bit string's length; a refusal where DuckDB converts differently.
+/// `value`'s SQL as `target`, the type it resolves to implicitly, unchanged for varchar to text, for cidr to inet, which share their struct, and for a bit string's length; a refusal where DuckDB converts differently.
 pub(crate) fn coerced(
     value: &Emitted,
     target: PostgresType,
@@ -799,7 +815,10 @@ pub(crate) fn coerced(
     if value.data_type == target || value.data_type == T::Null {
         return Ok(value.sql.clone());
     }
-    if (value.data_type, target) == (T::Varchar, T::Text) {
+    if matches!(
+        (value.data_type, target),
+        (T::Varchar, T::Text) | (T::Network(Net::Cidr), T::Network(Net::Inet))
+    ) {
         return Ok(value.sql.clone());
     }
     if let (
@@ -862,6 +881,10 @@ pub(crate) fn comparable(
         return Ok(constants);
     }
     let common = common_type(kind, &[left.clone(), right.clone()])?;
+    if matches!(common, PostgresType::Network(Net::Inet | Net::Cidr)) && COMPARISONS.contains(&kind)
+    {
+        return Ok((ordering_key(left), ordering_key(right)));
+    }
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
 }
 
@@ -967,14 +990,18 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
                 .to_owned(),
         ));
     }
+    let network = |value: &&Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Network(Net::Inet | Net::Cidr)
+        )
+    };
     if ordering
         && values.iter().any(|value| {
             matches!(
                 value.data_type,
-                PostgresType::Range(_)
-                    | PostgresType::Multirange(_)
-                    | PostgresType::Network(Net::Inet | Net::Cidr)
-            )
+                PostgresType::Range(_) | PostgresType::Multirange(_)
+            ) || (network(value) && !COMPARISONS.contains(&kind))
         })
     {
         return Err(refused(
