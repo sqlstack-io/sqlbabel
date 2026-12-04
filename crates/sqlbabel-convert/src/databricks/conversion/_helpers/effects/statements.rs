@@ -1,6 +1,7 @@
 //! One statement of an effect case as DuckDB SQL, by its kind.
 
 use serde_json::{Value, json};
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
@@ -25,6 +26,7 @@ use crate::databricks::conversion::constants::{
     ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
+use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -110,10 +112,21 @@ pub(crate) fn effect_statement(
         let reason = format!("{SCRIPT_ZONE_REASON} `{zone}`, {SCRIPT_ZONE_DETAIL}");
         return Err(match catalog.zone_key {
             Some(key) => refused_syntax(key, reason),
-            None => refused(kind, reason),
+            None => own_key(refused(kind, reason), kind, &node),
         });
     }
-    convert(payload, (catalog, log))
+    convert(payload, (catalog, log)).map_err(|refusal| own_key(refusal, kind, &node))
+}
+
+/// A refusal of the whole statement `node`, of kind `kind`, under the statement's own key, so it counts against that statement's form alone and not every form the node kind covers; any other refusal as it is.
+fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal {
+    let whole: Construct = Construct::new(ConstructFamily::Node, kind);
+    if refusal.construct.as_ref() == Some(&whole)
+        && let Some(key) = statement_keys(node).first()
+    {
+        refusal.construct = Some(Construct::new(ConstructFamily::Syntax, *key));
+    }
+    refusal
 }
 
 /// The conversion of one statement kind.
