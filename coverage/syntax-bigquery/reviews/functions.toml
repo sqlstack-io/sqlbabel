@@ -1,0 +1,126 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-functions-001"
+family = "functions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.any-value",
+  "bq.functions.aggregate.array-agg",
+  "bq.functions.aggregate.avg",
+  "bq.functions.aggregate.count",
+  "bq.functions.aggregate.countif",
+  "bq.functions.aggregate.max",
+  "bq.functions.aggregate.min",
+  "bq.functions.aggregate.sum",
+  "bq.functions.geography.st-clusterdbscan",
+  "bq.functions.navigation.first-value",
+  "bq.functions.navigation.lag",
+  "bq.functions.navigation.last-value",
+  "bq.functions.navigation.lead",
+  "bq.functions.navigation.nth-value",
+  "bq.functions.navigation.percentile-cont",
+  "bq.functions.navigation.percentile-disc",
+  "bq.functions.numbering.cume-dist",
+  "bq.functions.numbering.dense-rank",
+  "bq.functions.numbering.ntile",
+  "bq.functions.numbering.percent-rank",
+  "bq.functions.numbering.rank",
+  "bq.functions.numbering.row-number",
+  "bq.functions.statistical-aggregate.corr",
+  "bq.functions.statistical-aggregate.covar-pop",
+  "bq.functions.statistical-aggregate.covar-samp",
+  "bq.functions.statistical-aggregate.stddev",
+  "bq.functions.statistical-aggregate.stddev-pop",
+  "bq.functions.statistical-aggregate.stddev-samp",
+  "bq.functions.statistical-aggregate.var-pop",
+  "bq.functions.statistical-aggregate.var-samp",
+  "bq.functions.statistical-aggregate.variance",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.functions.aggregate.any-value" = "9165649a6b650cc0c01c0ffae22c5d36246fe1fa8118552ab7e8ebcfa4304f42"
+"bq.functions.aggregate.array-agg" = "182fc3a26eb4dc8fcfe7b67753a9fb86873c003cda1ade965fe8ac1a71cb42d4"
+"bq.functions.aggregate.avg" = "263280a4a9ac01621ffeb22e641ebe8c22ece76e0f0ef4c0897cf7061a3e95a1"
+"bq.functions.aggregate.count" = "aecabe93fcc7213b30fe913d9d0b9d3b879fe79c6a3b4c9d22c50b418af839c0"
+"bq.functions.aggregate.countif" = "c97959cd2709a2b8b2775d32da67ac64e14d04e948f1a0f9c830841375a10bf7"
+"bq.functions.aggregate.max" = "4ad63adffa7a044d056a478864e7692e6049b1becc356a2da50797252676715a"
+"bq.functions.aggregate.min" = "e1c56152405dc66b3470edbadc386c3019928b3c1d4e11da4fb9d2afd2fd5375"
+"bq.functions.aggregate.sum" = "3a1fe46ac555a6d1e8465a55da93cc4793ea1cd8f2066b16e1fc95ce447914ec"
+"bq.functions.geography.st-clusterdbscan" = "5ac3bfedac3650fb8c00870836758f5700c280c91b69e24e28b7f2a08b32d2fa"
+"bq.functions.navigation.first-value" = "801e81e575fd72e90e565ac82a66061c51743c5f57630dc3ec08e246c3436828"
+"bq.functions.navigation.lag" = "e96292fb8ef441bfde482ac3d8db5bd5fac1952f7fbef776dad1530d1cae27c4"
+"bq.functions.navigation.last-value" = "2f49822197069b5731fbaf25bff256885fb3dcd30046030f8ade5be1b1de182e"
+"bq.functions.navigation.lead" = "2e0bd3ad605cf3ede42b7080e25b4388ba15bbf29f0ef5d782562e82626acea8"
+"bq.functions.navigation.nth-value" = "08b6151a273232686d29418327918b8f29e7eddbd44a82dc94297d9da7820d80"
+"bq.functions.navigation.percentile-cont" = "8e4f3c9ae0cd0eedd383eb6faee0fe7a1b47774161e248a95845137710b8da70"
+"bq.functions.navigation.percentile-disc" = "c6ce423893671c984eb66b2aad7216364a193509810b8d5d90a91fbf8d91d0ee"
+"bq.functions.numbering.cume-dist" = "0baeef59ef676b691a3b6313e50272d6a7e1c99652594e50d296ef7c7d5666e1"
+"bq.functions.numbering.dense-rank" = "9470c6c221ea1fbb0d4dd2e68db0901bcf4006c8fed82416e54f0920cd6ceeb3"
+"bq.functions.numbering.ntile" = "365ab063da98b69911281ae18c08bc78756918ea0203beb88dfbb939f4ae900b"
+"bq.functions.numbering.percent-rank" = "ff4b62dc3c5f4308c49e3c3ddba63da9137ae8f9b7d5ade3563bd4723e52b49d"
+"bq.functions.numbering.rank" = "e0dfcd4a2a022d92d534b19681c89b173b97daca79446f3478a77117a41cdaaa"
+"bq.functions.numbering.row-number" = "d2690ed9849445fd1187719eb2747f3cd36de004d094e75392bdf6456cd92951"
+"bq.functions.statistical-aggregate.corr" = "c02dda0997754ed266bf6ebf80d9dc0e8a90c3ac7141ecd963db28a9baa23c8b"
+"bq.functions.statistical-aggregate.covar-pop" = "1e04f97cac41d0cfa3c4676d4702b9a49b9d8c9795a18cb7eac357885d5f404a"
+"bq.functions.statistical-aggregate.covar-samp" = "41ad50212e4a11819b752fc572e821e3d75d575c2de61b52bc524be5150e8ab7"
+"bq.functions.statistical-aggregate.stddev" = "5c8b973e1e231e32ccafdf7942969da072297d07e3ebe6d94ddad93acb025f6b"
+"bq.functions.statistical-aggregate.stddev-pop" = "325bd40f1116f38a9db396a72347693451ae4866a97d3dfdff33be92f8f23249"
+"bq.functions.statistical-aggregate.stddev-samp" = "3520c822a22c25244d8012fa016e9bc55c24ffbe8a8e5667847cfb5a54ba257e"
+"bq.functions.statistical-aggregate.var-pop" = "65a17dc5fcb9fb0c2f247490cfdb37ce7ac26ef14ee3117a312f7879285664eb"
+"bq.functions.statistical-aggregate.var-samp" = "51b92cbd3f88ed9fbad1624870847a4c53c6d5d5d4b696d98b6c3b513af4b15f"
+"bq.functions.statistical-aggregate.variance" = "024425dea835cdcf9822bd77065a54d8d70bbb90ad1bc5e3b0d868ac494ebfab"
+
+[review.definitions]
+"bq.functions.aggregate.any-value" = "de61fdb6f214053d01b3170aa029d0beceb143b0a8489c2fcfeae575b9c73b35"
+"bq.functions.aggregate.array-agg" = "360b3d8e2b042aff33fdde9800575509da9504dfc3959a2a23716116174e9313"
+"bq.functions.aggregate.avg" = "dc1f3ba6ef88626177709bbb6e5b256dc8f55850933168cc2d03bc9ec8ce6f1a"
+"bq.functions.aggregate.count" = "f703c47fb455b8b3cf154e5c26ee62796496069a8bc9e40b25c6bfd5e982611b"
+"bq.functions.aggregate.countif" = "af38f01a6c2cf2e6ffccc3a9f53f4136d6d2a6d46ea43e5969fe4e60648495c2"
+"bq.functions.aggregate.max" = "7633806701ffcefe76466015b09faa250167ec7512bad2e79c8e91c219eee00f"
+"bq.functions.aggregate.min" = "8374b0eb4f4c069599369931c463e724f89b17fdb8e5186338879231b40a7397"
+"bq.functions.aggregate.sum" = "e2f352ff888a721bee9a90be48499fb03f0322483c57d8f78789223212d98ceb"
+"bq.functions.geography.st-clusterdbscan" = "3e043c20e6758505a7fcde438acef0a74ba1e735b3ae56181c710e830ad31229"
+"bq.functions.navigation.first-value" = "f944d688ceb09e19b8165736b2d21eaabf677578576516aac377d27c867cb71d"
+"bq.functions.navigation.lag" = "01ccf192c23d37321498049b5989c60d8644a472aeebd4512e80c6ff6e45f5e0"
+"bq.functions.navigation.last-value" = "a0024b2e9579284dd2b2e96a1bc81ec02fcc2834ba8c425cca398b908bd95c89"
+"bq.functions.navigation.lead" = "a6bb0a2e003b6289cdafc2edbb470233cf2c1a299dd3b23d2683db99d67c5b31"
+"bq.functions.navigation.nth-value" = "92c86cae1de67200ec0cb8244d65023b4189b8548bb61957264d0590ffeb3a92"
+"bq.functions.navigation.percentile-cont" = "b1c2428d28b3dfb30e921f765841feea95eced0ae6899bbc02f13363e988a2ca"
+"bq.functions.navigation.percentile-disc" = "9413c109d6d2f8f6b9882a71a25e003bd1d50484774f252228b1202c2f677235"
+"bq.functions.numbering.cume-dist" = "af4029534f6a9f481104a3ea9c317bf278894464fc80c0ef72f54b3dbb7e293e"
+"bq.functions.numbering.dense-rank" = "78e1d19f36ba4e967d03f4b8cfbcf1607e4c6ccb9bc2f1efe227475d4e213e50"
+"bq.functions.numbering.ntile" = "882dfbc2bbd247bbed2b4932185e38cd86e7dd79f9387c6ad8ae2056ada3aa8b"
+"bq.functions.numbering.percent-rank" = "2dbab837c4344649e82ab1b03ce358a52ab9cbc8a5f28852bd2096c23be65474"
+"bq.functions.numbering.rank" = "3207788918979d29582441c117e9e3d42cdd3dbfa0a1861088ae6547a7e9536c"
+"bq.functions.numbering.row-number" = "54b8d5c21c9c50a32d666a0d1400ab6ed57026806b2c5cbe72c66fe21d8d4ef2"
+"bq.functions.statistical-aggregate.corr" = "2122c80865b5c0b89af343f2d76169b9b368f06edc26c455e2b12a31fe9cba57"
+"bq.functions.statistical-aggregate.covar-pop" = "f7bf2ff3f7c4eb3316b4c95628836f753c1658e2e620a6ec6c74ba632129376f"
+"bq.functions.statistical-aggregate.covar-samp" = "b264dfda3eef86f0c3912fba499395719308b7419f610f3272ee5a307d1c781b"
+"bq.functions.statistical-aggregate.stddev" = "f0d958c7d1d2b79ee7b0870e726f507a9bd692207d249ecf5991458e46c62d31"
+"bq.functions.statistical-aggregate.stddev-pop" = "56bf0754ca38905842a76793d093c33c4d473eb9537d30a965d7dc729f2e7527"
+"bq.functions.statistical-aggregate.stddev-samp" = "ee90994fc653488f3e8bfbef5af4efd5bc9608b673b391baba9f8bf9e614afc8"
+"bq.functions.statistical-aggregate.var-pop" = "7de84f3d1b064f794c8864938da02d4bab547724d6d5ca5df4bb4e24b22ef3bf"
+"bq.functions.statistical-aggregate.var-samp" = "f2e7c047801010381c88f7a4c1fc8668ef7dc80ba0044d0c0c729e1a827e7f76"
+"bq.functions.statistical-aggregate.variance" = "bc949e7d1a65bfbc5f05e306ed80ced1913274d01588451e9c6a2325c9978ab7"
+
+[[review]]
+id = "bq-functions-002"
+family = "functions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.aggregate.string-agg",
+]
+note = "expression is now STRING and accepted, but the ORDER BY key is filled with the literal 'k' (Cannot ORDER BY literal values) and LIMIT/DISTINCT/WHERE/delimiter only appear with OVER (ORDER BY in arguments not supported on analytic functions). o012,o015-o019,o021,o022,o025 have no accepted case. Order by a column and drop OVER from the options case."
+
+[review.fingerprints]
+"bq.functions.aggregate.string-agg" = "864bab448077a130866a777bb7e8f3aebfcc4a82cd4505a00fdab2a43c7150ba"
+
+[review.definitions]
+"bq.functions.aggregate.string-agg" = "4ea4358e456d082c095a9154ef0d27eef294a3c9e7f5f1e6b50ee5ec3bf51bb0"

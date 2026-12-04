@@ -1,0 +1,645 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-ddl-001"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.alter-column-drop-default",
+  "bq.ddl.alter-column-drop-generated",
+  "bq.ddl.alter-column-drop-not-null",
+  "bq.ddl.alter-column-set-default",
+  "bq.ddl.alter-column-set-generated",
+  "bq.ddl.alter-column-set-options",
+  "bq.ddl.alter-connection-set-options",
+  "bq.ddl.alter-materialized-view-set-options",
+  "bq.ddl.alter-model",
+  "bq.ddl.alter-schema-add-replica",
+  "bq.ddl.alter-schema-drop-replica",
+  "bq.ddl.alter-schema-set-default-collate",
+  "bq.ddl.alter-schema-set-options",
+  "bq.ddl.alter-table-add-foreign-key",
+  "bq.ddl.alter-table-add-primary-key",
+  "bq.ddl.alter-table-drop-column",
+  "bq.ddl.alter-table-drop-constraint",
+  "bq.ddl.alter-table-drop-primary-key",
+  "bq.ddl.alter-table-rename-column",
+  "bq.ddl.alter-table-set-default-collate",
+  "bq.ddl.alter-table-set-options",
+  "bq.ddl.alter-vector-index-rebuild",
+  "bq.ddl.alter-view-set-options",
+  "bq.ddl.create-ai-index",
+  "bq.ddl.create-connection",
+  "bq.ddl.create-data-policy",
+  "bq.ddl.create-external-schema",
+  "bq.ddl.create-function.returns-remote-with-connection",
+  "bq.ddl.create-materialized-view",
+  "bq.ddl.create-materialized-view-as-replica-of",
+  "bq.ddl.create-model",
+  "bq.ddl.create-model-autoencoder",
+  "bq.ddl.create-model-automl",
+  "bq.ddl.create-model-boosted-tree",
+  "bq.ddl.create-model-dnn-models",
+  "bq.ddl.create-model-glm",
+  "bq.ddl.create-model-kmeans",
+  "bq.ddl.create-model-matrix-factorization",
+  "bq.ddl.create-model-multivariate-time-series",
+  "bq.ddl.create-model-onnx",
+  "bq.ddl.create-model-random-forest",
+  "bq.ddl.create-model-remote-model",
+  "bq.ddl.create-model-remote-model-embedding-maas",
+  "bq.ddl.create-model-remote-model-https",
+  "bq.ddl.create-model-remote-model-open.endpoint",
+  "bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name",
+  "bq.ddl.create-model-tensorflow",
+  "bq.ddl.create-model-tflite",
+  "bq.ddl.create-model-time-series",
+  "bq.ddl.create-model-transform",
+  "bq.ddl.create-model-wnd-models",
+  "bq.ddl.create-model-xgboost",
+  "bq.ddl.create-schema",
+  "bq.ddl.create-table-copy",
+  "bq.ddl.create-table-like",
+  "bq.ddl.create-view",
+  "bq.ddl.drop-connection",
+  "bq.ddl.drop-external-table",
+  "bq.ddl.drop-function",
+  "bq.ddl.drop-materialized-view",
+  "bq.ddl.drop-model",
+  "bq.ddl.drop-procedure",
+  "bq.ddl.drop-property-graph",
+  "bq.ddl.drop-schema",
+  "bq.ddl.drop-snapshot-table",
+  "bq.ddl.drop-table",
+  "bq.ddl.drop-table-function",
+  "bq.ddl.drop-view",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.ddl.alter-column-drop-default" = "f2ab024547bca5eca0b2a4a88c3b0f49d6d47e4b178ffd81cb98e15c31bb2b6f"
+"bq.ddl.alter-column-drop-generated" = "0d35e29363dffc1f1a7b19c04c2fb1e6796b01e7a1649e290f259d87ff988d04"
+"bq.ddl.alter-column-drop-not-null" = "6ac7f02689040a60b35b5933bc54c9c1f668156b3ff33bd927ffb45f341621a2"
+"bq.ddl.alter-column-set-default" = "b59c2300fd07d8610937df0fa5796775ad03abc9449dd2285a7b4d144128a6b7"
+"bq.ddl.alter-column-set-generated" = "c5d167243242c97aec2eba0c8367e0296d52c1cd3d4bcd67077351ec9e188c78"
+"bq.ddl.alter-column-set-options" = "3002aa2ffcddabf410d1e5253a2511960ec80a02f76ab6d114b41e315c81e9af"
+"bq.ddl.alter-connection-set-options" = "75a18b59eb23f8074389abefb09384235ed7d14a33c775ef0f447e621b686c79"
+"bq.ddl.alter-materialized-view-set-options" = "f74cd7fdd913a45cd91812994c6e98bf6ff5cffb5f394e54efe64f1f49f5f3d2"
+"bq.ddl.alter-model" = "b7e22dcd987f0a311398d6d23735e1d061be53ed6a786c1aafa7da9f89b3d9fe"
+"bq.ddl.alter-schema-add-replica" = "9e9e0dd645ffad97b402576ec705136dcba922fbe3cba480b0b2b58a54d2aa8c"
+"bq.ddl.alter-schema-drop-replica" = "3c39dc07d1e091de41310f415e45fe11fcc99aa7557b8723829628e248988eea"
+"bq.ddl.alter-schema-set-default-collate" = "fc00b3f8e634c404c71c9fa79bc92c5d12524bcccb5d79a04af3d1e466a7ccaf"
+"bq.ddl.alter-schema-set-options" = "ce5275d9a1ff45feac04cb076b11966f5e9e31d9b44f47c7715ce025db0a0d4a"
+"bq.ddl.alter-table-add-foreign-key" = "c7fe18a61321ac49f82f81a504764b00ac16e3433feabbfc3f36248e99a7f14b"
+"bq.ddl.alter-table-add-primary-key" = "d11822c95b14db8c7150fcd148232266996cd399764ec09b5d290019a7e954a5"
+"bq.ddl.alter-table-drop-column" = "5124fd305da66f52914a6b876f300803388a13ccfcf94afaf0c3280d284c6443"
+"bq.ddl.alter-table-drop-constraint" = "ecff4bd663b2c632987a9de569e2e41a72c36c78ce388cc5fbf6aabbef1f5706"
+"bq.ddl.alter-table-drop-primary-key" = "cb90f9a900d2a7db83d50c99ec5d84e5d4daaf3ff245fc473d065483dd2efc33"
+"bq.ddl.alter-table-rename-column" = "33af760ff457be35053d3ad2150801910c7ec3614fef335195c69e4d23b6651c"
+"bq.ddl.alter-table-set-default-collate" = "8a0e1e0134066f8a4013c7e54c78a86db743c8fcd45ab6e708fd0144a38fe12a"
+"bq.ddl.alter-table-set-options" = "3c0df18483f0b952656b267425a312a52f4ada572b39431f2c2f816e0a4f7c6a"
+"bq.ddl.alter-vector-index-rebuild" = "f14f8f74d0f59d198a8cb93551609b468b4cea8b6dcd34aaab3a3e09b45da88d"
+"bq.ddl.alter-view-set-options" = "1267c484ec4f03a23fd78307007eddbb1239a0d7804b9b5e98dd185058a0a53e"
+"bq.ddl.create-ai-index" = "69a6a2c970a22f929f8f9f7d1aa07ffc1599ed9f47fd68db803f8d4bc9f90720"
+"bq.ddl.create-connection" = "cd78d56370517259605c4005271781a33f3b06924a1b7e5ead6ad1711e2454c4"
+"bq.ddl.create-data-policy" = "8e01c855343a3f1eaa5d58078b9abaf0080cc954d3833ae45edd2fed6c3d4604"
+"bq.ddl.create-external-schema" = "6e3c8b399f8d258eaf3d28f3383f15787bafa5b7a124aa9294f3ded8db787566"
+"bq.ddl.create-function.returns-remote-with-connection" = "51ae33383474443c866202b959e7daed90a935a306d7fa72db166ed35bed3c5a"
+"bq.ddl.create-materialized-view" = "41a983a658356ec801de9c60eb8ee9fb99b4c80e32a9ad6a2d71437d55c1462c"
+"bq.ddl.create-materialized-view-as-replica-of" = "38a6a888b959da3730deaa0adb9a9627b218a4ea359c07c05cb5927f140dcb5b"
+"bq.ddl.create-model" = "6b85cefd33ff2a5d44eab4dffb330cfa320cc3cf56e737249009ae9542289575"
+"bq.ddl.create-model-autoencoder" = "b6f776a752ec68582424f7c4dfc54fc5674e95b31d4a85c52184e86dc9578794"
+"bq.ddl.create-model-automl" = "9fe18312604129f7ae8cf9e6ba832b646d97d63aeed1e75e086b123c7a7bd48e"
+"bq.ddl.create-model-boosted-tree" = "166957b5c618200e620077a968b1057d1122021a237b13196311ee10ea7be1de"
+"bq.ddl.create-model-dnn-models" = "7d530173005af8cbaa863ad3a9fc7ff0e433063fe93d7f3c4cb0660cbf7ebf0a"
+"bq.ddl.create-model-glm" = "a7816adbce7b40ddef7fe7d9b345b9a9144d7a75ea1d7f7c5ccb98175dc750fa"
+"bq.ddl.create-model-kmeans" = "531d17d413c3a4e987c57a520d97a718a6df117d73609ec274b155af06066aed"
+"bq.ddl.create-model-matrix-factorization" = "0c422d51893ccf21e32ad84caa95fe06a60d0698b7e17f0a4cdf17a17482eb2a"
+"bq.ddl.create-model-multivariate-time-series" = "92d414eac73e4dd3b10fcdf09a6a6d5e41c3fbe7147064416ff3c567241255a3"
+"bq.ddl.create-model-onnx" = "ec8b46217a30ae252b9a7665984486f40f4f033c011dd0bd64a0add3dedf1596"
+"bq.ddl.create-model-random-forest" = "e9ab2349136d003b54a7b4dee1a475ecb5cdc347a2f11fbcbeddf33dc780f2fe"
+"bq.ddl.create-model-remote-model" = "9331ccda30b001fde7cae5a0c9580b33a0b49799541523f2e66a57d07e0775f8"
+"bq.ddl.create-model-remote-model-embedding-maas" = "e4505760672ec4a705cabd321833a3c4b867e51daafb006cba3becacbc87fbbc"
+"bq.ddl.create-model-remote-model-https" = "45c9dc5ca51a3b175b84fd3b6039b50df122e1001c8148537423b0de6273a421"
+"bq.ddl.create-model-remote-model-open.endpoint" = "19a2cc9dcc55a66d29dd1e0996f3899ecde59af164f0b92bf91e4778448f1a05"
+"bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name" = "feac3557bec7e4e927cb38a492b60f1e3a6adca6f8a410548018a6b19f77f730"
+"bq.ddl.create-model-tensorflow" = "cdaf2e31a56d9d2621c2ad840dc65c35e1174c7b98e86c637373b53ee220c180"
+"bq.ddl.create-model-tflite" = "2bfed8dd1b56bcd8802559e53945dd469b6976cab19707524d9ad4ff495f3c8b"
+"bq.ddl.create-model-time-series" = "99bb958bbed7ca931703d75900a2a9d15d21979eaaf0f4a653b5e314d103a4e1"
+"bq.ddl.create-model-transform" = "f9ce9e5e9d30d6985d57b9ca9b772f2c8744bea9097b984a30b5f3957bb466d9"
+"bq.ddl.create-model-wnd-models" = "481d8c38db39dd6d343926a824432e35b927c8b56b0833da2a1f3cde0350ed3a"
+"bq.ddl.create-model-xgboost" = "5a47b6926a4a0bba7c1b0419b539610ae07b845cd90ad0575b225dd649c82f72"
+"bq.ddl.create-schema" = "483fe42eb32050be998dcd04b1143ac52bfe740105e9cf171fc4f42a26f2294d"
+"bq.ddl.create-table-copy" = "44a7347ceaedd104c729b6c436b5dff16dab74451f75e51d8a0a33c7c9ffc30a"
+"bq.ddl.create-table-like" = "16f7e4d5a8f0db73561dedd56d7aa059517fd498e850105cfe31397080d05617"
+"bq.ddl.create-view" = "a04a6f5b1b6969bd042c407e6573d9a6fa5835fc7a0700c65b57ca953b960a38"
+"bq.ddl.drop-connection" = "777f500f9e1bb0181a3cd5a20a0b7bb2787af0be4dc71f810e5a3a6496daa442"
+"bq.ddl.drop-external-table" = "de747223dd1e818b338752db1a90c5f078d7f2ccca08f8015df072d6b49bc8be"
+"bq.ddl.drop-function" = "48ff4bd75c4a520bf9299230fef336efe0b8aae5cada6c01c2280dd2263be815"
+"bq.ddl.drop-materialized-view" = "c5edb334cfbe1841b0b5eded5ddb46bf77f61f887dd071dc6d53845d2c2f2835"
+"bq.ddl.drop-model" = "4a86f79415be950a285e3fc0b3921aa1817de0a9aa0c698f9ea71a036b9270b5"
+"bq.ddl.drop-procedure" = "33274d395a2341b8bd468ac7cdad869fae20a678ad82db8ab94d99bc9e75d223"
+"bq.ddl.drop-property-graph" = "baea895492b8c0db9260d162a62725e67016d65076fb2d71f4b2eb85aa3e43e9"
+"bq.ddl.drop-schema" = "4d4fb3736f4f329c9e2481126af13c42599ae37dcb7e27e02f6983c84f779586"
+"bq.ddl.drop-snapshot-table" = "82fda2b26ae7fb34de308b65811b03746a305c762daa99d0e750b6ed384a4f17"
+"bq.ddl.drop-table" = "7018fcdd7bf3ead5562a1b3e6674be2310bd30d84821cc019ba8c2c642fd18b0"
+"bq.ddl.drop-table-function" = "2c857f96b346a4ef24ab04eab157d9a644ccf75ecaa8b89ba9972ba75d3c8510"
+"bq.ddl.drop-view" = "75b1b1aad5857fa6301f962f7d0362cedd7c5263c96322d577dc9412a0de490c"
+
+[review.definitions]
+"bq.ddl.alter-column-drop-default" = "4565eb694950d8b9df6174f6d4749b4e878e8da07e1eb937aeaedc07767df05b"
+"bq.ddl.alter-column-drop-generated" = "4521ef4ef47b9f46d21b9762fdd52c3a0c9ead3e652a90c2bf21f6d3b0d758ba"
+"bq.ddl.alter-column-drop-not-null" = "dc0182154788d2fda67c100bbd92ed5e9dbe598d3a4ee8cc5095429b1a0272a2"
+"bq.ddl.alter-column-set-default" = "8c704a28cae1bb138818c51bd926cf0b3baa9513dc220cd7c3ca1341ffeb826a"
+"bq.ddl.alter-column-set-generated" = "5656f8a2c7aa5b19674c52abaa4a5001835a93e48f9a869ce05b2d117ab87d46"
+"bq.ddl.alter-column-set-options" = "1c5bb24bcb4aa819300dc966784c8160cde65325135dffb717c973d20bad0f2c"
+"bq.ddl.alter-connection-set-options" = "17347f7f6f39588c099153e39f71ade18797c42b6681caad00160928c9dfec82"
+"bq.ddl.alter-materialized-view-set-options" = "9eb710c84880f953885dcc2431dd672281561b5518a8745904179855dec428ab"
+"bq.ddl.alter-model" = "0a8dbb390dfdefd3b2fbdb76e4c8693a9e0081cf3d8fdc56a77b796126d1bf6c"
+"bq.ddl.alter-schema-add-replica" = "03cafc0f9ec8ba4a2e0bf52377362a70d845781df63e15ef7bf08ddb8c0a49be"
+"bq.ddl.alter-schema-drop-replica" = "f150aa03f25d767af7238f6e20d7bb4eecfae90f0ed6364467240f60fa99663b"
+"bq.ddl.alter-schema-set-default-collate" = "9e3dfae3495f709f49b38bb3a35c447c93b6c3c41b73f889ec31c5815a838dc0"
+"bq.ddl.alter-schema-set-options" = "cf2cd658c494ea79405bc10ac411e6193105df88df0c66884b36776d75682ddb"
+"bq.ddl.alter-table-add-foreign-key" = "f75a7e26d43e92dcc9f62f3685c5a8fb23f4c8649cc650e112e4678aca063306"
+"bq.ddl.alter-table-add-primary-key" = "4dd5d651d19030b9ffa38c9601e99edc0410fa546eb681675df089a83f74b72a"
+"bq.ddl.alter-table-drop-column" = "ee4dd8a9bb56aff094ea31818236d2665379486f1cbb2377a3b11d842fc87be4"
+"bq.ddl.alter-table-drop-constraint" = "a261f7e77c41a7de2e07a7208efe07947684068bb8d9063f96e723cb76b42e3e"
+"bq.ddl.alter-table-drop-primary-key" = "f56fdb15b064aa717247865e53d7763d706952d7bd918d1b95afa7493b66974c"
+"bq.ddl.alter-table-rename-column" = "1f95ddb06462915040c24a04b0996f33813001f37fb3b2fea1ca0c7aac40d9d8"
+"bq.ddl.alter-table-set-default-collate" = "a592587880ceb87bd4cc1bbd5d6fd0f161f7738aee02dcc3920425280e543ebe"
+"bq.ddl.alter-table-set-options" = "73523800c34944ffc423bc14ad7b6a4f1d2bc96b5d9448da4e55724857620df6"
+"bq.ddl.alter-vector-index-rebuild" = "79e3f97b22daaed3cc1e45c5f080111580c574e06e97f982c9b31b77f754deb7"
+"bq.ddl.alter-view-set-options" = "ce72b6363055c0d74abd8273200840fcd92c5fda53da586467f0495eea690a97"
+"bq.ddl.create-ai-index" = "30ad825f7f8b825755e5463d2ff1339cc60d6fb6fe9a58f849226e059c555e0c"
+"bq.ddl.create-connection" = "1bde8967400455e7e66c0f0eb7b9a1a3db9052f8e1787fa4f0599f933e79f205"
+"bq.ddl.create-data-policy" = "895cd2f3e85b3934988f90032a68065a323ed1061a6bb5c206798a96261c1e51"
+"bq.ddl.create-external-schema" = "f62bcb2ea11e0b4a4727a6285d26aa3afd07998990655528ea777110045a0131"
+"bq.ddl.create-function.returns-remote-with-connection" = "c1ebf118947a3325aee55e8f4a49bf46a034179fdf2352a7fc9b05a1217550cf"
+"bq.ddl.create-materialized-view" = "ee00ceae65bf0206d27d18be675a482d2e0a141d0c9b504efb75b7dc573274bd"
+"bq.ddl.create-materialized-view-as-replica-of" = "cf60101db28c11492a669cf099d7500b3dc63782cce3fdd1135ed8ef0b58c4ed"
+"bq.ddl.create-model" = "173aa777ae4eeec25f88003a9836878b99c4bd487dcdf789910fc35e15454bda"
+"bq.ddl.create-model-autoencoder" = "5653399f395756f557bd4f044f9f2b5bc8fd2aec5b91d8d87e090677c4201b26"
+"bq.ddl.create-model-automl" = "47d44f1256d1fea569a0d4b6a55bea8a457167e79252900e3d9b152e58c80783"
+"bq.ddl.create-model-boosted-tree" = "9731a1abcb8b1360fa4b03000532b9ffc45d1cfab5788e0ce57645d697187795"
+"bq.ddl.create-model-dnn-models" = "d31b0ae2cbd75b7180b6e6be8c3a680b23e195afee0476e99b29886c81be422d"
+"bq.ddl.create-model-glm" = "251a21cecb6e4f46da9152996b03b47bacea4faf0c6766df629de5149dec74f7"
+"bq.ddl.create-model-kmeans" = "1aa848092a5ec0555e19f98142920de8511bf537c5046203fe16a46c23a947ab"
+"bq.ddl.create-model-matrix-factorization" = "94c27ea4a17e823b43423429cfed19c631d39f8e252c8e71ff0734c403301399"
+"bq.ddl.create-model-multivariate-time-series" = "910895ed7d5e88952d1bb40825b152aeb8c1dd8dfd5aa8b5e57789069adaf3f4"
+"bq.ddl.create-model-onnx" = "3d88d6e1660a08602e4fc3334357afe547baf7475201cef49def9d4b258faaab"
+"bq.ddl.create-model-random-forest" = "82a07993fa5283ddce6af0fc3663307c135f53169ae8da5c35ca40db5ba526ed"
+"bq.ddl.create-model-remote-model" = "de74e021b44b066690fc40801369b8cbfb2469ddd78eb0b87c033cc71efee88a"
+"bq.ddl.create-model-remote-model-embedding-maas" = "752e14cf60117158916cfc15baec032b9726372c1afab2a1f4b03b6945d1622f"
+"bq.ddl.create-model-remote-model-https" = "6867708b83b7c4a9e3cb33780b48cc8766948392d00fd128acdb90f5a436ece4"
+"bq.ddl.create-model-remote-model-open.endpoint" = "4830b51e369da685691607439db67a6681d765223c2c2aa7bad11092fc861ff2"
+"bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name" = "4150330850f3c9a4a13f6c81a4af18350cc66ac45c177ced3f7d9a3acc5794ee"
+"bq.ddl.create-model-tensorflow" = "358f8832d09ad34fd739f640fc6458ceae0d66f69796c22cf87dd12dd225bf41"
+"bq.ddl.create-model-tflite" = "696a8e5f8c6649490f91fd2e600644b5da8184a24035ac3ff727fa25dcf99fe4"
+"bq.ddl.create-model-time-series" = "9a90891b7e71408e2d829227a014d3081283c0dde69a23f3453c96779e926ab6"
+"bq.ddl.create-model-transform" = "bb384d3324108ac05157fedde13b6eb9f78d7e26b1beef7a05ba6ad444c1cf4f"
+"bq.ddl.create-model-wnd-models" = "2364b195d625880b943370078572122654ea5e3540467f76849a8a147a30fb91"
+"bq.ddl.create-model-xgboost" = "378eca4c5864ffcef85f69a3dd30034a9a72312737495137682fb874a5f8f983"
+"bq.ddl.create-schema" = "f94e3f2564cdc43c72e89152b02bbf7f36d28d3702f6116f4be1a52fac2b57f8"
+"bq.ddl.create-table-copy" = "3552fa86161df2c03cb246772d1d5a2cf4f67e44c952f8d27611028d5e0c45d2"
+"bq.ddl.create-table-like" = "6d90649f56747ffd1c34c43c7dcf5f845609d3fa6040613ef34bc89dcd02e351"
+"bq.ddl.create-view" = "8b3ccf8a0538a2ae752c6634d2f0043ec5e7b55a6650036d7ce62ece178f62a8"
+"bq.ddl.drop-connection" = "84f78d564d657772e0d165ca3774a66e0a24c3830d47ead087ccf519356f4f4d"
+"bq.ddl.drop-external-table" = "e61883b516cc0d75b173b3d2ea559c30168de2edcaf70aeb36c9370c37b4eeca"
+"bq.ddl.drop-function" = "1929d2a81e421d49786dad992b739200ce4b9defac7b79a6c008952f501a4a03"
+"bq.ddl.drop-materialized-view" = "83b1ca56c086aab5aec2649edc94d0090d1ef90a120b218118e8f85ed54a35e5"
+"bq.ddl.drop-model" = "4ddcce1ac4b97f6507154c5d2e8f55f811c27c2901d37cd638177f34ac6ca813"
+"bq.ddl.drop-procedure" = "a141486f55bf6afd2f4e6d180cdf25b9f330c19122d0ec25619c4d27da77bf1a"
+"bq.ddl.drop-property-graph" = "10c3046df814b8dcfae58430a3e6a23197a4099a5ae09f9e66e75c007041bf92"
+"bq.ddl.drop-schema" = "454f6304db29616c95f37247fd6db588ebb3e4b782d9b311db0b00cdef498927"
+"bq.ddl.drop-snapshot-table" = "70eb0330a64ff284338332d7f4e2ebacaca1e5a2aeec72936e8d28aba921ad59"
+"bq.ddl.drop-table" = "df5dd83e9cac43dfadd9e2ebaca5d5dd3d9f17c0ee5fb07d8afc503e8b0f7881"
+"bq.ddl.drop-table-function" = "0b5ce590aecfc96e46e01b8f800143cb4b57e06f6db6b959e8836aee83eed74d"
+"bq.ddl.drop-view" = "f7dd7095a287f543bb086e362b8f216091c3362279588ffaeb8630d9c162083f"
+
+[[review]]
+id = "bq-ddl-002"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.alter-column-set-data-type",
+]
+note = "(d) o028 SET DATA TYPE `v1 Q` gives {\"data_type\":\"custom\",\"name\":\"v1 Q\"} with no quoted flag (o029 `SELECT` likewise); o030 STRUCT < f1 v1 > stores the field as {\"name\":\"f1\"} with no quoted flag (a quoted name must keep its quoted flag)."
+
+[review.fingerprints]
+"bq.ddl.alter-column-set-data-type" = "a010439e970328aa66d4b02b4b573f2ce0d4133d2292c64c263ba323dae1a35c"
+
+[review.definitions]
+"bq.ddl.alter-column-set-data-type" = "db027c8a86e66b59ead2a970428a7d8ea89ca73bac6cd20750776a3d1984217e"
+
+[[review]]
+id = "bq-ddl-003"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.alter-search-index",
+]
+note = "(d) o014 ALTER SEARCH INDEX IF EXISTS i1 ON SQLQUACK_DATASET.t1 ADD COLUMN c1 , ADD COLUMN c1 REBUILD (k375484fcec48) parses REBUILD as the type of the second c1: column_def data_type {custom \"REBUILD\"}, so the REBUILD keyword is lost. ON-table quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.alter-search-index" = "eed9bc7e81756965cb5e0055482132e92b5a17a370e6651f17db237f5ba0a9bf"
+
+[review.definitions]
+"bq.ddl.alter-search-index" = "807ae61fa160c6bbfa5cc164afea2cf24121992847d62af874e41f1424477976"
+
+[[review]]
+id = "bq-ddl-004"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.alter-table-add-column",
+]
+note = "(d) o048 c1 INT64 PRIMARY KEY NOT ENFORCED gives only \"primary_key\":true, and o049 REFERENCES t1 ( c1 ) NOT ENFORCED has no enforcement field, so NOT ENFORCED is lost; o040 c1 `v1 Q` gives the type {\"name\":\"v1 Q\"} with no quoted flag."
+
+[review.fingerprints]
+"bq.ddl.alter-table-add-column" = "435a40e9b51d0d421b142fc69c45ac68452d4741e5ca69df7685d7805906f53a"
+
+[review.definitions]
+"bq.ddl.alter-table-add-column" = "efed025053a06ffacb33c8c741609a6c6ca6728a3b0f6150848308f73984cd25"
+
+[[review]]
+id = "bq-ddl-005"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.alter-table-rename-to",
+]
+note = "(b) stricter reading: o001/o005/o008 sole case RENAME TO SQLQUACK_DATASET.t1; page: new_table_name must only include the name of the table, not the full path; BigQuery: name cannot contain dot. (a) matches; (c) ok; (d) ok: RENAME TO typed table, if_exists flag, quoted parts kept."
+
+[review.fingerprints]
+"bq.ddl.alter-table-rename-to" = "72aa4f093d9a26a1fb1881c4b3e1da4205fac7b31b182211f1c982263c4e6a48"
+
+[review.definitions]
+"bq.ddl.alter-table-rename-to" = "a420ef535d5210399b03b1637671c33f963bf7534da860176021b2a43bc19d60"
+
+[[review]]
+id = "bq-ddl-006"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-aggregate-function-statement-javascript",
+]
+note = "(a) page prints literal \"LANGUAGE js\"; grammar has placeholder LANGUAGE <js> and every case writes LANGUAGE v1 (o021 k711121899646). (c) function_parameter filled as bare v1 with no data type (o014 \"( v1 , v1 )\"); tree reads it as data_type custom v1 with no name."
+
+[review.fingerprints]
+"bq.ddl.create-aggregate-function-statement-javascript" = "00164a9727ee276d58cbbe4a15c956e1711683e78c6914f605e8eb3d850a632d"
+
+[review.definitions]
+"bq.ddl.create-aggregate-function-statement-javascript" = "92e688ca93693791463ff35551775673b5a64a5ac23d1f151e2b679b13588637"
+
+[[review]]
+id = "bq-ddl-007"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-aggregate-function-statement-sql",
+]
+note = "(c) function_parameter (parameter_name data_type [NOT AGGREGATE]) filled as bare v1 with its required data_type left out: o012/o014 \"( v1 , v1 )\", o016 \"( v1 )\"; tree gives data_type custom v1 with no parameter name. No valid case has a typed parameter."
+
+[review.fingerprints]
+"bq.ddl.create-aggregate-function-statement-sql" = "ee804f83c26523f59a6c3b344f79604ad9c11769e26349326d7a2e063b3a2176"
+
+[review.definitions]
+"bq.ddl.create-aggregate-function-statement-sql" = "b9e2cf68998f68237517644bcf12a9a7d57f3101751a3d6f2e8821601d5e2142"
+
+[[review]]
+id = "bq-ddl-008"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-external-table",
+]
+note = "(d) o087 c1 INT64 PRIMARY KEY NOT ENFORCED gives only primary_key:true and o088 REFERENCES ... NOT ENFORCED has no enforced field, so NOT ENFORCED is lost; o072 column type `SELECT` gives custom \"SELECT\" with no quoted flag. WITH CONNECTION quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-external-table" = "8af5e24f04f33e5a726f7ac29f2ca211ba38cdcd366fd3b8c47f09166cd0f0cb"
+
+[review.definitions]
+"bq.ddl.create-external-table" = "6611be90ccaa891580dadbb628c27b0e4c80269e0bcb9d75bd8f12ae4c598de8"
+
+[[review]]
+id = "bq-ddl-009"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-function.as",
+]
+note = "(a) page Arguments: \"For a SQL UDF, the value of param_type can also be ANY TYPE\"; grammar and named_parameter (param_name param_type) have no place for ANY TYPE and no obligation covers it. Stricter reading taken. Doubled param list is copied as printed."
+
+[review.fingerprints]
+"bq.ddl.create-function.as" = "1000fa5de06a85671b146a9021b64a55dc7bf80d577910ea508a32cabc0f53ea"
+
+[review.definitions]
+"bq.ddl.create-function.as" = "bafb29c4649b0a7d109d905c605c25223f8d9fbed1e90c43c68162cce86d0575"
+
+[[review]]
+id = "bq-ddl-010"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-function.returns-language-as",
+]
+note = "(a) page prints literal \"LANGUAGE js\"; grammar makes it the placeholder <js>. (b) every case writes LANGUAGE v1 (o001 kabcc1ca956ce; o013 receipt \"Language \\\"v1\\\" is unsupported\"), so no valid case is a JavaScript UDF as documented."
+
+[review.fingerprints]
+"bq.ddl.create-function.returns-language-as" = "74066e84fa87a8c287927158e6af586e0286e4ffe144c78f2d8ded06a66304a6"
+
+[review.definitions]
+"bq.ddl.create-function.returns-language-as" = "7cb3ed4d47a365c456c235520a5cafe6c76be7088834a7ca36746dca8ce878bc"
+
+[[review]]
+id = "bq-ddl-011"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-function.returns-language-options-as",
+]
+note = "(a) the page prints the literal LANGUAGE python; the grammar has a <python> placeholder. (b) every case writes LANGUAGE v1, refused 'Language \"v1\" is unsupported' (o001). WITH CONNECTION quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-function.returns-language-options-as" = "a269a8b980fa6e1cf5c8c8e8742fd1e4ea83e2fcb89da138b28d2e14233b49f4"
+
+[review.definitions]
+"bq.ddl.create-function.returns-language-options-as" = "a74c233a64979363674c47b9aef8d989fe609b3b8c14da88bb105d8ee052f421"
+
+[[review]]
+id = "bq-ddl-012"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-model-contribution-analysis",
+]
+note = "DIMENSION_ID_COLS = [ 'd1' ] and MIN_APRIORI_SUPPORT = 0.1 now have the documented types, but they appear only in the all-options case, which BigQuery refuses because MIN_APRIORI_SUPPORT and TOP_K_INSIGHTS_BY_APRIORI_SUPPORT are both set. o006,o009,o011,o014,o015,o018,o052 have no accepted case."
+
+[review.fingerprints]
+"bq.ddl.create-model-contribution-analysis" = "8d0c5e393765d8f147731a86e88b6888211914f12409b28b0979f927ba88af96"
+
+[review.definitions]
+"bq.ddl.create-model-contribution-analysis" = "3f220137f621c95217b8854f34fd7918dd19517f1cb16a7a368a93bdbbdd6b41"
+
+[[review]]
+id = "bq-ddl-013"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-model-pca",
+]
+note = "(b)/(c) no valid case uses the PCA form: the page has MODEL_TYPE = { 'PCA' }, but o031-o034 write MODEL_TYPE = PCA (bare), refused 'Unrecognized name: PCA; failed to set model_type'. o001 is 'LINEAR_REG'. Pin bf2c43b7 supersedes these cases, but its new ones (kc667c3e76675 etc) still write bare PCA."
+
+[review.fingerprints]
+"bq.ddl.create-model-pca" = "fa78c403f5ca1e677dde342a10440b439f8a6ee99aaa369f105e0e5dd53deff9"
+
+[review.definitions]
+"bq.ddl.create-model-pca" = "ea23017a58e02100d7c469dacd1658bf16b6a74bc3e95efdbd170d36af122c57"
+
+[[review]]
+id = "bq-ddl-014"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-model-remote-model-service",
+]
+note = "(c) REMOTE_SERVICE_TYPE, listed only as quoted strings ('CLOUD_AI_...'), is filled with bare INT in every valid case (o001/o008), refused 'Unrecognized name: INT'; DOCUMENT_PROCESSOR = v1 is bare too. The connection is now split with quoted parts (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-model-remote-model-service" = "1b16cea8e076a6eadd019cc0402b4a5bc5e37507cbac2c405965c8f0734c1fa2"
+
+[review.definitions]
+"bq.ddl.create-model-remote-model-service" = "5f1b0f27ba701e44700b8facafc6d6d2db79a8eb7de86babb8bd63d37506369f"
+
+[[review]]
+id = "bq-ddl-015"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-model-remote-model-tuned",
+]
+note = "(b) the only valid case for o010/o013 has INPUT_LABEL_COLS = v1, refused 'Unrecognized name: v1'; the 'v1' neighbour shows the type is ARRAY<STRING>. The connection is now split with quoted parts (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-model-remote-model-tuned" = "e176a9837641e29ece5b72cd500c8f83fda10c1450b673630a8ea8e90ce12540"
+
+[review.definitions]
+"bq.ddl.create-model-remote-model-tuned" = "9c3787be575fe5d81e634de1fc3003850a7a29b62bd0868f6b5227fdda4610e0"
+
+[[review]]
+id = "bq-ddl-016"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-procedure.begin-end",
+]
+note = "(b) every valid case with an argument fills argument_type with INT (o050-o053, o058: ( IN v1 INT )), and BigQuery refuses it at analysis: 'Type not found: INT'. Yet the tree records data_type big_int. Strict reading of rule 8. Grammar (a) matches the Syntax block."
+
+[review.fingerprints]
+"bq.ddl.create-procedure.begin-end" = "04dcd8d1da8189a8b0d7b1070ae9ad8b9a82b8710b67670919a04455683b23bb"
+
+[review.definitions]
+"bq.ddl.create-procedure.begin-end" = "fdf830205ce7ba277f23c90e461cae96aa3ae53c181bb84ce76dca354069ec3d"
+
+[[review]]
+id = "bq-ddl-017"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-procedure.with-connection-language",
+]
+note = "(b) arguments use INT, which the begin-end receipts show BigQuery refuses as 'Type not found: INT'. The connection `SQLQUACK_PROJECT` . us . c1 is now split into typed parts with only the project quoted (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-procedure.with-connection-language" = "72466cd42749d37a10f8beaa4bf3f43a9e892d4a137a1963949c59360e680f98"
+
+[review.definitions]
+"bq.ddl.create-procedure.with-connection-language" = "63230b3d45bcbb027963210733afd4472632a350c46a9f78a76a2b9d541bd342"
+
+[[review]]
+id = "bq-ddl-018"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-row-access-policy",
+]
+note = "(d) o038 CREATE ROW POLICY (k0a68d0f49782) and o039 USING ( 1 ) without FILTER (kaf5b94191f7c) give the same tree as the full form ka8a9efb36bbf. (b) filter_expression is filled with 1: 'should return type BOOL, but returns INT64'. ON quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-row-access-policy" = "faed7ad0e2c9354589b9a3e629003a2243518c4da6cd57c3811afa39f0313184"
+
+[review.definitions]
+"bq.ddl.create-row-access-policy" = "c27d9f8da99e37b6bd6a6967ecb488bd4b1d405eac8df29ec3745d5b7cca80df"
+
+[[review]]
+id = "bq-ddl-019"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-search-index",
+]
+note = "(d) o012/o018 ALL COLUMNS WITH COLUMN OPTIONS ( c1 ) gives tuple [var 'ALL COLUMNS', column c1], so WITH COLUMN OPTIONS is lost. (b) every WITH COLUMN OPTIONS case omits the column's OPTIONS(...) and is refused for that. ON quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-search-index" = "5ce12dc2d296cb5209942b91434a8cd3e539e3b8cbc1beea1bac7e5e2b526755"
+
+[review.definitions]
+"bq.ddl.create-search-index" = "815fe3aa37c52591a0cd0582d04a652c87273d027c170b06e600b5841f1a457e"
+
+[[review]]
+id = "bq-ddl-020"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-snapshot-table",
+]
+note = "(b) the only time_expression fill, TIME '00:00:00', is refused: 'Unsupported cast from TIME to TIMESTAMP'. Grammar (a) matches the Syntax block. CLONE quoting is now kept (rechecked at 115ddd4e8)."
+
+[review.fingerprints]
+"bq.ddl.create-snapshot-table" = "f27f5dfae4f996b8887e688bfed1a61da8ecd539a04619b1be03d0d1274bab0f"
+
+[review.definitions]
+"bq.ddl.create-snapshot-table" = "da25c170f2734311748886b938b4bc23728aae40f64aec7def56bf6b307edde9"
+
+[[review]]
+id = "bq-ddl-021"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-table",
+]
+note = "(d) in kc9d519e643f3 (o023/o077), DEFAULT COLLATE 'und:ci' appears nowhere in the tree; the properties hold only partition, cluster and options. Also, TEMP (o006) and TEMPORARY (o007) give the same tree {temporary:true}, and the quoted type `v1 Q` is stored as custom name 'v1 Q' with no quoted flag."
+
+[review.fingerprints]
+"bq.ddl.create-table" = "4b2d5634bb616c244983314b934ceae3f9afc3f1c713f19b15b37e8bb9737a9f"
+
+[review.definitions]
+"bq.ddl.create-table" = "fbabf69f557cd54bdbb4173bf358efced96632f84d7d3ee1c8f46ca8ae1d994b"
+
+[[review]]
+id = "bq-ddl-022"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-table-clone",
+]
+note = "b (a wrong-type fill refused at analysis): o013 time_expression's only accepted fill k3a5713c17fa8 'FOR SYSTEM_TIME AS OF TIME '00:00:00'' got semantic_error 'cannot be evaluated to a valid TIMESTAMP value: Unsupported cast from TIME to TIMESTAMP' (pin bf2c43b7 same). Stricter reading of time_expression."
+
+[review.fingerprints]
+"bq.ddl.create-table-clone" = "aa4033baaff70b5eb3e79f7b5351c4782b8ee22349ae4ac971665fa301823c26"
+
+[review.definitions]
+"bq.ddl.create-table-clone" = "ca257c2598177643e7881e1e4f65e7d7cc92f4cdcf81124ea40d0db1b991a41b"
+
+[[review]]
+id = "bq-ddl-023"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-table-function",
+]
+note = "d (a quoted name must keep its quoted flag): o083 'RETURNS TABLE < `SELECT` INT >' -> fields [[\"SELECT\",{big_int},false]], o082 `c1 Q` likewise: no quoted flag; o085 'RETURNS TABLE < INT >' -> field name \"\" invented. Also obligations test ANY TABLE/TEMP, not the page's ANY TYPE/TABLE<>."
+
+[review.fingerprints]
+"bq.ddl.create-table-function" = "c4336eb51df020b97d38377ac2961a1813c2b7bf4045e781763cc3b6104d5938"
+
+[review.definitions]
+"bq.ddl.create-table-function" = "519825971984f9a3cfd712a58f304bb35e49dc9a56a0b4cc3b49454ffe41c950"
+
+[[review]]
+id = "bq-ddl-024"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-vector-index",
+]
+note = "(b) stricter reading: every valid case, e.g. o001 k5769e559e1fe, has OPTIONS ( description = 'a' ), not a listed option (index_type Required); BigQuery: unsupported option description. o052 PARTITION BY OPTIONS(...) reads OPTIONS(...) as the expression. (a),(c),(d) ok."
+
+[review.fingerprints]
+"bq.ddl.create-vector-index" = "daf32f01e3c2af8880b124bf7561b2efa58511ec5d3ce006850aa097664361c4"
+
+[review.definitions]
+"bq.ddl.create-vector-index" = "239a4ce9653a908811a738145106be16a1d25c1c25861422c35de8efe6b7da34"
+
+[[review]]
+id = "bq-ddl-025"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.data-definition-language.alter-column-set-generated-default-mode",
+]
+note = "a ok (prose 'ALWAYS ... This is the default mode', example 'SET GENERATED AS IDENTITY (START WITH 100 ...)'). d: o001 '... SET GENERATED AS IDENTITY ( )' -> var 'ALWAYS AS IDENTITY', same tree as explicit ALWAYS case ke7038aa76f6f; invents ALWAYS."
+
+[review.fingerprints]
+"bq.ddl.data-definition-language.alter-column-set-generated-default-mode" = "76d203c7f088650a1ca35ac37ec3728e9d773e0e51c7b5e5d259918709a1aed9"
+
+[review.definitions]
+"bq.ddl.data-definition-language.alter-column-set-generated-default-mode" = "afcdc0cf4635cf0b9c7b0731c50c4f6e795ab2a9d5e7892886a490831ede40ac"
+
+[[review]]
+id = "bq-ddl-026"
+family = "ddl"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.data-definition-language.alter-column-set-options-append",
+]
+note = "a ok (row: 'supports the = and += operators', 'data_policies +=[...]'; VIEW list has only description). b/c (a wrong-type fill refused at analysis): only valid fill 'DATA_POLICIES += v1' got semantic_error 'type STRING which cannot be coerced to expected type ARRAY<STRING>'."
+
+[review.fingerprints]
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "15c3a003db2a1f9413cc37950c27027de799bf4c86dac7acf58553cec8c1b107"
+
+[review.definitions]
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"

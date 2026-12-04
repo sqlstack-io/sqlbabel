@@ -1,0 +1,103 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-security_admin-001"
+family = "security_admin"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.alter-bi-capacity-set-options",
+  "bq.security_admin.alter-capacity-set-options",
+  "bq.security_admin.alter-data-policy",
+  "bq.security_admin.alter-organization-set-options",
+  "bq.security_admin.alter-reservation-set-options",
+  "bq.security_admin.create-assignment",
+  "bq.security_admin.create-capacity",
+  "bq.security_admin.create-reservation",
+  "bq.security_admin.drop-data-policy",
+  "bq.security_admin.drop-reservation",
+  "bq.security_admin.grant",
+  "bq.security_admin.revoke",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.security_admin.alter-bi-capacity-set-options" = "88ed308d9c45de046197c977fa2bb07da848e5403f62d416e313cfa5af3eb881"
+"bq.security_admin.alter-capacity-set-options" = "ad5cc338254dc3ae9a98d294f62c560a55349a00e9513607791e385611d27f66"
+"bq.security_admin.alter-data-policy" = "8b1e1147d3a594aaf65293700a24ed5fc0f6d3344144d89a04c9a4cc54a29d35"
+"bq.security_admin.alter-organization-set-options" = "17e7499b13f05fd258f56259f2f6f325d1e340c818f13cab4fed7eb88c4a52b1"
+"bq.security_admin.alter-reservation-set-options" = "96e5767e65fb5c7145e7a7f22d20cc9cdaeaa7ec4b060c7bcbbd25a825c538fa"
+"bq.security_admin.create-assignment" = "e15f4af566454285e0a3dd86bb9557655b527f1bdbe50395b12a1ec7d542d21d"
+"bq.security_admin.create-capacity" = "b8d763818b1bafe1b85cc6b6fc036769903a93857a93ff9a44e5ed6391aa36f2"
+"bq.security_admin.create-reservation" = "2b0245264db53a4a9b94e4255b1734bee7971fb70226ce1bd0b5917b42511131"
+"bq.security_admin.drop-data-policy" = "bea5c28a28124e9a3572ac5bc8026ad01758c06f3929b0c7b64fcb3c878f1f4c"
+"bq.security_admin.drop-reservation" = "01bc5adcbd470e55ead5e32d2170c54dbdc65cb58292938c745ab07c67163e88"
+"bq.security_admin.grant" = "09ff4e148971642470492b0e28e9ca66dc31dead075ea690a9b8cbe83ca5b8d4"
+"bq.security_admin.revoke" = "2bdf0fe0540b29b8bda6ab48ad66e542a1447065cd6cb7804b93ce14d116fb32"
+
+[review.definitions]
+"bq.security_admin.alter-bi-capacity-set-options" = "c0d95f681ecab5c7ba09cc1ba5a2979ccd45534880cd5ce4e74d58245e47bb8b"
+"bq.security_admin.alter-capacity-set-options" = "d72d2e49600f9881c862a50039c05da2909373393f44dd06583383b092ddc071"
+"bq.security_admin.alter-data-policy" = "bc15615886dcee3e8fcda278b06ff4047af08013eea50f1bc9d730133894ab95"
+"bq.security_admin.alter-organization-set-options" = "09f3315188d64799d6167c8d10a9870b78fe851cdd4fd550f9b44fedecd9272e"
+"bq.security_admin.alter-reservation-set-options" = "bbdac52ccc85e3b3f5e36eb4612448847275073ab4f6b99d1c892360d2ff67c7"
+"bq.security_admin.create-assignment" = "7d7b671dc2f1a281c3357872d2c196e45d740724bf432d879cf8e38c2bc5adee"
+"bq.security_admin.create-capacity" = "777cac2a42655d42997cb4db8469c4c0473147c909303a286a3ccfcb7370e297"
+"bq.security_admin.create-reservation" = "f976c4f5f4ebb9af484332d3170f314af2caf119008319e4d95aadbdf9b9e290"
+"bq.security_admin.drop-data-policy" = "70c16a7a9f37b0ebe53d053b04d8c4d4a782eb2168047367de4fadc12de420ea"
+"bq.security_admin.drop-reservation" = "957b9de64ced0cc9f189e56129dc97caee888db4f0e304272e8e759aca45d7b2"
+"bq.security_admin.grant" = "57d5d5e1049d821dd55b332feee1e0fa3e6792c5df1ef6476efc9c49e656eb6d"
+"bq.security_admin.revoke" = "009b5518fdcc62e4e92921b33e3163b1cca27e14bdaba54190776a2936f75cbf"
+
+[[review]]
+id = "bq-security_admin-002"
+family = "security_admin"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.security_admin.alter-project-set-options",
+]
+note = "(a) Arguments: project_id 'This argument is optional, and defaults to the project that runs this DDL query', but grammar 'ALTER PROJECT <project_id> SET OPTIONS (...)' makes it required; o002 ALTER PROJECT SET OPTIONS (...) shows the omission. Stricter reading: a documented optional argument needs its slot."
+
+[review.fingerprints]
+"bq.security_admin.alter-project-set-options" = "66cdd8d0b9e1e99d717903fd2499dca79f660db8c173698ca9d4a1bae1995500"
+
+[review.definitions]
+"bq.security_admin.alter-project-set-options" = "6f8a5332d6459438047bdbb11f6370b00cc752a641c757bb9b044c7fe952fd7b"
+
+[[review]]
+id = "bq-security_admin-003"
+family = "security_admin"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.security_admin.drop-assignment",
+]
+note = "(d) o001 DROP ASSIGNMENT `SQLQUACK_PROJECT` . `region-us` . v1 . v1 -> catalog {name:'SQLQUACK_PROJECT.region-us',quoted:false}: two quoted parts merged into one unquoted string, losing quoting and the part boundary."
+
+[review.fingerprints]
+"bq.security_admin.drop-assignment" = "98e3444307e6e803a928fb1210c1700df2f63bf2cbe8e57e0dca01cd0ad9b1d2"
+
+[review.definitions]
+"bq.security_admin.drop-assignment" = "7d16bceaafc797afbbfb6dc7c07918a88370f8212f9b658c4693e591ba84489f"
+
+[[review]]
+id = "bq-security_admin-004"
+family = "security_admin"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.security_admin.drop-capacity",
+]
+note = "(a) block 'DROP CAPACITY [IF EXISTS] project_id.location.capacity-commitment-id' and Arguments name one argument capacity-commitment-id, but grammar has '<capacity> - <commitment> - <id>': three invented operands and two minus tokens."
+
+[review.fingerprints]
+"bq.security_admin.drop-capacity" = "a8e408d8a1aa1d3c684539bbe9d83c4dea1cf5c3345098c5ea1b5e0ee8b2e089"
+
+[review.definitions]
+"bq.security_admin.drop-capacity" = "97daeb42af6f311ce0dd78cbc8c1736386bf90fea66455ddb700274e2ca075b0"
