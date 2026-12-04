@@ -31,6 +31,14 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) expected_key: &'static str,
 }
 
+/// A refused effect case and the key of the construct its refusal names.
+pub(crate) struct EffectConstructTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_key: &'static str,
+}
+
 /// A converted query and the result columns, by position, that rely on each divergence.
 pub(crate) struct ColumnDivergenceTestCase {
     pub(crate) fixture: &'static str,

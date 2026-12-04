@@ -762,6 +762,57 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
             expected_absent_keys: &["spelling:stmt_set_variable", "spelling:stmt_set_time_zone"],
         },
+        EffectSpellingsTestCase {
+            description: "CLONE keys its CREATE or REPLACE form, not CREATE TABLE",
+            sql: "CREATE TABLE u SHALLOW CLONE t;\nCREATE OR REPLACE TABLE v DEEP CLONE t",
+            expected_keys: &[
+                "spelling:stmt_create_table_clone",
+                "spelling:stmt_replace_table_clone",
+            ],
+            expected_absent_keys: &["spelling:stmt_create_table"],
+        },
+        EffectSpellingsTestCase {
+            description: "INSERT REPLACE ON and REPLACE USING key their forms, and a PARTITION spec its own",
+            sql: "INSERT INTO t AS x REPLACE ON x.a <=> y.a (SELECT * FROM u) AS y;\nINSERT INTO t REPLACE USING (a) SELECT * FROM u;\nINSERT INTO p PARTITION (b = 3) VALUES (7)",
+            expected_keys: &[
+                "spelling:stmt_insert_into",
+                "spelling:stmt_insert_replace_on",
+                "spelling:stmt_insert_replace_using",
+                "spelling:stmt_partition_spec",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a plain INSERT keys no REPLACE form and no PARTITION spec",
+            sql: "INSERT INTO t SELECT * FROM u",
+            expected_keys: &["spelling:stmt_insert_into"],
+            expected_absent_keys: &[
+                "spelling:stmt_insert_replace_on",
+                "spelling:stmt_insert_replace_using",
+                "spelling:stmt_partition_spec",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "EXECUTE IMMEDIATE, ANALYZE, REFRESH TABLE and REFRESH FUNCTION each key theirs",
+            sql: "EXECUTE IMMEDIATE 'UPDATE t SET a = 1';\nANALYZE TABLE t COMPUTE STATISTICS;\nREFRESH TABLE t;\nREFRESH FUNCTION f",
+            expected_keys: &[
+                "spelling:stmt_analyze_table",
+                "spelling:stmt_execute_immediate",
+                "spelling:stmt_refresh_function",
+                "spelling:stmt_refresh_table",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a SET of a setting that is a form of its own keys that setting, a query tag by its setting, any case",
+            sql: "SET use_cached_result = FALSE;\nSET QUERY_TAGS['k'] = 'v';\nSET MAX_PARTITION_BYTES = 64mb",
+            expected_keys: &[
+                "spelling:stmt_set_max_partition_bytes",
+                "spelling:stmt_set_query_tags",
+                "spelling:stmt_set_use_cached_result",
+            ],
+            expected_absent_keys: &["spelling:stmt_set_variable"],
+        },
     ];
     for test_case in test_cases {
         let statements = parse_databricks(test_case.sql)
@@ -780,6 +831,53 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             .collect();
         assert_eq!(
             present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_keys_the_table_pipeline()
+ {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a pipeline starting TABLE keys the table pipeline",
+            sql: "TABLE t |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a TABLE pipeline in a subquery keys it too",
+            sql: "SELECT * FROM (TABLE t |> WHERE a > 0) AS q",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a pipeline starting FROM or SELECT, and a TABLE statement without a pipe, key no table pipeline",
+            sql: "FROM t |> WHERE a > 0;\nSELECT * FROM t |> WHERE a > 0;\nTABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = parse_databricks(test_case.sql)
+            .map(|parsed| parsed.statements)
+            .unwrap_or_default();
+        let keys: BTreeSet<String> = statements
+            .iter()
+            .flat_map(|statement| tree_spellings(statement, EvidenceDialect::Databricks))
+            .collect();
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            (present.as_slice(), !statements.is_empty()),
+            (test_case.expected_keys, true),
             "{}: {keys:?}",
             test_case.description
         );

@@ -30,6 +30,8 @@ pub enum DatabricksType {
     },
     /// `STRING`.
     String,
+    /// `STRING COLLATE UTF8_LCASE`: a column created in a schema whose default collation is UTF8_LCASE, which compares by its lower case.
+    LowerCaseString,
     /// `BINARY`, a byte string.
     Binary,
     /// `DATE`.
@@ -205,7 +207,7 @@ impl DatabricksType {
             Self::Float => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision}, {scale})"),
-            Self::String => "VARCHAR".to_owned(),
+            Self::String | Self::LowerCaseString => "VARCHAR".to_owned(),
             Self::Binary => "BLOB".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMPTZ".to_owned(),
@@ -255,6 +257,7 @@ impl DatabricksType {
             Self::Double => "DOUBLE".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision},{scale})"),
             Self::String => "STRING".to_owned(),
+            Self::LowerCaseString => "STRING COLLATE UTF8_LCASE".to_owned(),
             Self::Binary => "BINARY".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),

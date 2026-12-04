@@ -4,8 +4,11 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::{collation, expression};
+use crate::databricks::conversion::_helpers::expressions::dispatch::{
+    collation, expression, operand,
+};
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
 use crate::databricks::conversion::_helpers::functions::intervals::{
@@ -148,6 +151,22 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let left = compared(field(operator, "left"), site)?;
     let right = compared(field(operator, "right"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
+    let explicit = [field(operator, "left"), field(operator, "right")]
+        .iter()
+        .any(|side| matches!(node_kind(side), Some((COLLATION_KIND, _))));
+    if explicit
+        && [&left, &right]
+            .iter()
+            .any(|side| side.data_type == DatabricksType::LowerCaseString)
+    {
+        return Err(refused(
+            kind,
+            "no rule compares a UTF8_LCASE column under an explicit COLLATE".to_owned(),
+        ));
+    }
+    if let Some(compared) = lower_case_comparison(kind, &left, &right)? {
+        return Ok(compared);
+    }
     let symbol = match kind {
         "eq" => "=",
         "neq" => "<>",
@@ -165,10 +184,66 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     ))
 }
 
+/// `=` or `<>` where a side is a UTF8_LCASE column, against another or a string literal: both sides lowered as UTF8_LCASE lowers them, which raises for a character whose lowering was not seen to agree. Any other comparison of such a column is refused, as is one against a column of another collation, which Databricks rejects as of indeterminate collation. `None` when neither side is such a column.
+fn lower_case_comparison(
+    kind: &str,
+    left: &Emitted,
+    right: &Emitted,
+) -> Result<Option<Emitted>, Refusal> {
+    use DatabricksType as T;
+    let collated = |value: &Emitted| value.data_type == T::LowerCaseString;
+    if !collated(left) && !collated(right) {
+        return Ok(None);
+    }
+    let symbol = match kind {
+        "eq" => "=",
+        "neq" => "<>",
+        _ => {
+            return Err(refused(
+                kind,
+                format!(
+                    "no rule converts {kind} of a UTF8_LCASE column, which Databricks compares by its lower case"
+                ),
+            ));
+        }
+    };
+    let beside = |value: &Emitted| {
+        collated(value)
+            || value.data_type == T::Null
+            || matches!(value.literal, Some(Literal::Text(_)))
+    };
+    if !beside(left) || !beside(right) {
+        return Err(refused(
+            kind,
+            format!(
+                "no rule compares a UTF8_LCASE column with a {} that is no string literal",
+                [left, right]
+                    .iter()
+                    .find(|value| !beside(value))
+                    .map_or_else(String::new, |value| value.data_type.name())
+            ),
+        ));
+    }
+    let lowered = |value: &Emitted| match value.data_type {
+        T::Null => value.sql.clone(),
+        _ => {
+            lower_cased(Emitted {
+                data_type: T::String,
+                ..value.clone()
+            })
+            .sql
+        }
+    };
+    Ok(Some(typed(
+        format!("({} {symbol} {})", lowered(left), lowered(right)),
+        T::Boolean,
+    )))
+}
+
 /// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does; another collation is refused.
 fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((COLLATION_KIND, payload)) = node_kind(node) else {
-        return expression(node, site);
+        return operand(node, site);
     };
     let (name, text) = collation(payload, site)?;
     match name.as_str() {
@@ -220,7 +295,7 @@ pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
 /// `IS [NOT] NULL`.
 pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let test = understood(payload, "is_null", &["this", "not", "postfix_form"])?;
-    let operand = expression(field(test, "this"), site)?;
+    let operand = operand(field(test, "this"), site)?;
     let _rule = site.log.rule(NULL_TEST_RULE);
     let not = match flag(test, "not") {
         true => " NOT",
@@ -575,6 +650,7 @@ pub(crate) fn comparable(left: &Emitted, right: &Emitted) -> Option<(String, Str
     match (left.data_type, right.data_type) {
         (T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant, _)
         | (_, T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant) => None,
+        (T::LowerCaseString, _) | (_, T::LowerCaseString) => None,
         (T::CalendarInterval, _) | (_, T::CalendarInterval) => None,
         (T::Null, _) | (_, T::Null) => Some((left.sql.clone(), right.sql.clone())),
         (left_type, right_type) if left_type == right_type => {

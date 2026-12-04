@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, AGGREGATES, ANY_VALUE_NAME, CALENDAR_EQUALITY, COLUMN_KIND,
     FLOAT_ELEMENTS, FUNCTION_KIND, GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND,
-    MAX_CUBE_COLUMNS, ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS,
+    LOWER_CASE_READ, MAX_CUBE_COLUMNS, ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS,
     WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
@@ -301,11 +301,15 @@ fn grouping_sets(item: &Value, site: Site<'_>) -> Result<Option<Vec<Vec<String>>
 /// A grouping key's SQL, refused where DuckDB would read it as a position or Databricks groups it otherwise.
 fn key(key: Emitted) -> Result<String, Refusal> {
     let key = not_positional(key, "group_by")?;
-    if let DatabricksType::Struct(_) | DatabricksType::Variant = key.data_type {
-        return Err(refused(
-            "group_by",
-            "no rule groups by a struct or VARIANT as Databricks does".to_owned(),
-        ));
+    let ungroupable = match key.data_type {
+        DatabricksType::Struct(_) | DatabricksType::Variant => {
+            Some("no rule groups by a struct or VARIANT as Databricks does")
+        }
+        DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
+        _ => None,
+    };
+    if let Some(reason) = ungroupable {
+        return Err(refused("group_by", reason.to_owned()));
     }
     if key.data_type == DatabricksType::CalendarInterval {
         return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
