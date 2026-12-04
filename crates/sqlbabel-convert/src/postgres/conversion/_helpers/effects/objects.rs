@@ -1,6 +1,6 @@
 //! Tables, views, schemas, sequences and indexes an effect case creates, alters and drops.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -13,6 +13,9 @@ use crate::postgres::conversion::_helpers::effects::collations::{
 };
 use crate::postgres::conversion::_helpers::effects::domains::{
     alter_domain, create_domain, domain_base, drop_domain,
+};
+use crate::postgres::conversion::_helpers::effects::range_types::{
+    created_subtype, multirange_name,
 };
 use crate::postgres::conversion::_helpers::effects::relocations::relocate;
 use crate::postgres::conversion::_helpers::effects::routines::{
@@ -27,18 +30,18 @@ use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, of_statement, outside, quoted, refused,
-    understood,
+    Payload, digits_value, field, flag, identifier, list, node_kind, of_statement, outside, quoted,
+    refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
-    DROP_COLLATION_SYNTAX, DROP_DOMAIN_SYNTAX, DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND,
-    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF,
-    SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND,
-    WIDENED_TYPES,
+    BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, CUSTOM_TYPE, DDL_RULE,
+    DOMAIN_KIND, DROP_COLLATION_SYNTAX, DROP_DOMAIN_SYNTAX, DROPPED_KINDS, INDEX_KIND,
+    MATERIALIZED_KIND, MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS,
+    ROW_SECURITY_OFF, SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX,
+    VIEW_KIND, WIDENED_TYPES,
 };
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{PostgresType, Subtype};
 
 /// `CREATE TABLE` with column definitions, or `CREATE TABLE ... AS` a query.
 pub(crate) fn create_table(
@@ -882,8 +885,17 @@ pub(crate) fn create_object(
             "operands",
             "modifier",
             "source",
+            "properties",
         ],
     )?;
+    if !list(object, "properties").is_empty()
+        && field(object, "source").as_str() != Some("AS RANGE")
+    {
+        return Err(refused(
+            "create_object",
+            "no rule handles `properties` set on create_object".to_owned(),
+        ));
+    }
     let source = field(object, "source").as_str();
     let _rule = log.rule(DDL_RULE);
     let if_not_exists = match flag(object, "if_not_exists") {
@@ -934,6 +946,11 @@ pub(crate) fn create_object(
             let (sql, enum_type) = enum_type(field(object, "name"), operands, catalog)?;
             catalog.types.push(enum_type);
             Ok(sql)
+        }
+        (Some("TYPE"), None) if source == Some("AS RANGE") && if_not_exists.is_empty() => {
+            let range = range_type(object, catalog)?;
+            catalog.ranges.push(range);
+            Ok(skipped("CREATE TYPE AS RANGE"))
         }
         (Some("TYPE"), None) if source == Some("AS") && if_not_exists.is_empty() => {
             let (sql, composite) = composite_type(field(object, "name"), operands, catalog)?;
@@ -1027,6 +1044,39 @@ fn enum_type(
         written.join(", ")
     );
     Ok((sql, (name, texts)))
+}
+
+/// `CREATE TYPE name AS RANGE (subtype = float8 | integer [, subtype_diff = ...])` in `public`: nothing runs on DuckDB, which holds the type's values as it holds the built-in ranges'. Refused where PostgreSQL resolves the name, or its multirange's, to a type it already has, a type or relation the script created, or a built-in type, which `pg_catalog` holds ahead of `public`. Also the type the catalog gains: its name and subtype.
+fn range_type(object: &Payload, catalog: &Catalog) -> Result<(String, Subtype), Refusal> {
+    let name = object_name(field(object, "name"))?;
+    if name.contains('.') {
+        return Err(refused(
+            "create_object",
+            "no rule converts a type outside the public schema".to_owned(),
+        ));
+    }
+    let multirange = multirange_name(&name);
+    for type_name in [&name, &multirange] {
+        unnamed_type(type_name, catalog)?;
+        if type_name.len() > MAX_NAME_BYTES
+            || cast_target(&json!({ "data_type": CUSTOM_TYPE, "name": type_name })).is_ok()
+        {
+            return Err(refused(
+                "create_object",
+                format!(
+                    "PostgreSQL holds a built-in type, or truncates the name, where the script names `{type_name}`"
+                ),
+            ));
+        }
+    }
+    let id = u8::try_from(catalog.ranges.len()).map_err(|_| {
+        refused(
+            "create_object",
+            "no rule tells apart more than 256 range types".to_owned(),
+        )
+    })?;
+    let subtype = created_subtype(list(object, "properties"), id)?;
+    Ok((name, subtype))
 }
 
 /// Refused where a type or relation is already called `name`, whose type PostgreSQL holds and refuses a second of with an error DuckDB does not give.

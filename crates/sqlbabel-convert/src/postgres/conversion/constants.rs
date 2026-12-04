@@ -1511,6 +1511,8 @@ pub const ENUM_INPUT_ERROR: &str = "invalid input value for enum";
 pub const TEXT_TYPE: &str = "text";
 /// The parser's name of a type a script created.
 pub const CUSTOM_TYPE: &str = "custom";
+/// The field the catalog pass writes on a cast to a range type the script created: its subtype, `over` `float8` or `integer`, and its place among them, `id`.
+pub const RANGE_TYPE: &str = "range_type";
 /// The element text `array_out` quotes so it is not read as a NULL element.
 pub const NULL_ELEMENT: &str = "null";
 /// The characters `array_out` quotes an element for: braces, a quote, the delimiter, a backslash and white space.

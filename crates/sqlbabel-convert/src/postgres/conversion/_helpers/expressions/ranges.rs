@@ -1,14 +1,19 @@
-//! Ranges and multiranges of `integer`, `bigint`, `numeric` and `date` as rangetypes.c and multirangetypes.c read, write and compute them. A range is a struct of its lower and upper bound, each `{inf, value, step}`: `inf` -1 for minus infinity, 0 for a value and 1 for plus infinity, `value` NULL when infinite, and `step` 0 for an inclusive bound, 1 for an exclusive lower and -1 for an exclusive upper bound, so DuckDB orders bounds as `range_cmp_bounds` does. An empty range's bounds are `inf` 2 and -2, past every other bound, which makes most operators plain comparisons that stay NULL where an operand is. A `numrange` also keeps each bound's scale, which its text shows. A multirange is the list of its ranges, sorted, none empty and no two touching. A constant is read and canonicalised at convert time.
+//! Ranges and multiranges of `integer`, `bigint`, `numeric` and `date`, and the range types a script created over `float8` or `integer`, as rangetypes.c and multirangetypes.c read, write and compute them. A range is a struct of its lower and upper bound, each `{inf, value, step}`: `inf` -1 for minus infinity, 0 for a value and 1 for plus infinity, `value` NULL when infinite, and `step` 0 for an inclusive bound, 1 for an exclusive lower and -1 for an exclusive upper bound, so DuckDB orders bounds as `range_cmp_bounds` does. An empty range's bounds are `inf` 2 and -2, past every other bound, which makes most operators plain comparisons that stay NULL where an operand is. A `numrange` also keeps each bound's scale, which its text shows. A multirange is the list of its ranges, sorted, none empty and no two touching. A constant is read and canonicalised at convert time.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_literal;
+use crate::postgres::conversion::_helpers::expressions::geometry::{
+    float_sql, float_text, number_sql,
+};
 use crate::postgres::conversion::_helpers::expressions::literals::{Decimal, quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::network::{
     BINARY, off_family, overloads_known, plain,
 };
-use crate::postgres::conversion::_helpers::expressions::texts::{integer_text, numeric_text};
+use crate::postgres::conversion::_helpers::expressions::texts::{
+    integer_text, numeric_text, plain_float, special_float,
+};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
@@ -83,7 +88,7 @@ const RANGE_FUNCTIONS: &[&str] = &[
     "multirange",
 ];
 
-/// One bound as DuckDB holds it; `value` is the integer, the numeric scaled by 10^18, or the date's day from 1970, `i128::MAX` and `MIN` for its infinities.
+/// One bound as DuckDB holds it; `value` is the integer, the numeric scaled by 10^18, the date's day from 1970, `i128::MAX` and `MIN` for its infinities, or a float8's bits ordered as float8 compares them (`float_key`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Bound {
     inf: i8,
@@ -793,6 +798,7 @@ fn constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<Emitted, Re
                 || value.data_type == PostgresType::Null
                 || matches!(value.literal, Some(Literal::Text(_)))
         }
+        Subtype::Float { .. } | Subtype::Integer { .. } => false,
     };
     if !bounds.iter().all(|value| fits(value)) {
         let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
@@ -940,7 +946,7 @@ fn multirange_constructor(name: &str, sub: Subtype, args: &[Emitted]) -> Result<
 /// A number literal as a bound of `sub`, `None` where it is no such bound.
 fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
     match sub {
-        Subtype::Int4 | Subtype::Int8 => {
+        Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
             let Ok(value) = digits.parse::<i128>() else {
                 return None;
             };
@@ -950,7 +956,7 @@ fn number_bound(digits: &str, sub: Subtype) -> Option<(i128, u32)> {
             let decimal = Decimal::plain(digits)?;
             scaled(&decimal)
         }
-        Subtype::Date | Subtype::Ts | Subtype::Tstz => None,
+        Subtype::Date | Subtype::Ts | Subtype::Tstz | Subtype::Float { .. } => None,
     }
 }
 
@@ -1119,7 +1125,14 @@ fn next(sub: Subtype, value: i128) -> Result<i128, String> {
 /// A bound's DuckDB SQL.
 fn bound_sql(bound: Bound, sub: Subtype) -> String {
     let value = match (bound.inf, sub) {
-        (0, Subtype::Int4) => bound.value.to_string(),
+        (0, Subtype::Int4 | Subtype::Integer { .. }) => bound.value.to_string(),
+        (0, Subtype::Float { .. }) => {
+            let value = float_of(bound.value);
+            match number_sql(value, false) {
+                special if special.starts_with("CAST") => special,
+                plain => format!("CAST({plain} AS DOUBLE)"),
+            }
+        }
         (0, Subtype::Int8) => format!("CAST({} AS BIGINT)", bound.value),
         (0, Subtype::Num) => format!(
             "CAST({} AS {})",
@@ -1155,8 +1168,9 @@ fn numeric_text_of(value: i128, scale: u32) -> String {
 }
 
 /// A bound's text as `range_out` writes it, empty where infinite.
-fn bound_text(bound: Bound, sub: Subtype) -> String {
-    match (bound.inf, sub) {
+fn bound_text(bound: Bound, sub: Subtype) -> Option<String> {
+    Some(match (bound.inf, sub) {
+        (0, Subtype::Float { .. }) => float_text(float_of(bound.value))?,
         (0, Subtype::Num) => numeric_text_of(bound.value, bound.scale),
         (0, Subtype::Date) => date_text(bound.value),
         (0, Subtype::Ts) if bound.value == i128::MAX || bound.value == i128::MIN => {
@@ -1165,7 +1179,7 @@ fn bound_text(bound: Bound, sub: Subtype) -> String {
         (0, Subtype::Ts | Subtype::Tstz) => format!("\"{}\"", stamp_text(bound.value)),
         (0, _) => bound.value.to_string(),
         _ => String::new(),
-    }
+    })
 }
 
 /// A range's text as `range_out` writes it.
@@ -1178,8 +1192,8 @@ fn range_text_of(range: Range, sub: Subtype) -> Option<String> {
         Range::Span(lo, hi) => format!(
             "{}{},{}{}",
             if lo.step == 0 { '[' } else { '(' },
-            bound_text(lo, sub),
-            bound_text(hi, sub),
+            bound_text(lo, sub)?,
+            bound_text(hi, sub)?,
             if hi.step == 0 { ']' } else { ')' }
         ),
     })
@@ -1417,10 +1431,10 @@ fn bound_value(text: &str, sub: Subtype) -> Result<(i128, u32), String> {
         text.trim_matches(|c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0B' | '\x0C'));
     let unread = || quoted_text(UNREAD_BOUND_ERROR);
     match sub {
-        Subtype::Int4 | Subtype::Int8 => {
+        Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
             let value = integer_text(trimmed).ok_or_else(unread)?;
             let (low, high, error) = match sub {
-                Subtype::Int4 => (
+                Subtype::Int4 | Subtype::Integer { .. } => (
                     i128::from(i32::MIN),
                     i128::from(i32::MAX),
                     INTEGER_OVERFLOW_ERROR,
@@ -1443,7 +1457,42 @@ fn bound_value(text: &str, sub: Subtype) -> Result<(i128, u32), String> {
             Some(None) => Err(ZONELESS.to_owned()),
             None => Err(unread()),
         },
+        Subtype::Float { .. } => float_bound(trimmed)
+            .map(|value| (float_key(value), 0))
+            .ok_or_else(unread),
     }
+}
+
+/// A float8 bound's text as float8in reads it; `None` for text it reads otherwise or rejects: past a plain or special float, out of its range, and `-0`, which compares equal to 0 but which DuckDB's `least` and `greatest` do not pick as range_intersect does.
+fn float_bound(text: &str) -> Option<f64> {
+    if let Some(value) = special_float(text) {
+        return Some(value);
+    }
+    let value: f64 = plain_float(text)?.parse().ok()?;
+    let mantissa = text.split(['e', 'E']).next().unwrap_or(text);
+    let vanished = value == 0.0 && mantissa.bytes().any(|byte| matches!(byte, b'1'..=b'9'));
+    match value.is_infinite() || vanished || (value == 0.0 && value.is_sign_negative()) {
+        true => None,
+        false => Some(value),
+    }
+}
+
+/// A float8 as a bound's value: its bits, the sign's flipped for a positive value and all of them for a negative one, so the values order as float8 orders them, NaN above Infinity.
+fn float_key(value: f64) -> i128 {
+    let bits = value.to_bits();
+    i128::from(match bits >> 63 {
+        0 => bits | 1 << 63,
+        _ => !bits,
+    })
+}
+
+/// The float8 a bound's value holds, as `float_key` wrote it.
+fn float_of(value: i128) -> f64 {
+    let key = u64::try_from(value).unwrap_or_default();
+    f64::from_bits(match key >> 63 {
+        1 => key & !(1 << 63),
+        _ => !key,
+    })
 }
 
 /// A timestamp's text, `YYYY-MM-DD` then optionally ` HH:MM[:SS[.ffffff]]`, as microseconds from 1970, or an infinity; for `timestamptz` an offset `+HH[:MM]` must follow, else `Some(None)`: the session's zone reads it, at run time. `24:00:00` is the next day's midnight, as PostgreSQL reads it. `None` for any other text, and for a moment before the year 1, which DuckDB and PostgreSQL write differently.
@@ -1692,7 +1741,10 @@ fn written(r: &str, sub: Subtype) -> String {
         let v = format!("{r}['{side}']['value']");
         match sub {
             Subtype::Num => format!("rtrim(CAST({v} AS VARCHAR)[:{r}['{scale}'] - 19], '.')"),
-            Subtype::Int4 | Subtype::Int8 => format!("CAST({v} AS VARCHAR)"),
+            Subtype::Int4 | Subtype::Int8 | Subtype::Integer { .. } => {
+                format!("CAST({v} AS VARCHAR)")
+            }
+            Subtype::Float { .. } => float_sql(&v),
             _ => {
                 let text = match sub {
                     Subtype::Date => format!("CAST({v} AS VARCHAR)"),

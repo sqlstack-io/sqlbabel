@@ -5,10 +5,11 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::effects::range_types::marked_subtype;
 use crate::postgres::conversion::_helpers::support::tree::{field, understood};
 use crate::postgres::conversion::constants::{
     ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    MAX_TIMESTAMP_PRECISION, VARYING_BITS_TYPE,
+    MAX_TIMESTAMP_PRECISION, RANGE_TYPE, VARYING_BITS_TYPE,
 };
 use crate::postgres::conversion::models::{Net, PostgresType, Shape, Subtype};
 
@@ -92,6 +93,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "timezone",
             "unit",
             "dimension",
+            RANGE_TYPE,
         ],
     )
     .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
@@ -165,6 +167,9 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "uuid" => exact(PostgresType::Uuid),
         "json" => exact(PostgresType::Json),
         "json_b" => exact(PostgresType::Jsonb),
+        "custom" if let Some(sub) = payload.get(RANGE_TYPE).and_then(marked_subtype) => {
+            exact(PostgresType::Range(sub))
+        }
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
