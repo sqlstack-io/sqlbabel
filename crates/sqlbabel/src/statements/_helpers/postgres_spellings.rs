@@ -168,7 +168,7 @@ const TYPED_OPERATORS: &[(&str, &[&str])] = &[
     ("textsearch", &["@@", "||", "&&", "<->", "@>", "<@"]),
 ];
 
-/// The arithmetic operators PostgreSQL documents for numbers, keyed `numeric_<name>` between a number and a number or text.
+/// The arithmetic operators PostgreSQL documents for numbers, keyed `numeric_<name>` between a number and a number or an untyped string literal.
 const NUMERIC_OPERATORS: &[&str] = &["+", "-", "*", "/"];
 
 /// The first words of the number types.
@@ -176,9 +176,6 @@ const NUMBER_TYPE_WORDS: &[&str] = &[
     "smallint", "integer", "int", "int2", "int4", "int8", "bigint", "numeric", "decimal", "real",
     "float", "float4", "float8", "double",
 ];
-
-/// The first words of the text types.
-const TEXT_TYPE_WORDS: &[&str] = &["text", "varchar", "character", "char", "bpchar", "name"];
 
 /// The names of those operators in their syntax keys, `<class>_<name>`.
 const OPERATOR_NAMES: &[(&str, &str)] = &[
@@ -326,9 +323,9 @@ const JOIN_ENDS: &[&str] = &[
     "except",
 ];
 
-/// Words after which `a.b` names a relation, a type or a target rather than a column.
+/// Words after which `a.b` names a relation, a type, a collation or a target rather than a column.
 const NOT_COLUMN_BEFORE: &[&str] = &[
-    "from", "join", "only", "lateral", "table", "into", "update", "as", "column",
+    "from", "join", "only", "lateral", "table", "into", "update", "as", "column", "collate", "view",
 ];
 
 /// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its typed operators over `inputs`.
@@ -444,7 +441,7 @@ fn type_class(type_text: &str) -> Option<&'static str> {
     }
 }
 
-/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type.
+/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type. The numeric operators key between a number and a number or an untyped string literal: PostgreSQL casts no text type to a number implicitly, so a text column or cast does not resolve to them.
 fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
     let column = |index: usize| {
@@ -480,14 +477,7 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             .to_owned();
         (!lower.ends_with(']')).then_some(first)
     };
-    let number_or_text = |type_word: &str| match (
-        NUMBER_TYPE_WORDS.contains(&type_word),
-        TEXT_TYPE_WORDS.contains(&type_word),
-    ) {
-        (true, _) => Some(true),
-        (false, true) => Some(false),
-        _ => None,
-    };
+    let number = |type_word: &str| NUMBER_TYPE_WORDS.contains(&type_word).then_some(true);
     let number_or_text_operand = |index: usize| {
         let token = tokens.get(index)?;
         if matches!(token.kind, TokenKind::Integer | TokenKind::Numeric) {
@@ -502,17 +492,14 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
                 .then_some(false);
         }
         let name = word(token)?;
-        if let Some(kind) = number_or_text(name) {
+        if let Some(kind) = number(name) {
             return Some(kind);
         }
         if tokens
             .get(index + 1)
             .is_some_and(|next| next.kind == TokenKind::Typecast)
         {
-            return tokens
-                .get(index + 2)
-                .and_then(word)
-                .and_then(number_or_text);
+            return tokens.get(index + 2).and_then(word).and_then(number);
         }
         let followed = tokens
             .get(index + 1)
@@ -521,7 +508,7 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
         (!followed)
             .then(|| first_word(&input.column.data_type))
             .flatten()
-            .and_then(|type_word| number_or_text(&type_word))
+            .and_then(|type_word| number(&type_word))
     };
     let mut keys: BTreeSet<String> = BTreeSet::new();
     for (position, token) in tokens.iter().enumerate() {
@@ -1152,7 +1139,7 @@ fn query_commands(tokens: &[Token]) -> Vec<&'static str> {
         .collect()
 }
 
-/// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type or target is named.
+/// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type, collation or target is named, nor after a plain name, where it is a column definition's type.
 fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
     let name = |token: &Token| word(token).is_some() || token.kind == TokenKind::QuotedIdent;
     let kind_at = |position: Option<usize>| {
@@ -1168,7 +1155,12 @@ fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
                 && name(&tokens[dot + 1])
                 && !matches!(
                     kind_at(before),
-                    Some(TokenKind::Char('.' | ',') | TokenKind::Typecast)
+                    Some(
+                        TokenKind::Char('.' | ',')
+                            | TokenKind::Typecast
+                            | TokenKind::Ident
+                            | TokenKind::QuotedIdent
+                    )
                 )
                 && !before
                     .and_then(|index| word(&tokens[index]))

@@ -231,6 +231,38 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "a text column or a cast to text beside a number keys no numeric form; an untyped string literal does",
+            sql: "SELECT s + 1, x1::text * 2, 3 / s::varchar, '1' - 2 FROM t",
+            columns: &[("x1", "integer"), ("s", "text")],
+            expected_keys: &["syntax:numeric_minus"],
+            expected_absent_keys: &[
+                "syntax:numeric_plus",
+                "syntax:numeric_star",
+                "syntax:numeric_slash",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a collation COLLATE names is no column reference",
+            sql: "SELECT v COLLATE s.c1 < 'a' FROM w",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:qualified_column"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a column definition's qualified type is no column reference",
+            sql: "CREATE TABLE u (a s.d)",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:qualified_column"],
+        },
+        PostgresSpellingsTestCase {
+            description: "the view REFRESH MATERIALIZED VIEW names is no column reference",
+            sql: "REFRESH MATERIALIZED VIEW s.mv",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:qualified_column"],
+        },
+        PostgresSpellingsTestCase {
             description: "a parenthesised list in an expression is a row constructor",
             sql: "SELECT (x1, 2) = (1, 2), ARRAY[(1, 'a')] FROM t WHERE (x1, x1) IN ((1, 1))",
             columns: &[("x1", "integer")],
