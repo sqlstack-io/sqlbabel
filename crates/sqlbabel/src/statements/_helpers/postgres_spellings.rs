@@ -488,8 +488,7 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
         (false, true) => Some(false),
         _ => None,
     };
-    // Some(true) for a number, Some(false) for text: a literal, a column of that type or a cast to it.
-    let arithmetic = |index: usize| {
+    let number_or_text_operand = |index: usize| {
         let token = tokens.get(index)?;
         if matches!(token.kind, TokenKind::Integer | TokenKind::Numeric) {
             return Some(true);
@@ -535,8 +534,8 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             operand(position + 1),
         ];
         let operands = [
-            position.checked_sub(1).and_then(arithmetic),
-            arithmetic(position + 1),
+            position.checked_sub(1).and_then(number_or_text_operand),
+            number_or_text_operand(position + 1),
         ];
         let numeric = NUMERIC_OPERATORS.contains(&text)
             && classes.iter().all(Option::is_none)
