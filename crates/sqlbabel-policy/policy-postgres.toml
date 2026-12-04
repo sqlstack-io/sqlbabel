@@ -422,6 +422,11 @@ required = ["type-combination"]
 description = "Per-form effect obligations: each DDL, DML, transaction, session and prepared-statement form's cases, their statements' outcomes and the state their probes read before and after, measured against PostgreSQL's recorded receipts."
 required = ["effect"]
 
+[edge_cases.retained]
+description = "Cases kept because evidence is append-only, which measure no form: recorded cases later found not to exercise the form their file names. They carry no tag, so they cite no obligation, and credit only the constructs their statements use."
+required = []
+tagless = true
+
 [divergences.float_sum_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:CORR", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:REGR_SXX", "fn:REGR_SYY", "fn:REGR_SXY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT", "fn:REGR_R2"]
 replay = "warn"
