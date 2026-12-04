@@ -129,3 +129,81 @@ replaced_by = ["pg.functions.math.power.t002"]
 id = "pg.transaction_session.set.names.t002"
 form = "pg.transaction_session.set.names"
 reason = "Its case, SET NAMES 'LATIN1', is set aside by the signed declared convert-refusal group client-encoding-other-than-utf8."
+
+[[retired]]
+id = "pg.expressions.datatype.time-with-time-zone.t006"
+form = "pg.expressions.datatype.time-with-time-zone"
+reason = "Its generated case t001_cast_text casts its text to time without time zone, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.datatype.time-with-time-zone.t008"]
+
+[[retired]]
+id = "pg.expressions.datatype.time-with-time-zone.t007"
+form = "pg.expressions.datatype.time-with-time-zone"
+reason = "Its generated case t003_null_1 casts its NULL to time without time zone, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.datatype.time-with-time-zone.t009"]
+
+[[retired]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+reason = "Its generated case t001_cast_text casts its text to timestamp without time zone, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.datatype.timestamp-with-time-zone.t007"]
+
+[[retired]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+reason = "Its generated case t004_null_1 casts its NULL to timestamp without time zone, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.datatype.timestamp-with-time-zone.t008"]
+
+[[retired]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t006"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+reason = "Its generated case t005_invalid_text casts its text to timestamp without time zone, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.datatype.timestamp-with-time-zone.t009"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.slice.t005"
+form = "pg.expressions.sql-expressions.slice"
+reason = "Its generated case t001_types_1 only selects its input column, with no slice, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.slice.t009"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.slice.t006"
+form = "pg.expressions.sql-expressions.slice"
+reason = "Its generated case t002_types_2 only selects its input column, with no slice, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.slice.t010"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.slice.t007"
+form = "pg.expressions.sql-expressions.slice"
+reason = "Its generated case t003_null_1 only selects its input column, with no slice, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.slice.t011"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.slice.t008"
+form = "pg.expressions.sql-expressions.slice"
+reason = "Its generated case t006_wrong_kind only selects its input column, with no slice, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.slice.t012"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.subscript.t005"
+form = "pg.expressions.sql-expressions.subscript"
+reason = "Its generated case t001_types_1 only selects its input column, with no subscript, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.subscript.t009"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.subscript.t006"
+form = "pg.expressions.sql-expressions.subscript"
+reason = "Its generated case t002_types_2 only selects its input column, with no subscript, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.subscript.t010"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.subscript.t007"
+form = "pg.expressions.sql-expressions.subscript"
+reason = "Its generated case t003_null_1 only selects its input column, with no subscript, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.subscript.t011"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.subscript.t008"
+form = "pg.expressions.sql-expressions.subscript"
+reason = "Its generated case t006_wrong_kind only selects its input column, with no subscript, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
+replaced_by = ["pg.expressions.sql-expressions.subscript.t012"]

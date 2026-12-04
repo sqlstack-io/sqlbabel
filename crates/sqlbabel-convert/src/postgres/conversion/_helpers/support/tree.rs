@@ -115,6 +115,14 @@ pub(crate) fn refused_syntax(name: &str, reason: String) -> Refusal {
     missing(Construct::new(ConstructFamily::Syntax, name), reason)
 }
 
+/// `refusal` named by the syntax `name`, the key of the statement it refuses as a whole, so it reaches that statement's form alone.
+pub(crate) fn of_statement(refusal: Refusal, name: &str) -> Refusal {
+    Refusal {
+        construct: Some(Construct::new(ConstructFamily::Syntax, name)),
+        ..refusal
+    }
+}
+
 /// A refusal of the syntax `name`, a spelling the source documents as its own form, for operands outside its rule's types.
 pub(crate) fn outside_syntax(name: &str, reason: String) -> Refusal {
     outside_conditions(Construct::new(ConstructFamily::Syntax, name), reason)

@@ -93,6 +93,17 @@ cases = ["cases/translation/transaction_session/discard.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.transaction_session.discard.t004"
+form = "pg.transaction_session.discard"
+kind = "effect"
+target = "no input"
+note = "DISCARD ALL as the last statement resets the time zone after a prepared write. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/discard.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "pg.transaction_session.end.t001"
 form = "pg.transaction_session.end"
 kind = "effect"
@@ -123,6 +134,28 @@ note = "RELEASE of an outer savepoint releases the inner one too, and a later RO
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/release-savepoint.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.reset.all.t001"
+form = "pg.transaction_session.reset.all"
+kind = "effect"
+target = "no input"
+note = "RESET ALL returns a changed time zone to the server default, so the zone ends as it began. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/reset.all.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.reset.all.t002"
+form = "pg.transaction_session.reset.all"
+kind = "effect"
+target = "no input"
+note = "RESET ALL after a table created under a changed search path, as the last statement. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/reset.all.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -181,6 +214,61 @@ cases = ["cases/translation/transaction_session/savepoint.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.t001"
+form = "pg.transaction_session.set-transaction.session-characteristics-as-transaction"
+kind = "effect"
+target = "no input"
+note = "SET SESSION CHARACTERISTICS of the default modes leaves the next transaction as it was. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-transaction.session-characteristics-as-transaction.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.session-characteristics-as-transaction.t002"
+form = "pg.transaction_session.set-transaction.session-characteristics-as-transaction"
+kind = "effect"
+target = "no input"
+note = "SET SESSION CHARACTERISTICS AS TRANSACTION NOT DEFERRABLE, then a write outside a block. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-transaction.session-characteristics-as-transaction.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.t001"
+form = "pg.transaction_session.set-transaction.transaction"
+kind = "effect"
+target = "no input"
+note = "SET TRANSACTION outside a transaction block only warns, so a later write still runs. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-transaction.transaction.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.t002"
+form = "pg.transaction_session.set-transaction.transaction"
+kind = "effect"
+target = "no input"
+note = "SET TRANSACTION of the default modes first in a block, then a write and COMMIT. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-transaction.transaction.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set-transaction.transaction.t003"
+form = "pg.transaction_session.set-transaction.transaction"
+kind = "effect"
+target = "no input"
+note = "SET TRANSACTION of the level already in force after a write in the block does not raise. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-transaction.transaction.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.transaction_session.set.configuration-parameter.t001"
 form = "pg.transaction_session.set.configuration-parameter"
 kind = "effect"
@@ -222,6 +310,17 @@ note = "SET NAMES to names PostgreSQL reads as UTF-8 keeps the UTF-8 client enco
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/transaction_session/set.names.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set.names.t003"
+form = "pg.transaction_session.set.names"
+kind = "effect"
+target = "no input"
+note = "SET NAMES to LATIN1 changes how the server reads and writes text for the client; DuckDB has only UTF-8. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.names.hand.toml#h002"]
 required = true
 
 [[obligation]]

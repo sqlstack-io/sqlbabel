@@ -1,7 +1,7 @@
 //! PostgreSQL conversion results and the types conversion tracks.
 
 use crate::postgres::conversion::constants::{
-    ENUM_VALUE, GEO_BOX, GEO_CIRCLE, GEO_PATH, GEO_POINT, GEO_POINTS,
+    ENUM_VALUE, GEO_BOX, GEO_CIRCLE, GEO_PATH, GEO_POINT, GEO_POINTS, TS_QUERY, TS_VECTOR,
 };
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
@@ -110,8 +110,47 @@ pub enum PostgresType {
     Range(Subtype),
     /// A multirange of `Subtype`: a list of its ranges, sorted, none empty and no two touching.
     Multirange(Subtype),
+    /// `pg_lsn`, a WAL location, as a UBIGINT.
+    Lsn,
+    /// `xid8`, a full transaction ID, as a UBIGINT.
+    Xid8,
+    /// `oid`, an object identifier, as a UINTEGER.
+    Oid,
+    /// `pg_snapshot`, or `txid_snapshot` where `txid`, as `STRUCT(xmin UBIGINT, xmax UBIGINT, xip UBIGINT[])`.
+    Snapshot {
+        /// Whether the type is `txid_snapshot`, whose functions give its IDs as `bigint`.
+        txid: bool,
+    },
+    /// `tsvector`: its lexemes, sorted, each with its positions as `weight << 14 | position`, as `TS_VECTOR` describes.
+    TsVector,
+    /// `tsquery`: PostgreSQL's text of it, its top operator's priority and its nodes in postfix order, as `TS_QUERY` describes.
+    TsQuery,
+    /// `xml`, as the VARCHAR of the text PostgreSQL keeps for it.
+    Xml,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
+}
+
+/// A tsquery node in postfix order: a lexeme, or an operator over the nodes before it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum QueryNode {
+    /// A lexeme, the weights it is limited to as a mask (A 8, B 4, C 2, D 1), and whether it matches as a prefix.
+    Operand {
+        /// The lexeme.
+        word: String,
+        /// The weights it matches, none for all.
+        weights: u8,
+        /// Whether it matches every lexeme it starts.
+        prefix: bool,
+    },
+    /// `!`.
+    Not,
+    /// `&`.
+    And,
+    /// `|`.
+    Or,
+    /// `<distance>`.
+    Phrase(u16),
 }
 
 /// PostgreSQL's geometric types.
@@ -341,6 +380,12 @@ impl PostgresType {
             Self::Network(net) => net.duckdb_name().to_owned(),
             Self::Range(sub) => sub.range_duckdb(),
             Self::Multirange(sub) => format!("{}[]", sub.range_duckdb()),
+            Self::Lsn | Self::Xid8 => "UBIGINT".to_owned(),
+            Self::Oid => "UINTEGER".to_owned(),
+            Self::TsVector => TS_VECTOR.to_owned(),
+            Self::TsQuery => TS_QUERY.to_owned(),
+            Self::Xml => "VARCHAR".to_owned(),
+            Self::Snapshot { .. } => "STRUCT(xmin UBIGINT, xmax UBIGINT, xip UBIGINT[])".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -403,6 +448,14 @@ impl PostgresType {
             Self::Network(net) => net.sql_name().to_ascii_uppercase(),
             Self::Range(sub) => sub.range_name().to_ascii_uppercase(),
             Self::Multirange(sub) => sub.multirange_name().to_ascii_uppercase(),
+            Self::Lsn => "PG_LSN".to_owned(),
+            Self::TsVector => "TSVECTOR".to_owned(),
+            Self::TsQuery => "TSQUERY".to_owned(),
+            Self::Xml => "XML".to_owned(),
+            Self::Xid8 => "XID8".to_owned(),
+            Self::Oid => "OID".to_owned(),
+            Self::Snapshot { txid: false } => "PG_SNAPSHOT".to_owned(),
+            Self::Snapshot { txid: true } => "TXID_SNAPSHOT".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -445,6 +498,14 @@ impl PostgresType {
             Self::Network(net) => net.sql_name(),
             Self::Range(sub) => sub.range_name(),
             Self::Multirange(sub) => sub.multirange_name(),
+            Self::Lsn => "pg_lsn",
+            Self::TsVector => "tsvector",
+            Self::TsQuery => "tsquery",
+            Self::Xml => "xml",
+            Self::Xid8 => "xid8",
+            Self::Oid => "oid",
+            Self::Snapshot { txid: false } => "pg_snapshot",
+            Self::Snapshot { txid: true } => "txid_snapshot",
             Self::Null => "unknown",
             Self::Text | Self::Enum { .. } => return None,
         })
@@ -586,6 +647,12 @@ pub(crate) enum Literal {
     Address(Address),
     /// A `macaddr` or `macaddr8` constant folded at convert time, its bytes in the low bits.
     Mac(u64),
+    /// A tsvector constant: its lexemes, sorted, each with its positions as `weight << 14 | position`.
+    Lexemes(Vec<(String, Vec<u16>)>),
+    /// A tsquery constant: its nodes in postfix order.
+    Query(Vec<QueryNode>),
+    /// An xml constant read at convert time: its text, which PostgreSQL keeps as written.
+    Xml(String),
 }
 
 /// An `inet` or `cidr` value as network.c holds it.

@@ -8,20 +8,35 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Index, Relation, assignable, column_type, keyword_tuple, literal_text, object_name,
     row_site, written_name, written_object,
 };
-use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
+use crate::postgres::conversion::_helpers::effects::collations::{
+    alter_collation, create_collation, drop_collation,
+};
+use crate::postgres::conversion::_helpers::effects::domains::{
+    alter_domain, create_domain, domain_base, drop_domain,
+};
+use crate::postgres::conversion::_helpers::effects::relocations::relocate;
+use crate::postgres::conversion::_helpers::effects::routines::{
+    alter_routine, drop_routine, kept_aliases,
+};
 use crate::postgres::conversion::_helpers::effects::sequences::advancing_view;
+use crate::postgres::conversion::_helpers::effects::session::skipped;
+use crate::postgres::conversion::_helpers::effects::type_alterations::alter_type;
+use crate::postgres::conversion::_helpers::effects::typed_tables::{create_typed, untyped_tables};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    digits_value, field, flag, identifier, list, node_kind, of_statement, outside, quoted, refused,
+    understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DROPPED_KINDS, INDEX_KIND,
-    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE,
-    TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND, WIDENED_TYPES,
+    BTREE_METHOD, COLLATION_KIND, COMPOSITE_ATTRIBUTES, CONSTRAINT_RULE, DDL_RULE, DOMAIN_KIND,
+    DROP_COLLATION_SYNTAX, DROP_DOMAIN_SYNTAX, DROPPED_KINDS, INDEX_KIND, MATERIALIZED_KIND,
+    MAX_NAME_BYTES, NOT_NULL, PRIMARY_KEY, PUBLIC_SCHEMA, ROUTINE_KINDS, ROW_SECURITY_OFF,
+    SCHEMA_KIND, SEQUENCE_KIND, SERIAL_RULE, TYPE_KIND, UNIQUE_KEY, USING_INDEX, VIEW_KIND,
+    WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -33,7 +48,13 @@ pub(crate) fn create_table(
     let table = understood(
         payload,
         "create_table",
-        &["name", "columns", "as_select", "if_not_exists"],
+        &[
+            "name",
+            "columns",
+            "as_select",
+            "if_not_exists",
+            "properties",
+        ],
     )?;
     let _rule = log.rule(DDL_RULE);
     let name = object_name(field(table, "name"))?;
@@ -61,6 +82,11 @@ pub(crate) fn create_table(
             }
         }
     };
+    if !list(table, "properties").is_empty() {
+        let (sql, relation) = create_typed(&name, table, catalog)?;
+        catalog.add(relation)?;
+        return Ok(sql);
+    }
     let if_not_exists = match flag(table, "if_not_exists") {
         true => "IF NOT EXISTS ",
         false => "",
@@ -88,10 +114,12 @@ pub(crate) fn create_table(
     let mut written: Vec<String> = Vec::new();
     let mut constrained: Vec<(bool, Vec<String>)> = Vec::new();
     let mut not_null: Vec<String> = Vec::new();
+    let mut defined = false;
     for column in list(table, "columns") {
         let sequences = catalog.serial_sequences.len();
         let (definition, (column_name, data_type), constraints) =
             column_definition(column, (&name, true), (catalog, log))?;
+        defined |= definition != format!("{} {}", quoted(&column_name), data_type.duckdb_name());
         if catalog.serial_sequences.len() > sequences
             && let Some(sequence) = catalog.serial_sequences.last()
         {
@@ -149,6 +177,7 @@ pub(crate) fn create_table(
         serials,
         keys: constrained,
         not_null,
+        defined,
         ..Relation::default()
     })?;
     Ok(format!(
@@ -166,11 +195,27 @@ pub(crate) fn create_view(
     let view = understood(
         payload,
         "create_view",
-        &["name", "query", "security_sql_style", "or_replace"],
+        &[
+            "name",
+            "query",
+            "security_sql_style",
+            "or_replace",
+            "materialized",
+        ],
     )?;
     let _rule = log.rule(DDL_RULE);
     let name = object_name(field(view, "name"))?;
     let (sql, columns) = query(field(view, "query"), (catalog, log))?;
+    if flag(view, "materialized") {
+        catalog.add(Relation {
+            name: name.clone(),
+            columns,
+            materialized: Some(sql.clone()),
+            ..Relation::default()
+        })?;
+        catalog.materialized_views = true;
+        return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
+    }
     let or_replace = flag(view, "or_replace");
     if or_replace && let Ok(existing) = catalog.relation(&name) {
         if !existing.view || !columns.starts_with(&existing.columns) {
@@ -195,6 +240,7 @@ pub(crate) fn create_view(
         columns,
         view: true,
         advancing,
+        query: Some(sql.clone()),
         ..Relation::default()
     })?;
     let replace = match or_replace {
@@ -244,7 +290,13 @@ fn column_definition(
     };
     let column = understood(node, "column_def", &["name", "data_type", "options"])?;
     let name = identifier(field(column, "name"))?;
-    let (data_type, serial) = column_type(field(column, "data_type"))?;
+    let (data_type, serial) = match domain_base(field(column, "data_type"), catalog) {
+        Some(index) => {
+            catalog.domains[index].used = true;
+            (catalog.domains[index].base, false)
+        }
+        None => column_type(field(column, "data_type"))?,
+    };
     let mut parts: Vec<String> = vec![quoted(&name), data_type.duckdb_name()];
     let mut declared: Vec<String> = Vec::new();
     if serial {
@@ -326,12 +378,33 @@ pub(crate) fn alter(
     let kind = field(alter, "kind").as_str().unwrap_or_default();
     if ROUTINE_KINDS.contains(&kind) {
         let (sql, (index, routine)) = alter_routine(alter, catalog)?;
+        catalog.aliases = kept_aliases((&catalog.routines[index].name, &routine.name), catalog);
         catalog.routines[index] = routine;
         return Ok(sql);
     }
     let name = object_name(field(alter, "name"))?;
+    if kind == COLLATION_KIND {
+        let (sql, collations) = alter_collation(&name, alter, catalog)?;
+        catalog.collations = collations;
+        return Ok(sql);
+    }
+    if kind == DOMAIN_KIND {
+        let (sql, domains) = alter_domain(&name, alter, catalog)?;
+        catalog.domains = domains;
+        return Ok(sql);
+    }
+    if kind == TYPE_KIND {
+        let (sql, (types, composites)) = alter_type(&name, alter, catalog)?;
+        catalog.types = types;
+        catalog.composites = composites;
+        return Ok(sql);
+    }
+    if let Some((sql, changed)) = relocate((kind, &name), alter, catalog)? {
+        *catalog = changed;
+        return Ok(sql);
+    }
     let view = match kind {
-        "TABLE" => false,
+        "TABLE" | MATERIALIZED_KIND => false,
         "VIEW" => true,
         kind => {
             return Err(refused(
@@ -340,13 +413,19 @@ pub(crate) fn alter(
             ));
         }
     };
-    if catalog.relation(&name)?.view != view {
+    let materialized = kind == MATERIALIZED_KIND;
+    let relation = catalog.relation(&name)?;
+    if relation.view != view || relation.materialized.is_some() != materialized {
         return Err(refused(
             "alter_object",
             format!("`{name}` is no {}", kind.to_ascii_lowercase()),
         ));
     }
-    let head = format!("ALTER {kind} {}", written_name(&name));
+    let head = format!(
+        "ALTER {} {}",
+        [kind, "TABLE"][usize::from(materialized)],
+        written_name(&name)
+    );
     let operands = list(alter, "operands");
     if matches!(
         field(alter, "action").as_str(),
@@ -411,7 +490,14 @@ pub(crate) fn alter(
                 quoted(&new)
             ))
         }
-        (None, [operand]) if !view => {
+        (None, [operand]) if !view && !materialized => {
+            if let Ok((ROW_SECURITY_OFF, [])) = keyword_tuple(operand)
+                .as_ref()
+                .map(|(keyword, rest)| (keyword.as_str(), *rest))
+            {
+                catalog.relation(&name)?;
+                return Ok(skipped(&format!("ALTER TABLE {ROW_SECURITY_OFF}")));
+            }
             if let Ok(("ADD", [constraint])) = keyword_tuple(operand)
                 .as_ref()
                 .map(|(keyword, rest)| (keyword.as_str(), *rest))
@@ -650,7 +736,10 @@ fn column_change(
     match (keyword.as_str(), rest) {
         ("ADD COLUMN", [column]) => {
             let (definition, added, _) = column_definition(column, (name, false), (catalog, log))?;
-            catalog.relation_mut(name)?.columns.push(added);
+            let relation = catalog.relation_mut(name)?;
+            relation.defined |=
+                definition != format!("{} {}", quoted(&added.0), added.1.duckdb_name());
+            relation.columns.push(added);
             Ok(format!("ADD COLUMN {definition}"))
         }
         ("DROP COLUMN", [column]) => {
@@ -719,6 +808,7 @@ fn column_change(
                 .iter_mut()
                 .find(|(existing, _)| *existing == column)
                 .ok_or_else(|| refused("column", format!("`{column}` is no column of `{name}`")))?;
+            relation.defined |= matches!(keyword.as_str(), "SET DEFAULT" | "SET NOT NULL");
             let written = match (keyword.as_str(), rest) {
                 ("SET DEFAULT", [value]) => {
                     constant_default(value, entry.1, log)?.replacen("DEFAULT", "SET DEFAULT", 1)
@@ -776,6 +866,12 @@ pub(crate) fn create_object(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    if payload.get("kind").and_then(Value::as_str) == Some(COLLATION_KIND) {
+        let _rule = log.rule(DDL_RULE);
+        let (sql, collation) = create_collation(payload, catalog)?;
+        catalog.collations.extend(collation);
+        return Ok(sql);
+    }
     let object = understood(
         payload,
         "create_object",
@@ -828,6 +924,10 @@ pub(crate) fn create_object(
                 .iter()
                 .map(|option| format!(" {option}"))
                 .collect::<String>();
+            let created = object_name(field(object, "name"))?;
+            if !catalog.sequences.contains(&created) {
+                catalog.sequences.push(created);
+            }
             Ok(format!("CREATE SEQUENCE {if_not_exists}{name}{options}"))
         }
         (Some("TYPE"), None) if source == Some("AS ENUM") && if_not_exists.is_empty() => {
@@ -838,6 +938,11 @@ pub(crate) fn create_object(
         (Some("TYPE"), None) if source == Some("AS") && if_not_exists.is_empty() => {
             let (sql, composite) = composite_type(field(object, "name"), operands, catalog)?;
             catalog.composites.push(composite);
+            Ok(sql)
+        }
+        (Some(DOMAIN_KIND), None) if if_not_exists.is_empty() => {
+            let (sql, domain) = create_domain(object, catalog)?;
+            catalog.domains.push(domain);
             Ok(sql)
         }
         (Some("INDEX"), None | Some("UNIQUE")) => {
@@ -974,29 +1079,7 @@ fn composite_type(
             ));
         };
         let column = identifier(node_kind(column).map_or(column, |(_, payload)| payload))?;
-        let data_type = match cast_target(
-            node_kind(data_type).map_or(data_type, |(_, payload)| payload),
-        )? {
-            CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => {
-                data_type
-            }
-            CastTarget::Exact(data_type)
-                if COMPOSITE_ATTRIBUTES
-                    .iter()
-                    .any(|(held, _, _)| *held == data_type) =>
-            {
-                data_type
-            }
-            target => {
-                return Err(refused(
-                    "create_object",
-                    format!(
-                        "no rule holds a composite attribute of {}, which DuckDB's struct would not read back as PostgreSQL writes it",
-                        target.name()
-                    ),
-                ));
-            }
-        };
+        let data_type = attribute_type(data_type)?;
         if column.len() > MAX_NAME_BYTES || columns.iter().any(|(existing, _)| *existing == column)
         {
             return Err(refused(
@@ -1017,6 +1100,29 @@ fn composite_type(
         fields.join(", ")
     );
     Ok((sql, (name, columns)))
+}
+
+/// A composite attribute's type: one the types probe reads back from DuckDB's struct as PostgreSQL writes it.
+pub(crate) fn attribute_type(node: &Value) -> Result<PostgresType, Refusal> {
+    match cast_target(node_kind(node).map_or(node, |(_, payload)| payload))? {
+        CastTarget::Exact(data_type @ PostgresType::Numeric { declared: true, .. }) => {
+            Ok(data_type)
+        }
+        CastTarget::Exact(data_type)
+            if COMPOSITE_ATTRIBUTES
+                .iter()
+                .any(|(held, _, _)| *held == data_type) =>
+        {
+            Ok(data_type)
+        }
+        target => Err(refused(
+            "create_object",
+            format!(
+                "no rule holds a composite attribute of {}, which DuckDB's struct would not read back as PostgreSQL writes it",
+                target.name()
+            ),
+        )),
+    }
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
@@ -1105,7 +1211,20 @@ pub(crate) fn drop_object(
     let kind = field(object, "kind").as_str().unwrap_or_default();
     if ROUTINE_KINDS.contains(&kind) {
         let (sql, index) = drop_routine(object, catalog)?;
-        catalog.routines.remove(index);
+        let dropped = catalog.routines.remove(index).name;
+        catalog.aliases.retain(|(_, current)| *current != dropped);
+        return Ok(sql);
+    }
+    if kind == COLLATION_KIND {
+        let (sql, collations) = drop_collation(object, catalog)
+            .map_err(|refusal| of_statement(refusal, DROP_COLLATION_SYNTAX))?;
+        catalog.collations = collations;
+        return Ok(sql);
+    }
+    if kind == DOMAIN_KIND {
+        let (sql, domains) = drop_domain(object, catalog)
+            .map_err(|refusal| of_statement(refusal, DROP_DOMAIN_SYNTAX))?;
+        catalog.domains = domains;
         return Ok(sql);
     }
     if !DROPPED_KINDS.contains(&kind) {
@@ -1120,7 +1239,7 @@ pub(crate) fn drop_object(
         catalog.composites.retain(|(existing, _)| *existing != name);
         return Ok(sql);
     }
-    let relations = matches!(kind, "TABLE" | "VIEW");
+    let relations = matches!(kind, "TABLE" | "VIEW" | MATERIALIZED_KIND);
     let names: Vec<String> = match list(object, "objects") {
         [] => vec![object_name(field(object, "name"))?],
         listed if relations => listed.iter().map(listed_name).collect::<Result<_, _>>()?,
@@ -1137,6 +1256,15 @@ pub(crate) fn drop_object(
     let cascade = flag(object, "cascade");
     let mut written: Vec<String> = Vec::new();
     for name in &names {
+        if relations
+            && let Ok(relation) = catalog.relation(name)
+            && relation.materialized.is_some() != (kind == MATERIALIZED_KIND)
+        {
+            return Err(refused(
+                "drop_object",
+                format!("PostgreSQL refuses DROP {kind} of `{name}`, which is of another kind"),
+            ));
+        }
         if relations {
             catalog.drop_relation(name, (names.len(), if_exists))?;
         }
@@ -1154,6 +1282,9 @@ pub(crate) fn drop_object(
             }
             catalog.indexes.retain(|index| index.name != *name);
         }
+        if kind == SEQUENCE_KIND {
+            catalog.sequences.retain(|sequence| sequence != name);
+        }
         if cascade {
             catalog.drop_schema(kind, name)?;
         }
@@ -1161,7 +1292,8 @@ pub(crate) fn drop_object(
             catalog.drop_routine_schema(name)?;
         }
         written.push(format!(
-            "DROP {kind} {}{}{}",
+            "DROP {} {}{}{}",
+            [kind, "TABLE"][usize::from(kind == MATERIALIZED_KIND)],
             ["", "IF EXISTS "][usize::from(if_exists)],
             written_name(name),
             ["", " CASCADE"][usize::from(cascade)]
@@ -1190,6 +1322,7 @@ fn drop_type(
         _ => String::new(),
     };
     let if_exists = flag(object, "if_exists");
+    untyped_tables(&name, catalog)?;
     let known = catalog.holds_type(&name);
     if flag(object, "cascade") || name.is_empty() || name.contains('.') || !(known || if_exists) {
         return Err(refused(
@@ -1260,6 +1393,7 @@ pub(crate) fn comment(
         }
     };
     let relation = catalog.relation(&name)?;
+    relation.unmaterialized("comment")?;
     if column.is_none() && relation.view != (kind == VIEW_KIND) {
         return Err(outside(
             "comment",

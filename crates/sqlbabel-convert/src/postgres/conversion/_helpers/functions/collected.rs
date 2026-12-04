@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::to_json;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::postgres::conversion::_helpers::expressions::strings::{is_text_like, text_sql};
+use crate::postgres::conversion::_helpers::expressions::xml::as_xml;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, outside_function, refused_function, understood,
@@ -313,6 +314,13 @@ fn collect(
             };
             let result = if jsonb { T::Jsonb } else { T::JsonText };
             Ok(typed(behind(&checks, &body, &result.duckdb_name()), result))
+        }
+        ("xmlagg", [value]) => {
+            let x = as_xml(name, value)?.sql;
+            let not_null = format!("{x} IS NOT NULL");
+            let checks = order_check(name, order.ties(&[("v", &x)], Some(&not_null)), site);
+            let body = format!("string_agg({x}, ''{}){}", order.clause, order.rows(None));
+            Ok(typed(behind(&checks, &body, "VARCHAR"), T::Xml))
         }
         (_, [key, value]) if name.contains("object_agg") => {
             object_agg(name, (key, value), order, site)

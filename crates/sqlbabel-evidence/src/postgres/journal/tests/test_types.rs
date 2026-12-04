@@ -18,6 +18,8 @@ pub(crate) struct EffectImportTestCase {
     pub(crate) returning: &'static str,
     /// The rows the line says the statement returned, as JSON, `null` for none.
     pub(crate) returned: &'static str,
+    /// Whether the line says the server answered the statement with no result set.
+    pub(crate) no_result_set: bool,
     pub(crate) expected_effects: usize,
     pub(crate) expected_pending: usize,
     /// Whether the receipt reads back with the case's part hashes.

@@ -1,4 +1,4 @@
-//! The JSON record functions in `FROM`: `json(b)_to_record(set)` under a column definition list, and `json(b)_populate_record(set)` into the row type of a relation the statement defines.
+//! The record functions in `FROM`: `json(b)_to_record(set)` under a column definition list, `json(b)_populate_record(set)` into the row type of a relation the statement defines, and `pg_options_to_table`.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -16,7 +16,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    COLUMN_DEFINITIONS, CUSTOM_TYPE, FROM_RECORD_FUNCTIONS, JSON_RULE, RECORD_ELEMENT,
+    ARRAY_RULE, COLUMN_DEFINITIONS, CUSTOM_TYPE, FROM_RECORD_FUNCTIONS, JSON_RULE,
+    NULL_ELEMENT_ERROR, OPTION_COLUMNS, OPTIONS_FUNCTION, RECORD_ELEMENT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -43,11 +44,106 @@ pub(crate) fn record_source(
         .get("name")
         .and_then(Value::as_str)?
         .to_owned();
+    if name == OPTIONS_FUNCTION {
+        let _rule = site.log.rule(ARRAY_RULE);
+        return Some(options(from_call, site));
+    }
     if !FROM_RECORD_FUNCTIONS.contains(&name.as_str()) {
         return None;
     }
     let _rule = site.log.rule(JSON_RULE);
     Some(rows(&name, from_call, site, tables))
+}
+
+/// `pg_options_to_table(options)` in `FROM`: a row of `option_name` and `option_value` for each `name=value` element of a `text[]`, split at its first `=`, the value NULL where it has none, no rows for a NULL array, and PostgreSQL's error for a NULL element. An array of constants folds to its rows.
+fn options(
+    FromCall {
+        call,
+        alias,
+        renamed,
+        definitions,
+    }: FromCall<'_>,
+    site: Site<'_>,
+) -> Result<RecordSource, Refusal> {
+    use PostgresType as T;
+    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+    let [argument] = list(call, "args") else {
+        return Err(outside_function(
+            OPTIONS_FUNCTION,
+            format!(
+                "PostgreSQL has no {OPTIONS_FUNCTION} of {} arguments",
+                list(call, "args").len()
+            ),
+        ));
+    };
+    if !definitions.is_empty() {
+        return Err(outside_function(
+            OPTIONS_FUNCTION,
+            format!(
+                "PostgreSQL rejects a column definition list for {OPTIONS_FUNCTION}, whose columns are its OUT parameters"
+            ),
+        ));
+    }
+    let columns: Columns = OPTION_COLUMNS
+        .iter()
+        .map(|column| ((*column).to_owned(), T::Text))
+        .collect();
+    let output = renamed_columns(OPTIONS_FUNCTION, &columns, &renamed)?;
+    let relation = match alias {
+        Some(alias) => identifier(alias)?,
+        None => OPTIONS_FUNCTION.to_owned(),
+    };
+    let names: Vec<String> = output.iter().map(|(column, _)| quoted(column)).collect();
+    let target = format!("{}({})", quoted(&relation), names.join(", "));
+    if let Some(rows) = folded_options(argument) {
+        return Ok((format!("(VALUES {rows}) AS {target}"), relation, output));
+    }
+    let array = expression(argument, site)?;
+    let array = match array.data_type {
+        T::TextArray => array.sql,
+        T::Null => "CAST(NULL AS VARCHAR[])".to_owned(),
+        other => {
+            return Err(outside_function(
+                OPTIONS_FUNCTION,
+                format!("PostgreSQL has no {OPTIONS_FUNCTION} of {}", other.name()),
+            ));
+        }
+    };
+    let o = quoted(RECORD_ELEMENT);
+    let null = rejected(NULL_ELEMENT_ERROR);
+    Ok((
+        format!(
+            "(SELECT CASE WHEN {o} IS NULL THEN error({null}) WHEN strpos({o}, '=') > 0 THEN left({o}, strpos({o}, '=') - 1) ELSE {o} END, \
+             CASE WHEN strpos({o}, '=') > 0 THEN substr({o}, strpos({o}, '=') + 1) END FROM unnest({array}) AS r({o})) AS {target}"
+        ),
+        relation,
+        output,
+    ))
+}
+
+/// The rows of `ARRAY[...]` of string constants as a `VALUES` list, each split at its first `=`; `None` for any other argument.
+fn folded_options(argument: &Value) -> Option<String> {
+    let Some(("array_func", array)) = node_kind(argument) else {
+        return None;
+    };
+    let mut rows: Vec<String> = Vec::new();
+    for item in array.get("expressions").and_then(Value::as_array)? {
+        let Some(("literal", literal)) = node_kind(item) else {
+            return None;
+        };
+        if literal.get("literal_type").and_then(Value::as_str) != Some("string") {
+            return None;
+        }
+        let text = literal.get("value").and_then(Value::as_str)?;
+        rows.push(match text.split_once('=') {
+            Some((name, value)) => format!("({}, {})", quoted_text(name), quoted_text(value)),
+            None => format!("({}, CAST(NULL AS VARCHAR))", quoted_text(text)),
+        });
+    }
+    match rows.is_empty() {
+        true => None,
+        false => Some(rows.join(", ")),
+    }
 }
 
 /// A `FROM` source's function call and the names around it; `None` when it holds no function call.

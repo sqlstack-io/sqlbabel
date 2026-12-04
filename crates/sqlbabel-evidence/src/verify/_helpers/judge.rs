@@ -882,8 +882,19 @@ fn receipt_problem(case: &LoadedCase, loaded: &LoadedReceipt) -> Option<String> 
         ));
     }
     if let Some(index) = receipt.outcomes.iter().position(|outcome| {
+        outcome.no_result_set
+            && (!effect.returning
+                || outcome.outcome != StatementResult::Done
+                || outcome.returned.is_some())
+    }) {
+        return Some(format!(
+            "the effect receipt says statement {} returned no result set, which only a completed statement without rows of a case recording returned rows can",
+            index + 1
+        ));
+    }
+    if let Some(index) = receipt.outcomes.iter().position(|outcome| {
         let done = outcome.outcome == StatementResult::Done;
-        outcome.returned.is_some() != (effect.returning && done)
+        outcome.returned.is_some() != (effect.returning && done && !outcome.no_result_set)
     }) {
         return Some(format!(
             "the effect receipt {} the rows statement {} returned, which the case {}",

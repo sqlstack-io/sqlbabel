@@ -116,6 +116,7 @@ pub const AGGREGATE_ORDER_ERROR: &str =
 /// The aggregates whose result follows the order they read rows in.
 pub const COLLECTED_AGGREGATES: &[&str] = &[
     "array_agg",
+    "xmlagg",
     "any_value",
     "string_agg",
     "json_agg",
@@ -256,6 +257,8 @@ pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
 pub const SET_FUNCTIONS: &[&str] = &[
     "unnest",
+    "pg_snapshot_xip",
+    "txid_snapshot_xip",
     "jsonb_path_query",
     "jsonb_path_query_tz",
     "json_each",
@@ -291,6 +294,14 @@ pub const FROM_RECORD_FUNCTIONS: &[&str] = &[
     "json_populate_recordset",
     "jsonb_populate_recordset",
 ];
+/// The function splitting `name=value` options into rows, read in `FROM`.
+pub const OPTIONS_FUNCTION: &str = "pg_options_to_table";
+/// The keyword call reading JSON as a table in `FROM`.
+pub const JSON_TABLE_KIND: &str = "JSON_TABLE";
+/// The columns `pg_options_to_table` returns, its OUT parameters.
+pub const OPTION_COLUMNS: &[&str] = &["option_name", "option_value"];
+/// What PostgreSQL raises for a NULL element of an array a function reads whole, SQLSTATE 22004.
+pub const NULL_ELEMENT_ERROR: &str = "null array element not allowed in this context";
 /// The name a JSON record function's object goes by while its fields are read.
 pub const RECORD_ELEMENT: &str = "e";
 pub const SET_POSITION: &str = "position";
@@ -347,173 +358,8 @@ pub const ASCII_LOWER: &str = "abcdefghijklmnopqrstuvwxyz";
 pub const INITCAP_WORDS: &str = "[A-Za-z0-9]+|[^A-Za-z0-9]+";
 /// An identifier `quote_ident` leaves unquoted, unless a keyword: an ASCII small letter or underscore, then small letters, digits and underscores.
 pub const PLAIN_IDENTIFIER: &str = "[a-z_][a-z0-9_]*";
-/// The keywords `quote_ident` quotes, PostgreSQL 18's keywords other than its unreserved ones.
-pub const QUOTED_KEYWORDS: &[&str] = &[
-    "all",
-    "analyse",
-    "analyze",
-    "and",
-    "any",
-    "array",
-    "as",
-    "asc",
-    "asymmetric",
-    "authorization",
-    "between",
-    "bigint",
-    "binary",
-    "bit",
-    "boolean",
-    "both",
-    "case",
-    "cast",
-    "char",
-    "character",
-    "check",
-    "coalesce",
-    "collate",
-    "collation",
-    "column",
-    "concurrently",
-    "constraint",
-    "create",
-    "cross",
-    "current_catalog",
-    "current_date",
-    "current_role",
-    "current_schema",
-    "current_time",
-    "current_timestamp",
-    "current_user",
-    "dec",
-    "decimal",
-    "default",
-    "deferrable",
-    "desc",
-    "distinct",
-    "do",
-    "else",
-    "end",
-    "except",
-    "exists",
-    "extract",
-    "false",
-    "fetch",
-    "float",
-    "for",
-    "foreign",
-    "freeze",
-    "from",
-    "full",
-    "grant",
-    "greatest",
-    "group",
-    "grouping",
-    "having",
-    "ilike",
-    "in",
-    "initially",
-    "inner",
-    "inout",
-    "int",
-    "integer",
-    "intersect",
-    "interval",
-    "into",
-    "is",
-    "isnull",
-    "join",
-    "json",
-    "json_array",
-    "json_arrayagg",
-    "json_exists",
-    "json_object",
-    "json_objectagg",
-    "json_query",
-    "json_scalar",
-    "json_serialize",
-    "json_table",
-    "json_value",
-    "lateral",
-    "leading",
-    "least",
-    "left",
-    "like",
-    "limit",
-    "localtime",
-    "localtimestamp",
-    "merge_action",
-    "national",
-    "natural",
-    "nchar",
-    "none",
-    "normalize",
-    "not",
-    "notnull",
-    "null",
-    "nullif",
-    "numeric",
-    "offset",
-    "on",
-    "only",
-    "or",
-    "order",
-    "out",
-    "outer",
-    "overlaps",
-    "overlay",
-    "placing",
-    "position",
-    "precision",
-    "primary",
-    "real",
-    "references",
-    "returning",
-    "right",
-    "row",
-    "select",
-    "session_user",
-    "setof",
-    "similar",
-    "smallint",
-    "some",
-    "substring",
-    "symmetric",
-    "system_user",
-    "table",
-    "tablesample",
-    "then",
-    "time",
-    "timestamp",
-    "to",
-    "trailing",
-    "treat",
-    "trim",
-    "true",
-    "union",
-    "unique",
-    "user",
-    "using",
-    "values",
-    "varchar",
-    "variadic",
-    "verbose",
-    "when",
-    "where",
-    "window",
-    "with",
-    "xmlattributes",
-    "xmlconcat",
-    "xmlelement",
-    "xmlexists",
-    "xmlforest",
-    "xmlnamespaces",
-    "xmlparse",
-    "xmlpi",
-    "xmlroot",
-    "xmlserialize",
-    "xmltable",
-];
+/// The keywords `quote_ident` quotes, PostgreSQL 18's keywords other than its unreserved ones, one per line.
+pub const QUOTED_KEYWORDS: &str = include_str!("quoted_keywords.txt");
 /// An unquoted identifier `parse_ident` reads: a letter, underscore or non-ASCII character, then those, digits and dollar signs.
 pub const IDENTIFIER_WORD: &str = "[A-Za-z_\\x{80}-\\x{10FFFF}][A-Za-z0-9_$\\x{80}-\\x{10FFFF}]*";
 /// Unquoted identifiers joined by dots, each with the spaces PostgreSQL's scanner skips around it, as an RE2 pattern.
@@ -778,6 +624,8 @@ pub const PLAIN_TIMESTAMPTZ_TEXT: &str = r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}
 /// A time both engines read alike, before 24:00 to the microsecond, or the end of the day.
 pub const PLAIN_TIME_TEXT: &str =
     r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|24:00(:00(\.0{1,6})?)?";
+/// A time with an offset both engines read alike: the seconds written, before 24:00 to the microsecond or the end of the day, the offset at most 15:59:59.
+pub const PLAIN_TIMETZ_TEXT: &str = r"(([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?|24:00:00(\.0{1,6})?)[+-](0[0-9]|1[0-5])(:[0-5][0-9](:[0-5][0-9])?)?";
 /// An interval both engines read alike once its `+` signs are dropped: PostgreSQL's own output text, each part once and in order, its years short of overflowing the months.
 pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1[0-6][0-9]{7}|[0-9]{1,8}) years?( [+-]?[0-9]{1,2} mons?)?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,2} mons?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9} days?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?|0";
 /// Text PostgreSQL may read as an ISO 8601 interval, which only begins `P`.
@@ -1394,6 +1242,9 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (GEOMETRY_RULE, &[ARGUMENT, OVERFLOW, DIVISION]),
     (NETWORK_RULE, &[ARGUMENT, OVERFLOW]),
     (RANGE_RULE, &[ARGUMENT, OVERFLOW, DATE_TEXT, NUMBER_TEXT]),
+    (SNAPSHOT_RULE, &[ARGUMENT, OVERFLOW]),
+    (TEXT_SEARCH_RULE, &[ARGUMENT]),
+    (XML_RULE, &[ARGUMENT]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
@@ -1541,17 +1392,107 @@ pub const WIDENED_TYPES: &[(
     ),
 ];
 /// The objects a `DROP` converts.
-pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX", "TYPE"];
+pub const DROPPED_KINDS: &[&str] = &[
+    "TABLE",
+    "VIEW",
+    "MATERIALIZED VIEW",
+    "SEQUENCE",
+    "SCHEMA",
+    "INDEX",
+    "TYPE",
+];
+/// The object kind of `ALTER` and `DROP MATERIALIZED VIEW`, which DuckDB holds as a table.
+pub const MATERIALIZED_KIND: &str = "MATERIALIZED VIEW";
+/// The utility statement that runs a materialized view's query again.
+pub const REFRESH_UTILITY: &str = "REFRESH MATERIALIZED VIEW";
+/// The utility statement that declares a cursor.
+pub const CURSOR_UTILITY: &str = "DECLARE CURSOR";
+/// The `DECLARE` options that keep PostgreSQL's defaults: a cursor read forward only, whose rows are fixed when declared.
+pub const CURSOR_DEFAULTS: &[&str] = &["NO SCROLL", "INSENSITIVE"];
+/// The direction of a `FETCH` or `MOVE` that reads on from the cursor's position.
+pub const CURSOR_FORWARD: &str = "FORWARD";
+/// The start of the name of a cursor's DuckDB temporary table, followed by its place among the script's cursors.
+pub const CURSOR_PREFIX: &str = "sqlbabel_cursor_";
+/// The parse-tree keys a cursor's query may hold: what reads columns and compares them without raising.
+pub const CURSOR_QUERY_KEYS: &[&str] = &[
+    "select",
+    "expressions",
+    "column",
+    "name",
+    "table",
+    "from",
+    "where_clause",
+    "this",
+    "and",
+    "or",
+    "not",
+    "eq",
+    "neq",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "left",
+    "right",
+    "literal",
+    "literal_type",
+    "value",
+    "order_by",
+    "desc",
+    "nulls_first",
+    "alias",
+    "identifier",
+    "quoted",
+    "distinct",
+];
+/// The parse-tree key of a node's position in the source, which holds no SQL.
+pub const SPAN_KEY: &str = "span";
 /// The kind a `CREATE TYPE` or `DROP TYPE` names.
 pub const TYPE_KIND: &str = "TYPE";
+/// The object kind of `CREATE`, `ALTER` and `DROP DOMAIN`.
+pub const DOMAIN_KIND: &str = "DOMAIN";
+/// The object kind of `CREATE`, `ALTER` and `DROP COLLATION`.
+pub const COLLATION_KIND: &str = "COLLATION";
+/// The collations that sort text by its bytes, as DuckDB's binary order does; the first is the base ucs_basic copies.
+pub const BYTE_COLLATIONS: &[&str] = &["C", "POSIX"];
+/// The built-in collation that sorts UTF-8 text by code point, which is its byte order.
+pub const CODE_POINT_COLLATION: &str = "ucs_basic";
+/// The providers whose `C` and `POSIX` locales sort by bytes.
+pub const BYTE_PROVIDERS: &[&str] = &["libc", "builtin"];
+/// The lower-case collation names PostgreSQL's catalogue holds, which its search path finds before a script's.
+pub const BUILT_IN_COLLATIONS: &[&str] = &[
+    "default",
+    "ucs_basic",
+    "unicode",
+    "pg_c_utf8",
+    "pg_unicode_fast",
+];
+/// The statements that keep a definition reading a collation by name: views, functions and prepared statements.
+pub const KEPT_DEFINITIONS: &[&str] = &["create_view", "create_function", "prepare"];
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The boolean constants as the converter writes them, lower-cased.
 pub const BOOLEAN_CONSTANTS: &[&str] = &["true", "false"];
 /// The function returning the session's last nextval, read as `currval` of the sequence the script shows.
 pub const LASTVAL_FUNCTION: &str = "lastval";
+/// The function reading a sequence's last nextval in the session, which PostgreSQL forgets at `DISCARD SEQUENCES`.
+pub const CURRVAL_FUNCTION: &str = "currval";
 /// The kind a `DROP INDEX` names.
 pub const INDEX_KIND: &str = "INDEX";
+/// The object kind `ALTER SEQUENCE` and `DROP SEQUENCE` name.
+pub const SEQUENCE_KIND: &str = "SEQUENCE";
+/// The object kind `ALTER TABLE` names.
+pub const TABLE_KIND: &str = "TABLE";
+/// The `ALTER` action moving an object to another schema.
+pub const SET_SCHEMA: &str = "SET SCHEMA";
+/// The `ALTER` action renaming a column.
+pub const RENAME_COLUMN: &str = "RENAME COLUMN";
+/// The `ALTER` action renaming the object itself.
+pub const RENAME_TABLE: &str = "RENAME";
+/// The table property, and the `ALTER TABLE` change, tying a table to a composite type.
+pub const TYPED_TABLE: &str = "OF";
+/// The `ALTER TABLE` change freeing a typed table from its type.
+pub const NOT_TYPED_TABLE: &str = "NOT OF";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
 /// The name the parser gives a call of the GROUPING keyword, in capitals, apart from a user function named grouping.
@@ -1669,6 +1610,32 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The ALTER TABLE action turning off row-level security, which no case turns on: ENABLE is refused, so it changes nothing PostgreSQL's owner reads.
+pub const ROW_SECURITY_OFF: &str = "DISABLE ROW LEVEL SECURITY";
+/// The verbs the parser writes first for `SET TRANSACTION` and `SET SESSION CHARACTERISTICS AS TRANSACTION`.
+pub const SET_TRANSACTION_VERB: &str = "SET TRANSACTION";
+pub const SESSION_CHARACTERISTICS_VERB: &str = "SET SESSION CHARACTERISTICS";
+/// The statement keys of those two, which their refusals name.
+pub const SET_TRANSACTION_SYNTAX: &str = "stmt_set_transaction";
+pub const SESSION_CHARACTERISTICS_SYNTAX: &str = "stmt_set_session_characteristics";
+/// The transaction mode settings: the isolation level, whose default is `read committed`, and the two flags, `READ ONLY` and `DEFERRABLE`, false by default.
+pub const TRANSACTION_ISOLATION_SETTING: &str = "transaction_isolation";
+pub const DEFAULT_ISOLATION: &str = "read committed";
+pub const TRANSACTION_FLAG_SETTINGS: &[&str] = &["transaction_read_only", "transaction_deferrable"];
+/// The `DISCARD` targets: those with nothing to run in DuckDB, and the two that forget the sequences read.
+pub const DISCARD_PLANS: &[&str] = &["PLANS", "TEMP", "TEMPORARY"];
+pub const DISCARD_SEQUENCES: &str = "SEQUENCES";
+pub const DISCARD_ALL: &str = "ALL";
+/// The statement key of `DISCARD`, which its refusals name.
+pub const DISCARD_SYNTAX: &str = "stmt_discard";
+/// The statement keys that refusals of a whole CREATE or DROP DOMAIN, CREATE COLLATION FROM, DROP COLLATION and DECLARE name, so each reaches that statement's form alone.
+pub const CREATE_DOMAIN_SYNTAX: &str = "stmt_create_domain";
+pub const DROP_DOMAIN_SYNTAX: &str = "stmt_drop_domain";
+pub const CREATE_COLLATION_FROM_SYNTAX: &str = "stmt_create_collation_from";
+pub const DROP_COLLATION_SYNTAX: &str = "stmt_drop_collation";
+pub const DECLARE_SYNTAX: &str = "stmt_declare";
+/// The text search `@@`, as the statement reader keys it beside a tsvector or tsquery operand, so its refusal names that form and not a geometric `@@`.
+pub const TEXT_SEARCH_MATCH_SYNTAX: &str = "textsearch_at_at";
 /// The verb that returns one setting to its default.
 pub const RESET_VERB: &str = "RESET";
 /// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
@@ -1982,3 +1949,13 @@ pub const NETWORK_RULE: &str = "rule.postgres.network";
 pub const WHOLE_ADDRESS_MASK: &str = "-1";
 /// Ranges and multiranges of integers, numerics and dates, read, written and computed as rangetypes.c and multirangetypes.c do.
 pub const RANGE_RULE: &str = "rule.postgres.range";
+/// WAL locations, full transaction IDs and snapshots, read, written and computed as pg_lsn.c and xid8funcs.c do.
+pub const SNAPSHOT_RULE: &str = "rule.postgres.snapshot";
+/// tsvector and tsquery values, read, written, combined and matched as tsvector.c, tsquery.c and tsvector_op.c do.
+pub const TEXT_SEARCH_RULE: &str = "rule.postgres.text_search";
+/// A tsvector as DuckDB holds it: each lexeme with its positions as `weight << 14 | position`, weight 3 for A down to 0 for D.
+pub const TS_VECTOR: &str = "STRUCT(l VARCHAR, p USMALLINT[])[]";
+/// A tsquery as DuckDB holds it: PostgreSQL's text of it, its top operator's priority, and its nodes in postfix order, each of kind 0 for a lexeme, 1 `!`, 2 `&`, 3 `|` or 4 a phrase of distance `d`, with a lexeme's text `l`, weight mask `w` and prefix flag `x`.
+pub const TS_QUERY: &str = "STRUCT(t VARCHAR, r UTINYINT, q STRUCT(k UTINYINT, d USMALLINT, l VARCHAR, w UTINYINT, x BOOLEAN)[])";
+/// xml values built, read and written as xml.c builds them, held as the VARCHAR of their text.
+pub const XML_RULE: &str = "rule.postgres.xml";

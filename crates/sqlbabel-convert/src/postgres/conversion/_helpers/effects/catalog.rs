@@ -31,6 +31,59 @@ pub(crate) struct Relation {
     pub(crate) keys: Vec<(bool, Vec<String>)>,
     /// The columns known NOT NULL: declared so where the table was created, or made so by its primary key; never by a SET NOT NULL, which PostgreSQL rejects where a row holds NULL the script does not show.
     pub(crate) not_null: Vec<String>,
+    /// For a materialized view, held as a table, the DuckDB query it was created with, which `REFRESH` runs again.
+    pub(crate) materialized: Option<String>,
+    /// For a view, the DuckDB query it was created with, which a column rename or a move creates it again from.
+    pub(crate) query: Option<String>,
+    /// For a table, whether a column was given a default or `NOT NULL`, which a copy of its rows would drop.
+    pub(crate) defined: bool,
+    /// For a typed table, the composite type it is of.
+    pub(crate) typed: Option<String>,
+}
+
+impl Relation {
+    /// Whether its definition reads relations, types and functions by name: a view, or a materialized view, whose `REFRESH` reads them again.
+    pub(crate) fn reads(&self) -> bool {
+        self.view || self.materialized.is_some()
+    }
+
+    /// Refused, for the statement `node`, where the relation is a materialized view, which PostgreSQL changes only by `REFRESH` and DuckDB holds as a table any statement changes.
+    pub(crate) fn unmaterialized(&self, node: &str) -> Result<(), Refusal> {
+        match self.materialized {
+            Some(_) => Err(refused(
+                node,
+                format!(
+                    "`{}` is a materialized view, which PostgreSQL refuses to change and DuckDB holds as a table",
+                    self.name
+                ),
+            )),
+            None => Ok(()),
+        }
+    }
+}
+
+/// A domain the case created without constraints: its name as `schema.name` or `name`, its base type, and whether a column was created with it, after which PostgreSQL refuses to drop it.
+#[derive(Clone, Debug)]
+pub(crate) struct Domain {
+    pub(crate) name: String,
+    pub(crate) base: PostgresType,
+    pub(crate) used: bool,
+}
+
+/// A collation the case created from "C" or "POSIX": its name as `schema.name` or `name`, the byte collation it sorts as, and whether a kept definition reads it.
+#[derive(Clone, Debug)]
+pub(crate) struct Collation {
+    pub(crate) name: String,
+    pub(crate) base: String,
+    pub(crate) used: bool,
+}
+
+/// A cursor the case declared in the open transaction: its name, the DuckDB temporary table holding its rows in order, and the rows earlier `FETCH`es read and left in it, `None` once a `FETCH` or `MOVE` read them all.
+#[derive(Clone, Debug)]
+pub(crate) struct Cursor {
+    pub(crate) name: String,
+    pub(crate) snapshot: String,
+    pub(crate) position: Option<u64>,
 }
 
 /// What the script shows of the sequence the session's last nextval advanced.
@@ -64,17 +117,33 @@ pub(crate) struct Catalog {
     pub(crate) types: Vec<(String, Vec<String>)>,
     /// The composite types the case created in `public`: each name and its attributes' names and types in order.
     pub(crate) composites: Vec<(String, Columns)>,
+    /// The domains the case created.
+    pub(crate) domains: Vec<Domain>,
+    /// The collations the case created.
+    pub(crate) collations: Vec<Collation>,
+    /// Whether the script created a materialized view, which PostgreSQL's catalogue lists apart from tables and views.
+    pub(crate) materialized_views: bool,
+    /// The cursors open in the transaction, which its end closes.
+    pub(crate) cursors: Vec<Cursor>,
+    /// How many cursors the script has declared, which names each one's table apart.
+    pub(crate) cursors_declared: usize,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
     /// The SQL functions the case created, as DuckDB macros.
     pub(crate) routines: Vec<Routine>,
+    /// The names a function had before a rename or move while a view existed, each with the function's name now: DuckDB keeps a macro under the old name, which its views call by name, where PostgreSQL's views call the function itself.
+    pub(crate) aliases: Vec<(String, String)>,
+    /// The sequences `CREATE SEQUENCE` created, by name.
+    pub(crate) sequences: Vec<String>,
     /// The indexes the case created.
     pub(crate) indexes: Vec<Index>,
     /// The sequence the session's last nextval advanced, which a ROLLBACK leaves as it is.
     pub(crate) last_sequence: LastSequence,
     /// The schemas the case created, by name.
     pub(crate) schemas: Vec<String>,
+    /// The schemas a view was moved into: DuckDB's view reads an unqualified name from its own schema first, where PostgreSQL's reads what it was created over, so nothing more may be named there.
+    pub(crate) view_schemas: Vec<String>,
     /// The savepoints set in the open transaction, oldest first.
     pub(crate) savepoints: Vec<String>,
     /// Whether the script rolls back to a savepoint anywhere, read before any statement converts.
@@ -87,6 +156,8 @@ pub(crate) struct Catalog {
     pub(crate) parameters: Option<Vec<PostgresType>>,
     /// The schemas a `SET search_path` named, the first the one unqualified tables are created in; `None` for the profile's own path.
     pub(crate) search_path: Option<Vec<String>>,
+    /// Whether a `DISCARD SEQUENCES` or `DISCARD ALL` ran, after which PostgreSQL's `currval` raises until the session's next `nextval` of the sequence, where DuckDB's returns the last value.
+    pub(crate) discarded_sequences: bool,
 }
 
 impl Catalog {
@@ -121,19 +192,37 @@ impl Catalog {
             })
     }
 
-    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse; refused where a type has the name, whose row type PostgreSQL then cannot create and DuckDB needs none of.
+    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse; refused where a type has the name, whose row type PostgreSQL then cannot create and DuckDB needs none of, and in a schema a view was moved into.
     pub(crate) fn add(&mut self, relation: Relation) -> Result<(), Refusal> {
         self.untyped(&relation.name)?;
+        self.unshadowing(&relation.name)?;
         if self.relation(&relation.name).is_err() {
             self.relations.push(relation);
         }
         Ok(())
     }
 
+    /// Refused where `name` is in a schema a view was moved into, where DuckDB's view would read it in place of what PostgreSQL's reads.
+    pub(crate) fn unshadowing(&self, name: &str) -> Result<(), Refusal> {
+        match name
+            .rsplit_once('.')
+            .is_some_and(|(schema, _)| self.view_schemas.iter().any(|known| known == schema))
+        {
+            true => Err(refused(
+                "create_object",
+                format!(
+                    "a view was moved into the schema of `{name}`, where DuckDB's view would read the new name in place of the one PostgreSQL's reads"
+                ),
+            )),
+            false => Ok(()),
+        }
+    }
+
     /// Whether the case created an enum or composite type called `name`.
     pub(crate) fn holds_type(&self, name: &str) -> bool {
         self.types.iter().any(|(existing, _)| existing == name)
             || self.composites.iter().any(|(existing, _)| existing == name)
+            || self.domains.iter().any(|domain| domain.name == name)
     }
 
     /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
@@ -170,12 +259,18 @@ impl Catalog {
             ));
         };
         self.savepoints.clear();
+        self.cursors.clear();
         if !commit {
+            self.domains = before.domains;
+            self.collations = before.collations;
             self.relations = before.relations;
             self.types = before.types;
             self.composites = before.composites;
             self.routines = before.routines;
+            self.aliases = before.aliases;
+            self.sequences = before.sequences;
             self.schemas = before.schemas;
+            self.view_schemas = before.view_schemas;
             self.indexes = before.indexes;
         }
         Ok(())
@@ -231,7 +326,7 @@ impl Catalog {
         match self
             .relations
             .iter()
-            .any(|relation| relation.view && relation.name != name)
+            .any(|relation| relation.reads() && relation.name != name)
         {
             true => Err(refused("drop_object", why.to_owned())),
             false => Ok(()),
@@ -244,15 +339,15 @@ impl Catalog {
         let outside_view = self
             .relations
             .iter()
-            .any(|relation| relation.view && !relation.name.starts_with(&prefix));
+            .any(|relation| relation.reads() && !relation.name.starts_with(&prefix));
         let serial = self
             .relations
             .iter()
             .any(|relation| relation.name.starts_with(&prefix) && !relation.serials.is_empty());
-        if kind != SCHEMA_KIND || outside_view || serial {
+        if kind != SCHEMA_KIND || outside_view || serial || !self.aliases.is_empty() {
             return Err(refused(
                 "drop_object",
-                "PostgreSQL's CASCADE drops the views and sequences that depend on what it drops, which DuckDB keeps"
+                "PostgreSQL's CASCADE drops the views and sequences that depend on what it drops, which DuckDB keeps, and the functions a renamed one's macro stands in for"
                     .to_owned(),
             ));
         }
@@ -260,6 +355,8 @@ impl Catalog {
             .retain(|relation| !relation.name.starts_with(&prefix));
         self.routines
             .retain(|routine| !routine.name.starts_with(&prefix));
+        self.sequences
+            .retain(|sequence| !sequence.starts_with(&prefix));
         self.schemas.retain(|schema| *schema != name);
         Ok(())
     }
@@ -270,7 +367,9 @@ impl Catalog {
         if self
             .routines
             .iter()
-            .any(|routine| routine.name.starts_with(&prefix))
+            .map(|routine| &routine.name)
+            .chain(self.aliases.iter().map(|(alias, _)| alias))
+            .any(|routine| routine.starts_with(&prefix))
         {
             return Err(refused(
                 "drop_object",
