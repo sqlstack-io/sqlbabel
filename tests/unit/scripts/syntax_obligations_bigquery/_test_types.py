@@ -88,4 +88,4 @@ class NoOverTestCase:
     description: str
     form: str
     grammar: str
-    expected_sql: list[str]
+    expected_sql: list[list[str]]

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from operator import attrgetter
+
 import pytest
 
 from scripts.grammar_obligations._helpers import obligations
 from scripts.grammar_obligations._helpers.render import style_of, submissions
-from scripts.grammar_obligations.models import FormStyle
+from scripts.grammar_obligations.models import Draft, FormStyle, Rendered, Spec
 from scripts.syntax_obligations_bigquery._helpers.adapt import install
 from scripts.syntax_obligations_bigquery.constants import NO_OVER_NOTE
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import NoOverTestCase
@@ -23,7 +25,7 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
                 "AVG ( [ DISTINCT ] <expression> [ WHERE <where_expression> ] ) "
                 "[ OVER <over_clause> ]"
             ),
-            expected_sql=["SELECT AVG ( DISTINCT 1 WHERE TRUE ) FROM SQLQUACK_DATASET.t1"],
+            expected_sql=[["SELECT AVG ( DISTINCT 1 WHERE TRUE ) FROM SQLQUACK_DATASET.t1"]],
         ),
         NoOverTestCase(
             description="a function without OVER gets no second every-option case",
@@ -46,13 +48,11 @@ def test_given_a_form_with_options_when_deriving_then_only_function_forms_with_o
     install(ROOT)
     family: str = test_case.form.split(".")[1]
     drafts, trees, _ = obligations.derive_trees(form=test_case.form, grammar=[test_case.grammar])
-    rendered: list[str] = []
-    for draft in drafts:
-        if draft.note == NO_OVER_NOTE and draft.spec:
-            style: FormStyle = style_of(family=family, form=draft.form)
-            rendered += [
-                submission.sql
-                for submission in submissions(trees=trees, style=style, spec=draft.spec, depths=())
-            ]
+    found: list[Draft] = list(filter(lambda draft: draft.note == NO_OVER_NOTE, drafts))
+    style: FormStyle = style_of(family=family, form=test_case.form)
+    rendered: list[list[Rendered]] = [
+        submissions(trees=trees, style=style, spec=draft.spec or Spec(""), depths=())
+        for draft in found
+    ]
 
-    assert rendered == test_case.expected_sql
+    assert [list(map(attrgetter("sql"), case)) for case in rendered] == test_case.expected_sql
