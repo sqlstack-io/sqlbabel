@@ -1416,6 +1416,95 @@ fn given_catalogs_schemas_and_use_when_converted_then_names_resolve_where_the_se
 }
 
 #[test]
+fn given_show_and_describe_when_converted_then_they_return_the_rows_databricks_returns_or_are_refused()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "DESCRIBE TABLE shows the comment an ALTER COLUMN gave, not the one the table was created with",
+            setup: &["CREATE TABLE t (a INT COMMENT 'k', b DECIMAL(10,2))"],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a COMMENT 'z'",
+                "DESCRIBE TABLE t",
+            ],
+            expected_statements: &[
+                "COMMENT ON COLUMN \"t\".\"a\" IS 'z'",
+                "SELECT col_name, data_type, comment FROM (VALUES (1, 'a', 'int', 'z'), (2, 'b', 'decimal(10,2)', CAST(NULL AS VARCHAR))) AS described(position, col_name, data_type, comment) ORDER BY position",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DESCRIBE TABLE of a view, whose column comments the catalog does not keep, is refused",
+            setup: &["CREATE TABLE t (a INT)", "CREATE VIEW v AS SELECT a FROM t"],
+            statements: &["DESCRIBE TABLE v"],
+            expected_statements: &[],
+            expected_refusal: "`v` is a view",
+        },
+        EffectTestCase {
+            description: "SHOW COLUMNS of a table in a schema the case created reads that schema",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["SHOW COLUMNS IN s1.u"],
+            expected_statements: &[
+                "SELECT column_name AS col_name FROM information_schema.columns WHERE table_catalog = 'memory' AND table_schema = 's1' AND table_name = 'u' ORDER BY ordinal_position",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DESCRIBE FUNCTION of a function of two parameters, whose layout no recording shows, is refused",
+            setup: &["CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a + b"],
+            statements: &["DESCRIBE FUNCTION f"],
+            expected_statements: &[],
+            expected_refusal: "other than one parameter",
+        },
+        EffectTestCase {
+            description: "SHOW USER FUNCTIONS after a temporary function is refused",
+            setup: &["CREATE TEMPORARY FUNCTION g(x INT) RETURNS INT RETURN x"],
+            statements: &["SHOW USER FUNCTIONS"],
+            expected_statements: &[],
+            expected_refusal: "temporary SQL function",
+        },
+        EffectTestCase {
+            description: "DESCRIBE QUERY of a nested type, which Databricks writes otherwise, is refused",
+            setup: &[],
+            statements: &["DESCRIBE QUERY SELECT array(1, 2) AS a"],
+            expected_statements: &[],
+            expected_refusal: "no rule shows how Databricks describes a ARRAY",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                converted.map_or_else(|_| Vec::new(), |converted| converted.statements),
+                reason.contains(test_case.expected_refusal),
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_case_recording_returned_rows_when_converted_then_each_statement_returns_what_databricks_returns()
  {
     let test_cases = [

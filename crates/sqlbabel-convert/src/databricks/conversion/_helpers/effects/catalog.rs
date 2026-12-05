@@ -27,6 +27,8 @@ pub(crate) struct Column {
     pub(crate) default: Option<String>,
     /// Whether the default reads times only as recorded under a session zone other than UTC, or has none.
     pub(crate) default_zoned: bool,
+    /// The comment it was defined with, which DuckDB is not told and only `DESCRIBE TABLE` reads.
+    pub(crate) comment: Option<String>,
 }
 
 /// A table or view the case defined, and the table features that decide which statements Databricks accepts on it.

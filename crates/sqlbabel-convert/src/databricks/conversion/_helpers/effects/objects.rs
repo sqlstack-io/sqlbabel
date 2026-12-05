@@ -198,6 +198,7 @@ pub(crate) fn create_table(
                     not_null: false,
                     default: None,
                     default_zoned: true,
+                    comment: None,
                 })
                 .collect();
             (format!("{head} AS {sql}"), columns)
@@ -340,7 +341,7 @@ fn defined_columns(
     Ok(columns)
 }
 
-/// One column definition: a name, a type, `NOT NULL`, a default where `defaults` allows one and a comment, which no probe reads.
+/// One column definition: a name, a type, `NOT NULL`, a default where `defaults` allows one and a comment, which only `DESCRIBE TABLE` reads.
 pub(crate) fn column_definition(
     node: &Value,
     defaults: bool,
@@ -385,6 +386,7 @@ pub(crate) fn column_definition(
         not_null: field(column, "nullable") == &Value::Bool(false),
         default,
         default_zoned,
+        comment: field(column, "comment").as_str().map(str::to_owned),
     })
 }
 
@@ -607,6 +609,7 @@ fn view_query(
             not_null: false,
             default: None,
             default_zoned: true,
+            comment: None,
         })
         .collect::<Vec<_>>();
     for column in &columns {

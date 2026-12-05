@@ -282,6 +282,14 @@ fn alter_column(
         (Some("DropDefault"), _) => (format!("{head} DROP DEFAULT"), column.not_null, None),
         (None, Some(object)) if object.contains_key("Comment") => {
             let text = object["Comment"].as_str().unwrap_or_default();
+            if let Some(changed) = catalog
+                .relation_mut(table)?
+                .columns
+                .iter_mut()
+                .find(|changed| changed.name == column.name)
+            {
+                changed.comment = Some(text.to_owned());
+            }
             return Ok(format!(
                 "COMMENT ON COLUMN {}.{} IS '{}'",
                 relation_sql(table),
