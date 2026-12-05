@@ -4,7 +4,7 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::statements::_helpers::constructs::{column_types, constructs};
 use crate::statements::tests::test_types::{
-    ColumnTypesTestCase, ConstructsTestCase, DatabricksConstructsTestCase,
+    ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase,
 };
 
 /// Keys of a Databricks query and of the input fixture around it: clauses, a Databricks-only operator, the fixture's WITH and VALUES.
@@ -36,6 +36,15 @@ const KEYWORD_PROBED: &[&str] = &[
     "spelling:trim_from",
     "spelling:trim_leading_from",
     "spelling:trim_trailing_characters_from",
+];
+
+/// Keys Snowflake's input fixture, `WITH input AS (SELECT 1 AS ordinal, CAST(… AS NUMBER(38,0)) AS k UNION ALL …)`, would hold.
+const SNOWFLAKE_FIXTURE_PROBED: &[&str] = &[
+    "cast:NUMBER",
+    "clause:union_all",
+    "clause:with",
+    "node:cast",
+    "node:union",
 ];
 
 /// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
@@ -104,55 +113,55 @@ fn given_a_statement_snowflake_cannot_parse_when_reading_constructs_then_only_a_
 #[test]
 fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_reads_it() {
     let test_cases = [
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "Databricks-only syntax keys its own query, not the VALUES fixture every case shares",
             query: "SELECT x1 DIV x1 AS r FROM input ORDER BY ordinal",
             probed: PROBED,
             expected_keys: &["clause:order_by", "fn:DIV", "node:select"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "SUBSTR and SUBSTRING written with FROM key their own spellings, not the comma call's shape",
             query: "SELECT SUBSTR ( x1 FROM 2 ) AS r , SUBSTRING ( x1 FROM 2 FOR 3 ) AS s FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:substr_from", "spelling:substring_from"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "SUBSTR written with a comma keeps the call's shape",
             query: "SELECT SUBSTR ( x1 , 2 ) AS r FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["call:SUBSTR"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "the >>> operator keys its spelling, not SHIFTRIGHTUNSIGNED's call",
             query: "SELECT x1 >>> 2 AS r FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:shift_right_unsigned"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "DIV and OVERLAY written with keywords key their spellings",
             query: "SELECT x1 DIV 2 AS r , OVERLAY ( x1 PLACING 'a' FROM 2 ) AS s FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:div_operator", "spelling:overlay_placing"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "IS DISTINCT FROM and IS NOT DISTINCT FROM key their spellings apart from <=>",
             query: "SELECT x1 IS DISTINCT FROM x1 AS r , x1 IS NOT DISTINCT FROM x1 AS s FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:is_distinct_from", "spelling:is_not_distinct_from"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "<=> keys its operator spelling",
             query: "SELECT x1 <=> x1 AS r FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:null_safe_eq_operator"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "POSITION written with IN keys its spelling, the comma call its shape",
             query: "SELECT POSITION ( 'a' IN x1 ) AS r , position ( 'a' , x1 ) AS s FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["call:POSITION", "spelling:position_in"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "TRIM keys its position and whether it names the characters to trim",
             query: "SELECT TRIM ( BOTH 'a' FROM x1 ) AS r , TRIM ( LEADING FROM x1 ) AS s , TRIM ( 'a' FROM x1 ) AS t , TRIM ( TRAILING 'a' FROM x1 ) AS u , TRIM ( FROM x1 ) AS v FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
@@ -164,7 +173,7 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:trim_trailing_characters_from",
             ],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "typed number suffixes and a raw string key their spellings, a plain number none of them",
             query: "SELECT 5Y AS a , 5S AS b , 5L AS c , 1.5D AS d , 1.5F AS e , 1.5BD AS f , r'a' AS g , 5 AS h FROM input ORDER BY ordinal",
             probed: QUERY_PROBED,
@@ -178,7 +187,7 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:tinyint_literal",
             ],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a pipe, a qualified star and a table alias's column list key their spellings",
             query: "SELECT q.* FROM input AS q ( o , a ) |> WHERE a > 0",
             probed: QUERY_PROBED,
@@ -188,25 +197,25 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:table_column_aliases",
             ],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a cast to TIMESTAMP_NTZ keys the no-time-zone type, not the session-zone TIMESTAMP",
             query: "SELECT CAST ( x1 AS TIMESTAMP_NTZ ) AS r FROM input ORDER BY ordinal",
             probed: TIMESTAMP_PROBED,
             expected_keys: &["cast:TIMESTAMPNTZ"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a cast to TIMESTAMP WITHOUT TIME ZONE keys the no-time-zone type too",
             query: "SELECT CAST ( x1 AS TIMESTAMP WITHOUT TIME ZONE ) AS r FROM input ORDER BY ordinal",
             probed: TIMESTAMP_PROBED,
             expected_keys: &["cast:TIMESTAMPNTZ"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a cast to TIMESTAMP or TIMESTAMP_LTZ keys the session-zone type",
             query: "SELECT CAST ( x1 AS TIMESTAMP ) AS r , CAST ( x1 AS TIMESTAMP_LTZ ) AS s FROM input ORDER BY ordinal",
             probed: TIMESTAMP_PROBED,
             expected_keys: &["cast:TIMESTAMPTZ"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "an aggregate's FILTER, a join hint, a table function in FROM and GROUPING SETS key apart",
             query: "SELECT /*+ MERGEJOIN(b) */ count ( * ) FILTER ( WHERE x1 > 0 ) AS n FROM range ( 3 ) AS a JOIN input AS b ON a.id = b.ordinal GROUP BY GROUPING SETS ( ( b.x1 ) )",
             probed: QUERY_PROBED,
@@ -217,25 +226,25 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:table_function",
             ],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a partitioning hint, an unfiltered aggregate and * EXCEPT key no join hint, FILTER or set operator",
             query: "SELECT /*+ REPARTITION(2) */ count ( x1 ) AS n FROM ( SELECT * EXCEPT ( ordinal ) FROM input ) AS t",
             probed: QUERY_PROBED,
             expected_keys: &["spelling:star_except"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "an EXCEPT set operation keeps the set operator's spelling",
             query: "SELECT x1 FROM input EXCEPT SELECT x1 FROM input WHERE x1 > 0",
             probed: QUERY_PROBED,
             expected_keys: &["spelling:except"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "* EXCEPT with a MINUS set operation keys MINUS and the star, not EXCEPT",
             query: "SELECT * EXCEPT ( ordinal ) FROM input MINUS SELECT * EXCEPT ( ordinal ) FROM input WHERE x1 > 0",
             probed: QUERY_PROBED,
             expected_keys: &["spelling:star_except"],
         },
-        DatabricksConstructsTestCase {
+        ProbedConstructsTestCase {
             description: "a statement the parser cannot read holds no tree construct, so it links to no form",
             query: "SELECT ( x1 AS r FROM input",
             probed: PROBED,
@@ -265,6 +274,58 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             .copied()
             .filter(|key| keys.iter().any(|held| held == key))
             .collect();
+        assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_snowflake_case_when_reading_constructs_then_the_input_fixture_keys_nothing() {
+    let test_cases = [
+        ProbedConstructsTestCase {
+            description: "the fixture's WITH, UNION ALL and CASTs key nothing when the query has none of its own",
+            query: "SELECT k FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_FIXTURE_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "a query's own WITH, UNION ALL and CAST key, though the fixture joins its WITH",
+            query: "WITH q AS (SELECT CAST(k AS NUMBER(38,0)) AS c FROM input UNION ALL SELECT k FROM input) SELECT c FROM q",
+            probed: SNOWFLAKE_FIXTURE_PROBED,
+            expected_keys: &[
+                "cast:NUMBER",
+                "clause:union_all",
+                "clause:with",
+                "node:cast",
+                "node:union",
+            ],
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join(EVIDENCE_FILE)).expect("the repository policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"relational\"\nconstruct = \"node:select\"\nsession_profile = \"utc-v1\"\n\n\
+             [[case]]\nid = \"fixture\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"k\", type = \"NUMBER(38,0)\" }}]\nrows = [[\"1\"], [\"2\"]]\n\
+             query = \"{}\"\norder = \"ordered\"\ntags = [\"null\", \"duplicates\", \"empty-input\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("fixture.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let keys = constructs(&cases[0], &Default::default()).expect("constructs are read");
+
+        let found: Vec<&str> = test_case
+            .probed
+            .iter()
+            .copied()
+            .filter(|key| keys.iter().any(|held| held == key))
+            .collect();
+        assert!(
+            cases[0].source_sql.contains("UNION ALL"),
+            "the fixture holds two rows"
+        );
         assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
     }
 }
@@ -302,7 +363,7 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
             let case = &cases[0];
             constructs(
                 &sqlbabel_evidence::cases::models::LoadedCase {
-                    source_sql: format!("SELECT CAST(NULL AS {data_type})"),
+                    query_sql: format!("SELECT CAST(NULL AS {data_type})"),
                     inputs: Vec::new(),
                     ..case.clone()
                 },

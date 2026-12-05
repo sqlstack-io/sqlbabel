@@ -7,6 +7,21 @@ pub(crate) fn source_sql(case: &CaseDefinition, spelling: Spelling) -> String {
     numbered_source_sql(case, spelling, 1)
 }
 
+/// The case's own statement, without the input fixture: its query as written, or its expression selected from `input` in order.
+pub(crate) fn case_query(case: &CaseDefinition, spelling: Spelling) -> String {
+    let written = match spelling {
+        Spelling::Source => case.expression.as_ref().or(case.query.as_ref()),
+        Spelling::Canonical => case.canonical.as_ref(),
+    };
+    match (&case.expression, written) {
+        (Some(_), Some(expression)) => format!(
+            "SELECT {expression} AS {VALUE_COLUMN} FROM {INPUT_RELATION} ORDER BY {ORDINAL_COLUMN}"
+        ),
+        (None, Some(query)) => query.clone(),
+        (_, None) => String::new(),
+    }
+}
+
 /// The source SQL with the input rows numbered from `first`, so a row alone keeps its ordinal.
 fn numbered_source_sql(case: &CaseDefinition, spelling: Spelling, first: usize) -> String {
     let rows: Vec<String> = case

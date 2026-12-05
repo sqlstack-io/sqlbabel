@@ -8,7 +8,6 @@ use sqlbabel_diagnostics::classification::main::classify::classify;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
-use sqlbabel_evidence::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
@@ -51,7 +50,7 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
 
 /// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_` and the EXCEPT spelling only for an EXCEPT set operation, not MINUS, as `* EXCEPT (...)` tokenizes the same; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
-    sql_constructs(case, measured_sql(case), own)
+    sql_constructs(case, &case.query_sql, own)
 }
 
 /// Every construct and spelling key of the case's setup statements, read as its statement is; a setup statement that does not parse keeps its token spellings.
@@ -66,7 +65,7 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
 
 /// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
-    let read: Vec<Expression> = std::iter::once(measured_sql(case))
+    let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
         .chain(case.setup.iter().map(String::as_str))
         .flat_map(|sql| parsed(sql, case.source_dialect).unwrap_or_default())
         .collect();
@@ -183,22 +182,6 @@ fn databricks_cast_type_name(data_type: &DataType) -> String {
     }
 }
 
-/// The SQL whose constructs count: a Databricks, PostgreSQL or SQLite case's own query, without the input fixture every case shares.
-fn measured_sql(case: &LoadedCase) -> &str {
-    if case.source_dialect.is_snowflake() {
-        return &case.source_sql;
-    }
-    if case.source_dialect == EvidenceDialect::Sqlite {
-        return sqlite_query(case);
-    }
-    let mut names: Vec<&str> = vec![ORDINAL_COLUMN];
-    names.extend(case.inputs.iter().map(|input| input.column.name.as_str()));
-    let marker = format!(" AS {INPUT_RELATION}({})) ", names.join(", "));
-    case.source_sql
-        .split_once(&marker)
-        .map_or(case.source_sql.as_str(), |(_, query)| query)
-}
-
 /// The statements of `sql` as its source dialect's parser reads them, or why it cannot.
 fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String> {
     match dialect {
@@ -215,46 +198,4 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }
-}
-
-/// How many rows a SQLite fixture of the ordinal alone holds, `WITH input(ordinal) AS (VALUES (1), …) `, or 0 when the SQL starts with none.
-fn ordinal_rows(source_sql: &str) -> usize {
-    let prefix = format!("WITH {INPUT_RELATION}({ORDINAL_COLUMN}) AS (VALUES (1)");
-    let Some(mut rest) = source_sql.strip_prefix(&prefix) else {
-        return 0;
-    };
-    let mut rows = 1;
-    while let Some(after) = rest.strip_prefix(&format!(", ({})", rows + 1)) {
-        rest = after;
-        rows += 1;
-    }
-    rows
-}
-
-/// Row `row` of a SQLite case's fixture as its `VALUES` list writes it: the ordinal, then each input's cell.
-fn sqlite_row(case: &LoadedCase, row: usize) -> String {
-    let mut cells: Vec<String> = vec![(row + 1).to_string()];
-    for input in &case.inputs {
-        cells.push(input.cells.get(row).cloned().unwrap_or_default());
-    }
-    format!("({})", cells.join(", "))
-}
-
-/// A SQLite case's own query: its source SQL after `WITH input(ordinal, …) AS (VALUES (1, …), …) `.
-fn sqlite_query(case: &LoadedCase) -> &str {
-    let mut names: Vec<&str> = vec![ORDINAL_COLUMN];
-    names.extend(case.inputs.iter().map(|input| input.column.name.as_str()));
-    let rows = case
-        .inputs
-        .first()
-        .map_or_else(|| ordinal_rows(&case.source_sql), |input| input.cells.len());
-    let written: Vec<String> = (0..rows).map(|row| sqlite_row(case, row)).collect();
-    let fixture = format!(
-        "WITH {INPUT_RELATION}({}) AS (VALUES {}) ",
-        names.join(", "),
-        written.join(", ")
-    );
-    case.source_sql
-        .strip_prefix(&fixture)
-        .unwrap_or(case.source_sql.as_str())
 }

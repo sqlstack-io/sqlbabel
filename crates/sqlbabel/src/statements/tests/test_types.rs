@@ -26,7 +26,7 @@ pub(crate) struct ConstructsTestCase {
     pub(crate) expected_ok: bool,
 }
 
-pub(crate) struct DatabricksConstructsTestCase {
+pub(crate) struct ProbedConstructsTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,
     /// The keys looked for in its constructs.
