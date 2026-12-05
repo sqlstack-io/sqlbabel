@@ -71,6 +71,9 @@ pub struct Statement {
 pub struct Call {
     pub name: String,
     pub arguments: Vec<String>,
+    /// Whether a parser walk recorded the call, so `arguments` are its arguments as written; false for a call a rule's shape recorded, whose arguments are the ones that rule converted.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub parsed: bool,
 }
 
 /// What an effect case's receipt must name: the SHA-256 of each part of the case, and how many statements and probes it has.

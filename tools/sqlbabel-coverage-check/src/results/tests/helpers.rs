@@ -279,6 +279,7 @@ pub(crate) fn typed_credits(
                     .iter()
                     .map(|family| (*family).to_owned())
                     .collect(),
+                parsed: true,
             })
             .collect(),
         constructs: constructs.iter().map(|key| (*key).to_owned()).collect(),
@@ -297,6 +298,73 @@ pub(crate) fn typed_credits(
         .map(|(id, _)| *id)
         .filter(|id| credited(&report, id))
         .collect())
+}
+
+/// The forms among `forms`, each an id and its grammar, that one matching statement credits by name, and its ambiguous calls, when it makes `calls`: each a name, an argument count and whether a parser walk recorded it.
+pub(crate) fn arity_credits(
+    forms: &[(&'static str, &str)],
+    calls: &[(&str, usize, bool)],
+) -> (Vec<&'static str>, Vec<String>) {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let added: String = forms
+        .iter()
+        .map(|(id, grammar)| call_form(id, grammar))
+        .collect();
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    std::fs::write(&catalogue, format!("{text}{added}")).expect("catalogue written");
+    let translation = directory.path().join("translation");
+    for name in [
+        "not-translatable.toml",
+        "reviews/results.toml",
+        "obligations/functions.toml",
+    ] {
+        write(&translation, name, "");
+    }
+    write(&translation, "form-links.toml", LINKS);
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)
+        .expect("files load");
+    let constructs: Vec<String> = calls
+        .iter()
+        .map(|(name, _, _)| format!("{FUNCTION_PREFIX}{name}"))
+        .collect();
+    let constructs: Vec<&str> = constructs.iter().map(String::as_str).collect();
+    let statement = RecordedStatement {
+        calls: calls
+            .iter()
+            .map(|(name, count, parsed)| RecordedCall {
+                name: (*name).to_owned(),
+                arguments: vec!["untyped".to_owned(); *count],
+                parsed: *parsed,
+            })
+            .collect(),
+        ..statement("f.toml#c", StatementOutcome::Matching, &constructs)
+    };
+    let report = measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![statement],
+        },
+    )
+    .expect("measured");
+    let credited = forms
+        .iter()
+        .map(|(id, _)| *id)
+        .filter(|id| credited(&report, id))
+        .collect();
+    let ambiguous = report
+        .ambiguous_calls
+        .get("f.toml#c")
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect();
+    (credited, ambiguous)
 }
 
 /// Whether a statement links to the form `id` in `report`.
@@ -934,6 +1002,7 @@ pub(crate) fn stray_count_if(
         calls: vec![RecordedCall {
             name: "COUNT_IF".to_owned(),
             arguments: vec!["INT4".to_owned()],
+            parsed: true,
         }],
         error_sqlstate: sqlstate.map(str::to_owned),
         ..statement(reference, outcome, &["node:select", "fn:COUNT_IF"])

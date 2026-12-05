@@ -8,7 +8,7 @@ use crate::results::_helpers::files::{
     subjects,
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
-use crate::results::_helpers::links::{FunctionIndex, link_statement};
+use crate::results::_helpers::links::{FunctionIndex, ambiguous_calls, link_statement};
 use crate::results::_helpers::no_overload::no_overload_citations;
 use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::uncredited::uncredited_cases;
@@ -449,6 +449,14 @@ pub(crate) fn assemble(
     let (mut forms, families) = family_tallies(&form_results);
     forms.uncredited_cases = uncredited.len();
     let (capture_forms, effect_receipt_forms) = needing_forms(&form_results);
+    let ambiguous: BTreeMap<String, BTreeSet<String>> = statements
+        .iter()
+        .map(|statement| {
+            let calls = ambiguous_calls(statement, &functions, &files.links);
+            (statement.reference.clone(), calls)
+        })
+        .filter(|(_, calls)| !calls.is_empty())
+        .collect();
     ResultsReport {
         forms,
         families,
@@ -488,6 +496,7 @@ pub(crate) fn assemble(
         no_overload_citations: no_overload_citations(&files.obligations, statements, &files.links),
         corrected_forms: files.corrected_forms.clone(),
         unsigned_signoffs: files.unsigned_signoffs.iter().cloned().collect(),
+        ambiguous_calls: ambiguous,
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

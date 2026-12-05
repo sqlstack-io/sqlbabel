@@ -8,6 +8,13 @@
 # reviewer reads this file in full before a figure is published.
 
 # A bound parameter marker: ?, ?NNN, :name, @name or $name, as the parameters page lists them.
+# A date and time function called with a modifier: DATE, TIME, DATETIME, JULIANDAY or UNIXEPOCH with
+# more than one argument, or STRFTIME with more than two. The modifiers page's grammar calls DATETIME,
+# but its modifiers apply to every one of them.
+[[link]]
+constructs = ["spelling:date_modifier"]
+forms = ["sl.functions.datetime.modifiers"]
+
 [[link]]
 constructs = ["node:placeholder"]
 forms = ["sl.expressions.expr.bind-parameter", "sl.expressions.expr.parameters"]

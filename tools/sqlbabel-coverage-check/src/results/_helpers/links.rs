@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::models::{FormStatus, SyntaxCoverage};
+use crate::results::_helpers::arity::{Arity, fits_arity, grammar_arity};
 use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
     CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_OPTIONALLY_NAMED, CALL_ORDERED, CALL_OVER,
@@ -20,8 +21,8 @@ pub(crate) struct FunctionIndex {
     pub(crate) forms: BTreeMap<String, Vec<FunctionForm>>,
     /// The type families a form's first argument takes, for the forms `argument-types.toml` lists.
     pub(crate) first: BTreeMap<String, BTreeSet<String>>,
-    /// The argument count of each form `first` lists whose one grammar line takes a fixed number of arguments.
-    pub(crate) arity: BTreeMap<String, usize>,
+    /// The argument counts each function form's grammar lines take, from its reading where one parses.
+    pub(crate) arity: BTreeMap<String, Vec<Arity>>,
     pub(crate) sha256: String,
 }
 
@@ -147,7 +148,7 @@ pub(crate) fn function_index(
         .filter_map(|reading| Some((reading.form.as_str(), reading.grammar.first()?.as_str())))
         .collect();
     let mut forms: BTreeMap<String, Vec<FunctionForm>> = BTreeMap::new();
-    let mut arity: BTreeMap<String, usize> = BTreeMap::new();
+    let mut arity: BTreeMap<String, Vec<Arity>> = BTreeMap::new();
     for form in coverage
         .catalogue
         .get(FUNCTIONS_FAMILY)
@@ -160,6 +161,10 @@ pub(crate) fn function_index(
         let read = readings
             .get(form.id.as_str())
             .and_then(|grammar| call_shape(grammar));
+        let lines: Vec<&str> = match (read.is_some(), readings.get(form.id.as_str())) {
+            (true, Some(grammar)) => vec![*grammar],
+            _ => form.grammar.iter().map(String::as_str).collect(),
+        };
         let Some((name, shape)) = read.or_else(|| call_shape(form.grammar.first()?)) else {
             continue;
         };
@@ -168,16 +173,16 @@ pub(crate) fn function_index(
             false => shape,
         };
         forms
-            .entry(name)
+            .entry(name.clone())
             .or_default()
             .push((form.id.clone(), shape));
-        if let ([grammar], true, None) = (
-            form.grammar.as_slice(),
-            first.contains_key(&form.id),
-            readings.get(form.id.as_str()),
-        ) && let Some(count) = fixed_arity(grammar)
-        {
-            arity.insert(form.id.clone(), count);
+        let arities: Vec<Arity> = lines
+            .into_iter()
+            .filter(|line| call_shape(line).is_some_and(|(called, _)| called == name))
+            .map(grammar_arity)
+            .collect();
+        if !arities.is_empty() {
+            arity.insert(form.id.clone(), arities);
         }
     }
     let mut text: String = String::new();
@@ -192,8 +197,15 @@ pub(crate) fn function_index(
         let families: Vec<&str> = families.iter().map(String::as_str).collect();
         text.push_str(&format!("first {id} {}\n", families.join(",")));
     }
-    for (id, count) in &arity {
-        text.push_str(&format!("arity {id} {count}\n"));
+    for (id, arities) in &arity {
+        let arities: Vec<String> = arities
+            .iter()
+            .map(|(fewest, most)| match most {
+                Some(most) => format!("{fewest}-{most}"),
+                None => format!("{fewest}-"),
+            })
+            .collect();
+        text.push_str(&format!("arity {id} {}\n", arities.join(",")));
     }
     FunctionIndex {
         sha256: content_sha256(text.as_bytes()),
@@ -201,19 +213,6 @@ pub(crate) fn function_index(
         first: first.clone(),
         arity,
     }
-}
-
-/// The number of arguments a call grammar takes when it is fixed: no optional, repeated or alternative part.
-fn fixed_arity(grammar: &str) -> Option<usize> {
-    let open = grammar.find('(')?;
-    let inner = grammar[open + 1..].trim_end().strip_suffix(')')?;
-    if inner.contains(['[', '{', '|', '(']) || inner.contains("...") {
-        return None;
-    }
-    Some(match inner.trim().is_empty() {
-        true => 0,
-        false => inner.matches(',').count() + 1,
-    })
 }
 
 /// Whether `calls` fit form `id` under each of the function `names` a link joins.
@@ -225,16 +224,11 @@ fn fits_every_name(
 ) -> bool {
     names
         .iter()
-        .all(|name| calls_fit((id, name), calls, functions, None))
+        .all(|name| calls_fit((id, name), calls, functions))
 }
 
-/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with `count` arguments when given, or the form lists none, or the statement records no call of `name`.
-fn calls_fit(
-    (id, name): (&str, &str),
-    calls: &[RecordedCall],
-    functions: &FunctionIndex,
-    count: Option<&usize>,
-) -> bool {
+/// Whether the statement's `calls` of `name` fit form `id` by their first argument: some call's first argument is a family the form takes, or the form lists none, or the statement records no call of `name`.
+fn calls_fit((id, name): (&str, &str), calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
     let Some(families) = functions.first.get(id) else {
         return true;
     };
@@ -245,10 +239,89 @@ fn calls_fit(
         fits |= call
             .arguments
             .first()
-            .is_some_and(|family| families.contains(family))
-            && count.is_none_or(|count| call.arguments.len() == *count);
+            .is_some_and(|family| families.contains(family));
     }
     !typed || fits
+}
+
+/// Whether one recorded `call` fits form `id`: its first argument is a family the form takes, when the form lists any, and, for a call a parser walk recorded, its argument count one the form's grammar takes, when the grammar reads.
+fn call_fits(id: &str, call: &RecordedCall, functions: &FunctionIndex) -> bool {
+    let typed = functions.first.get(id).is_none_or(|families| {
+        call.arguments
+            .first()
+            .is_some_and(|family| families.contains(family))
+    });
+    let counted = !call.parsed
+        || functions
+            .arity
+            .get(id)
+            .is_none_or(|arities| fits_arity(arities, call.arguments.len()));
+    typed && counted
+}
+
+/// The forms the function `name` links to in a statement using `used` and making `calls`, by call shape and `[[within]]` clause; then, when the statement records calls of `name`, only those its calls fit: its parsed calls when a parser walk recorded any, which hold every call as written, else its rules' shapes. A parsed call two forms fit is ambiguous: it credits neither, and is returned as `NAME/<count>`; a rule's shape credits every form it fits.
+fn name_forms(
+    name: &str,
+    (used, calls): (&BTreeSet<&str>, &[RecordedCall]),
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> (BTreeSet<String>, Vec<String>) {
+    let shaped: Vec<&String> = functions
+        .forms
+        .get(name)
+        .into_iter()
+        .flatten()
+        .filter(|(id, shape)| {
+            let fits = |shape: &str| used.contains(format!("{shape}{name}").as_str());
+            let shaped = match *shape == CALL_OPTIONALLY_NAMED {
+                true => fits(CALL) || fits(CALL_NAMED),
+                false => fits(shape),
+            };
+            shaped && within_met(id, used, links)
+        })
+        .map(|(id, _)| id)
+        .collect();
+    let named: Vec<&RecordedCall> = calls.iter().filter(|call| call.name == name).collect();
+    let parsed = named.iter().any(|call| call.parsed);
+    let recorded: Vec<&RecordedCall> = named
+        .into_iter()
+        .filter(|call| call.parsed || !parsed)
+        .collect();
+    if recorded.is_empty() {
+        return (shaped.into_iter().cloned().collect(), Vec::new());
+    }
+    let mut forms: BTreeSet<String> = BTreeSet::new();
+    let mut ambiguous: Vec<String> = Vec::new();
+    for call in recorded {
+        let fitting: Vec<&&String> = shaped
+            .iter()
+            .filter(|id| call_fits(id, call, functions))
+            .collect();
+        match (call.parsed, fitting.as_slice()) {
+            (true, [_, _, ..]) => ambiguous.push(format!("{name}/{}", call.arguments.len())),
+            _ => forms.extend(fitting.into_iter().map(|id| (**id).clone())),
+        }
+    }
+    (forms, ambiguous)
+}
+
+/// The calls of `statement` that two of their name's forms both fit, as `NAME/<count>`, each once.
+pub(crate) fn ambiguous_calls(
+    statement: &RecordedStatement,
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> BTreeSet<String> {
+    let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
+    let names: BTreeSet<&str> = statement
+        .calls
+        .iter()
+        .map(|call| call.name.as_str())
+        .filter(|name| used.contains(format!("{FUNCTION_PREFIX}{name}").as_str()))
+        .collect();
+    names
+        .into_iter()
+        .flat_map(|name| name_forms(name, (&used, &statement.calls), functions, links).1)
+        .collect()
 }
 
 /// Whether a statement using `used` holds every construct the `[[within]]` entries naming `form` need.
@@ -276,23 +349,12 @@ fn construct_forms(
 ) -> (BTreeSet<String>, bool) {
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut accounted = false;
-    let named = construct
+    if let Some(name) = construct
         .strip_prefix(FUNCTION_PREFIX)
-        .and_then(|name| functions.forms.get(name));
-    for (id, shape) in named.into_iter().flatten() {
+        .filter(|name| functions.forms.contains_key(*name))
+    {
         accounted = true;
-        let name = &construct[FUNCTION_PREFIX.len()..];
-        let fits = |shape: &str| used.contains(format!("{shape}{name}").as_str());
-        let shaped = match *shape == CALL_OPTIONALLY_NAMED {
-            true => fits(CALL) || fits(CALL_NAMED),
-            false => fits(shape),
-        };
-        if shaped
-            && calls_fit((id, name), calls, functions, functions.arity.get(id))
-            && within_met(id, used, links)
-        {
-            forms.insert(id.clone());
-        }
+        forms.extend(name_forms(name, (used, calls), functions, links).0);
     }
     for link in &links.links {
         if !link.constructs.iter().any(|key| key == construct) {

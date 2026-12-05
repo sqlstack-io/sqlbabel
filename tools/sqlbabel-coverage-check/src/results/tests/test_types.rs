@@ -450,3 +450,14 @@ pub(crate) struct UnsignedListTestCase {
     pub(crate) unsigned: String,
     pub(crate) expected_problem: &'static str,
 }
+
+/// One statement's calls of a name whose catalogued forms take different argument counts, and the forms it credits and the calls it leaves ambiguous.
+pub(crate) struct ArityTestCase {
+    pub(crate) description: &'static str,
+    /// The forms of the name, each an id and its grammar.
+    pub(crate) forms: &'static [(&'static str, &'static str)],
+    /// Each call's name, argument count and whether a parser walk recorded it.
+    pub(crate) calls: &'static [(&'static str, usize, bool)],
+    pub(crate) expected_forms: &'static [&'static str],
+    pub(crate) expected_ambiguous: &'static [&'static str],
+}
