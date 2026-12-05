@@ -587,19 +587,132 @@ forms = ["sl.transaction_session.rollback-stmt"]
 reason = "An effect case's ROLLBACK."
 constructs = ["node:rollback"]
 
+# The parts of CREATE TABLE, the INSERT forms, RETURNING and a qualified table name: the statement
+# reader keys each effect case's statements, setup included, by the part it writes.
 [[cited_forms]]
-forms = ["sl.ddl.column-constraint.check", "sl.ddl.column-constraint.collate", "sl.ddl.column-constraint.default", "sl.ddl.column-constraint.foreign-key", "sl.ddl.column-constraint.generated", "sl.ddl.column-constraint.not-null", "sl.ddl.column-constraint.primary-key", "sl.ddl.column-constraint.unique", "sl.ddl.column-def", "sl.ddl.column-name-list", "sl.ddl.conflict-clause", "sl.ddl.create-table-stmt.as-select", "sl.ddl.create-table-stmt.columns", "sl.ddl.foreign-key-clause", "sl.ddl.stricttables.strict-column-types", "sl.ddl.table-constraint.check", "sl.ddl.table-constraint.foreign-key", "sl.ddl.table-constraint.primary-key-autoincrement", "sl.ddl.table-constraint.primary-key-or-unique", "sl.ddl.table-options"]
-reason = "The parts of CREATE TABLE share node:create_table, which every effect case's setup holds, so this key only keeps them to effect cases; no key tells the constraints apart yet."
-constructs = ["node:create_table"]
+forms = ["sl.ddl.column-constraint.check"]
+reason = "A column's CHECK constraint."
+constructs = ["spelling:column_check"]
 
 [[cited_forms]]
-forms = ["sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values"]
-reason = "The INSERT forms share node:insert, which every effect case's setup holds, so this key only keeps them to effect cases."
-constructs = ["node:insert"]
+forms = ["sl.ddl.column-constraint.collate"]
+reason = "A column's COLLATE constraint."
+constructs = ["spelling:column_collate"]
 
 [[cited_forms]]
-forms = ["sl.dml.returning-clause", "sl.dml.qualified-table-name"]
-reason = "RETURNING and a qualified table name are parts of the UPDATE and DELETE grammars too, and no key tells them apart from the statement they are in, so no citation reaches them yet."
+forms = ["sl.ddl.column-constraint.default"]
+reason = "A column's DEFAULT constraint."
+constructs = ["spelling:column_default"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.foreign-key"]
+reason = "A column's REFERENCES constraint."
+constructs = ["spelling:column_references"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.generated"]
+reason = "A generated column: [GENERATED ALWAYS] AS (expr)."
+constructs = ["spelling:column_generated"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.not-null"]
+reason = "A column's NOT NULL constraint."
+constructs = ["spelling:column_not_null"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.primary-key"]
+reason = "A column's PRIMARY KEY constraint."
+constructs = ["spelling:column_primary_key"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-constraint.unique"]
+reason = "A column's UNIQUE constraint."
+constructs = ["spelling:column_unique"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-def"]
+reason = "A column definition in CREATE TABLE's list."
+constructs = ["spelling:column_def"]
+
+[[cited_forms]]
+forms = ["sl.ddl.column-name-list"]
+reason = "A parenthesised list of column names: an INSERT's target columns or an UPDATE's SET (a, b) =."
+constructs = ["spelling:column_name_list"]
+
+[[cited_forms]]
+forms = ["sl.ddl.conflict-clause"]
+reason = "A constraint's ON CONFLICT clause in CREATE TABLE; an upsert's ON CONFLICT is the upsert clause's."
+constructs = ["spelling:conflict_clause"]
+
+[[cited_forms]]
+forms = ["sl.ddl.create-table-stmt.as-select"]
+reason = "CREATE TABLE ... AS a query."
+constructs = ["spelling:create_table_as"]
+
+[[cited_forms]]
+forms = ["sl.ddl.create-table-stmt.columns"]
+reason = "CREATE TABLE with a list of columns."
+constructs = ["spelling:create_table_columns"]
+
+[[cited_forms]]
+forms = ["sl.ddl.foreign-key-clause"]
+reason = "A REFERENCES clause, of a column constraint or a table FOREIGN KEY."
+constructs = ["spelling:foreign_key_clause"]
+
+[[cited_forms]]
+forms = ["sl.ddl.stricttables.strict-column-types"]
+reason = "A STRICT table."
+constructs = ["spelling:table_strict"]
+
+[[cited_forms]]
+forms = ["sl.ddl.table-constraint.check"]
+reason = "A table CHECK constraint."
+constructs = ["spelling:table_check"]
+
+[[cited_forms]]
+forms = ["sl.ddl.table-constraint.foreign-key"]
+reason = "A table FOREIGN KEY constraint."
+constructs = ["spelling:table_foreign_key"]
+
+[[cited_forms]]
+forms = ["sl.ddl.table-constraint.primary-key-autoincrement"]
+reason = "A table PRIMARY KEY whose column is AUTOINCREMENT."
+constructs = ["spelling:table_primary_key_autoincrement"]
+
+[[cited_forms]]
+forms = ["sl.ddl.table-constraint.primary-key-or-unique"]
+reason = "A table PRIMARY KEY or UNIQUE constraint without AUTOINCREMENT."
+constructs = ["spelling:table_primary_key_or_unique"]
+
+[[cited_forms]]
+forms = ["sl.ddl.table-options"]
+reason = "A table option after CREATE TABLE's list: WITHOUT ROWID or STRICT."
+constructs = ["spelling:table_options"]
+
+[[cited_forms]]
+forms = ["sl.dml.insert-stmt.default-values"]
+reason = "INSERT ... DEFAULT VALUES."
+constructs = ["spelling:insert_default_values"]
+
+[[cited_forms]]
+forms = ["sl.dml.insert-stmt.select"]
+reason = "INSERT of a query."
+constructs = ["spelling:insert_select"]
+
+[[cited_forms]]
+forms = ["sl.dml.insert-stmt.values"]
+reason = "INSERT or REPLACE ... VALUES."
+constructs = ["spelling:insert_values"]
+
+[[cited_forms]]
+forms = ["sl.dml.returning-clause"]
+reason = "A RETURNING clause of INSERT, UPDATE or DELETE."
+constructs = ["spelling:returning"]
+
+[[cited_forms]]
+forms = ["sl.dml.qualified-table-name"]
+reason = "An UPDATE's or DELETE's table name with a schema, an alias or an index hint."
+constructs = ["spelling:qualified_table_name"]
 
 # The statement nodes of effect cases, and the parts of them no construct key tells apart.
 [[no_form]]
@@ -609,3 +722,7 @@ reason = "Each names a statement whose documented forms are listed under the eff
 [[no_form]]
 constructs = ["node:identifier", "node:tuple", "node:ordered"]
 reason = "A conflict target's or index's column name, a VALUES row and an index column's ASC or DESC are parts of the upsert, INSERT and CREATE INDEX grammars, whose forms count through their own cited cases."
+
+[[no_form]]
+constructs = ["spelling:column_check", "spelling:column_collate", "spelling:column_def", "spelling:column_default", "spelling:column_generated", "spelling:column_name_list", "spelling:column_not_null", "spelling:column_primary_key", "spelling:column_references", "spelling:column_unique", "spelling:conflict_clause", "spelling:create_table_as", "spelling:create_table_columns", "spelling:foreign_key_clause", "spelling:insert_default_values", "spelling:insert_select", "spelling:insert_values", "spelling:qualified_table_name", "spelling:returning", "spelling:table_check", "spelling:table_foreign_key", "spelling:table_options", "spelling:table_primary_key_autoincrement", "spelling:table_primary_key_or_unique", "spelling:table_strict"]
+reason = "Each names a part of an effect case's statement whose form counts through its own [[cited_forms]] group."
