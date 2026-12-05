@@ -100,6 +100,12 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             family="functions",
             expected_fills={"having_expression": "1"},
         ),
+        SignatureFillTestCase(
+            description="a KLL point quantile takes phi between 0 and 1, not any FLOAT64",
+            form="bq.functions.kll.kll-quantiles-extract-point-float64",
+            family="functions",
+            expected_fills={"phi": "0.5"},
+        ),
     ),
     ids=lambda case: case.description,
 )
