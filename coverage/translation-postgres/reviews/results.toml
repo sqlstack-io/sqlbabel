@@ -1,6 +1,6 @@
-# Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the forty-four not-translatable groups, the
-# four declared-refusal groups and the twenty-three declared convert-refusal groups are signed.
+# Sign-offs of the result-matching measure's link map, function links, not-translatable groups,
+# declared-refusal and declared convert-refusal groups, and corrected forms. Each binds the content
+# it was reviewed at; a change to that content leaves it unsigned until a reviewer reads it again.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"
@@ -427,3 +427,21 @@ subject = "declared-convert-refusal:polygon-of-circle"
 sha256 = "3f578c80f842248f72131b2dd55f4b3f3863e7e320d14368157ba3b00ebcd76f"
 scope = "full"
 reviewed_utc = "2026-12-04T14:12:30Z"
+
+[[signoff]]
+subject = "form-links"
+sha256 = "9233eebe69f99d39fcde1f756f826b020278c421f49ff6f5035baa8c5f767fb1"
+scope = "full"
+reviewed_utc = "2026-12-05T10:36:36Z"
+
+[[signoff]]
+subject = "function-links"
+sha256 = "47071e4f88ddfa05e71891760810b05769c59c095796e4b609774004fb846c26"
+scope = "full"
+reviewed_utc = "2026-12-05T10:36:36Z"
+
+[[signoff]]
+subject = "corrected-form:pg.functions.aggregate.string-agg-order-by"
+sha256 = "0d9a8a48cdbfc0009392343ee4c3a62820bf3304f185aab6e9a1a8059e9fd498"
+scope = "full"
+reviewed_utc = "2026-12-05T10:36:36Z"
