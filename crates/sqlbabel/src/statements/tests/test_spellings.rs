@@ -14,7 +14,11 @@ use crate::statements::_helpers::postgres_spellings::{
 };
 use crate::statements::_helpers::spellings::tree_spellings;
 use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
-use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
+use crate::statements::_helpers::sqlite_spellings::{
+    AGGREGATE_PAGE_FUNCTIONS, sqlite_token_spellings,
+};
+use crate::statements::tests::helpers::{aggregate_page_forms, sqlite_tree_keys};
+use crate::statements::tests::test_types::AggregatePageTestCase;
 use crate::statements::tests::test_types::{
     EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase, SqliteSpellingsTestCase,
     WordJoinedCallsTestCase,
@@ -998,6 +1002,18 @@ fn given_sqlite_clauses_the_tree_reads_as_others_when_reading_spellings_then_eac
             expected_absent_keys: &["spelling:from_subquery"],
         },
         SqliteSpellingsTestCase {
+            description: "a JOIN led by its keywords, in any order, is a keyword join",
+            sql: "SELECT * FROM t LEFT OUTER JOIN u ON t.a = u.a NATURAL JOIN v",
+            expected_keys: &["spelling:join_keyword"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a bare JOIN and a comma join are no keyword join",
+            sql: "SELECT * FROM t JOIN u ON t.a = u.a, v",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:join_keyword"],
+        },
+        SqliteSpellingsTestCase {
             description: "a scalar subquery, an IN subquery and a nested join read no subquery as a relation",
             sql: "SELECT (SELECT 1) AS x FROM (t JOIN u USING (a)) WHERE a IN (SELECT 1)",
             expected_keys: &[],
@@ -1425,5 +1441,71 @@ fn given_sqlite_effect_statements_when_reading_spellings_then_each_part_keys_its
             "{}: {keys:?}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_sqlite_calls_when_reading_tree_spellings_then_each_keys_the_call_form_it_writes() {
+    let test_cases = [
+        SqliteSpellingsTestCase {
+            description: "an aggregate the aggregate-function page names, outside a window, is an aggregate call with arguments",
+            sql: "SELECT group_concat(a, ',' ORDER BY a) AS r FROM t",
+            expected_keys: &["spelling:aggregate_call", "spelling:call_arguments"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "COUNT(*) nested in a scalar call is an aggregate call",
+            sql: "SELECT abs(count(*)) AS r FROM t",
+            expected_keys: &["spelling:aggregate_call", "spelling:call_arguments"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "an aggregate called over a window is a window call, not an aggregate call",
+            sql: "SELECT sum(a) OVER (ORDER BY a) AS r FROM t",
+            expected_keys: &["spelling:call_arguments"],
+            expected_absent_keys: &["spelling:aggregate_call"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a scalar call writes arguments but is no aggregate call",
+            sql: "SELECT upper(a) AS r FROM t",
+            expected_keys: &["spelling:call_arguments"],
+            expected_absent_keys: &["spelling:aggregate_call"],
+        },
+        SqliteSpellingsTestCase {
+            description: "CURRENT_DATE written without parentheses writes no arguments",
+            sql: "SELECT CURRENT_DATE AS r FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:call_arguments", "spelling:aggregate_call"],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = sqlite_tree_keys(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_the_sqlite_catalogue_when_reading_aggregate_calls_then_the_names_are_its_aggregate_page_forms()
+ {
+    let test_cases = [AggregatePageTestCase {
+        description: "the aggregate calls name exactly the forms the catalogue reads from the aggregate-function page",
+        source: "doc.lang-aggfunc",
+        expected_names: AGGREGATE_PAGE_FUNCTIONS,
+    }];
+    for test_case in test_cases {
+        let names = aggregate_page_forms(test_case.source);
+
+        assert_eq!(names, test_case.expected_names, "{}", test_case.description);
     }
 }

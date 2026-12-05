@@ -521,9 +521,26 @@ forms = ["sl.query.table-or-subquery.table"]
 reason = "A table name is part of nearly every query's grammar, so a construct key would credit it for any statement; its cases must read a table."
 constructs = ["node:table"]
 
+# An aggregate call, a function's arguments and the join keywords are part of nearly every query's
+# grammar, so their keys name no form themselves; each group's cited cases reach its form through them.
 [[cited_forms]]
-forms = ["sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments", "sl.query.select.join-keywords-any-order"]
-reason = "An aggregate call, a function's arguments and the join keywords are part of nearly every query's grammar, and no one key is shared by every case of each, so no citation reaches them yet."
+forms = ["sl.expressions.aggregate-function-invocation"]
+reason = "A call of a function the aggregate-function page names, outside a window, is part of every aggregate form's grammar; its cases must make one."
+constructs = ["spelling:aggregate_call"]
+
+[[cited_forms]]
+forms = ["sl.expressions.function-arguments"]
+reason = "A call's parenthesised argument list is part of every function form's grammar; its cases must write one."
+constructs = ["spelling:call_arguments"]
+
+[[cited_forms]]
+forms = ["sl.query.select.join-keywords-any-order"]
+reason = "A JOIN led by one of its keywords is part of every keyword join form's grammar; its cases must write one."
+constructs = ["spelling:join_keyword"]
+
+[[no_form]]
+constructs = ["spelling:aggregate_call", "spelling:call_arguments", "spelling:join_keyword"]
+reason = "part of the aggregate, function and join forms' grammar; only their [[cited_forms]] groups read them"
 
 # A column's COLLATE constraint other than BINARY read anywhere but as a comparison operand, which
 # conversion refuses: SQLite applies the collation wherever the column is sorted or grouped too.
