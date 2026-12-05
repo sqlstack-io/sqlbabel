@@ -300,11 +300,11 @@ pub(crate) fn typed_credits(
         .collect())
 }
 
-/// The forms among `forms`, each an id and its grammar, that one matching statement credits by name, and its ambiguous calls, when it makes `calls`: each a name, an argument count and whether a parser walk recorded it.
+/// The forms among `forms`, each an id and its grammar, that one matching statement credits by name, its ambiguous calls and its calls no form fits, when it makes `calls`: each a name, an argument count and whether a parser walk recorded it.
 pub(crate) fn arity_credits(
     forms: &[(&'static str, &str)],
     calls: &[(&str, usize, bool)],
-) -> (Vec<&'static str>, Vec<String>) {
+) -> (Vec<&'static str>, Vec<String>, Vec<String>) {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     let catalogue = root.join("catalogue/functions.toml");
@@ -364,7 +364,14 @@ pub(crate) fn arity_credits(
         .flatten()
         .cloned()
         .collect();
-    (credited, ambiguous)
+    let unfitted = report
+        .unfitted_calls
+        .get("f.toml#c")
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect();
+    (credited, ambiguous, unfitted)
 }
 
 /// Whether a statement links to the form `id` in `report`.
