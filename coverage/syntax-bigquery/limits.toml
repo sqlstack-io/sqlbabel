@@ -6272,3 +6272,27 @@ kind = "negative_neighbour"
 note = "the form without its required UNNEST after IN"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and dropping UNNEST leaves IN ( array_expression ), the documented parenthesised-list branch of value_set with one expression (operators, IN operator); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[limit]]
+form = "bq.functions.string.format"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.string-functions / `FORMAT`"
+sql = "SELECT FORMAT ( '%d %d' , 1 , 1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case continues the argument list under the one-specifier pattern '%d', which BigQuery refuses (Expected 2; Got 3); this one gives the pattern one specifier per argument"
+
+[[limit]]
+form = "bq.functions.time-series.gap-fill"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.time-series-functions / `GAP_FILL`"
+depths = [2, 8]
+outer_open = "SELECT * FROM GAP_FILL ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") , 'ts' , INTERVAL 1 HOUR )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts column for GAP_FILL to fill (Unrecognized column ts); this one nests the time-series fixture h1"

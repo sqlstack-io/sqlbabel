@@ -38989,13 +38989,6 @@ target = "<data_type_expression>"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.string.format.o005"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "bq.functions.string.format.o006"
 kind = "option_absent"
 required = true
@@ -39012,6 +39005,14 @@ id = "bq.functions.string.format.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.string.format.o005"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.string-functions / `FORMAT`"
+note = "the list continued at least once"
 
 [[obligation]]
 id = "bq.functions.string.from-base32.o001"
@@ -42005,6 +42006,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.time-series-functions / `GAP_FILL`"
 note = "query operands nested; no documented bound"
 
 [[obligation]]

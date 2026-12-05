@@ -119,6 +119,12 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             expected_fills={"key_type": "'AEAD_AES_GCM_256'"},
         ),
         SignatureFillTestCase(
+            description="a raw-bytes key takes a raw key type and a 16-byte AES key",
+            form="bq.functions.aead-encryption.keys-add-key-from-raw-bytes",
+            family="functions",
+            expected_fills={"key_type": "'AES_CBC_PKCS'", "raw_key_bytes": "b'0123456789012345'"},
+        ),
+        SignatureFillTestCase(
             description="GAP_FILL reads the time-series fixture and fills each named option",
             form="bq.functions.time-series.gap-fill",
             family="functions",

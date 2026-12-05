@@ -536,6 +536,10 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.functions.mathematical.round": {"x": "NUMERIC '1'"},
     "bq.functions.aead-encryption.keys-": {"key_type": "'AEAD_AES_GCM_256'"},
+    "bq.functions.aead-encryption.keys-add-key-from-raw-bytes": {
+        "key_type": "'AES_CBC_PKCS'",
+        "raw_key_bytes": "b'0123456789012345'",
+    },
     "bq.functions.hash.": {"input": "'a'"},
     "bq.functions.conversion.safe-cast": {"expression": "'2026'", "typename": "DATE"},
     "bq.functions.date.date": {"year": "2026", "month": "1", "day": "1"},
