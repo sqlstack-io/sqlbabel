@@ -72,3 +72,11 @@ class OperandFillTestCase:
     description: str
     form: str
     expected_fills: dict[str, str]
+
+
+@dataclass(frozen=True)
+class SignatureFillTestCase:
+    description: str
+    form: str
+    family: str
+    expected_fills: dict[str, str]
