@@ -507,6 +507,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.hll.hll-count-init": {"input": "1"},
     "bq.functions.kll.kll-quantiles-init-int64": {"input": "1", "input_weight": "1"},
     "bq.functions.kll.kll-quantiles-init-float64": {"input": "1.5", "input_weight": "1"},
+    "bq.functions.kll.": {"phi": "0.5"},
     "bq.query.match-recognize": {
         "pattern": "a",
         "symbol": "a",
