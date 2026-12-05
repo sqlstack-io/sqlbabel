@@ -673,6 +673,9 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// Each form a signed not-translatable group lists, with the group's id. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub not_translatable: BTreeMap<String, String>,
 }
 
 /// How a report differs from the baseline.

@@ -25,6 +25,7 @@ use crate::statements::_helpers::postgres_spellings::{
 use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
 };
+use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
 use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
 
@@ -125,6 +126,11 @@ fn sql_constructs(
             keys
         }
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
+        EvidenceDialect::Sqlite if case.effect.is_some() => {
+            let mut keys = sqlite_token_spellings(sql);
+            keys.extend(sqlite_effect_spellings(sql));
+            keys
+        }
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
         EvidenceDialect::Databricks => {
             let mut keys = token_spellings(sql);

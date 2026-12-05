@@ -138,3 +138,10 @@ reason = "soundex, which SQLite compiles only with SQLITE_SOUNDEX. The pinned bu
 forms = [
   "sl.functions.scalar.soundex",
 ]
+
+[[group]]
+id = "autoincrement-key-counter"
+reason = "A table PRIMARY KEY whose column is AUTOINCREMENT. SQLite gives a new row a key above every key the table has held, and an explicitly inserted key raises that counter too (sqlite_sequence keeps the largest rowid). DuckDB's sequences never reuse a value, but nothing raises them when a row is inserted with an explicit key, so a sequence default collides after rows inserted as 1, 2, 3; converting the constraint refuses."
+forms = [
+  "sl.ddl.table-constraint.primary-key-autoincrement",
+]

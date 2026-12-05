@@ -1,0 +1,9 @@
+# Recorded statements whose case moved to another key with the same content when its evidence was
+# re-pinned. The results diff reads each entry's new key as its old one, but only while the base
+# records the old key and not the new one, and the head records the new key, with the old one's
+# outcome, and not the old key. Against a baseline already holding the new keys, an entry does nothing.
+# This file goes away once the baseline records each case's content and finds moves itself.
+
+[[moved]]
+from = "translation/ddl/table-constraint.primary-key-autoincrement.toml#e001"
+to = "translation/ddl/table-constraint.primary-key-autoincrement.retained.toml#e001"
