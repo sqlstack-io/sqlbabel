@@ -722,6 +722,16 @@ pub(crate) fn effect_receipt_problems_after(
 /// Leaves the fresh receipt as it is.
 pub(crate) fn receipt_kept(_: &Path, _: &mut serde_json::Value) {}
 
+/// Marks the receipt as from executing the case, as an engine referee writes it.
+pub(crate) fn receipt_executed(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["evidence"] = serde_json::json!("executed");
+}
+
+/// Marks the receipt as from a dry run of a statement held from execution.
+pub(crate) fn receipt_dry_run_held(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["evidence"] = serde_json::json!("dry_run_held");
+}
+
 /// Writes no receipt: the case was never recorded.
 pub(crate) fn receipt_removed(_: &Path, receipt: &mut serde_json::Value) {
     *receipt = serde_json::Value::Null;

@@ -1,0 +1,797 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-expressions-001"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.aggregate-function-calls.having-max-clause",
+  "bq.expressions.aggregate-function-calls.having-min-clause",
+  "bq.expressions.conditional-expressions.case",
+  "bq.expressions.conditional-expressions.case-expr",
+  "bq.expressions.data-types.bool",
+  "bq.expressions.data-types.boolean-literal",
+  "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range",
+  "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part",
+  "bq.expressions.data-types.date",
+  "bq.expressions.data-types.datetime",
+  "bq.expressions.data-types.float64",
+  "bq.expressions.data-types.geography",
+  "bq.expressions.data-types.int64",
+  "bq.expressions.data-types.interval",
+  "bq.expressions.data-types.json",
+  "bq.expressions.data-types.null-literal",
+  "bq.expressions.data-types.string",
+  "bq.expressions.data-types.time",
+  "bq.expressions.data-types.timestamp",
+  "bq.expressions.data-types.tuple-syntax",
+  "bq.expressions.data-types.typeless-struct-syntax",
+  "bq.expressions.date.current-date",
+  "bq.expressions.datetime.current-datetime",
+  "bq.expressions.format-elements.format-bytes-as-string",
+  "bq.expressions.format-elements.format-numeric-type-as-string",
+  "bq.expressions.format-elements.format-string-as-bytes",
+  "bq.expressions.format-elements.format-string-as-literal",
+  "bq.expressions.format-elements.format-string-as-year-part",
+  "bq.expressions.format-elements.format-year-part-as-string",
+  "bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs",
+  "bq.expressions.functions-reference.chained-function-calls",
+  "bq.expressions.functions-reference.named-arguments",
+  "bq.expressions.functions-reference.safe-prefix",
+  "bq.expressions.lexical.array",
+  "bq.expressions.lexical.bignumeric",
+  "bq.expressions.lexical.block-comment",
+  "bq.expressions.lexical.bytes",
+  "bq.expressions.lexical.dash-comment",
+  "bq.expressions.lexical.dashed-table-name",
+  "bq.expressions.lexical.date-literals",
+  "bq.expressions.lexical.datetime-literals",
+  "bq.expressions.lexical.floating-point",
+  "bq.expressions.lexical.hash-comment",
+  "bq.expressions.lexical.integer",
+  "bq.expressions.lexical.interval-literal-with-a-datetime-part-range",
+  "bq.expressions.lexical.interval-literal-with-a-single-datetime-part",
+  "bq.expressions.lexical.json-literals",
+  "bq.expressions.lexical.literal-concatenation",
+  "bq.expressions.lexical.named-query-parameters",
+  "bq.expressions.lexical.numeric",
+  "bq.expressions.lexical.path",
+  "bq.expressions.lexical.positional-parameter",
+  "bq.expressions.lexical.quoted-identifier",
+  "bq.expressions.lexical.quoted-string",
+  "bq.expressions.lexical.range-literals",
+  "bq.expressions.lexical.raw-bytes",
+  "bq.expressions.lexical.raw-string",
+  "bq.expressions.lexical.time-literals",
+  "bq.expressions.lexical.timestamp-literals",
+  "bq.expressions.lexical.triple-quoted-string",
+  "bq.expressions.operators.array-subscript-operator",
+  "bq.expressions.operators.datetime-subtraction",
+  "bq.expressions.operators.datetime-subtraction-2",
+  "bq.expressions.operators.datetime-subtraction.datetime-subtraction",
+  "bq.expressions.operators.exists-operator",
+  "bq.expressions.operators.field-access-operator",
+  "bq.expressions.operators.in-operator",
+  "bq.expressions.operators.interval-arithmetic-operators",
+  "bq.expressions.operators.interval-arithmetic-operators-2",
+  "bq.expressions.operators.interval-arithmetic-operators-3",
+  "bq.expressions.operators.interval-arithmetic-operators-4",
+  "bq.expressions.operators.interval-arithmetic-operators-5",
+  "bq.expressions.operators.interval-arithmetic-operators-6",
+  "bq.expressions.operators.interval-arithmetic-operators-7",
+  "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators",
+  "bq.expressions.operators.is-distinct-from-operator",
+  "bq.expressions.operators.json-subscript-operator",
+  "bq.expressions.operators.json-subscript-operator.json-subscript-operator",
+  "bq.expressions.operators.like-operator",
+  "bq.expressions.operators.op-and",
+  "bq.expressions.operators.op-bitwise-and",
+  "bq.expressions.operators.op-bitwise-not",
+  "bq.expressions.operators.op-bitwise-or",
+  "bq.expressions.operators.op-bitwise-xor",
+  "bq.expressions.operators.op-divide",
+  "bq.expressions.operators.op-equal",
+  "bq.expressions.operators.op-greater",
+  "bq.expressions.operators.op-greater-equal",
+  "bq.expressions.operators.op-is-not-distinct-from",
+  "bq.expressions.operators.op-is-not-false",
+  "bq.expressions.operators.op-is-not-null",
+  "bq.expressions.operators.op-is-not-true",
+  "bq.expressions.operators.op-less",
+  "bq.expressions.operators.op-less-equal",
+  "bq.expressions.operators.op-minus",
+  "bq.expressions.operators.op-multiply",
+  "bq.expressions.operators.op-not",
+  "bq.expressions.operators.op-not-in",
+  "bq.expressions.operators.op-not-like",
+  "bq.expressions.operators.op-or",
+  "bq.expressions.operators.op-plus",
+  "bq.expressions.operators.op-shift-left",
+  "bq.expressions.operators.op-shift-right",
+  "bq.expressions.operators.op-x-is-not-unknown",
+  "bq.expressions.operators.op-x-is-unknown",
+  "bq.expressions.operators.quantified-like-operator",
+  "bq.expressions.string.supported-format-specifiers",
+  "bq.expressions.subqueries.in-subqueries",
+  "bq.expressions.subqueries.in-subqueries.in-subqueries",
+  "bq.expressions.subqueries.scalar-subqueries",
+  "bq.expressions.subqueries.table-subqueries",
+  "bq.expressions.system-variables.system-variable",
+  "bq.expressions.time.current-time",
+  "bq.expressions.timestamp.current-timestamp",
+  "bq.expressions.window-function-calls.referencing-a-named-window",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.expressions.aggregate-function-calls.having-max-clause" = "d08614bd1c1fbc5c580df6a3ef5f8e03391b9baac069808686fb5e5e2ca7add8"
+"bq.expressions.aggregate-function-calls.having-min-clause" = "c5f191cae7a8dc8d9a369889bfed1b40ac9123915314b87ee77d36050d59d6e7"
+"bq.expressions.conditional-expressions.case" = "76c55ff3750c74310b0a4e5e0a0f9bdb3821d2dbd9d055a2b2df52a6b9a885d0"
+"bq.expressions.conditional-expressions.case-expr" = "2f868ddece7ea9d0ff050f26c77f96b5f7fbb0c74ed1526e36be084501bde684"
+"bq.expressions.data-types.bool" = "be5acfb5ae2f5a968c970a71f27cbb2da3e41e01fa1077a357a7aca4f0eb2efa"
+"bq.expressions.data-types.boolean-literal" = "0710f008b37b6ae7dc28e9023c87cbfa318d6e1f8c155b7228a3837ce4942583"
+"bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range" = "eca4ea6f4773fa4f4b0184edbe036ec0a6f5e335e459f216fd5b5aa1dbdbc43d"
+"bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part" = "2a9738f84047caf53fec305a60139b00ec41710bfd44759fd47581c2d765a871"
+"bq.expressions.data-types.date" = "da32b04176aa7bc9290efa2e807261a9a4eb14dd3b0e28672ee428f1fa197bbb"
+"bq.expressions.data-types.datetime" = "889ce90feb85955a583316e2b5d44cb3cb3b055b0ffda42895924c0b3e6c33e1"
+"bq.expressions.data-types.float64" = "2c5ee34b1c0df181855b2dd8df901416b6ac2b2f5b2b0365d7683e2b3d3974d6"
+"bq.expressions.data-types.geography" = "d93757019ba2cc9516d12161e3c838617930859764a0ace1a7831f7d66fe2dec"
+"bq.expressions.data-types.int64" = "0101564180c6f3e99894f99424a3ef98228c67130d5aabb2afe2cb5f98fc34f8"
+"bq.expressions.data-types.interval" = "506ad98e04642b87905887bb131386a2b63cb80267a03a422dc67528dc7aa1cd"
+"bq.expressions.data-types.json" = "b364321968fc63d4dcbdb2e883dd9fadf3837e52d2dfbcc6d9d7203ce9d4e8b3"
+"bq.expressions.data-types.null-literal" = "4a449e6ba4de13703571bb80f273660e240dd96bde653f15692f335f4c37973d"
+"bq.expressions.data-types.string" = "a0080dcd8e34901074de97701f65915e36262ef609c49c6f8a45870f4ac178e8"
+"bq.expressions.data-types.time" = "afc0c230d0b98ccdf050a8d074708fa845989ab031a0da699f2c13d564c3f655"
+"bq.expressions.data-types.timestamp" = "1479dc436f365d61b8e82852c0d6bcf12b1f6047f236cac8335ed6d20bdf0843"
+"bq.expressions.data-types.tuple-syntax" = "223d59e208cc77b4db04dd5b0de0ac21f8cc1d6fddd619f7d7ccbff9922acc53"
+"bq.expressions.data-types.typeless-struct-syntax" = "dc415eeb3c5605656e5252b8f4530487dd3dc2fb079e6ab9424f35b717b56230"
+"bq.expressions.date.current-date" = "fb911a8f564728ec28cfb2aeb51c2ed746cfb5edd10abe3bcc3260633a3b72c3"
+"bq.expressions.datetime.current-datetime" = "f05adf1270b0ce0288080b9e3a56cda94d91061378b544397b4eeb883143075c"
+"bq.expressions.format-elements.format-bytes-as-string" = "9a2f71b82163a8b6f4de1b6f9e89c07cf6df18777f5254dbd5ff3b412c4b9af0"
+"bq.expressions.format-elements.format-numeric-type-as-string" = "2f0b5ea07aa4f20817cd87634fa322ede3b14d45c856f8f786a09209eff6dfae"
+"bq.expressions.format-elements.format-string-as-bytes" = "50117b91e717dcbf75d93a1500fc8bae3429476b0403b2aacaa7397df2b11686"
+"bq.expressions.format-elements.format-string-as-literal" = "81aa1c5d488394290f45aeab4d8d6539178640c24ac12d3b3852e0717bf41fde"
+"bq.expressions.format-elements.format-string-as-year-part" = "81aa1c5d488394290f45aeab4d8d6539178640c24ac12d3b3852e0717bf41fde"
+"bq.expressions.format-elements.format-year-part-as-string" = "85a9cf0d5ee71b9e6268fd3b024959f28c490e59f395259f219231084ac717b0"
+"bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs" = "cf796a6aa733da919387aff443c2c579a5d401bf049fdd19bd918fa048d5b905"
+"bq.expressions.functions-reference.chained-function-calls" = "87e24467e023ab4bc5f64bb1d4760086d4e77578d011ae6f511d0499300ef41b"
+"bq.expressions.functions-reference.named-arguments" = "87ccfad4ed4ea1bd0b91e450f3535467d70308ed9e5c970bd1f8b853c4f79d1c"
+"bq.expressions.functions-reference.safe-prefix" = "32c026e44ca2664406e49c14a9eab7a6426226bf5318a0d5b02d1adc1000fc89"
+"bq.expressions.lexical.array" = "c67f035a6c62c0ea527a59cc4f66038c897ce7a6734015d94b67efb4d1aab7ab"
+"bq.expressions.lexical.bignumeric" = "7c2a563e6adfa46fb69f594704137b4454e7831f43c1bf2d891e01d5b179f40f"
+"bq.expressions.lexical.block-comment" = "bc44630258d447e50198dc087f5177b5c511b35b580acdaad2aae42e664a7519"
+"bq.expressions.lexical.bytes" = "324db4eedb4144ce1e99c9ff5c991670715d360c7526b6f6127ec3ac829a62b3"
+"bq.expressions.lexical.dash-comment" = "8af8f66eeead94c082847456723f495d02eaa7b778d6fa2fa5224196c4b45f75"
+"bq.expressions.lexical.dashed-table-name" = "1e446c6b34243c2f639b1522e725eaee1cd177256031b0514de32181407b5847"
+"bq.expressions.lexical.date-literals" = "3329c529bac67ce7b55fa80aa34fff9e7436d560503947485b54680206cbbd5a"
+"bq.expressions.lexical.datetime-literals" = "bd322895cffd2b9fcb9b9cad007c19b21692fc12be290b6535b61f6a55421eaf"
+"bq.expressions.lexical.floating-point" = "c29adddef531ba8968c971c58554be1f454c142b6fba85437969da775b8cc475"
+"bq.expressions.lexical.hash-comment" = "814a9594caffa7fc2b208370c2fa8063aa81ba4cd5e85658f4dc87b1da5d2f2b"
+"bq.expressions.lexical.integer" = "c5fcbd7321409c7eba90669c86a6793e2bc063d04a3137522b010e7899f748bc"
+"bq.expressions.lexical.interval-literal-with-a-datetime-part-range" = "eca4ea6f4773fa4f4b0184edbe036ec0a6f5e335e459f216fd5b5aa1dbdbc43d"
+"bq.expressions.lexical.interval-literal-with-a-single-datetime-part" = "2a9738f84047caf53fec305a60139b00ec41710bfd44759fd47581c2d765a871"
+"bq.expressions.lexical.json-literals" = "266c1adbab711bc417b854ba53bb46a8cf6b8fd172cb6d78b34431fc6d2fd7eb"
+"bq.expressions.lexical.literal-concatenation" = "afa022a95b24f56a12fc1db750ca8e39c5bb754fadcff70dbeb556b141637d2f"
+"bq.expressions.lexical.named-query-parameters" = "5c5fab002d0570b3e4f72f71f3558186bc9ba8c3b568aa18909b90b04c51ae4f"
+"bq.expressions.lexical.numeric" = "c14d829efcfc4d45255cbae15c665c00a5c9d69fcd4ab039959957e641e5e232"
+"bq.expressions.lexical.path" = "a749dda68ecec306869e74961de6069b9688ee0be3a4fd290f409143ed4ae499"
+"bq.expressions.lexical.positional-parameter" = "4f0db9389f722837e701ec85dd9bf4df197602befaa38eb713c34a3d3d183207"
+"bq.expressions.lexical.quoted-identifier" = "81e566b57d58785f528d8cc12ec37091c6260da1f717198e88b82e29d2c0579e"
+"bq.expressions.lexical.quoted-string" = "7d6f01f3426fcbb3c4e93027ce695d5a7505749435f096c3dbdd82e017ccaf5c"
+"bq.expressions.lexical.range-literals" = "dc1ea5cae6137d8c06c62d0677ca24d043312daa3711995c7726f5b692ddd973"
+"bq.expressions.lexical.raw-bytes" = "ee9a55e76e43a0679b514300488dd920e751d8fc95277e4cd9b56926b26a317e"
+"bq.expressions.lexical.raw-string" = "a9a855a5b6f869ea89853537d6329166fc628459e5f02c283dbfbc5b93e75252"
+"bq.expressions.lexical.time-literals" = "47f2d509858531b4130ef1d0b128f644b93a98cd7cf5dc29116a6c3b941ea1a9"
+"bq.expressions.lexical.timestamp-literals" = "f00a215f34f69531719f4b3ba25d73dc622ffa956622a5d4b626019be7a5dff5"
+"bq.expressions.lexical.triple-quoted-string" = "4b009bc66f84a61dadccad79eea7ce3afc8645f1c543b7ea9e5763b94fdf0473"
+"bq.expressions.operators.array-subscript-operator" = "15cb15d8d1a71f783a5d35c4b6e8793bcf13c3ccd5fbd46a7c38ac8ee0e0940a"
+"bq.expressions.operators.datetime-subtraction" = "fdf427db54c087070a681abb57ba7b076f03630c04abb510465b959e2ff2b014"
+"bq.expressions.operators.datetime-subtraction-2" = "c37ed0fcfacf3bf5c1e53c66ba9fada0ee2c556e769c7ce7af541b104a6cc159"
+"bq.expressions.operators.datetime-subtraction.datetime-subtraction" = "e02c2301c67fb14b515f8a1b31d38f6c6702bf5e3f5bb9ea424d44dedee09fcd"
+"bq.expressions.operators.exists-operator" = "442d3355fe8a01b6772e61400bb76b13d9e10e27490892718b52dffcb89f1b8f"
+"bq.expressions.operators.field-access-operator" = "60ca771c7bc7d286729c27b23476921f7d208afb42d3cb764616588fa291741b"
+"bq.expressions.operators.in-operator" = "7d7f2440614749f752477a357a4cbfb979bc90d276593731de89fa9d0e953567"
+"bq.expressions.operators.interval-arithmetic-operators" = "54037b24b3d706863a3929d19a13f456b4e3572ea532d1e69140087937ba45c4"
+"bq.expressions.operators.interval-arithmetic-operators-2" = "6ec373eb21390845b1fa690eb601e07b801a040c42119aefd211f396c0ab4d62"
+"bq.expressions.operators.interval-arithmetic-operators-3" = "4fd7b59fa58e675b2a3e8b8149717f7b35f7ebe7fe42b5d7da7e53feb7e2f917"
+"bq.expressions.operators.interval-arithmetic-operators-4" = "6871768fafca9c90761ac63a15f379472ba6fe0a1f4a051a837438b5ad8f1455"
+"bq.expressions.operators.interval-arithmetic-operators-5" = "5f48604a4c0621f8d5e609819d2193119ffb69c831b489649e361a2467e3cdd0"
+"bq.expressions.operators.interval-arithmetic-operators-6" = "663a4c551e3c98b44b9187293fff73f24e8bdc81e0fc192bba05f171edea0b62"
+"bq.expressions.operators.interval-arithmetic-operators-7" = "a183a963d21623a7131ec4dd905b38f19b4ef85214474db7e11907fd863125e2"
+"bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators" = "3de5801707879a1cafca2be6b6bede20ac8f4fea7ffde7deb1a8a1c85be53947"
+"bq.expressions.operators.is-distinct-from-operator" = "6ea630e615f217072aa5d67dae2b41325e70def18cbe17dd2ac3398c0dcceccb"
+"bq.expressions.operators.json-subscript-operator" = "a69d5e1d4ab0c8028804527d5a8c84c91fa936a7dca7d431466d5f41935687fa"
+"bq.expressions.operators.json-subscript-operator.json-subscript-operator" = "8317b3323811a1abce030daf6bf999494ac397cd02bc10043a26d576f00b2782"
+"bq.expressions.operators.like-operator" = "a53023fc96e6ea440dc3839711b206f2b66397eb2a9df78960241e597742324f"
+"bq.expressions.operators.op-and" = "6293ed4119491b67f6f8e779811828015b42fd3d69a41b5e573aeb819ece5cb0"
+"bq.expressions.operators.op-bitwise-and" = "743eb0f4c456452930e4f4e406ad41bb6eb20a64249fbb8fd7a23f3f13397cd1"
+"bq.expressions.operators.op-bitwise-not" = "dcdccd2f2d7e95f86b2ad2b1b79e5d5d7bf4c85a6de7d13c6d546d7141f573f6"
+"bq.expressions.operators.op-bitwise-or" = "43e8beac85c8da3f4a49c4c6f9cdd0443d78951733276fb3ffc9cd8bd959b138"
+"bq.expressions.operators.op-bitwise-xor" = "7fb3e8524580e36211f833af47b159e03d01bcb98a9f0c9674e8865a4b8d00c2"
+"bq.expressions.operators.op-divide" = "b92f97c9439723fec8e80e6298f6d27184e718444754c584ca95a99cde509ce6"
+"bq.expressions.operators.op-equal" = "dfc33203820c5b3568d4323c14ecbe5cdd249552b8654903c3f9780841f857d6"
+"bq.expressions.operators.op-greater" = "8f6fc535bc08982629d660636fe519e2ccd1efcef0df5c72fd2ac8410aac36b0"
+"bq.expressions.operators.op-greater-equal" = "d216d896084d361964a3526b4a38dbe7f7f3fc4e006106e8ec2cdc7080b00444"
+"bq.expressions.operators.op-is-not-distinct-from" = "6ea630e615f217072aa5d67dae2b41325e70def18cbe17dd2ac3398c0dcceccb"
+"bq.expressions.operators.op-is-not-false" = "c46953bb8f8cb0708be33cae8ab22da9b6a9a795781aa4deb18dd009934449c2"
+"bq.expressions.operators.op-is-not-null" = "70cff82143a19344e2bad37e3b484a93736dca8061e5b7f8fb16959a556ba73c"
+"bq.expressions.operators.op-is-not-true" = "9fc864dd7fe0ab7cfc8c88fb9b8ca12554a4865097a1377295fe5149b590e5fa"
+"bq.expressions.operators.op-less" = "ed45b78942d9b1e7a91c8abd7b853f966c7013dff98575c6f5c4ba6c8a0862bc"
+"bq.expressions.operators.op-less-equal" = "a3a818f6a91ddf4067715091b8e21a43f38ee3585c3f94c147c48fe0df484abf"
+"bq.expressions.operators.op-minus" = "2ce940eccddcc798018d0d4e23b6ff2e1858c1d9dcfe628e9ee2423247e66e83"
+"bq.expressions.operators.op-multiply" = "02bb51a4f30f0668cee5469edb5509db43feae9a35593fc06e30de5b54d00d68"
+"bq.expressions.operators.op-not" = "4649f19945868f95c04e884f42ba31766efc96f2bb938fcd5080a6eb2dca0840"
+"bq.expressions.operators.op-not-in" = "63ad4feb657c0bc8bf06d9a99caf8a5d1817b5ca3ec2ff7fe591dc99600fb52a"
+"bq.expressions.operators.op-not-like" = "0ec8e962e46412e72c3acd93f208dd2bf0152b19594ce88b142ae9f615ae6491"
+"bq.expressions.operators.op-or" = "16c87fc426d35e084c9111fd5dcabacbe7d6d58cd03c1d2374cd40f3a1f684b3"
+"bq.expressions.operators.op-plus" = "8a478dcf5e6504d1176cc05e2ec03d26d654c48af56a7ad0150d8b59a73c3917"
+"bq.expressions.operators.op-shift-left" = "8d4916fca1ff8705cbe145183042dfd74a981f3b4ad811545f7e1966e956d0bb"
+"bq.expressions.operators.op-shift-right" = "7d66e975b7bc5595d1aa2dad364e3e4179934605603a720f143b689c45342a5c"
+"bq.expressions.operators.op-x-is-not-unknown" = "69dbf5518b84b15bea61e881adebb3d7518615948103b567e34d6e8972725bb2"
+"bq.expressions.operators.op-x-is-unknown" = "ef1eaf560eb1f98f9fbc59e4ed81cdaa58633854ba401463be37160bfcbd7fd1"
+"bq.expressions.operators.quantified-like-operator" = "84a014828d1dd1ebc459b291a9dab8a4520dcc4354a61d7edbc66846678ab330"
+"bq.expressions.string.supported-format-specifiers" = "5e06cbdca1c0ad0c9348177bee663b2d41a99eff88ad3643c4d547c58d45e4f7"
+"bq.expressions.subqueries.in-subqueries" = "33e8899b19cf98953439e23c76f59e7018e228bb88b470e30267c524c3636c6b"
+"bq.expressions.subqueries.in-subqueries.in-subqueries" = "694a7e0bd6c2c9994be0e3dc55c1837873e42aafb809af9ebe0a717b1d936db9"
+"bq.expressions.subqueries.scalar-subqueries" = "67e07bb505537bc71622ae375bec4df7bd07b5c52edfc454580ad4675f07ca58"
+"bq.expressions.subqueries.table-subqueries" = "1b56eeeb247d0067caa462014d1696cb1259b5a5e58afb2a565bfcc58a957077"
+"bq.expressions.system-variables.system-variable" = "179610006feec11533260d205dbd7a5ba717446059b69ccb22773dee791a47e9"
+"bq.expressions.time.current-time" = "bb3f27a77567a60ba75fd32bcfbd1aeaf84e203b3a05a0f09a8f96d6eac862b9"
+"bq.expressions.timestamp.current-timestamp" = "5e441abf25ab6f14e79d4ead34a4bb71fbf886f812c7b71ace19208975f58012"
+"bq.expressions.window-function-calls.referencing-a-named-window" = "1fe4b16ecdfc74314e40c171af027979889645b81c67c81315869db80080b477"
+
+[review.definitions]
+"bq.expressions.aggregate-function-calls.having-max-clause" = "8bbad107d5f8f09db550590dfc2ce921a1f1c750bf55a518885bad233ec974ad"
+"bq.expressions.aggregate-function-calls.having-min-clause" = "e947734476e8f6eb5cc107756f73f358d927fda869a8b2369b57531e49304635"
+"bq.expressions.conditional-expressions.case" = "a34451e16b66cefa9df0f6afcf3a42eaa51ee91896b5d71dfac50e825cae25c4"
+"bq.expressions.conditional-expressions.case-expr" = "84524f884751a152de8134df32e0415e6468b3b843c68e3d7cc5233df3e68986"
+"bq.expressions.data-types.bool" = "5d937015ab69366e989cf34c2598e7ff7c1a222e9feeb0becea67e0bf2cf8596"
+"bq.expressions.data-types.boolean-literal" = "1cf43369ac063cfbdccf1c984ebc1609e7288f6a163b97c70750d576be8f1d74"
+"bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range" = "01ceb9071a22a0f75efc9887b82511a832ce124b85c7a9c6ccde5fdc84120520"
+"bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part" = "cedea42ec42ba4c84debcf3dc8a24085190d458832cb785965df18f25b7add65"
+"bq.expressions.data-types.date" = "afe048f7269304dc07b86bb872821ea37472662f941cc7ae8a8433719a6a050d"
+"bq.expressions.data-types.datetime" = "e5cc16ae7260a211aaa2dfa0dc96447a41386d1eb2c6e021c18389107a42d37b"
+"bq.expressions.data-types.float64" = "3cf321b7988c0c7439bce1ba6faa1add634fb82640706ceb18684b837407eeb3"
+"bq.expressions.data-types.geography" = "5f04eb05f8b55378ba7654f4693ad96245fe2536afce695af5b1c21b15476137"
+"bq.expressions.data-types.int64" = "4620835250fee3ed74cb60b9491f97332c51bf68220dc82e249af3f130dbebc5"
+"bq.expressions.data-types.interval" = "4787d4ec0bb1941bce0c60609eac5140731651973804396bad3299ec186a0a35"
+"bq.expressions.data-types.json" = "51d8ce88792c29bd290c60b989baf455f5bb84bac799b9524c0a6bdacc9b0531"
+"bq.expressions.data-types.null-literal" = "d236c59daeeced482336a23762d57330da74a5acc951cffb172629901e142e3d"
+"bq.expressions.data-types.string" = "94ebe44351fd37da57b7a554bbc6274dbce7b9520bc0692da17fa62aa999a7c5"
+"bq.expressions.data-types.time" = "bac79eaa81bb12fd90871af46cfaa84dc1917b5d66187449d0be84a6a69a1797"
+"bq.expressions.data-types.timestamp" = "bad6a9a5f1a3ebdfd0a293330751449069c35ce1b1a0e37c43faad860fcdb7b3"
+"bq.expressions.data-types.tuple-syntax" = "801f94b63de4a2fd6db72a9d358333f99c78f2da3f18b85cbcfe460de13e2c3a"
+"bq.expressions.data-types.typeless-struct-syntax" = "4fa31a859eb78194184e7fbdcd1bfdf11807e02ff8da5f2ccf4d01ebabf0915a"
+"bq.expressions.date.current-date" = "97c65d5b32a3396f11fa5b9ccd87cb15788ac177eeb97e07e44d675b0bd9c202"
+"bq.expressions.datetime.current-datetime" = "3442889171b02f26f12aee1cd927d2ee106e338b1e23f83ad75c5a1441c7f644"
+"bq.expressions.format-elements.format-bytes-as-string" = "642fb95ddf6288da11b0c8440a7d3f72974173ef7f6c4e76ae558166082f8206"
+"bq.expressions.format-elements.format-numeric-type-as-string" = "f22b66565c59314711f3942529b08e07f203ff26f255f154904df14c90c28da6"
+"bq.expressions.format-elements.format-string-as-bytes" = "5b1faeb2020551c56b470125e5cbc53142195395fb6e340915aa2851d11c1738"
+"bq.expressions.format-elements.format-string-as-literal" = "380dc6e1706badcf153573a3391eaa9b61c20af733d0c1afbfdf41dd767756f4"
+"bq.expressions.format-elements.format-string-as-year-part" = "ec5c70a711065a77a3dea2eff4402f9cbc9af79ba6296b08377f884fe2cb77cc"
+"bq.expressions.format-elements.format-year-part-as-string" = "fca2ca73c9cd7cb81b82d06979c4872dc60ad1fc4272bedb9424c1cc349d2619"
+"bq.expressions.functions-reference.calling-persistent-user-defined-functions-udfs" = "1bcbf5f29e2707b777092e803524c45149101a9b39a473fed640d11e5199eb7c"
+"bq.expressions.functions-reference.chained-function-calls" = "f66fb35d117a1b2bf053e5e967c5ccb10c07ff5d5c51660c16724f99fbd23afc"
+"bq.expressions.functions-reference.named-arguments" = "6e7ceee0b302fbc5f2d90e5b0fec6a05b534b6ed4adcea434e62e28f96f019b4"
+"bq.expressions.functions-reference.safe-prefix" = "b6c1322ef67a1738859071bf8a73382a5240e3f534f1370ec7e717b73e3e8c0e"
+"bq.expressions.lexical.array" = "425a703a68d37068afdbd04db98a2290ad2e017d54dcaa5fcec6b5d792e849e8"
+"bq.expressions.lexical.bignumeric" = "eadf25379874f648d1a818acf48c9df42fbc88104a8bde5f329403fa29cda995"
+"bq.expressions.lexical.block-comment" = "2cd045c6b0e762e0eee533f16775323da3fced333400c619718e81c9a466cf94"
+"bq.expressions.lexical.bytes" = "ae40be937df1d4cf8a428d03983e9fb3a8d70cb37a5d62a4ad1f97afcacb8b95"
+"bq.expressions.lexical.dash-comment" = "0b7c614363053c51f5e2a54e8aa44992cae1df78de34ae204dc5805ad6ff0166"
+"bq.expressions.lexical.dashed-table-name" = "8015d30094123cc4a4f13279bcb1082474a5db7de17951e9a5d6c1ba304e0aa9"
+"bq.expressions.lexical.date-literals" = "486cc2ef30c7620d089352691c44ffb677d75930f3283bf16c6f16fa3e62ebf0"
+"bq.expressions.lexical.datetime-literals" = "a1c20e0f36a895b22b9b4ce1c163fea42c394f16d7cc6464fc69371d342fc6dd"
+"bq.expressions.lexical.floating-point" = "3f353b75c9c72315106581d9ada97e59ac4a77e976a3a0db977a89e8478743da"
+"bq.expressions.lexical.hash-comment" = "f1732e0de3ada6760c8e12b901d4eda3e8456b968f911d72ba887f223b450d92"
+"bq.expressions.lexical.integer" = "65ae372f24b892c7bdfa07d8078ce61c232ba0f489d39a47437db4ec1c0de2ef"
+"bq.expressions.lexical.interval-literal-with-a-datetime-part-range" = "f8d068bd06ef8f2e5558eb731d39fd10686a1c560869b8ed7be3c9a4175cf1a9"
+"bq.expressions.lexical.interval-literal-with-a-single-datetime-part" = "cfd88e101d0ffaa6aae7f6d82d76ce702d59c295a02bfdd1c12a4a66e8063229"
+"bq.expressions.lexical.json-literals" = "397f960783702b2adfb2f8cb952aca76c8e3f5d2ced96a57703e70822e9c875c"
+"bq.expressions.lexical.literal-concatenation" = "43d6705bfbd7721c7fafc63a2eab17fe824b6be1ad40688d3f07fe872289c8ec"
+"bq.expressions.lexical.named-query-parameters" = "49a7acd71ccb86dd1bce46189ddbd966bd2f1cdc6ffc063626cc3a958c1492bf"
+"bq.expressions.lexical.numeric" = "eb228f6bc713bd26546d30284bdb021f7727d46e05f4fddc006aeea7ecd59889"
+"bq.expressions.lexical.path" = "02e63f14eae16ec678c6fbdd9c05af1a98d960f3e58e7f3ceee3940f298e0443"
+"bq.expressions.lexical.positional-parameter" = "a8ba1652bd8401e52600d37f3b1ca853c3d4e2677737ddb9d756e31eea19d290"
+"bq.expressions.lexical.quoted-identifier" = "ab21e24a8862f1d1c775a422db063d7232ada8e46ab99c32635e003313bfde72"
+"bq.expressions.lexical.quoted-string" = "a68252724d2d168776420bcb56829df91c9a9fb7abb42dc23faf37e05336a5ef"
+"bq.expressions.lexical.range-literals" = "42e7fa38b27a89cd83c26f618602243ddf29e2ebeb7ae15de19057f01349320d"
+"bq.expressions.lexical.raw-bytes" = "c50683ed574ad3768bbe4651e796d9c64327bee605d782729ca9cc0263772a06"
+"bq.expressions.lexical.raw-string" = "0611a3c55bb799294413cd1595401a29f0a62efc4c5e1d232a6b16b08f24496a"
+"bq.expressions.lexical.time-literals" = "985236e24ed87d83bb5b783c9e73de7e0744e28b736c5661892a2ce57cba4146"
+"bq.expressions.lexical.timestamp-literals" = "cdecd39d03f7eb4040629bb48fd87ee4312574142fdb619f435378208c63ce29"
+"bq.expressions.lexical.triple-quoted-string" = "f12ea3f128fddcb350d0980d3a917ff098cd676f406657a4b2ed58d7033e58f7"
+"bq.expressions.operators.array-subscript-operator" = "3c83b64a7f72089ccc5bcecc636d9703af70bbde73544f64161e0f8ee0989fb4"
+"bq.expressions.operators.datetime-subtraction" = "8153d11f42935979abc2ebc610ff423c9fc8967e4834337c850e9e0d69e2177a"
+"bq.expressions.operators.datetime-subtraction-2" = "7584f9040e49e68c6e6ae077268ba16540d6a5fe0251d6e79ecb84ab3c3a15e2"
+"bq.expressions.operators.datetime-subtraction.datetime-subtraction" = "0e3ae5dcf245099ee856610f225e959ce297e271073e96a0f0e596a2a057fc8e"
+"bq.expressions.operators.exists-operator" = "a48161ff784ae25d85df92eff224826129c32c438c0cd85b7694051ef67ff17c"
+"bq.expressions.operators.field-access-operator" = "72aad39fd443ca81163d0a9ca9381d6e704ea5226ce71781b48aa9e80a09f279"
+"bq.expressions.operators.in-operator" = "8dcde6e589fdd212fd0d96c0b46c5685d866909a64c4863ea3c8fe6da184e1f5"
+"bq.expressions.operators.interval-arithmetic-operators" = "33ec674f4c5c508fc66e9530516972fd51c2027607f289811adc29e4f710b466"
+"bq.expressions.operators.interval-arithmetic-operators-2" = "aef077e239266231ffcf400b09a3b59c19fe935daddec4017fc9df34daa680f5"
+"bq.expressions.operators.interval-arithmetic-operators-3" = "bc34946b71759553783a64363ad9c7ccceabb68a39254903efb0111fc51c29af"
+"bq.expressions.operators.interval-arithmetic-operators-4" = "4f7aa291a6612f0ee76bf7620e515349476242c5dc044b73e49432265be53a46"
+"bq.expressions.operators.interval-arithmetic-operators-5" = "0c1c93bf82f5d4e63a4d93c4c02fbcc16e411a0766a65a0754682140df1e7890"
+"bq.expressions.operators.interval-arithmetic-operators-6" = "a20f6e825aade50b39b45ac2ca1b1052788c73c2cb34e3d23ec21bda03910eee"
+"bq.expressions.operators.interval-arithmetic-operators-7" = "7b31df03330165c6b36e21e030fb2ffcb613cac7c70216f170239c4e92e12a92"
+"bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators" = "4646f1d711dbe43cf8c74c0f435de2613567dc675ab9c517790dffb448e59703"
+"bq.expressions.operators.is-distinct-from-operator" = "d4ac516fc190e084d4d83a2812acabd119bf404aaf84dfb7a5d669054a53f738"
+"bq.expressions.operators.json-subscript-operator" = "9745c27107af886f341eaf152d6d8efcf04a02fcbc54899ba69dca401665142d"
+"bq.expressions.operators.json-subscript-operator.json-subscript-operator" = "d19172e01f08122f5aaafdd1dc98b72581070d09c225c931a3d83015f5c73157"
+"bq.expressions.operators.like-operator" = "9b830b455c9962fff9e4f6e1d77b9dec5ee53a8759a9258c572e811bd4950d3c"
+"bq.expressions.operators.op-and" = "cee5f2ac561c46f34e3eae3e0b3a1cf2ad3040f08b479ad6f808d29344df0067"
+"bq.expressions.operators.op-bitwise-and" = "b7cdab7d5caf879e898201479ec67d1de8c053907ef3a3fd7e6fff4f7068824e"
+"bq.expressions.operators.op-bitwise-not" = "1ea2fd63af7cbe6e1476a272ba34202308599a4eb6880223a299f7ae3952843e"
+"bq.expressions.operators.op-bitwise-or" = "1fd5c5ca7866fddaa86895f94b529544d35dd59eee73e6b76f3dd48edd72ea1d"
+"bq.expressions.operators.op-bitwise-xor" = "6e389e3b9eeacf1e5154e5813059490f14005a01e662dfde6b5abf5376bf2816"
+"bq.expressions.operators.op-divide" = "f0af35796142686743b99cfe94e92f0c4acff23e9c2ebe764091b41ca757c8e3"
+"bq.expressions.operators.op-equal" = "cb066273f00b59878c4e6009afd67c437661bf6587842107f4e439b264efa378"
+"bq.expressions.operators.op-greater" = "4d0bd515b08afec57d39e59cbab572c8036084d30526c1215400f88a4f101e20"
+"bq.expressions.operators.op-greater-equal" = "8c739e6c58c3b9cefe871cfee639f5eb8b2780ff3dd327773956e825f6870dfc"
+"bq.expressions.operators.op-is-not-distinct-from" = "2569edd27cbda1698e24ab9d92d5a77597db56907d3df9a24fc52ec0efb2c866"
+"bq.expressions.operators.op-is-not-false" = "003133ea49d1a28b0ba38857604057996323a9c8799007a41984c4308d8e0846"
+"bq.expressions.operators.op-is-not-null" = "881e85d26abab9edc00513e94272de129decea6890d21b08fd17e3b2135bf505"
+"bq.expressions.operators.op-is-not-true" = "9d01334aa3e0621504ac8505a6451a0af10eaca4dcf1478c665bbd6efef28884"
+"bq.expressions.operators.op-less" = "508f8c2f917ac98788fdd39c9e4ad139473a38bc18c8c99fc3e50f3df4488e38"
+"bq.expressions.operators.op-less-equal" = "c5905d1858b1391fc467131f3bcb2de6caa38fc82aa56a793c46901539216c37"
+"bq.expressions.operators.op-minus" = "605920a8154a3d36598b193076a26caa89015dd844c71f5ee62c4f8c7280a41c"
+"bq.expressions.operators.op-multiply" = "c9c15b13376e13d8e9b934dceb0d75355ca659a48e2f8c34072afbc589912df3"
+"bq.expressions.operators.op-not" = "baa40b627cdbc0690b7a6acb67479a4cb3d7e3b35f457ff330e79d783db32a75"
+"bq.expressions.operators.op-not-in" = "b4ab23dbc4dd62dd0eac23a4d5b91ddae7730a332569167f616f1ea7e6d0a48d"
+"bq.expressions.operators.op-not-like" = "713528cff1fb432f2c6a3dbb3835e79b84411ae15f26a7640f0bd2478b812c28"
+"bq.expressions.operators.op-or" = "e0182f21bbc2310dc49cdfaed2a82153c47a856b942fd1da963381d904e0c89a"
+"bq.expressions.operators.op-plus" = "2a3620ef828cbc22931e397e86208398b3b29d04b1a2e218bf660178ea19d90e"
+"bq.expressions.operators.op-shift-left" = "a09ff9b83ab261ebed3120362fa3bb1b030ed14b25a3d6e4f9a5fc71216abee4"
+"bq.expressions.operators.op-shift-right" = "7abe033dd0e3a2cbe5e15b9067743754c504ffdefb863faad05d774a6a93cd6a"
+"bq.expressions.operators.op-x-is-not-unknown" = "c25f40d22f33c9ddbb280a44ad4bed9fab2e6d9a7a7ccb5ed09c0790184cc7dc"
+"bq.expressions.operators.op-x-is-unknown" = "e2a74eac5a9fe29cef66b00103976c73258f73deefddfceaacf3269bcf891207"
+"bq.expressions.operators.quantified-like-operator" = "5e4909f7797f1d138be74e0fc7b71037bcb249f77c456172523b82e45abb4217"
+"bq.expressions.string.supported-format-specifiers" = "f1d3422844320c1073dc242c8493420b49a58b3daa08b87065f5919586fa483e"
+"bq.expressions.subqueries.in-subqueries" = "277102aa623dcfc33b85c043ea87ee72fc7266f577cf3f62b9758833b70c9438"
+"bq.expressions.subqueries.in-subqueries.in-subqueries" = "9f3b0174f489af520a1ab346d64c75c1d38b94926d68c6a4b60171173ba7a931"
+"bq.expressions.subqueries.scalar-subqueries" = "5437e60d59f83b7684c94e97be9dd1b1646a6eed7a123555df034a1a6b7ca18f"
+"bq.expressions.subqueries.table-subqueries" = "a57e7d667ee6c80843822aaf7ffce7ade64958e4bb3c870e864bd36adefa072d"
+"bq.expressions.system-variables.system-variable" = "c5039515eed21e7b403631063a9d73636572f1c4dd1b91fe03cb5b34c7e5a1ef"
+"bq.expressions.time.current-time" = "6b9de509aa164621a82dfb4e503644cc6ec648e8534ac013cb4d96498874f414"
+"bq.expressions.timestamp.current-timestamp" = "49fa6b2b3191674bc19d3db0547ca2ad645f857b152934ff36ec9213a432d724"
+"bq.expressions.window-function-calls.referencing-a-named-window" = "a54551a0b1f01e7829301aa382194f9b66598ca48dad3eecfd24754859cccfbf"
+
+[[review]]
+id = "bq-expressions-002"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.array",
+]
+note = "(a) hand form, basis prose lexical 'Array literals': 'The ARRAY keyword is optional, and an explicit element type T is also optional' (e.g. [1, 2, 3], ARRAY<STRING>['x']). Grammar 'ARRAY \"<\" <element_type> \">\"' has no brackets or elements and makes ARRAY and <T> required."
+
+[review.fingerprints]
+"bq.expressions.data-types.array" = "63692dbe9d9485c4a0027e267504b326e4354088cec497ce371f48c4c8981665"
+
+[review.definitions]
+"bq.expressions.data-types.array" = "aec7be26e3c6732cd5c32a548f918537821d10141cb745858f2fcd12a89228f4"
+
+[[review]]
+id = "bq-expressions-003"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.bignumeric",
+]
+note = "(a) hand form, basis prose lexical 'BIGNUMERIC literals': 'using the BIGNUMERIC keyword followed by a floating point value in quotes' (SELECT BIGNUMERIC '0'). Grammar 'BIGNUMERIC | BIGDECIMAL' leaves out the quoted value; cases are only CAST(NULL AS BIGNUMERIC|BIGDECIMAL)."
+
+[review.fingerprints]
+"bq.expressions.data-types.bignumeric" = "39db3b567192bd301a52e09023d57265f553c57a2e372ed039153cba696330f8"
+
+[review.definitions]
+"bq.expressions.data-types.bignumeric" = "d6402846ae73801450fff8c9a2806fd23fb522f79123d3e86e4eb7cc11f1382f"
+
+[[review]]
+id = "bq-expressions-004"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.bytes",
+]
+note = "(a) hand form, basis table lexical 'Formats for quoted literals': rows Bytes B\"abc\", b\"\"\"abc\"\"\" and Raw bytes br'abc+'. Grammar 'BYTES' (type name) is not in that basis, and the b/rb-prefixed literal it documents is left out; only case is CAST(NULL AS BYTES)."
+
+[review.fingerprints]
+"bq.expressions.data-types.bytes" = "4f92a45af03dbb8c4c31ac3696ab949f3747ccb664e135eee7aeba31c7a5e629"
+
+[review.definitions]
+"bq.expressions.data-types.bytes" = "9c5c50a51d053021e8a75d88549ec49cccd5e7a0423449af1f6c7ab44f80d3f6"
+
+[[review]]
+id = "bq-expressions-005"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.graph-element",
+]
+note = "(b) only valid case o001 SELECT CAST ( NULL AS GRAPH_ELEMENT ) gets semantic_error 'Type not found: GRAPH_ELEMENT': BigQuery does not know the type there, so no case shows the form where the page uses it. Tree is {custom,name:'GRAPH_ELEMENT'} like any unknown name. Stricter reading."
+
+[review.fingerprints]
+"bq.expressions.data-types.graph-element" = "946c53537965e02c65a2c1b2f5168cae279bafe28cf9042223392e09b8a5af00"
+
+[review.definitions]
+"bq.expressions.data-types.graph-element" = "b92dd2a96102aa60b6159d9529ebc8f4e8fac5346e75ce70f0597b9d60f083df"
+
+[[review]]
+id = "bq-expressions-006"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.graph-path",
+]
+note = "(b) only valid case o001 SELECT CAST ( NULL AS GRAPH_PATH ) gets semantic_error 'Type not found: GRAPH_PATH': BigQuery does not know the type there, so no case shows the form where the page uses it. Tree is {custom,name:'GRAPH_PATH'} like any unknown name. Stricter reading."
+
+[review.fingerprints]
+"bq.expressions.data-types.graph-path" = "a4cbf0660166e753875eec8efaa4a7f02561dc77bda3673d1bd0169d068c4543"
+
+[review.definitions]
+"bq.expressions.data-types.graph-path" = "f6eb33f31a288d46a7ee10ee83d7b4beaab329632aac2373d4c3308c93ba75c6"
+
+[[review]]
+id = "bq-expressions-007"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.measure",
+]
+note = "(b) only valid case o001 SELECT CAST ( NULL AS MEASURE ) gets semantic_error 'Type not found: MEASURE': BigQuery does not know the type there, so no case shows the form where the page uses it. Tree is {custom,name:'MEASURE'} like any unknown name. Stricter reading."
+
+[review.fingerprints]
+"bq.expressions.data-types.measure" = "24ea6f905342f8456c8cab6d3e27e0ba478576d000232fb427d475a34ce4f2f0"
+
+[review.definitions]
+"bq.expressions.data-types.measure" = "24ea6a18497db94912f50851bf51b87c6b5681b6aafff4f0414bfbe657cdd977"
+
+[[review]]
+id = "bq-expressions-008"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.numeric",
+]
+note = "(a) hand form, basis prose lexical 'NUMERIC literals': 'using the NUMERIC keyword followed by a floating point value in quotes' (SELECT NUMERIC '0'). Grammar 'NUMERIC | DECIMAL' leaves out the quoted value; cases are only CAST(NULL AS NUMERIC|DECIMAL)."
+
+[review.fingerprints]
+"bq.expressions.data-types.numeric" = "f19617d51e92d6b58f9a9e95ef4a0bb23aef2fce9948a7e41c124dadcb741dcd"
+
+[review.definitions]
+"bq.expressions.data-types.numeric" = "4e6aa7d01d4171cf06c0ab452af818a0e99347b56808490f49894b18f194ecc0"
+
+[[review]]
+id = "bq-expressions-009"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types",
+]
+note = "(b) page: 'You can only use parameterized data types with columns and script variables'; the only valid case o001 SELECT CAST ( NULL AS STRING ( 1 ) ) is a CAST, which BigQuery refuses for parameterized types ('not allowed in CAST expressions'). No column or DECLARE case."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types" = "de990dab2a4002bc8649d0b47dab7441dcf55412af2ce62b67fefb60eeaa4244"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types" = "40a2cb3c9ca7451ff29c97f1dd86de6eac582ca0d9a7c7bb9fe698c98fffbc53"
+
+[[review]]
+id = "bq-expressions-010"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types-2",
+]
+note = "(b) page: 'You can only use parameterized data types with columns and script variables'; every valid case is a CAST, e.g. o011 CAST(1 AS NUMERIC(10, 0)) semantic_error 'Parameterized types are not allowed in CAST expressions'. No column or DECLARE case."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types-2" = "a2d8e0984d3790e9dac2b93a5c70e34541e06b8fb45ca0148c171dc7c1310570"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types-2" = "fe17b9a2d4c9a46dc7317d72e982e9fee0955a8d6750dc5849b246d3c3d7bc17"
+
+[[review]]
+id = "bq-expressions-011"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types-3",
+]
+note = "(b) page: 'You can only use parameterized data types with columns and script variables'; every valid case is a CAST (o001 CAST ( NULL AS DECIMAL ( 1 ) ), o004 ( 1 , 1 )), the context BigQuery refuses ('not allowed in CAST expressions'). No column or DECLARE case."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types-3" = "06ad868b70e9b0347d1e2be0b9fbba0ca08b3cdea2ca1a62f5ef5386b36d33c2"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types-3" = "f6e2ec021925509802afa9fac4f10e4abab0786e1d0433ff912b12536fb76330"
+
+[[review]]
+id = "bq-expressions-012"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types-4",
+]
+note = "(d) o004 CAST ( NULL AS BIGNUMERIC ( 1 , 1 ) ) -> {data_type:custom,name:'BIGNUMERIC(1, 1)'}: precision and scale kept as one raw string (a parameterised type must keep typed parts). Also (b): all valid cases are CAST, outside 'columns and script variables'."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types-4" = "22f7ff9cfc78fae1baac27955464f710d483ddaa7fb2dbe4fea2f1f8c455a69e"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types-4" = "29f76c23955eb2a4106047281de9892c84b1e39b71ec07c1510c640bd8b52877"
+
+[[review]]
+id = "bq-expressions-013"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types-5",
+]
+note = "(d) o004 CAST ( NULL AS BIGDECIMAL ( 1 , 1 ) ) -> {data_type:custom,name:'BIGNUMERIC(1, 1)'}: parameters kept as one raw string (a parameterised type must keep typed parts). Also (b): all valid cases are CAST, outside 'columns and script variables'."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types-5" = "faa3e08883e67f974406c821bb20eccca2cd2b6fab05f6c862cd28d76f319757"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types-5" = "085894b4a1ffb1f85c8466a50c9387f09132218e0b9bd3ce6e7ebd55ae283416"
+
+[[review]]
+id = "bq-expressions-014"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.parameterized-data-types.parameterized-data-types",
+]
+note = "(b) page: 'You can only use parameterized data types with columns and script variables'; the only valid case o001 SELECT CAST ( NULL AS BYTES ( 1 ) ) is a CAST, which BigQuery refuses for parameterized types ('not allowed in CAST expressions'). No column or DECLARE case."
+
+[review.fingerprints]
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "601c4721fa47434cee4033da95906e1df034051c2a2f05349ab0154ca61576c3"
+
+[review.definitions]
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "4f419fb96a8f43fd15504c59574c0c05640fc990f71efbd024964fb1352aa3a1"
+
+[[review]]
+id = "bq-expressions-015"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.range",
+]
+note = "(a) stricter reading: rows give RANGE<DATE>, RANGE<DATETIME>, RANGE<TIMESTAMP>; grammar RANGE \"<\" <range_element_type> \">\" with uses [] never names the three element types, so DATETIME/TIMESTAMP get no alternative obligation or case. (b)(c) pass; (d) passes: element_type {data_type:date}."
+
+[review.fingerprints]
+"bq.expressions.data-types.range" = "31035709d9badf16c1de91bbed63cb10ae7211a89d0a4279521fcb67ee77bc78"
+
+[review.definitions]
+"bq.expressions.data-types.range" = "226dfc32745731fb05002947ac05dec26702fe5a9a287848074cf85dd1fc4400"
+
+[[review]]
+id = "bq-expressions-016"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.struct",
+]
+note = "(d) o010 STRUCT < `f1 Q` INT64 > -> field {name:'f1 Q'} and o011 STRUCT < `SELECT` INT64 > -> {name:'SELECT'}, no quoted flag (a quoted name must keep its quoted flag); o013 STRUCT < INT64 > invents name:'' for the omitted field name."
+
+[review.fingerprints]
+"bq.expressions.data-types.struct" = "5ed8a54507578ff752af22f6cdcc43fe37d35d8fb6f40d96375b3250c82d959c"
+
+[review.definitions]
+"bq.expressions.data-types.struct" = "5728a6f881f3bd2d590b9398cecb58522454ec04123848b281daa10b9e93043b"
+
+[[review]]
+id = "bq-expressions-017"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.data-types.typed-struct-syntax",
+]
+note = "(d) o016 STRUCT < `f1 Q` INT64 > ( 1 ) -> fields [{name:'f1 Q'}] and o017 `SELECT` -> {name:'SELECT'}, no quoted flag (a quoted name must keep its quoted flag); o003 STRUCT < INT64 > ( 1 ) gives name:'' for the omitted field name. Grammar matches the block."
+
+[review.fingerprints]
+"bq.expressions.data-types.typed-struct-syntax" = "50f2bc9934420d77b46502a20a3d52194ea2b522cbda762cd3cd151288e0e9ba"
+
+[review.definitions]
+"bq.expressions.data-types.typed-struct-syntax" = "92c650d356a776ad96ccd92fa74998a9a2a69059b380f357e405979db74c993b"
+
+[[review]]
+id = "bq-expressions-018"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.op-concat",
+]
+note = "reading adds [ || ... ], but no case chains: the option_present case is SELECT ( 1 || 1 , 1 || 1 ), two separate concatenations. Needs e.g. SELECT ( 1 || 1 || 1 )."
+
+[review.fingerprints]
+"bq.expressions.operators.op-concat" = "0901836021becafe7d2bf3603f2cc384ba657a29b9cd56e3842d08a89ef1fe16"
+
+[review.definitions]
+"bq.expressions.operators.op-concat" = "5cd7e5f6792e9b9e1436172dfaf7abb4fbdeaa119f49ab98c44aff40a4236c49"
+
+[[review]]
+id = "bq-expressions-019"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.op-not-between",
+]
+note = "(c) after case regeneration both valid cases fill the low bound with TRUE against the number 1: o001 SELECT ( 1 BETWEEN TRUE AND v1 ), o004 1 NOT BETWEEN TRUE AND v1. BigQuery stops at 'Unrecognized name: v1', but INT64 and BOOL are not comparable (stricter reading). The earlier case 1 BETWEEN 1 AND v1 was right."
+
+[review.fingerprints]
+"bq.expressions.operators.op-not-between" = "7ca087ac9d2ae4f0d3c5114e7842f4a3afc1f1080db086bda8e4bd649c749396"
+
+[review.definitions]
+"bq.expressions.operators.op-not-between" = "5e87f086f1adb31cb6bfa48ac148d9a67fb1dc447a879462628b21444ed7ce94"
+
+[[review]]
+id = "bq-expressions-020"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.op-not-equal",
+]
+note = "(b) after case regeneration the only valid case is o001 SELECT ( 1 != TRUE ) (ka68e9f5f525f), refused 'No matching signature for operator != for argument types: INT64, BOOL' (a wrong-type fill refused at analysis). The earlier case 1 != 1 was right."
+
+[review.fingerprints]
+"bq.expressions.operators.op-not-equal" = "1b3ba1aabc6350b81ad995575c0bd76e60862a473ee4b8caaec680eece6a0394"
+
+[review.definitions]
+"bq.expressions.operators.op-not-equal" = "ac86b67ff7fd15ff4051934376f25a156e2ea16cfd78e19473b70d38c19a1e63"
+
+[[review]]
+id = "bq-expressions-021"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.op-not-equal-sql",
+]
+note = "(b) after case regeneration the only valid case is o001 SELECT ( 1 <> TRUE ) (kcd53d6766066), refused 'No matching signature for operator != for argument types: INT64, BOOL' (a wrong-type fill refused at analysis). The earlier case 1 <> 1 was right."
+
+[review.fingerprints]
+"bq.expressions.operators.op-not-equal-sql" = "bdc320fc6c51af0cadf21b161e4da58945843709f3e0adf34642a040f5dd81ed"
+
+[review.definitions]
+"bq.expressions.operators.op-not-equal-sql" = "a5f85992201c1e5d49d0d785bf9a74462b6372ad16b973accee863d7aaf18412"
+
+[[review]]
+id = "bq-expressions-022"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.struct-subscript-operator",
+]
+note = "STRUCT fill fixed and SAFE_ obligations retired, but o001/o002/o004 use [ v1 ] (Unrecognized name: v1) and o007 ORDINAL ( 0 ) is out of bounds (ORDINAL is 1-based). Needs [ 0 ] and ORDINAL ( 1 )."
+
+[review.fingerprints]
+"bq.expressions.operators.struct-subscript-operator" = "6736f0f285b4d7a5150520c134f7027987bd16447f8e2dc8913b93dc9f534192"
+
+[review.definitions]
+"bq.expressions.operators.struct-subscript-operator" = "7e1418db3659b882ba890b0d201b54c02782d58e87f264ad26d20264d6b06da1"
+
+[[review]]
+id = "bq-expressions-023"
+family = "expressions"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.window-function-calls.window-function-syntax",
+]
+note = "FROM context fixed, but 11 of 12 valid cases fill COUNT ( ) with no argument, refused NOSIG; o001,o003,o006,o013-o020 have no accepted case. Only COUNT ( * ) OVER ( ) passes. Fill the frame alternatives with COUNT ( c1 ) and the argument_list-absent case with RANK ( ) OVER ( ORDER BY c1 )."
+
+[review.fingerprints]
+"bq.expressions.window-function-calls.window-function-syntax" = "6f0f9e73deec77f80a609177a39d4ec0322a333a5815e79dbbdb17c121d558a3"
+
+[review.definitions]
+"bq.expressions.window-function-calls.window-function-syntax" = "88b5a7b94db78ee7896de08e84ce696fe832baa688bdf619f197ea51f214e8c6"
+
+[[review]]
+id = "bq-expressions-024"
+family = "expressions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T02:10:28Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.data-types.array",
+  "bq.expressions.data-types.bignumeric",
+  "bq.expressions.data-types.bytes",
+  "bq.expressions.data-types.numeric",
+  "bq.expressions.data-types.parameterized-data-types",
+  "bq.expressions.data-types.parameterized-data-types-2",
+  "bq.expressions.data-types.parameterized-data-types-3",
+  "bq.expressions.data-types.parameterized-data-types-4",
+  "bq.expressions.data-types.parameterized-data-types-5",
+  "bq.expressions.data-types.parameterized-data-types.parameterized-data-types",
+  "bq.expressions.data-types.range",
+  "bq.expressions.data-types.struct",
+  "bq.expressions.data-types.typed-struct-syntax",
+  "bq.expressions.operators.op-not-between",
+  "bq.expressions.operators.op-not-equal",
+  "bq.expressions.operators.op-not-equal-sql",
+]
+note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+
+[review.fingerprints]
+"bq.expressions.data-types.array" = "f678d3984003fb82c3cc099e92ed6319c76583c934af95def9aff6223909bd6f"
+"bq.expressions.data-types.bignumeric" = "e8ece7ba892597516b80b33f4e088461250a5eb7d94fa19da3ad500d03c2b4df"
+"bq.expressions.data-types.bytes" = "7f3c1b5b46d728f8a44c4a21e32f0f66ac2de10b99904dc09e120e4e2aff63b0"
+"bq.expressions.data-types.numeric" = "2c45b9acd93285fe25754c88e0bfa6839f0f9482d3d24ae1f22ac7294e39dafb"
+"bq.expressions.data-types.parameterized-data-types" = "dfa56380cdd645d91d89d3aabfe16bc8a61b8d4eab2c26fc65e1fa359d068391"
+"bq.expressions.data-types.parameterized-data-types-2" = "19be2b8ea3bf637a132242e001111cb52f6c39828304c2819595455d6e00943d"
+"bq.expressions.data-types.parameterized-data-types-3" = "e143656ce719f6f55d39ed483d4c64378f8006267c8d9f4908bd15267f9f8588"
+"bq.expressions.data-types.parameterized-data-types-4" = "8361d41d8db1d7c40bdcaddad527766d608036d11e790ebed5037d51c28a2f21"
+"bq.expressions.data-types.parameterized-data-types-5" = "0b8e4b30026521a13345ef451a637bbd43aaa8421d04765bef50bc3bf6683241"
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "5fb367f18d2726bbd382b30ba76f06c9a79e73c5bcbf36446fe376d430f0937b"
+"bq.expressions.data-types.range" = "54019889676d0c73b432f865c24a9eb1657e7e80555a465ebab7dc0e304ec749"
+"bq.expressions.data-types.struct" = "c136cd7d4a211ecc0f9dad309645eaf3c0954e6235ebe06b6207e75768909137"
+"bq.expressions.data-types.typed-struct-syntax" = "836a05b1802af36e21353526fd10f2f04b5d0c08c62c61ca49125a7d0811f174"
+"bq.expressions.operators.op-not-between" = "032368d1cffa6e87dc28145ed283de655043120ba039f1250bcb7c59b0da1c46"
+"bq.expressions.operators.op-not-equal" = "f79e19ef167f3259047bde8a933882308da33c18884c46af6ab43a054e6f917c"
+"bq.expressions.operators.op-not-equal-sql" = "fa6d35d288ac80d020384698604df084e311ea66c26383cd1d3fee50cb7f26fb"
+
+[review.definitions]
+"bq.expressions.data-types.array" = "b2118b403bcfff2e36c9d626b6fa31abc2224eb3c18bf8e843ee089b867996bc"
+"bq.expressions.data-types.bignumeric" = "4c35887688c571642e757d3fcbcecb9229998171cfa3e9ac77505e4a88437212"
+"bq.expressions.data-types.bytes" = "5bbbf0d377c807a0bef0b30d33a396693d12e2f90f5dc866b90f9cbb16a2b37b"
+"bq.expressions.data-types.numeric" = "02b94b71564e0bfc0cee647a0760cc2e9b0c2f103393de7e5f8ea213371ac2d7"
+"bq.expressions.data-types.parameterized-data-types" = "40a2cb3c9ca7451ff29c97f1dd86de6eac582ca0d9a7c7bb9fe698c98fffbc53"
+"bq.expressions.data-types.parameterized-data-types-2" = "fe17b9a2d4c9a46dc7317d72e982e9fee0955a8d6750dc5849b246d3c3d7bc17"
+"bq.expressions.data-types.parameterized-data-types-3" = "f6e2ec021925509802afa9fac4f10e4abab0786e1d0433ff912b12536fb76330"
+"bq.expressions.data-types.parameterized-data-types-4" = "29f76c23955eb2a4106047281de9892c84b1e39b71ec07c1510c640bd8b52877"
+"bq.expressions.data-types.parameterized-data-types-5" = "085894b4a1ffb1f85c8466a50c9387f09132218e0b9bd3ce6e7ebd55ae283416"
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "4f419fb96a8f43fd15504c59574c0c05640fc990f71efbd024964fb1352aa3a1"
+"bq.expressions.data-types.range" = "d94605c4d76df28a0e111bde30a0fb68eeea5a0dfcea7724e9aeea3ac29338f0"
+"bq.expressions.data-types.struct" = "5728a6f881f3bd2d590b9398cecb58522454ec04123848b281daa10b9e93043b"
+"bq.expressions.data-types.typed-struct-syntax" = "92c650d356a776ad96ccd92fa74998a9a2a69059b380f357e405979db74c993b"
+"bq.expressions.operators.op-not-between" = "5e87f086f1adb31cb6bfa48ac148d9a67fb1dc447a879462628b21444ed7ce94"
+"bq.expressions.operators.op-not-equal" = "ac86b67ff7fd15ff4051934376f25a156e2ea16cfd78e19473b70d38c19a1e63"
+"bq.expressions.operators.op-not-equal-sql" = "a5f85992201c1e5d49d0d785bf9a74462b6372ad16b973accee863d7aaf18412"

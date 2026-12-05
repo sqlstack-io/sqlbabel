@@ -13,11 +13,12 @@ use crate::keywords::main::is_reserved::is_reserved;
 use crate::parse::_helpers::commands::alters::{clause, named};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    alias, call, cte, null, ordered, set_operation, star, subquery, table_sample, tuple, var,
+    alias, call, column_from, cte, null, ordered, set_operation, star, subquery, table_sample,
+    tuple, var,
 };
 use crate::parse::constants::{
     AFTER_FROM_QUERY, AFTER_SELECT_LIST, CUBE, GROUPING_SETS, MIXED_SET_MODIFIERS,
-    MIXED_SET_OPERATIONS, PIPE_EXTEND, ROLLUP,
+    MIXED_SET_OPERATIONS, OUTER_WORD, PIPE_EXTEND, ROLLUP,
 };
 
 /// What a set operation in a chain must share with the first: its operation and modifiers.
@@ -370,17 +371,16 @@ impl Parser<'_> {
             };
             first_term = false;
             let start: usize = self.offset();
+            let written_side: Option<String> = match self.word_at(0) {
+                Some(side) if outer > 0 && side != OUTER_WORD => Some(side),
+                _ => None,
+            };
+            let outer_written: bool = outer > 0 && self.kw_at(outer - 1, "OUTER");
             let outer_kind: Option<String> = match outer {
                 0 => None,
-                _ => {
-                    let side: String = match self.word_at(0).unwrap_or_default().as_str() {
-                        "OUTER" => "FULL".to_string(),
-                        side => side.to_string(),
-                    };
-                    self.at += outer;
-                    Some(side)
-                }
+                _ => Some(written_side.clone().unwrap_or_else(|| "FULL".to_string())),
             };
+            self.at += outer;
             self.at += 1;
             let operator_span: SourceSpan = self.source_range(self.at - 1);
             let all: bool = self.eat_kw("ALL");
@@ -430,7 +430,8 @@ impl Parser<'_> {
                     $node.corresponding = corresponding;
                     $node.strict = strict;
                     $node.on_columns = on.iter().cloned().map(Expression::Identifier).collect();
-                    $node.side = outer_kind.clone();
+                    $node.side = written_side.clone();
+                    $node.outer = outer_written;
                 }};
             }
             match &mut node {
@@ -811,16 +812,12 @@ impl Parser<'_> {
             }
             "RENAME" => {
                 self.at += 1;
-                let renames: Vec<(Identifier, Identifier)> = self.pipe_list(|parser| {
+                let renames: Vec<Expression> = self.pipe_list(|parser| {
                     let from: Identifier = parser.pipe_column("RENAME")?;
-                    parser.eat_kw("AS");
-                    Ok((from, parser.ident()?))
+                    let explicit: bool = parser.eat_kw("AS");
+                    Ok(alias(column_from(vec![from]), parser.ident()?, explicit))
                 })?;
-                let star = sqlbabel_syntax::expressions::names::models::Star {
-                    rename: Some(renames),
-                    ..star(None, None)
-                };
-                clause("RENAME", vec![Expression::Star(Box::new(star))])
+                clause("RENAME", renames)
             }
             "DISTINCT" => {
                 self.at += 1;

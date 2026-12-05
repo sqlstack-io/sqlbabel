@@ -33,6 +33,22 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             ),
         },
         test_types::FormatSqlTestCase {
+            description: "a BigQuery struct field written without a name stays unnamed",
+            sql: "select cast(null as struct<int64>)",
+            line_width: None,
+            dialect: FormatDialect::BigQuery,
+            expected_outcome: Ok("SELECT CAST(NULL AS struct<int64>)"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a BigQuery TABLE column written without a name stays unnamed",
+            sql: "create table function d.f ( ) returns table < int64 > as select 1",
+            line_width: None,
+            dialect: FormatDialect::BigQuery,
+            expected_outcome: Ok(
+                "CREATE TABLE FUNCTION d.f() RETURNS TABLE < int64 > AS select\n  1",
+            ),
+        },
+        test_types::FormatSqlTestCase {
             description: "BigQuery type parameters stay inside their angle brackets",
             sql: "select array<int64>[1, 2], struct<a int64>(1) from t",
             line_width: None,

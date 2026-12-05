@@ -65,3 +65,10 @@ class ClassTestCase:
     grammar: str
     placeholder: str
     expected_class: str
+
+
+@dataclass(frozen=True)
+class OperandFillTestCase:
+    description: str
+    form: str
+    expected_fills: dict[str, str]

@@ -13,7 +13,7 @@ use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::session::main::parse_session::parse_session;
 use sqlbabel_convert::snowflake::session::main::session_conversion_options::session_conversion_options;
 
-/// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2).
+/// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2); a BigQuery source converter added here must refuse `DataType::Range` with a named code.
 pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
     if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
         return Err(BIND_DIALECT_ERROR.to_owned());

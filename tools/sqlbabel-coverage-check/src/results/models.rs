@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::formats::models::ReceiptEvidence;
+
 /// `sqlbabel verify --translation-statements`: every recorded case's outcome and constructs.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -78,6 +80,9 @@ pub struct EffectReceiptParts {
     pub parameters_sha256: String,
     pub outcomes: Vec<serde_json::Value>,
     pub probes: Vec<ProbeReceiptParts>,
+    /// What the engine did with the case; an effect receipt must come from executing it.
+    #[serde(default)]
+    pub evidence: Option<ReceiptEvidence>,
 }
 
 /// One probe's two readings in an effect receipt.

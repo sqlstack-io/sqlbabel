@@ -285,6 +285,41 @@ fn given_a_dialect_fault_when_loading_then_the_problem_is_named() {
             expected_problem: "phase raw_parser_refusal goes with an engine receipt naming its raw_parser",
         },
         FormatFaultTestCase {
+            description: "a held dry run's receipt that names no hold",
+            mutate: |root| {
+                let line = engine_receipt_line().replace(
+                    "\"phase\":\"accepted\"",
+                    "\"phase\":\"accepted\",\"evidence\":\"dry_run_held\"",
+                );
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "evidence dry_run_held goes with an accepted phase and a held_reason",
+        },
+        FormatFaultTestCase {
+            description: "a hold named on an executed receipt",
+            mutate: |root| {
+                let line = engine_receipt_line().replace(
+                    "\"phase\":\"accepted\"",
+                    "\"phase\":\"accepted\",\"evidence\":\"executed\",\"held_reason\":\"r\"",
+                );
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "evidence dry_run_held goes with an accepted phase and a held_reason",
+        },
+        FormatFaultTestCase {
+            description: "a held dry run's receipt recording an error, which a held statement cannot have",
+            mutate: |root| {
+                let line = engine_receipt_line()
+                    .replace("\"outcome\":\"accepted\"", "\"outcome\":\"error\"")
+                    .replace(
+                        "\"errno\":null,\"sqlstate\":null,\"phase\":\"accepted\"",
+                        "\"errno\":null,\"sqlstate\":\"42704\",\"phase\":\"semantic_error\",\"evidence\":\"dry_run_held\",\"held_reason\":\"r\"",
+                    );
+                write(root, "receipts/first.jsonl", &format!("{line}\n"));
+            },
+            expected_problem: "evidence dry_run_held goes with an accepted phase and a held_reason",
+        },
+        FormatFaultTestCase {
             description: "a /2 receipt without its parser check",
             mutate: |root| {
                 let line = engine_receipt_line().replace("\"parser_check\":\"do_block\",", "");

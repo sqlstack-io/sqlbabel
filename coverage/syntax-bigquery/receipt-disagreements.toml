@@ -1,0 +1,442 @@
+# BigQuery receipts the parser contradicts today, which the syntax gate tolerates until fixed.
+#
+# `make check-syntax` fails on any receipted case the parser contradicts that this file does
+# not list, whatever the case's mark or expectation: a syntax error the parser accepts, or a
+# statement the engine parsed that the parser rejects. It also fails on an entry the parser
+# now agrees with, and on an entry the target branch's copy does not have, so the file only
+# shrinks: each grammar fix deletes its own entries. Case keys are listed under their form;
+# other_receipts_contradicted lists receipts no obligation judges by their full id.
+
+other_receipts_contradicted = [
+]
+
+[syntax_errors_accepted]
+"bq.ddl.create-property-graph" = [
+  "k0224e6edd19d",
+  "k402b7c371b6e",
+  "k7ec2d03ce1b6",
+  "k9fb2d7d417e9",
+  "kb6ef02a36ec7",
+  "ke8222fe15165",
+  "kf343994bbde5",
+]
+"bq.dml.export-data" = [
+  "k0091dc58a5ce",
+  "k06b37f02adcc",
+  "k079884213432",
+  "k1d4cc4dceed1",
+  "k3849bd78bb89",
+  "k5ca4d17bdf18",
+  "k5e37c3742065",
+  "k63d7cb6597a9",
+  "k7c3fdca4b5d4",
+  "kcbd464af2848",
+  "kdf020ebb14c6",
+]
+"bq.dml.load-data" = [
+  "k00908c609858",
+  "k0687b7474958",
+  "k094ef5906df7",
+  "k1dfe2fb66f81",
+  "k2394bead32c6",
+  "k254570a47c1f",
+  "k3730037e09ae",
+  "k3a899197fbf8",
+  "k3b135cdeb96a",
+  "k3c3ceff12e7c",
+  "k3dd5cd94393b",
+  "k41f5e4b6ffb6",
+  "k539932d44cca",
+  "k5c903f4e98c7",
+  "k5cfe75fd81fd",
+  "k60dbbcd2e709",
+  "k62d07c955c58",
+  "k66a59bb7d14b",
+  "k67d9c67e6ff0",
+  "k6b832f6a4b12",
+  "k73a46cbbe586",
+  "k77ada5880b3b",
+  "k803a80c55ada",
+  "k8291fa66b189",
+  "k8744d85dc108",
+  "k8af55b2004f3",
+  "k925e8ae07d16",
+  "k97e65d02a327",
+  "k9892fd2bfb5c",
+  "ka87f63034292",
+  "kaaa8a0c605fe",
+  "kcb022cf1a653",
+  "kcf503b3a38bc",
+  "kdcb9ba7074ab",
+  "kddeaa693f2cb",
+  "ke1852f56b7c8",
+  "keccde8ce9a1e",
+  "kf42baa1045c4",
+]
+"bq.expressions.graph-operators.all-different-predicate" = [
+  "k249d7496a3ef",
+  "k348b39f3fb25",
+  "k8d27b999ed07",
+]
+"bq.expressions.graph-operators.is-destination-predicate" = [
+  "k0f36a5cbf2a7",
+  "kc482af37d1b1",
+  "ke85690bc4b84",
+  "kec3dd1d0e044",
+]
+"bq.expressions.graph-operators.is-source-predicate" = [
+  "k1cac8cf7925d",
+  "k3e3b35c7be3a",
+  "kcf602ead98dc",
+]
+"bq.expressions.graph-operators.same-predicate" = [
+  "k493daa2bd046",
+  "k6de43e36fed6",
+  "k7789ebb57759",
+]
+"bq.expressions.graph-subqueries.array-subquery" = [
+  "k01718628a890",
+  "k109999802c5b",
+  "k3f8512dd0403",
+  "k938fb0ae6e05",
+  "k9e699f34a50c",
+]
+"bq.expressions.graph-subqueries.exists-subquery" = [
+  "k0b33ae68ff09",
+  "k51e554be41c6",
+  "k646927306b8e",
+  "k9ca47b4eee20",
+  "kd21bc3119b9d",
+]
+"bq.expressions.graph-subqueries.exists-subquery-2" = [
+  "k9c5807a349f5",
+]
+"bq.expressions.graph-subqueries.in-subquery" = [
+  "k7b4181f3e296",
+  "k8b8bfc72af82",
+  "kd8e8a8797a9f",
+  "kdb19e9cdebc0",
+  "kf6046609c153",
+]
+"bq.expressions.graph-subqueries.value-subquery" = [
+  "k03658de2908f",
+  "k06b01ca823fb",
+  "k1675eeec95f5",
+  "k9a6eb5530190",
+  "kb62c953f544b",
+]
+"bq.expressions.operators.op-and.graph-logical-operators" = [
+  "k1dfb2e2d9be7",
+  "k9786194ac245",
+]
+"bq.expressions.operators.op-not.graph-logical-operators" = [
+  "k2e5ada4dc896",
+]
+"bq.expressions.operators.op-or.graph-logical-operators" = [
+  "kbb8317309201",
+  "kfdcb4d7ee516",
+]
+"bq.expressions.operators.with-expression" = [
+  "k4543bb714bed",
+]
+"bq.query.aggregation-threshold" = [
+  "kd21d9db0e836",
+]
+"bq.query.gql-call.call" = [
+  "k0fc26b0fbb69",
+  "k27441b91e38e",
+  "k28addbbd8405",
+  "k56bafdb03d0e",
+  "k5d8d21585745",
+  "k5df640580cfe",
+  "k746b3b6ac791",
+  "k7ce7e5d24a5d",
+  "k8f85016e9481",
+  "k9e7ede8d4dd0",
+  "ka03c17e3b584",
+  "ka04d13391778",
+  "kcc6d8c77b07e",
+  "kf039732daf1f",
+]
+"bq.query.gql-call.call.call-statement" = [
+  "k368c573c95fa",
+  "k5358ee0f9279",
+  "k66ee1e36c543",
+  "k6c0083ea9788",
+  "k8fa332eada54",
+  "ke1a51baec3b3",
+]
+"bq.query.gql-filter" = [
+  "k3fca3ceb06b5",
+]
+"bq.query.gql-for" = [
+  "k07a04acf6ff5",
+  "k19a2adf7b917",
+  "k24cc3d63ae77",
+  "k4025160ad6a7",
+  "k72fb2e243f3c",
+]
+"bq.query.gql-graph" = [
+  "k3a0be247b862",
+  "k75b267dc7af7",
+  "k86c0b45bdaad",
+  "kb2e26805f380",
+]
+"bq.query.gql-graph-pattern.graph-pattern" = [
+  "kcc3beb89c7d0",
+]
+"bq.query.gql-label-expression.label-expression" = [
+  "k07eb372098d7",
+  "k191b2a67bd90",
+]
+"bq.query.gql-let" = [
+  "k0e8828dfed86",
+  "k2df27455fd23",
+  "k38909aa8b812",
+  "k60f73c7f91b8",
+]
+"bq.query.gql-limit" = [
+  "k4b7cd14976e3",
+  "k90df0acf0859",
+]
+"bq.query.gql-match" = [
+  "k692b3a86155f",
+  "k69875395da20",
+]
+"bq.query.gql-offset" = [
+  "k04a9ed28f62e",
+  "k1101a045aa0a",
+]
+"bq.query.gql-order-by" = [
+  "k8a169c4c5df9",
+  "kf3a1a278b9f4",
+]
+"bq.query.gql-path-search-prefix.path-search-prefix" = [
+  "k7aa6f81fa634",
+  "kec2cdc65c252",
+]
+"bq.query.gql-quantified-path-pattern.quantified-path-primary" = [
+  "ke758092d7f2d",
+]
+"bq.query.gql-return.return.return-statement" = [
+  "kbb57812ab5c1",
+]
+"bq.query.gql-set-operation" = [
+  "k793c6135865d",
+  "k7d3cd442b2a3",
+  "k970893a0b1a0",
+  "kb29c49df34cc",
+  "kbd705125f328",
+]
+"bq.query.gql-skip" = [
+  "k6223c22a1ded",
+  "k7fd6e41afd61",
+]
+"bq.query.gql-with" = [
+  "kdb91804bdbb6",
+]
+"bq.query.graph-table" = [
+  "k66f31b258876",
+  "ka6f2d12f40f5",
+  "kc5af70c7a822",
+  "kfdad50630ea8",
+]
+"bq.transaction_session.set.set" = [
+  "k11bf274ab82f",
+  "k361f3f7dad7c",
+  "kb898033d432b",
+  "kfafc3897e075",
+]
+"bq.transaction_session.set.set.set" = [
+  "k0c5f0e9ef73a",
+  "k15ed76657b8c",
+  "k2775712c1ae8",
+  "k2dd310d7a561",
+  "k49625d49523e",
+  "k666b80e45c45",
+  "kf34f9ac474ad",
+  "kfa42a9f3f5e2",
+]
+"bq.transaction_session.system-variables.set-system-variable" = [
+  "k77b7562e7928",
+  "k87cd561657a9",
+  "kdb38a7953aaf",
+]
+"bq.utility.assert" = [
+  "k589e59c0ee63",
+  "k5d6e8d2336ae",
+]
+"bq.utility.begin-exception-end" = [
+  "k2b67b836eeae",
+  "k5b7c1e48cf9b",
+  "k71d378801be7",
+  "kdc45181fae91",
+]
+"bq.utility.bq-abort-session" = [
+  "k0177894dd2a6",
+  "k6cda9fd80da5",
+  "kddd251abc9e4",
+  "kecec02edcf0d",
+]
+"bq.utility.bq-cancel-index-alteration" = [
+  "k0066efff0c3d",
+  "k2348ff501d1a",
+  "k24cb2a94da4a",
+  "k4a04e35bdc5c",
+  "k594cf31c75b7",
+  "k94cb5eab0d3b",
+  "k9c8f36db9c85",
+  "kfe0d8fe55baf",
+]
+"bq.utility.bq-jobs-cancel" = [
+  "k25394a9c118e",
+  "k258dd6568456",
+  "k585cae036c95",
+  "kbe214ee83eb3",
+  "kd1a7b0829c98",
+]
+"bq.utility.bq-refresh-external-metadata-cache" = [
+  "k0449471c02c7",
+  "k1cf90b820a87",
+  "k7bcf5c0d52f2",
+  "k937d05e4e6b2",
+  "kb05a363c306c",
+]
+"bq.utility.bq-refresh-materialized-view" = [
+  "k10dfbdaade0b",
+  "k2427f4ee7c3d",
+  "kaa13abb80427",
+  "kca1a2b4fcc98",
+]
+"bq.utility.bq-show-graph-expand-schema" = [
+  "k29751d5d674f",
+  "k53a43e546410",
+  "k5698b1e82b84",
+  "k76f72776019f",
+  "kbb43a0cf1e59",
+  "kece069854e11",
+  "kf9e303d9d591",
+]
+"bq.utility.call" = [
+  "k592c688c9d94",
+  "k6e3e93c9343c",
+  "k77fce055d2cc",
+  "k89c664338985",
+  "kfff03dcbc6a9",
+]
+"bq.utility.case" = [
+  "k43c22d9b64de",
+  "k49699012aa7b",
+  "k5c7d3e6acd79",
+  "kaf4908d87e8d",
+]
+"bq.utility.case-search-expression" = [
+  "k45e0ef1422f1",
+  "k947ad1ab7711",
+  "kbd29d69c5f1b",
+  "kc8071761f400",
+]
+"bq.utility.declare" = [
+  "k081f73e44d24",
+  "k1e806cebdae6",
+  "k3112e4d8f996",
+  "k65d0ed78c324",
+  "ka40638936be9",
+  "kcab20c77229c",
+  "kf4414da6b8c8",
+  "kfa4dac3c25ed",
+]
+"bq.utility.execute-immediate" = [
+  "k2f917dd75b8c",
+  "k805da289ee35",
+  "k89f0612e0178",
+  "ka623c494db93",
+  "kb4e006d4993b",
+  "kcc2f6e0f9310",
+  "ke84dbd8f695a",
+]
+"bq.utility.export-model.model" = [
+  "k10042b3d25b2",
+  "k37495d7c96d5",
+  "k517785cbcf66",
+  "k5b7ce3f3dd5f",
+  "k6a3477feb067",
+  "k6d71803ce251",
+  "k803088fdf8ff",
+  "kb3ed5731dc1a",
+]
+"bq.utility.export-model.model.syntax" = [
+  "k1a37102450b1",
+  "kd3bcc3d76521",
+]
+"bq.utility.if" = [
+  "k43d30e63e147",
+  "k5fc499e9d99c",
+  "ka77b20a3cd93",
+  "kc55360a423ee",
+  "ke6617e960fa4",
+]
+"bq.utility.labels.begin-end" = [
+  "k11a82feaad90",
+]
+"bq.utility.labels.for-in-do-end" = [
+  "k182e862f16e8",
+  "k27f25437ca1e",
+  "k4561c9d38c12",
+  "k620a99996dbe",
+  "ka3240d519200",
+  "ka4841cec4771",
+  "kab9a721d7468",
+  "kb0ab2f5f988e",
+  "kcac4dd1635a9",
+  "kd3a1304ae541",
+  "kfdb2e55cad40",
+]
+"bq.utility.labels.loop-end-loop" = [
+  "kb2bd4a79fb62",
+  "kbd68ed68670f",
+]
+"bq.utility.labels.repeat-until-end-repeat" = [
+  "k4905f10ebea6",
+  "k7d504b511a68",
+  "k843464eae0a0",
+  "k9982470c057e",
+]
+"bq.utility.labels.while-do-end-while" = [
+  "ka5e7791f50a0",
+  "kc1860244b264",
+  "kc4ebb676f6ab",
+  "kcc69d6561426",
+]
+"bq.utility.loops.for-in-do-end" = [
+  "k0216412298e4",
+  "k3ccce9cc8c05",
+  "k80ea4832be6b",
+  "k92b32b98e616",
+  "k9c37c467043d",
+  "ka34c074a7bf2",
+  "kac55f9426521",
+  "ke863648bbd15",
+  "kfd449c8d37b2",
+]
+"bq.utility.loops.loop-end-loop" = [
+  "k4cbc3addb7cf",
+]
+"bq.utility.loops.repeat-until-end-repeat" = [
+  "k06255af6a967",
+  "k26d1e5190dca",
+  "k40d45e2b009e",
+]
+"bq.utility.loops.while-do-end-while" = [
+  "k405c8d3901e7",
+  "ka3065e0f7f84",
+  "kc06187690c0d",
+]
+"bq.utility.raise" = [
+  "k7b7400808645",
+  "ke99c31eb68bb",
+]
+
+[parsed_cases_refused]
+
+[removed_cases]

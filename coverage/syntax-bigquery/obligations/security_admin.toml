@@ -219,17 +219,22 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.security_admin.alter-project-set-options.o002"
-kind = "required_operand_missing"
+id = "bq.security_admin.alter-project-set-options.o010"
+kind = "option_present"
 required = true
-target = "<project_id>"
-note = "omit <project_id>"
+target = "[ <project_id> ]"
 
 [[obligation]]
-id = "bq.security_admin.alter-project-set-options.o003"
+id = "bq.security_admin.alter-project-set-options.o011"
+kind = "option_absent"
+required = true
+target = "[ <project_id> ]"
+
+[[obligation]]
+id = "bq.security_admin.alter-project-set-options.o012"
 kind = "operand_type_class"
 required = true
-target = "<project_id>"
+target = "<project_id> in [ <project_id> ]"
 note = "a valid operand"
 
 [[obligation]]
@@ -927,25 +932,34 @@ target = "<role_list>"
 note = "omit <role_list>"
 
 [[obligation]]
-id = "bq.security_admin.grant.o014"
-kind = "required_operand_missing"
+id = "bq.security_admin.grant.o016"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "omit <resource_type>"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → SCHEMA"
 
 [[obligation]]
-id = "bq.security_admin.grant.o004"
-kind = "operand_type_class"
+id = "bq.security_admin.grant.o017"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "a valid data_type"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → TABLE"
 
 [[obligation]]
-id = "bq.security_admin.grant.o005"
-kind = "negative_neighbour"
+id = "bq.security_admin.grant.o018"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "a string literal in place of <resource_type>"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → VIEW"
+
+[[obligation]]
+id = "bq.security_admin.grant.o019"
+kind = "alternative"
+required = true
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → EXTERNAL TABLE"
+
+[[obligation]]
+id = "bq.security_admin.grant.o020"
+kind = "alternative"
+required = true
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → PROJECT"
 
 [[obligation]]
 id = "bq.security_admin.grant.o015"
@@ -980,6 +994,18 @@ id = "bq.security_admin.grant.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.security_admin.grant.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE"
+
+[[obligation]]
+id = "bq.security_admin.grant.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT }"
 
 [[obligation]]
 id = "bq.security_admin.grant.o011"
@@ -1017,25 +1043,34 @@ target = "<role_list>"
 note = "omit <role_list>"
 
 [[obligation]]
-id = "bq.security_admin.revoke.o014"
-kind = "required_operand_missing"
+id = "bq.security_admin.revoke.o016"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "omit <resource_type>"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → SCHEMA"
 
 [[obligation]]
-id = "bq.security_admin.revoke.o004"
-kind = "operand_type_class"
+id = "bq.security_admin.revoke.o017"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "a valid data_type"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → TABLE"
 
 [[obligation]]
-id = "bq.security_admin.revoke.o005"
-kind = "negative_neighbour"
+id = "bq.security_admin.revoke.o018"
+kind = "alternative"
 required = true
-target = "<resource_type>"
-note = "a string literal in place of <resource_type>"
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → VIEW"
+
+[[obligation]]
+id = "bq.security_admin.revoke.o019"
+kind = "alternative"
+required = true
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → EXTERNAL TABLE"
+
+[[obligation]]
+id = "bq.security_admin.revoke.o020"
+kind = "alternative"
+required = true
+target = "{ SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT } → PROJECT"
 
 [[obligation]]
 id = "bq.security_admin.revoke.o015"
@@ -1070,6 +1105,18 @@ id = "bq.security_admin.revoke.o010"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.security_admin.revoke.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE"
+
+[[obligation]]
+id = "bq.security_admin.revoke.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { SCHEMA | TABLE | VIEW | EXTERNAL TABLE | PROJECT }"
 
 [[obligation]]
 id = "bq.security_admin.revoke.o011"

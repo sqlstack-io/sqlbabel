@@ -785,6 +785,7 @@ impl Parser {
         };
 
         Ok(Some(Expression::Merge(Box::new(Merge {
+            no_into: false,
             this: Box::new(target),
             using: Box::new(using),
             on,

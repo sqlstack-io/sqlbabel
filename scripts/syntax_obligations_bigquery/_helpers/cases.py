@@ -32,7 +32,9 @@ from scripts.syntax_obligations_bigquery.constants import (
     DISPOSITION_OBSERVE,
     EXPECT_OBSERVE,
     EXPECT_REJECT,
+    HPARAM_SEARCH,
     LIMITS_FILE,
+    MODEL_TYPE_OPTION,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
     QUALIFIED_TABLE,
@@ -44,6 +46,8 @@ from scripts.syntax_obligations_bigquery.constants import (
     RESERVED_QUOTED,
     SESSION,
     STAGE_KEY,
+    TUNED_MODEL_TYPE,
+    TUNING_OPTION,
 )
 from scripts.syntax_obligations_bigquery.models import FamilyPlan
 
@@ -75,7 +79,7 @@ def family_cases(  # noqa: PLR0913
             raise ObligationError(f"{identifier}: no case could be rendered")
         if draft.spec.action in (QUOTE_ACTION, RESERVED_ACTION):
             found = [backquoted(rendered) for rendered in found]
-        found = [unqualified(rendered) for rendered in found]
+        found = [tuned(unqualified(rendered)) for rendered in found]
         if is_suppressed(draft=draft, rows=observed):
             found = [observed_reject(rendered) for rendered in found]
             settle |= {r.sql for r in found if r.expect == EXPECT_OBSERVE}
@@ -146,7 +150,7 @@ def withdrawn_texts(
             depths=draft.depths,
         ):
             if rendered.expect == EXPECT_REJECT:
-                texts.append((draft.form, unqualified(rendered).sql))
+                texts.append((draft.form, tuned(unqualified(rendered)).sql))
     return texts
 
 
@@ -159,6 +163,13 @@ def backquoted(rendered: Rendered) -> Rendered:
 def unqualified(rendered: Rendered) -> Rendered:
     """A case whose grammar writes the qualifier: a table fill after `x .` keeps its own name."""
     return replace(rendered, sql=QUALIFIED_TABLE.sub("", rendered.sql))
+
+
+def tuned(rendered: Rendered) -> Rendered:
+    """A CREATE MODEL case with a hyperparameter search space, given the NUM_TRIALS tuning needs."""
+    if not HPARAM_SEARCH.search(rendered.sql) or TUNING_OPTION in rendered.sql:
+        return rendered
+    return replace(rendered, sql=MODEL_TYPE_OPTION.sub(TUNED_MODEL_TYPE, rendered.sql, count=1))
 
 
 def receipt_view(directory: Path) -> ReceiptView:

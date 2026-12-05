@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use crate::formats::main::content_sha256::content_sha256;
+use crate::formats::models::ReceiptEvidence;
 use crate::results::constants::{EFFECT_RESULTS_DIR, PROBE_PHASES, RETURNED_ARROW_POINTER};
 use crate::results::models::{EffectCitation, EffectReceiptParts, RecordedStatement};
 
@@ -58,6 +59,14 @@ fn receipt_problem((hash, cited): (&str, &EffectCitation), results: &Path) -> Op
         return Some(format!(
             "stale effect receipt: it names other {part} than the case"
         ));
+    }
+    if matches!(
+        receipt.evidence,
+        Some(ReceiptEvidence::DryRun | ReceiptEvidence::DryRunHeld)
+    ) {
+        return Some(
+            "the effect receipt comes from a dry run; an effect needs the case executed".to_owned(),
+        );
     }
     if (receipt.outcomes.len(), receipt.probes.len()) != (cited.statements, cited.probes) {
         return Some(format!(

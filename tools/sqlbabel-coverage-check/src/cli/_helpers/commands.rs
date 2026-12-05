@@ -268,6 +268,7 @@ pub(crate) fn summary(focus: Option<&Path>, common: &Common) -> Result<ExitCode,
         total.required_obligations
     )];
     text.push(suppressed_line(&summary));
+    text.push(evidence_line(&summary));
     text.extend(release_lines(&check));
     text.extend(
         summary
@@ -792,6 +793,24 @@ pub(crate) fn translation(
     }
     print(common.json, &report, &text);
     Ok(ExitCode::SUCCESS)
+}
+
+/// How many receipts show each kind of evidence; receipts that do not say are unlabelled, never executed.
+fn evidence_line(summary: &Summary) -> String {
+    let labels: [(&str, &str); 4] = [
+        ("executed", "executed"),
+        ("dry_run", "settled by a dry run"),
+        ("dry_run_held", "dry run of a statement held from execution"),
+        ("unlabelled", "unlabelled (legacy)"),
+    ];
+    let parts: Vec<String> = labels
+        .iter()
+        .map(|(key, label)| {
+            let count: usize = summary.receipts_by_evidence.get(*key).copied().unwrap_or(0);
+            format!("{label} {count}")
+        })
+        .collect();
+    format!("  receipts by evidence: {}", parts.join(", "))
 }
 
 /// How many derived negatives the summary's obligation counts leave out, in total and by family.

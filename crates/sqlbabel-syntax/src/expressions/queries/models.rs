@@ -322,6 +322,9 @@ pub struct Union {
     /// BigQuery: CORRESPONDING modifier
     #[serde(default)]
     pub corresponding: bool,
+    /// BigQuery: OUTER written after a FULL or LEFT side, as `FULL OUTER UNION ALL BY NAME`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub outer: bool,
     /// BigQuery: STRICT modifier (before CORRESPONDING)
     #[serde(default)]
     pub strict: bool,
@@ -403,6 +406,9 @@ pub struct Intersect {
     /// BigQuery: CORRESPONDING modifier
     #[serde(default)]
     pub corresponding: bool,
+    /// BigQuery: OUTER written after a FULL or LEFT side, as `FULL OUTER UNION ALL BY NAME`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub outer: bool,
     /// BigQuery: STRICT modifier (before CORRESPONDING)
     #[serde(default)]
     pub strict: bool,
@@ -483,6 +489,9 @@ pub struct Except {
     /// BigQuery: CORRESPONDING modifier
     #[serde(default)]
     pub corresponding: bool,
+    /// BigQuery: OUTER written after a FULL or LEFT side, as `FULL OUTER UNION ALL BY NAME`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub outer: bool,
     /// BigQuery: STRICT modifier (before CORRESPONDING)
     #[serde(default)]
     pub strict: bool,

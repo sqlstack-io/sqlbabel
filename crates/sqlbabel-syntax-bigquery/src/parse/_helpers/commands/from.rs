@@ -8,13 +8,15 @@ use sqlbabel_syntax::expressions::queries::models::{
     Pivot, Sample, SampleMethod, Select, Unpivot,
 };
 use sqlbabel_syntax::expressions::statements::models::Version;
+use sqlbabel_syntax::expressions::tables::models::OptionsProperty;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
+use crate::parse::_helpers::commands::creates::option_entries;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_strict_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    JoinConstraint, TableAlias, alias, call, column_from, function, in_list, join, joined,
-    joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
+    JoinConstraint, TableAlias, alias, backquoted, call, column_from, function, in_list, join,
+    joined, joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
 };
 use crate::parse::constants::{
     COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT,
@@ -33,7 +35,7 @@ fn collapse(item: Expression, joins: Vec<Join>) -> Expression {
 /// A row pattern's name as written: a backquoted one keeps its backquotes, escaped.
 fn pattern_name(name: Identifier) -> String {
     match name.quoted {
-        true => format!("`{}`", name.name.replace('\\', "\\\\").replace('`', "\\`")),
+        true => backquoted(&name.name),
         false => name.name,
     }
 }
@@ -511,10 +513,22 @@ impl Parser<'_> {
         })
     }
 
+    /// A table named by a string literal, as GoogleSQL parses `FROM 'name'`, keeping its quotes so it differs from `` `name` ``.
+    pub(crate) fn string_table_name(&mut self) -> Parsing<Identifier> {
+        let start: usize = self.offset();
+        self.string_lit()?;
+        let end: usize = self.tokens[self.at - 1].end;
+        Ok(Identifier::quoted(self.sql[start..end].to_owned()))
+    }
+
     /// A `relationPrimary` that begins with a name: a table-valued function call or a table.
     fn named_relation(&mut self, is_lateral: bool) -> Parsing<Expression> {
-        let name: Vec<Identifier> = self.tvf_name()?;
-        if self.is_char('(') {
+        let string: bool = self.string_at(0);
+        let name: Vec<Identifier> = match string {
+            true => vec![self.string_table_name()?],
+            false => self.tvf_name()?,
+        };
+        if !string && self.is_char('(') {
             let call: Expression = self.tvf(name)?;
             if self.kw("IDENTIFIED") && self.kw_at(1, "BY") {
                 let clause: usize = self.offset();
@@ -785,7 +799,12 @@ impl Parser<'_> {
             Ok((symbol, parser.expression()?))
         })?;
         let options: Vec<Expression> = match self.eat_kw("OPTIONS") {
-            true => self.options_list()?,
+            true => vec![Expression::OptionsProperty(Box::new(OptionsProperty {
+                written_keys: Vec::new(),
+                entries: option_entries(self.options_list()?),
+                string_keys: Vec::new(),
+                without_equals: Vec::new(),
+            }))],
             false => Vec::new(),
         };
         self.expect_char(')')?;
@@ -925,14 +944,14 @@ impl Parser<'_> {
         }
     }
 
-    /// The alias after a pivot or unpivot: `[AS] identifier`.
-    fn pivot_alias(&mut self) -> Parsing<Option<Identifier>> {
+    /// The alias after a pivot or unpivot, `[AS] identifier`, and whether AS was written.
+    fn pivot_alias(&mut self) -> Parsing<(Option<Identifier>, bool)> {
         if self.eat_kw("AS") {
-            return Ok(Some(self.ident()?));
+            return Ok((Some(self.ident()?), true));
         }
         match self.bare_alias_at(0, true) {
-            true => Ok(Some(self.ident()?)),
-            false => Ok(None),
+            true => Ok((Some(self.ident()?), false)),
+            false => Ok((None, false)),
         }
     }
 
@@ -951,9 +970,9 @@ impl Parser<'_> {
             }
         })?;
         self.expect_char(')')?;
-        let name: Option<Identifier> = self.pivot_alias()?;
+        let (name, explicit): (Option<Identifier>, bool) = self.pivot_alias()?;
         Ok(Expression::Pivot(Box::new(Pivot {
-            alias_explicit_as: false,
+            alias_explicit_as: explicit,
             this: input,
             expressions: aggregates,
             fields: vec![in_list(column, pivoted, None, false)],
@@ -1033,10 +1052,10 @@ impl Parser<'_> {
             false => parser.unpivot_column(),
         })?;
         self.expect_char(')')?;
-        let name: Option<Identifier> = self.pivot_alias()?;
+        let (name, explicit): (Option<Identifier>, bool) = self.pivot_alias()?;
         let value_column: Identifier = value_columns.remove(0);
         Ok(Expression::Unpivot(Box::new(Unpivot {
-            alias_explicit_as: false,
+            alias_explicit_as: explicit,
             this: input,
             value_column,
             name_column,

@@ -3,7 +3,7 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
-use sqlbabel_syntax::expressions::operators::models::{MethodCall, Subscript};
+use sqlbabel_syntax::expressions::operators::models::{MethodCall, ParameterStyle, Subscript};
 use sqlbabel_syntax::expressions::types::models::{
     Interval, IntervalSpan, IntervalUnit, IntervalUnitSpec,
 };
@@ -18,7 +18,7 @@ use crate::parse::_helpers::tree::nodes::{
 };
 use crate::parse::constants::{
     CURRENT_LIKE, DATETIME_UNITS, EXTRACT_CALL, INTERVAL_UNITS, LITERAL_TYPES,
-    MIN_LAMBDA_LIST_PARAMETERS, RESERVED_CALLS, SAFE_CAST_CALL, SYSTEM_VARIABLE_PREFIX,
+    MIN_LAMBDA_LIST_PARAMETERS, RANGE_WORD, RESERVED_CALLS, SAFE_CAST_CALL, SYSTEM_VARIABLE_PREFIX,
     TIMESTAMP_ADD_NAMES, TIMESTAMP_DIFF_NAMES, TRUE_LITERAL,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -59,8 +59,9 @@ impl Parser<'_> {
     /// `primaryExpression` with its postfixes: subscripts, fields, casts, paths and `COLLATE`.
     pub(crate) fn primary_expression(&mut self) -> Parsing<Expression> {
         let first: usize = self.at;
+        let literal: bool = self.literal_starts();
         let base: Expression = self.primary_base()?;
-        let node: Expression = self.postfixes(base)?;
+        let node: Expression = self.postfixes(base, literal)?;
         Ok(self.spanned(first, node))
     }
 
@@ -161,17 +162,17 @@ impl Parser<'_> {
             }
             TokenKind::Char('?') => {
                 self.at += 1;
-                Ok(parameter(None))
+                Ok(parameter(None, ParameterStyle::Question))
             }
-            TokenKind::Char('[') => self.array_literal(),
+            TokenKind::Char('[') => Ok(call("ARRAY", self.array_items()?)),
             TokenKind::Char('@')
                 if self.is_at(1, |token| {
                     matches!(token.kind, TokenKind::Word | TokenKind::Quoted)
                 }) =>
             {
                 self.at += 1;
-                let name: Token = self.advance()?;
-                Ok(parameter(Some(name.value)))
+                let name: Identifier = identifier(&self.advance()?);
+                Ok(parameter(Some(name), ParameterStyle::At))
             }
             TokenKind::Op if token.value == SYSTEM_VARIABLE_PREFIX => {
                 self.at += 1;
@@ -186,12 +187,18 @@ impl Parser<'_> {
                     self.at += 1;
                     parts.push(self.advance().map(|token| identifier(&token))?);
                 }
-                Ok(call("@@", vec![string(&joined(parts).name)]))
+                if parts.len() > 1 && parts.iter().any(|part| part.quoted) {
+                    self.gap("quoted_system_variable_path", token.start);
+                }
+                let quoted: bool = parts.iter().all(|part| part.quoted);
+                let mut name: Identifier = joined(parts);
+                name.quoted = quoted;
+                Ok(parameter(Some(name), ParameterStyle::DoubleAt))
             }
             TokenKind::Char(':') if self.adjacent(0) && self.is_at(1, is_identifier) => {
                 self.at += 1;
-                let name: Token = self.advance()?;
-                Ok(parameter(Some(name.value)))
+                let name: Identifier = identifier(&self.advance()?);
+                Ok(parameter(Some(name), ParameterStyle::Colon))
             }
             TokenKind::Word => self.word_expression(&token),
             TokenKind::Quoted => self.name_expression(),
@@ -215,15 +222,15 @@ impl Parser<'_> {
         Ok(null())
     }
 
-    /// `[ expression, ... ]`, possibly empty, as the call `ARRAY` of its elements.
-    fn array_literal(&mut self) -> Parsing<Expression> {
+    /// The elements of `[ expression, ... ]`, possibly empty, with or without the ARRAY keyword before it.
+    fn array_items(&mut self) -> Parsing<Vec<Expression>> {
         self.expect_char('[')?;
         let items: Vec<Expression> = match self.is_char(']') {
             true => Vec::new(),
             false => self.comma_list(|parser| parser.expression())?,
         };
         self.expect_char(']')?;
-        Ok(call("ARRAY", items))
+        Ok(items)
     }
 
     /// `REPLACE (expression AS name, ...)` after a star.
@@ -312,11 +319,11 @@ impl Parser<'_> {
             }
             "ARRAY" if self.char_at(1, '[') => {
                 self.at += 1;
-                return self.array_literal();
+                return Ok(bracketed_call("ARRAY", self.array_items()?));
             }
             "ARRAY" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
-                return Ok(typed(self.array_literal()?, to));
+                return Ok(typed(bracketed_call("ARRAY", self.array_items()?), to));
             }
             "STRUCT" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
@@ -787,9 +794,28 @@ impl Parser<'_> {
         Ok(args)
     }
 
-    /// The postfixes of a primary, left to right.
-    fn postfixes(&mut self, mut this: Expression) -> Parsing<Expression> {
+    /// Whether a literal starts here: a number, a string, `NULL`, `TRUE`, `FALSE` or a typed literal.
+    fn literal_starts(&self) -> bool {
+        let Some(token) = self.peek() else {
+            return false;
+        };
+        match token.kind {
+            TokenKind::Number(_) | TokenKind::String { .. } => true,
+            TokenKind::Word => {
+                let word: String = token.value.to_ascii_uppercase();
+                matches!(word.as_str(), "NULL" | "TRUE" | "FALSE")
+                    || (LITERAL_TYPES.contains(&word.as_str()) && self.string_at(1))
+                    || (word == RANGE_WORD && self.char_at(1, '<'))
+            }
+            _ => false,
+        }
+    }
+
+    /// The postfixes of a primary, left to right; after anything but a literal a reserved word names a field, as in `(x).SELECT`.
+    fn postfixes(&mut self, mut this: Expression, literal: bool) -> Parsing<Expression> {
+        let mut after_literal: bool = literal;
         loop {
+            let literal: bool = std::mem::replace(&mut after_literal, false);
             if self.eat_char('[') {
                 let index: Expression = self.nested_value()?;
                 self.expect_char(']')?;
@@ -823,6 +849,10 @@ impl Parser<'_> {
             } else if self.is_char('.') && self.is_at(1, is_identifier) {
                 self.at += 1;
                 let field: Identifier = self.name(is_identifier)?;
+                this = dot(this, field);
+            } else if !literal && self.is_char('.') && self.is_at(1, is_path_word) {
+                self.at += 1;
+                let field: Identifier = self.name(is_path_word)?;
                 this = dot(this, field);
             } else if self.eat_op("::") {
                 let to: DataType = self.data_type()?;
@@ -858,4 +888,13 @@ impl Parser<'_> {
         };
         Ok(self.spanned(first, node))
     }
+}
+
+/// `name [ items ]`: a call written with its keyword and brackets, such as `ARRAY [ 1 ]`.
+fn bracketed_call(name: &str, items: Vec<Expression>) -> Expression {
+    let mut node: Expression = call(name, items);
+    if let Expression::Function(function) = &mut node {
+        function.use_bracket_syntax = true;
+    }
+    node
 }
