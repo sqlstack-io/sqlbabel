@@ -53,6 +53,29 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     sql_constructs(case, &case.query_sql, own)
 }
 
+/// The keys the input fixture adds to the case's statement, when one of `refused` is among them and not among the statement's own `constructs`; empty otherwise.
+pub(crate) fn fixture_constructs(
+    case: &LoadedCase,
+    own: &BTreeSet<String>,
+    (refused, constructs): (&[String], &[String]),
+) -> Vec<String> {
+    let outside: Vec<&String> = refused
+        .iter()
+        .filter(|key| !constructs.contains(key))
+        .collect();
+    if outside.is_empty() || case.source_sql == case.query_sql {
+        return Vec::new();
+    }
+    let whole: Vec<String> = sql_constructs(case, &case.source_sql, own).unwrap_or_default();
+    if !outside.iter().any(|key| whole.contains(key)) {
+        return Vec::new();
+    }
+    whole
+        .into_iter()
+        .filter(|key| !constructs.contains(key))
+        .collect()
+}
+
 /// Every construct and spelling key of the case's setup statements, read as its statement is; a setup statement that does not parse keeps its token spellings.
 pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec<String> {
     let keys: BTreeSet<String> = case

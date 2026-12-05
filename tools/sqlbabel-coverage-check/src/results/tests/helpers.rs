@@ -160,6 +160,7 @@ pub(crate) fn statement(
         calls: Vec::new(),
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
+        fixture_constructs: Vec::new(),
         column_types: Vec::new(),
         error_sqlstate: None,
     }
@@ -912,6 +913,7 @@ pub(crate) fn reaching(
 ) -> RecordedStatement {
     RecordedStatement {
         setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+        fixture_constructs: Vec::new(),
         column_types: [column_type]
             .into_iter()
             .filter(|keys| !keys.is_empty())
