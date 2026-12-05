@@ -69,6 +69,16 @@ const SHAPE_PROBED: &[&str] = &[
     "spelling:rlike",
 ];
 
+/// Keys of how a Databricks statement writes names and comments.
+const NAME_PROBED: &[&str] = &[
+    "spelling:alias_column_list",
+    "spelling:alias_without_as",
+    "spelling:backquoted_identifier",
+    "spelling:block_comment",
+    "spelling:plain_identifier",
+    "spelling:qualified_column",
+];
+
 /// Keys of Databricks query forms the tree alone does not tell apart: typed number suffixes, raw strings, pipes, stars, EXCEPT, aliases, FILTER, join hints, table functions and GROUPING SETS.
 const QUERY_PROBED: &[&str] = &[
     "fn:GROUPING_SETS",
@@ -289,6 +299,41 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY ordinal",
             probed: SHAPE_PROBED,
             expected_keys: &[],
+        },
+        DatabricksConstructsTestCase {
+            description: "unquoted column names and aliases with AS key only plain names",
+            query: "SELECT x1 AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        DatabricksConstructsTestCase {
+            description: "backquoted names, a qualified column and an alias without AS key their spellings",
+            query: "SELECT input.x1 a , `x1` AS `b c` FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &[
+                "spelling:alias_without_as",
+                "spelling:backquoted_identifier",
+                "spelling:plain_identifier",
+                "spelling:qualified_column",
+            ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a block comment keys its spelling, one inside a string does not",
+            query: "SELECT /* a /* nested */ note */ '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:block_comment", "spelling:plain_identifier"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a string holding /* keys no comment",
+            query: "SELECT '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        DatabricksConstructsTestCase {
+            description: "an alias naming a column list keys it",
+            query: "SELECT posexplode ( array ( x1 ) ) AS ( p , v ) FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:alias_column_list", "spelling:plain_identifier"],
         },
         DatabricksConstructsTestCase {
             description: "a pipe, a qualified star and a table alias's column list key their spellings",
