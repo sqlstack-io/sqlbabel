@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.52.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.51.0...v0.52.0) (2026-12-05)
+
+
+### Features
+
+* **databricks:** convert the recorded catalog, listing, session and rejected statements ([#483](https://github.com/sqlstack-io/sqlbabel/issues/483)) ([0c7c7e1](https://github.com/sqlstack-io/sqlbabel/commit/0c7c7e134b491a7e8603c078045edab8ae4fd7a4))
+
+
+### Bug Fixes
+
+* **coverage:** credit PostgreSQL STRING_AGG by overload and key numeric negation ([#484](https://github.com/sqlstack-io/sqlbabel/issues/484)) ([fcdea22](https://github.com/sqlstack-io/sqlbabel/commit/fcdea226b46419aec3f24269ac877ed91e5f1eeb))
+
 ## [0.51.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.50.1...v0.51.0) (2026-12-05)
 
 
