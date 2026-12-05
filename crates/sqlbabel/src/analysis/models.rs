@@ -34,7 +34,6 @@ use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
 use crate::analysis::_helpers::override_definition::load_override;
-use crate::statements::_helpers::constructs::measured_sql;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
@@ -49,6 +48,7 @@ use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
+use crate::statements::_helpers::constructs::measured_sql;
 
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
 #[derive(Clone, Debug, Default)]
