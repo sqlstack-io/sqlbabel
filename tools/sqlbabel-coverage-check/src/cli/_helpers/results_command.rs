@@ -170,6 +170,24 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
                 .join(", ")
         ));
     }
+    if !report.no_overload_citations.is_empty() {
+        lines.push(format!(
+            "no-overload citations: {} citations reach their forms through {} groups of one \
+             recorded no-matching-function error each: {}",
+            report
+                .no_overload_citations
+                .values()
+                .map(Vec::len)
+                .sum::<usize>(),
+            report.no_overload_citations.len(),
+            report
+                .no_overload_citations
+                .keys()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
     lines.extend(
         report
             .families

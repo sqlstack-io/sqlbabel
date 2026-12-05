@@ -103,7 +103,12 @@ pub(crate) fn verify_command(
     let unwritten = match &arguments.translation_statements {
         Some(path) => {
             let converter = python_converter(&evidence.policy, arguments.python.as_deref());
-            match write_translation_statements(path, &evidence.cases, &report, &converter) {
+            match write_translation_statements(
+                path,
+                (&evidence.cases, &arguments.paths.results),
+                &report,
+                &converter,
+            ) {
                 Ok(count) => {
                     let _ = writeln!(
                         stderr,

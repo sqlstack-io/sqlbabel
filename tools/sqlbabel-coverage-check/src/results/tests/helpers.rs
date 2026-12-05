@@ -134,6 +134,7 @@ pub(crate) fn statement(
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
         column_types: Vec::new(),
+        error_sqlstate: None,
     }
 }
 
@@ -855,4 +856,51 @@ pub(crate) fn reaching(
             .collect(),
         ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
     }
+}
+
+/// The argument types under which a COUNT_IF call of an `INT4` fits no overload.
+const COUNT_IF_TYPES: &str = "[[form]]\nid = \"sf.functions.count-if\"\nfirst = [\"BOOLEAN\"]\n";
+
+/// A statement of `reference` with `outcome` calling COUNT_IF on an `INT4`, which fits no overload, recording `sqlstate`.
+pub(crate) fn stray_count_if(
+    reference: &str,
+    outcome: StatementOutcome,
+    sqlstate: Option<&str>,
+) -> RecordedStatement {
+    RecordedStatement {
+        calls: vec![RecordedCall {
+            name: "COUNT_IF".to_owned(),
+            arguments: vec!["INT4".to_owned()],
+        }],
+        error_sqlstate: sqlstate.map(str::to_owned),
+        ..statement(reference, outcome, &["node:select", "fn:COUNT_IF"])
+    }
+}
+
+/// The measure of `statements` with `groups` beside `LINKS`, COUNT_IF's obligation citing its case, and argument types no `INT4` call fits.
+pub(crate) fn measure_no_overload(
+    statements: Vec<RecordedStatement>,
+    groups: &str,
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", &format!("{LINKS}{groups}"));
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &obligation(1, &citing(COUNT_IF_CASE)),
+    );
+    write(&translation, "argument-types.toml", COUNT_IF_TYPES);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
 }

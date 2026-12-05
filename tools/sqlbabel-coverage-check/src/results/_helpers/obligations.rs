@@ -4,6 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
+use crate::results::_helpers::no_overload::{
+    no_overload_problems, reaching_group, statements_by_case,
+};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
     BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION,
@@ -386,12 +389,15 @@ fn unreached_citations(
             .extend(reached_forms(statement, functions, links));
     }
     let shared = shared_keys(statements);
+    let by_case = statements_by_case(statements);
     citations(obligations)
         .into_iter()
         .filter(|(obligation, case)| {
             let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
             let by_key = by_shared_key(links, &shared, (&obligation.form, reference));
+            let by_error = reaching_group(links, &by_case, (&obligation.form, reference)).is_some();
             !by_key
+                && !by_error
                 && reached
                     .get(reference)
                     .is_some_and(|forms| !forms.contains(&obligation.form))
@@ -400,12 +406,16 @@ fn unreached_citations(
         .collect()
 }
 
-/// The citations no statement of their case reaches, or a problem for each `files` does not list and each it lists that now reaches; with the citations reaching through `[[cited_forms]]` keys, split as `cited_form_citations` splits them: unreached, distinct, setup-wide.
+/// The citations no statement of their case reaches, or a problem for each `files` does not list and each it lists that now reaches, and for each wrong `[[no_overload]]` group; with the citations reaching through `[[cited_forms]]` keys, split as `cited_form_citations` splits them: unreached, distinct, setup-wide.
 pub(crate) fn cited_cases(
     files: &ResultsFiles,
     statements: &[RecordedStatement],
     functions: &FunctionIndex,
 ) -> Result<[Vec<String>; 3], Vec<String>> {
+    let groups = no_overload_problems(&files.links, statements, functions);
+    if !groups.is_empty() {
+        return Err(groups);
+    }
     let unreached = unreached_citations(&files.obligations, statements, (functions, &files.links));
     let problems: Vec<String> = unreached_problems(&unreached, &files.unreached);
     if !problems.is_empty() {

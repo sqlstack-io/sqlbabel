@@ -46,6 +46,9 @@ pub struct RecordedStatement {
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach only forms other than functions, through links of type keys alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,
+    /// The SQLSTATE of the error the warehouse recorded for the case, as verify read it from the stored result; absent when it recorded none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_sqlstate: Option<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -156,6 +159,21 @@ pub struct LinksFile {
     pub uncredited: Vec<UncreditedCases>,
     #[serde(default, rename = "within")]
     pub within: Vec<WithinLink>,
+    #[serde(default, rename = "no_overload")]
+    pub no_overloads: Vec<NoOverload>,
+}
+
+/// Every form of one function name, which one recorded no-matching-function error reaches at once: the warehouse resolved the call against every overload, implicit casts included, and none fitted. A citation of a listed form reaches it when a statement of its case calls the function and recorded `sqlstate`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoOverload {
+    /// The function name, as its `fn:` construct key spells it.
+    pub function: String,
+    /// Every catalogued form of the function name.
+    pub forms: Vec<String>,
+    /// The recorded SQLSTATE: only the no-matching-function error, 42883.
+    pub sqlstate: String,
+    pub reason: String,
 }
 
 /// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call.
@@ -605,6 +623,9 @@ pub struct ResultsReport {
     /// The citations reaching their form only through `[[cited_forms]]` keys every effect case's setup holds, as `<obligation> <case>`: these tell the form apart from no other effect case's.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub setup_key_citations: Vec<String>,
+    /// The citations a `[[no_overload]]` group reaches, by function name, each as `<obligation> <case>`: one recorded no-matching-function error counted once, apart from ordinary citations.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub no_overload_citations: BTreeMap<String, Vec<String>>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,

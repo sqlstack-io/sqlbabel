@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
+use crate::results::_helpers::no_overload::no_overload_citations;
 use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
@@ -56,6 +57,8 @@ pub fn measure_results(
     report.credited_rejections = credited;
     report.cited_form_citations = cited_forms;
     report.setup_key_citations = setup_keys;
+    report.no_overload_citations =
+        no_overload_citations(&files.obligations, statements, &files.links);
     report.unreached_citations = unreached;
     Ok(report)
 }

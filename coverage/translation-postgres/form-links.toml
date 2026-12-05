@@ -2642,3 +2642,111 @@ forms = ["pg.ddl.alter-type.rename-value-to"]
 [[link]]
 constructs = ["syntax:stmt_alter_type_set_schema"]
 forms = ["pg.ddl.alter-type.set-schema"]
+
+[[no_overload]]
+function = "BIT_LENGTH"
+forms = ["pg.functions.binarystring.bit-length", "pg.functions.bitstring.bit-length", "pg.functions.string.bit-length"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves bit_length against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "BTRIM"
+forms = ["pg.functions.binarystring.btrim", "pg.functions.string.btrim"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves btrim against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "LENGTH"
+forms = ["pg.functions.binarystring.length", "pg.functions.bitstring.length", "pg.functions.geometry.length", "pg.functions.string.length", "pg.functions.textsearch.length"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves length against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "LTRIM"
+forms = ["pg.functions.binarystring.ltrim", "pg.functions.string.ltrim"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves ltrim against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "MD5"
+forms = ["pg.functions.binarystring.md5", "pg.functions.string.md5"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves md5 against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "OCTET_LENGTH"
+forms = ["pg.functions.binarystring.octet-length", "pg.functions.bitstring.octet-length", "pg.functions.string.octet-length"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves octet_length against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "REVERSE"
+forms = ["pg.functions.binarystring.reverse", "pg.functions.string.reverse"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves reverse against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "RTRIM"
+forms = ["pg.functions.binarystring.rtrim", "pg.functions.string.rtrim"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves rtrim against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "SUBSTR"
+forms = ["pg.functions.binarystring.substr", "pg.functions.string.substr"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves substr against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "SUBSTRING"
+forms = ["pg.functions.matching.substring", "pg.functions.string.substring-similar-escape"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves substring against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "LOWER"
+forms = ["pg.functions.range.lower", "pg.functions.string.lower"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves lower against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "UPPER"
+forms = ["pg.functions.range.upper", "pg.functions.string.upper"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves upper against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "UNNEST"
+forms = ["pg.functions.array.unnest", "pg.functions.range.unnest", "pg.functions.textsearch.unnest"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves unnest against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "BIT_COUNT"
+forms = ["pg.functions.binarystring.bit-count", "pg.functions.bitstring.bit-count"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves bit_count against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "GET_BIT"
+forms = ["pg.functions.binarystring.get-bit", "pg.functions.bitstring.get-bit"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves get_bit against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "SET_BIT"
+forms = ["pg.functions.binarystring.set-bit", "pg.functions.bitstring.set-bit"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves set_bit against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "TRUNC"
+forms = ["pg.functions.math.trunc", "pg.functions.net.trunc"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves trunc against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "TO_TIMESTAMP"
+forms = ["pg.functions.datetime.to-timestamp", "pg.functions.formatting.to-timestamp"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves to_timestamp against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"

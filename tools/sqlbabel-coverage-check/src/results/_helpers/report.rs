@@ -484,6 +484,7 @@ pub(crate) fn assemble(
         unreached_citations: Vec::new(),
         cited_form_citations: Vec::new(),
         setup_key_citations: Vec::new(),
+        no_overload_citations: BTreeMap::new(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

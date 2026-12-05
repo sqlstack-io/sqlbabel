@@ -373,3 +373,11 @@ pub(crate) struct SetupKeyTestCase {
     pub(crate) key: &'static str,
     pub(crate) expected_counts: (usize, usize),
 }
+
+/// The statements and `[[no_overload]]` groups measured, and COUNT_IF's obligation state with its no-overload citation count, or a problem's text.
+pub(crate) struct NoOverloadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: Vec<RecordedStatement>,
+    pub(crate) groups: &'static str,
+    pub(crate) expected: Result<(ObligationState, usize), &'static str>,
+}

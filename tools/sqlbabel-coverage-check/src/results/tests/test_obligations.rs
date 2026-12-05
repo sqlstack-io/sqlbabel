@@ -15,12 +15,12 @@ use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
     declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
-    measure_declared_citing, measure_linked, measure_listed, measure_obligations, measure_tolerant,
-    obligation, reaching, statement, tree,
+    measure_declared_citing, measure_linked, measure_listed, measure_no_overload,
+    measure_obligations, measure_tolerant, obligation, reaching, statement, stray_count_if, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
-    ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
+    NoOverloadTestCase, ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
     ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
     ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase, ShellLinkTestCase,
     UnreachedCitationTestCase,
@@ -1729,6 +1729,101 @@ fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_
             ),
             test_case.expected_counts,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_every_form_of_the_name()
+ {
+    const GROUP: &str = "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = [\"sf.functions.count-if\"]\n\
+        sqlstate = \"42883\"\nreason = \"r\"\n";
+    let other = "translation/functions/iff.toml#t001";
+    let error = StatementOutcome::MatchingError;
+    let test_cases = [
+        NoOverloadTestCase {
+            description: "the cited case recorded 42883 for a call no overload fits",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
+            groups: GROUP,
+            expected: Ok((ObligationState::Met, 1)),
+        },
+        NoOverloadTestCase {
+            description: "without a group, the same case reaches no form",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
+            groups: "",
+            expected: Err("no statement of the case reaches"),
+        },
+        NoOverloadTestCase {
+            description: "a case recording another error, 42804, reaches nothing through the group",
+            statements: vec![
+                stray_count_if(COUNT_IF_CASE, error, Some("42804")),
+                stray_count_if(other, error, Some("42883")),
+            ],
+            groups: GROUP,
+            expected: Err("no statement of the case reaches"),
+        },
+        NoOverloadTestCase {
+            description: "a case matching by rows records no SQLSTATE and reaches nothing through the group",
+            statements: vec![
+                stray_count_if(COUNT_IF_CASE, StatementOutcome::Matching, None),
+                stray_count_if(other, error, Some("42883")),
+            ],
+            groups: GROUP,
+            expected: Err("no statement of the case reaches"),
+        },
+        NoOverloadTestCase {
+            description: "a group naming an SQLSTATE other than 42883",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42804"))],
+            groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = [\"sf.functions.count-if\"]\n\
+                sqlstate = \"42804\"\nreason = \"r\"\n",
+            expected: Err("is not the no-matching-function error 42883"),
+        },
+        NoOverloadTestCase {
+            description: "a group leaving out a form of the function name",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
+            groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = []\nsqlstate = \"42883\"\n\
+                reason = \"r\"\n",
+            expected: Err("must list every form of the function name once"),
+        },
+        NoOverloadTestCase {
+            description: "a group listing a form of another function",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
+            groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\n\
+                forms = [\"sf.functions.count-if\", \"sf.functions.iff\"]\nsqlstate = \"42883\"\nreason = \"r\"\n",
+            expected: Err("must list every form of the function name once"),
+        },
+        NoOverloadTestCase {
+            description: "a group whose function no recorded statement calls with 42883",
+            statements: vec![stray_count_if(
+                COUNT_IF_CASE,
+                StatementOutcome::Matching,
+                None,
+            )],
+            groups: GROUP,
+            expected: Err("no recorded statement calls it and records 42883"),
+        },
+    ];
+    for test_case in test_cases {
+        let result = measure_no_overload(test_case.statements, test_case.groups);
+        let shown = format!("{result:?}");
+        let observed = result
+            .map(|report| {
+                (
+                    report.obligation_states["sf.functions.count-if.t001"],
+                    report.no_overload_citations.values().map(Vec::len).sum(),
+                )
+            })
+            .map_err(|problems| {
+                test_case
+                    .expected
+                    .err()
+                    .filter(|text| problems.iter().any(|problem| problem.contains(text)))
+                    .unwrap_or("a problem the case does not name")
+            });
+        assert_eq!(
+            observed, test_case.expected,
+            "{}: {shown}",
             test_case.description
         );
     }
