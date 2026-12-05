@@ -82,6 +82,37 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             expected_fills={"json_key_array": "[ 'a' ]"},
             expected_clauses={"[ , ... ]": ", 'b' , 2"},
         ),
+        SignatureFillTestCase(
+            description="ROUND with a rounding mode takes NUMERIC, so its operand is one",
+            form="bq.functions.mathematical.round",
+            family="functions",
+            expected_fills={"x": "NUMERIC '1'"},
+        ),
+        SignatureFillTestCase(
+            description="a range function's template binds to DATE, so its range operand is a date range",
+            form="bq.functions.range.range-start",
+            family="functions",
+            expected_fills={"range_to_check": "RANGE<DATE> '[2020-01-01, 2020-02-01)'"},
+        ),
+        SignatureFillTestCase(
+            description="a KEYS function names a key type, not a data type",
+            form="bq.functions.aead-encryption.keys-new-keyset",
+            family="functions",
+            expected_fills={"key_type": "'AEAD_AES_GCM_256'"},
+        ),
+        SignatureFillTestCase(
+            description="GAP_FILL reads the time-series fixture and fills each named option",
+            form="bq.functions.time-series.gap-fill",
+            family="functions",
+            expected_fills={
+                "time_series_table": "SQLQUACK_DATASET.h1",
+                "bucket_width": "INTERVAL 1 HOUR",
+            },
+            expected_clauses={
+                "[ , partitioning_columns => <value> ]": ", partitioning_columns => [ 'c1' ]",
+                "[ , value_columns => <value> ]": ", value_columns => [ ( 'v1' , 'null' ) ]",
+            },
+        ),
     ),
     ids=lambda case: case.description,
 )

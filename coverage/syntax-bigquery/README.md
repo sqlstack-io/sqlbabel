@@ -282,11 +282,18 @@ A form's operand gets a value of its first documented type only when its placeho
 or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
 still fills a FLOAT64 operand. An array fill's type is its first element's, so `[1]` is
 ARRAY<INT64>. Template types (`ANY_1`, `ARRAY<ANY_1>`) stand for INT64 in every operand that names
-them, the type of the column `v1` an unfilled operand gets. Fills apply by id prefix, so a form
-whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
+them, the type of the column `v1` an unfilled operand gets, except where `TEMPLATE_TYPES` binds a
+form family to another type: range functions bind to DATE, since BigQuery has no `RANGE<INT64>`.
+Fills apply by id prefix, so a form whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
 typed ones. A form's own fills in `constants.py` still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
-JSON_OBJECT's `[ , ... ]` as one more key and value. The types only choose fills: a form is
-verified by its receipts alone.
+JSON_OBJECT's `[ , ... ]` as one more key and value. A `FORM_CLAUSES` part is not written into a
+case whose branch leaves out a placeholder, so a named option is never added beside a choice that
+drops it. The types only choose fills: a form is verified by its receipts alone.
+
+The time-series functions (CHANGES, GAP_FILL, RANGE_SESSIONIZE) read the fixture table `h1`, which
+has a TIMESTAMP, a `RANGE<DATE>`, a partition column and a value column, with change history on.
+The DLP functions take a key chain of a placeholder KMS key and wrapped key. Their receipts are dry
+runs, which plan the query without decrypting anything.
 
 The 125 `[[unmatched]]` forms keep their name-based or hand-written fills. 123 name no GoogleSQL
 built-in (BigQuery-only functions and special syntax). One has only signatures over types BigQuery

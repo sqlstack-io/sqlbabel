@@ -5776,6 +5776,8 @@ note = "a WEEK(<weekday>) part; parses, refused by analysis for a TIMESTAMP"
 anchor = "doc.timestamp-functions / `TIMESTAMP_DIFF`"
 sql = "SELECT TIMESTAMP_DIFF ( TIMESTAMP '2024-06-15 00:00:00+00' , TIMESTAMP '2024-01-01 00:00:00+00' , WEEK ( MONDAY ) )"
 context = "raw"
+expect = "accept"
+stage = "semantic"
 
 [[limit]]
 form = "bq.functions.timestamp.timestamp-diff"
