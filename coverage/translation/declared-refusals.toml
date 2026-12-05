@@ -1,6 +1,7 @@
 # Statements a declared divergence makes DuckDB raise on where Snowflake returned rows, each raise
 # the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
-# its forms' state once a reviewer signs it off in reviews/results.toml.
+# its forms' state once a reviewer signs it off in reviews/results.toml. A [[refused]] group does the
+# same for statements convert refuses with its code and construct, while every receipt it cites is recorded.
 
 [[declared]]
 id = "any-value-float-zero"
@@ -10,4 +11,64 @@ statements = [
   "aggregate/signed_zero_ties.toml#any_value_one_zero_or_nan",
   "aggregate/signed_zero_ties.toml#any_value_signed_zeros",
   "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero",
+]
+
+[[refused]]
+id = "variant-typed-across-kinds-except"
+refusal = "SBL0003"
+construct = "node:except"
+reason = "EXCEPT of ARRAYs of TIMESTAMP_NTZ against ARRAYs of their text, of their LTZ and of NTZ(3). Snowflake keeps each typed and removes only equal values of the same kind: the recorded case removes the same value, its NTZ(3) and the NULL element, and keeps the text and the LTZ rows. The conversion stores a typed value in a VARIANT as the text Snowflake writes for it, so text and typed values are one string to DuckDB; it compares by text only values whose typed leaves are proven one kind, and refuses this mix rather than remove the text rows."
+receipts = [
+  "semi-structured/variant_typed_set_operations.toml#typed_except_timestamp_arrays",
+]
+statements = [
+  "semi-structured/variant_typed_set_operations.toml#typed_except_timestamp_arrays",
+]
+
+[[refused]]
+id = "variant-typed-across-kinds-intersect"
+refusal = "SBL0003"
+construct = "node:intersect"
+reason = "INTERSECT of OBJECTs of DATEs against OBJECTs of their text, of their midnight TIMESTAMP_NTZ and of another day. Snowflake keeps only the same DATE and the empty object both NULLs make, as recorded. The conversion stores a typed value as its text, so a DATE and its text would intersect; it refuses the mix of kinds."
+receipts = [
+  "semi-structured/variant_typed_set_operations.toml#typed_intersect_date_objects",
+]
+statements = [
+  "semi-structured/variant_typed_set_operations.toml#typed_intersect_date_objects",
+]
+
+[[refused]]
+id = "variant-typed-across-kinds-union"
+refusal = "SBL0003"
+construct = "node:union"
+reason = "UNION of ARRAYs of TIMESTAMP_LTZ against ARRAYs of their text and of the TIMESTAMP_NTZ of the same wall time. Snowflake keeps the text and the NTZ apart from the LTZ, as recorded. The conversion stores a typed value as its text, so the LTZ and its text would be one row; it refuses the mix of kinds."
+receipts = [
+  "semi-structured/variant_typed_set_operations.toml#typed_union_ltz_arrays",
+]
+statements = [
+  "semi-structured/variant_typed_set_operations.toml#typed_union_ltz_arrays",
+]
+
+[[refused]]
+id = "variant-typed-across-kinds-distinct"
+refusal = "SBL0003"
+construct = "node:distinct"
+reason = "SELECT DISTINCT over VARIANTs mixing a DATE, its text and a TIMESTAMP_NTZ. Snowflake keeps the DATE apart from its text and from the TIMESTAMP_NTZ: the recorded counts are two DATEs, for the two days, one VARCHAR and one TIMESTAMP_NTZ. The conversion stores a typed value as its text, so a DATE and its text would be one row; it refuses the mix of kinds."
+receipts = [
+  "semi-structured/variant_typed_set_operations.toml#typed_distinct_mixed_variants",
+]
+statements = [
+  "semi-structured/variant_typed_set_operations.toml#typed_distinct_mixed_variants",
+]
+
+[[refused]]
+id = "variant-typed-across-kinds-group-by"
+refusal = "SBL0003"
+construct = "node:group_by"
+reason = "GROUP BY ARRAYs of TIMESTAMP_NTZ beside their text, their LTZ, their NTZ(3) and a NULL element. Snowflake groups the NTZ(3) with the equal values and the text, the LTZ and the NULL element each alone, as recorded. The conversion stores a typed value as its text, so the text would join the typed group; it refuses the mix of kinds."
+receipts = [
+  "semi-structured/variant_typed_set_operations.toml#typed_group_by_timestamp_arrays",
+]
+statements = [
+  "semi-structured/variant_typed_set_operations.toml#typed_group_by_timestamp_arrays",
 ]
