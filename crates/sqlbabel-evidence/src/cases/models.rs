@@ -296,6 +296,8 @@ pub struct LoadedCase {
     pub fixture_schema: BTreeMap<String, SessionValue>,
     /// The full source SQL that is recorded.
     pub source_sql: String,
+    /// The case's own statement within `source_sql`, without the input fixture every case shares; an effect case's statements.
+    pub query_sql: String,
     /// How rows compare.
     pub order: RowOrder,
     /// The content hash naming its result.

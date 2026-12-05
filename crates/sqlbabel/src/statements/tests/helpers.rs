@@ -28,6 +28,7 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
         calls: Vec::new(),
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
+        fixture_constructs: Vec::new(),
         column_types: Vec::new(),
         error_sqlstate: None,
     }
