@@ -6270,3 +6270,62 @@ kind = "negative_neighbour"
 note = "the form without its required UNNEST after IN"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and dropping UNNEST leaves IN ( array_expression ), the documented parenthesised-list branch of value_set with one expression (operators, IN operator); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "positive"
+note = "the documented form with every required part and no optional part"
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT RANK ( ) OVER ( ORDER BY c1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "no window function takes both no argument and one, so the form without its argument list is written with RANK, which takes none, and the frame alternatives keep COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "option_absent"
+target = "[ <argument_list> ]"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT RANK ( ) OVER ( ORDER BY c1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "as the positive case: RANK takes no argument list"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM SQLQUACK_DATASET.t1 MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "operand_type_class"
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+note = "a valid expression"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM SQLQUACK_DATASET.t1 MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize-pipe"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+note = ""
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+sql = "FROM SQLQUACK_DATASET.t1 |> MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize-pipe"
+kind = "operand_type_class"
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+note = "a valid expression"
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+sql = "FROM SQLQUACK_DATASET.t1 |> MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
