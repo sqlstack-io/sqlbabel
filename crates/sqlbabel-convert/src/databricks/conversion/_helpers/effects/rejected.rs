@@ -1,7 +1,9 @@
 //! Statements Databricks rejects where an effect case runs them, as DuckDB SQL raising the same kind of error, such as a managed table in a Hive format and an INSERT naming it, and `BEGIN ATOMIC`, which Databricks runs only on tables that commit through the catalog.
 
 use serde_json::Value;
-use sqlbabel_diagnostics::failures::constants::STATEMENT_UNSUPPORTED;
+use sqlbabel_diagnostics::failures::constants::{
+    OBJECT_EXISTS_RAISED, OBJECT_MISSING_RAISED, STATEMENT_UNSUPPORTED,
+};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -19,12 +21,26 @@ use crate::databricks::conversion::constants::{
     INSERT_KIND, REJECTED_RULE,
 };
 
+/// DuckDB SQL raising the error `marker` starts, followed by `reason`.
+fn raised(marker: &str, reason: &str) -> String {
+    format!("SELECT error('{marker}: {}')", reason.replace('\'', "''"))
+}
+
 /// DuckDB SQL raising that Databricks does not run what `reason` says.
 fn unsupported(reason: &str) -> String {
-    format!(
-        "SELECT error('{STATEMENT_UNSUPPORTED}: {}')",
-        reason.replace('\'', "''")
-    )
+    raised(STATEMENT_UNSUPPORTED, reason)
+}
+
+/// DuckDB SQL raising, under the rejected-statement rule, that the object `what` names exists already, for an object DuckDB holds nothing for, such as a SQL function convert expands at its calls.
+pub(crate) fn exists_raise(what: &str, log: &ProvenanceLog) -> String {
+    let _rule = log.rule(REJECTED_RULE);
+    raised(OBJECT_EXISTS_RAISED, what)
+}
+
+/// DuckDB SQL raising, under the rejected-statement rule, that the object `what` names is missing, for an object DuckDB would hold nothing for anyway.
+pub(crate) fn missing_raise(what: &str, log: &ProvenanceLog) -> String {
+    let _rule = log.rule(REJECTED_RULE);
+    raised(OBJECT_MISSING_RAISED, what)
 }
 
 /// A refusal of the utility statement, which its own key names.

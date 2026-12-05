@@ -16,8 +16,14 @@ pub const TAG_END: &str = ": ";
 pub const ARGUMENT_REJECTED: &str = "argument rejected";
 /// What starts the message of an error converted SQL raises for a statement the source warehouse does not run where it was sent.
 pub const STATEMENT_UNSUPPORTED: &str = "statement unsupported";
+/// What starts the message of an error converted SQL raises where the source creates an object under a name one already has, which DuckDB holds no object for.
+pub const OBJECT_EXISTS_RAISED: &str = "object exists";
+/// What starts the message of an error converted SQL raises where the source names an object that is missing, which DuckDB holds no object for.
+pub const OBJECT_MISSING_RAISED: &str = "object missing";
 /// What starts the message of an error converted SQL raises on purpose, where the source query raises its own message.
 pub const USER_RAISED: &str = "raised by the query";
+/// How DuckDB's `error()` starts the message it raises; a raise of converted SQL starts its own message with the marker that names its kind, which may quote names holding another marker.
+pub const ERROR_FUNCTION_PREFIX: &str = "Invalid Input Error: ";
 /// How DuckDB's `error()` reports a message converted SQL raises on purpose; read only as a prefix, since the user's message that follows may hold any fragment below, and only `error()` writes it first.
 pub const USER_RAISED_PREFIX: &str = "Invalid Input Error: raised by the query: ";
 /// What starts the message of an error converted SQL raises for text the source reads as no number.
@@ -239,6 +245,12 @@ pub const CATALOG_OBJECT_MARKER: &str = " with name ";
 /// How DuckDB words a MERGE whose source matches one target row more than once under an UPDATE or DELETE, which the source rejects as a cardinality violation.
 pub const MERGE_ROW_MATCHED_TWICE: &str =
     "MERGE INTO command cannot affect the same target row more than once";
+
+/// The markers only a raise of converted SQL writes, read only at the start of its message, as DuckDB's own messages may quote the same words, and their kinds.
+pub const RAISED_MARKER_KINDS: &[(&str, ErrorKind)] = &[
+    (OBJECT_EXISTS_RAISED, ErrorKind::ObjectExists),
+    (OBJECT_MISSING_RAISED, ErrorKind::ObjectNotFound),
+];
 
 /// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[

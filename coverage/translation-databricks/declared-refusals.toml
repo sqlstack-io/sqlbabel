@@ -105,39 +105,3 @@ receipts = [
 statements = [
   "translation/ddl/alter-schema.toml#e001",
 ]
-
-[[refused]]
-id = "create-function-existing"
-refusal = "SBL0002"
-construct = "node:create_function"
-reason = "CREATE FUNCTION of a function the case already created. Databricks raises ROUTINE_ALREADY_EXISTS (SQLSTATE 42723). Convert writes no DuckDB object for a SQL function's CREATE and expands the function at its calls, so the converted script holds nothing that raises there, and convert refuses the statement rather than run on without the error."
-receipts = [
-  "translation/ddl/create-sql-function.toml#e008",
-]
-statements = [
-  "translation/ddl/create-sql-function.toml#e008",
-]
-
-[[refused]]
-id = "drop-function-missing"
-refusal = "SBL0002"
-construct = "node:drop_function"
-reason = "DROP FUNCTION of a function the case never created. Databricks raises ROUTINE_NOT_FOUND (SQLSTATE 42883). Convert writes no DuckDB object for a SQL function and expands it at its calls, so the converted script holds nothing whose absence raises, and convert refuses the statement rather than run on without the error."
-receipts = [
-  "translation/ddl/drop-function.toml#e003",
-]
-statements = [
-  "translation/ddl/drop-function.toml#e003",
-]
-
-[[refused]]
-id = "create-schema-existing"
-refusal = "SBL0002"
-construct = "syntax:stmt_create_schema"
-reason = "CREATE SCHEMA of a schema the case already created. Databricks raises SCHEMA_ALREADY_EXISTS (SQLSTATE 42P06). Convert knows the schema exists, but no rule yet writes Databricks's error where it does, so convert refuses the statement rather than run on without the error. Until such a rule exists, this case is held here and not counted against its form."
-receipts = [
-  "translation/ddl/create-schema.toml#e004",
-]
-statements = [
-  "translation/ddl/create-schema.toml#e004",
-]
