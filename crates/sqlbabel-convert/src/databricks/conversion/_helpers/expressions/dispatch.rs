@@ -18,15 +18,17 @@ use crate::databricks::conversion::_helpers::functions::calls::{call, within_gro
 use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
+use crate::databricks::conversion::_helpers::functions::jsons::json_path;
 use crate::databricks::conversion::_helpers::queries::grouping::{aggregates, holds};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, LOWER_CASE_READ,
-    NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS,
-    NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, OWN_OPERATOR_KINDS, STRUCT_RULE,
+    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND,
+    LOWER_CASE_READ, NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED,
+    NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, OWN_OPERATOR_KINDS,
+    STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -88,6 +90,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "window_function" => window(payload, site),
         "subscript" => subscript(payload, site),
         "dot" => field_access(payload, site),
+        JSON_EXTRACT_KIND => json_path(payload, site),
         COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     };

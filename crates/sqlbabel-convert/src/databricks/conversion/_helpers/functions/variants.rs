@@ -74,7 +74,7 @@ fn parsed(text: &str, trying: bool, site: Site<'_>) -> Emitted {
 }
 
 /// Whether `text`, which DuckDB does not read as JSON, starts with no complete JSON value: nothing that can open one, a number or word touching other characters, or a string never closed.
-fn unstarted(text: &str) -> String {
+pub(crate) fn unstarted(text: &str) -> String {
     format!(
         "(NOT regexp_matches({text}, '{JSON_STARTABLE}') \
          OR regexp_full_match({text}, '{JSON_RUN_ON_NUMBER}') \

@@ -541,7 +541,7 @@ reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the 
 # last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract"]
 replay = "warn"
 default = "allow"
 failure = "loud"

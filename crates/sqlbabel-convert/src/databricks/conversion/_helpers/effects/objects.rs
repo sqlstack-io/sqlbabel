@@ -767,7 +767,7 @@ pub(crate) fn column_sql(column: &Column) -> String {
     sql
 }
 
-/// `CREATE [OR REPLACE] VIEW name [(columns)] AS query`.
+/// `CREATE [OR REPLACE] VIEW [schema.]name [(columns)] AS query`, in the case's schema or one the case created that compares by bytes.
 pub(crate) fn create_view(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -786,7 +786,16 @@ pub(crate) fn create_view(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_view")?;
     let name = object_name(field(create, "name"))?;
-    unqualified(&name, "create_view")?;
+    if let Some((schema, _)) = name.split_once('.') {
+        let created = catalog.position.is_none()
+            && name.matches('.').count() == 1
+            && catalog
+                .schema(schema)
+                .is_some_and(|schema| !schema.lower_case);
+        if !created {
+            unqualified(&name, "create_view")?;
+        }
+    }
     let replace = flag(create, "or_replace");
     match catalog.relation(&name) {
         Ok(existing) if !existing.view => {
@@ -842,7 +851,7 @@ pub(crate) fn create_view(
     Ok(format!(
         "CREATE {}VIEW {}{names} AS {sql}",
         if replace { "OR REPLACE " } else { "" },
-        quoted(&name)
+        relation_sql(&name)
     ))
 }
 

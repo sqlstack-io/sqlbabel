@@ -1261,6 +1261,26 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
 fn given_catalogs_schemas_and_use_when_converted_then_names_resolve_where_the_session_is() {
     let test_cases = [
         EffectTestCase {
+            description: "a view in a schema the case created is created there and read by its qualified name",
+            setup: &["CREATE TABLE t (a INT, b STRING)", "CREATE SCHEMA s1"],
+            statements: &[
+                "CREATE VIEW s1.v1 AS SELECT a, b FROM t WHERE a > 1",
+                "INSERT INTO t SELECT a + 10, b FROM s1.v1",
+            ],
+            expected_statements: &[
+                "CREATE VIEW \"s1\".\"v1\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE (\"a\" > 1)",
+                "INSERT INTO \"t\" SELECT (\"a\" + 10) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"s1\".\"v1\" AS \"v1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a view in a schema the case did not create is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE VIEW s9.v1 AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "an object of another schema",
+        },
+        EffectTestCase {
             description: "USE of a schema the case created moves the names written without one into it",
             setup: &["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"],
             statements: &[

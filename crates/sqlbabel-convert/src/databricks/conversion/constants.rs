@@ -829,6 +829,10 @@ pub const JSON_RECORDING_ERROR: &str =
     "no recording shows what Databricks reads from this JSON text or path";
 /// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
 pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
+/// The node of `text:path`, a JSON path read of JSON text or a VARIANT.
+pub const JSON_EXTRACT_KIND: &str = "j_s_o_n_extract";
+/// The lambda parameter a JSON path step reads the value it navigates from.
+pub const LAMBDA_JSON: &str = "json_value";
 /// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
 pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
 /// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
