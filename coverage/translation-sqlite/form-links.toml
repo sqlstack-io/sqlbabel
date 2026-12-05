@@ -675,11 +675,6 @@ reason = "A table FOREIGN KEY constraint."
 constructs = ["spelling:table_foreign_key"]
 
 [[cited_forms]]
-forms = ["sl.ddl.table-constraint.primary-key-autoincrement"]
-reason = "A table PRIMARY KEY whose column is AUTOINCREMENT."
-constructs = ["spelling:table_primary_key_autoincrement"]
-
-[[cited_forms]]
 forms = ["sl.ddl.table-constraint.primary-key-or-unique"]
 reason = "A table PRIMARY KEY or UNIQUE constraint without AUTOINCREMENT."
 constructs = ["spelling:table_primary_key_or_unique"]

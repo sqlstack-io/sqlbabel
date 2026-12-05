@@ -1,2 +1,7 @@
 # Translation obligation ids that no longer exist, each with its reason and the obligations that
 # replace it. An id listed here is never reused.
+
+[[retired]]
+id = "sl.ddl.table-constraint.primary-key-autoincrement.t001"
+form = "sl.ddl.table-constraint.primary-key-autoincrement"
+reason = "Its case e001 writes PRIMARY KEY (a) without AUTOINCREMENT, so it never used the form; the form is not translatable (not-translatable.toml, autoincrement-key-counter), and e001 is kept, citing nothing, in ddl/table-constraint.primary-key-autoincrement.retained.toml."

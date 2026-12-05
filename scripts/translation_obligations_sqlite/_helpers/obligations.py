@@ -18,6 +18,7 @@ from scripts.translation_obligations_sqlite.constants import (
     NO_INPUT,
     READING,
     READINGS,
+    RETAINED_CATEGORY,
     TRANSLATION_DIR,
 )
 from scripts.translation_obligations_sqlite.types import Case, Entry
@@ -40,12 +41,12 @@ def _kind(*, case: Case) -> tuple[str, str] | None:
 
 
 def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
-    """Each family's type-combination, NULL and effect cases of live forms."""
+    """Each family's type-combination, NULL and effect cases of live forms, outside `retained` files."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
         document: dict[str, Any] = tomllib.loads(path.read_text())
         form: str = str(document["construct"])
-        if form not in live:
+        if form not in live or document.get("category") == RETAINED_CATEGORY:
             continue
         reference: str = f"{CASES_PREFIX}/{path.relative_to(cases).as_posix()}"
         for case in document["case"]:
