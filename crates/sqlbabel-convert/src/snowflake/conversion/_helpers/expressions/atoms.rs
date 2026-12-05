@@ -311,6 +311,7 @@ pub(crate) fn scalar_subquery(payload: &Value, site: Site<'_>) -> Result<Emitted
             held: column.holding,
             untainted: column.untainted,
             sourced: column.sourced,
+            leaf_kind: column.leaf_kind,
             utc_offset: column.utc_offset,
             declared: column.declared_offsets.clone(),
             ..Emitted::new(sql, column.data_type)

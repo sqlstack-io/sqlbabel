@@ -9,6 +9,7 @@ use sqlbabel_blocks::semi_structured::constants::SOURCE_VARIANT_JSON;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 
@@ -49,4 +50,34 @@ pub(crate) fn compared_value(
         true => compared_by_text((value.untainted, value.sourced), construct, context),
         false => Ok(()),
     }
+}
+
+/// The leaf kind every one of `kinds` is proven to be, when each is proven and all agree.
+pub(crate) fn shared_kind(kinds: &[Option<LeafKind>]) -> Option<LeafKind> {
+    let (first, rest) = kinds.split_first()?;
+    rest.iter()
+        .all(|kind| kind == first)
+        .then_some(*first)
+        .flatten()
+}
+
+/// The one DATE, NTZ or LTZ kind of every string leaf in `values`; NULLs, whole numbers and booleans add none.
+pub(crate) fn built_kind(values: &[Emitted]) -> Option<LeafKind> {
+    let mut kinds: Vec<Option<LeafKind>> = Vec::new();
+    for value in values {
+        let kind = match value.data_type {
+            SnowflakeType::Null
+            | SnowflakeType::Boolean
+            | SnowflakeType::Number { scale: 0, .. } => {
+                continue;
+            }
+            SnowflakeType::Date => Some(LeafKind::Date),
+            SnowflakeType::TimestampNtz { .. } => Some(LeafKind::Timestamp),
+            SnowflakeType::TimestampLtz { .. } => Some(LeafKind::TimestampLocal),
+            SnowflakeType::SemiStructured => value.leaf_kind,
+            _ => None,
+        };
+        kinds.push(kind);
+    }
+    shared_kind(&kinds)
 }

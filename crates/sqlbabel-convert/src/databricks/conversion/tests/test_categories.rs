@@ -220,6 +220,12 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             query: "SELECT array_sort(array(x1), (l, r) -> r - l) AS r FROM input",
             expected_key: "fn:ARRAY_SORT",
         },
+        RefusedConstructTestCase {
+            description: "a grouped window() the SELECT list reads as `window` is fn:WINDOW, not the column read",
+            query: "SELECT window_time(window) AS r, n FROM (SELECT window, count(*) AS n FROM input \
+                    GROUP BY window(CAST(s AS TIMESTAMP), '5 minutes'))",
+            expected_key: "fn:WINDOW",
+        },
     ];
     for test_case in test_cases {
         let refusal =
