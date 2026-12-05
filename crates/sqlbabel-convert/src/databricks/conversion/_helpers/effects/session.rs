@@ -9,6 +9,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
 };
 use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
 use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
+use crate::databricks::conversion::_helpers::effects::namespaces::{create_catalog, drop_catalog};
 use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
@@ -78,6 +79,8 @@ pub(crate) fn utility(
             WAREHOUSE_REJECTED.to_owned(),
         )),
         ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
+        ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
+        ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
             format!("no rule converts {kind}"),

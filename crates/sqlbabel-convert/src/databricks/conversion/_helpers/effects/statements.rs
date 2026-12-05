@@ -11,22 +11,22 @@ use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
     create_function, drop_function, inlined,
 };
+use crate::databricks::conversion::_helpers::effects::listings::{describe, show};
+use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, use_namespace};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
-use crate::databricks::conversion::_helpers::effects::schemas::{
-    alter_object, create_schema, show,
-};
+use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
-    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
-    ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
-    ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
+    CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES,
+    SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
+    WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT,
+    ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
@@ -73,6 +73,21 @@ pub(crate) fn effect_statement(
             "the statement is no single node".to_owned(),
         ));
     };
+    if let Some(position) = &catalog.position
+        && !moved_statement(kind, payload)
+    {
+        return Err(own_key(
+            refused(
+                kind,
+                format!(
+                    "no rule converts this statement after USE moved the session to `{}`, where its names may resolve otherwise",
+                    position.schema_key()
+                ),
+            ),
+            kind,
+            &node,
+        ));
+    }
     let convert: Convert = match kind {
         "create_table" => create_table,
         "create_view" => create_view,
@@ -93,6 +108,9 @@ pub(crate) fn effect_statement(
         "create_schema" => create_schema,
         "alter_object" => alter_object,
         "show" => show,
+        "describe" => describe,
+        "drop_schema" => drop_schema,
+        "use" => use_namespace,
         "create_function" => create_function,
         "drop_function" => drop_function,
         "cache" | "uncache" => {
@@ -131,6 +149,21 @@ pub(crate) fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal
         refusal.construct = Some(Construct::new(ConstructFamily::Syntax, *key));
     }
     refusal
+}
+
+/// Whether the statement `payload` of kind `kind` may run after `USE` moved the session: a `USE`, a `SHOW`, a `CREATE` or `DROP CATALOG`, a `CREATE TABLE` of its own columns or an `INSERT` of `VALUES`, whose names resolve where the session moved to.
+fn moved_statement(kind: &str, payload: &Value) -> bool {
+    let set = |name: &str| payload.get(name).is_some_and(|value| !value.is_null());
+    MOVED_STATEMENTS.contains(&kind)
+        && match kind {
+            "create_table" => !set("as_select") && !set("clone_source"),
+            "insert" => !set("query") && !set("source"),
+            "utility_statement" => payload
+                .get("kind")
+                .and_then(Value::as_str)
+                .is_some_and(|utility| RETURNED_UTILITIES.contains(&utility)),
+            _ => true,
+        }
 }
 
 /// The conversion of one statement kind.

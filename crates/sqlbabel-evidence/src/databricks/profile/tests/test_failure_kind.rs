@@ -37,6 +37,13 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::DivisionByZero),
         },
         FailureKindTestCase {
+            description: "a Unity Catalog message names its class after its request's id",
+            message: Some(
+                "[RequestId=<id> ErrorClass=INVALID_PARAMETER_VALUE.SCHEMA_NOT_EMPTY] Schema '<home_catalog>.s1' is not empty. The schema has 1 tables(s), 0 functions(s), 0 volumes(s)",
+            ),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a class with a subclass reads by its class",
             message: Some("[ARITHMETIC_OVERFLOW.WITH_SUGGESTION] overflow. SQLSTATE: 22003"),
             expected_kind: Some(ErrorKind::NumericOverflow),

@@ -4,11 +4,11 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::databricks::journal::constants::RECORDABLE_UNCLASSED_MESSAGES;
 use crate::databricks::profile::constants::{
-    CAST_INVALID_INPUT, CAST_TARGET_MARKER, ERROR_CLASS_KINDS, TEXT_TARGET_KINDS,
+    CAST_INVALID_INPUT, CAST_TARGET_MARKER, ERROR_CLASS_FIELD, ERROR_CLASS_KINDS, TEXT_TARGET_KINDS,
 };
 use crate::results::models::RecordedFailure;
 
-/// The kind of the recorded Databricks error, read from its error class or, for a recordable message naming none, the message itself; `None` for a class no kind is known for.
+/// The kind of the recorded Databricks error, read from its error class, which a Unity Catalog message names after `ErrorClass=`, or, for a recordable message naming none, the message itself; `None` for a class no kind is known for.
 pub(crate) fn databricks_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
     let message = failure.message.as_deref()?;
     if let Some((_, kind)) = RECORDABLE_UNCLASSED_MESSAGES
@@ -17,7 +17,10 @@ pub(crate) fn databricks_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
     {
         return Some(*kind);
     }
-    let class = message.strip_prefix('[')?.split_once(']')?.0;
+    let bracket = message.strip_prefix('[')?.split_once(']')?.0;
+    let class = bracket
+        .split_once(ERROR_CLASS_FIELD)
+        .map_or(bracket, |(_, class)| class);
     let class = class.split_once('.').map_or(class, |(class, _)| class);
     if class == CAST_INVALID_INPUT {
         let target = message.split_once(CAST_TARGET_MARKER)?.1.split_once('"')?.0;

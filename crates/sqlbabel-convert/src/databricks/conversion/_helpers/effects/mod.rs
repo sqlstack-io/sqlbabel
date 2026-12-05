@@ -1,7 +1,9 @@
 pub(crate) mod alter;
 pub(crate) mod catalog;
 pub(crate) mod functions;
+pub(crate) mod listings;
 pub(crate) mod maintenance;
+pub(crate) mod namespaces;
 pub(crate) mod objects;
 pub(crate) mod probes;
 pub(crate) mod properties;

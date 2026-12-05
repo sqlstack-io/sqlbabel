@@ -1203,6 +1203,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (MAP_RULE, &[ARGUMENT]),
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
+    (NAMESPACE_RULE, &[ARGUMENT]),
     (VARIANT_RULE, &[JSON_PARSE]),
     (IP_RULE, &[ARGUMENT]),
     (
@@ -1548,6 +1549,8 @@ pub const DDL_RULE: &str = "rule.databricks.ddl";
 pub const DML_RULE: &str = "rule.databricks.dml";
 /// The rule converting an effect case's transactions, time zone and session variables.
 pub const SESSION_RULE: &str = "rule.databricks.session";
+/// The rule converting the catalogs and schemas an effect case creates, drops and moves the session to, which raises for a DROP SCHEMA Databricks rejects.
+pub const NAMESPACE_RULE: &str = "rule.databricks.namespace";
 /// The rule converting caching, statistics and refreshes of a table the case created, which change nothing a later read sees.
 pub const MAINTENANCE_RULE: &str = "rule.databricks.maintenance";
 /// The statistics `ANALYZE TABLE` computes that no rule reads otherwise: of the table, or of all its columns too.
@@ -1557,6 +1560,36 @@ pub const ANALYZE_STATISTICS: &[&str] =
 pub const TABLES_PROBE: &str = "tables";
 /// Where a CREATE SCHEMA's tree holds the one name it creates.
 pub const CREATED_SCHEMA_NAME: &str = "/create_schema/name/0/name";
+/// Where a CREATE SCHEMA's tree holds the parts of the name it creates.
+pub const CREATED_SCHEMA_PARTS: &str = "/create_schema/name";
+/// Where a utility statement's tree holds the words the parser keeps for it.
+pub const UTILITY_KIND: &str = "/utility_statement/kind";
+/// The words the parser keeps for `CREATE CATALOG`.
+pub const CREATE_CATALOG: &str = "CREATE CATALOG";
+/// Where a CREATE CATALOG's tree holds the name it creates.
+pub const CREATED_CATALOG_NAME: &str = "/utility_statement/operands/0/table/name/name";
+/// The schema Databricks creates in every new catalog, where `USE CATALOG` moves the session.
+pub const DEFAULT_SCHEMA: &str = "default";
+/// The catalogs Databricks or DuckDB holds before a case runs, which a case's CREATE CATALOG would find.
+pub const EXISTING_CATALOGS: &[&str] = &[
+    "memory",
+    "system",
+    "temp",
+    "main",
+    "hive_metastore",
+    "samples",
+];
+/// The DuckDB database a replay runs in, which holds the case's schema.
+pub const HOME_DATABASE: &str = "memory";
+/// The DuckDB schema a replay runs in, the case's schema.
+pub const HOME_SCHEMA: &str = "main";
+/// The message of the error converted SQL raises for `DROP SCHEMA` without CASCADE of a schema still holding objects, which Databricks rejects as an invalid parameter.
+pub const SCHEMA_NOT_EMPTY_ERROR: &str = "DROP SCHEMA without CASCADE of a schema holding objects:";
+/// The statements a case may run after `USE` moved the session out of its schema: those whose names resolve where it moved to, by the parser's node.
+pub const MOVED_STATEMENTS: &[&str] =
+    &["use", "show", "create_table", "insert", "utility_statement"];
+/// The column `SHOW CATALOGS` returns each catalog's name in.
+pub const SHOWN_CATALOG_COLUMN: &str = "catalog";
 /// The column `SHOW SCHEMAS` and `SHOW DATABASES` return each schema's name in.
 pub const SHOWN_SCHEMA_COLUMN: &str = "databaseName";
 /// The statement kind that may write a temporary table: the recordings show only INSERT doing so.
@@ -1573,6 +1606,10 @@ pub const TIME_ZONE_SETTING: &str = "timezone";
 pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
      WHERE table_schema = current_schema() ORDER BY 1, 2";
+/// `TABLES_QUERY` reading the case's schema by name, as after `USE` moved the session.
+pub const HOME_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
+     WHERE table_catalog = 'memory' AND table_schema = 'main' ORDER BY 1, 2";
 /// The zone a Databricks warehouse session starts in, which its probe reads as `Etc/UTC` and an explicit `SET TIME ZONE 'UTC'` as `UTC`.
 pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 /// DuckDB's time zone, as the Databricks session probe reads it.
@@ -1690,7 +1727,15 @@ pub const REFRESH_TABLE_KEY: &str = "stmt_refresh_table";
 /// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
 pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
-pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "create_table"];
+pub const RETURNED_STATEMENTS: &[&str] = &[
+    "create_schema",
+    "alter_object",
+    "create_table",
+    "drop_schema",
+    "use",
+];
+/// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
+pub const RETURNED_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
 /// The empty `Result` Databricks returns for a schema statement or a CREATE TABLE.
 pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
 /// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.
@@ -1749,6 +1794,7 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ),
     ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
     ("CREATE CATALOG", "stmt_create_catalog"),
+    ("DROP CATALOG", "stmt_drop_catalog"),
 ];
 /// The key of `CREATE MATERIALIZED VIEW`.
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";

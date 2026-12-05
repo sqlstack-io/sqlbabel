@@ -80,6 +80,8 @@ pub const TEXT_TARGET_KINDS: &[(&str, ErrorKind)] = &[
     ("FLOAT", ErrorKind::NumberText),
     ("DOUBLE", ErrorKind::NumberText),
 ];
+/// What precedes the error class in the bracket opening a Unity Catalog message, after its request's id.
+pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
 /// The kinds of the Databricks error classes a conversion may meet.
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),

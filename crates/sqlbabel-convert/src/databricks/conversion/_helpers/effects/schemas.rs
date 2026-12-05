@@ -16,7 +16,7 @@ use crate::databricks::conversion::constants::{
     LOWER_CASE_COLLATION, SHOWN_SCHEMA_COLUMN,
 };
 
-/// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] name [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, with properties only of the user's own keys, which nothing reads.
+/// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] [catalog.]name [COMMENT 'text'] [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, in the case's catalog or one the case created, with properties only of the user's own keys, which nothing reads; DuckDB stores no comment, so the catalog keeps it.
 pub(crate) fn create_schema(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -28,11 +28,26 @@ pub(crate) fn create_schema(
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_schema")?;
-    let [name] = list(create, "name") else {
-        return Err(refused(
-            "create_schema",
-            "no rule converts a schema of another catalog".to_owned(),
-        ));
+    let (owner, name) = match list(create, "name") {
+        [name] => (None, name),
+        [owner, name] => {
+            let owner = plain_name(&identifier(owner)?, "create_schema")?;
+            if catalog.case_catalog(&owner).is_none() {
+                return Err(refused(
+                    "create_schema",
+                    format!(
+                        "no rule converts a schema of `{owner}`, a catalog the case did not create"
+                    ),
+                ));
+            }
+            (Some(owner), name)
+        }
+        _ => {
+            return Err(refused(
+                "create_schema",
+                "no rule converts a schema named by more than a catalog and a name".to_owned(),
+            ));
+        }
     };
     let name = plain_name(&identifier(name)?, "create_schema")?;
     if EXISTING_SCHEMAS.contains(&name.as_str()) {
@@ -41,26 +56,44 @@ pub(crate) fn create_schema(
             format!("`{name}` exists before the case runs, in Databricks or DuckDB"),
         ));
     }
+    let (key, written) = match &owner {
+        Some(owner) => (
+            format!("{owner}.{name}"),
+            format!("{}.{}", quoted(owner), quoted(&name)),
+        ),
+        None => (name.clone(), quoted(&name)),
+    };
     let if_not_exists = flag(create, "if_not_exists");
     let sql = format!(
-        "CREATE SCHEMA {}{}",
+        "CREATE SCHEMA {}{written}",
         if if_not_exists { "IF NOT EXISTS " } else { "" },
-        quoted(&name)
     );
-    if catalog.schema(&name).is_some() {
+    if catalog.schema(&key).is_some() {
         return match if_not_exists {
             true => Ok(sql),
             false => Err(refused(
                 "create_schema",
-                format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
+                format!("`{key}` exists, and Databricks raises an error DuckDB words otherwise"),
             )),
         };
     }
-    let mut lower_case = false;
+    let (mut lower_case, mut comment) = (false, None);
     for property in list(create, "properties") {
         match node_kind(property) {
             Some(("property", setting)) => lower_case = default_collation(setting)?,
             Some(("properties", listed)) => own_properties(listed)?,
+            Some(("schema_comment_property", text)) => {
+                comment = Some(
+                    string_literal(field_of(text, "this"))
+                        .ok_or_else(|| {
+                            refused(
+                                "create_schema",
+                                "the schema's comment is no string literal".to_owned(),
+                            )
+                        })?
+                        .to_owned(),
+                );
+            }
             _ => {
                 return Err(refused(
                     "create_schema",
@@ -69,18 +102,17 @@ pub(crate) fn create_schema(
             }
         }
     }
-    catalog.schemas.push(Schema { name, lower_case });
+    catalog.schemas.push(Schema {
+        name: key,
+        lower_case,
+        comment,
+    });
     Ok(sql)
 }
 
 /// `SHOW {SCHEMAS | DATABASES} LIKE 'name'` of one plain name, which matches that schema alone, compared without case: DuckDB lists the schema of that name in its own catalog under Databricks's column. Another pattern, a scope or no LIKE is refused, as it may list schemas the case did not create.
-pub(crate) fn show(
-    payload: &Value,
-    (catalog, log): (&mut Catalog, &ProvenanceLog),
-) -> Result<String, Refusal> {
+pub(crate) fn shown_schemas(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
     let show = understood(payload, "show", &["this", "like", "like_keyword"])?;
-    let _rule = log.rule(DDL_RULE);
-    catalog.outside_transaction("show")?;
     let kind = field(show, "this").as_str().unwrap_or_default();
     let pattern = string_literal(field(show, "like"));
     let name = match (kind, pattern) {

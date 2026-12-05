@@ -1479,6 +1479,10 @@ constructs = ["spelling:stmt_create_catalog"]
 forms = ["db.ddl.create-catalog.catalog"]
 
 [[link]]
+constructs = ["spelling:stmt_drop_catalog"]
+forms = ["db.ddl.drop-catalog"]
+
+[[link]]
 constructs = ["spelling:stmt_create_schema"]
 forms = ["db.ddl.create-schema"]
 
@@ -1581,6 +1585,10 @@ forms = ["db.ddl.alter-materialized-view.materialized-view-add-alter"]
 [[link]]
 constructs = ["syntax:stmt_create_catalog"]
 forms = ["db.ddl.create-catalog.catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_catalog"]
+forms = ["db.ddl.drop-catalog"]
 
 [[link]]
 constructs = ["syntax:stmt_create_schema"]

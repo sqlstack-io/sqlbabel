@@ -1080,11 +1080,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "scope",
         },
         EffectTestCase {
-            description: "SHOW TABLES is still refused",
-            setup: &[],
+            description: "SHOW TABLES LIKE of a plain name lists the tables of the case's schema it matches",
+            setup: &["CREATE TABLE t (a INT)"],
             statements: &["SHOW TABLES LIKE 't'"],
-            expected_statements: &[],
-            expected_refusal: "no rule converts SHOW TABLES",
+            expected_statements: &[
+                "SELECT table_schema AS \"database\", table_name AS \"tableName\", false AS \"isTemporary\" FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = current_schema() AND regexp_full_match(lower(table_name), '(t)') ORDER BY 2",
+            ],
+            expected_refusal: "",
         },
         EffectTestCase {
             description: "CREATE SCHEMA IF NOT EXISTS of a schema the case created is DuckDB's own IF NOT EXISTS",
@@ -1245,6 +1247,167 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 expected_statements,
                 true,
                 test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_catalogs_schemas_and_use_when_converted_then_names_resolve_where_the_session_is() {
+    let test_cases = [
+        EffectTestCase {
+            description: "USE of a schema the case created moves the names written without one into it",
+            setup: &["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"],
+            statements: &[
+                "USE SCHEMA s1",
+                "CREATE TABLE u (a INT)",
+                "INSERT INTO u VALUES (1)",
+            ],
+            expected_statements: &[
+                "USE \"memory\".\"s1\"",
+                "CREATE TABLE \"s1\".\"u\" (\"a\" INTEGER)",
+                "INSERT INTO \"s1\".\"u\" VALUES (1)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "after USE, a table of the case's own schema no longer resolves",
+            setup: &["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"],
+            statements: &["USE s1", "INSERT INTO t VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define the table or view `s1.t`",
+        },
+        EffectTestCase {
+            description: "after USE, an INSERT of a query, whose reads may resolve otherwise, is refused",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["USE s1", "INSERT INTO u SELECT a FROM u"],
+            expected_statements: &[],
+            expected_refusal: "after USE moved the session to `s1`",
+        },
+        EffectTestCase {
+            description: "after USE, an UPDATE is refused",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["USE DATABASE s1", "UPDATE u SET a = 1"],
+            expected_statements: &[],
+            expected_refusal: "after USE moved the session to `s1`",
+        },
+        EffectTestCase {
+            description: "USE CATALOG moves to the catalog's default schema, which its CREATE CATALOG makes in DuckDB",
+            setup: &[],
+            statements: &[
+                "CREATE CATALOG c1 COMMENT 'c'",
+                "SET CATALOG c1",
+                "CREATE TABLE u (a INT)",
+            ],
+            expected_statements: &[
+                "ATTACH ':memory:' AS \"c1\"; CREATE SCHEMA \"c1\".\"default\"",
+                "USE \"c1\".\"default\"",
+                "CREATE TABLE \"c1\".\"default\".\"u\" (\"a\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "USE of a catalog the case did not create is refused",
+            setup: &[],
+            statements: &["USE CATALOG c9"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create the catalog `c9`",
+        },
+        EffectTestCase {
+            description: "a schema of a catalog the case created is created there",
+            setup: &["CREATE CATALOG c1"],
+            statements: &["CREATE SCHEMA c1.s1"],
+            expected_statements: &["CREATE SCHEMA \"c1\".\"s1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a schema of a catalog the case did not create is refused",
+            setup: &[],
+            statements: &["CREATE SCHEMA c9.s1"],
+            expected_statements: &[],
+            expected_refusal: "a catalog the case did not create",
+        },
+        EffectTestCase {
+            description: "DROP CATALOG without CASCADE, whose effect no recording shows, is refused",
+            setup: &["CREATE CATALOG c1"],
+            statements: &["DROP CATALOG c1"],
+            expected_statements: &[],
+            expected_refusal: "without CASCADE",
+        },
+        EffectTestCase {
+            description: "DROP CATALOG of the catalog the session is in is refused, as DuckDB does not detach it",
+            setup: &["CREATE CATALOG c1", "USE CATALOG c1"],
+            statements: &["DROP CATALOG c1 CASCADE"],
+            expected_statements: &[],
+            expected_refusal: "the session is in `c1`",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA without CASCADE of a schema holding a table raises as Databricks does",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["DROP SCHEMA s1"],
+            expected_statements: &[
+                "SELECT error('argument rejected: DROP SCHEMA without CASCADE of a schema holding objects: `s1`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA CASCADE drops the schema's tables, which no longer resolve",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["DROP DATABASE s1 CASCADE", "INSERT INTO s1.u VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define the table or view `s1.u`",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA of a schema the case did not create is refused",
+            setup: &[],
+            statements: &["DROP SCHEMA IF EXISTS s9"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create the schema `s9`",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES with a pattern of more than plain names, `*` and `|` is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SHOW TABLES LIKE 't_1'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the pattern `t_1`",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES after a temporary table is refused",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["SHOW TABLES"],
+            expected_statements: &[],
+            expected_refusal: "lists a temporary table",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                converted.map_or_else(|_| Vec::new(), |converted| converted.statements),
+                reason.contains(test_case.expected_refusal),
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
             ),
             "{}: {reason}",
             test_case.description
@@ -1600,6 +1763,24 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             expected_probe: "",
         },
         ProbeTestCase {
+            description: "after USE moved the session, a table's rows are read from the case's schema by name",
+            catalogue: None,
+            table: Some("t"),
+            names: &[],
+            statements: &["CREATE SCHEMA s1", "USE s1"],
+            expected_setup: "",
+            expected_probe: "SELECT * FROM \"memory\".\"main\".\"t\" ORDER BY ALL",
+        },
+        ProbeTestCase {
+            description: "after USE moved the session, the tables probe reads the case's schema by name",
+            catalogue: Some("tables"),
+            table: None,
+            names: &[],
+            statements: &["CREATE SCHEMA s1", "USE s1"],
+            expected_setup: "",
+            expected_probe: "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables WHERE table_catalog = 'memory' AND table_schema = 'main' ORDER BY 1, 2",
+        },
+        ProbeTestCase {
             description: "a temporary table's rows are read as any table's",
             catalogue: None,
             table: Some("u"),
@@ -1762,7 +1943,7 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
         EffectConstructTestCase {
             description: "CREATE DATABASE names its own key, not CREATE SCHEMA",
             setup: &[],
-            statements: &["CREATE DATABASE s1 COMMENT 'c'"],
+            statements: &["CREATE DATABASE default"],
             expected_key: "syntax:stmt_create_database",
         },
         EffectConstructTestCase {

@@ -46,7 +46,7 @@ pub(crate) fn create_table(
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_table")?;
-    let name = object_name(field(create, "name"))?;
+    let name = catalog.resolved(&object_name(field(create, "name"))?);
     let temporary = flag(create, "temporary");
     if temporary {
         temporary_table(create, &name, catalog)?;
@@ -303,7 +303,7 @@ pub(crate) fn drop_temporary_table(
 
 /// Whether the table `name` is created in a schema whose default collation is UTF8_LCASE; a schema the case did not create is refused, as no rule knows its collation.
 fn schema_collation(name: &str, catalog: &Catalog) -> Result<bool, Refusal> {
-    let Some((schema, _)) = name.split_once('.') else {
+    let Some((schema, _)) = name.rsplit_once('.') else {
         return Ok(false);
     };
     match catalog.schema(schema) {
