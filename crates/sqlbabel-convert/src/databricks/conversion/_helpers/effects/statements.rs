@@ -23,7 +23,8 @@ use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, cr
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES,
+    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, DATE_FUNCTION_RULE, LOWER_CASE_COLLATION,
+    LOWER_CASE_SESSION_STATEMENTS, MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES,
     SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
     WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT,
     ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
@@ -67,12 +68,26 @@ pub(crate) fn effect_statement(
         }
         _ => inlined(&node, (catalog, log))?,
     };
+    let node = match catalog.lower_case_session {
+        true => lower_case_session(node)?,
+        false => node,
+    };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
             "statement",
             "the statement is no single node".to_owned(),
         ));
     };
+    if let Some((setting, key)) = catalog.unreset.first()
+        && !matches!(kind, "set_statement" | "reset_statement")
+    {
+        return Err(refused_syntax(
+            key,
+            format!(
+                "no rule converts a statement after SET {setting} changed how Databricks evaluates it"
+            ),
+        ));
+    }
     if let Some(position) = &catalog.position
         && !moved_statement(kind, payload)
     {
@@ -164,6 +179,114 @@ fn moved_statement(kind: &str, payload: &Value) -> bool {
                 .is_some_and(|utility| RETURNED_UTILITIES.contains(&utility)),
             _ => true,
         }
+}
+
+/// The statement `node` under `SET COLLATION UTF8_LCASE`: a session statement, or an INSERT whose string literals stand only as an operand of a comparison, which then compares by its lower case, or as a value the INSERT stores. Any other statement, or a string literal anywhere else, such as a function's argument whose result the collation may change, is refused.
+fn lower_case_session(mut node: Value) -> Result<Value, Refusal> {
+    let kind = node_kind(&node)
+        .map_or("statement", |(kind, _)| kind)
+        .to_owned();
+    if !LOWER_CASE_SESSION_STATEMENTS.contains(&kind.as_str()) {
+        return Err(own_key(
+            refused(
+                &kind,
+                format!(
+                    "no rule converts a {kind} statement under the session collation UTF8_LCASE"
+                ),
+            ),
+            &kind,
+            &node,
+        ));
+    }
+    if kind == "insert" {
+        lower_case_literals(&mut node, false)?;
+    }
+    Ok(node)
+}
+
+/// Marks each string literal `node` compares `COLLATE UTF8_LCASE`, as a UTF8_LCASE session compares it; a string literal that is not a comparison's operand is refused unless `stored`, a value a SELECT list or VALUES row returns as it is.
+fn lower_case_literals(node: &mut Value, stored: bool) -> Result<(), Refusal> {
+    let text = |value: &Value| {
+        value
+            .pointer("/literal/literal_type")
+            .and_then(Value::as_str)
+            == Some("string")
+    };
+    if text(node) {
+        return match stored {
+            true => Ok(()),
+            false => Err(refused(
+                COLLATION_KIND,
+                "no rule shows how the session collation UTF8_LCASE changes this string literal's use"
+                    .to_owned(),
+            )),
+        };
+    }
+    let kind = node_kind(node).map(|(kind, _)| kind.to_owned());
+    match (kind.as_deref(), node) {
+        (Some(kind), Value::Object(fields)) if COMPARISON_KINDS.contains(&kind) => {
+            for side in ["left", "right"] {
+                let Some(operand) = fields
+                    .get_mut(kind)
+                    .and_then(|payload| payload.get_mut(side))
+                else {
+                    continue;
+                };
+                if text(operand) {
+                    *operand = json!({COLLATION_KIND: {
+                        "this": operand.take(),
+                        "collation": LOWER_CASE_COLLATION,
+                        "quoted": false,
+                        "double_quoted": false,
+                    }});
+                } else {
+                    lower_case_literals(operand, false)?;
+                }
+            }
+            Ok(())
+        }
+        (Some("alias"), Value::Object(fields)) => match fields
+            .get_mut("alias")
+            .and_then(|alias| alias.get_mut("this"))
+        {
+            Some(aliased) => lower_case_literals(aliased, stored),
+            None => Ok(()),
+        },
+        (Some(kind @ ("select" | "insert")), Value::Object(fields)) => {
+            let listed = match kind {
+                "select" => "expressions",
+                _ => "values",
+            };
+            let Some(Value::Object(payload)) = fields.get_mut(kind) else {
+                return Ok(());
+            };
+            for (name, value) in payload.iter_mut() {
+                match (name == listed, value) {
+                    (true, Value::Array(items)) => {
+                        for item in items {
+                            match item {
+                                Value::Array(cells) => {
+                                    for cell in cells {
+                                        lower_case_literals(cell, true)?;
+                                    }
+                                }
+                                item => lower_case_literals(item, true)?,
+                            }
+                        }
+                    }
+                    (_, value) => lower_case_literals(value, false)?,
+                }
+            }
+            Ok(())
+        }
+        (_, Value::Object(fields)) => fields
+            .values_mut()
+            .try_for_each(|value| lower_case_literals(value, false)),
+        (_, Value::Array(items)) => items
+            .iter_mut()
+            .try_for_each(|value| lower_case_literals(value, false)),
+        _ => Ok(()),
+    }
 }
 
 /// The conversion of one statement kind.

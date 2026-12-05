@@ -11,9 +11,10 @@ use crate::databricks::conversion::_helpers::effects::statements::{effect_statem
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
     CREATE_CATALOG, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME, CREATED_SCHEMA_PARTS, DDL_RESULT,
-    RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START, TABLES_PROBE,
-    UTILITY_KIND,
+    QUERY_TAGS_KEY, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START,
+    TABLES_PROBE, UTILITY_KIND,
 };
+use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
 
 /// Converts the setup, then the statements under test, each knowing what the ones before it defined; the probes must read with no transaction open, as both engines then show committed state. A case probing the session starts DuckDB in the zone a Databricks session starts in. In a `returning` case each statement under test also returns what Databricks returns for it.
@@ -108,7 +109,7 @@ fn created_name(node: &Value, pointer: &str, utility: Option<&str>) -> Option<St
         .map(str::to_owned)
 }
 
-/// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema, catalog or USE statement or a CREATE TABLE of columns. An INSERT, SHOW or DESCRIBE returns its rows itself; any other statement is refused, as no rule shows what Databricks returns for it.
+/// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema, catalog or USE statement or a CREATE TABLE of columns. An INSERT, SHOW, DESCRIBE or SET of query tags returns its rows itself; any other statement is refused, as no rule shows what Databricks returns for it.
 fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
     let kind = tree.variant_name();
     let node = serde_json::to_value(tree)
@@ -127,6 +128,19 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
     match kind {
         "insert" | "show" | "describe" => Ok(sql),
         _ if RETURNED_STATEMENTS.contains(&kind) && !copied => Ok(format!("{sql}; {DDL_RESULT}")),
+        "set_statement"
+            if node
+                .pointer("/set_statement/items")
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.iter().all(|item| {
+                        setting_key(item.get("name").unwrap_or(&Value::Null))
+                            == Some(QUERY_TAGS_KEY)
+                    })
+                }) =>
+        {
+            Ok(sql)
+        }
         "utility_statement"
             if node
                 .pointer(UTILITY_KIND)

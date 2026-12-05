@@ -21,15 +21,16 @@ use crate::databricks::conversion::constants::{
     DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT,
     DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
     EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR, INT_RANGE, INT_SPAN,
-    INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY,
-    MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
-    NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
-    SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS,
-    TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
-    TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR,
-    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS,
-    UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999,
-    UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
+    INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION,
+    MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO,
+    NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT,
+    SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR,
+    TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR,
+    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
+    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
+    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
+    WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -433,6 +434,9 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
 
 /// `TO_DATE(x)` or `TRY_TO_DATE(x)` without a format: text read as a date, a timestamp's date; TRY gives NULL for text holding no date, and raises for text no rule reads.
 fn to_date(values: &[Emitted], try_read: bool) -> Option<Emitted> {
+    if let [text, format] = values {
+        return formatted_date(text, format, try_read);
+    }
     let [value] = values else { return None };
     let x = &value.sql;
     match value.data_type {
@@ -451,6 +455,44 @@ fn to_date(values: &[Emitted], try_read: bool) -> Option<Emitted> {
         DatabricksType::String => read_text(value, DatabricksType::Date),
         _ => None,
     }
+}
+
+/// `TO_DATE('text', 'yyyy-MM-dd')` of literal text written as four, two and two digits, decided as conversion reads it: the date it names, or for a day its month does not hold, the raise Databricks raises for text its format does not parse. Other text or another format is left to no rule.
+fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Emitted> {
+    let (Some(Literal::Text(text)), Some(Literal::Text(format))) = (&text.literal, &format.literal)
+    else {
+        return None;
+    };
+    let digits = |part: &str, width: usize| {
+        part.len() == width && part.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    let parts: Vec<&str> = text.split('-').collect();
+    let [year, month, day] = parts.as_slice() else {
+        return None;
+    };
+    if format != ISO_DATE_FORMAT
+        || try_read
+        || !(digits(year, 4) && digits(month, 2) && digits(day, 2))
+    {
+        return None;
+    }
+    let (year, month, day): (i32, u32, u32) =
+        (year.parse().ok()?, month.parse().ok()?, day.parse().ok()?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return None,
+    };
+    Some(match (1..=last).contains(&day) {
+        true => typed(format!("DATE '{text}'"), DatabricksType::Date),
+        false => typed(
+            format!("CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)"),
+            DatabricksType::Date,
+        ),
+    })
 }
 
 /// `TO_TIMESTAMP(x)` without a format, an INT as epoch seconds and a date at midnight UTC; with `try_read` NULL for text without a digit or an invalid field.

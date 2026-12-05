@@ -958,6 +958,8 @@ pub const CALENDAR_EQUALITY: &str =
 /// What a raise for an interval whose months or days leave INT says, with no quote in it as it sits in SQL text; Databricks raises an arithmetic overflow.
 pub const INTERVAL_OVERFLOW_ERROR: &str =
     "the months or days of the interval are out of range of INT";
+/// The one TO_DATE format a rule reads: four digits of year, two of month and two of day.
+pub const ISO_DATE_FORMAT: &str = "yyyy-MM-dd";
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.
@@ -1619,7 +1621,23 @@ pub const INERT_SETTINGS: &[(&str, InertValue)] = &[
     ("MAX_FILE_PARTITION_BYTES", InertValue::ByteSize),
     ("USE_CACHED_RESULT", InertValue::Boolean),
     ("QUERY_TAGS", InertValue::Tag),
+    ("STATEMENT_TIMEOUT", InertValue::Seconds),
 ];
+/// The longest statement timeout Databricks accepts, in seconds.
+pub const STATEMENT_TIMEOUT_MAX: u64 = 172_800;
+/// The settings whose SET changes how Databricks evaluates later statements, which no rule converts while set; a RESET restores the default.
+pub const EVALUATION_SETTINGS: &[&str] = &["ANSI_MODE", "LEGACY_TIME_PARSER_POLICY"];
+/// The settings `RESET` names to restore the session's time zone.
+pub const TIME_ZONE_RESETS: &[&str] = &["TIMEZONE", "TIME ZONE"];
+/// The statements a session under `SET COLLATION UTF8_LCASE` may run, by the parser's node: an INSERT, and the session statements.
+pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
+    "insert",
+    "set_statement",
+    "reset_statement",
+    "utility_statement",
+];
+/// The comparison nodes whose string literal operands a UTF8_LCASE session compares by their lower case.
+pub const COMPARISON_KINDS: &[&str] = &["eq", "neq", "lt", "lte", "gt", "gte", "null_safe_eq"];
 /// The units a byte size may end with, compared without case.
 pub const BYTE_SIZE_UNITS: &[&str] = &["", "b", "k", "kb", "m", "mb", "g", "gb", "t", "tb"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.

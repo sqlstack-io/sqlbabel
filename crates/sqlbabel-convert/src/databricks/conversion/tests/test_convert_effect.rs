@@ -467,25 +467,28 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "ANSI mode changes what casts and arithmetic return, which DuckDB does not follow",
-            setup: &[],
-            statements: &["SET ANSI_MODE = false"],
+            description: "ANSI mode changes what casts and arithmetic return, which DuckDB does not follow, so a statement after it is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SET ANSI_MODE = false", "INSERT INTO t VALUES (1)"],
             expected_statements: &[],
-            expected_refusal: "no rule converts the setting `ANSI_MODE`",
+            expected_refusal: "after SET ANSI_MODE changed how Databricks evaluates it",
         },
         EffectTestCase {
-            description: "the time parser policy changes how texts read as times",
-            setup: &[],
-            statements: &["SET LEGACY_TIME_PARSER_POLICY = LEGACY"],
+            description: "the time parser policy changes how texts read as times, so a statement after it is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET LEGACY_TIME_PARSER_POLICY = LEGACY",
+                "INSERT INTO t VALUES (1)",
+            ],
             expected_statements: &[],
-            expected_refusal: "no rule converts the setting `LEGACY_TIME_PARSER_POLICY`",
+            expected_refusal: "after SET LEGACY_TIME_PARSER_POLICY changed how Databricks evaluates it",
         },
         EffectTestCase {
-            description: "a session collation changes how strings compare",
+            description: "a session collation other than UTF8_LCASE or UTF8_BINARY is refused",
             setup: &[],
-            statements: &["SET COLLATION UTF8_LCASE"],
+            statements: &["SET COLLATION UNICODE_CI"],
             expected_statements: &[],
-            expected_refusal: "no rule converts SET COLLATION",
+            expected_refusal: "no rule compares under the collation `UNICODE_CI`",
         },
         EffectTestCase {
             description: "resetting a setting that changes results is refused",
@@ -1505,6 +1508,127 @@ fn given_show_and_describe_when_converted_then_they_return_the_rows_databricks_r
 }
 
 #[test]
+fn given_session_settings_when_converted_then_later_statements_convert_under_them_or_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, string literals a comparison reads compare by their lower case",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "INSERT INTO t SELECT 3, 'eq' WHERE 'A' = 'a'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT 3 AS \"sqlbabel_column_0\", 'eq' AS \"sqlbabel_column_1\" WHERE (lower(replace(replace('A', 'İ', 'i\u{307}'), 'ς', 'σ')) = lower(replace(replace('a', 'İ', 'i\u{307}'), 'ς', 'σ')))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, a string literal a function reads is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "INSERT INTO t SELECT 3, upper('a')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the session collation UTF8_LCASE changes",
+        },
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, an UPDATE is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET COLLATION UTF8_LCASE", "UPDATE t SET b = 'x'"],
+            expected_statements: &[],
+            expected_refusal: "under the session collation UTF8_LCASE",
+        },
+        EffectTestCase {
+            description: "SET COLLATION UTF8_BINARY restores comparing byte by byte",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "SET COLLATION UTF8_BINARY",
+                "UPDATE t SET b = 'x'",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "UPDATE \"t\" SET \"b\" = 'x'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a statement after SET ANSI_MODE is refused until RESET restores it",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "RESET ANSI_MODE",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "RESET TIMEZONE sets DuckDB to the zone a Databricks session starts in",
+            setup: &[],
+            statements: &["SET TIME ZONE 'America/New_York'", "RESET TIMEZONE"],
+            expected_statements: &[
+                "SET TimeZone = 'America/New_York'",
+                "SET TimeZone = 'Etc/UTC'",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a statement timeout beyond the 48 hours Databricks accepts is refused",
+            setup: &[],
+            statements: &["SET STATEMENT_TIMEOUT = 172801"],
+            expected_statements: &[],
+            expected_refusal: "a value Databricks may reject",
+        },
+        EffectTestCase {
+            description: "TO_DATE of a day its month does not hold raises as Databricks fails to parse it",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "INSERT INTO t SELECT 2, CAST(to_date('2026-02-30', 'yyyy-MM-dd') AS STRING)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        match test_case.description.starts_with("TO_DATE") {
+            true => assert!(
+                written.concat().contains("invalid timestamp field format"),
+                "{}: {written:?} {reason}",
+                test_case.description
+            ),
+            false => assert_eq!(
+                (written, reason.contains(test_case.expected_refusal)),
+                (
+                    test_case
+                        .expected_statements
+                        .iter()
+                        .map(|sql| (*sql).to_owned())
+                        .collect::<Vec<String>>(),
+                    true,
+                ),
+                "{}: {reason}",
+                test_case.description
+            ),
+        }
+    }
+}
+
+#[test]
 fn given_a_case_recording_returned_rows_when_converted_then_each_statement_returns_what_databricks_returns()
  {
     let test_cases = [
@@ -1534,6 +1658,23 @@ fn given_a_case_recording_returned_rows_when_converted_then_each_statement_retur
                 "SET VARIABLE sqlbabel_inserted_rows = (SELECT count(*) FROM (SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\")); INSERT INTO \"t\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"; SELECT CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_affected_rows\", CAST(getvariable('sqlbabel_inserted_rows') AS BIGINT) AS \"num_inserted_rows\"",
             ],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a SET of a query tag, and SET QUERY_TAGS, return the session's one tag",
+            setup: &[],
+            statements: &["SET QUERY_TAGS['k'] = 'v'", "SET QUERY_TAGS"],
+            expected_statements: &[
+                "SELECT 'k' AS \"key\", 'v' AS \"value\"",
+                "SELECT 'k' AS \"key\", 'v' AS \"value\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET QUERY_TAGS of more than one tag, whose order no recording shows, is refused",
+            setup: &["SET QUERY_TAGS['a'] = 'x'", "SET QUERY_TAGS['b'] = 'y'"],
+            statements: &["SET QUERY_TAGS"],
+            expected_statements: &[],
+            expected_refusal: "in which order Databricks lists more than one query tag",
         },
         EffectTestCase {
             description: "a CREATE TABLE AS, whose returned rows no receipt shows, is refused",
@@ -1994,16 +2135,10 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "node:set_statement",
         },
         EffectConstructTestCase {
-            description: "SET STATEMENT_TIMEOUT names its own key, not the SET",
+            description: "SET STATEMENT_TIMEOUT beyond what Databricks accepts names its own key, not the SET",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["SET STATEMENT_TIMEOUT = 10"],
+            statements: &["SET STATEMENT_TIMEOUT = 999999"],
             expected_key: "syntax:stmt_set_statement_timeout",
-        },
-        EffectConstructTestCase {
-            description: "SET QUERY_TAGS without a value lists the tags, a form apart from setting one",
-            setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["SET QUERY_TAGS"],
-            expected_key: "syntax:stmt_list_query_tags",
         },
         EffectConstructTestCase {
             description: "a bare SET lists the settings",

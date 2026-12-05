@@ -388,6 +388,8 @@ pub enum InertValue {
     Boolean,
     /// A string, set under a string key with `QUERY_TAGS['key']`.
     Tag,
+    /// A whole number of seconds up to `STATEMENT_TIMEOUT_MAX`.
+    Seconds,
 }
 
 /// Which way a shift moves bits.

@@ -162,6 +162,12 @@ pub(crate) struct Catalog {
     pub(crate) scripted_catalogs: Vec<String>,
     /// Where `USE` moved the session, `None` while it stays in the case's schema.
     pub(crate) position: Option<Position>,
+    /// Whether `SET COLLATION UTF8_LCASE` made the session compare string literals by their lower case.
+    pub(crate) lower_case_session: bool,
+    /// The settings a SET changed that change how Databricks evaluates later statements, not yet reset, each with the key of its SET.
+    pub(crate) unreset: Vec<(String, &'static str)>,
+    /// The query tags the session set, by key, in the order set.
+    pub(crate) query_tags: Vec<(String, String)>,
 }
 
 impl Catalog {
