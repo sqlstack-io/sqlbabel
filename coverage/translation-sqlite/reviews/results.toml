@@ -39,9 +39,9 @@ reviewed_utc = "2026-12-01T06:31:37Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "89e5316d104b1b1d9632d525ea12482b2863e295451d8a1d12bdd14028f1c0a0"
+sha256 = "ddeb024b608aed01bbcdb17e76207b2346048be502219d2bdf420e6bb3e56878"
 scope = "full"
-reviewed_utc = "2026-12-05T17:41:52Z"
+reviewed_utc = "2026-12-05T23:06:32Z"
 
 [[signoff]]
 subject = "function-links"
