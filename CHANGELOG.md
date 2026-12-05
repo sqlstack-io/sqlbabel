@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.49.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.0...v0.49.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **snowflake:** convert the word boundary \b in REGEXP_LIKE and RLIKE ([#467](https://github.com/sqlstack-io/sqlbabel/issues/467)) ([1f3ba4b](https://github.com/sqlstack-io/sqlbabel/commit/1f3ba4b2cddd49fa30b74f7d6c53429a2b5aa3fa))
+
+## [0.49.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.48.0...v0.49.0) (2026-12-04)
+
+
+### Features
+
+* **coverage:** a cited case must reach its obligation's form ([#463](https://github.com/sqlstack-io/sqlbabel/issues/463)) ([a8fe839](https://github.com/sqlstack-io/sqlbabel/commit/a8fe839ce08823f81224933eaed61fe8c8254aab))
+
+
+### Bug Fixes
+
+* **coverage:** require a reason when an adopted row replaces a judged case ([#464](https://github.com/sqlstack-io/sqlbabel/issues/464)) ([608a5a2](https://github.com/sqlstack-io/sqlbabel/commit/608a5a2606e14b0f565ca21c1436b40bd3c9ee73))
+* **evidence:** judge an existing and a missing catalog object as their own error kinds ([#462](https://github.com/sqlstack-io/sqlbabel/issues/462)) ([f5494dc](https://github.com/sqlstack-io/sqlbabel/commit/f5494dc713d430a8d7b9461a2c28d08f936776f9))
+
 ## [0.48.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.47.0...v0.48.0) (2026-12-04)
 
 
