@@ -38,7 +38,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "refused for one recorded type: not matching",
@@ -50,7 +50,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a guard raised where Snowflake returned rows",
@@ -61,7 +61,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "types only beside a match: the match decides, then the obligations",
@@ -69,7 +69,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "only a matching error: no rows compared, so not matching",
@@ -77,7 +77,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a refusal Snowflake also refused to compile counts as a matching error",
@@ -85,7 +85,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "rows beside a refusal Snowflake also refused to compile: not refused",
@@ -96,7 +96,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "types only: syntax only, never matching",
@@ -104,7 +104,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "converts but nothing recorded: a missing receipt counts against the form",
@@ -112,7 +112,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a pending case beside a matching one still counts against the form",
@@ -123,7 +123,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a differing replay outranks a refusal",
@@ -135,7 +135,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Differs,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "no recorded statement",
@@ -143,7 +143,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "listed and signed off: out of the denominator",
@@ -151,7 +151,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: list_signoff,
             expected_state: ResultState::NotTranslatable,
-            expected_translatable: 16,
+            expected_translatable: 18,
         },
         FormStateTestCase {
             description: "listed without a sign-off: still counted",
@@ -159,7 +159,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
     ];
     for test_case in test_cases {
@@ -789,6 +789,26 @@ fn given_call_shapes_when_measuring_then_each_call_credits_only_its_own_form() {
             description: "a window function over a window credits its form",
             constructs: &["fn:RANK", "call_over:RANK", "node:window_function"],
             expected_forms: &["sf.functions.window.rank"],
+        },
+        CallShapeTestCase {
+            description: "a plain call credits a form whose named argument is optional",
+            constructs: &["fn:SEARCH"],
+            expected_forms: &["sf.functions.search"],
+        },
+        CallShapeTestCase {
+            description: "a call with named arguments credits a form whose named argument is optional",
+            constructs: &["fn:SEARCH", "call_named:SEARCH"],
+            expected_forms: &["sf.functions.search"],
+        },
+        CallShapeTestCase {
+            description: "a plain call never credits a form whose named argument is required",
+            constructs: &["fn:FLATTEN"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "a call with named arguments credits a form whose named argument is required",
+            constructs: &["fn:FLATTEN", "call_named:FLATTEN"],
+            expected_forms: &["sf.functions.flatten"],
         },
     ];
     for test_case in test_cases {

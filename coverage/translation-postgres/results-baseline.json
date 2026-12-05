@@ -9258,6 +9258,7 @@
     "translation/functions/datetime.extract.toml#t006_boundary_2"
   ],
   "unreached_citations": [],
+  "unsigned_signoffs": [],
   "not_translatable": {
     "pg.ddl.alter-aggregate.owner-to": "security-and-roles",
     "pg.ddl.alter-aggregate.rename-to": "user-defined-aggregates",
