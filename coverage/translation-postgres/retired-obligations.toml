@@ -376,7 +376,7 @@ replaced_by = ["pg.functions.datetime.localtime-noparens.t002"]
 id = "pg.functions.geometry.length.t007"
 form = "pg.functions.geometry.length"
 reason = "Its case calls length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of length takes."
-replaced_by = ["pg.functions.geometry.length.t008"]
+replaced_by = ["pg.functions.geometry.length.t009"]
 
 [[retired]]
 id = "pg.functions.range.lower.t004"
@@ -438,3 +438,29 @@ reason = "Its case calls the window function without the OVER clause the form al
 id = "pg.functions.window.row-number.t003"
 form = "pg.functions.window.row-number"
 reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.row-number.retained.toml."
+
+[[retired]]
+id = "pg.functions.geometry.length.t003"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a box value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t004"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a point value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t005"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a circle value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t006"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a NULL box, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t008"
+form = "pg.functions.geometry.length"
+reason = "Its case, a call of an integer[] value, moved to functions/geometry.length.hand.toml as h003, beside the form's type-combination cases, when the file it was in kept no type-combination case."
+replaced_by = ["pg.functions.geometry.length.t009"]

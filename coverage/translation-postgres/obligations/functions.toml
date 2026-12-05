@@ -5483,6 +5483,50 @@ cases = ["cases/translation/functions/bitstring.set-bit.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.functions.bitstring.substring.t007"
+form = "pg.functions.bitstring.substring"
+kind = "type_combination"
+target = "bit varying, integer, integer"
+note = "substring of bit varying with a start and length from columns: starts of 0 and below 1 shortening the length, a length past the end, NULL in each argument Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t008"
+form = "pg.functions.bitstring.substring"
+kind = "error_parity"
+target = "bit varying, integer, integer"
+note = "substring of a bit string with a negative length from a column, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t009"
+form = "pg.functions.bitstring.substring"
+kind = "null_argument"
+target = "integer"
+note = "substring of a bit string with a literal negative length and a NULL start, NULL before the length is checked Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t010"
+form = "pg.functions.bitstring.substring"
+kind = "error_parity"
+target = "integer"
+note = "substring of a bit string with a literal negative length, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.hand.toml#h008"]
+required = true
+
+[[obligation]]
 id = "pg.functions.bitstring.substring.t004"
 form = "pg.functions.bitstring.substring"
 kind = "type_combination"
@@ -8343,58 +8387,14 @@ cases = ["cases/translation/functions/geometry.length.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.geometry.length.t003"
-form = "pg.functions.geometry.length"
-kind = "type_combination"
-target = "box"
-note = "length with arguments of type box."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t001_types_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.geometry.length.t004"
-form = "pg.functions.geometry.length"
-kind = "type_combination"
-target = "point"
-note = "length with arguments of type point."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t002_types_2"]
-required = true
-
-[[obligation]]
-id = "pg.functions.geometry.length.t005"
-form = "pg.functions.geometry.length"
-kind = "type_combination"
-target = "circle"
-note = "length with arguments of type circle."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t003_types_3"]
-required = true
-
-[[obligation]]
-id = "pg.functions.geometry.length.t006"
-form = "pg.functions.geometry.length"
-kind = "null_argument"
-target = "box"
-note = "length with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t004_null_1"]
-required = true
-
-[[obligation]]
-id = "pg.functions.geometry.length.t008"
+id = "pg.functions.geometry.length.t009"
 form = "pg.functions.geometry.length"
 kind = "error_parity"
 target = "integer[]"
 note = "length with a integer[] value, which no overload of length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t006_wrong_kind"]
+cases = ["cases/translation/functions/geometry.length.hand.toml#h003"]
 required = true
 
 [[obligation]]
