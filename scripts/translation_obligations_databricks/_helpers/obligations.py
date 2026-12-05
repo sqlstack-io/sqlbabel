@@ -51,8 +51,18 @@ def _kind(*, case: Case) -> tuple[str, str] | None:
     return kinds[0] if kinds else None
 
 
-def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
-    """Each family's type-combination, NULL, error-parity and effect cases of live forms."""
+def unfitted_cases(*, unfitted: Path) -> set[tuple[str, str]]:
+    """The (form, case) pairs `unfitted-cases.toml` lists; empty without the file."""
+    if not unfitted.exists():
+        return set()
+    rows: list[Case] = tomllib.loads(unfitted.read_text()).get("case", [])
+    return {(str(row["form"]), str(row["case"])) for row in rows}
+
+
+def family_entries(
+    *, cases: Path, live: set[str], unfitted: set[tuple[str, str]]
+) -> dict[str, list[Entry]]:
+    """Each family's measured cases of live forms, but those whose calls fit their form nowhere."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
         document: dict[str, Any] = tomllib.loads(path.read_text())
@@ -62,8 +72,9 @@ def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
         reference: str = f"{CASES_PREFIX}/{path.relative_to(cases).as_posix()}"
         for case in document["case"]:
             kind: tuple[str, str] | None = _kind(case=case)
-            if kind is not None:
-                families[path.parent.name].append((form, f"{reference}#{case['id']}", case, kind))
+            cited: str = f"{reference}#{case['id']}"
+            if kind is not None and (form, cited) not in unfitted:
+                families[path.parent.name].append((form, cited, case, kind))
     return families
 
 

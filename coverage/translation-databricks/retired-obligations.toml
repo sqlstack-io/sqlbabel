@@ -1,2 +1,19 @@
 # Translation obligation ids that no longer exist, each with its reason and the obligations that
 # replace it. An id listed here is never reused.
+
+[[retired]]
+id = "db.functions.array-sort.t004"
+form = "db.functions.array-sort"
+reason = "Its case t005_default calls array_sort with one argument, and the catalogued grammar, read from the page's Syntax line array_sort(array, func), takes two, so unfitted-cases.toml lists it and the generator cites it nowhere. The page's Returns section allows the one-argument call; once the grammar is read with func optional, the case fits again and the generator cites it under a new id."
+
+[[retired]]
+id = "db.functions.max-by.max-by.syntax.t001"
+form = "db.functions.max-by.max-by.syntax"
+reason = "Its case t001_pairs calls max_by with two arguments, and this form's grammar takes three (the count it adds), so unfitted-cases.toml lists it and the generator cites it nowhere. The case stays recorded for max-by; t002 (t002_n) still meets this form."
+replaced_by = ["db.functions.max-by.max-by.syntax.t002"]
+
+[[retired]]
+id = "db.functions.min-by.min-by.syntax.t001"
+form = "db.functions.min-by.min-by.syntax"
+reason = "Its case t001_pairs calls min_by with two arguments, and this form's grammar takes three (the count it adds), so unfitted-cases.toml lists it and the generator cites it nowhere. The case stays recorded for min-by; t002 (t002_n) still meets this form."
+replaced_by = ["db.functions.min-by.min-by.syntax.t002"]

@@ -168,21 +168,3 @@ subject = "declared-convert-refusal:alter-schema-dbproperties"
 sha256 = "0eec05ffa09af4a55f249b21a8423ef599fc62d3b041a0290245f4a5c1696593"
 scope = "full"
 reviewed_utc = "2026-12-04T11:29:15Z"
-
-[[signoff]]
-subject = "declared-convert-refusal:create-function-existing"
-sha256 = "7427552cf3940a06365a39fe6da9845292b7ad88893897e6980e932d0438871d"
-scope = "full"
-reviewed_utc = "2026-12-04T11:29:15Z"
-
-[[signoff]]
-subject = "declared-convert-refusal:drop-function-missing"
-sha256 = "5bdeaacfedbbf5216a46e017457f13a32624a0d3412a0d31e1cb9bf7473751f1"
-scope = "full"
-reviewed_utc = "2026-12-04T11:29:15Z"
-
-[[signoff]]
-subject = "declared-convert-refusal:create-schema-existing"
-sha256 = "d206140af3aa3600b124b8c6e58d37f003817546c27d666cb3caaf78970e4d8c"
-scope = "full"
-reviewed_utc = "2026-12-04T12:42:50Z"

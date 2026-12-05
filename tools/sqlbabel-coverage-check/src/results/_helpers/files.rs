@@ -7,20 +7,20 @@ use serde::de::DeserializeOwned;
 
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
-use crate::results::_helpers::obligations::load_obligations;
+use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
     ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE,
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
-    FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINKS_FILE,
+    FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE,
     MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
-    UNREACHED_CITATIONS_FILE,
+    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
     DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
     NotTranslatableGroup, ResultsFiles, ResultsReviewFile, TranslationObligation,
-    UnreachedCitationsFile,
+    UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -361,8 +361,11 @@ pub(crate) fn load_files(
     let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
     let unreached = load_unreached(directory, &obligations)?;
+    let unfitted = load_unfitted(directory)?;
+    let case_forms = case_forms(cases)?;
     let moved = load_moved(directory)?;
     let corrected_forms = load_corrected(directory)?;
+    let unsigned_signoffs = load_unsigned(directory)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -380,9 +383,39 @@ pub(crate) fn load_files(
         tolerance: BTreeSet::new(),
         policy_sha256: String::new(),
         unreached,
+        unfitted,
+        case_forms,
         moved,
         corrected_forms,
+        unsigned_signoffs,
     })
+}
+
+/// The link subjects `unsigned-signoffs.toml` under `directory` lists, empty without the file, or every problem: an entry naming no link subject, listed twice, or without its reason and the work that removes it.
+fn load_unsigned(directory: &Path) -> Result<BTreeSet<String>, Vec<String>> {
+    let path = directory.join(UNSIGNED_SIGNOFFS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: UnsignedSignoffsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut listed: BTreeSet<String> = BTreeSet::new();
+    for entry in file.entries {
+        let subject = entry.subject;
+        if !LINK_SUBJECTS.contains(&subject.as_str()) {
+            problems.push(format!(
+                "unsigned sign-offs: {subject} is not a link subject"
+            ));
+        } else if entry.reason.trim().is_empty() || entry.removed_by.trim().is_empty() {
+            problems.push(format!(
+                "unsigned sign-offs: {subject} needs a reason and the work that removes it"
+            ));
+        } else if !listed.insert(subject.clone()) {
+            problems.push(format!("unsigned sign-offs: {subject} is listed twice"));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(listed),
+        false => Err(problems),
+    }
 }
 
 /// The entries `corrected-forms.toml` under `directory` lists, empty without the file, or the problem parsing it.
@@ -414,6 +447,25 @@ fn load_moved(directory: &Path) -> Result<BTreeMap<String, String>, Vec<String>>
     }
     match problems.is_empty() {
         true => Ok(moved),
+        false => Err(problems),
+    }
+}
+
+/// The cases `unfitted-cases.toml` under `directory` lists, as `<form> <case>`, empty without the file, or every problem: an entry listed twice.
+fn load_unfitted(directory: &Path) -> Result<BTreeSet<String>, Vec<String>> {
+    let path = directory.join(UNFITTED_CASES_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: UnfittedCasesFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut listed: BTreeSet<String> = BTreeSet::new();
+    for entry in file.cases {
+        let key = format!("{} {}", entry.form, entry.case);
+        if !listed.insert(key.clone()) {
+            problems.push(format!("unfitted cases: {key} is listed twice"));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(listed),
         false => Err(problems),
     }
 }
@@ -542,6 +594,39 @@ pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) ->
         .signoffs
         .iter()
         .any(|signoff| signoff.subject == subject && signoff.sha256 == sha256)
+}
+
+/// A problem for each link subject not signed off at its current SHA-256 that `unsigned-signoffs.toml` does not list, and for each listed one that is signed off at it.
+pub(crate) fn link_signoff_problems(
+    files: &ResultsFiles,
+    function_links_sha256: &str,
+) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    for (subject, sha256) in [
+        (FORM_LINKS_SUBJECT, files.links_sha256.as_str()),
+        (FUNCTION_LINKS_SUBJECT, function_links_sha256),
+    ] {
+        let current = signed(&files.review, subject, sha256);
+        let listed = files.unsigned_signoffs.contains(subject);
+        let stale = files
+            .review
+            .signoffs
+            .iter()
+            .any(|signoff| signoff.subject == subject);
+        match (current, listed) {
+            (true, true) => problems.push(format!(
+                "unsigned sign-offs: {subject} is signed off at its current SHA-256 {sha256}; delete its entry"
+            )),
+            (false, false) if stale => problems.push(format!(
+                "sign-off: {subject} is signed off at another SHA-256, not its current {sha256}; review it again"
+            )),
+            (false, false) => problems.push(format!(
+                "sign-off: {subject} is not signed off at its current SHA-256 {sha256}"
+            )),
+            _ => {}
+        }
+    }
+    problems
 }
 
 /// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group and every corrected form.

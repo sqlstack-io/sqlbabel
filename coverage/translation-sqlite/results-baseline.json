@@ -2193,6 +2193,7 @@
     "sl.query.select.join-keywords-any-order.t001 cases/translation/query/select.join-keywords-any-order.toml#t001",
     "sl.query.select.join-keywords-any-order.t002 cases/translation/query/select.join-keywords-any-order.toml#t002"
   ],
+  "unsigned_signoffs": [],
   "not_translatable": {
     "sl.ddl.create-trigger-stmt": "object-kinds-duckdb-lacks",
     "sl.ddl.create-virtual-table-stmt": "object-kinds-duckdb-lacks",

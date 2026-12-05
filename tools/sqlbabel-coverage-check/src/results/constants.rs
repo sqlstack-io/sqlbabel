@@ -12,6 +12,12 @@ pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
 pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
+/// The cases whose parsed calls fit none of their own form's argument counts, each as its form and case, in the translation directory; optional, written by `results --write-unfitted` and checked against the measure.
+pub const UNFITTED_CASES_FILE: &str = "unfitted-cases.toml";
+/// The comment `results --write-unfitted` heads `unfitted-cases.toml` with.
+pub const UNFITTED_HEADER: &str = "# Cases whose parsed calls fit none of their own form's argument counts, as `syntax-coverage\n# results` finds them. Re-record with `results --write-unfitted`; the measure fails on any other\n# list. A generator gives these cases no citation.\n";
+/// The link sign-offs left unsigned for now, each with its reason and the work that removes it, in the translation directory; optional, and may only shrink.
+pub const UNSIGNED_SIGNOFFS_FILE: &str = "unsigned-signoffs.toml";
 /// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
 pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
 /// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
@@ -26,6 +32,8 @@ pub const BASELINE_FILE: &str = "results-baseline.json";
 pub const FORM_LINKS_SUBJECT: &str = "form-links";
 /// The sign-off subject of the function-name index.
 pub const FUNCTION_LINKS_SUBJECT: &str = "function-links";
+/// The subjects a sign-off of the links binds: a missing or stale one fails the measure unless `unsigned-signoffs.toml` lists it.
+pub const LINK_SUBJECTS: [&str; 2] = [FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT];
 /// The sign-off subject prefix of a not-translatable group.
 pub const NOT_TRANSLATABLE_SUBJECT: &str = "not-translatable:";
 /// Statements whose declared divergence raises where the source engine returned rows, each group with its reason; optional.
@@ -72,6 +80,8 @@ pub const CALL_ORDERED: &str = "call_ordered:";
 pub const CALL_SIMILAR: &str = "call_similar:";
 /// The key prefix of a call pairing keys with values by `VALUE` or `:`.
 pub const CALL_KEY_VALUE: &str = "call_key_value:";
+/// The call shape of a form whose named arguments are all optional: a plain call fits it, and so does one with named arguments. No statement key has it.
+pub const CALL_OPTIONALLY_NAMED: &str = "call_optionally_named:";
 /// Every call-shape prefix; these keys qualify a function's construct and link nothing alone.
 pub const CALL_PREFIXES: [&str; 8] = [
     CALL,

@@ -1,6 +1,6 @@
 //! `syntax-coverage results`: the result-matching measure, checked against its baseline.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -9,14 +9,18 @@ use crate::cli::models::Common;
 use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::load_coverage::load_coverage;
-use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
+use crate::results::constants::{
+    BASELINE_FILE, PROBLEMS_PRINTED, UNFITTED_CASES_FILE, UNFITTED_HEADER, WORK_PRINTED,
+};
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
+use crate::results::main::link_signoff_problems::link_signoff_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::main::results_baseline::results_baseline;
+use crate::results::main::unfitted_cases::unfitted_cases;
 use crate::results::models::{
     FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
 };
@@ -198,6 +202,51 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     lines.push(format!("signed off: {}", report.signed_off.join(", ")));
     lines.push(format!("not signed off: {}", report.unsigned.join(", ")));
     lines.push(format!(
+        "ambiguous calls: {} calls in {} statements fit two forms of their name and credit neither{}",
+        report.ambiguous_calls.values().map(BTreeSet::len).sum::<usize>(),
+        report.ambiguous_calls.len(),
+        match report.ambiguous_calls.is_empty() {
+            true => String::new(),
+            false => format!(
+                ": {}",
+                report
+                    .ambiguous_calls
+                    .values()
+                    .flatten()
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    ));
+    let unfitted: BTreeMap<&String, usize> =
+        report
+            .unfitted_calls
+            .values()
+            .flatten()
+            .fold(BTreeMap::new(), |mut counts, call| {
+                *counts.entry(call).or_default() += 1;
+                counts
+            });
+    lines.push(format!(
+        "calls fitting no form: {} calls in {} statements fit no form their name links and credit none{}",
+        unfitted.values().sum::<usize>(),
+        report.unfitted_calls.len(),
+        match unfitted.is_empty() {
+            true => String::new(),
+            false => format!(
+                ": {}",
+                unfitted
+                    .iter()
+                    .map(|(call, count)| format!("{call} ×{count}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    ));
+    lines.push(format!(
         "capture queue: {} function, expression and query forms need a recorded statement with \
          values, {} statements need a recorded result",
         report.capture_forms.len(),
@@ -299,7 +348,11 @@ fn translation_directory(root: &Path) -> PathBuf {
 /// The measure of `statements`, judged under `policy`, over the cases under `cases`, or without them the files alone.
 pub(crate) fn results(
     (statements, policy, cases): (Option<&Path>, Option<&Path>, &Path),
-    (write_baseline, report_path, against): (bool, Option<&Path>, Option<&Path>),
+    ((write_baseline, write_unfitted), report_path, against): (
+        (bool, bool),
+        Option<&Path>,
+        Option<&Path>,
+    ),
     common: &Common,
 ) -> Result<ExitCode, ExitCode> {
     say(&format!(
@@ -314,7 +367,11 @@ pub(crate) fn results(
     let directory: PathBuf = translation_directory(&common.root);
     let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
+    let signoffs: Vec<String> = link_signoff_problems(&coverage, &files);
     let Some(statements) = statements else {
+        if !signoffs.is_empty() {
+            return Err(fail(&signoffs));
+        }
         say(&format!(
             "done: the translation files and the {} obligations' cited cases check out",
             files.obligations.len()
@@ -333,6 +390,13 @@ pub(crate) fn results(
     if !unbound.is_empty() {
         return Err(fail(&unbound));
     }
+    if write_unfitted {
+        files.unfitted = unfitted_cases(&coverage, &files, &recorded);
+        let path = directory.join(UNFITTED_CASES_FILE);
+        std::fs::write(&path, unfitted_text(&files.unfitted))
+            .map_err(|error| fail(&[format!("{}: {error}", path.display())]))?;
+        say(&format!("wrote {}", path.display()));
+    }
     let report =
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
     if let Some(path) = report_path {
@@ -348,6 +412,7 @@ pub(crate) fn results(
         }
         None => Vec::new(),
     };
+    problems.extend(signoffs);
     let baseline_path = directory.join(BASELINE_FILE);
     if write_baseline {
         let text = serde_json::to_string_pretty(&head).unwrap_or_default() + "\n";
@@ -376,4 +441,18 @@ pub(crate) fn results(
         }
         false => Err(fail(&problems)),
     }
+}
+
+/// `unfitted-cases.toml` listing `unfitted`, each `<form> <case>`, under its header.
+fn unfitted_text(unfitted: &BTreeSet<String>) -> String {
+    let quoted = |text: &str| format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""));
+    let mut text = UNFITTED_HEADER.to_owned();
+    for (form, case) in unfitted.iter().filter_map(|key| key.split_once(' ')) {
+        text.push_str(&format!(
+            "\n[[case]]\nform = {}\ncase = {}\n",
+            quoted(form),
+            quoted(case)
+        ));
+    }
+    text
 }
