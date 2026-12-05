@@ -375,6 +375,13 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &["syntax:numeric_prefix_minus"],
         },
         PostgresSpellingsTestCase {
+            description: "a minus after a date or number column, before a number column, subtracts and negates nothing",
+            sql: "SELECT d - x1, x1 - x2 FROM t",
+            columns: &[("d", "date"), ("x1", "integer"), ("x2", "integer")],
+            expected_keys: &["syntax:numeric_minus"],
+            expected_absent_keys: &["syntax:numeric_prefix_minus"],
+        },
+        PostgresSpellingsTestCase {
             description: "a collation COLLATE names is no column reference",
             sql: "SELECT v COLLATE s.c1 < 'a' FROM w",
             columns: &[],

@@ -2,7 +2,9 @@
 # excuses an entry's form only for exactly its base -> head move, only when that head is refused or
 # not translatable, and only while a reviewer's `corrected-form:<form>` sign-off is current. Against
 # a baseline that no longer records the entry's base state, as once it is re-recorded, an entry does
-# nothing and the diff reports it inert; delete it in the next change touching this file.
+# nothing and the diff reports it inert; delete it in the next change touching this file. An entry
+# whose form the head records in any state but its head state fails the check, so the change that
+# moves the form, as one making it match, must delete the entry.
 # This file goes away once the baseline records which statements credit each form.
 
 [[corrected]]

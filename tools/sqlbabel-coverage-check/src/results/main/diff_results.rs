@@ -39,7 +39,7 @@ pub fn diff_results(
         .collect();
     let mut excused = excused_forms(head, &listed_obligations);
     excused.extend(newly_not_translatable(base, head));
-    let (corrected, inert) = corrected_moves(base, head);
+    let (corrected, inert, stale) = corrected_moves(base, head);
     let unexcused = |forms: &BTreeMap<String, ResultState>| {
         forms
             .iter()
@@ -103,6 +103,7 @@ pub fn diff_results(
             forms.regressions,
             obligations.regressions,
             listed,
+            stale,
         ]
         .concat(),
         declared: moves

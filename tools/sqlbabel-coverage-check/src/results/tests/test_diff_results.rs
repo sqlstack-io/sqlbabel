@@ -538,11 +538,11 @@ fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_mov
             expected_counts: (1, 0, 1),
         },
         CorrectedFormDiffTestCase {
-            description: "the head records another state than the listed one",
+            description: "the head records another state than the listed one: the drop regresses and the entry fails",
             base_state: Matching,
             head_state: UnmetObligations,
             listed: (Matching, Refused),
-            expected_counts: (1, 0, 0),
+            expected_counts: (2, 0, 0),
         },
         CorrectedFormDiffTestCase {
             description: "a listed head that differs is never excused",
@@ -564,6 +564,13 @@ fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_mov
             head_state: Refused,
             listed: (Matching, Refused),
             expected_counts: (0, 0, 1),
+        },
+        CorrectedFormDiffTestCase {
+            description: "an inert entry whose form now matches fails, so a later fall back is never excused",
+            base_state: Refused,
+            head_state: Matching,
+            listed: (Matching, Refused),
+            expected_counts: (1, 1, 1),
         },
     ];
     for test_case in test_cases {
