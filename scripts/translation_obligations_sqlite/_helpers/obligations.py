@@ -41,7 +41,7 @@ def _kind(*, case: Case) -> tuple[str, str] | None:
 
 
 def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
-    """Each family's type-combination, NULL and effect cases of live forms, outside `retained` files."""
+    """Each family's type-combination, NULL and effect cases of live forms, not `retained`."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
         document: dict[str, Any] = tomllib.loads(path.read_text())
