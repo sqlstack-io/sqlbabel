@@ -379,6 +379,23 @@ fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citat
             expected_counts: (2, 0),
         },
         UnreachedListTestCase {
+            description: "an obligation added unmet beside a listed citation is its own change, and the form's drop regresses",
+            base: state(ResultState::Matching, ObligationState::Met, None),
+            head: ResultsBaseline {
+                obligations: [
+                    ("f.a.t001".to_owned(), ObligationState::Unmet),
+                    ("f.a.t002".to_owned(), ObligationState::Unmet),
+                ]
+                .into(),
+                ..state(
+                    ResultState::UnmetObligations,
+                    ObligationState::Unmet,
+                    Some("f.a.t001 cases/a.toml#h001"),
+                )
+            },
+            expected_counts: (1, 2),
+        },
+        UnreachedListTestCase {
             description: "a listed citation of another form excuses nothing",
             base: state(ResultState::Matching, ObligationState::Met, None),
             head: state(

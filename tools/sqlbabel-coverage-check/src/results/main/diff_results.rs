@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::results::_helpers::diff::{
     compare, compare_obligations, declared_moves, form_regresses, statement_regresses,
 };
-use crate::results::models::{ResultState, ResultsBaseline, ResultsDiff, StatementOutcome};
+use crate::results::models::{
+    ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
+};
 
 /// How `head` differs from `base`; any regression fails the gate, any change needs a new baseline.
 pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDiff {
@@ -100,17 +102,29 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
     }
 }
 
-/// The forms whose obligations go unmet in `head` for a citation it lists as unreached: leaving matching for that is the list's doing, which may only shrink, not a regression; an obligation going unmet for any other reason still regresses.
+/// The forms whose obligations go unmet in `head` only for citations it lists as unreached: leaving matching for that is the list's doing, which may only shrink, not a regression. A form with any other unmet obligation, such as one added unmet in the same change, is not excused.
 fn excused_forms<'a>(head: &'a ResultsBaseline, listed: &BTreeSet<&str>) -> BTreeSet<&'a str> {
+    fn owner(obligation: &str) -> Option<&str> {
+        obligation.rsplit_once('.').map(|(owner, _)| owner)
+    }
     let owners: BTreeSet<&str> = listed
         .iter()
-        .filter_map(|obligation| obligation.rsplit_once('.'))
-        .map(|(owner, _)| owner)
+        .filter_map(|obligation| owner(obligation))
+        .collect();
+    let unlisted_unmet: BTreeSet<&str> = head
+        .obligations
+        .iter()
+        .filter(|(obligation, state)| {
+            **state == ObligationState::Unmet && !listed.contains(obligation.as_str())
+        })
+        .filter_map(|(obligation, _)| owner(obligation))
         .collect();
     head.forms
         .iter()
         .filter(|(form, state)| {
-            **state == ResultState::UnmetObligations && owners.contains(form.as_str())
+            **state == ResultState::UnmetObligations
+                && owners.contains(form.as_str())
+                && !unlisted_unmet.contains(form.as_str())
         })
         .map(|(form, _)| form.as_str())
         .collect()

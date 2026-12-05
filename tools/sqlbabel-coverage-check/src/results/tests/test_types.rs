@@ -173,10 +173,12 @@ pub(crate) struct DiffTestCase {
     pub(crate) expected_regression: bool,
 }
 
-/// A matching `LENGTH` statement's calls and argument types, and the forms it credits or the problem.
+/// A `LENGTH` statement's outcome, calls and argument types, and the forms it links or the problem.
 pub(crate) struct TypedCallTestCase {
     pub(crate) description: &'static str,
     pub(crate) outcome: StatementOutcome,
+    /// Whether the statement reaches LENGTH only through a keyword spelling's `[[link]]`, not by name.
+    pub(crate) spelled: bool,
     pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
     pub(crate) argument_types: &'static str,
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,

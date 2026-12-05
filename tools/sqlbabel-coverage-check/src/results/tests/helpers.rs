@@ -190,9 +190,15 @@ pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
     ("sf.functions.length-geometry", "LENGTH( <geometric_type> )"),
 ];
 
-/// The `LENGTH` forms a statement with `outcome` making `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+/// A keyword spelling of LENGTH, linked to both its forms by a `[[link]]` rather than by name.
+const LENGTH_SPELLING: &str = "spelling:length_keyword";
+/// The `[[link]]` that links the keyword spelling to both LENGTH forms.
+const LENGTH_SPELLING_LINK: &str = "[[link]]\nconstructs = [\"fn:LENGTH\", \"spelling:length_keyword\"]\n\
+    forms = [\"sf.functions.length\", \"sf.functions.length-geometry\"]\n";
+
+/// The `LENGTH` forms a statement with `outcome` making `calls` links, by name or, `spelled`, only through a keyword spelling's link naming both, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
 pub(crate) fn typed_credits(
-    outcome: StatementOutcome,
+    (outcome, spelled): (StatementOutcome, bool),
     calls: &[(&str, &[&str])],
     argument_types: &str,
 ) -> Result<Vec<&'static str>, Vec<String>> {
@@ -207,7 +213,7 @@ pub(crate) fn typed_credits(
     std::fs::write(&catalogue, format!("{text}{forms}")).expect("catalogue written");
     let translation = directory.path().join("translation");
     for (name, text) in [
-        ("form-links.toml", LINKS),
+        ("form-links.toml", format!("{LINKS}{LENGTH_SPELLING_LINK}").as_str()),
         ("not-translatable.toml", ""),
         ("reviews/results.toml", ""),
         ("obligations/functions.toml", ""),
@@ -230,6 +236,13 @@ pub(crate) fn typed_credits(
             })
             .collect(),
         ..statement("f.toml#c", outcome, &["fn:LENGTH"])
+    };
+    let statement = match spelled {
+        true => RecordedStatement {
+            constructs: vec!["fn:LENGTH".to_owned(), LENGTH_SPELLING.to_owned()],
+            ..statement
+        },
+        false => statement,
     };
     let report = measure_results(
         &coverage,
