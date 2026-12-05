@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.53.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.52.0...v0.53.0) (2026-12-05)
+
+
+### Features
+
+* **postgres:** convert string_agg of bytea through its hex digits ([#489](https://github.com/sqlstack-io/sqlbabel/issues/489)) ([67f9caf](https://github.com/sqlstack-io/sqlbabel/commit/67f9caff4b84db928302d9bdc12e8110f2062e6f))
+
+
+### Bug Fixes
+
+* **coverage:** fail the measure on missing or stale link sign-offs ([#491](https://github.com/sqlstack-io/sqlbabel/issues/491)) ([7c2138c](https://github.com/sqlstack-io/sqlbabel/commit/7c2138c025a55b92a24a49afa952f528b3b2885d))
+
 ## [0.52.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.51.0...v0.52.0) (2026-12-05)
 
 
