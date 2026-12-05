@@ -33,10 +33,10 @@ use crate::snowflake::conversion::constants::{
     AGGREGATE_NODE_KINDS, COMPUTED_SUBSTR_LENGTH, FUNCTION_KIND, ILIKE_FOLDING, INFIX_NEGATION,
     LENGTH_TYPE, LIKE, LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER, NULL_KIND, POSIX_SPACE_CLASS,
     QUANTIFIER_FACET, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE,
-    REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_PARAMETERS, REGEXP_POSIX_SPACE,
-    REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD,
-    TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE, UNAGGREGATING_KINDS,
-    WIDENING_DATE_ADDS,
+    REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_LIKE_NAME, REGEXP_PARAMETERS,
+    REGEXP_POSIX_SPACE, REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME,
+    SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE,
+    UNAGGREGATING_KINDS, WIDENING_DATE_ADDS,
 };
 
 /// The quantifier LIKE ANY is written with.
@@ -45,7 +45,7 @@ const LIKE_ANY: &str = "ANY";
 const TUPLE_KIND: &str = "tuple";
 /// The node kind of ILIKE, the one LIKE recorded with ANY.
 const ILIKE_KIND: &str = "i_like";
-/// `\b`, an ASCII word boundary in both engines, as REGEXP_SUBSTR was recorded.
+/// `\b`, an ASCII word boundary in both engines, as REGEXP_SUBSTR and REGEXP_LIKE were recorded.
 const WORD_BOUNDARY_ESCAPE: char = 'b';
 /// `\b` as written in a pattern.
 const WORD_BOUNDARY: &str = "\\b";
@@ -468,7 +468,8 @@ pub(crate) fn regexp(
     };
     let log = site.context.log;
     let extracting = REGEXP_EXTRACTING_FUNCTIONS.contains(&name);
-    let _posix = shared_pattern(&pattern_text, extracting)
+    let boundary = extracting || name == REGEXP_LIKE_NAME;
+    let _posix = shared_pattern(&pattern_text, (extracting, boundary))
         .map_err(|reason| refuse(&reason))?
         .then(|| log.rule(REGEXP_POSIX_SPACE));
     let pattern = string_literal(&pattern_text, log);
@@ -929,8 +930,8 @@ fn text_literal(node: &Value, construct: &Construct, site: Site<'_>) -> Result<S
     }
 }
 
-/// Checks a pattern Snowflake and RE2 read alike (`extracting`: as REGEXP_SUBSTR); true for `[:space:]`.
-fn shared_pattern(pattern: &str, extracting: bool) -> Result<bool, String> {
+/// Checks a pattern Snowflake and RE2 read alike, as REGEXP_SUBSTR if `extracting`; true for `[:space:]`.
+fn shared_pattern(pattern: &str, (extracting, boundary): (bool, bool)) -> Result<bool, String> {
     let mut characters = pattern.chars().peekable();
     let mut previous_quantifier = false;
     let mut in_bracket = false;
@@ -945,7 +946,7 @@ fn shared_pattern(pattern: &str, extracting: bool) -> Result<bool, String> {
                 Some(escaped) if REGEXP_SHORTHANDS.contains(escaped) => {}
                 Some(escaped) if extracting && REGEXP_CONTROL_ESCAPES.contains(escaped) => {}
                 Some(escaped) if escaped.is_ascii_punctuation() => {}
-                Some(WORD_BOUNDARY_ESCAPE) if extracting && !in_bracket => {}
+                Some(WORD_BOUNDARY_ESCAPE) if boundary && !in_bracket => {}
                 Some(escaped) => return Err(format!("the regular expression escape \\{escaped}")),
                 None => return Err("a pattern ending in a backslash".to_owned()),
             },
