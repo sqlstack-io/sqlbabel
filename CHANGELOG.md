@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.54.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.53.0...v0.54.0) (2026-12-05)
+
+
+### Features
+
+* **databricks:** raise the recorded errors of an existing schema or function and a missing function ([#490](https://github.com/sqlstack-io/sqlbabel/issues/490)) ([a4d1612](https://github.com/sqlstack-io/sqlbabel/commit/a4d161285a696521710d95c133757ca53364a1bf))
+
+## [0.53.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.52.0...v0.53.0) (2026-12-05)
+
+
+### Features
+
+* **postgres:** convert string_agg of bytea through its hex digits ([#489](https://github.com/sqlstack-io/sqlbabel/issues/489)) ([67f9caf](https://github.com/sqlstack-io/sqlbabel/commit/67f9caff4b84db928302d9bdc12e8110f2062e6f))
+
+
+### Bug Fixes
+
+* **coverage:** fail the measure on missing or stale link sign-offs ([#491](https://github.com/sqlstack-io/sqlbabel/issues/491)) ([7c2138c](https://github.com/sqlstack-io/sqlbabel/commit/7c2138c025a55b92a24a49afa952f528b3b2885d))
+
 ## [0.52.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.51.0...v0.52.0) (2026-12-05)
 
 

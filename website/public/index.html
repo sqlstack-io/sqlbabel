@@ -78,7 +78,25 @@
 				</div>
 				<div class="hero-visual">
 					<div class="babel-mark" data-babel-mark aria-hidden="true"><canvas></canvas></div>
-					<div class="pgl" data-pglive data-label="The SQLBabel playground: a Snowflake query passes parse, checks and translation and runs in DuckDB; a query using HASH is refused at translation, with the reason underlined."></div>
+					<div class="hero-term" data-hero-term>
+						<div class="hero-term-bar" aria-hidden="true"><i></i><i></i><i></i><span>~/shop</span></div>
+<pre class="terminal" data-example="hero"><span class="cmd">sqlbabel run revenue.sql --fixture orders=./orders.csv</span>
+CUSTOMER_ID  REVENUE  SEGMENT
+12           310.00   new
+10           200.50   repeat
+<span class="ok">sqlbabel run: done, 2 rows</span>
+
+<span class="cmd">sqlbabel convert bucket.sql</span>
+<span class="bad">error[SBL0008]</span>: HASH gives a different value in DuckDB
+ --&gt; bucket.sql:2:8
+  |
+2 |        HASH(customer_id) AS bucket
+  |        <span class="bad">^^^^^^^^^^^^^^^^^</span> DuckDB computes its own hash, never Snowflake's
+  |
+<span class="dim">  …</span>
+  <span class="dim">= help:</span> allow it with hash = true under [allow] in a sqlbabel.toml …
+<span class="bad">sqlbabel convert: refused, 1 refusal</span></pre>
+					</div>
 				</div>
 			</div>
 
@@ -384,7 +402,7 @@ SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"
 				show(pairs[0][1]);
 			})();
 		</script>
-		<script src="/pg-hero.js"></script>
+		<script src="/hero-term.js"></script>
 		<script src="/babel-mark.js"></script>
 	</body>
 </html>

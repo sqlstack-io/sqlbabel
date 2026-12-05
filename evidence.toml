@@ -4,8 +4,8 @@
 repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"
 
 [pins.bigquery]
-commit = "b90095f78881d5ba3c17491443491623d27d95b8"
-content_sha256 = "158499ab342e7a1479604b80c091d55eb87372c7dc8e053a64194c3fff68088f"
+commit = "dc9d863e7dded1e193bb308f9a81fa77eed349b3"
+content_sha256 = "de5856be192a310b9338edd42b998ce5ef2906763387c5eb05461feb35446102"
 
 [pins.clickhouse]
 commit = "8fa4e1c4bbb26244cc79db482ce162ed6d425826"

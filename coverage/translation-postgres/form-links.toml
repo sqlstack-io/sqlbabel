@@ -8,6 +8,12 @@
 # An operator such as & is one spelling on integers and on bit strings, so it links to both forms. A
 # reviewer reads this file in full before a figure is published.
 
+# XMLAGG with an ORDER BY inside its parentheses. Both XMLAGG forms take one argument as written, so
+# the ordered call reaches its own form through this key rather than by name.
+[[link]]
+constructs = ["fn:XMLAGG", "call_ordered:XMLAGG"]
+forms = ["pg.functions.aggregate.xmlagg-order-by"]
+
 # The query shell every case runs in: a SELECT from the input fixture.
 [[link]]
 constructs = ["node:select"]

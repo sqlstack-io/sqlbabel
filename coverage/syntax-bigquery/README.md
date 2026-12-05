@@ -259,6 +259,43 @@ at 153c7b86, when every suppression withdrew its obligation: 12,571 and 8,080).
 Every case with a receipt has been run against BigQuery (see Receipts); the 19 held cases have no
 receipt: they need paid capacity, a connection, or a resource outside the sandbox.
 
+### Documented argument types
+
+`signatures.toml` gives the argument types of 386 function forms, read from GoogleSQL's built-in
+signature table (`googlesql/common/builtin_function*.cc` at d48c569, the commit the grammar is
+pinned to). The BigQuery evidence pins those files with GoogleSQL's licence under
+`syntax/bigquery/googlesql/`. Regenerate the table with
+`uv run python -m scripts.build_syntax_signatures_bigquery --evidence <bigquery syntax evidence>`,
+or add `--check` to compare it with the committed one.
+
+The reader reads the shapes those files write signatures in: `Insert[Simple][Namespace]Function`
+calls with an inline `{{return, {arguments}, FN_ID}}` list or a `std::vector` of signatures built in
+the same file, and arguments written as type variables, `types::…()`, `type_factory->get_…()`,
+`ARG_*` kinds or `{type, options}` pairs. What it cannot resolve it keeps as `?<text>`, so an unread
+argument stays apart from a typed one. A catalogued call form matches the built-in of its call name
+(without `SAFE.`) or alias, and each placeholder written as a call argument gets the types the
+signatures take at its position, or under its name for `name => <x>`. Positions count GoogleSQL's
+arguments: a second placeholder between two commas (`INTERVAL <n> <part>`) is the next argument, and
+an alternative (`|`) starts the count again. Signatures over a type BigQuery lacks are left out.
+An aggregate's modifier operands are not arguments, so they take no position: they are typed by
+their role. WHERE's operand is BOOL, HAVING MAX or MIN's is an orderable INT64 (it picks the row,
+not a filter), LIMIT's is INT64, and ORDER BY's key is `COLUMN`, filled with the column `c1`,
+since BigQuery refuses to order by a literal.
+
+A form's operand gets a value of its first documented type only when its placeholder has no fill,
+or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
+still fills a FLOAT64 operand. An array fill's type is its first element's, so `[1]` is
+ARRAY<INT64>. Template types (`ANY_1`, `ARRAY<ANY_1>`) stand for INT64 in every operand that names
+them, the type of the column `v1` an unfilled operand gets. Fills apply by id prefix, so a form
+whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
+typed ones. A form's own fills in `constants.py` still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
+JSON_OBJECT's `[ , ... ]` as one more key and value. The types only choose fills: a form is
+verified by its receipts alone.
+
+The 125 `[[unmatched]]` forms keep their name-based or hand-written fills. 123 name no GoogleSQL
+built-in (BigQuery-only functions and special syntax). One has only signatures over types BigQuery
+lacks, and one has an operand (`rounding_mode`) the reader cannot type.
+
 ### Names in case SQL (placeholder convention)
 
 Case SQL never names a real project or dataset. It uses three tokens, which the referee
