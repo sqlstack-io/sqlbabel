@@ -319,6 +319,10 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 /// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// The divergence of a schema's or catalog's comment and an informational key, which DuckDB is not told and only the script's own statements read.
+pub const SCRIPT_ONLY_METADATA: &str = "script_only_metadata";
+/// The key of `CREATE CATALOG`, whose comment relies on SCRIPT_ONLY_METADATA.
+pub const CREATE_CATALOG_KEY: &str = "stmt_create_catalog";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
@@ -1888,7 +1892,7 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
         "stmt_refresh_materialized_view",
     ),
     ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
-    ("CREATE CATALOG", "stmt_create_catalog"),
+    ("CREATE CATALOG", CREATE_CATALOG_KEY),
     ("DROP CATALOG", "stmt_drop_catalog"),
 ];
 /// The key of `CREATE MATERIALIZED VIEW`.

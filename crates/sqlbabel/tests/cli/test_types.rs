@@ -110,6 +110,15 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_outcome: ConvertOutcome,
 }
 
+/// A script converted under the defaults and under `--strict`, with what each mentions.
+pub(crate) struct StrictModeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_default_mention: &'static str,
+    pub(crate) expected_strict_mention: &'static str,
+    pub(crate) expected_strict_exit_code: i32,
+}
+
 pub(crate) struct ScriptTestCase {
     pub(crate) description: &'static str,
     pub(crate) dialect: &'static str,

@@ -8,15 +8,16 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Schema, object_name, plain_name,
 };
 use crate::databricks::conversion::_helpers::effects::properties::own_key;
+use crate::databricks::conversion::_helpers::effects::statement_forms::keyed;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BINARY_COLLATION, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS, INERT_STATEMENT,
-    LOWER_CASE_COLLATION, SHOWN_SCHEMA_COLUMN,
+    BINARY_COLLATION, CREATE_SCHEMA_KEYS, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS,
+    INERT_STATEMENT, LOWER_CASE_COLLATION, SCRIPT_ONLY_METADATA, SHOWN_SCHEMA_COLUMN,
 };
 
-/// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] [catalog.]name [COMMENT 'text'] [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, in the case's catalog or one the case created, with properties only of the user's own keys, which nothing reads; DuckDB stores no comment, so the catalog keeps it.
+/// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] [catalog.]name [COMMENT 'text'] [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, in the case's catalog or one the case created, with properties only of the user's own keys, which nothing reads; DuckDB stores no comment, so the catalog keeps it, relying on script_only_metadata.
 pub(crate) fn create_schema(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -101,6 +102,10 @@ pub(crate) fn create_schema(
                 ));
             }
         }
+    }
+    if comment.is_some() {
+        let form = keyed(payload, "keyword", CREATE_SCHEMA_KEYS).unwrap_or(CREATE_SCHEMA_KEYS[0].1);
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
     }
     catalog.schemas.push(Schema {
         name: key,

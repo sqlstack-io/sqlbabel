@@ -20,7 +20,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
     COLUMN_CONSTRAINT_KEY, DDL_RULE, DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND,
-    TABLE_COMMENT_KIND, TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
+    SCRIPT_ONLY_METADATA, TABLE_COMMENT_KIND, TABLE_CONSTRAINT_KEY,
+    TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -117,7 +118,7 @@ pub(crate) fn create_table(
                         .to_owned(),
                 ));
             }
-            primary_key = primary_keys(&constraints, &columns)?;
+            primary_key = primary_keys(&constraints, &columns, log)?;
             for column in &mut columns {
                 if column.data_type == DatabricksType::String {
                     column.data_type = DatabricksType::LowerCaseString;
@@ -259,6 +260,12 @@ fn keyed_columns(
     if referencing {
         catalog.foreign_key = Some(COLUMN_CONSTRAINT_KEY);
     }
+    if referencing || keyed.is_some() {
+        log.divergence(
+            SCRIPT_ONLY_METADATA,
+            &format!("syntax:{COLUMN_CONSTRAINT_KEY}"),
+        );
+    }
     let (foreign, constraints): (Vec<&Value>, Vec<&Value>) = constraints
         .iter()
         .partition(|constraint| constraint.get("ForeignKey").is_some());
@@ -284,9 +291,10 @@ fn keyed_columns(
             catalog,
             key,
         )?;
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{key}"));
         catalog.foreign_key = Some(key);
     }
-    let primary_key = match (primary_keys(&constraints, &columns)?, keyed) {
+    let primary_key = match (primary_keys(&constraints, &columns, log)?, keyed) {
         (None, keyed) => keyed,
         (key, None) => key,
         (Some(_), Some(_)) => {
@@ -690,16 +698,21 @@ fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
     }
 }
 
-/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
-fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<PrimaryKey>, Refusal> {
+/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told, relying on script_only_metadata; each key column must exist and be `NOT NULL`, as Databricks requires.
+fn primary_keys(
+    constraints: &[&Value],
+    columns: &[Column],
+    log: &ProvenanceLog,
+) -> Result<Option<PrimaryKey>, Refusal> {
     let mut named: Option<PrimaryKey> = None;
     for constraint in constraints {
+        let form = constraint_key(
+            constraint,
+            (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+        );
         let Some(key) = constraint.get("PrimaryKey") else {
             return Err(refused_syntax(
-                constraint_key(
-                    constraint,
-                    (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
-                ),
+                form,
                 "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
             ));
         };
@@ -710,6 +723,7 @@ fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<Pri
             ));
         }
         named = Some(key_columns(key, columns)?);
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
     }
     Ok(named)
 }

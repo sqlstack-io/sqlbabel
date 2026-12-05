@@ -546,3 +546,14 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "DuckDB's JSON keeps decimal numbers as doubles, reads a different set of lenient spellings and keeps repeated keys, where Databricks keeps exact decimals, reads a valid prefix of longer text and keeps the last of repeated keys. The converted SQL raises for any document DuckDB might read differently, for text DuckDB does not read as JSON whose first character could open a value, and for a string it would write with an escape no recording shows. The failure is loud, never a wrong value."
+
+# DuckDB stores no comment on a schema or catalog, and would enforce a primary or foreign key Databricks
+# keeps as information only. The converted script keeps them for its own DESCRIBE statements and never
+# tells DuckDB, so anything reading DuckDB's catalog later finds none.
+
+[divergences.script_only_metadata]
+constructs = ["syntax:stmt_create_schema", "syntax:stmt_create_database", "syntax:stmt_create_catalog", "syntax:stmt_column_constraint", "syntax:stmt_table_constraint", "syntax:stmt_table_constraint_novalidate", "syntax:stmt_alter_table_add_constraint", "syntax:stmt_alter_table_add_constraint_novalidate"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Databricks stores a schema's or catalog's COMMENT and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, so the converted SQL keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."

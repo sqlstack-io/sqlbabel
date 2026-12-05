@@ -19,6 +19,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE, INERT_STATEMENT,
+    SCRIPT_ONLY_METADATA,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -378,13 +379,14 @@ fn unset_properties(payload: &Value) -> Result<String, Refusal> {
     Ok(INERT_STATEMENT.to_owned())
 }
 
-/// `ADD CONSTRAINT name PRIMARY KEY (columns)` or `ADD [CONSTRAINT name] FOREIGN KEY (columns) REFERENCES ...`: informational in Databricks, so DuckDB is not told; a table with a primary key is refused a second, as Databricks rejects it.
+/// `ADD CONSTRAINT name PRIMARY KEY (columns)` or `ADD [CONSTRAINT name] FOREIGN KEY (columns) REFERENCES ...`: informational in Databricks, so DuckDB is not told, relying on script_only_metadata; a table with a primary key is refused a second, as Databricks rejects it.
 fn add_constraint(
     table: &str,
     payload: &Value,
-    (catalog, _): (&mut Catalog, &ProvenanceLog),
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let key = constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY));
+    let script_only = || log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{key}"));
     if let Some(body) = payload.get("ForeignKey") {
         let fields = understood(
             body,
@@ -403,9 +405,10 @@ fn add_constraint(
             key,
         )?;
         catalog.foreign_key = Some(key);
+        script_only();
         return Ok(INERT_STATEMENT.to_owned());
     }
-    let Some(key) = payload.get("PrimaryKey") else {
+    let Some(primary) = payload.get("PrimaryKey") else {
         return Err(refused_syntax(
             key,
             "no rule converts a constraint other than an informational PRIMARY KEY or FOREIGN KEY"
@@ -419,7 +422,8 @@ fn add_constraint(
             "the table has a primary key, and Databricks rejects a second".to_owned(),
         ));
     }
-    relation.primary_key = Some(key_columns(key, &relation.columns)?);
+    relation.primary_key = Some(key_columns(primary, &relation.columns)?);
+    script_only();
     Ok(INERT_STATEMENT.to_owned())
 }
 
