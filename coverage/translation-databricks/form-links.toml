@@ -1003,26 +1003,77 @@ reason = "A CREATE TABLE clause is part of the CREATE TABLE form; PARTITIONED BY
 constructs = ["node:declare_item", "node:default_keyword", "node:identifier", "node:property"]
 reason = "A declared variable, DEFAULT in a value's place, a declared or created name and the TRANSACTION or WORK keyword after COMMIT or ROLLBACK are part of the DECLARE, INSERT, UPDATE, SET VARIABLE and transaction forms that take them, which link by their node or statement keys."
 
-# Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
+# Forms whose grammar is in nearly every statement, each cited only by its own hand case: the
+# case reaches its form through the keys the form's own spelling gives it.
 [[cited_forms]]
-forms = [
-  "db.expressions.boolean-type.true-false",
-  "db.expressions.comment",
-  "db.expressions.expression",
-  "db.expressions.function-invocation",
-  "db.expressions.identifiers.subscript-dot",
-  "db.expressions.identifiers.subscript-dot.syntax",
-  "db.expressions.int-type.subscript-dot",
-  "db.expressions.names-identifier-clause.identifier.syntax",
-  "db.expressions.names.identifier-3",
-  "db.expressions.names.subscript",
-  "db.expressions.names.subscript-dot-3",
-  "db.expressions.timestamp-ntz-type.timestamp-ntz.literals",
-  "db.expressions.timestamp-ntz-type.timestamp-without-time-zone",
-  "db.expressions.timestamp-type.timestamp-ltz",
-  "db.query.query",
-]
-reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
+forms = ["db.expressions.boolean-type.true-false"]
+constructs = ["node:boolean"]
+reason = "TRUE and FALSE are in any statement's literals, so only the form's own hand case shows them"
+
+[[cited_forms]]
+forms = ["db.expressions.comment"]
+constructs = ["spelling:block_comment"]
+reason = "a block comment may stand between any two tokens of any statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.expression"]
+constructs = ["node:paren", "node:neg", "spelling:case_searched", "node:cast", "node:concat"]
+reason = "an expression is any operator, CASE, cast or parenthesised value, so only the form's own hand case, writing each kind, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.function-invocation"]
+constructs = ["call:ABS", "call:CONCAT", "call:COALESCE", "call_over:COUNT"]
+reason = "a call by name is in every statement calling a function, so only the form's own hand case, calling plain and windowed functions, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.identifiers.subscript-dot"]
+constructs = ["spelling:plain_identifier"]
+reason = "an unquoted name is in nearly every statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.identifiers.subscript-dot.syntax"]
+constructs = ["spelling:backquoted_identifier"]
+reason = "a backquoted name may stand for any name in any statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.int-type.subscript-dot"]
+constructs = ["spelling:number", "node:neg", "node:pos"]
+reason = "a signed integer literal is in any statement's literals, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names-identifier-clause.identifier.syntax"]
+constructs = ["fn:IDENTIFIER"]
+reason = "IDENTIFIER naming a column reads as the IDENTIFIER clause in any other position, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.identifier-3"]
+constructs = ["spelling:qualified_column"]
+reason = "a column named after its relation is a column name like any other, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.subscript"]
+constructs = ["spelling:alias_without_as"]
+reason = "a column alias is in nearly every statement, so only the form's own hand case, leaving out AS, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.subscript-dot-3"]
+constructs = ["spelling:alias_column_list"]
+reason = "an alias naming a column list belongs to the generator it names, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz.literals", "db.expressions.timestamp-ntz-type.timestamp-without-time-zone"]
+constructs = ["cast:TIMESTAMPNTZ"]
+reason = "a TIMESTAMP_NTZ literal and a cast to TIMESTAMP WITHOUT TIME ZONE both read as a cast to TIMESTAMP_NTZ, so only each form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.timestamp-type.timestamp-ltz"]
+constructs = ["cast:TIMESTAMPTZ"]
+reason = "a cast to TIMESTAMP_LTZ reads as one to the session-zone TIMESTAMP, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.query.query"]
+constructs = ["clause:window"]
+reason = "the query shell is in every statement, so only the form's own hand case, naming a window, shows it"
 
 # A schema or view name is in every statement that reads a table or view; a case shows one only when its setup creates the schema or view the statement names.
 [[cited_forms]]
@@ -1054,6 +1105,10 @@ reason = "a field read by its name after a dot is in every struct field referenc
 forms = ["db.expressions.collation.order-by-lower-collate"]
 constructs = ["clause:order_by", "fn:LOWER", "node:collation"]
 reason = "ORDER BY LOWER(column) COLLATE UTF8_BINARY holds no key of its own beyond an ordering, LOWER and a collation, so only the form's own hand case shows it"
+
+[[no_form]]
+constructs = ["spelling:plain_identifier", "spelling:backquoted_identifier", "spelling:qualified_column", "spelling:alias_without_as", "spelling:alias_column_list", "spelling:block_comment"]
+reason = "How a statement writes names, aliases and comments is part of every form's grammar; these name forms only through [[cited_forms]]."
 
 [[no_form]]
 constructs = ["fn:F", "fn:F1"]
