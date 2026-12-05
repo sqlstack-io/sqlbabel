@@ -15,6 +15,12 @@
 	pre.querySelectorAll('.bad').forEach(function (el) {
 		if (/^\^+$/.test(el.textContent)) el.classList.add('draw');
 	});
+	// On a narrow screen the session scrolls sideways; the right edge fades while there's more.
+	function edge() {
+		pre.classList.toggle('has-more', pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 2);
+	}
+	pre.addEventListener('scroll', edge, { passive: true });
+	new ResizeObserver(edge).observe(pre);
 	if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
 	var lines = Array.prototype.slice.call(pre.querySelectorAll('.ln'));
@@ -51,13 +57,13 @@
 	// Types a command by widening the box that shows it, one character at a time. Where the command
 	// runs past the terminal's edge (a narrow screen), it appears whole instead.
 	async function type(line) {
-		var cmd = line.querySelector('.cmd');
-		var chars = cmd.textContent.length + 2;
+		var cmd = line.querySelector('.cmd, .cmd-cont');
+		var chars = cmd.textContent.length + (cmd.classList.contains('cmd') ? 2 : 0); // the prompt
 		line.classList.add('is-on');
 		if (cmd.offsetLeft + cmd.offsetWidth > pre.clientWidth) return sleep(400);
 		line.classList.add('is-typing');
 		line.appendChild(caret);
-		for (var n = 2; n <= chars; n += 1) {
+		for (var n = chars - cmd.textContent.trimStart().length; n <= chars; n += 1) {
 			cmd.style.width = n + 'ch';
 			await sleep(22 + Math.random() * 30);
 		}
@@ -86,7 +92,7 @@
 			await sleep(700);
 			for (var i = 0; i < lines.length; i += 1) {
 				var line = lines[i];
-				if (line.querySelector('.cmd')) {
+				if (line.querySelector('.cmd, .cmd-cont')) {
 					await type(line);
 					continue;
 				}
