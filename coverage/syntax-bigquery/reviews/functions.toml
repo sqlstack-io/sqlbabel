@@ -355,3 +355,29 @@ note = "Changes requested. The positive case fills phi with the FLOAT64 default 
 "bq.functions.kll.kll-quantiles-extract-point-int64" = "6e2becf39bfe231109e7e91998428044c0cd0cf5b01bb9b3f0eb938a02d6b2ee"
 "bq.functions.kll.kll-quantiles-merge-point-float64" = "16dad6842d2ebe852bafd072922ec3a8024fe152d725b549e288a569e1508806"
 "bq.functions.kll.kll-quantiles-merge-point-int64" = "46d4185cd51ccdaa8fe3428037bb26523a1017831dbd93db1e306eb70f7b98bd"
+
+[[review]]
+id = "bq-functions-009"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T21:55:28Z"
+verdict = "approved"
+forms = [
+  "bq.functions.kll.kll-quantiles-extract-point-float64",
+  "bq.functions.kll.kll-quantiles-extract-point-int64",
+  "bq.functions.kll.kll-quantiles-merge-point-float64",
+  "bq.functions.kll.kll-quantiles-merge-point-int64",
+]
+note = "Fixes-only check of bq-functions-008 against evidence 9b90ee6b (tree identical to the approved #27 head cb4d8bbe). phi is now filled with 0.5 through a form fill on bq.functions.kll., and plan() at this head regenerates every case of the four forms exactly. Each positive case, KLL_QUANTILES.<name> ( b'' , 0.5 ), is accepted by one dry run (bigquery-20261205T214822.389624Z), and its tree keeps the sketch and 0.5 as the two arguments; the 13 negatives are refused as syntax, and the 4 old positives are withdrawn with their analysis refusals. The 13 dropped syntax refusals have their receipt-disagreements reasons. All 8 obligations of each form are met by accepted or syntax-refused cases with no disagreement; the grammars are unchanged from bq-functions-008."
+
+[review.fingerprints]
+"bq.functions.kll.kll-quantiles-extract-point-float64" = "b0f8c85756e392dacb7793bbf7d26ac634c2e7d6815f07922e46059fd96caeca"
+"bq.functions.kll.kll-quantiles-extract-point-int64" = "0958ada0ea8bf23539b7d3c3a282500c28e798af69e51a7e695e47ec6408d75d"
+"bq.functions.kll.kll-quantiles-merge-point-float64" = "40b50e0f59aa4bef70febb8ccb57db38137e9d0a66edb263f7e5d3d60996a021"
+"bq.functions.kll.kll-quantiles-merge-point-int64" = "e8edabe89b37e6de7604f59bc241165a93e2887adb0ace754aafe7fd5d386ead"
+
+[review.definitions]
+"bq.functions.kll.kll-quantiles-extract-point-float64" = "5e7fe632217631e6c641786d395ecb627c081bde84939722c86bb20657631532"
+"bq.functions.kll.kll-quantiles-extract-point-int64" = "6e2becf39bfe231109e7e91998428044c0cd0cf5b01bb9b3f0eb938a02d6b2ee"
+"bq.functions.kll.kll-quantiles-merge-point-float64" = "16dad6842d2ebe852bafd072922ec3a8024fe152d725b549e288a569e1508806"
+"bq.functions.kll.kll-quantiles-merge-point-int64" = "46d4185cd51ccdaa8fe3428037bb26523a1017831dbd93db1e306eb70f7b98bd"
