@@ -1939,8 +1939,8 @@ footer a {
 }
 
 /* Hero terminal: a run that returns rows, then a refusal, typed out by hero-term.js. Without JS, or
-   with reduced motion, it shows the whole session. Long lines wrap on narrow screens, as a narrow
-   terminal would. */
+   with reduced motion, it shows the whole session. Lines never wrap, so the caret stays under the
+   call it marks; on a narrow screen the session scrolls sideways. */
 .hero-term {
 	position: relative;
 	z-index: 1;
@@ -1988,16 +1988,17 @@ footer a {
 	padding: 16px 18px 18px;
 	border: 0;
 	background: none;
-	font-size: clamp(11px, 1.86cqw, 13px);
+	font-size: clamp(12px, 1.86cqw, 13px);
 	line-height: 1.6;
-	overflow: hidden;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	overflow-x: auto;
+	white-space: pre;
 }
 
 .hero-term .ln {
 	display: block;
+	width: max-content;
 	min-height: 1.6em;
+	padding-right: 18px; /* keeps the right padding when the session scrolls sideways */
 }
 
 .hero-term.is-playing .ln {

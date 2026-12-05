@@ -49,12 +49,12 @@
 	}
 
 	// Types a command by widening the box that shows it, one character at a time. Where the command
-	// would wrap (a narrow screen), it appears whole instead.
+	// runs past the terminal's edge (a narrow screen), it appears whole instead.
 	async function type(line) {
 		var cmd = line.querySelector('.cmd');
 		var chars = cmd.textContent.length + 2;
 		line.classList.add('is-on');
-		if (cmd.getClientRects().length > 1) return sleep(400);
+		if (cmd.offsetLeft + cmd.offsetWidth > pre.clientWidth) return sleep(400);
 		line.classList.add('is-typing');
 		line.appendChild(caret);
 		for (var n = 2; n <= chars; n += 1) {
