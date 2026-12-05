@@ -732,12 +732,14 @@ fn given_databricks_metadata_duckdb_does_not_store_when_converting_then_the_defa
         },
         StrictModeTestCase {
             description: "a table refused after its keys and comment, which relies on no known difference",
-            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY); \\
-                  CREATE TABLE f (b INT COMMENT 'orders', CONSTRAINT fk FOREIGN KEY (b) REFERENCES p, \\
+            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY); \
+                  CREATE TABLE f (b INT COMMENT 'orders', CONSTRAINT fk FOREIGN KEY (b) REFERENCES p, \
                   CONSTRAINT pk1 PRIMARY KEY (b))",
-            expected_default_mention: "sqlbabel convert: refused, 1 refusal\n",
+            expected_default_mention: "= note: `b` is no NOT NULL column, which a Databricks primary key needs\n\
+                 sqlbabel convert: refused, 1 refusal\n",
             expected_default_exit_code: 1,
-            expected_strict_mention: "sqlbabel convert: refused, 1 refusal\n",
+            expected_strict_mention: "= note: `b` is no NOT NULL column, which a Databricks primary key needs\n\
+                 sqlbabel convert: refused, 1 refusal\n",
             expected_strict_exit_code: 1,
         },
         StrictModeTestCase {
