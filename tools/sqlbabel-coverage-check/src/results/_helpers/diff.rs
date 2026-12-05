@@ -91,6 +91,33 @@ pub(crate) fn statement_moves<'a>(
     (keys, diff)
 }
 
+/// The forms the head's signed corrected forms excuse, and a line for each entry that is inert. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused or not translatable. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting.
+pub(crate) fn corrected_moves<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> (BTreeSet<&'a str>, Vec<String>) {
+    let mut excused: BTreeSet<&str> = BTreeSet::new();
+    let mut inert: Vec<String> = Vec::new();
+    for entry in &head.corrected_forms {
+        let at_base = base.forms.get(&entry.form);
+        if at_base != Some(&entry.base) {
+            inert.push(format!(
+                "corrected form {}: listed from {:?}, but the base records {at_base:?}, so it excuses nothing; delete it once the target's baseline records the move",
+                entry.form, entry.base
+            ));
+            continue;
+        }
+        let fail_closed = matches!(
+            entry.head,
+            ResultState::Refused | ResultState::NotTranslatable
+        );
+        if fail_closed && head.forms.get(&entry.form) == Some(&entry.head) {
+            excused.insert(entry.form.as_str());
+        }
+    }
+    (excused, inert)
+}
+
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {

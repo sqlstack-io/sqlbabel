@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::models::{
+    CorrectedForm, ObligationState, ResultState, ResultsBaseline, StatementOutcome,
+};
 use crate::results::tests::helpers::{
     DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
 };
 use crate::results::tests::test_types::{
-    DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
-    FormStateDiffTestCase, MovedStatementTestCase, UnreachedListTestCase,
+    CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase,
+    DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -499,6 +501,92 @@ fn given_a_listed_move_when_diffing_then_it_reads_the_new_key_as_the_old_only_wh
             diff.regressions
                 .concat()
                 .contains(test_case.expected_reason),
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_move_to_a_fail_closed_state_and_reports_it_inert_once_the_base_moved()
+ {
+    use ResultState::{
+        Differs, Matching, MatchingWithinUlps, NotTranslatable, Refused, Unmeasured,
+        UnmetObligations,
+    };
+    let test_cases = [
+        CorrectedFormDiffTestCase {
+            description: "the listed move from matching to refused: one change",
+            base_state: Matching,
+            head_state: Refused,
+            listed: (Matching, Refused),
+            expected_counts: (0, 1, 0),
+        },
+        CorrectedFormDiffTestCase {
+            description: "the listed move from matching to not translatable: one change",
+            base_state: Matching,
+            head_state: NotTranslatable,
+            listed: (Matching, NotTranslatable),
+            expected_counts: (0, 1, 0),
+        },
+        CorrectedFormDiffTestCase {
+            description: "the base records another state than the listed one: inert, and the drop regresses",
+            base_state: MatchingWithinUlps,
+            head_state: Refused,
+            listed: (Matching, Refused),
+            expected_counts: (1, 0, 1),
+        },
+        CorrectedFormDiffTestCase {
+            description: "the head records another state than the listed one",
+            base_state: Matching,
+            head_state: UnmetObligations,
+            listed: (Matching, Refused),
+            expected_counts: (1, 0, 0),
+        },
+        CorrectedFormDiffTestCase {
+            description: "a listed head that differs is never excused",
+            base_state: Matching,
+            head_state: Differs,
+            listed: (Matching, Differs),
+            expected_counts: (1, 0, 0),
+        },
+        CorrectedFormDiffTestCase {
+            description: "a listed head that is unmeasured is never excused",
+            base_state: Matching,
+            head_state: Unmeasured,
+            listed: (Matching, Unmeasured),
+            expected_counts: (1, 0, 0),
+        },
+        CorrectedFormDiffTestCase {
+            description: "against a baseline already re-recorded: inert, nothing else",
+            base_state: Refused,
+            head_state: Refused,
+            listed: (Matching, Refused),
+            expected_counts: (0, 0, 1),
+        },
+    ];
+    for test_case in test_cases {
+        let (listed_base, listed_head) = test_case.listed;
+        let base = ResultsBaseline {
+            forms: [("f.a".to_owned(), test_case.base_state)].into(),
+            ..ResultsBaseline::default()
+        };
+        let head = ResultsBaseline {
+            forms: [("f.a".to_owned(), test_case.head_state)].into(),
+            corrected_forms: vec![CorrectedForm {
+                form: "f.a".to_owned(),
+                base: listed_base,
+                head: listed_head,
+                reason: "over-credited".to_owned(),
+            }],
+            ..ResultsBaseline::default()
+        };
+
+        let diff = diff_results(&base, &head, &BTreeMap::new());
+
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len(), diff.inert.len()),
+            test_case.expected_counts,
             "{}: {diff:?}",
             test_case.description
         );

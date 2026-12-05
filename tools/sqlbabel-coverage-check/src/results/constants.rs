@@ -14,6 +14,10 @@ pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
 /// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
 pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
+/// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
+pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
+/// The sign-off subject prefix of a corrected form, before its form id.
+pub const CORRECTED_FORM_SUBJECT: &str = "corrected-form:";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.

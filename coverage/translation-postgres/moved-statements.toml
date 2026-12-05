@@ -41,6 +41,18 @@ from = "translation/functions/aggregate.json-objectagg.toml#t001_literal"
 to = "translation/functions/aggregate.json-objectagg.retained.toml#t001_literal"
 
 [[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h001"
+to = "translation/functions/aggregate.string-agg.hand.toml#h003"
+
+[[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h002"
+to = "translation/functions/aggregate.string-agg.hand.toml#h004"
+
+[[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h003"
+to = "translation/functions/aggregate.string-agg.hand.toml#h005"
+
+[[moved]]
 from = "translation/functions/binarystring.bit-length.toml#t004_wrong_kind"
 to = "translation/functions/binarystring.bit-length.retained.toml#t004_wrong_kind"
 

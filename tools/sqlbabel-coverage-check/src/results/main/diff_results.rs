@@ -1,9 +1,9 @@
-//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal or a listed unreached citation accounts for the drop.
+//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation or a signed corrected form accounts for the drop.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, declared_moves, form_regresses, statement_moves,
+    compare, compare_obligations, corrected_moves, declared_moves, form_regresses, statement_moves,
     statement_regresses,
 };
 use crate::results::models::{
@@ -38,10 +38,13 @@ pub fn diff_results(
         .map(|(obligation, _)| obligation)
         .collect();
     let excused = excused_forms(head, &listed_obligations);
+    let (corrected, inert) = corrected_moves(base, head);
     let unexcused = |forms: &BTreeMap<String, ResultState>| {
         forms
             .iter()
-            .filter(|(form, _)| !excused.contains(form.as_str()))
+            .filter(|(form, _)| {
+                !excused.contains(form.as_str()) && !corrected.contains(form.as_str())
+            })
             .map(|(form, state)| (form.clone(), *state))
             .collect::<BTreeMap<String, ResultState>>()
     };
@@ -62,6 +65,13 @@ pub fn diff_results(
                 )
             }),
     );
+    forms.changes.extend(corrected.iter().map(|form| {
+        format!(
+            "form {form}: {:?} -> {:?}, for a signed corrected form",
+            base.forms.get(*form),
+            head.forms.get(*form)
+        )
+    }));
     let obligations = compare_obligations(
         (&base.obligations, &head.obligations),
         (&head.retired, &listed_obligations),
@@ -107,6 +117,7 @@ pub fn diff_results(
             dropped,
         ]
         .concat(),
+        inert,
     }
 }
 

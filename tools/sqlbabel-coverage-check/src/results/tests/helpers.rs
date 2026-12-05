@@ -115,6 +115,25 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The reason of the fixture's one corrected form.
+const CORRECTED_REASON: &str = "its statements took the other overload";
+
+/// A `corrected-forms.toml` correcting `form` from matching to refused.
+pub(crate) fn corrected(form: &str) -> String {
+    format!(
+        "[[corrected]]\nform = \"{form}\"\nbase = \"matching\"\nhead = \"refused\"\nreason = \"{CORRECTED_REASON}\"\n"
+    )
+}
+
+/// A reviewer's sign-off of the entry `corrected(form)` writes.
+pub(crate) fn corrected_signoff(form: &str) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"corrected-form:{form}\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-05T10:00:00Z\"\n",
+        sha256(&format!("{form}\nMatching\nRefused\n{CORRECTED_REASON}"))
+    )
+}
+
 /// One recorded statement using `constructs`, each function a plain call unless they give its shape.
 pub(crate) fn statement(
     reference: &str,
@@ -162,7 +181,16 @@ fn with_call_shapes(constructs: &[&str]) -> Vec<String> {
 /// The measure of `statements` over the fixture tree, with the given translation files.
 pub(crate) fn measure(
     statements: Vec<RecordedStatement>,
+    files: (&str, &str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    measure_with(statements, files, &[])
+}
+
+/// As `measure`, with each further translation file in `extra` written as its name and text.
+pub(crate) fn measure_with(
+    statements: Vec<RecordedStatement>,
     (links, not_translatable, review): (&str, &str, &str),
+    extra: &[(&str, &str)],
 ) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
@@ -171,6 +199,9 @@ pub(crate) fn measure(
     write(&translation, "not-translatable.toml", not_translatable);
     write(&translation, "reviews/results.toml", review);
     write(&translation, "obligations/functions.toml", "");
+    for (name, text) in extra {
+        write(&translation, name, text);
+    }
     std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;

@@ -394,3 +394,19 @@ pub(crate) struct NoOverloadTestCase {
     pub(crate) kind: &'static str,
     pub(crate) expected_result: Result<(ObligationState, usize), &'static str>,
 }
+
+/// A form's state at the base and at the head, and the signed corrected form's listed base and head states: the diff's regression, change and inert counts.
+pub(crate) struct CorrectedFormDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_state: ResultState,
+    pub(crate) head_state: ResultState,
+    pub(crate) listed: (ResultState, ResultState),
+    pub(crate) expected_counts: (usize, usize, usize),
+}
+
+/// The sign-offs of a corrected COUNT_IF, and whether the recorded baseline holds the entry.
+pub(crate) struct CorrectedFormBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) expected_held: bool,
+}

@@ -25,6 +25,10 @@ constructs = ["node:sub", "syntax:numeric_minus"]
 forms = ["pg.expressions.math.op-minus"]
 
 [[link]]
+constructs = ["syntax:numeric_prefix_minus"]
+forms = ["pg.expressions.math.op-minus"]
+
+[[link]]
 constructs = ["node:mul", "syntax:numeric_star"]
 forms = ["pg.expressions.math.op-star"]
 
@@ -915,7 +919,7 @@ forms = ["pg.expressions.sql-syntax-lexical.line-comment"]
 
 [[no_form]]
 constructs = ["node:column", "node:alias", "node:identifier", "node:null", "node:paren", "node:literal", "node:neg", "node:table", "clause:order_by", "spelling:number"]
-reason = "Column references, aliases, names, NULL, parentheses, literals, a unary minus and the input relation and its ORDER BY are part of every form's grammar rather than forms of their own; the spelling keys link the lexical forms."
+reason = "Column references, aliases, names, NULL, parentheses, literals and the input relation and its ORDER BY are part of every form's grammar rather than forms of their own; the spelling keys link the lexical forms. A unary minus is part of a negative number literal's constant; a minus negating a number column or cast is keyed syntax:numeric_prefix_minus, which links math.op-minus's `- <numeric_type>`."
 
 [[no_form]]
 constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
@@ -2690,6 +2694,12 @@ function = "RTRIM"
 forms = ["pg.functions.binarystring.rtrim", "pg.functions.string.rtrim"]
 sqlstate = "42883"
 reason = "PostgreSQL resolves rtrim against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
+
+[[no_overload]]
+function = "STRING_AGG"
+forms = ["pg.functions.aggregate.string-agg", "pg.functions.aggregate.string-agg-order-by"]
+sqlstate = "42883"
+reason = "PostgreSQL resolves string_agg against every overload, implicit casts included; a call none fits raises 42883 (function does not exist) once, so that one recorded error meets each form's error-parity obligation"
 
 [[no_overload]]
 function = "SUBSTR"

@@ -450,6 +450,26 @@ pub struct ResultsFiles {
     pub unreached: BTreeSet<String>,
     /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
     pub moved: BTreeMap<String, String>,
+    /// The entries `corrected-forms.toml` lists.
+    pub corrected_forms: Vec<CorrectedForm>,
+}
+
+/// `corrected-forms.toml`: forms whose state at the base was an over-credit.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CorrectedFormsFile {
+    #[serde(default, rename = "corrected")]
+    pub entries: Vec<CorrectedForm>,
+}
+
+/// One corrected form: the state the base credited it with, the fail-closed state it takes at the head, and why the base's state was wrong. Its sign-off subject is `corrected-form:<form>`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CorrectedForm {
+    pub form: String,
+    pub base: ResultState,
+    pub head: ResultState,
+    pub reason: String,
 }
 
 /// `moved-statements.toml`: recorded statements whose case moved to another key with the same content.
@@ -652,6 +672,9 @@ pub struct ResultsReport {
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
+    /// The entries `corrected-forms.toml` lists, signed or not.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub corrected_forms: Vec<CorrectedForm>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.
@@ -673,6 +696,9 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// The corrected forms a reviewer signed off; leaving its base state for exactly its fail-closed head state is no regression. Never written: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub corrected_forms: Vec<CorrectedForm>,
 }
 
 /// How a report differs from the baseline.
@@ -684,4 +710,6 @@ pub struct ResultsDiff {
     pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
+    /// Signed corrected forms whose base state the base does not record: they excuse nothing and are for deleting.
+    pub inert: Vec<String>,
 }

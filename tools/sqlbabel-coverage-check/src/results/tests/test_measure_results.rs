@@ -1,16 +1,18 @@
-use crate::check::tests::helpers::write;
+use crate::check::tests::helpers::{sha256, write};
 use crate::results::main::load_tolerance::load_tolerance;
+use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, citing, form_state, list,
-    list_signoff, measure, measure_tolerant, nothing, obligation, statement, typed_credits,
+    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, citing, corrected,
+    corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant, measure_with,
+    nothing, obligation, statement, typed_credits,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
-    CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
-    PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
-    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase,
+    CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase, LinkTestCase,
+    ListedMatchTestCase, PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase,
+    RefusedConstructTestCase, ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -1046,6 +1048,50 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
             test_case
                 .expected_forms
                 .map_err(|problem| format!("argument types: {problem}")),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_corrected_form_when_recording_the_baseline_then_it_holds_the_entry_only_once_signed() {
+    const COUNT_IF: &str = "sf.functions.count-if";
+    let test_cases = [
+        CorrectedFormBaselineTestCase {
+            description: "a signed entry is held",
+            review: corrected_signoff(COUNT_IF),
+            expected_held: true,
+        },
+        CorrectedFormBaselineTestCase {
+            description: "an unsigned entry is not",
+            review: String::new(),
+            expected_held: false,
+        },
+        CorrectedFormBaselineTestCase {
+            description: "a sign-off of the entry with another head state is not current",
+            review: corrected_signoff(COUNT_IF).replace(
+                &sha256(&format!(
+                    "{COUNT_IF}\nMatching\nRefused\nits statements took the other overload"
+                )),
+                &sha256(&format!(
+                    "{COUNT_IF}\nMatching\nNotTranslatable\nits statements took the other overload"
+                )),
+            ),
+            expected_held: false,
+        },
+    ];
+    for test_case in test_cases {
+        let report = measure_with(
+            Vec::new(),
+            (LINKS, "", &test_case.review),
+            &[("corrected-forms.toml", &corrected(COUNT_IF))],
+        )
+        .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        assert_eq!(
+            !results_baseline(&report).corrected_forms.is_empty(),
+            test_case.expected_held,
             "{}",
             test_case.description
         );

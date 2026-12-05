@@ -464,3 +464,21 @@ id = "pg.functions.geometry.length.t008"
 form = "pg.functions.geometry.length"
 reason = "Its case, a call of an integer[] value, moved to functions/geometry.length.hand.toml as h003, beside the form's type-combination cases, when the file it was in kept no type-combination case."
 replaced_by = ["pg.functions.geometry.length.t009"]
+
+[[retired]]
+id = "pg.functions.aggregate.string-agg-order-by.t001"
+form = "pg.functions.aggregate.string-agg-order-by"
+reason = "Its case aggregates text, which is the text form's call: this form is string_agg over bytea. The case moved to functions/aggregate.string-agg.hand.toml as h003, where it meets the text form's obligation; this form's obligations now cite bytea cases."
+replaced_by = ["pg.functions.aggregate.string-agg-order-by.t004"]
+
+[[retired]]
+id = "pg.functions.aggregate.string-agg-order-by.t002"
+form = "pg.functions.aggregate.string-agg-order-by"
+reason = "Its case aggregates text, which is the text form's call: this form is string_agg over bytea. The case moved to functions/aggregate.string-agg.hand.toml as h004, where it meets the text form's obligation; this form's obligations now cite bytea cases."
+replaced_by = ["pg.functions.aggregate.string-agg-order-by.t005"]
+
+[[retired]]
+id = "pg.functions.aggregate.string-agg-order-by.t003"
+form = "pg.functions.aggregate.string-agg-order-by"
+reason = "Its case aggregates text, which is the text form's call: this form is string_agg over bytea. The case moved to functions/aggregate.string-agg.hand.toml as h005, where it meets the text form's obligation; this form's obligations now cite bytea cases."
+replaced_by = ["pg.functions.aggregate.string-agg-order-by.t006"]

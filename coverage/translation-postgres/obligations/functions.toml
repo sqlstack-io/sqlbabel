@@ -2689,6 +2689,39 @@ cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h002"]
 required = true
 
 [[obligation]]
+id = "pg.functions.aggregate.string-agg.t007"
+form = "pg.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "text"
+note = "string_agg ordered by its value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t008"
+form = "pg.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "text"
+note = "string_agg ordered descending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t009"
+form = "pg.functions.aggregate.string-agg"
+kind = "null_argument"
+target = "text"
+note = "string_agg of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "pg.functions.aggregate.string-agg.t003"
 form = "pg.functions.aggregate.string-agg"
 kind = "type_combination"
@@ -2733,36 +2766,36 @@ cases = ["cases/translation/functions/aggregate.string-agg.toml#t008_wrong_kind"
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg-order-by.t001"
+id = "pg.functions.aggregate.string-agg-order-by.t004"
 form = "pg.functions.aggregate.string-agg-order-by"
 kind = "type_combination"
-target = "text"
-note = "string_agg ordered by its value Hand-written."
+target = "bytea"
+note = "string_agg of bytea values with a bytea delimiter, ordered by the value: a NULL value skipped, an empty value and a zero byte kept Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h001"]
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h004"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg-order-by.t002"
+id = "pg.functions.aggregate.string-agg-order-by.t005"
 form = "pg.functions.aggregate.string-agg-order-by"
 kind = "type_combination"
-target = "text"
-note = "string_agg ordered descending Hand-written."
+target = "bytea, bytea, integer"
+note = "string_agg of bytea values ordered descending by another column, each row's own bytea delimiter, a NULL delimiter adding nothing Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h002"]
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h005"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg-order-by.t003"
+id = "pg.functions.aggregate.string-agg-order-by.t006"
 form = "pg.functions.aggregate.string-agg-order-by"
 kind = "null_argument"
-target = "text"
-note = "string_agg of only NULL Hand-written."
+target = "bytea"
+note = "string_agg of only NULL bytea values is NULL Hand-written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h003"]
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h006"]
 required = true
 
 [[obligation]]

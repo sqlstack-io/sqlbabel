@@ -360,6 +360,20 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             ],
         },
         PostgresSpellingsTestCase {
+            description: "a minus opening a number column or a cast to a number is numeric negation",
+            sql: "SELECT - x1, (- n::numeric) FROM t",
+            columns: &[("x1", "integer"), ("n", "text")],
+            expected_keys: &["syntax:numeric_prefix_minus"],
+            expected_absent_keys: &["syntax:numeric_minus", "syntax:unresolved_prefix_minus"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a minus before a number literal is part of the constant, and one between operands or before a text column negates no number",
+            sql: "SELECT -1, - 2.5, x1 - 1, - s FROM t",
+            columns: &[("x1", "integer"), ("s", "text")],
+            expected_keys: &["syntax:numeric_minus", "syntax:unresolved_prefix_minus"],
+            expected_absent_keys: &["syntax:numeric_prefix_minus"],
+        },
+        PostgresSpellingsTestCase {
             description: "a collation COLLATE names is no column reference",
             sql: "SELECT v COLLATE s.c1 < 'a' FROM w",
             columns: &[],

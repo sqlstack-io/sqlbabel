@@ -182,6 +182,8 @@ const NUMERIC_TYPE: &str = "numeric";
 
 /// The arithmetic operators PostgreSQL documents for numbers, keyed `numeric_<name>` between a number and a number or an untyped string literal.
 const NUMERIC_OPERATORS: &[&str] = &["+", "-", "*", "/"];
+/// The prefix operator PostgreSQL documents for numbers, `- <numeric_type>`, keyed `numeric_prefix_minus` before a number that is no literal: a minus before a number literal is part of the constant.
+const NEGATION: &str = "-";
 
 /// The first words of the number types.
 const NUMBER_TYPE_WORDS: &[&str] = &[
@@ -629,9 +631,19 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             && classes.iter().all(Option::is_none)
             && operands.iter().all(Option::is_some)
             && operands.contains(&Some(true));
-        let mut keyed = numeric;
+        let negation = text == NEGATION
+            && opens_operand(tokens, position.checked_sub(1))
+            && tokens
+                .get(position + 1)
+                .is_some_and(|next| !matches!(next.kind, TokenKind::Integer | TokenKind::Numeric))
+            && number_or_text_operand(position + 1) == Some(true);
+        let mut keyed = numeric || negation;
         if numeric {
             let key = format!("numeric_{name}");
+            keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+        }
+        if negation {
+            let key = format!("numeric_prefix_{name}");
             keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
         }
         for class in classes.into_iter().flatten() {
@@ -651,6 +663,17 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
     keys
 }
 
+/// Whether the token at `index`, or the statement's start without one, opens an operand: an operator after it is a prefix operator.
+fn opens_operand(tokens: &[Token], index: Option<usize>) -> bool {
+    match index.and_then(|index| tokens.get(index)) {
+        None => true,
+        Some(before) => {
+            matches!(before.kind, TokenKind::Char('(' | ','))
+                || word(before).is_some_and(|word| ROW_LEADERS.contains(&word))
+        }
+    }
+}
+
 /// `unresolved_<name>`, or `unresolved_prefix_<name>` for a prefix operator, when the operator at `position` stands between whole operands whose types PostgreSQL resolves no operator of that spelling for: a type error, which every form written that way documents the absence of. Only plain input columns, number literals and untyped string literals count as operands, and only where nothing that binds tighter reaches them.
 fn unresolved_operator(
     tokens: &[Token],
@@ -659,13 +682,7 @@ fn unresolved_operator(
     (operator, name): (&str, &str),
 ) -> Option<String> {
     let token = |index: usize| tokens.get(index);
-    let opens = |index: Option<usize>| match index.and_then(token) {
-        None => true,
-        Some(before) => {
-            matches!(before.kind, TokenKind::Char('(' | ','))
-                || word(before).is_some_and(|word| ROW_LEADERS.contains(&word))
-        }
-    };
+    let opens = |index: Option<usize>| opens_operand(tokens, index);
     let closes = |index: usize| match token(index) {
         None => true,
         Some(after) => {

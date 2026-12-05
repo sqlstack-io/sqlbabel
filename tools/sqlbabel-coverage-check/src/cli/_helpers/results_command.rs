@@ -228,7 +228,7 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
     serde_json::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))
 }
 
-/// The diff's lines: every regression, every declared refusal, then the first changes.
+/// The diff's lines: every regression, every declared refusal, every inert corrected form, then the first changes.
 fn diff_lines(label: &str, diff: &ResultsDiff) -> Vec<String> {
     let mut lines: Vec<String> = diff
         .regressions
@@ -239,6 +239,11 @@ fn diff_lines(label: &str, diff: &ResultsDiff) -> Vec<String> {
         diff.declared
             .iter()
             .map(|line| format!("{label}: DECLARED {line}")),
+    );
+    lines.extend(
+        diff.inert
+            .iter()
+            .map(|line| format!("{label}: INERT {line}")),
     );
     lines.extend(
         diff.changes
