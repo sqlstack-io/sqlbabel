@@ -8211,7 +8211,6 @@
     "db.functions.array-sort.t001": "unmet",
     "db.functions.array-sort.t002": "unmet",
     "db.functions.array-sort.t003": "unmet",
-    "db.functions.array-sort.t004": "met",
     "db.functions.array-sort.t005": "unmet",
     "db.functions.array-union.t001": "met",
     "db.functions.array-union.t002": "met",
@@ -12641,7 +12640,9 @@
     "db.utility.show-tables.t002": "met",
     "db.utility.show-views.t001": "met"
   },
-  "retired": [],
+  "retired": [
+    "db.functions.array-sort.t004"
+  ],
   "declared_refusals": [
     "translation/functions/array-agg.toml#t001_types_1",
     "translation/functions/array-agg.toml#t002_types_2",

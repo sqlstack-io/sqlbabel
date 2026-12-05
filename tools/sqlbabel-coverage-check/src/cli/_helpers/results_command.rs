@@ -1,6 +1,6 @@
 //! `syntax-coverage results`: the result-matching measure, checked against its baseline.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -198,6 +198,51 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     );
     lines.push(format!("signed off: {}", report.signed_off.join(", ")));
     lines.push(format!("not signed off: {}", report.unsigned.join(", ")));
+    lines.push(format!(
+        "ambiguous calls: {} calls in {} statements fit two forms of their name and credit neither{}",
+        report.ambiguous_calls.values().map(BTreeSet::len).sum::<usize>(),
+        report.ambiguous_calls.len(),
+        match report.ambiguous_calls.is_empty() {
+            true => String::new(),
+            false => format!(
+                ": {}",
+                report
+                    .ambiguous_calls
+                    .values()
+                    .flatten()
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    ));
+    let unfitted: BTreeMap<&String, usize> =
+        report
+            .unfitted_calls
+            .values()
+            .flatten()
+            .fold(BTreeMap::new(), |mut counts, call| {
+                *counts.entry(call).or_default() += 1;
+                counts
+            });
+    lines.push(format!(
+        "calls fitting no form: {} calls in {} statements fit no form their name links and credit none{}",
+        unfitted.values().sum::<usize>(),
+        report.unfitted_calls.len(),
+        match unfitted.is_empty() {
+            true => String::new(),
+            false => format!(
+                ": {}",
+                unfitted
+                    .iter()
+                    .map(|(call, count)| format!("{call} ×{count}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    ));
     lines.push(format!(
         "capture queue: {} function, expression and query forms need a recorded statement with \
          values, {} statements need a recorded result",

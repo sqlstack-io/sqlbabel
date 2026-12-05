@@ -4,8 +4,19 @@ use std::collections::BTreeSet;
 
 use sqlbabel_parse::sqlite::scan::main::scan::scan;
 use sqlbabel_parse::sqlite::scan::models::{NumberKind, Quote, Token, TokenKind};
+use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::statements::constants::SPELLING;
+
+/// The date and time functions that take modifiers, each with the arguments it takes before its first modifier.
+const MODIFIED_DATE_FUNCTIONS: &[(&str, usize)] = &[
+    ("DATE", 1),
+    ("TIME", 1),
+    ("DATETIME", 1),
+    ("JULIANDAY", 1),
+    ("UNIXEPOCH", 1),
+    ("STRFTIME", 2),
+];
 
 /// The operators SQLite writes two ways, as written, and their spelling keys.
 const OPERATORS: &[(&str, &str)] = &[("==", "op_eq_eq"), ("!=", "op_bang_eq")];
@@ -208,4 +219,18 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
     keys.into_iter()
         .map(|key| format!("{SPELLING}{key}"))
         .collect()
+}
+
+/// The spelling keys of a SQLite statement's tree: `date_modifier` when a date and time function is called with a modifier.
+pub(crate) fn sqlite_tree_spellings(statement: &Expression) -> BTreeSet<String> {
+    let modified = statement.contains(|node| match node {
+        Expression::Function(call) => MODIFIED_DATE_FUNCTIONS.iter().any(|(name, before)| {
+            call.name.eq_ignore_ascii_case(name) && call.args.len() > *before
+        }),
+        _ => false,
+    });
+    match modified {
+        true => BTreeSet::from([format!("{SPELLING}date_modifier")]),
+        false => BTreeSet::new(),
+    }
 }
