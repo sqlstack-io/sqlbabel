@@ -34,6 +34,9 @@ pub(crate) const AGGREGATE_PAGE_FUNCTIONS: &[&str] = &[
     "TOTAL",
 ];
 
+/// The aggregate-page functions that are aggregates only with one argument; with more, SQLite calls its scalar function of the same name.
+const SINGLE_ARGUMENT_AGGREGATES: &[&str] = &["MAX", "MIN"];
+
 /// The keywords that may lead a join's `JOIN`, in any order.
 const JOIN_KEYWORDS: &[&str] = &[
     "CROSS", "FULL", "INNER", "LEFT", "NATURAL", "OUTER", "RIGHT",
@@ -245,7 +248,7 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The spelling keys of a SQLite statement's tree: `date_modifier` when a date and time function is called with a modifier, `call_arguments` for a call written with parentheses, and `aggregate_call` for a call, outside a window, of a function the aggregate-function page names.
+/// The spelling keys of a SQLite statement's tree: `date_modifier` when a date and time function is called with a modifier, `call_arguments` for a call written with parentheses, and `aggregate_call` for a call, outside a window, of a function the aggregate-function page names (MAX and MIN only with one argument).
 pub(crate) fn sqlite_tree_spellings(statement: &Expression) -> BTreeSet<String> {
     let windowed: Vec<&Expression> = statement
         .find_all(|node| matches!(node, Expression::WindowFunction(_)))
@@ -268,6 +271,10 @@ pub(crate) fn sqlite_tree_spellings(statement: &Expression) -> BTreeSet<String> 
         let aggregate = AGGREGATE_PAGE_FUNCTIONS
             .iter()
             .any(|aggregate| name.eq_ignore_ascii_case(aggregate))
+            && (args.len() == 1
+                || !SINGLE_ARGUMENT_AGGREGATES
+                    .iter()
+                    .any(|single| name.eq_ignore_ascii_case(single)))
             && !windowed.iter().any(|window| std::ptr::eq(*window, node));
         for (holds, key) in [
             (modified, "date_modifier"),

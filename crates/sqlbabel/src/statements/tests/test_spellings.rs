@@ -1466,6 +1466,18 @@ fn given_sqlite_calls_when_reading_tree_spellings_then_each_keys_the_call_form_i
             expected_absent_keys: &["spelling:aggregate_call"],
         },
         SqliteSpellingsTestCase {
+            description: "MAX with one argument is the aggregate",
+            sql: "SELECT max(a) AS r FROM t",
+            expected_keys: &["spelling:aggregate_call", "spelling:call_arguments"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "MIN with two arguments is the scalar function, not an aggregate call",
+            sql: "SELECT min(a, 1) AS r FROM t",
+            expected_keys: &["spelling:call_arguments"],
+            expected_absent_keys: &["spelling:aggregate_call"],
+        },
+        SqliteSpellingsTestCase {
             description: "a scalar call writes arguments but is no aggregate call",
             sql: "SELECT upper(a) AS r FROM t",
             expected_keys: &["spelling:call_arguments"],
