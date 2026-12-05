@@ -29,6 +29,7 @@ from scripts.syntax_obligations_bigquery.constants import (
     FILL_TYPES,
     FILLS,
     FORM_CLASS_RULES,
+    FORM_CLAUSES,
     FORM_CONTEXTS,
     FORM_FILLS,
     FORM_LITERAL_FILLS,
@@ -39,6 +40,8 @@ from scripts.syntax_obligations_bigquery.constants import (
     RETIRED_KIND,
     SIGNATURES_FILE,
     SUPPRESS_DISPOSITIONS,
+    TEMPLATE,
+    TEMPLATE_TYPE,
     TYPE_FILLS,
 )
 
@@ -70,6 +73,15 @@ def is_suppressed(*, draft: Draft, rows: list[Row]) -> bool:
     return _shared_suppressed(draft=draft, rows=rows)
 
 
+def catalogue_forms(root: Path) -> set[str]:
+    """The id of every catalogued form."""
+    return {
+        str(form["id"])
+        for path in sorted((root / CATALOGUE_DIR).glob("*.toml"))
+        for form in tomllib.loads(path.read_text()).get("form", [])
+    }
+
+
 def catalogue_fills(root: Path) -> dict[str, str]:
     """FILLS, plus a PATTERN_FILLS value for each catalogued placeholder a pattern names."""
     names: set[str] = set()
@@ -87,6 +99,9 @@ def catalogue_fills(root: Path) -> dict[str, str]:
 
 def fill_type(fill: str) -> str:
     """The GoogleSQL type of a fill's value by its writing; empty when the writing does not say."""
+    if fill.startswith("[") and fill.endswith("]"):
+        element: str = fill_type(fill[1:-1].split(",")[0].strip())
+        return f"ARRAY<{element}>" if element else ""
     for pattern, kind in FILL_TYPES:
         found: re.Match[str] | None = pattern.match(fill)
         if found:
@@ -98,7 +113,7 @@ def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str,
     """Per function form the signature table types, a value of each operand's first documented type.
 
     Only an operand whose name-based fill is missing, or of a type the operand neither takes nor
-    is coerced to, gets one.
+    is coerced to, gets one. Template types are bound to TEMPLATE_TYPE.
     """
     path: Path = root / SIGNATURES_FILE
     if not path.exists():
@@ -107,10 +122,15 @@ def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str,
     for form in tomllib.loads(path.read_text()).get("form", []):
         for operand in form.get("operands", []):
             name, _, written = str(operand).partition(": ")
-            kinds: list[str] = [kind.strip() for kind in written.split("|")]
-            current: str = fill_type(fills.get(name.lower(), ""))
+            kinds: list[str] = [
+                TEMPLATE.sub(TEMPLATE_TYPE, kind.strip()) for kind in written.split("|")
+            ]
+            fill: str = fills.get(name.lower(), "")
+            current: str = fill_type(fill) or (
+                TEMPLATE_TYPE if TEMPLATE.search(written) and not fill else ""
+            )
             fits: set[str] = {current, *COERCIONS.get(current, ())}
-            if fits & set(kinds) or (fills.get(name.lower()) and not current):
+            if fits & set(kinds) or (fill and not current):
                 continue
             value: str = TYPE_FILLS.get(kinds[0], "")
             if value:
@@ -138,6 +158,7 @@ def style(*, form: str, family: str, fills: dict[str, str]) -> FormStyle:
         suffix=suffix,
         fills={**fills, **_merged(form=form, table=FORM_FILLS)},
         literal_fills=_merged(form=form, table=FORM_LITERAL_FILLS),
+        clauses=_merged(form=form, table=FORM_CLAUSES),
         terminate=False,
     )
 
@@ -247,13 +268,27 @@ def install(root: Path) -> Withdrawals:
     shared_grammar.CLASS_RULES = (*BQ_CLASS_RULES, *_shared_class_rules)
     fills: dict[str, str] = catalogue_fills(root)
     typed: dict[str, dict[str, str]] = signature_fills(root=root, fills=fills)
+    # A form whose id a typed form's id begins with gets its own style, not that form's.
+    shadowed: set[str] = {
+        form
+        for form in catalogue_forms(root)
+        for key in typed
+        if form != key and form.startswith(key)
+    }
     for family in FAMILIES:
         styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
         styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, fills=fills)
         styles.update(
             {
                 form: style(form=form, family=family, fills={**fills, **typed.get(form, {})})
-                for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_LITERAL_FILLS, *typed}
+                for form in {
+                    *FORM_CONTEXTS,
+                    *FORM_FILLS,
+                    *FORM_LITERAL_FILLS,
+                    *FORM_CLAUSES,
+                    *typed,
+                    *shadowed,
+                }
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             }
         )

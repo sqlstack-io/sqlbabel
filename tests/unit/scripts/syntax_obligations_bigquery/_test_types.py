@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -80,3 +80,4 @@ class SignatureFillTestCase:
     form: str
     family: str
     expected_fills: dict[str, str]
+    expected_clauses: dict[str, str] = field(default_factory=dict)

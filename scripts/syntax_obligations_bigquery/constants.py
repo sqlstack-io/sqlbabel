@@ -47,6 +47,8 @@ PATH_MODEL_FILL: str = f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m1`"
 CONNECTION_FILL: str = f"`{PROJECT_TOKEN}.us.c1`"
 GEOGRAPHY_FILL: str = "ST_GEOGPOINT ( 0 , 0 )"
 JSON_FILL: str = "JSON '{}'"
+# JSON text in a STRING, for the STRING overloads that read JSON.
+JSON_STRING_FILL: str = "'{\"a\": 1}'"
 
 PATTERN_FILLS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^`.*connection.*`$"), CONNECTION_FILL),
@@ -60,7 +62,7 @@ PATTERN_FILLS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(^|_)project(_name|_id)?$"), f"`{PROJECT_TOKEN}`"),
     (re.compile(r"(^|_)connection(_name|_id)?$"), CONNECTION_FILL),
     (re.compile(r"^geography(_\d+|_expression)?$|_geography$"), GEOGRAPHY_FILL),
-    (re.compile(r"^json(_string)?_expr(ession)?$|^json$"), JSON_FILL),
+    (re.compile(r"^json_expr(ession)?$|^json$"), JSON_FILL),
     (re.compile(r"(^|_)statement_list$"), "SELECT 1 ;"),
     (re.compile(r"_options?_list$"), "description = 'a'"),
 )
@@ -103,6 +105,10 @@ FILLS: dict[str, str] = {
     "time_zone_expression": "'UTC'",
     "timezone_expr": "'UTC'",
     "json_path": "'$.a'",
+    "json_string_expr": JSON_STRING_FILL,
+    # One JSONPath and the value written at it.
+    "json_path_value_pair": "'$.a' , 1",
+    "rounding_mode": "'ROUND_HALF_EVEN'",
     "string_value": "'a'",
     "string_expression": "'a'",
     "string_literal": "'a'",
@@ -522,7 +528,18 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.with-expression": {"variable_assignment": "a1 AS 1"},
     "bq.functions.navigation.": WINDOW_ORDERED,
     "bq.functions.numbering.": WINDOW_ORDERED,
+    "bq.functions.json.json-object": {"json_key_array": "[ 'a' ]", "json_value_array": "[ 1 ]"},
+    # A public Earth Engine asset and its band, as the raster data page writes them.
+    "bq.functions.geography.st-regionstats": {
+        "raster_id": "'ee://USGS/SRTMGL1_003'",
+        "value": "'elevation'",
+    },
     **TYPED_FORM_FILLS,
+}
+# What a form writes for an optional part that holds no placeholder, by the part's grammar: a
+# repeated group continued as a whole.
+FORM_CLAUSES: dict[str, dict[str, str]] = {
+    "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
 }
 FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.create-aggregate-function-statement-javascript": LANGUAGE_FILLS,
@@ -1009,6 +1026,10 @@ COERCIONS: dict[str, tuple[str, ...]] = {
     "NUMERIC": ("BIGNUMERIC", "FLOAT64"),
     "BIGNUMERIC": ("FLOAT64",),
 }
+# A signature's template types (ANY_1, ARRAY<ANY_1>, ...) stand for one type in every operand
+# that names them; fills bind them to INT64, the type of the column `v1` an unfilled operand gets.
+TEMPLATE_TYPE: str = "INT64"
+TEMPLATE: re.Pattern[str] = re.compile(r"\bANY_\d+\b")
 # The type of a fill's value, by how the value is written; a fill none matches keeps its
 # name-based value.
 FILL_TYPES: tuple[tuple[re.Pattern[str], str], ...] = (

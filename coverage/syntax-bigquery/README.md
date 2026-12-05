@@ -270,8 +270,12 @@ or add `--check` to compare it with the committed one.
 
 A form's operand gets a value of its first documented type only when its placeholder has no fill,
 or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
-still fills a FLOAT64 operand. A form's own fills in `constants.py` still win. The types only
-choose fills: a form is verified by its receipts alone.
+still fills a FLOAT64 operand. An array fill's type is its first element's, so `[1]` is
+ARRAY<INT64>. Template types (`ANY_1`, `ARRAY<ANY_1>`) stand for INT64 in every operand that names
+them, the type of the column `v1` an unfilled operand gets. A form's own fills in `constants.py`
+still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
+JSON_OBJECT's `[ , ... ]` as one more key and value. The types only choose fills: a form is
+verified by its receipts alone.
 
 The 125 `[[unmatched]]` forms keep their name-based or hand-written fills. 123 name no GoogleSQL
 built-in (BigQuery-only functions and special syntax). One has only signatures over types BigQuery

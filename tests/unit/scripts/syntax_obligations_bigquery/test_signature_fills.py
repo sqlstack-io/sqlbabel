@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.syntax_obligations_bigquery._helpers.adapt import (
-    catalogue_fills,
-    signature_fills,
-    style,
-)
+from scripts.grammar_obligations._helpers.render import style_of
+from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery.constants import JSON_FILL, JSON_STRING_FILL
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import SignatureFillTestCase
 from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
 
@@ -46,17 +44,53 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             family="functions",
             expected_fills={"expression": "1", "percentile": "1.5"},
         ),
+        SignatureFillTestCase(
+            description="IFNULL keeps its own fills, not those of IF, whose id begins IFNULL's",
+            form="bq.functions.conditional-expressions.ifnull",
+            family="functions",
+            expected_fills={"expr": "1"},
+        ),
+        SignatureFillTestCase(
+            description="a template array operand gets an array of the bound type, not a scalar",
+            form="bq.functions.array.array-reverse",
+            family="functions",
+            expected_fills={"value": "[1]"},
+        ),
+        SignatureFillTestCase(
+            description="an unfilled template array operand gets one too",
+            form="bq.functions.array.array-slice",
+            family="functions",
+            expected_fills={"array_to_slice": "[1]", "start_offset": "1"},
+        ),
+        SignatureFillTestCase(
+            description="an array fill's element type is read, so an INT64 array becomes a STRING one",
+            form="bq.functions.array.array-to-string",
+            family="functions",
+            expected_fills={"array_expression": "['a']"},
+        ),
+        SignatureFillTestCase(
+            description="the STRING overload gets JSON text in a string, the JSON one a JSON value",
+            form="bq.functions.json.json-extract",
+            family="functions",
+            expected_fills={"json_string_expr": JSON_STRING_FILL, "json_expr": JSON_FILL},
+        ),
+        SignatureFillTestCase(
+            description="JSON_OBJECT continues its key-value list with a whole pair",
+            form="bq.functions.json.json-object",
+            family="functions",
+            expected_fills={"json_key_array": "[ 'a' ]"},
+            expected_clauses={"[ , ... ]": ", 'b' , 2"},
+        ),
     ),
     ids=lambda case: case.description,
 )
 def test_given_a_typed_function_form_when_its_operands_are_filled_then_each_fill_has_a_documented_type(
     test_case: SignatureFillTestCase,
 ) -> None:
-    fills: dict[str, str] = catalogue_fills(ROOT)
-    typed: dict[str, str] = signature_fills(root=ROOT, fills=fills).get(test_case.form, {})
+    install(ROOT)
+    found = style_of(family=test_case.family, form=test_case.form)
 
-    filled: dict[str, str] = style(
-        form=test_case.form, family=test_case.family, fills={**fills, **typed}
-    ).fills
-
-    assert {name: filled.get(name) for name in test_case.expected_fills} == test_case.expected_fills
+    assert (
+        {name: found.fills.get(name) for name in test_case.expected_fills},
+        {part: found.clauses.get(part) for part in test_case.expected_clauses},
+    ) == (test_case.expected_fills, test_case.expected_clauses)
