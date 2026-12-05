@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.51.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.50.1...v0.51.0) (2026-12-05)
+
+
+### Features
+
+* **sqlite:** key the documented forms a SQLite statement writes and mark AUTOINCREMENT not translatable ([#482](https://github.com/sqlstack-io/sqlbabel/issues/482)) ([e34184f](https://github.com/sqlstack-io/sqlbabel/commit/e34184f6e35a0f0e014eb207c77c942502bc361c))
+
 ## [0.50.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.50.0...v0.50.1) (2026-12-05)
 
 
