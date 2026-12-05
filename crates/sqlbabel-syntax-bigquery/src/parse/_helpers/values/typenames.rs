@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::types::models::StructField;
 
 use crate::keywords::main::is_reserved::is_reserved;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::var;
+use crate::parse::_helpers::tree::nodes::{backquoted, var};
 use crate::parse::constants::TYPE_LIST_SEPARATOR;
 use crate::scan::models::{NumberKind, TokenKind};
 
@@ -86,7 +86,9 @@ impl Parser<'_> {
         };
         if token.kind == TokenKind::Quoted {
             self.at += 1;
-            return Ok(DataType::Custom { name: token.value });
+            return Ok(DataType::Custom {
+                name: backquoted(&token.value),
+            });
         }
         let Some(word) = self.word_at(0) else {
             return Err(self.error());
@@ -124,12 +126,10 @@ impl Parser<'_> {
             }
             "RANGE" => {
                 self.expect_char('<')?;
-                let element_at: usize = self.at;
-                self.data_type()?;
-                let element: String = self.type_text(element_at);
+                let element: DataType = self.data_type()?;
                 self.expect_char('>')?;
-                DataType::Custom {
-                    name: format!("RANGE<{element}>"),
+                DataType::Range {
+                    element_type: Box::new(element),
                 }
             }
             "STRING" | "BYTES" if self.eat_max() => {
@@ -172,14 +172,14 @@ impl Parser<'_> {
                         scale,
                         spelling: None,
                     },
+                    _ if precision.is_some() => DataType::Named {
+                        name: "BIGNUMERIC".to_owned(),
+                        precision,
+                        scale,
+                        length: None,
+                    },
                     _ => DataType::Custom {
-                        name: match (precision, scale) {
-                            (Some(precision), Some(scale)) => {
-                                format!("BIGNUMERIC({precision}, {scale})")
-                            }
-                            (Some(precision), None) => format!("BIGNUMERIC({precision})"),
-                            _ => "BIGNUMERIC".to_owned(),
-                        },
+                        name: "BIGNUMERIC".to_owned(),
                     },
                 }
             }
@@ -247,7 +247,13 @@ impl Parser<'_> {
             && !self.char_at(1, '<')
             && !self.char_at(1, '(');
         let name: String = match named {
-            true => self.ident()?.name,
+            true => {
+                let name = self.ident()?;
+                match name.quoted {
+                    true => backquoted(&name.name),
+                    false => name.name,
+                }
+            }
             false => String::new(),
         };
         let data_type: DataType = self.data_type()?;

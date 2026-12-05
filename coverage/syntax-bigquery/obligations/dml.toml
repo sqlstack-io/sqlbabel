@@ -1132,6 +1132,18 @@ target = "<when_clause>"
 note = "omit <when_clause>"
 
 [[obligation]]
+id = "bq.dml.merge.o037"
+kind = "alternative"
+required = true
+target = "<when_clause> → <input> VALUES"
+
+[[obligation]]
+id = "bq.dml.merge.o038"
+kind = "alternative"
+required = true
+target = "<when_clause> → <input> ROW"
+
+[[obligation]]
 id = "bq.dml.merge.o025"
 kind = "negative_neighbour"
 required = true

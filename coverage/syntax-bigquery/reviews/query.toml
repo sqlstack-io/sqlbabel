@@ -1,0 +1,185 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-query-001"
+family = "query"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.query.aggregate-pipe.aggregate",
+  "bq.query.aggregate-pipe.aggregate-group-by",
+  "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator",
+  "bq.query.aggregate-pipe.from-aggregate-sum-as",
+  "bq.query.aggregate-pipe.select-sum-as-from",
+  "bq.query.as-pipe",
+  "bq.query.call-pipe",
+  "bq.query.distinct-pipe",
+  "bq.query.drop-pipe",
+  "bq.query.extend-pipe",
+  "bq.query.from",
+  "bq.query.graph-expand",
+  "bq.query.group-by.by",
+  "bq.query.group-by.by-all",
+  "bq.query.group-by.by-cube",
+  "bq.query.group-by.by-grouping-sets",
+  "bq.query.group-by.by-rollup",
+  "bq.query.group-by.by.group-rows-by-groupable-items",
+  "bq.query.having",
+  "bq.query.join-operation.on",
+  "bq.query.join-operation.using",
+  "bq.query.join-pipe",
+  "bq.query.lexical.trailing-comma",
+  "bq.query.limit-and-offset",
+  "bq.query.limit-pipe",
+  "bq.query.order-by",
+  "bq.query.order-by-pipe",
+  "bq.query.pivot",
+  "bq.query.pivot-pipe",
+  "bq.query.qualify",
+  "bq.query.query-syntax.consecutive-join-conditions",
+  "bq.query.query-syntax.for-system-time-as-of",
+  "bq.query.rename-pipe",
+  "bq.query.select-pipe",
+  "bq.query.select.select-as-struct",
+  "bq.query.set-operators",
+  "bq.query.set-pipe",
+  "bq.query.tablesample",
+  "bq.query.tablesample-pipe",
+  "bq.query.unpivot",
+  "bq.query.unpivot-pipe",
+  "bq.query.where",
+  "bq.query.where-pipe",
+  "bq.query.window",
+  "bq.query.with",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.query.aggregate-pipe.aggregate" = "c98141acb0c99848dbb0b809684d67e291bfd1e9ca322587c528340d1a9acec8"
+"bq.query.aggregate-pipe.aggregate-group-by" = "38ae7063466eb8dfe396ccc8c8e3aefa30e6b68cd2fee34048c647989cd870c9"
+"bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator" = "9f2935612fe0af7e448b4809b626c39eb98353cc64176ffc6957570fe0808882"
+"bq.query.aggregate-pipe.from-aggregate-sum-as" = "c55deca7cb65f1f46ac2a8ebb9c207aec8f1b04f657b2e620c2b5e0072068bf3"
+"bq.query.aggregate-pipe.select-sum-as-from" = "c9071562059da2daaa5dcb18e6a21a1d7fe884a0c4a49f749082f16770f83e7d"
+"bq.query.as-pipe" = "cbe154195c4df4d9bb5c62367e49546bb003e7a5467e68212e1daf571156b783"
+"bq.query.call-pipe" = "4481312ae67ebbbf707009f199fc33d71025241ad34ca36896dd653ddd7253c4"
+"bq.query.distinct-pipe" = "f0df041277568bd50230568b322ee197031be137b4d4b1843a12c6d2d66be7fa"
+"bq.query.drop-pipe" = "5a0f21d9c85e5fbee3bea997a4b5a6a2fe1cee9bc90235eb03abe5805adca50c"
+"bq.query.extend-pipe" = "7b7560c4400f6144f782c271759c0cf159e3b921254c5e17d135d2a99f512b31"
+"bq.query.from" = "bfdba0bfe90fe6f5e8f3d44e73ebd42ae1618c27cfccf9a1903eb3e097e38d2c"
+"bq.query.graph-expand" = "922ba43d4b70441abfd04a544b3c4823565fcce5ca9cf085ea1db6ce83e3b963"
+"bq.query.group-by.by" = "e68dd7b1cc6b76c1cc5035ec6d0b7a96d1695330c97776f9d8676a08c71e742b"
+"bq.query.group-by.by-all" = "28c7b0a72a7b6f5c5d5d4b67a4a679abcec50a66fe39919b506283ddd7d048b7"
+"bq.query.group-by.by-cube" = "a4f4d1e7306394bbd299e4d7c6dcc08c9fccf43c3e21c2808ff764b4c2356044"
+"bq.query.group-by.by-grouping-sets" = "55abac4f78c3615ad6ce0a55e1bd16d4b90ecf1162b80c45a2242bf5121c2559"
+"bq.query.group-by.by-rollup" = "aa5918bea6ce51544415f205c179c1305714a697d1d7cb91cfe4ad24d4aae972"
+"bq.query.group-by.by.group-rows-by-groupable-items" = "bc3f0b35ebab4f372a8c185ad32697ca4f3b16921b825f2a72456b2a8b3c69bc"
+"bq.query.having" = "ce7b432ddfcc1c57f536b7a5898982e84811c6b4969f898b61e014855994347d"
+"bq.query.join-operation.on" = "fdd452fd8cd7850ab17e0f5b07eabbd36aac6c6acc18d537b0395219c2b9ab6f"
+"bq.query.join-operation.using" = "cc788d23b3dd208b4224381277dc693c844ac6a808f2f5312d61d8c39afff9e1"
+"bq.query.join-pipe" = "c8d061fa3513c84952a074834ce8f6af443c7ff269fa205f4e7bb7e84325ace0"
+"bq.query.lexical.trailing-comma" = "fcc9b736d27851645a11737720b3918553bd05578c4fe42a1cf043b74549b6e1"
+"bq.query.limit-and-offset" = "b9eaa72ac70d2afb0bfe8449180bf29c72ec2a5a343ac682c8c2ce9513512e27"
+"bq.query.limit-pipe" = "e751f1efd36b6ec5c84521f2007cf984efe0300c19dbc695f20904ebbc06bcaf"
+"bq.query.order-by" = "fd788c52a589fc6bda5f64f3d638e5c59ca52ab9ac98b71df7e8b19d83647874"
+"bq.query.order-by-pipe" = "7e4fcd5890f53a3b5d0d7a4e1e07e342f5670bb5e708d6a2cbf1b682cbfe9259"
+"bq.query.pivot" = "e73033c0d867f349ea4de23657e68a09e6d676c4a0e19c0d305a9944d79d7130"
+"bq.query.pivot-pipe" = "28f60010c2355a49afad9050415bbdb8c7181ca1d167332be085a34a5fc9812d"
+"bq.query.qualify" = "1b807fcd1e1a82d59c9ad45fbe79e6ebe0818704fc6a97394d605874258685d0"
+"bq.query.query-syntax.consecutive-join-conditions" = "ec386fc658703c7269a5ca11381f1ba9b6546aaa3372f2cba9b4e30f4c2e1b6d"
+"bq.query.query-syntax.for-system-time-as-of" = "186b303e7116732d9c438dfaba674954df71159f55fecc4de36a949bfbe69a3f"
+"bq.query.rename-pipe" = "ad61b0cf8dbcbad27d934a2164a7b0021368874456236bdef9fe323f85f981af"
+"bq.query.select-pipe" = "1d348bac65957cf1ccb4e82e371f1a4d207b3e1d4228441ab72ea28772bd40d0"
+"bq.query.select.select-as-struct" = "92270ee97dd137ff0ed761b322e565964dbfa236ef8d74888c43652780dd8f57"
+"bq.query.set-operators" = "81f8bb158973a53eaf42eb6c2f711f5c224f80b534dedee2bb6cbe4a523005b1"
+"bq.query.set-pipe" = "be264cdeb4b9c270f899e7da1028fa10a590aa15103950b94880cb4e43c40fe2"
+"bq.query.tablesample" = "6ae6633dc34d06c59af9de6ec1045217c68eb63e77152f421b10f8478d7b1cce"
+"bq.query.tablesample-pipe" = "9264dda752a851937b3c6d3bd2add124d6e5566eb478f7cf89761b441ab169f4"
+"bq.query.unpivot" = "143f60b082d0e7c96e0706642394e17e6b529e9244817117b49ba3b3da11875f"
+"bq.query.unpivot-pipe" = "99da27251192e54faf25e209188c2c1e2a20beba90663b532a79975c72a037aa"
+"bq.query.where" = "bbc48f13d2d54b8605b6a0b324c78e8cd5f173a35da0b12e1c8548eab963a40a"
+"bq.query.where-pipe" = "273b620b25279278a7e533db112dbc27ab6909a147a80525fc29cb98700f46bc"
+"bq.query.window" = "75f785c35e196e9a68a1d2934900fdeba9f89562e42ec63d842e263ec5705a26"
+"bq.query.with" = "c078b45427944d4be477957868a3bb6590d7d6045a1f0da8abdca76a8f1fd048"
+
+[review.definitions]
+"bq.query.aggregate-pipe.aggregate" = "9b23b90c2144d3b35c2b990a9571cc842717d9f932f302d4064603daa10f883f"
+"bq.query.aggregate-pipe.aggregate-group-by" = "6db5d745b3e5437d7fdbab245d1963994ac9d619a573f4a18dc7d4151e86665d"
+"bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator" = "134b6fc731f3de5b146e57e981f0af7a407a37a7191b3e3a450e64c37e085781"
+"bq.query.aggregate-pipe.from-aggregate-sum-as" = "f554471068a2f3635507920888324ad7664eaae727075241323b5e9837dd0664"
+"bq.query.aggregate-pipe.select-sum-as-from" = "1bab1702d55f9d1464a5d3a96217cca86956c5d126c57ce418a0cd78cecfc6a7"
+"bq.query.as-pipe" = "ee69d40a1238279de5dcc6d828251dcdaa9e53481677eba8ff3bd792ddf1fb35"
+"bq.query.call-pipe" = "251b60ebb4a951e7ecc5900d1fa4f1cbe3fc1a238640120b7244be3c21538771"
+"bq.query.distinct-pipe" = "1e10582e5e42dfbe2bf4ef4db15e6ce1d42f05932eb16966b6c0d9fedf03edc2"
+"bq.query.drop-pipe" = "e498d7d39f75b8839e42fb7ce7a6e2a0efc16821282fa310d638fb07f25d0d44"
+"bq.query.extend-pipe" = "333a4a0f3b8bcbbeebbed0ef34bdd59a0e5e25b23ee23f10af0a39bf2eebd8f6"
+"bq.query.from" = "a11106ba2ac3e11fb1808cac19a5a99745ee5265d8c18d503bda11a3365153b7"
+"bq.query.graph-expand" = "ae20ba145a300257e808a8c3796e292fa6ce4f1c94f90b8aa5dac5da983443dc"
+"bq.query.group-by.by" = "fd0564aa9414db427e49496230d27fefd4e3f8006e769ba2c496bf287b06a942"
+"bq.query.group-by.by-all" = "0328f6010a6b805355d590e67f15782b63357b0d7a0bc3f7a9e0fdf114bbae33"
+"bq.query.group-by.by-cube" = "9c6131e24c8d986511cef88689225ee3d8fd214c58bed1b7996deb201f65b8d4"
+"bq.query.group-by.by-grouping-sets" = "d0bd37c5436e22cfd320203430fef4733a1ea800deaec332e9800c354df7b741"
+"bq.query.group-by.by-rollup" = "fac3f99017cf2ad5a1b1fa15aff214d9f95b6a56db9d233b3df6f70b4d460e71"
+"bq.query.group-by.by.group-rows-by-groupable-items" = "70702601b6d4885d455eabac1335592cd9d906b8606dd917dc086688435fee7b"
+"bq.query.having" = "5b642b3c9bd5b076e383f0e2b60c18b21ef311fc1e6f8eb5c4b31b8926aab805"
+"bq.query.join-operation.on" = "09114b45187b7f66e5ffaa8c95d20432dd1ed664ccca0a150c41b1a8c991a7a3"
+"bq.query.join-operation.using" = "2b80b44f73f35e88fb275393cb3248649c5639e6ba64c82ceb037e6fa4136dea"
+"bq.query.join-pipe" = "93cebeddc2e6e7356aa7915f93db584153e333d6a98941a9918cd2daf5947f0e"
+"bq.query.lexical.trailing-comma" = "0f52b2e8da55cd54813b22e50a844bdc858a29df6df4cb6bac1339b21142a00f"
+"bq.query.limit-and-offset" = "ce7e09eae4d44093f284a23ab7acaef618acf34922c441f9173a7e7f526c1bce"
+"bq.query.limit-pipe" = "0ecbf16be6ee1492be43fb6715a4ab80e03c77144221691da255b2501ca49b9d"
+"bq.query.order-by" = "039a95aed799b0b5e11cf789ca18107a8de50d05813e76aaf06d122686d6b2cc"
+"bq.query.order-by-pipe" = "d966b76300a6fe80dcc21670b0368f245379e402aa5828115719e3eb22cc90a1"
+"bq.query.pivot" = "d8fa4755152c9cd1b6deb5c7e5772ef2ae7fecab5fee832e50b61401beb95b37"
+"bq.query.pivot-pipe" = "7fe2d4b98ca98d62f8519f822ec13fbdc286d615930fe348059c5cdfa791fb82"
+"bq.query.qualify" = "c993acaa2d94106ea6da93cf1020321e55119b82f0dbcfb53e8351adf8a11af9"
+"bq.query.query-syntax.consecutive-join-conditions" = "3bb40dd7105190ea29356bc172f9b215d696744278bfd355ce4ec7510afea864"
+"bq.query.query-syntax.for-system-time-as-of" = "355266050629201efd86bf6da0653101242a67bde15535bdf113959f791ca128"
+"bq.query.rename-pipe" = "0fa29ada1b9744471b81a964c927218610cccdd67b71348cafe79880d1b399a9"
+"bq.query.select-pipe" = "80a260c1bb423f00ea0185d6c0cdee391aeb72120840b43f9704f755e06918a8"
+"bq.query.select.select-as-struct" = "347f8d5055206a0d26d1df82191f8112d28bf2049a3bc925092a70b4d7901724"
+"bq.query.set-operators" = "a1e950909afa41a213bbf2d2c2f64e98af201abd07aa45d7464e7d23d31f3820"
+"bq.query.set-pipe" = "5c5c9fa9ee0985f23c9bc9ea7a83616443dc0f2381e1a976b968ae8e9f19dd2d"
+"bq.query.tablesample" = "4ec43e7407393e0fdd27dfd21af3eb2d44015b72f8f75f19dae5179ad634b446"
+"bq.query.tablesample-pipe" = "3fa1b38072d2be90feaf5bda7acaee9a68557712a4ee78bc6e24b7ac8ff60902"
+"bq.query.unpivot" = "0d0081d1402544a24d69e0afcb639041bae261bb10068b7d59330400d23f357e"
+"bq.query.unpivot-pipe" = "1df4813a1e05e08aa10f4e429df598d3d72a4fd8546693ef0276a17423b5bf23"
+"bq.query.where" = "daf2bca07bd0691693afc8cec8d4cd2f2165c58ee09308574d9260527cb1220d"
+"bq.query.where-pipe" = "dde46b7a58577e2fbb0e4d141ef1ac5a76872f304d67833c5374f85bb737f01e"
+"bq.query.window" = "cdf47f9e477a4af53f11c1e2251e1327cffcdaa5324397ef5fe4f12ac1d8e358"
+"bq.query.with" = "0732bc008b3cfa0325397bd48525c88414862018332436aa330ca1fc6ae42888"
+
+[[review]]
+id = "bq-query-002"
+family = "query"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.match-recognize",
+]
+note = "ORDER BY c1 and DEFINE a AS TRUE fixed and OPTIONS ( ) kept, but PARTITION BY (o004,o007) still has no accepted case: it appears only in the all-options case, which defines `a` twice (Pattern variable `a` is defined multiple times)."
+
+[review.fingerprints]
+"bq.query.match-recognize" = "99be009c45acb1b171e8ff4c78572f298644506a93ba91e66fb57179408b2831"
+
+[review.definitions]
+"bq.query.match-recognize" = "2593122a6d1c121cd9fe0d1ae562d10f8f7827c768a9fee166539dc691aa631c"
+
+[[review]]
+id = "bq-query-003"
+family = "query"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.match-recognize-pipe",
+]
+note = "same as match-recognize: PARTITION BY (o002,o005) only in the all-options case that defines `a` twice."
+
+[review.fingerprints]
+"bq.query.match-recognize-pipe" = "4c56c3b67da180f20f6e10fba5659645d11a0c746ea8556f4cde1612b01cbca4"
+
+[review.definitions]
+"bq.query.match-recognize-pipe" = "99c5aefd6e86cf364fa688b92c1d9a61f343c971ab18534d85ebc89c1c4a303c"

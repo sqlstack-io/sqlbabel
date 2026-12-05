@@ -398,6 +398,35 @@ fn given_connector_generated_snowflake_sql_when_parsing_then_each_is_one_stateme
 }
 
 #[test]
+fn given_a_colon_path_after_an_aggregate_when_parsing_then_it_reads_the_aggregate() {
+    let test_cases = [
+        ParseKindTestCase {
+            description: "a path after OBJECT_AGG reads its object",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT OBJECT_AGG(k, v):x::FLOAT FROM t GROUP BY g",
+            pointer: "/0/select/expressions/0/cast/this",
+            expected_kind: Ok("j_s_o_n_extract"),
+        },
+        ParseKindTestCase {
+            description: "the path's base is the aggregate call",
+            dialect: Some(DialectType::Snowflake),
+            sql: "SELECT OBJECT_AGG(k, v):x FROM t GROUP BY g",
+            pointer: "/0/select/expressions/0/j_s_o_n_extract/this",
+            expected_kind: Ok("aggregate_function"),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            kind_at(test_case.dialect, test_case.sql, test_case.pointer),
+            test_case.expected_kind.map(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_unsupported_snowflake_sql_when_parsing_then_parsing_fails() {
     let test_cases = [
         ParseErrorTestCase {

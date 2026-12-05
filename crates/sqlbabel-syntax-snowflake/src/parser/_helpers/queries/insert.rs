@@ -159,6 +159,7 @@ impl Parser {
         };
 
         Ok(Expression::Insert(Box::new(Insert {
+            no_into: false,
             keyword_span,
             column_targets: Vec::new(),
             table,
@@ -352,6 +353,7 @@ impl Parser {
         let query = self.parse_statement()?;
 
         Ok(Expression::Insert(Box::new(Insert {
+            no_into: false,
             keyword_span: Default::default(),
             column_targets: Vec::new(),
             table: TableRef::new(""),

@@ -330,6 +330,30 @@ impl CaptureMethod {
     }
 }
 
+/// What a receipt shows the engine did with its statement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReceiptEvidence {
+    /// The statement was executed.
+    Executed,
+    /// A dry run settled the statement; it was not executed.
+    DryRun,
+    /// A dry run accepted the statement and the referee's policy held it from execution.
+    DryRunHeld,
+}
+
+impl ReceiptEvidence {
+    /// The summary label of a receipt's evidence; `unlabelled` when it does not say.
+    pub fn label(evidence: Option<Self>) -> &'static str {
+        match evidence {
+            Some(Self::Executed) => "executed",
+            Some(Self::DryRun) => "dry_run",
+            Some(Self::DryRunHeld) => "dry_run_held",
+            None => "unlabelled",
+        }
+    }
+}
+
 /// One line of `receipts/*.jsonl`, as the evidence owner's importer writes it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -384,6 +408,12 @@ pub struct Receipt {
     pub phase: Phase,
     /// Why the importer chose the phase.
     pub phase_basis: String,
+    /// What the engine did with the statement; none on receipts from before it was recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<ReceiptEvidence>,
+    /// For `dry_run_held` only: why the referee held the statement from execution.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_reason: Option<String>,
     /// SHA-256 of the private raw connector record.
     pub raw_record_sha256: String,
     /// Formats `/1` and `/2` only: SHA-256 of the private run audit.

@@ -66,6 +66,18 @@ impl Parser<'_> {
         self.eat_kw("NOT") || self.eat_char('!')
     }
 
+    /// `IN UNNEST ( array )` after `value`, the array kept as the IN node's UNNEST rather than a list item.
+    fn in_unnest(&mut self, value: Expression, not: bool) -> Parsing<Expression> {
+        self.at += 3;
+        let array: Expression = self.expression()?;
+        self.expect_char(')')?;
+        let mut node: Expression = in_list(value, Vec::new(), None, not);
+        if let Expression::In(node) = &mut node {
+            node.unnest = Some(Box::new(array));
+        }
+        Ok(node)
+    }
+
     /// At most one `predicate` after a value.
     fn predicate(&mut self, value: Expression) -> Parsing<Expression> {
         if self.eat_kw("IS") {
@@ -98,10 +110,7 @@ impl Parser<'_> {
                     let right: Expression = self.value_expression(0)?;
                     Ok(match not {
                         true => binary(Expression::NullSafeEq, value, right),
-                        false => unary(
-                            Expression::Not,
-                            binary(Expression::NullSafeEq, value, right),
-                        ),
+                        false => binary(Expression::NullSafeNeq, value, right),
                     })
                 }
                 _ => Err(self.error()),
@@ -127,10 +136,7 @@ impl Parser<'_> {
                 Ok(in_list(value, Vec::new(), None, not))
             }
             Some("IN") if self.kw_at(1, "UNNEST") && self.char_at(2, '(') => {
-                self.at += 3;
-                let array: Expression = self.expression()?;
-                self.expect_char(')')?;
-                Ok(in_list(value, vec![call("UNNEST", vec![array])], None, not))
+                self.in_unnest(value, not)
             }
             Some("IN") if self.char_at(1, '(') => {
                 self.at += 2;

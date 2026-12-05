@@ -297,6 +297,12 @@ outside the case's datasets (2), `BQ.ABORT_SESSION` (1) and one dry run that gav
 `syntax_error` and no accept case did. Two runs at once exceed the
 per-user job-insert rate limit, so the runs are made one after the other.
 
+A statement the policy holds after a clean dry run is no longer left without a receipt: its
+receipt records the dry run's acceptance with `evidence = "dry_run_held"` and the hold as its
+`held_reason`, and the statement is never executed. A dry run that fails on every retry is still
+held with no receipt. Every receipt names its evidence (`executed`, `dry_run` or
+`dry_run_held`), and `summary` counts each kind on its own line.
+
 Two execution modes beyond the run datasets settle the cases the first runs held, under one
 spend cap:
 

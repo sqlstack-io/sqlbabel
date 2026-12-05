@@ -172,6 +172,7 @@ macro_rules! set_operation_clauses {
                 kind,
                 corresponding,
                 strict,
+                outer,
                 on_columns,
                 locks,
                 with_ties,
@@ -188,6 +189,7 @@ macro_rules! set_operation_clauses {
                 (kind.is_some(), concat!($prefix, "_kind")),
                 (*corresponding, concat!($prefix, "_corresponding")),
                 (*strict, concat!($prefix, "_strict")),
+                (*outer, concat!($prefix, "_outer")),
                 (!on_columns.is_empty(), concat!($prefix, "_on_columns")),
                 (with.is_some(), "with"),
                 (

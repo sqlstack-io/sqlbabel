@@ -42,6 +42,15 @@ pub(crate) fn clause_condition<'a>(select: &'a Payload, clause: &str) -> Option<
 
 /// A BOOLEAN filter condition's SQL, conjuncts holding a raise gated behind the others.
 pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    join_condition_sql(condition, site, |_| false)
+}
+
+/// A join's ON condition as `condition_sql`; a join key named by `is_key` that may raise is no gate.
+pub(crate) fn join_condition_sql(
+    condition: &Value,
+    site: Site<'_>,
+    is_key: impl Fn(&Value) -> bool,
+) -> Result<String, Refusal> {
     let emitted = convert_expression(condition, site)?;
     if !matches!(
         emitted.data_type,
@@ -59,23 +68,57 @@ pub(crate) fn condition_sql(condition: &Value, site: Site<'_>) -> Result<String,
         return Ok(emitted.sql);
     }
     let conjuncts = conjuncts_of(condition);
-    let mut free: Vec<String> = Vec::new();
-    let mut guarded: Vec<String> = Vec::new();
-    for conjunct in conjuncts {
-        let sql = boolean_operand(conjunct, site)?;
-        match may_raise(&sql) {
-            true => guarded.push(sql),
-            false => free.push(sql),
+    if conjuncts.iter().any(|conjunct| is_key(conjunct)) {
+        let key_site = site.placed(Placement {
+            join_key: true,
+            ..site.placement
+        });
+        let mut keys: Vec<String> = Vec::new();
+        let mut others: Vec<String> = Vec::new();
+        for conjunct in conjuncts {
+            match is_key(conjunct) {
+                true => keys.push(boolean_operand(conjunct, key_site)?),
+                false => others.push(boolean_operand(conjunct, site)?),
+            }
         }
+        let (ungated, mut gates): (Vec<String>, Vec<String>) =
+            keys.into_iter().partition(|sql| may_raise(sql));
+        gates.extend(others);
+        return Ok(match (ungated.is_empty(), gates.is_empty()) {
+            (_, true) => format!("({})", ungated.join(" AND ")),
+            (true, false) => split_conjunction(gates),
+            (false, false) => format!(
+                "({} AND {})",
+                ungated.join(" AND "),
+                split_conjunction(gates)
+            ),
+        });
     }
-    if free.is_empty() {
+    let mut conjuncts: Vec<String> = Vec::new();
+    for conjunct in conjuncts_of(condition) {
+        conjuncts.push(boolean_operand(conjunct, site)?);
+    }
+    if conjuncts.iter().all(|sql| may_raise(sql)) {
         return Ok(emitted.sql);
     }
-    let free = free.join(" AND ");
-    Ok(format!(
-        "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
-        guarded.join(" AND ")
-    ))
+    Ok(split_conjunction(conjuncts))
+}
+
+/// `conjuncts` joined by AND, those that may raise read only where the others that cannot hold.
+fn split_conjunction(conjuncts: Vec<String>) -> String {
+    let (guarded, free): (Vec<String>, Vec<String>) =
+        conjuncts.into_iter().partition(|sql| may_raise(sql));
+    match (free.is_empty(), guarded.is_empty()) {
+        (true, _) => format!("({})", guarded.join(" AND ")),
+        (false, true) => format!("({})", free.join(" AND ")),
+        (false, false) => {
+            let free = free.join(" AND ");
+            format!(
+                "({free} AND CASE WHEN {free} THEN {} ELSE FALSE END)",
+                guarded.join(" AND ")
+            )
+        }
+    }
 }
 
 /// The operands of nested ANDs, through parentheses.

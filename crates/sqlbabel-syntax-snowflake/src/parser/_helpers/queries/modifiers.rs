@@ -425,6 +425,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Union(Box::new(Union {
+                    outer: false,
                     with_ties: false,
                     keyword: None,
                     left: wrap_values_set_operand(left),
@@ -485,6 +486,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Intersect(Box::new(Intersect {
+                    outer: false,
                     with_ties: false,
                     keyword: None,
                     left: wrap_values_set_operand(left),
@@ -550,6 +552,7 @@ impl Parser {
                     },
                 ) = self.parse_set_operand()?;
                 result = Expression::Except(Box::new(Except {
+                    outer: false,
                     with_ties: false,
                     keyword: None,
                     left: wrap_values_set_operand(left),
@@ -1179,6 +1182,7 @@ impl Parser {
         };
 
         Ok(Expression::Insert(Box::new(Insert {
+            no_into: false,
             keyword_span,
             column_targets: Vec::new(),
             table,

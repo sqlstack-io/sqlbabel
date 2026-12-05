@@ -1,7 +1,8 @@
 use crate::results::tests::helpers::{
     DML_EFFECT_OBLIGATION, dml_form_statements, effect_receipt_problems_after, parameters_restated,
-    probe_dropped, probe_file_changed, probes_restated, receipt_kept, receipt_removed,
-    returned_file_changed, returned_kept, setup_restated, statements_restated,
+    probe_dropped, probe_file_changed, probes_restated, receipt_dry_run_held, receipt_executed,
+    receipt_kept, receipt_removed, returned_file_changed, returned_kept, setup_restated,
+    statements_restated,
 };
 use crate::results::tests::test_types::{EffectFormTestCase, EffectReceiptTestCase};
 
@@ -12,6 +13,16 @@ fn given_an_effect_statement_when_binding_its_receipt_then_only_a_fresh_one_of_i
             description: "a receipt naming the case's parts and probe files binds",
             change: receipt_kept,
             expected_problem: None,
+        },
+        EffectReceiptTestCase {
+            description: "a receipt from executing the case binds",
+            change: receipt_executed,
+            expected_problem: None,
+        },
+        EffectReceiptTestCase {
+            description: "a receipt from a dry run of a held statement shows no effect: it fails",
+            change: receipt_dry_run_held,
+            expected_problem: Some("comes from a dry run"),
         },
         EffectReceiptTestCase {
             description: "a cited effect case with no readable receipt fails",

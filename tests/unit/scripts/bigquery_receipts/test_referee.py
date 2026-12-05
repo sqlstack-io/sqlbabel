@@ -28,6 +28,7 @@ from scripts.bigquery_receipts._helpers.names import (
 from scripts.bigquery_receipts._helpers.refusals import refusal_rows
 from scripts.bigquery_receipts._helpers.values import count_of, field, row_of
 from scripts.bigquery_receipts.constants import (
+    EVIDENCE_DRY_RUN_HELD,
     INTERNAL_HELD,
     MODE_CASE_DATASETS,
     MODE_DRY_ONLY,
@@ -669,8 +670,8 @@ def test_given_a_clean_dry_run_when_the_policy_is_read_then_the_mode_follows(
 @pytest.mark.parametrize(
     "test_case",
     (
-        TargetTestCase("the run's second dataset", f"{DATASET}_2", ""),
-        TargetTestCase("another dataset", "ds9", OUTSIDE_HELD),
+        TargetTestCase("the run's second dataset", f"{DATASET}_2", "", ""),
+        TargetTestCase("another dataset", "ds9", OUTSIDE_HELD, EVIDENCE_DRY_RUN_HELD),
     ),
     ids=lambda case: case.description,
 )
@@ -688,7 +689,11 @@ def test_given_a_ddl_dry_run_when_its_target_is_reported_then_only_the_runs_data
         transport=fake,
         names=_NAMES,
     )
-    assert observation.held == test_case.expected_held
+    assert (observation.held, observation.held_reason, observation.evidence) == (
+        "",
+        test_case.expected_held_reason,
+        test_case.expected_evidence,
+    )
 
 
 @pytest.mark.parametrize(
@@ -766,11 +771,12 @@ def test_given_a_failing_run_when_recorded_then_it_writes_no_receipts_and_drops_
     "test_case",
     (
         RecordTestCase(
-            description="a query, a syntax error, a script, an insert and a held LOAD DATA",
+            description="a query, a syntax error, a script, an insert and a LOAD DATA held after its dry run",
             cases=run_cases(),
-            expected_phases={"accepted": 3, "syntax_error": 1},
-            expected_held=1,
-            expected_compared="4 and 4 receipts; 0 differ",
+            expected_phases={"accepted": 4, "syntax_error": 1},
+            expected_held=0,
+            expected_evidence={"dry_run": 2, "dry_run_held": 1, "executed": 2},
+            expected_compared="5 and 5 receipts; 0 differ",
         ),
     ),
     ids=lambda case: case.description,
@@ -804,6 +810,7 @@ def test_given_cases_when_recorded_forward_and_reversed_then_the_receipts_agree(
     assert (
         report["phases"],
         sum(count_of(held) for held in row_of(report["held"]).values()),
+        report["evidence"],
         sorted(row_of(report["bytes"])),
         differ,
         capsys.readouterr().out.strip(),
@@ -811,6 +818,7 @@ def test_given_cases_when_recorded_forward_and_reversed_then_the_receipts_agree(
     ) == (
         test_case.expected_phases,
         test_case.expected_held,
+        test_case.expected_evidence,
         sorted(
             [
                 "dry_run_bytes_billed",

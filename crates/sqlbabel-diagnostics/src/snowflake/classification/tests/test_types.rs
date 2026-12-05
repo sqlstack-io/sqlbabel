@@ -17,3 +17,10 @@ pub(crate) struct LocationTestCase {
     pub(crate) key: &'static str,
     pub(crate) expected_line_and_column: Option<[usize; 2]>,
 }
+
+/// A cast target and the type name Snowflake's classification gives it.
+pub(crate) struct CastTypeNameTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) data_type: sqlbabel_syntax::DataType,
+    pub(crate) expected_name: &'static str,
+}

@@ -73,3 +73,5 @@ class Observation:
     held: str = ""
     mode: str = ""
     jobs: tuple[dict[str, object], ...] = ()
+    evidence: str = ""
+    held_reason: str = ""

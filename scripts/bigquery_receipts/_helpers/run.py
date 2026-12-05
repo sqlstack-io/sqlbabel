@@ -53,6 +53,7 @@ from scripts.bigquery_receipts.constants import (
     MODE_CASE_DATASETS,
     MODE_HELD,
     MODE_TIMED,
+    MODEL_FIXTURE,
     REFEREE_COMMIT_KEY,
     REFEREE_DIRTY,
     REFEREE_PATHS,
@@ -100,7 +101,7 @@ def fixtures_for(cases: list[Row]) -> list[Fixture]:
         shaped: re.Match[str] | None = re.match(FIXTURE_STATEMENT, statement)
         if shaped is None:
             raise RefereeError(f"a setup statement that is not a declared fixture: {statement}")
-        fixtures.append(Fixture(name=shaped.group(1), ddl=statement))
+        fixtures.append(Fixture(name=shaped.group(1) or shaped.group(2), ddl=statement))
     return fixtures
 
 
@@ -111,7 +112,10 @@ def build_fixtures(*, transport: Transport, fixtures: list[Fixture], names: RunN
         if tokens != {TOKEN_DATASET}:
             raise RefereeError(f"fixture {fixture.name} names more than the run dataset: {tokens}")
         made: JobResult = execute(
-            transport=transport, sql=substitute(sql=fixture.ddl, names=names), names=names
+            transport=transport,
+            sql=substitute(sql=fixture.ddl, names=names),
+            names=names,
+            model=fixture.ddl.startswith(MODEL_FIXTURE),
         )
         if made.errors:
             stated: str = said(errors=list(made.errors), names=names)
@@ -307,6 +311,7 @@ def record(
     scored: list[Observation] = [o for _, o, _ in observed if not o.held]
     phases: dict[str, int] = dict(sorted(Counter(o.phase for o in scored).items()))
     held: dict[str, int] = dict(sorted(Counter(o.held for _, o, _ in observed if o.held).items()))
+    evidence: dict[str, int] = dict(sorted(Counter(o.evidence for o in scored).items()))
     jobs: list[Row] = []
     for _, observation, _ in observed:
         jobs += observation.jobs
@@ -316,7 +321,7 @@ def record(
         for case, observation, _ in sorted(observed, key=lambda item: str(item[0]["case_id"]))
         if observation.mode in (MODE_CASE_DATASETS, MODE_TIMED)
     }
-    counts: Row = {"phases": phases, "held": held, BYTES_KEY: spent}
+    counts: Row = {"phases": phases, "held": held, "evidence": evidence, BYTES_KEY: spent}
     audit: Row = run_audit(
         run_id=run_id,
         names=names,
@@ -337,6 +342,7 @@ def record(
         "receipts": len(receipts),
         "phases": phases,
         "held": held,
+        "evidence": evidence,
         "problems": [],
         "engine": ENGINE_IDENTITY,
         "fixtures": [fixture.name for fixture in fixtures],

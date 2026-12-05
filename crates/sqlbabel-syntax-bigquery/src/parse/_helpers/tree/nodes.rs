@@ -81,17 +81,14 @@ pub(crate) fn joined(mut parts: Vec<Identifier>) -> Identifier {
     }
 }
 
-/// `?` (no name) or `:name`.
-pub(crate) fn parameter(name: Option<String>) -> Expression {
-    let style: ParameterStyle = match name {
-        Some(_) => ParameterStyle::Colon,
-        None => ParameterStyle::Question,
-    };
+/// `?`, `@name`, `:name` or `@@name`, with whether the name was backquoted.
+pub(crate) fn parameter(name: Option<Identifier>, style: ParameterStyle) -> Expression {
+    let quoted: bool = name.as_ref().is_some_and(|name| name.quoted);
     Expression::Parameter(Box::new(Parameter {
-        name,
+        name: name.map(|name| name.name),
         index: None,
         style,
-        quoted: false,
+        quoted,
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
@@ -106,6 +103,11 @@ pub(crate) fn lambda(parameters: Vec<Identifier>, body: Expression) -> Expressio
         colon: false,
         parameter_types,
     }))
+}
+
+/// A quoted name as written, in backquotes and escaped, so the tree keeps that it was quoted.
+pub(crate) fn backquoted(name: &str) -> String {
+    format!("`{}`", name.replace('\\', "\\\\").replace('`', "\\`"))
 }
 
 /// A keyword written as a word in a keyword tuple, such as `DELETE` or `UPDATE`.
@@ -338,7 +340,7 @@ pub(crate) fn ordered(
     }
 }
 
-/// A table from its qualified name; parts before `catalog.schema.name` join the catalog as one name.
+/// A table from its qualified name; parts before `catalog.schema.name` join the catalog, quoting kept.
 pub(crate) fn table(mut name: Vec<Identifier>) -> TableRef {
     let whole_quoted: bool = name.windows(2).any(|pair| {
         pair[0].quoted && pair[1].quoted && pair[0].span.is_some() && pair[0].span == pair[1].span
@@ -355,8 +357,11 @@ pub(crate) fn table(mut name: Vec<Identifier>) -> TableRef {
             name.push(catalog);
             let joined: String = name
                 .iter()
-                .map(|part| part.name.as_str())
-                .collect::<Vec<&str>>()
+                .map(|part| match part.quoted {
+                    true => backquoted(&part.name),
+                    false => part.name.clone(),
+                })
+                .collect::<Vec<String>>()
                 .join(".");
             Some(Identifier::new(joined))
         }
@@ -514,6 +519,7 @@ pub(crate) fn set_operation(
     macro_rules! node {
         ($variant:ident, $node:ident) => {
             Expression::$variant(Box::new($node {
+                outer: false,
                 locks: Vec::new(),
                 with_ties: false,
                 keyword: None,
@@ -589,6 +595,7 @@ pub(crate) fn command(text: &str) -> Expression {
 
 pub(crate) fn insert(table: TableRef) -> Insert {
     Insert {
+        no_into: false,
         keyword_span: Default::default(),
         column_targets: Vec::new(),
         overriding: None,

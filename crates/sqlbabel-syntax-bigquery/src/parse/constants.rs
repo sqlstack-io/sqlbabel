@@ -387,6 +387,10 @@ pub(crate) const SCHEMA_KIND: &str = "SCHEMA";
 pub(crate) const MAX_GRANT_PATHS: usize = 3;
 /// `FOR`: another clause word followed by it begins no clause.
 pub(crate) const FOR_WORD: &str = "FOR";
+/// The keyword of a RANGE type, whose `<` starts a typed RANGE literal.
+pub(crate) const RANGE_WORD: &str = "RANGE";
+/// The keyword after a set operation's side that marks an outer set operation.
+pub(crate) const OUTER_WORD: &str = "OUTER";
 /// The case-insensitive member of the `LIKE` family.
 pub(crate) const ILIKE_WORD: &str = "ILIKE";
 /// The string concatenation operator.

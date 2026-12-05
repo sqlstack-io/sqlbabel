@@ -2507,16 +2507,16 @@ target = "<alter_action> in [ , <alter_action> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.ddl.alter-search-index.o014"
+id = "bq.ddl.alter-search-index.o029"
 kind = "option_present"
 required = true
-target = "[ REBUILD ]"
+target = "[ , REBUILD ]"
 
 [[obligation]]
-id = "bq.ddl.alter-search-index.o015"
+id = "bq.ddl.alter-search-index.o030"
 kind = "option_absent"
 required = true
-target = "[ REBUILD ]"
+target = "[ , REBUILD ]"
 
 [[obligation]]
 id = "bq.ddl.alter-search-index.o016"
@@ -2541,6 +2541,12 @@ id = "bq.ddl.alter-search-index.o019"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.alter-search-index.o031"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required REBUILD in [ , REBUILD ]"
 
 [[obligation]]
 id = "bq.ddl.alter-search-index.o020"
@@ -5069,37 +5075,157 @@ required = true
 target = "[ IF NOT EXISTS ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o010"
-kind = "required_operand_missing"
-required = true
-target = "<function_path>"
-note = "omit <function_path>"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o011"
-kind = "operand_type_class"
-required = true
-target = "<function_path>"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o012"
+id = "bq.ddl.create-aggregate-function-statement-javascript.o043"
 kind = "option_present"
 required = true
-target = "[ <function_parameter> [ , ... ] ]"
+target = "[ [ <project_name> . ] <dataset_name> . ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o013"
+id = "bq.ddl.create-aggregate-function-statement-javascript.o044"
 kind = "option_absent"
 required = true
-target = "[ <function_parameter> [ , ... ] ]"
+target = "[ [ <project_name> . ] <dataset_name> . ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o014"
+id = "bq.ddl.create-aggregate-function-statement-javascript.o045"
+kind = "option_present"
+required = true
+target = "[ <project_name> . ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o046"
+kind = "option_absent"
+required = true
+target = "[ <project_name> . ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o047"
+kind = "required_operand_missing"
+required = true
+target = "<project_name> in [ <project_name> . ]"
+note = "omit <project_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o048"
 kind = "operand_type_class"
 required = true
-target = "<function_parameter> in [ <function_parameter> [ , ... ] ]"
-note = "a valid operand"
+target = "<project_name> in [ <project_name> . ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o049"
+kind = "negative_neighbour"
+required = true
+target = "<project_name> in [ <project_name> . ]"
+note = "a string literal in place of <project_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o050"
+kind = "required_operand_missing"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "omit <dataset_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o051"
+kind = "operand_type_class"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o052"
+kind = "negative_neighbour"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "a string literal in place of <dataset_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o053"
+kind = "required_operand_missing"
+required = true
+target = "<function_name>"
+note = "omit <function_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o054"
+kind = "operand_type_class"
+required = true
+target = "<function_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o055"
+kind = "negative_neighbour"
+required = true
+target = "<function_name>"
+note = "a string literal in place of <function_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o056"
+kind = "option_present"
+required = true
+target = "[ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o057"
+kind = "option_absent"
+required = true
+target = "[ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o058"
+kind = "required_operand_missing"
+required = true
+target = "<parameter_name> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o059"
+kind = "operand_type_class"
+required = true
+target = "<parameter_name> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o060"
+kind = "negative_neighbour"
+required = true
+target = "<parameter_name> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a string literal in place of <parameter_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o061"
+kind = "required_operand_missing"
+required = true
+target = "<parameter_data_type> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_data_type>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o062"
+kind = "operand_type_class"
+required = true
+target = "<parameter_data_type> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o063"
+kind = "negative_neighbour"
+required = true
+target = "<parameter_data_type> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a string literal in place of <parameter_data_type>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o064"
+kind = "option_present"
+required = true
+target = "[ NOT AGGREGATE ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o065"
+kind = "option_absent"
+required = true
+target = "[ NOT AGGREGATE ]"
 
 [[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-javascript.o015"
@@ -5134,20 +5260,6 @@ kind = "negative_neighbour"
 required = true
 target = "<return_data_type>"
 note = "a string literal in place of <return_data_type>"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o020"
-kind = "required_operand_missing"
-required = true
-target = "<js>"
-note = "omit <js>"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-javascript.o021"
-kind = "operand_type_class"
-required = true
-target = "<js>"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-javascript.o022"
@@ -5220,6 +5332,12 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o066"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AGGREGATE in [ NOT AGGREGATE ]"
+
+[[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-javascript.o033"
 kind = "negative_neighbour"
 required = true
@@ -5260,6 +5378,70 @@ id = "bq.ddl.create-aggregate-function-statement-javascript.o039"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o067"
+kind = "identifier_class"
+required = true
+target = "<project_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o068"
+kind = "identifier_class"
+required = true
+target = "<project_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o069"
+kind = "identifier_class"
+required = true
+target = "<dataset_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o070"
+kind = "identifier_class"
+required = true
+target = "<dataset_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o071"
+kind = "identifier_class"
+required = true
+target = "<function_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o072"
+kind = "identifier_class"
+required = true
+target = "<function_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o073"
+kind = "identifier_class"
+required = true
+target = "<parameter_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-javascript.o074"
+kind = "identifier_class"
+required = true
+target = "<parameter_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-sql.o001"
@@ -5316,37 +5498,157 @@ required = true
 target = "[ IF NOT EXISTS ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-sql.o010"
-kind = "required_operand_missing"
-required = true
-target = "<function_path>"
-note = "omit <function_path>"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-sql.o011"
-kind = "operand_type_class"
-required = true
-target = "<function_path>"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-sql.o012"
+id = "bq.ddl.create-aggregate-function-statement-sql.o043"
 kind = "option_present"
 required = true
-target = "[ <function_parameter> [ , ... ] ]"
+target = "[ [ <project_name> . ] <dataset_name> . ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-sql.o013"
+id = "bq.ddl.create-aggregate-function-statement-sql.o044"
 kind = "option_absent"
 required = true
-target = "[ <function_parameter> [ , ... ] ]"
+target = "[ [ <project_name> . ] <dataset_name> . ]"
 
 [[obligation]]
-id = "bq.ddl.create-aggregate-function-statement-sql.o014"
+id = "bq.ddl.create-aggregate-function-statement-sql.o045"
+kind = "option_present"
+required = true
+target = "[ <project_name> . ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o046"
+kind = "option_absent"
+required = true
+target = "[ <project_name> . ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o047"
+kind = "required_operand_missing"
+required = true
+target = "<project_name> in [ <project_name> . ]"
+note = "omit <project_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o048"
 kind = "operand_type_class"
 required = true
-target = "<function_parameter> in [ <function_parameter> [ , ... ] ]"
-note = "a valid operand"
+target = "<project_name> in [ <project_name> . ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o049"
+kind = "negative_neighbour"
+required = true
+target = "<project_name> in [ <project_name> . ]"
+note = "a string literal in place of <project_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o050"
+kind = "required_operand_missing"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "omit <dataset_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o051"
+kind = "operand_type_class"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o052"
+kind = "negative_neighbour"
+required = true
+target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ]"
+note = "a string literal in place of <dataset_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o053"
+kind = "required_operand_missing"
+required = true
+target = "<function_name>"
+note = "omit <function_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o054"
+kind = "operand_type_class"
+required = true
+target = "<function_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o055"
+kind = "negative_neighbour"
+required = true
+target = "<function_name>"
+note = "a string literal in place of <function_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o056"
+kind = "option_present"
+required = true
+target = "[ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o057"
+kind = "option_absent"
+required = true
+target = "[ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o058"
+kind = "required_operand_missing"
+required = true
+target = "<parameter_name> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o059"
+kind = "operand_type_class"
+required = true
+target = "<parameter_name> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o060"
+kind = "negative_neighbour"
+required = true
+target = "<parameter_name> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a string literal in place of <parameter_name>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o061"
+kind = "required_operand_missing"
+required = true
+target = "<data_type> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <data_type>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o062"
+kind = "operand_type_class"
+required = true
+target = "<data_type> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o063"
+kind = "negative_neighbour"
+required = true
+target = "<data_type> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "a string literal in place of <data_type>"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o064"
+kind = "option_present"
+required = true
+target = "[ NOT AGGREGATE ]"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o065"
+kind = "option_absent"
+required = true
+target = "[ NOT AGGREGATE ]"
 
 [[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-sql.o015"
@@ -5465,6 +5767,12 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o066"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AGGREGATE in [ NOT AGGREGATE ]"
+
+[[obligation]]
 id = "bq.ddl.create-aggregate-function-statement-sql.o033"
 kind = "negative_neighbour"
 required = true
@@ -5505,6 +5813,284 @@ id = "bq.ddl.create-aggregate-function-statement-sql.o039"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o067"
+kind = "identifier_class"
+required = true
+target = "<project_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o068"
+kind = "identifier_class"
+required = true
+target = "<project_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o069"
+kind = "identifier_class"
+required = true
+target = "<dataset_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o070"
+kind = "identifier_class"
+required = true
+target = "<dataset_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o071"
+kind = "identifier_class"
+required = true
+target = "<function_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o072"
+kind = "identifier_class"
+required = true
+target = "<function_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o073"
+kind = "identifier_class"
+required = true
+target = "<parameter_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-aggregate-function-statement-sql.o074"
+kind = "identifier_class"
+required = true
+target = "<parameter_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o002"
+kind = "option_present"
+required = true
+target = "[ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o003"
+kind = "option_absent"
+required = true
+target = "[ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o004"
+kind = "required_operand_missing"
+required = true
+target = "<index_name>"
+note = "omit <index_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o005"
+kind = "operand_type_class"
+required = true
+target = "<index_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o006"
+kind = "negative_neighbour"
+required = true
+target = "<index_name>"
+note = "a string literal in place of <index_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o007"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o008"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o009"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o010"
+kind = "alternative"
+required = true
+target = "{ AUTO COLUMNS | <column_name> [ , ... ] } → AUTO COLUMNS"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o011"
+kind = "alternative"
+required = true
+target = "{ AUTO COLUMNS | <column_name> [ , ... ] } → <column_name> [ , ... ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o012"
+kind = "required_operand_missing"
+required = true
+target = "<column_name>"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o013"
+kind = "operand_type_class"
+required = true
+target = "<column_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o014"
+kind = "negative_neighbour"
+required = true
+target = "<column_name>"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o015"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o016"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o017"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AI"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o018"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required INDEX"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o019"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required NOT in [ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o020"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF NOT EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o023"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AUTO after ("
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o024"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required COLUMNS"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o025"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { AUTO COLUMNS | <column_name> [ , ... ] }"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o027"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o028"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o029"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o030"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o031"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-ai-index.o032"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.ddl.create-connection.o001"
@@ -6504,57 +7090,62 @@ target = "<function_name>"
 note = "a string literal in place of <function_name>"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o067"
+id = "bq.ddl.create-function.as.o078"
 kind = "option_present"
 required = true
-target = "[ <param_name> <param_type> [ , ... ] ]"
+target = "[ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o068"
+id = "bq.ddl.create-function.as.o079"
 kind = "option_absent"
 required = true
-target = "[ <param_name> <param_type> [ , ... ] ]"
+target = "[ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o075"
+id = "bq.ddl.create-function.as.o080"
 kind = "required_operand_missing"
 required = true
-target = "<param_name> in [ <param_name> <param_type> [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 note = "omit <param_name>"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o069"
+id = "bq.ddl.create-function.as.o081"
 kind = "operand_type_class"
 required = true
-target = "<param_name> in [ <param_name> <param_type> [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o070"
+id = "bq.ddl.create-function.as.o082"
 kind = "negative_neighbour"
 required = true
-target = "<param_name> in [ <param_name> <param_type> [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 note = "a string literal in place of <param_name>"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o076"
-kind = "required_operand_missing"
+id = "bq.ddl.create-function.as.o083"
+kind = "alternative"
 required = true
-target = "<param_type> in [ <param_name> <param_type> [ , ... ] ]"
-note = "omit <param_type>"
+target = "{ <param_type> | ANY TYPE } → <param_type>"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o071"
+id = "bq.ddl.create-function.as.o084"
+kind = "alternative"
+required = true
+target = "{ <param_type> | ANY TYPE } → ANY TYPE"
+
+[[obligation]]
+id = "bq.ddl.create-function.as.o085"
 kind = "operand_type_class"
 required = true
-target = "<param_type> in [ <param_name> <param_type> [ , ... ] ]"
+target = "<param_type> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 note = "a valid data_type"
 
 [[obligation]]
-id = "bq.ddl.create-function.as.o072"
+id = "bq.ddl.create-function.as.o086"
 kind = "negative_neighbour"
 required = true
-target = "<param_type> in [ <param_name> <param_type> [ , ... ] ]"
+target = "<param_type> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 note = "a string literal in place of <param_type>"
 
 [[obligation]]
@@ -6665,6 +7256,24 @@ id = "bq.ddl.create-function.as.o049"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
+
+[[obligation]]
+id = "bq.ddl.create-function.as.o087"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-function.as.o088"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TYPE in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
+
+[[obligation]]
+id = "bq.ddl.create-function.as.o089"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <param_type> | ANY TYPE } in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
 
 [[obligation]]
 id = "bq.ddl.create-function.as.o050"
@@ -7031,20 +7640,6 @@ id = "bq.ddl.create-function.returns-language-as.o076"
 kind = "alternative"
 required = true
 target = "<determinism_specifier> in [ <determinism_specifier> ] → NOT DETERMINISTIC"
-
-[[obligation]]
-id = "bq.ddl.create-function.returns-language-as.o035"
-kind = "required_operand_missing"
-required = true
-target = "<js>"
-note = "omit <js>"
-
-[[obligation]]
-id = "bq.ddl.create-function.returns-language-as.o036"
-kind = "operand_type_class"
-required = true
-target = "<js>"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.ddl.create-function.returns-language-as.o037"
@@ -7414,20 +8009,6 @@ kind = "negative_neighbour"
 required = true
 target = "<data_type>"
 note = "a string literal in place of <data_type>"
-
-[[obligation]]
-id = "bq.ddl.create-function.returns-language-options-as.o026"
-kind = "required_operand_missing"
-required = true
-target = "<python>"
-note = "omit <python>"
-
-[[obligation]]
-id = "bq.ddl.create-function.returns-language-options-as.o027"
-kind = "operand_type_class"
-required = true
-target = "<python>"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.ddl.create-function.returns-language-options-as.o028"
@@ -12810,50 +13391,47 @@ target = "<`project_id.region.connection_id`>"
 note = "omit <`project_id.region.connection_id`>"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o007"
+id = "bq.ddl.create-model-remote-model-service.o041"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_NATURAL_LANGUAGE_V1'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o042"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_TRANSLATE_V3'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o043"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_VISION_V1'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o044"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3'… → 'CLOUD_AI_DOCUMENT_V1' , DOCUMENT_PROCESSOR = <document_processor>"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o045"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3'… → 'CLOUD_AI_SPEECH_TO_TEXT_V2' [ , SPEECH_RECOGNIZER = <speech_recognizer> ]"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o046"
 kind = "required_operand_missing"
 required = true
-target = "<remote_service_type>"
-note = "omit <remote_service_type>"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o008"
-kind = "operand_type_class"
-required = true
-target = "<remote_service_type>"
-note = "a valid data_type"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o009"
-kind = "negative_neighbour"
-required = true
-target = "<remote_service_type>"
-note = "a string literal in place of <remote_service_type>"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o010"
-kind = "option_present"
-required = true
-target = "[ , DOCUMENT_PROCESSOR = <document_processor> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o011"
-kind = "option_absent"
-required = true
-target = "[ , DOCUMENT_PROCESSOR = <document_processor> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o012"
-kind = "required_operand_missing"
-required = true
-target = "<document_processor> in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+target = "<document_processor>"
 note = "omit <document_processor>"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o013"
+id = "bq.ddl.create-model-remote-model-service.o047"
 kind = "operand_type_class"
 required = true
-target = "<document_processor> in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+target = "<document_processor>"
 note = "a valid operand"
 
 [[obligation]]
@@ -12985,10 +13563,10 @@ required = true
 note = "the form without its required REMOTE_SERVICE_TYPE"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o035"
+id = "bq.ddl.create-model-remote-model-service.o048"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required DOCUMENT_PROCESSOR in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+note = "the form without its required DOCUMENT_PROCESSOR"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-service.o036"
@@ -12997,16 +13575,16 @@ required = true
 note = "the form without its required SPEECH_RECOGNIZER in [ , SPEECH_RECOGNIZER = <speech_recognizer> ]"
 
 [[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o049"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' | 'CLOUD_AI_DOCUMENT_V1' , DOCUMENT_PROCESSOR = <document_processor> | 'CLOUD_AI_SPEECH_TO_TEXT_V2' [ , SPEECH_RECOGNIZER = <speech_recognizer> ] }"
+
+[[obligation]]
 id = "bq.ddl.create-model-remote-model-service.o037"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o038"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-tuned.o001"
@@ -13081,20 +13659,6 @@ kind = "required_operand_missing"
 required = true
 target = "<input_label_cols> in [ , INPUT_LABEL_COLS = <input_label_cols> ]"
 note = "omit <input_label_cols>"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-tuned.o013"
-kind = "operand_type_class"
-required = true
-target = "<input_label_cols> in [ , INPUT_LABEL_COLS = <input_label_cols> ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-tuned.o014"
-kind = "negative_neighbour"
-required = true
-target = "<input_label_cols> in [ , INPUT_LABEL_COLS = <input_label_cols> ]"
-note = "a string literal in place of <input_label_cols>"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-tuned.o015"
@@ -13450,22 +14014,6 @@ id = "bq.ddl.create-model-remote-model-tuned.o071"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-tuned.o072"
-kind = "identifier_class"
-required = true
-target = "<input_label_cols>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-tuned.o073"
-kind = "identifier_class"
-required = true
-target = "<input_label_cols>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-tuned.o074"
@@ -16521,49 +17069,56 @@ target = "<table_name>"
 note = "a string literal in place of <table_name>"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o010"
+id = "bq.ddl.create-search-index.o055"
 kind = "alternative"
 required = true
-target = "{ ALL COLUMNS [ WITH COLUMN OPTIONS ( <column> [ , ... ] )… → ALL COLUMNS [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+target = "{ ALL COLUMNS [ WITH COLUMN OPTIONS ( <column_name> OPTIONS… → ALL COLUMNS [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o011"
+id = "bq.ddl.create-search-index.o056"
 kind = "alternative"
 required = true
-target = "{ ALL COLUMNS [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ] | <column> [ , ... ] } → <column> [ , ... ]"
+target = "{ ALL COLUMNS [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ...… → <column> [ , ... ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o012"
+id = "bq.ddl.create-search-index.o057"
 kind = "option_present"
 required = true
-target = "[ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+target = "[ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o013"
+id = "bq.ddl.create-search-index.o058"
 kind = "option_absent"
 required = true
-target = "[ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+target = "[ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o014"
+id = "bq.ddl.create-search-index.o059"
 kind = "required_operand_missing"
 required = true
-target = "<column> in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
-note = "omit <column>"
+target = "<column_name> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "omit <column_name>"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o015"
+id = "bq.ddl.create-search-index.o060"
 kind = "operand_type_class"
 required = true
-target = "<column> in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+target = "<column_name> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o050"
+id = "bq.ddl.create-search-index.o061"
 kind = "negative_neighbour"
 required = true
-target = "<column> in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
-note = "a string literal in place of <column>"
+target = "<column_name> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o062"
+kind = "required_operand_missing"
+required = true
+target = "<index_column_option_list> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "omit <index_column_option_list>"
 
 [[obligation]]
 id = "bq.ddl.create-search-index.o017"
@@ -16680,34 +17235,52 @@ required = true
 note = "the form without its required COLUMNS"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o035"
+id = "bq.ddl.create-search-index.o063"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required COLUMN in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+note = "the form without its required COLUMN in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o036"
+id = "bq.ddl.create-search-index.o064"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required OPTIONS in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+note = "the form without its required OPTIONS in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o037"
+id = "bq.ddl.create-search-index.o065"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ( in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+note = "the form without its required ( in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o038"
+id = "bq.ddl.create-search-index.o066"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
+note = "the form without its required OPTIONS in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] #2"
 
 [[obligation]]
-id = "bq.ddl.create-search-index.o039"
+id = "bq.ddl.create-search-index.o067"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { ALL COLUMNS [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ] | <column> [ , ... ] }"
+note = "the form without its required ( in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] #2"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o068"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o069"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] #2"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o070"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { ALL COLUMNS [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] | <column> [ , ... ] }"
 
 [[obligation]]
 id = "bq.ddl.create-search-index.o040"
@@ -16762,6 +17335,22 @@ id = "bq.ddl.create-search-index.o047"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o071"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-search-index.o072"
+kind = "identifier_class"
+required = true
+target = "<column_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -17570,49 +18159,70 @@ target = "<time_expression> in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o031"
+id = "bq.ddl.create-table-clone.o041"
 kind = "option_present"
 required = true
-target = "[ PARTITION BY <partition_expression> ]"
+target = "[ DEFAULT COLLATE <collate_specification> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o032"
+id = "bq.ddl.create-table-clone.o042"
 kind = "option_absent"
 required = true
-target = "[ PARTITION BY <partition_expression> ]"
+target = "[ DEFAULT COLLATE <collate_specification> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o033"
+id = "bq.ddl.create-table-clone.o043"
 kind = "required_operand_missing"
 required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ]"
-note = "omit <partition_expression>"
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "omit <collate_specification>"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o034"
+id = "bq.ddl.create-table-clone.o044"
 kind = "operand_type_class"
 required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ]"
-note = "a valid expression"
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o035"
+id = "bq.ddl.create-table-clone.o045"
+kind = "negative_neighbour"
+required = true
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "an unquoted identifier in place of <collate_specification>"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o046"
 kind = "option_present"
 required = true
-target = "[ CLUSTER BY <clustering_column_list> ]"
+target = "[ WITH CONNECTION <connection_name> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o036"
+id = "bq.ddl.create-table-clone.o047"
 kind = "option_absent"
 required = true
-target = "[ CLUSTER BY <clustering_column_list> ]"
+target = "[ WITH CONNECTION <connection_name> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o037"
+id = "bq.ddl.create-table-clone.o048"
 kind = "required_operand_missing"
 required = true
-target = "<clustering_column_list> in [ CLUSTER BY <clustering_column_list> ]"
-note = "omit <clustering_column_list>"
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "omit <connection_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o049"
+kind = "operand_type_class"
+required = true
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o050"
+kind = "negative_neighbour"
+required = true
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "a string literal in place of <connection_name>"
 
 [[obligation]]
 id = "bq.ddl.create-table-clone.o014"
@@ -17676,16 +18286,16 @@ required = true
 note = "the form without its required OF in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o038"
+id = "bq.ddl.create-table-clone.o051"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required BY in [ PARTITION BY <partition_expression> ]"
+note = "the form without its required COLLATE in [ DEFAULT COLLATE <collate_specification> ]"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o039"
+id = "bq.ddl.create-table-clone.o052"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required BY in [ CLUSTER BY <clustering_column_list> ]"
+note = "the form without its required CONNECTION in [ WITH CONNECTION <connection_name> ]"
 
 [[obligation]]
 id = "bq.ddl.create-table-clone.o024"
@@ -17734,6 +18344,22 @@ id = "bq.ddl.create-table-clone.o030"
 kind = "identifier_class"
 required = true
 target = "<source_table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o053"
+kind = "identifier_class"
+required = true
+target = "<connection_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o054"
+kind = "identifier_class"
+required = true
+target = "<connection_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -18107,76 +18733,225 @@ target = "<function_name>"
 note = "a string literal in place of <function_name>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o058"
+id = "bq.ddl.create-table-function.o092"
 kind = "option_present"
 required = true
-target = "[ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "[ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o059"
+id = "bq.ddl.create-table-function.o093"
 kind = "option_absent"
 required = true
-target = "[ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "[ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o084"
+id = "bq.ddl.create-table-function.o094"
 kind = "required_operand_missing"
 required = true
-target = "<param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
 note = "omit <param_name>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o060"
+id = "bq.ddl.create-table-function.o095"
 kind = "operand_type_class"
 required = true
-target = "<param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o061"
+id = "bq.ddl.create-table-function.o096"
 kind = "negative_neighbour"
 required = true
-target = "<param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
 note = "a string literal in place of <param_name>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o062"
+id = "bq.ddl.create-table-function.o097"
 kind = "alternative"
 required = true
-target = "{ <param_type> | ANY TABLE } → <param_type>"
+target = "{ <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>… → <param_type>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o063"
+id = "bq.ddl.create-table-function.o098"
 kind = "alternative"
 required = true
-target = "{ <param_type> | ANY TABLE } → ANY TABLE"
+target = "{ <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ]… → ANY TYPE"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o064"
+id = "bq.ddl.create-table-function.o099"
+kind = "alternative"
+required = true
+target = "{ <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ]… → ANY TABLE"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o100"
+kind = "alternative"
+required = true
+target = "{ <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\"… → TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ] \">\""
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o101"
 kind = "operand_type_class"
 required = true
-target = "<param_type> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "<param_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
 note = "a valid data_type"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o065"
+id = "bq.ddl.create-table-function.o102"
 kind = "negative_neighbour"
 required = true
-target = "<param_type> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+target = "<param_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
 note = "a string literal in place of <param_type>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o022"
-kind = "option_present"
+id = "bq.ddl.create-table-function.o103"
+kind = "required_operand_missing"
 required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
+target = "<field_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "omit <field_name>"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o023"
+id = "bq.ddl.create-table-function.o104"
+kind = "operand_type_class"
+required = true
+target = "<field_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o105"
+kind = "negative_neighbour"
+required = true
+target = "<field_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "a string literal in place of <field_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o106"
+kind = "required_operand_missing"
+required = true
+target = "<field_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "omit <field_type>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o107"
+kind = "operand_type_class"
+required = true
+target = "<field_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o108"
+kind = "negative_neighbour"
+required = true
+target = "<field_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,…"
+note = "a string literal in place of <field_type>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o109"
+kind = "option_present"
+required = true
+target = "[ , <field_name> <field_type> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o110"
 kind = "option_absent"
 required = true
-target = "[ , ... ]"
+target = "[ , <field_name> <field_type> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o111"
+kind = "required_operand_missing"
+required = true
+target = "<field_name> in [ , <field_name> <field_type> ]"
+note = "omit <field_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o112"
+kind = "operand_type_class"
+required = true
+target = "<field_name> in [ , <field_name> <field_type> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o113"
+kind = "negative_neighbour"
+required = true
+target = "<field_name> in [ , <field_name> <field_type> ]"
+note = "a string literal in place of <field_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o114"
+kind = "required_operand_missing"
+required = true
+target = "<field_type> in [ , <field_name> <field_type> ]"
+note = "omit <field_type>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o115"
+kind = "operand_type_class"
+required = true
+target = "<field_type> in [ , <field_name> <field_type> ]"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o116"
+kind = "negative_neighbour"
+required = true
+target = "<field_type> in [ , <field_name> <field_type> ]"
+note = "a string literal in place of <field_type>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o117"
+kind = "option_present"
+required = true
+target = "[ , <param_name> <param_type> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o118"
+kind = "option_absent"
+required = true
+target = "[ , <param_name> <param_type> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o119"
+kind = "required_operand_missing"
+required = true
+target = "<param_name> in [ , <param_name> <param_type> ]"
+note = "omit <param_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o120"
+kind = "operand_type_class"
+required = true
+target = "<param_name> in [ , <param_name> <param_type> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o121"
+kind = "negative_neighbour"
+required = true
+target = "<param_name> in [ , <param_name> <param_type> ]"
+note = "a string literal in place of <param_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o122"
+kind = "required_operand_missing"
+required = true
+target = "<param_type> in [ , <param_name> <param_type> ]"
+note = "omit <param_type>"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o123"
+kind = "operand_type_class"
+required = true
+target = "<param_type> in [ , <param_name> <param_type> ]"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o124"
+kind = "negative_neighbour"
+required = true
+target = "<param_type> in [ , <param_name> <param_type> ]"
+note = "a string literal in place of <param_type>"
 
 [[obligation]]
 id = "bq.ddl.create-table-function.o066"
@@ -18363,22 +19138,40 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o090"
+id = "bq.ddl.create-table-function.o125"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o078"
+id = "bq.ddl.create-table-function.o126"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required TABLE in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+note = "the form without its required TYPE in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
 
 [[obligation]]
-id = "bq.ddl.create-table-function.o091"
+id = "bq.ddl.create-table-function.o127"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { <param_type> | ANY TABLE } in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>… #2"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o128"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o129"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE after <param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o130"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ] \">\" } in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>…"
 
 [[obligation]]
 id = "bq.ddl.create-table-function.o041"
@@ -18477,6 +19270,22 @@ id = "bq.ddl.create-table-function.o081"
 kind = "identifier_class"
 required = true
 target = "<param_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o131"
+kind = "identifier_class"
+required = true
+target = "<field_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-table-function.o132"
+kind = "identifier_class"
+required = true
+target = "<field_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -19812,6 +20621,122 @@ id = "bq.ddl.data-definition-language.alter-column-set-options-append.o028"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o003"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o004"
+kind = "required_operand_missing"
+required = true
+target = "<index_name>"
+note = "omit <index_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o005"
+kind = "operand_type_class"
+required = true
+target = "<index_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o006"
+kind = "negative_neighbour"
+required = true
+target = "<index_name>"
+note = "a string literal in place of <index_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o007"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o008"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o009"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o010"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AI"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o011"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required INDEX"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o012"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o014"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o015"
+kind = "identifier_class"
+required = true
+target = "<index_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o016"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.drop-ai-index.o017"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

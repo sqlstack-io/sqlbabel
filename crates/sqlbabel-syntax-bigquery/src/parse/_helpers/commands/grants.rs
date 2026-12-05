@@ -19,6 +19,9 @@ struct Grants {
     principals: Vec<GrantPrincipal>,
 }
 
+/// The grantee kind of a string literal, beside PARAMETER and SYSTEM_VARIABLE.
+const STRING_GRANTEE: &str = "STRING";
+
 fn principal(name: Identifier, kind: Option<&str>) -> GrantPrincipal {
     GrantPrincipal {
         name,
@@ -135,16 +138,18 @@ impl Parser<'_> {
         })
     }
 
-    /// `string_literal_or_parameter`: a string, `@name`, `?` or `@@name`, the last three by kind.
+    /// `string_literal_or_parameter`: a string, `@name`, `?` or `@@name`, each marked by its kind.
     fn grantee(&mut self) -> Parsing<GrantPrincipal> {
         if self.string_at(0) {
             return match self.string_literal()? {
                 Expression::Literal(literal) => match *literal {
-                    Literal::String(text) => Ok(principal(Identifier::new(text), None)),
+                    Literal::String(text) => {
+                        Ok(principal(Identifier::new(text), Some(STRING_GRANTEE)))
+                    }
                     written @ (Literal::RawString(_) | Literal::JoinedString(..)) => {
                         Ok(GrantPrincipal {
                             written: Some(written.clone()),
-                            ..principal(Identifier::new(written.value_str()), None)
+                            ..principal(Identifier::new(written.value_str()), Some(STRING_GRANTEE))
                         })
                     }
                     _ => Err(self.error()),
