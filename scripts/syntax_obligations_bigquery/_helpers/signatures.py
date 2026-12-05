@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import tomllib
 from pathlib import Path
+from typing import cast
 
 from scripts.grammar_catalogue._helpers.toml_out import tables_text
 from scripts.grammar_catalogue.types import Row
@@ -62,7 +63,8 @@ def signatures_text(*, googlesql: Path, root: Path) -> str:
     forms: list[Row] = []
     unmatched: list[Row] = []
     for form in _call_forms(root):
-        call: str = _call_name(str(form["grammar"][0]))
+        grammar: list[str] = [str(line) for line in cast("list[object]", form["grammar"])]
+        call: str = _call_name(grammar[0])
         found: list[BuiltinFunction] = builtins.get(call, [])
         row, reason = _typed_form(form=form, call=call, found=found)
         if row:
@@ -119,8 +121,9 @@ def _typed_form(
     if not signatures:
         return {}, UNMATCHED_REASONS["no_signature"]
     operands: dict[str, list[str]] = {}
-    for line in form["grammar"]:  # type: ignore[attr-defined]
-        for operand in call_operands(str(line)):
+    grammar: list[str] = [str(line) for line in cast("list[object]", form["grammar"])]
+    for line in grammar:
+        for operand in call_operands(line):
             for kind in _operand_types(operand=operand, signatures=signatures):
                 if kind not in operands.setdefault(operand.name, []):
                     operands[operand.name].append(kind)
