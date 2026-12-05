@@ -1077,3 +1077,8 @@ pub(crate) fn unsigned_entry(subject: &str) -> String {
          removed_by = \"a review of the links\"\n"
     )
 }
+
+/// `values` as owned strings.
+pub(crate) fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
+}

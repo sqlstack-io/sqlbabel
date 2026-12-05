@@ -3,14 +3,29 @@
 /// The fewest arguments a call takes, and the most, `None` when a `...` lets it repeat.
 pub(crate) type Arity = (usize, Option<usize>);
 
+/// What part of a grammar spells: its fewest and most separating commas, whether every reading writes an argument, and whether some reading does.
+#[derive(Clone, Copy)]
+struct Span {
+    fewest: usize,
+    most: Option<usize>,
+    required: bool,
+    any: bool,
+}
+
+const EMPTY: Span = Span {
+    fewest: 0,
+    most: Some(0),
+    required: false,
+    any: false,
+};
+
 /// The argument counts the call `grammar` writes in its first parentheses; none when it writes no parentheses, as a bare `LOCALTIME` does. Commas at the call's own level separate arguments; `[ ]` parts may be left out; `{ a | b }` and `a | b` take one alternative; `...` repeats what it follows. A placeholder, a lower-case word, a literal or a parenthesised part is an argument; a keyword alone and a lone `*` are not, so `COUNT ( * )` takes none.
 pub(crate) fn grammar_arity(grammar: &str) -> Arity {
     let Some(open) = grammar.find('(') else {
         return (0, Some(0));
     };
     let tokens = tokens(&grammar[open + 1..]);
-    let mut index: usize = 0;
-    let span = sequence(&tokens, &mut index);
+    let (span, _) = sequence(&tokens, 0);
     let fewest = match span.required || span.fewest > 0 {
         true => span.fewest + 1,
         false => 0,
@@ -28,22 +43,6 @@ pub(crate) fn fits_arity(arities: &[Arity], count: usize) -> bool {
         .iter()
         .any(|(fewest, most)| count >= *fewest && most.is_none_or(|most| count <= most))
 }
-
-/// What part of a grammar spells: its fewest and most separating commas, whether every reading writes an argument, and whether some reading does.
-#[derive(Clone, Copy)]
-struct Span {
-    fewest: usize,
-    most: Option<usize>,
-    required: bool,
-    any: bool,
-}
-
-const EMPTY: Span = Span {
-    fewest: 0,
-    most: Some(0),
-    required: false,
-    any: false,
-};
 
 /// The grammar's tokens up to the parenthesis that closes the call: brackets, braces, bars, commas, `...`, parenthesised parts whole, and words.
 fn tokens(text: &str) -> Vec<String> {
@@ -107,47 +106,50 @@ fn tokens(text: &str) -> Vec<String> {
     found
 }
 
-/// The alternatives from `index` up to a closing `]` or `}` or the end, combined; `index` ends past the closing token.
-fn sequence(tokens: &[String], index: &mut usize) -> Span {
+/// The alternatives from `start` up to a closing `]` or `}` or the end, combined, and the index past the closing token. A `...` right after a comma repeats what came before the comma, so that comma adds no required argument.
+fn sequence(tokens: &[String], start: usize) -> (Span, usize) {
     let mut alternatives: Vec<Span> = Vec::new();
     let mut current = EMPTY;
-    while let Some(token) = tokens.get(*index) {
-        *index += 1;
-        match token.as_str() {
-            "]" | "}" => break,
-            "|" => alternatives.push(std::mem::replace(&mut current, EMPTY)),
-            "," => {
+    let mut index: usize = start;
+    let mut previous: Option<&str> = None;
+    while let Some(token) = tokens.get(index) {
+        index += 1;
+        match (previous, token.as_str()) {
+            (_, "]" | "}") => break,
+            (_, "|") => alternatives.push(std::mem::replace(&mut current, EMPTY)),
+            (_, ",") => {
                 current.fewest += 1;
                 current.most = current.most.map(|most| most + 1);
             }
-            // `<a> , ...` repeats `<a>`: the comma before `...` adds no required argument.
-            "..." => {
-                if *index >= 2 && tokens.get(*index - 2).is_some_and(|token| token == ",") {
-                    current.fewest = current.fewest.saturating_sub(1);
-                }
+            (Some(","), "...") => {
+                current.fewest = current.fewest.saturating_sub(1);
                 current.most = None;
             }
-            "[" => {
-                let inner = sequence(tokens, index);
+            (_, "...") => current.most = None,
+            (_, "[") => {
+                let (inner, next) = sequence(tokens, index);
+                index = next;
                 current.most = add(current.most, inner.most);
                 current.any |= inner.any;
             }
-            "{" => {
-                let inner = sequence(tokens, index);
+            (_, "{") => {
+                let (inner, next) = sequence(tokens, index);
+                index = next;
                 current.fewest += inner.fewest;
                 current.most = add(current.most, inner.most);
                 current.required |= inner.required;
                 current.any |= inner.any;
             }
-            word if writes_argument(word) => {
+            (_, word) if writes_argument(word) => {
                 current.required = true;
                 current.any = true;
             }
             _ => {}
         }
+        previous = Some(token.as_str());
     }
     alternatives.push(current);
-    alternatives
+    let combined = alternatives
         .into_iter()
         .reduce(|left, right| Span {
             fewest: left.fewest.min(right.fewest),
@@ -158,7 +160,8 @@ fn sequence(tokens: &[String], index: &mut usize) -> Span {
             required: left.required && right.required,
             any: left.any || right.any,
         })
-        .unwrap_or(EMPTY)
+        .unwrap_or(EMPTY);
+    (combined, index)
 }
 
 fn add(left: Option<usize>, right: Option<usize>) -> Option<usize> {

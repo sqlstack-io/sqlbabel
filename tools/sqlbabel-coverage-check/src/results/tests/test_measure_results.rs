@@ -8,7 +8,7 @@ use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, arity_credits, citing,
     corrected, corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant,
-    measure_with, nothing, obligation, statement, typed_credits,
+    measure_with, nothing, obligation, statement, strings, typed_credits,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
@@ -21,6 +21,41 @@ use crate::results::tests::test_types::{
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
 const LENGTH_TYPES: &str = "[[form]]\nid = \"sf.functions.length\"\nfirst = [\"TEXT\", \"VARCHAR\"]\n\n\
                             [[form]]\nid = \"sf.functions.length-geometry\"\nfirst = [\"LSEG\"]\n";
+
+/// SQLite's aggregate MIN takes one argument and its scalar MIN two or more.
+const MIN_FORMS: &[(&str, &str)] = &[
+    ("sf.functions.min-aggregate", "MIN ( <x> )"),
+    ("sf.functions.min-scalar", "MIN ( <x> , <y> [ , ... ] )"),
+];
+/// SQLite's DATETIME, with any modifiers, and its modifiers page, whose grammar writes one.
+const DATETIME_FORMS: &[(&str, &str)] = &[
+    (
+        "sf.functions.datetime",
+        "DATETIME ( [ <time-value> [ , <modifier> ... ] ] )",
+    ),
+    (
+        "sf.functions.datetime-modifiers",
+        "DATETIME ( <time-value> , { 'NNN days' | 'start of month' | 'utc' } )",
+    ),
+];
+/// Databricks' DATE_ADD of days, and of a unit.
+const DATE_ADD_FORMS: &[(&str, &str)] = &[
+    (
+        "sf.functions.date-add",
+        "DATE_ADD ( <start_date> , <num_days> )",
+    ),
+    (
+        "sf.functions.date-add3",
+        "DATE_ADD ( <unit> , <value> , <expr> )",
+    ),
+];
+/// Databricks' HASH, whose `, ...` repeats its one argument.
+const HASH_FORMS: &[(&str, &str)] = &[("sf.functions.hash", "HASH ( <expr1> , ... )")];
+/// Snowflake's DATEADD, whose rule's shape leaves out the date part.
+const DATEADD_FORMS: &[(&str, &str)] = &[(
+    "sf.functions.dateadd",
+    "DATEADD( <date_or_time_part>, <value>, <date_or_time_expr> )",
+)];
 
 const COUNT_IF: &str = "sf.functions.count-if";
 const IFF: &str = "sf.functions.iff";
@@ -1149,39 +1184,6 @@ fn given_a_not_translatable_group_when_recording_the_baseline_then_it_lists_the_
     }
 }
 
-/// SQLite's aggregate MIN takes one argument and its scalar MIN two or more.
-const MIN_FORMS: &[(&str, &str)] = &[
-    ("sf.functions.min-aggregate", "MIN ( <x> )"),
-    ("sf.functions.min-scalar", "MIN ( <x> , <y> [ , ... ] )"),
-];
-/// SQLite's DATETIME, with any modifiers, and its modifiers page, whose grammar writes one.
-const DATETIME_FORMS: &[(&str, &str)] = &[
-    (
-        "sf.functions.datetime",
-        "DATETIME ( [ <time-value> [ , <modifier> ... ] ] )",
-    ),
-    (
-        "sf.functions.datetime-modifiers",
-        "DATETIME ( <time-value> , { 'NNN days' | 'start of month' | 'utc' } )",
-    ),
-];
-/// Databricks' DATE_ADD of days, and of a unit.
-const DATE_ADD_FORMS: &[(&str, &str)] = &[
-    (
-        "sf.functions.date-add",
-        "DATE_ADD ( <start_date> , <num_days> )",
-    ),
-    (
-        "sf.functions.date-add3",
-        "DATE_ADD ( <unit> , <value> , <expr> )",
-    ),
-];
-/// Snowflake's DATEADD, whose rule's shape leaves out the date part.
-const DATEADD_FORMS: &[(&str, &str)] = &[(
-    "sf.functions.dateadd",
-    "DATEADD( <date_or_time_part>, <value>, <date_or_time_expr> )",
-)];
-
 #[test]
 fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_argument_count_fits()
 {
@@ -1229,6 +1231,13 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             expected_ambiguous: &[],
         },
         ArityTestCase {
+            description: "a call of one argument fits a grammar whose `, ...` repeats that argument",
+            forms: HASH_FORMS,
+            calls: &[("HASH", 1, true)],
+            expected_forms: &["sf.functions.hash"],
+            expected_ambiguous: &[],
+        },
+        ArityTestCase {
             description: "a parsed call whose count the grammar does not take credits nothing",
             forms: DATEADD_FORMS,
             calls: &[("DATEADD", 2, true)],
@@ -1264,8 +1273,4 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             test_case.description
         );
     }
-}
-
-fn strings(values: &[&str]) -> Vec<String> {
-    values.iter().map(|value| (*value).to_owned()).collect()
 }
