@@ -119,36 +119,6 @@ statements = [
 ]
 
 [[refused]]
-id = "create-database-comment"
-refusal = "SBL0002"
-construct = "syntax:stmt_create_database"
-reason = "CREATE DATABASE with a COMMENT, in the CREATE DATABASE case and the setup of the DESCRIBE DATABASE case. Databricks keeps the comment, and SHOW and DESCRIBE show the database. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
-receipts = [
-  "translation/ddl/create-database.toml#e001",
-  "translation/utility/describe-database.toml#e001",
-]
-statements = [
-  "translation/ddl/create-database.toml#e001",
-  "translation/utility/describe-database.toml#e001",
-]
-
-[[refused]]
-id = "create-schema-comment"
-refusal = "SBL0002"
-construct = "syntax:stmt_create_schema"
-reason = "CREATE SCHEMA with a COMMENT, in the CREATE SCHEMA case, where WITH DBPROPERTIES of the user's own keys beside it converts, and in the setup of the DESCRIBE SCHEMA cases. Databricks keeps the comment, and SHOW and DESCRIBE show the schema. DuckDB keeps no comment on a schema: COMMENT ON SCHEMA raises \"Adding comments to schemas is not implemented\", so convert refuses the CREATE rather than drop the comment."
-receipts = [
-  "translation/ddl/create-schema.toml#e001",
-  "translation/utility/describe-schema.toml#e001",
-  "translation/utility/describe-schema.toml#e002",
-]
-statements = [
-  "translation/ddl/create-schema.toml#e001",
-  "translation/utility/describe-schema.toml#e001",
-  "translation/utility/describe-schema.toml#e002",
-]
-
-[[refused]]
 id = "create-function-existing"
 refusal = "SBL0002"
 construct = "node:create_function"

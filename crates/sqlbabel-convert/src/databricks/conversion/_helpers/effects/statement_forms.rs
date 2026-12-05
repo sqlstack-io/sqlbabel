@@ -5,13 +5,13 @@ use serde_json::Value;
 use crate::databricks::conversion::constants::{
     ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY,
     CHANGE_KEYWORD, COLUMN_CONSTRAINT_KEY, COMPOUND_STATEMENT_KEY, DEFAULT_KEYWORD_NODE,
-    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
+    HIVE_FORMAT_KEY, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
     PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_POLICY_OPTION, SET_LIST_KEY,
     TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 
-/// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, and each property that is a form of its own.
+/// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, a Hive storage format, and each property that is a form of its own.
 pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
     let constraints: &[Value] = items(payload, "constraints");
     let cloned = payload
@@ -45,6 +45,11 @@ pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
         keys.push(COLUMN_CONSTRAINT_KEY);
     }
     for property in items(payload, "properties") {
+        if property.pointer("/file_format_property/hive_format/boolean/value")
+            == Some(&Value::Bool(true))
+        {
+            keys.push(HIVE_FORMAT_KEY);
+        }
         keys.extend(
             TABLE_PROPERTY_KEYS
                 .iter()

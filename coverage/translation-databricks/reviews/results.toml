@@ -188,18 +188,6 @@ scope = "full"
 reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
-subject = "declared-convert-refusal:create-database-comment"
-sha256 = "7ac8482207aeee79244e68bca3fd10b1648ae93990ce6ecd857aa77624cbff69"
-scope = "full"
-reviewed_utc = "2026-12-04T12:42:50Z"
-
-[[signoff]]
-subject = "declared-convert-refusal:create-schema-comment"
-sha256 = "78d29e07ed51e4642f0f47bed8f120453dfc5baf3f06b15b5866dd5ec7770e27"
-scope = "full"
-reviewed_utc = "2026-12-04T12:42:50Z"
-
-[[signoff]]
 subject = "declared-convert-refusal:create-schema-existing"
 sha256 = "d206140af3aa3600b124b8c6e58d37f003817546c27d666cb3caaf78970e4d8c"
 scope = "full"

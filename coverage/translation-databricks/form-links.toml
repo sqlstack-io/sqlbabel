@@ -864,6 +864,14 @@ constructs = ["spelling:stmt_table_constraint"]
 forms = ["db.ddl.create-table-constraint.foreign-key-references"]
 
 [[link]]
+constructs = ["spelling:stmt_table_constraint_novalidate"]
+forms = ["db.ddl.create-table-constraint.enable-novalidate"]
+
+[[link]]
+constructs = ["spelling:stmt_column_constraint"]
+forms = ["db.ddl.create-table-constraint.references"]
+
+[[link]]
 constructs = ["spelling:stmt_partitioned_by"]
 forms = ["db.ddl.partition"]
 
@@ -918,6 +926,10 @@ forms = ["db.ddl.alter-table", "db.ddl.tblproperties.unset-tblproperties"]
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_constraint"]
 forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint_novalidate"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint.enable-novalidate"]
 
 [[link]]
 constructs = ["spelling:stmt_alter_table_drop_constraint"]
@@ -1002,6 +1014,8 @@ forms = [
   "db.expressions.identifiers.subscript-dot.syntax",
   "db.expressions.int-type.subscript-dot",
   "db.expressions.names-identifier-clause.identifier.syntax",
+  "db.expressions.names.identifier",
+  "db.expressions.names.identifier-2",
   "db.expressions.names.identifier-3",
   "db.expressions.names.subscript",
   "db.expressions.names.subscript-dot-3",
@@ -1010,7 +1024,7 @@ forms = [
   "db.expressions.timestamp-type.timestamp-ltz",
   "db.query.query",
 ]
-reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
+reason = "literals, comments, expressions, function calls, identifiers, schema, view and column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
 
 [[no_form]]
 constructs = ["fn:F", "fn:F1"]
@@ -1412,6 +1426,10 @@ forms = ["db.ddl.tblproperties.options"]
 
 [[link]]
 constructs = ["node:row_format_delimited_property"]
+forms = ["db.ddl.create-table-hiveformat"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table_hive_format"]
 forms = ["db.ddl.create-table-hiveformat"]
 
 [[link]]
