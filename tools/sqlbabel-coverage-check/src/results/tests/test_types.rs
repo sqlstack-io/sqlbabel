@@ -234,6 +234,8 @@ pub(crate) struct ObligationsCliTestCase {
     pub(crate) description: &'static str,
     /// The functions obligation file, or no obligations directory at all.
     pub(crate) obligations: Option<String>,
+    /// The `unsigned-signoffs.toml` text: both link subjects listed, or neither.
+    pub(crate) unsigned: &'static str,
     pub(crate) expected_exit: ExitCode,
     /// Met, held and unmeasured obligations in the report, and obligations in the baseline.
     pub(crate) expected_buckets: Option<(u64, u64, u64, u64)>,
@@ -257,6 +259,8 @@ pub(crate) struct ResultsRootsTestCase {
     pub(crate) evidence: &'static str,
     /// The recorded translation cases' root, under the test directory.
     pub(crate) cases: &'static str,
+    /// The `unsigned-signoffs.toml` text: both link subjects listed, or neither.
+    pub(crate) unsigned: &'static str,
     pub(crate) expected_exit: ExitCode,
 }
 

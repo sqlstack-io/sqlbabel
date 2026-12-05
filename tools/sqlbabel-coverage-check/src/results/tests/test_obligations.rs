@@ -572,20 +572,30 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
                     + &obligation(2, "cases = []\nrequired = true\nheld = \"parse gap\"")
                     + &obligation(3, "cases = []\nrequired = false\nreason = \"unspecified\""),
             ),
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::SUCCESS,
             expected_buckets: Some((1, 1, 1, 3)),
         },
         ObligationsCliTestCase {
             description: "no obligations directory fails the command, not zero obligations",
             obligations: None,
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::FAILURE,
             expected_buckets: None,
         },
         ObligationsCliTestCase {
             description: "a required obligation without cases or held fails the command",
             obligations: Some(obligation(1, "cases = []\nrequired = true")),
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::FAILURE,
             expected_buckets: None,
+        },
+        ObligationsCliTestCase {
+            description: "an unsigned link subject the list leaves out fails the measure",
+            obligations: Some(obligation(1, &citing(COUNT_IF_CASE))),
+            unsigned: "",
+            expected_exit: ExitCode::FAILURE,
+            expected_buckets: Some((1, 0, 0, 1)),
         },
     ];
     for test_case in test_cases {
@@ -593,7 +603,7 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
         let root = tree(&directory.path().join("coverage"));
         let translation = directory.path().join("coverage/translation");
         write(&translation, "form-links.toml", LINKS);
-        write(&translation, "unsigned-signoffs.toml", UNSIGNED_LINKS);
+        write(&translation, "unsigned-signoffs.toml", test_case.unsigned);
         test_case
             .obligations
             .iter()
@@ -725,24 +735,35 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
             description: "the named roots hold every case, so the files check out",
             evidence: "pinned/syntax",
             cases: "pinned/convert/cases",
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::SUCCESS,
         },
         ResultsRootsTestCase {
             description: "a missing translation cases root fails, though cases/ holds a copy",
             evidence: "pinned/syntax",
             cases: "pinned/convert/missing",
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::FAILURE,
         },
         ResultsRootsTestCase {
             description: "a translation cases root without the cited case fails, though cases/ has it",
             evidence: "pinned/syntax",
             cases: "pinned/convert/empty",
+            unsigned: UNSIGNED_LINKS,
             expected_exit: ExitCode::FAILURE,
         },
         ResultsRootsTestCase {
             description: "an evidence root without the syntax cases fails, though coverage/syntax/cases has them",
             evidence: "pinned/empty",
             cases: "pinned/convert/cases",
+            unsigned: UNSIGNED_LINKS,
+            expected_exit: ExitCode::FAILURE,
+        },
+        ResultsRootsTestCase {
+            description: "an unsigned link subject the list leaves out fails the files check",
+            evidence: "pinned/syntax",
+            cases: "pinned/convert/cases",
+            unsigned: "",
             expected_exit: ExitCode::FAILURE,
         },
     ];
@@ -754,7 +775,7 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
         count_if_cases(directory.path());
         let translation = directory.path().join("coverage/translation");
         write(&translation, "form-links.toml", LINKS);
-        write(&translation, "unsigned-signoffs.toml", UNSIGNED_LINKS);
+        write(&translation, "unsigned-signoffs.toml", test_case.unsigned);
         write(
             &translation,
             "obligations/functions.toml",
