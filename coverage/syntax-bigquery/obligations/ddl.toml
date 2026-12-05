@@ -13391,50 +13391,47 @@ target = "<`project_id.region.connection_id`>"
 note = "omit <`project_id.region.connection_id`>"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o007"
+id = "bq.ddl.create-model-remote-model-service.o041"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_NATURAL_LANGUAGE_V1'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o042"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_TRANSLATE_V3'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o043"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' |… → 'CLOUD_AI_VISION_V1'"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o044"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3'… → 'CLOUD_AI_DOCUMENT_V1' , DOCUMENT_PROCESSOR = <document_processor>"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o045"
+kind = "alternative"
+required = true
+target = "{ 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3'… → 'CLOUD_AI_SPEECH_TO_TEXT_V2' [ , SPEECH_RECOGNIZER = <speech_recognizer> ]"
+
+[[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o046"
 kind = "required_operand_missing"
 required = true
-target = "<remote_service_type>"
-note = "omit <remote_service_type>"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o008"
-kind = "operand_type_class"
-required = true
-target = "<remote_service_type>"
-note = "a valid data_type"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o009"
-kind = "negative_neighbour"
-required = true
-target = "<remote_service_type>"
-note = "a string literal in place of <remote_service_type>"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o010"
-kind = "option_present"
-required = true
-target = "[ , DOCUMENT_PROCESSOR = <document_processor> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o011"
-kind = "option_absent"
-required = true
-target = "[ , DOCUMENT_PROCESSOR = <document_processor> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o012"
-kind = "required_operand_missing"
-required = true
-target = "<document_processor> in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+target = "<document_processor>"
 note = "omit <document_processor>"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o013"
+id = "bq.ddl.create-model-remote-model-service.o047"
 kind = "operand_type_class"
 required = true
-target = "<document_processor> in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+target = "<document_processor>"
 note = "a valid operand"
 
 [[obligation]]
@@ -13566,10 +13563,10 @@ required = true
 note = "the form without its required REMOTE_SERVICE_TYPE"
 
 [[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o035"
+id = "bq.ddl.create-model-remote-model-service.o048"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required DOCUMENT_PROCESSOR in [ , DOCUMENT_PROCESSOR = <document_processor> ]"
+note = "the form without its required DOCUMENT_PROCESSOR"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-service.o036"
@@ -13578,16 +13575,16 @@ required = true
 note = "the form without its required SPEECH_RECOGNIZER in [ , SPEECH_RECOGNIZER = <speech_recognizer> ]"
 
 [[obligation]]
+id = "bq.ddl.create-model-remote-model-service.o049"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' | 'CLOUD_AI_DOCUMENT_V1' , DOCUMENT_PROCESSOR = <document_processor> | 'CLOUD_AI_SPEECH_TO_TEXT_V2' [ , SPEECH_RECOGNIZER = <speech_recognizer> ] }"
+
+[[obligation]]
 id = "bq.ddl.create-model-remote-model-service.o037"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.ddl.create-model-remote-model-service.o038"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "bq.ddl.create-model-remote-model-tuned.o001"
@@ -18162,51 +18159,6 @@ target = "<time_expression> in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.ddl.create-table-clone.o031"
-kind = "option_present"
-required = true
-target = "[ PARTITION BY <partition_expression> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o032"
-kind = "option_absent"
-required = true
-target = "[ PARTITION BY <partition_expression> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o033"
-kind = "required_operand_missing"
-required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ]"
-note = "omit <partition_expression>"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o034"
-kind = "operand_type_class"
-required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ]"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o035"
-kind = "option_present"
-required = true
-target = "[ CLUSTER BY <clustering_column_list> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o036"
-kind = "option_absent"
-required = true
-target = "[ CLUSTER BY <clustering_column_list> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o037"
-kind = "required_operand_missing"
-required = true
-target = "<clustering_column_list> in [ CLUSTER BY <clustering_column_list> ]"
-note = "omit <clustering_column_list>"
-
-[[obligation]]
 id = "bq.ddl.create-table-clone.o014"
 kind = "option_present"
 required = true
@@ -18266,18 +18218,6 @@ id = "bq.ddl.create-table-clone.o023"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OF in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o038"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required BY in [ PARTITION BY <partition_expression> ]"
-
-[[obligation]]
-id = "bq.ddl.create-table-clone.o039"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required BY in [ CLUSTER BY <clustering_column_list> ]"
 
 [[obligation]]
 id = "bq.ddl.create-table-clone.o024"

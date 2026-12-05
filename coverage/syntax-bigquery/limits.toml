@@ -7,6 +7,12 @@
 # the negative or positive it looks like. [[limit]] is a hand-written obligation with its SQL.
 
 [[reading]]
+form = "bq.ddl.create-model-remote-model-service"
+grammar_sha256 = "a141f69e3ec4d8ea4581e6ebfd3633e712332fdb56904019735dc97405001786"
+grammar = ["{ CREATE MODEL | CREATE MODEL IF NOT EXISTS | CREATE OR REPLACE MODEL } <`project_id.dataset.model_name`> REMOTE WITH CONNECTION <`project_id.region.connection_id`> OPTIONS ( REMOTE_SERVICE_TYPE = { 'CLOUD_AI_NATURAL_LANGUAGE_V1' | 'CLOUD_AI_TRANSLATE_V3' | 'CLOUD_AI_VISION_V1' | 'CLOUD_AI_DOCUMENT_V1' , DOCUMENT_PROCESSOR = <document_processor> | 'CLOUD_AI_SPEECH_TO_TEXT_V2' [ , SPEECH_RECOGNIZER = <speech_recognizer> ] } )"]
+reason = "the page's REMOTE_SERVICE_TYPE syntax lists its five values as quoted strings, and its argument notes pair the other two options with one value each: DOCUMENT_PROCESSOR must be used when the value is 'CLOUD_AI_DOCUMENT_V1' and can't be used with any other type, and SPEECH_RECOGNIZER is optional when the value is 'CLOUD_AI_SPEECH_TO_TEXT_V2' and can't be used with any other type; so each option is written after its own service type"
+
+[[reading]]
 form = "bq.security_admin.alter-project-set-options"
 grammar_sha256 = "3ca242f3653275692e5afbfd0e069a407eb166e6357a7943f2697b5669367297"
 grammar = ["ALTER PROJECT [ <project_id> ] SET OPTIONS ( <project_set_options_list> )"]
@@ -189,8 +195,8 @@ reason = "the page writes `( column | constraint_definition [, ...] )`, where th
 [[reading]]
 form = "bq.ddl.create-table-clone"
 grammar_sha256 = "bd761c134879b1291197ac86a145fc5ecea933e0cf85aa226747fad24cb1b6eb"
-grammar = ["CREATE TABLE [ IF NOT EXISTS ] <destination_table_name> CLONE <source_table_name> [ FOR SYSTEM_TIME AS OF <time_expression> ] [ PARTITION BY <partition_expression> ] [ CLUSTER BY <clustering_column_list> ] [ OPTIONS ( <table_option_list> ) ]"]
-reason = "the page writes `...` for the clauses of CREATE TABLE that follow, and says the syntax is otherwise identical to CREATE TABLE's; read as the PARTITION BY and CLUSTER BY clauses"
+grammar = ["CREATE TABLE [ IF NOT EXISTS ] <destination_table_name> CLONE <source_table_name> [ FOR SYSTEM_TIME AS OF <time_expression> ] [ OPTIONS ( <table_option_list> ) ]"]
+reason = "the page's `...` line names no clause: its Arguments and its example write only FOR SYSTEM_TIME AS OF and OPTIONS (whose options are CREATE TABLE's), and BigQuery refuses CLONE with PARTITION BY (CREATE TABLE CLONE cannot be used together with PARTITION BY), so the line is read as no further clause"
 
 [[reading]]
 form = "bq.ddl.create-table-copy"

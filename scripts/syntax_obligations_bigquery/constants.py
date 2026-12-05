@@ -292,6 +292,13 @@ TYPED_PARAMETER: dict[str, str] = dict.fromkeys(
     "INT64",
 )
 LANGUAGE_FILLS: dict[str, str] = {'"js"': "js", '"python"': "python"}
+CREATED_FUNCTION: dict[str, str] = {"function_name": "f2"}
+JS_AGGREGATE_BODY: str = (
+    "'export function initialState() { return {n: 0} } "
+    "export function aggregate(state) { state.n += 1 } "
+    "export function merge(state, other) { state.n += other.n } "
+    "export function finalize(state) { return state.n }'"
+)
 TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.alter-model": {
         "`project_id.dataset.model`": f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m2`",
@@ -341,17 +348,36 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     **dict.fromkeys(
         (
-            "bq.ddl.create-aggregate-function-statement-",
+            "bq.ddl.create-aggregate-function-statement-sql",
             "bq.ddl.create-function.as",
-            "bq.ddl.create-function.returns-language-",
-            "bq.ddl.create-procedure.",
             "bq.ddl.create-table-function",
         ),
-        TYPED_PARAMETER,
+        {**TYPED_PARAMETER, **CREATED_FUNCTION},
     ),
+    "bq.ddl.create-aggregate-function-statement-javascript": {
+        **TYPED_PARAMETER,
+        **CREATED_FUNCTION,
+        "function_body": JS_AGGREGATE_BODY,
+    },
+    "bq.ddl.create-function.returns-language-as": {
+        **TYPED_PARAMETER,
+        **CREATED_FUNCTION,
+        "javascript_code": "'return 1;'",
+    },
+    "bq.ddl.create-function.returns-language-options-as": {
+        **TYPED_PARAMETER,
+        **CREATED_FUNCTION,
+        "function_option_list": "entry_point = 'f' , runtime_version = 'python-3.11'",
+        "python_code": "'def f(*args):\\n  return 1'",
+    },
+    "bq.ddl.create-procedure.": {
+        **TYPED_PARAMETER,
+        "procedure_name": f"{DATASET_TOKEN}.p2",
+        "language": "PYTHON",
+    },
+    "bq.ddl.create-model-pca": {"float64_value": "0.5"},
     "bq.ddl.alter-table-rename-to": {"new_table_name": "t3"},
     "bq.ddl.create-model-remote-model-service": {
-        "remote_service_type": "'CLOUD_AI_DOCUMENT_V1'",
         "document_processor": "'projects/1/locations/us/processors/1'",
         "speech_recognizer": "'projects/1/locations/us/recognizers/1'",
     },
@@ -518,6 +544,7 @@ FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
         "'contribution_metric'": "'SUM(c1)'",
         "'is_test_col'": "'is_test'",
     },
+    "bq.ddl.create-model-remote-model-tuned": {"'data_split_method'": "'RANDOM'"},
     "bq.ddl.create-model-remote-model-open.endpoint": {
         "'vertex_ai_endpoint'": "'https://us-aiplatform.googleapis.com/v1/projects/p/locations/us/endpoints/1'"
     },
@@ -695,12 +722,12 @@ LITERAL_TYPE_FORMS: tuple[str, ...] = tuple(
 PARAMETERIZED_TYPE_FORMS: tuple[str, ...] = tuple(
     name for name in TYPE_FORMS if name.startswith("bq.expressions.data-types.parameterized-")
 )
-VARIABLE_CONTEXT: tuple[str, str] = ("DECLARE v1 ", "")
+COLUMN_TYPE_CONTEXT: tuple[str, str] = (f"CREATE TABLE {DATASET_TOKEN}.t3 ( c1 ", " )")
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(TABLE_FUNCTION_FORMS, TABLE_FUNCTION_CONTEXT),
     **dict.fromkeys(TYPE_FORMS, TYPE_CONTEXT),
     **dict.fromkeys(LITERAL_TYPE_FORMS, EXPRESSION_CONTEXT),
-    **dict.fromkeys(PARAMETERIZED_TYPE_FORMS, VARIABLE_CONTEXT),
+    **dict.fromkeys(PARAMETERIZED_TYPE_FORMS, COLUMN_TYPE_CONTEXT),
     **dict.fromkeys(
         (
             "bq.expressions.aggregate-function-calls.having-max-clause",
@@ -899,7 +926,7 @@ FIXTURES: tuple[Fixture, ...] = (
     ),
     Fixture(
         name="e1",
-        ddl=f"CREATE TABLE {DATASET_TOKEN}.e1 ( c1 ARRAY < FLOAT64 > , c2 INT64 , v1 INT64 )",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.e1 AS SELECT [ 1.0 , 2.0 ] AS c1 , 1 AS c2 , 1 AS v1",
     ),
     Fixture(
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"
@@ -932,6 +959,9 @@ FIXTURES: tuple[Fixture, ...] = (
     ),
 )
 ABSENT_OBJECTS: dict[str, str] = {
+    "t3": "the table a parameterized column type's case creates, which must not exist yet",
+    "f2": "the function a CREATE FUNCTION case creates, which must not exist yet",
+    "p2": "the procedure a CREATE PROCEDURE case creates, which must not exist yet",
     "m1": "a model needs paid training, a remote connection or model files in a bucket",
     DATASET_TOKEN: "a dataset token where the object name goes, to test the path reading",
     "SELECT": "a reserved keyword where the object name goes, to test identifier quoting",
