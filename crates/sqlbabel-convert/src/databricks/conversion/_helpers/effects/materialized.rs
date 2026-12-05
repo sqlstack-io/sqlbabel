@@ -11,8 +11,9 @@ use crate::databricks::conversion::_helpers::effects::maintenance::valued;
 use crate::databricks::conversion::_helpers::effects::objects::view_query;
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    DDL_RULE, INERT_STATEMENT, MATERIALIZED_STATEMENTS, MATERIALIZED_VIEW_KEY,
-    MATERIALIZED_VIEW_UTILITIES, REFRESH_POLICIES, SCHEDULE_UNITS,
+    ALTER_MATERIALIZED_VIEW, DDL_RULE, INERT_STATEMENT, INSERT_KIND, MATERIALIZED_STATEMENTS,
+    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_UTILITIES, REFRESH_MATERIALIZED_VIEW,
+    REFRESH_POLICIES, REPLACE_MATERIALIZED_VIEW, SCHEDULE_UNITS, UTILITY_STATEMENT_KIND,
 };
 
 /// `CREATE [OR REPLACE] MATERIALIZED VIEW`, `ALTER MATERIALIZED VIEW` or `REFRESH MATERIALIZED VIEW`, written as the utility statement `kind`.
@@ -24,13 +25,9 @@ pub(crate) fn materialized_view(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("utility_statement")?;
     match kind {
-        "ALTER MATERIALIZED VIEW" => schedule(operands, catalog),
-        "REFRESH MATERIALIZED VIEW" => refresh(operands, catalog),
-        _ => create(
-            kind == "CREATE OR REPLACE MATERIALIZED VIEW",
-            operands,
-            (catalog, log),
-        ),
+        ALTER_MATERIALIZED_VIEW => schedule(operands, catalog),
+        REFRESH_MATERIALIZED_VIEW => refresh(operands, (catalog, log)),
+        _ => create(kind == REPLACE_MATERIALIZED_VIEW, operands, (catalog, log)),
     }
 }
 
@@ -94,8 +91,7 @@ fn create(
         Err(_) => {}
     }
     let (sql, columns) = view_query(query, (&name, "utility_statement"), (catalog, log))?;
-    let mut sources: Vec<String> = Vec::new();
-    read_relations(query, &mut sources);
+    let sources = read_relations(query);
     catalog
         .relations
         .retain(|relation| !relation.name.eq_ignore_ascii_case(&name));
@@ -123,7 +119,10 @@ fn create(
 }
 
 /// `REFRESH MATERIALIZED VIEW name [FULL]`: the view's query run again, replacing the rows it holds, as Databricks refreshes it before returning; `ASYNC`, which returns first, is refused.
-fn refresh(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal> {
+fn refresh(
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let statement = "REFRESH MATERIALIZED VIEW";
     let table = match operands {
         [table] => table,
@@ -152,78 +151,68 @@ fn refresh(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal>
     Ok(sql)
 }
 
-/// Refuses the statement `payload` of kind `kind` after the case created a materialized view unless it leaves every view as created: a CREATE TABLE, an INSERT, UPDATE or DELETE, or a materialized-view statement, none replacing a table, and none reading a view a write left stale before a refresh. A write to a table a view read leaves that view stale.
+/// The materialized views the statement `payload` of kind `kind` leaves stale, after the case created one; refused unless it leaves every view as created: a CREATE TABLE, an INSERT, UPDATE or DELETE, or a materialized-view statement, none replacing a table, and none reading a view a write left stale before a refresh. A write to a table a view read leaves that view stale.
 pub(crate) fn after_materialized(
     kind: &str,
     payload: &Value,
-    catalog: &mut Catalog,
-) -> Result<(), Refusal> {
+    catalog: &Catalog,
+) -> Result<Vec<String>, Refusal> {
     let refuse = |reason: &str| refused_syntax(MATERIALIZED_VIEW_KEY, reason.to_owned());
     let utility = payload.get("kind").and_then(Value::as_str);
     let kept = MATERIALIZED_STATEMENTS.contains(&kind)
         && payload.get("or_replace") != Some(&Value::Bool(true))
-        && (kind != "utility_statement"
+        && (kind != UTILITY_STATEMENT_KIND
             || utility.is_some_and(|utility| MATERIALIZED_VIEW_UTILITIES.contains(&utility)));
     if !kept {
         return Err(refuse(
             "no rule converts a statement after a materialized view that may drop, replace, describe or refresh it otherwise",
         ));
     }
-    let written = match kind {
-        "insert" | "update" | "delete" => payload
-            .get("table")
-            .and_then(|table| object_name(table).ok()),
+    let written = match (kind, payload.get("table")) {
+        (INSERT_KIND | "update" | "delete", Some(table)) => Some(object_name(table)?),
         _ => None,
     };
-    if utility != Some("REFRESH MATERIALIZED VIEW") {
+    if utility != Some(REFRESH_MATERIALIZED_VIEW) {
         let mut read: Vec<String> = written.iter().cloned().collect();
-        read_relations(payload, &mut read);
-        if read.iter().any(|name| {
-            catalog
-                .stale_views
-                .iter()
-                .any(|view| view.eq_ignore_ascii_case(name))
-        }) {
+        read.extend(read_relations(payload));
+        if read.iter().any(|name| stale(catalog, name)) {
             return Err(refuse(
                 "no rule converts a read of a materialized view after a write to a table it read, before a refresh",
             ));
         }
     }
-    if let Some(written) = written {
-        let stale: Vec<String> = catalog
-            .materialized_sources
-            .iter()
-            .filter(|(_, source)| source.eq_ignore_ascii_case(&written))
-            .map(|(view, _)| view.clone())
-            .collect();
-        for view in stale {
-            if !catalog.stale_views.contains(&view) {
-                catalog.stale_views.push(view);
-            }
-        }
-    }
-    Ok(())
+    let Some(written) = written else {
+        return Ok(Vec::new());
+    };
+    Ok(catalog
+        .materialized_sources
+        .iter()
+        .filter(|(view, source)| source.eq_ignore_ascii_case(&written) && !stale(catalog, view))
+        .map(|(view, _)| view.clone())
+        .collect())
 }
 
-/// The names of the tables and views `query` reads, added to `read`.
-pub(crate) fn read_relations(query: &Value, read: &mut Vec<String>) {
+/// Whether a write left the materialized view `name` stale since its last refresh, compared without case.
+fn stale(catalog: &Catalog, name: &str) -> bool {
+    catalog
+        .stale_views
+        .iter()
+        .any(|view| view.eq_ignore_ascii_case(name))
+}
+
+/// The names of the tables and views `query` reads.
+pub(crate) fn read_relations(query: &Value) -> Vec<String> {
     match query {
         Value::Object(fields) => {
-            if let Some(("table", _)) = node_kind(query)
-                && let Ok(name) = object_name(query)
-            {
-                read.push(name);
-            }
-            for value in fields.values() {
-                read_relations(value, read);
-            }
+            let mut read: Vec<String> = match node_kind(query) {
+                Some(("table", _)) => object_name(query).into_iter().collect(),
+                _ => Vec::new(),
+            };
+            read.extend(fields.values().flat_map(read_relations));
+            read
         }
-        Value::Array(items) => {
-            for item in items {
-                read_relations(item, read);
-            }
-        }
-        _ => {}
+        Value::Array(items) => items.iter().flat_map(read_relations).collect(),
+        _ => Vec::new(),
     }
 }
 
@@ -260,10 +249,14 @@ fn schedule(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal
                 Some("ADD SCHEDULE EVERY" | "ALTER SCHEDULE EVERY")
             ) && valued(unit).is_none() =>
         {
-            let count = valued(every)
+            let count = match valued(every)
                 .and_then(|value| value.pointer("/literal/value"))
                 .and_then(Value::as_str)
-                .and_then(|count| count.parse::<u64>().ok());
+                .map(str::parse::<u64>)
+            {
+                Some(Ok(count)) => Some(count),
+                _ => None,
+            };
             let most = words(unit).and_then(|unit| {
                 SCHEDULE_UNITS
                     .iter()

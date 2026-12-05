@@ -97,7 +97,7 @@ pub(crate) fn utility(
         ("CLEAR CACHE", _) => clear_cache(operands, (catalog, log)),
         ("REPAIR TABLE" | "MSCK REPAIR TABLE", _) => repair_table(operands, (catalog, log)),
         ("DROP BLOOMFILTER INDEX ON", _) => drop_bloom_filter_index(operands, (catalog, log)),
-        ("SET COLLATION", _) => session_collation(operands, catalog),
+        ("SET COLLATION", _) => session_collation(operands, (catalog, log)),
         ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
         ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),
         (kind, _) => Err(refused(
@@ -108,7 +108,10 @@ pub(crate) fn utility(
 }
 
 /// `SET COLLATION UTF8_LCASE` or `SET COLLATION UTF8_BINARY`, which changes how the session compares string literals; DuckDB is not told, as the statements after it convert under it.
-fn session_collation(operands: &[Value], catalog: &mut Catalog) -> Result<String, Refusal> {
+fn session_collation(
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     catalog.outside_transaction("utility_statement")?;
     let name = match operands {
         [name] => name
@@ -302,7 +305,12 @@ pub(crate) fn set(
     let (mut written, mut tagged): (Vec<String>, bool) = (Vec::new(), false);
     for item in items {
         let item = understood(item, "set_item", &["kind", "name", "value"])?;
-        if field(item, "kind").is_null() && evaluation_setting(item, catalog)? {
+        if field(item, "kind").is_null()
+            && let Some((setting, key)) = evaluation_setting(item)
+        {
+            if !catalog.unreset.iter().any(|(set, _)| *set == setting) {
+                catalog.unreset.push((setting, key));
+            }
             continue;
         }
         if field(item, "kind").is_null() && inert_setting(item)? {
@@ -358,28 +366,14 @@ fn query_tag(item: &serde_json::Map<String, Value>) -> Option<(String, String)> 
     Some((key.to_owned(), value.to_owned()))
 }
 
-/// Whether one SET item sets a setting that changes how Databricks evaluates later statements, such as `ANSI_MODE`: it converts to nothing, and no later statement converts until a RESET restores it.
-fn evaluation_setting(
-    item: &serde_json::Map<String, Value>,
-    catalog: &mut Catalog,
-) -> Result<bool, Refusal> {
+/// The setting one SET item sets, with the key of its SET, when it changes how Databricks evaluates later statements, such as `ANSI_MODE`: it converts to nothing, and no later statement converts until a RESET restores it.
+fn evaluation_setting(item: &serde_json::Map<String, Value>) -> Option<(String, &'static str)> {
     let name = field(item, "name");
-    let Some(named) = name.pointer("/identifier/name").and_then(Value::as_str) else {
-        return Ok(false);
-    };
-    let Some(setting) = EVALUATION_SETTINGS
+    let named = name.pointer("/identifier/name").and_then(Value::as_str)?;
+    let setting = EVALUATION_SETTINGS
         .iter()
-        .find(|setting| setting.eq_ignore_ascii_case(named))
-    else {
-        return Ok(false);
-    };
-    let Some(key) = setting_key(name) else {
-        return Ok(false);
-    };
-    if !catalog.unreset.iter().any(|(set, _)| set == setting) {
-        catalog.unreset.push(((*setting).to_owned(), key));
-    }
-    Ok(true)
+        .find(|setting| setting.eq_ignore_ascii_case(named))?;
+    Some(((*setting).to_owned(), setting_key(name)?))
 }
 
 /// `RESET` of a setting that changes nothing on DuckDB, which converts to nothing; of a setting that changes how Databricks evaluates later statements, which restores it; or of the time zone, which DuckDB sets back to the zone a Databricks session starts in. Resetting any other setting is refused.

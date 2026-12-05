@@ -25,11 +25,11 @@ use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, cr
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, DATE_FUNCTION_RULE, FOREIGN_KEYED_STATEMENTS,
-    LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS, MAX_TREE_DEPTH, MOVED_STATEMENTS,
-    RETURNED_UTILITIES, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE,
-    UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT,
-    ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, COMPARISON_OPERANDS, DATE_FUNCTION_RULE,
+    FOREIGN_KEYED_STATEMENTS, INSERT_KIND, LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS,
+    MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
+    ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
@@ -114,7 +114,11 @@ pub(crate) fn effect_node(
         .iter()
         .any(|relation| relation.materialized)
     {
-        after_materialized(kind, payload, catalog)?;
+        for view in after_materialized(kind, payload, catalog)? {
+            if !catalog.stale_views.contains(&view) {
+                catalog.stale_views.push(view);
+            }
+        }
     }
     if let Some(position) = &catalog.position
         && !moved_statement(kind, payload)
@@ -230,23 +234,23 @@ fn lower_case_session(mut node: Value) -> Result<Value, Refusal> {
             &node,
         ));
     }
-    if kind == "insert" {
-        lower_case_literals(&mut node, false)?;
+    if kind == INSERT_KIND {
+        node = lower_case_literals(node, false)?;
     }
     Ok(node)
 }
 
-/// Marks each string literal `node` compares `COLLATE UTF8_LCASE`, as a UTF8_LCASE session compares it; a string literal that is not a comparison's operand is refused unless `stored`, a value a SELECT list or VALUES row returns as it is.
-fn lower_case_literals(node: &mut Value, stored: bool) -> Result<(), Refusal> {
+/// `node` with each string literal it compares marked `COLLATE UTF8_LCASE`, as a UTF8_LCASE session compares it; a string literal that is not a comparison's operand is refused unless `stored`, a value a SELECT list or VALUES row returns as it is.
+fn lower_case_literals(node: Value, stored: bool) -> Result<Value, Refusal> {
     let text = |value: &Value| {
         value
             .pointer("/literal/literal_type")
             .and_then(Value::as_str)
             == Some("string")
     };
-    if text(node) {
+    if text(&node) {
         return match stored {
-            true => Ok(()),
+            true => Ok(node),
             false => Err(refused(
                 COLLATION_KIND,
                 "no rule shows how the session collation UTF8_LCASE changes this string literal's use"
@@ -254,70 +258,80 @@ fn lower_case_literals(node: &mut Value, stored: bool) -> Result<(), Refusal> {
             )),
         };
     }
-    let kind = node_kind(node).map(|(kind, _)| kind.to_owned());
+    let kind = node_kind(&node).map(|(kind, _)| kind.to_owned());
     match (kind.as_deref(), node) {
-        (Some(kind), Value::Object(fields)) if COMPARISON_KINDS.contains(&kind) => {
-            for side in ["left", "right"] {
-                let Some(operand) = fields
-                    .get_mut(kind)
-                    .and_then(|payload| payload.get_mut(side))
-                else {
-                    continue;
-                };
-                if text(operand) {
-                    *operand = json!({COLLATION_KIND: {
-                        "this": operand.take(),
-                        "collation": LOWER_CASE_COLLATION,
-                        "quoted": false,
-                        "double_quoted": false,
-                    }});
-                } else {
-                    lower_case_literals(operand, false)?;
+        (Some(kind), Value::Object(mut fields)) if COMPARISON_KINDS.contains(&kind) => {
+            if let Some(payload) = fields.get_mut(kind) {
+                for side in COMPARISON_OPERANDS {
+                    let Some(operand) = payload.get_mut(*side) else {
+                        continue;
+                    };
+                    let taken = operand.take();
+                    *operand = match text(&taken) {
+                        true => json!({COLLATION_KIND: {
+                            "this": taken,
+                            "collation": LOWER_CASE_COLLATION,
+                            "quoted": false,
+                            "double_quoted": false,
+                        }}),
+                        false => lower_case_literals(taken, false)?,
+                    };
                 }
             }
-            Ok(())
+            Ok(Value::Object(fields))
         }
-        (Some("alias"), Value::Object(fields)) => match fields
-            .get_mut("alias")
-            .and_then(|alias| alias.get_mut("this"))
-        {
-            Some(aliased) => lower_case_literals(aliased, stored),
-            None => Ok(()),
-        },
-        (Some(kind @ ("select" | "insert")), Value::Object(fields)) => {
+        (Some("alias"), Value::Object(mut fields)) => {
+            if let Some(aliased) = fields
+                .get_mut("alias")
+                .and_then(|alias| alias.get_mut("this"))
+            {
+                *aliased = lower_case_literals(aliased.take(), stored)?;
+            }
+            Ok(Value::Object(fields))
+        }
+        (Some(kind @ ("select" | "insert")), Value::Object(mut fields)) => {
             let listed = match kind {
                 "select" => "expressions",
                 _ => "values",
             };
-            let Some(Value::Object(payload)) = fields.get_mut(kind) else {
-                return Ok(());
-            };
-            for (name, value) in payload.iter_mut() {
-                match (name == listed, value) {
-                    (true, Value::Array(items)) => {
-                        for item in items {
-                            match item {
-                                Value::Array(cells) => {
-                                    for cell in cells {
-                                        lower_case_literals(cell, true)?;
-                                    }
-                                }
-                                item => lower_case_literals(item, true)?,
-                            }
-                        }
-                    }
-                    (_, value) => lower_case_literals(value, false)?,
+            if let Some(Value::Object(payload)) = fields.get_mut(kind) {
+                for (name, value) in payload.iter_mut() {
+                    *value = match (name == listed, value.take()) {
+                        (true, Value::Array(items)) => Value::Array(
+                            items
+                                .into_iter()
+                                .map(stored_values)
+                                .collect::<Result<_, _>>()?,
+                        ),
+                        (_, value) => lower_case_literals(value, false)?,
+                    };
                 }
             }
-            Ok(())
+            Ok(Value::Object(fields))
         }
         (_, Value::Object(fields)) => fields
-            .values_mut()
-            .try_for_each(|value| lower_case_literals(value, false)),
+            .into_iter()
+            .map(|(key, value)| Ok((key, lower_case_literals(value, false)?)))
+            .collect::<Result<_, Refusal>>()
+            .map(Value::Object),
         (_, Value::Array(items)) => items
-            .iter_mut()
-            .try_for_each(|value| lower_case_literals(value, false)),
-        _ => Ok(()),
+            .into_iter()
+            .map(|value| lower_case_literals(value, false))
+            .collect::<Result<_, _>>()
+            .map(Value::Array),
+        (_, node) => Ok(node),
+    }
+}
+
+/// One item of a SELECT list or VALUES row, whose string literals the statement returns or stores as they are.
+fn stored_values(item: Value) -> Result<Value, Refusal> {
+    match item {
+        Value::Array(cells) => cells
+            .into_iter()
+            .map(|cell| lower_case_literals(cell, true))
+            .collect::<Result<_, _>>()
+            .map(Value::Array),
+        item => lower_case_literals(item, true),
     }
 }
 

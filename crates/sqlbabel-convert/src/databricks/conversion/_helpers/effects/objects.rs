@@ -200,48 +200,8 @@ pub(crate) fn create_table(
             (format!("{head} ({})", column_list(&columns)), columns)
         }
         (None, Value::Null) => {
-            let (columns, keyed, referencing) = defined_columns(create, &features, (catalog, log))?;
-            if referencing {
-                catalog.foreign_key = Some(COLUMN_CONSTRAINT_KEY);
-            }
-            let (foreign, constraints): (Vec<&Value>, Vec<&Value>) = constraints
-                .iter()
-                .partition(|constraint| constraint.get("ForeignKey").is_some());
-            for constraint in foreign {
-                let key = constraint_key(
-                    constraint,
-                    (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
-                );
-                let body = &constraint["ForeignKey"];
-                let local: Vec<String> = list_of(body, "columns")
-                    .iter()
-                    .map(identifier)
-                    .collect::<Result<_, _>>()?;
-                if !field_of(body, "on_delete").is_null() || !field_of(body, "on_update").is_null()
-                {
-                    return Err(refused_syntax(
-                        key,
-                        "no rule converts a foreign key with a referential action, which Databricks rejects".to_owned(),
-                    ));
-                }
-                foreign_key(
-                    (&local, &columns),
-                    (field_of(body, "references"), body.get("modifiers")),
-                    catalog,
-                    key,
-                )?;
-                catalog.foreign_key = Some(key);
-            }
-            primary_key = match (primary_keys(&constraints, &columns)?, keyed) {
-                (None, keyed) => keyed,
-                (key, None) => key,
-                (Some(_), Some(_)) => {
-                    return Err(refused(
-                        "create_table",
-                        "a table has one primary key, and Databricks rejects a second".to_owned(),
-                    ));
-                }
-            };
+            let (columns, key) = keyed_columns(create, &constraints, &features, (catalog, log))?;
+            primary_key = key;
             (format!("{head} ({})", column_list(&columns)), columns)
         }
         (None, query) if list(create, "columns").is_empty() && constraints.is_empty() => {
@@ -286,6 +246,57 @@ pub(crate) fn create_table(
     });
     catalog.temporary_tables |= temporary;
     Ok(sql)
+}
+
+/// The columns of a `CREATE TABLE` that lists its own, with its primary key, written on a column or as a table constraint; each informational foreign key, on a column or the table, must name the primary key of a table the case created.
+fn keyed_columns(
+    create: &serde_json::Map<String, Value>,
+    constraints: &[&Value],
+    features: &Features,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<(Vec<Column>, Option<PrimaryKey>), Refusal> {
+    let (columns, keyed, referencing) = defined_columns(create, features, (catalog, log))?;
+    if referencing {
+        catalog.foreign_key = Some(COLUMN_CONSTRAINT_KEY);
+    }
+    let (foreign, constraints): (Vec<&Value>, Vec<&Value>) = constraints
+        .iter()
+        .partition(|constraint| constraint.get("ForeignKey").is_some());
+    for constraint in foreign {
+        let key = constraint_key(
+            constraint,
+            (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+        );
+        let body = &constraint["ForeignKey"];
+        let local: Vec<String> = list_of(body, "columns")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?;
+        if !field_of(body, "on_delete").is_null() || !field_of(body, "on_update").is_null() {
+            return Err(refused_syntax(
+                key,
+                "no rule converts a foreign key with a referential action, which Databricks rejects".to_owned(),
+            ));
+        }
+        foreign_key(
+            (&local, &columns),
+            (field_of(body, "references"), body.get("modifiers")),
+            catalog,
+            key,
+        )?;
+        catalog.foreign_key = Some(key);
+    }
+    let primary_key = match (primary_keys(&constraints, &columns)?, keyed) {
+        (None, keyed) => keyed,
+        (key, None) => key,
+        (Some(_), Some(_)) => {
+            return Err(refused(
+                "create_table",
+                "a table has one primary key, and Databricks rejects a second".to_owned(),
+            ));
+        }
+    };
+    Ok((columns, primary_key))
 }
 
 /// Refuses a `CREATE TEMPORARY TABLE` outside the shape recorded: a new unqualified name, its own columns, no properties, no OR REPLACE or IF NOT EXISTS, and no rows returned for it.
@@ -446,10 +457,14 @@ fn column_constraints(node: &mut Value) -> Result<Vec<ColumnConstraint>, Refusal
                 .to_owned(),
         )
     };
-    let order: Vec<String> = fields
+    let order: Vec<String> = match fields
         .remove("constraint_order")
-        .and_then(|order| serde_json::from_value(order).ok())
-        .unwrap_or_default();
+        .map(serde_json::from_value)
+    {
+        None => Vec::new(),
+        Some(Ok(order)) => order,
+        Some(Err(_)) => return Err(refuse()),
+    };
     let names = fields.remove("constraint_names").unwrap_or(Value::Null);
     let modifiers = fields.remove("constraint_modifiers").unwrap_or(Value::Null);
     let constraints = fields.remove("constraints").unwrap_or(Value::Null);

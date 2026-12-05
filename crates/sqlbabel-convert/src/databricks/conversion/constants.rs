@@ -1578,6 +1578,8 @@ pub const BLOOM_FILTER_INDEX_PREFIX: &str = "sqlbabel_bloomfilter_";
 pub const ANALYZE_TABLES_STATISTICS: &[&str] = &["COMPUTE STATISTICS", "COMPUTE STATISTICS NOSCAN"];
 /// The utility kind of `ANALYZE TABLES COMPUTE STATISTICS` written without a schema, whose operands are only `NOSCAN`.
 pub const ANALYZE_TABLES_COMPUTED: &str = "ANALYZE TABLES COMPUTE STATISTICS";
+/// The option `ANALYZE TABLES ... COMPUTE STATISTICS` may end with, which skips reading the rows.
+pub const NOSCAN_OPTION: &str = "NOSCAN";
 /// The rule converting caching, statistics and refreshes of a table the case created, which change nothing a later read sees.
 pub const MAINTENANCE_RULE: &str = "rule.databricks.maintenance";
 /// The statistics `ANALYZE TABLE` computes that no rule reads otherwise: of the table, or of all its columns too.
@@ -1626,10 +1628,16 @@ pub const MATERIALIZED_STATEMENTS: &[&str] = &[
 /// The utility statements that create, alter or refresh a materialized view.
 pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
     "CREATE MATERIALIZED VIEW",
-    "CREATE OR REPLACE MATERIALIZED VIEW",
-    "ALTER MATERIALIZED VIEW",
-    "REFRESH MATERIALIZED VIEW",
+    REPLACE_MATERIALIZED_VIEW,
+    ALTER_MATERIALIZED_VIEW,
+    REFRESH_MATERIALIZED_VIEW,
 ];
+/// The utility statement replacing a materialized view.
+pub const REPLACE_MATERIALIZED_VIEW: &str = "CREATE OR REPLACE MATERIALIZED VIEW";
+/// The utility statement scheduling a materialized view.
+pub const ALTER_MATERIALIZED_VIEW: &str = "ALTER MATERIALIZED VIEW";
+/// The utility statement refreshing a materialized view.
+pub const REFRESH_MATERIALIZED_VIEW: &str = "REFRESH MATERIALIZED VIEW";
 /// The refresh policies `CREATE MATERIALIZED VIEW` may name: each decides only how a later refresh runs, not the rows it returns when created.
 pub const REFRESH_POLICIES: &[&str] = &[
     "REFRESH POLICY INCREMENTAL",
@@ -1653,6 +1661,14 @@ pub const SHOWN_CATALOG_COLUMN: &str = "catalog";
 pub const SHOWN_SCHEMA_COLUMN: &str = "databaseName";
 /// The statement kind that may write a temporary table: the recordings show only INSERT doing so.
 pub const TEMPORARY_WRITE_KIND: &str = "insert";
+/// The parser's node of an INSERT.
+pub const INSERT_KIND: &str = "insert";
+/// The parser's node of a statement it reads only as words and operands, such as CLEAR CACHE or REFRESH.
+pub const UTILITY_STATEMENT_KIND: &str = "utility_statement";
+/// The field of a query block holding its common tables.
+pub const COMMON_TABLES_FIELD: &str = "with";
+/// The operands of a comparison node.
+pub const COMPARISON_OPERANDS: &[&str] = &["left", "right"];
 /// The key of `DROP {TEMPORARY | TEMP} TABLE`.
 pub const DROP_TEMPORARY_TABLE_KEY: &str = "stmt_drop_temporary_table";
 /// The DuckDB catalog that holds temporary tables.

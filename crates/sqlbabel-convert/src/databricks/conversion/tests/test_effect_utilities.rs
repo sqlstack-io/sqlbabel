@@ -1,0 +1,748 @@
+//! Databricks catalog, schema and USE statements, SHOW and DESCRIBE, session settings, informational keys and the statements Databricks rejects, converted to DuckDB or refused.
+
+use crate::databricks::analysis::main::analyze_effect::analyze_effect;
+use crate::databricks::conversion::tests::test_types::EffectTestCase;
+
+#[test]
+fn given_catalogs_schemas_and_use_when_converted_then_names_resolve_where_the_session_is() {
+    let test_cases = [
+        EffectTestCase {
+            description: "a view in a schema the case created is created there and read by its qualified name",
+            setup: &["CREATE TABLE t (a INT, b STRING)", "CREATE SCHEMA s1"],
+            statements: &[
+                "CREATE VIEW s1.v1 AS SELECT a, b FROM t WHERE a > 1",
+                "INSERT INTO t SELECT a + 10, b FROM s1.v1",
+            ],
+            expected_statements: &[
+                "CREATE VIEW \"s1\".\"v1\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE (\"a\" > 1)",
+                "INSERT INTO \"t\" SELECT (\"a\" + 10) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"s1\".\"v1\" AS \"v1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a view in a schema the case did not create is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CREATE VIEW s9.v1 AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "an object of another schema",
+        },
+        EffectTestCase {
+            description: "USE of a schema the case created moves the names written without one into it",
+            setup: &["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"],
+            statements: &[
+                "USE SCHEMA s1",
+                "CREATE TABLE u (a INT)",
+                "INSERT INTO u VALUES (1)",
+            ],
+            expected_statements: &[
+                "USE \"memory\".\"s1\"",
+                "CREATE TABLE \"s1\".\"u\" (\"a\" INTEGER)",
+                "INSERT INTO \"s1\".\"u\" VALUES (1)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "after USE, a table of the case's own schema no longer resolves",
+            setup: &["CREATE TABLE t (a INT)", "CREATE SCHEMA s1"],
+            statements: &["USE s1", "INSERT INTO t VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define the table or view `s1.t`",
+        },
+        EffectTestCase {
+            description: "after USE, an INSERT of a query, whose reads may resolve otherwise, is refused",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["USE s1", "INSERT INTO u SELECT a FROM u"],
+            expected_statements: &[],
+            expected_refusal: "after USE moved the session to `s1`",
+        },
+        EffectTestCase {
+            description: "after USE, an UPDATE is refused",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["USE DATABASE s1", "UPDATE u SET a = 1"],
+            expected_statements: &[],
+            expected_refusal: "after USE moved the session to `s1`",
+        },
+        EffectTestCase {
+            description: "USE CATALOG moves to the catalog's default schema, which its CREATE CATALOG makes in DuckDB",
+            setup: &[],
+            statements: &[
+                "CREATE CATALOG c1 COMMENT 'c'",
+                "SET CATALOG c1",
+                "CREATE TABLE u (a INT)",
+            ],
+            expected_statements: &[
+                "ATTACH ':memory:' AS \"c1\"; CREATE SCHEMA \"c1\".\"default\"",
+                "USE \"c1\".\"default\"",
+                "CREATE TABLE \"c1\".\"default\".\"u\" (\"a\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "USE of a catalog the case did not create is refused",
+            setup: &[],
+            statements: &["USE CATALOG c9"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create the catalog `c9`",
+        },
+        EffectTestCase {
+            description: "a schema of a catalog the case created is created there",
+            setup: &["CREATE CATALOG c1"],
+            statements: &["CREATE SCHEMA c1.s1"],
+            expected_statements: &["CREATE SCHEMA \"c1\".\"s1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a schema of a catalog the case did not create is refused",
+            setup: &[],
+            statements: &["CREATE SCHEMA c9.s1"],
+            expected_statements: &[],
+            expected_refusal: "a catalog the case did not create",
+        },
+        EffectTestCase {
+            description: "DROP CATALOG without CASCADE, whose effect no recording shows, is refused",
+            setup: &["CREATE CATALOG c1"],
+            statements: &["DROP CATALOG c1"],
+            expected_statements: &[],
+            expected_refusal: "without CASCADE",
+        },
+        EffectTestCase {
+            description: "DROP CATALOG of the catalog the session is in is refused, as DuckDB does not detach it",
+            setup: &["CREATE CATALOG c1", "USE CATALOG c1"],
+            statements: &["DROP CATALOG c1 CASCADE"],
+            expected_statements: &[],
+            expected_refusal: "the session is in `c1`",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA without CASCADE of a schema holding a table raises as Databricks does",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["DROP SCHEMA s1"],
+            expected_statements: &[
+                "SELECT error('argument rejected: DROP SCHEMA without CASCADE of a schema holding objects: `s1`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA CASCADE drops the schema's tables, which no longer resolve",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["DROP DATABASE s1 CASCADE", "INSERT INTO s1.u VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define the table or view `s1.u`",
+        },
+        EffectTestCase {
+            description: "DROP SCHEMA of a schema the case did not create is refused",
+            setup: &[],
+            statements: &["DROP SCHEMA IF EXISTS s9"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create the schema `s9`",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES with a pattern of more than plain names, `*` and `|` is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SHOW TABLES LIKE 't_1'"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the pattern `t_1`",
+        },
+        EffectTestCase {
+            description: "SHOW TABLES after a temporary table is refused",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["SHOW TABLES"],
+            expected_statements: &[],
+            expected_refusal: "lists a temporary table",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                converted.map_or_else(|_| Vec::new(), |converted| converted.statements),
+                reason.contains(test_case.expected_refusal),
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_show_and_describe_when_converted_then_they_return_the_rows_databricks_returns_or_are_refused()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "DESCRIBE TABLE shows the comment an ALTER COLUMN gave, not the one the table was created with",
+            setup: &["CREATE TABLE t (a INT COMMENT 'k', b DECIMAL(10,2))"],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a COMMENT 'z'",
+                "DESCRIBE TABLE t",
+            ],
+            expected_statements: &[
+                "COMMENT ON COLUMN \"t\".\"a\" IS 'z'",
+                "SELECT col_name, data_type, comment FROM (VALUES (1, 'a', 'int', 'z'), (2, 'b', 'decimal(10,2)', CAST(NULL AS VARCHAR))) AS described(position, col_name, data_type, comment) ORDER BY position",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DESCRIBE TABLE of a view, whose column comments the catalog does not keep, is refused",
+            setup: &["CREATE TABLE t (a INT)", "CREATE VIEW v AS SELECT a FROM t"],
+            statements: &["DESCRIBE TABLE v"],
+            expected_statements: &[],
+            expected_refusal: "`v` is a view",
+        },
+        EffectTestCase {
+            description: "SHOW COLUMNS of a table in a schema the case created reads that schema",
+            setup: &["CREATE SCHEMA s1", "CREATE TABLE s1.u (a INT)"],
+            statements: &["SHOW COLUMNS IN s1.u"],
+            expected_statements: &[
+                "SELECT column_name AS col_name FROM information_schema.columns WHERE table_catalog = 'memory' AND table_schema = 's1' AND table_name = 'u' ORDER BY ordinal_position",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DESCRIBE FUNCTION of a function of two parameters, whose layout no recording shows, is refused",
+            setup: &["CREATE FUNCTION f(a INT, b INT) RETURNS INT RETURN a + b"],
+            statements: &["DESCRIBE FUNCTION f"],
+            expected_statements: &[],
+            expected_refusal: "other than one parameter",
+        },
+        EffectTestCase {
+            description: "SHOW USER FUNCTIONS after a temporary function is refused",
+            setup: &["CREATE TEMPORARY FUNCTION g(x INT) RETURNS INT RETURN x"],
+            statements: &["SHOW USER FUNCTIONS"],
+            expected_statements: &[],
+            expected_refusal: "temporary SQL function",
+        },
+        EffectTestCase {
+            description: "DESCRIBE QUERY of a nested type, which Databricks writes otherwise, is refused",
+            setup: &[],
+            statements: &["DESCRIBE QUERY SELECT array(1, 2) AS a"],
+            expected_statements: &[],
+            expected_refusal: "no rule shows how Databricks describes a ARRAY",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                converted.map_or_else(|_| Vec::new(), |converted| converted.statements),
+                reason.contains(test_case.expected_refusal),
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_session_settings_when_converted_then_later_statements_convert_under_them_or_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, string literals a comparison reads compare by their lower case",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "INSERT INTO t SELECT 3, 'eq' WHERE 'A' = 'a'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT 3 AS \"sqlbabel_column_0\", 'eq' AS \"sqlbabel_column_1\" WHERE (lower(replace(replace('A', 'İ', 'i\u{307}'), 'ς', 'σ')) = lower(replace(replace('a', 'İ', 'i\u{307}'), 'ς', 'σ')))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, a string literal a function reads is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "INSERT INTO t SELECT 3, upper('a')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the session collation UTF8_LCASE changes",
+        },
+        EffectTestCase {
+            description: "under SET COLLATION UTF8_LCASE, an UPDATE is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET COLLATION UTF8_LCASE", "UPDATE t SET b = 'x'"],
+            expected_statements: &[],
+            expected_refusal: "under the session collation UTF8_LCASE",
+        },
+        EffectTestCase {
+            description: "SET COLLATION UTF8_BINARY restores comparing byte by byte",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET COLLATION UTF8_LCASE",
+                "SET COLLATION UTF8_BINARY",
+                "UPDATE t SET b = 'x'",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "UPDATE \"t\" SET \"b\" = 'x'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a statement after SET ANSI_MODE is refused until RESET restores it",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "RESET ANSI_MODE",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "RESET TIMEZONE sets DuckDB to the zone a Databricks session starts in",
+            setup: &[],
+            statements: &["SET TIME ZONE 'America/New_York'", "RESET TIMEZONE"],
+            expected_statements: &[
+                "SET TimeZone = 'America/New_York'",
+                "SET TimeZone = 'Etc/UTC'",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a statement timeout beyond the 48 hours Databricks accepts is refused",
+            setup: &[],
+            statements: &["SET STATEMENT_TIMEOUT = 172801"],
+            expected_statements: &[],
+            expected_refusal: "a value Databricks may reject",
+        },
+        EffectTestCase {
+            description: "TO_DATE of a day its month does not hold raises as Databricks fails to parse it",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "INSERT INTO t SELECT 2, CAST(to_date('2026-02-30', 'yyyy-MM-dd') AS STRING)",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" SELECT 2 AS \"sqlbabel_column_0\", (CASE WHEN CAST(error('invalid timestamp field format: the text is no valid timestamp') AS DATE) IS NULL THEN NULL WHEN year(CAST(error('invalid timestamp field format: the text is no valid timestamp') AS DATE)) BETWEEN 1 AND 9999 THEN CAST(CAST(error('invalid timestamp field format: the text is no valid timestamp') AS DATE) AS VARCHAR) ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END) AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (written, reason.contains(test_case.expected_refusal)),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_informational_keys_and_rejected_statements_when_converted_then_they_change_nothing_or_raise_as_databricks()
+ {
+    const KEYED: &str = "CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))";
+    const MANAGED: &str = "CREATE TABLE m (a INT, b STRING) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')";
+    let test_cases = [
+        EffectTestCase {
+            description: "CREATE MATERIALIZED VIEW stores its query's rows when created, whatever its refresh policy",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE MATERIALIZED VIEW mv REFRESH POLICY AUTO AS SELECT a, b FROM t WHERE a > 1",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"mv\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE (\"a\" > 1)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "IF NOT EXISTS of a materialized view that exists changes nothing, and OR REPLACE replaces it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "CREATE MATERIALIZED VIEW IF NOT EXISTS mv AS SELECT b FROM t",
+                "CREATE OR REPLACE MATERIALIZED VIEW mv AS SELECT a + 10 AS a FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CREATE OR REPLACE TABLE \"mv\" AS SELECT (\"a\" + 10) AS \"a\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a schedule is added, altered and dropped as nothing",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR",
+                "ALTER MATERIALIZED VIEW mv ALTER SCHEDULE EVERY 2 DAYS",
+                "ALTER MATERIALIZED VIEW mv DROP SCHEDULE",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP SCHEDULE of a materialized view without one is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv DROP SCHEDULE"],
+            expected_statements: &[],
+            expected_refusal: "has no schedule",
+        },
+        EffectTestCase {
+            description: "a schedule beyond the hours Databricks accepts is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 73 HOURS"],
+            expected_statements: &[],
+            expected_refusal: "interval Databricks may reject",
+        },
+        EffectTestCase {
+            description: "a read of a materialized view after a write to a table it read is refused until refreshed",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE TABLE log (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "DELETE FROM t WHERE a = 1",
+                "INSERT INTO log SELECT a FROM mv",
+            ],
+            expected_statements: &[],
+            expected_refusal: "before a refresh",
+        },
+        EffectTestCase {
+            description: "REFRESH MATERIALIZED VIEW runs its query again, so a later read sees the write",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE TABLE log (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t WHERE a > 1",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (4)",
+                "REFRESH MATERIALIZED VIEW mv FULL",
+                "INSERT INTO log SELECT a FROM mv",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (4)",
+                "CREATE OR REPLACE TABLE \"mv\" AS SELECT \"a\" AS \"a\" FROM \"t\" WHERE (\"a\" > 1)",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\" FROM \"mv\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REFRESH ASYNC, which returns before the refresh ends, is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["REFRESH MATERIALIZED VIEW mv ASYNC"],
+            expected_statements: &[],
+            expected_refusal: "no rule reads this REFRESH",
+        },
+        EffectTestCase {
+            description: "an INSERT into a materialized view is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["INSERT INTO mv VALUES (9)"],
+            expected_statements: &[],
+            expected_refusal: "is a view",
+        },
+        EffectTestCase {
+            description: "a managed table stored as a Hive format raises, and an INSERT naming it fails as of a missing table",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE TABLE u (a INT, b STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE",
+                "INSERT INTO u SELECT a, b FROM t",
+                "INSERT INTO t SELECT a, b FROM u",
+            ],
+            expected_statements: &[
+                "SELECT error('statement unsupported: a managed table `u` stored in a Hive format')",
+                "SELECT * FROM \"u\"",
+                "SELECT * FROM \"u\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a Hive-format table replacing another is refused",
+            setup: &[],
+            statements: &["CREATE OR REPLACE TABLE u (a INT) STORED AS PARQUET"],
+            expected_statements: &[],
+            expected_refusal: "stored in a Hive format",
+        },
+        EffectTestCase {
+            description: "a column REFERENCES NOT ENFORCED of the referenced key's type tells DuckDB nothing",
+            setup: &[KEYED],
+            statements: &["CREATE TABLE u (a INT FOREIGN KEY REFERENCES p NOT ENFORCED, b STRING)"],
+            expected_statements: &["CREATE TABLE \"u\" (\"a\" INTEGER, \"b\" VARCHAR)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a foreign key to a table without a primary key is refused",
+            setup: &["CREATE TABLE p (a INT NOT NULL)"],
+            statements: &["CREATE TABLE u (a INT REFERENCES p (a), b STRING)"],
+            expected_statements: &[],
+            expected_refusal: "has no primary key",
+        },
+        EffectTestCase {
+            description: "a foreign key Databricks relies on is refused",
+            setup: &[KEYED],
+            statements: &[
+                "CREATE TABLE u (a INT, CONSTRAINT u_fk FOREIGN KEY (a) REFERENCES p (a) RELY)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "relies on or enforces",
+        },
+        EffectTestCase {
+            description: "a foreign key column of another type than its key column is refused",
+            setup: &[KEYED],
+            statements: &["CREATE TABLE u (a BIGINT REFERENCES p (a))"],
+            expected_statements: &[],
+            expected_refusal: "of another type",
+        },
+        EffectTestCase {
+            description: "after a foreign key, dropping the table it references is refused",
+            setup: &[KEYED, "CREATE TABLE u (a INT, b STRING)"],
+            statements: &[
+                "ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE",
+                "INSERT INTO u VALUES (9, 'orphan')",
+                "DROP TABLE p",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after an informational foreign key",
+        },
+        EffectTestCase {
+            description: "ADD FOREIGN KEY ENABLE NOVALIDATE changes nothing, and an orphan row inserts",
+            setup: &[KEYED, "CREATE TABLE u (a INT, b STRING)"],
+            statements: &[
+                "ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE",
+                "INSERT INTO u VALUES (9, 'orphan')",
+            ],
+            expected_statements: &["CHECKPOINT", "INSERT INTO \"u\" VALUES (9, 'orphan')"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column's own PRIMARY KEY without a name is refused, as Databricks names it",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT NOT NULL PRIMARY KEY)"],
+            expected_statements: &[],
+            expected_refusal: "without a name",
+        },
+        EffectTestCase {
+            description: "a column's own PRIMARY KEY beside a table PRIMARY KEY is refused",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE u (a INT NOT NULL CONSTRAINT k1 PRIMARY KEY, b INT NOT NULL, CONSTRAINT k2 PRIMARY KEY (b))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "one primary key",
+        },
+        EffectTestCase {
+            description: "a column's own named PRIMARY KEY is held, so ADD CONSTRAINT of a second is refused",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE u (a INT NOT NULL CONSTRAINT u_pk PRIMARY KEY, b INT NOT NULL)",
+                "ALTER TABLE u ADD CONSTRAINT u_pk2 PRIMARY KEY (b)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "has a primary key",
+        },
+        EffectTestCase {
+            description: "OPTIONS of the case's own key changes nothing DuckDB stores",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) USING DELTA OPTIONS ('sqb.note' = 'kept')"],
+            expected_statements: &["CREATE TABLE \"u\" (\"a\" INTEGER)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "OPTIONS of a data source key is refused",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) USING DELTA OPTIONS ('path' = 'x')"],
+            expected_statements: &[],
+            expected_refusal: "data source option `path`",
+        },
+        EffectTestCase {
+            description: "ANALYZE TABLES NOSCAN and IN a schema the case created change nothing",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &[
+                "ANALYZE TABLES COMPUTE STATISTICS NOSCAN",
+                "ANALYZE TABLES IN s1 COMPUTE STATISTICS",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "ANALYZE TABLES of a schema the case did not create is refused",
+            setup: &[],
+            statements: &["ANALYZE TABLES IN s9 COMPUTE STATISTICS"],
+            expected_statements: &[],
+            expected_refusal: "a schema this script does not create",
+        },
+        EffectTestCase {
+            description: "CACHE SELECT of a table's columns changes nothing",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CACHE SELECT a, b FROM t WHERE a > 0"],
+            expected_statements: &["CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CACHE SELECT of a column the table lacks is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CACHE SELECT a FROM t WHERE c > 0"],
+            expected_statements: &[],
+            expected_refusal: "c",
+        },
+        EffectTestCase {
+            description: "CLEAR CACHE raises as a SQL warehouse rejects it",
+            setup: &[],
+            statements: &["CLEAR CACHE"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: CLEAR CACHE runs on no SQL warehouse')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPAIR TABLE raises for a Delta table",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["MSCK REPAIR TABLE t"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: REPAIR TABLE of the Delta table `t`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP BLOOMFILTER INDEX drops a DuckDB index no conversion creates, by the column's lower-case name",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["DROP BLOOMFILTER INDEX ON TABLE t FOR COLUMNS (A)"],
+            expected_statements: &["DROP INDEX \"sqlbabel_bloomfilter_a\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP BLOOMFILTER INDEX of a column the table lacks is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["DROP BLOOMFILTER INDEX ON TABLE t FOR COLUMNS (z)"],
+            expected_statements: &[],
+            expected_refusal: "`z` is no column",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing only tables outside the catalog raises before writing",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["BEGIN ATOMIC INSERT INTO t VALUES (3, 'z'); UPDATE t SET a = 1; END"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: BEGIN ATOMIC writing `t`, which does not commit through the catalog')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing catalog-managed tables runs as one transaction",
+            setup: &[MANAGED],
+            statements: &[
+                "BEGIN ATOMIC INSERT INTO m VALUES (3, 'z'); DELETE FROM m WHERE a = 1; END",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION; INSERT INTO \"m\" VALUES (3, 'z'); DELETE FROM \"m\" WHERE (\"a\" = 1); COMMIT",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing a managed table and one outside the catalog is refused",
+            setup: &[MANAGED, "CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "BEGIN ATOMIC INSERT INTO m VALUES (3, 'z'); INSERT INTO t VALUES (3, 'z'); END",
+            ],
+            expected_statements: &[],
+            expected_refusal: "one that does not",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (written, reason.contains(test_case.expected_refusal)),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}

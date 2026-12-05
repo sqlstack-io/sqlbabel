@@ -15,7 +15,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     Payload, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, HIVE_FORMAT_KEY, REJECTED_RULE,
+    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, COMMON_TABLES_FIELD, HIVE_FORMAT_KEY,
+    INSERT_KIND, REJECTED_RULE,
 };
 
 /// DuckDB SQL raising that Databricks does not run what `reason` says.
@@ -94,7 +95,7 @@ pub(crate) fn temporary_view(
 fn defines_common_tables(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(key, value)| {
-            (key == "with" && !value.is_null()) || defines_common_tables(value)
+            (key == COMMON_TABLES_FIELD && !value.is_null()) || defines_common_tables(value)
         }),
         Value::Array(items) => items.iter().any(defines_common_tables),
         _ => false,
@@ -284,21 +285,25 @@ pub(crate) fn rejected_insert(
     (kind, payload): (&str, &Value),
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Option<String> {
-    if kind != "insert" || catalog.rejected_tables.is_empty() {
+    if kind != INSERT_KIND || catalog.rejected_tables.is_empty() {
         return None;
     }
-    let mut named: Vec<String> = payload
-        .get("table")
-        .and_then(|target| object_name(target).ok())
-        .into_iter()
-        .collect();
-    read_relations(payload, &mut named);
+    let mut named: Vec<String> = match payload.get("table").map(object_name) {
+        Some(Ok(target)) => vec![target],
+        _ => Vec::new(),
+    };
+    named.extend(read_relations(payload));
     let missing = catalog
         .rejected_tables
         .iter()
-        .find(|rejected| named.iter().any(|name| name.eq_ignore_ascii_case(rejected)))?;
+        .find(|rejected| names(&named, rejected))?;
     let _rule = log.rule(REJECTED_RULE);
     Some(format!("SELECT * FROM {}", relation_sql(missing)))
+}
+
+/// Whether `named` holds `name`, compared without case.
+fn names(named: &[String], name: &str) -> bool {
+    named.iter().any(|named| named.eq_ignore_ascii_case(name))
 }
 
 /// The lasting table the case created that the table node `node` names, outside a transaction.

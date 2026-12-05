@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
     ANALYZE_STATISTICS, ANALYZE_TABLE_KEY, ANALYZE_TABLES_COMPUTED, ANALYZE_TABLES_STATISTICS,
-    INERT_STATEMENT, MAINTENANCE_RULE, REFRESH_TABLE_KEY,
+    INERT_STATEMENT, MAINTENANCE_RULE, NOSCAN_OPTION, REFRESH_TABLE_KEY,
 };
 
 /// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]` and `REFRESH TABLE name`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
@@ -68,7 +68,7 @@ pub(crate) fn analyze_tables(
     let schema = match (kind, operands) {
         (ANALYZE_TABLES_COMPUTED, []) => None,
         (ANALYZE_TABLES_COMPUTED, [noscan])
-            if words(noscan) == "NOSCAN" && valued(noscan).is_none() =>
+            if words(noscan) == NOSCAN_OPTION && valued(noscan).is_none() =>
         {
             None
         }

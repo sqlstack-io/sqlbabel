@@ -6,13 +6,13 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
+use crate::databricks::conversion::_helpers::effects::namespaces::scripted_names;
 use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    CREATE_CATALOG, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME, CREATED_SCHEMA_PARTS, DDL_RESULT,
-    QUERY_TAGS_KEY, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START,
-    TABLES_PROBE, UTILITY_KIND,
+    DDL_RESULT, QUERY_TAGS_KEY, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE,
+    SESSION_START, TABLES_PROBE, UTILITY_KIND,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
@@ -24,18 +24,7 @@ pub(crate) fn convert_effect(
     returning: bool,
 ) -> Result<ConvertedEffect, Refusal> {
     let log = ProvenanceLog::default();
-    let (mut scripted_schemas, mut scripted_catalogs) = (Vec::new(), Vec::new());
-    for tree in setup.iter().chain(statements) {
-        let node = serde_json::to_value(tree).map_err(|error| {
-            refused("statement", format!("the tree does not serialise: {error}"))
-        })?;
-        scripted_schemas.extend(created_name(&node, CREATED_SCHEMA_NAME, None));
-        scripted_catalogs.extend(created_name(
-            &node,
-            CREATED_CATALOG_NAME,
-            Some(CREATE_CATALOG),
-        ));
-    }
+    let (scripted_schemas, scripted_catalogs) = scripted_names(setup.iter().chain(statements))?;
     let mut catalog = Catalog {
         scripted_schemas,
         scripted_catalogs,
@@ -95,21 +84,6 @@ pub(crate) fn convert_effect(
         probes,
         provenance: log.finish(),
     })
-}
-
-/// The one plain name `node` creates at `pointer`: a schema of a CREATE SCHEMA or CREATE DATABASE named by one part, or with `utility`, a catalog of that utility statement.
-fn created_name(node: &Value, pointer: &str, utility: Option<&str>) -> Option<String> {
-    if utility.is_some_and(|kind| node.pointer(UTILITY_KIND).and_then(Value::as_str) != Some(kind))
-        || node
-            .pointer(CREATED_SCHEMA_PARTS)
-            .and_then(Value::as_array)
-            .is_some_and(|parts| parts.len() > 1)
-    {
-        return None;
-    }
-    node.pointer(pointer)
-        .and_then(Value::as_str)
-        .map(str::to_owned)
 }
 
 /// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema, catalog or USE statement or a CREATE TABLE of columns. An INSERT, SHOW, DESCRIBE or SET of query tags returns its rows itself; any other statement is refused, as no rule shows what Databricks returns for it.

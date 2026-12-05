@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
     CaseCatalog, Catalog, Position, Schema, object_name, plain_name,
@@ -12,7 +13,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
+    CREATE_CATALOG, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME, CREATED_SCHEMA_PARTS,
     DEFAULT_SCHEMA, EXISTING_CATALOGS, HOME_DATABASE, NAMESPACE_RULE, SCHEMA_NOT_EMPTY_ERROR,
+    UTILITY_KIND,
 };
 
 /// `CREATE CATALOG name [COMMENT 'text']`, read from a utility statement's operands, as a DuckDB database attached in memory holding Databricks's `default` schema; DuckDB stores no comment, so the catalog keeps it.
@@ -269,4 +272,38 @@ fn option_word(option: &Value) -> Option<&str> {
     option
         .pointer("/property/this/var/this")
         .and_then(Value::as_str)
+}
+
+/// The schemas and catalogs `trees` create by one plain name, in order, which SHOW may name before they exist.
+pub(crate) fn scripted_names<'a>(
+    trees: impl Iterator<Item = &'a Expression>,
+) -> Result<(Vec<String>, Vec<String>), Refusal> {
+    let (mut schemas, mut catalogs) = (Vec::new(), Vec::new());
+    for tree in trees {
+        let node = serde_json::to_value(tree).map_err(|error| {
+            refused("statement", format!("the tree does not serialise: {error}"))
+        })?;
+        schemas.extend(created_name(&node, CREATED_SCHEMA_NAME, None));
+        catalogs.extend(created_name(
+            &node,
+            CREATED_CATALOG_NAME,
+            Some(CREATE_CATALOG),
+        ));
+    }
+    Ok((schemas, catalogs))
+}
+
+/// The one plain name `node` creates at `pointer`: a schema of a CREATE SCHEMA or CREATE DATABASE named by one part, or with `utility`, a catalog of that utility statement.
+fn created_name(node: &Value, pointer: &str, utility: Option<&str>) -> Option<String> {
+    if utility.is_some_and(|kind| node.pointer(UTILITY_KIND).and_then(Value::as_str) != Some(kind))
+        || node
+            .pointer(CREATED_SCHEMA_PARTS)
+            .and_then(Value::as_array)
+            .is_some_and(|parts| parts.len() > 1)
+    {
+        return None;
+    }
+    node.pointer(pointer)
+        .and_then(Value::as_str)
+        .map(str::to_owned)
 }
