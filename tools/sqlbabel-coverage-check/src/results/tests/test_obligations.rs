@@ -625,7 +625,7 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
                 Some(&directory.path().join("policy.toml")),
                 &directory.path().join("cases"),
             ),
-            (true, Some(&report_path), None),
+            ((true, false), Some(&report_path), None),
             &Common {
                 root,
                 evidence: None,
@@ -788,7 +788,7 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
         std::fs::create_dir_all(pinned.join("convert/empty")).expect("empty root");
         let exit = results(
             (None, None, &directory.path().join(test_case.cases)),
-            (false, None, None),
+            ((false, false), None, None),
             &Common {
                 root,
                 evidence: Some(directory.path().join(test_case.evidence)),

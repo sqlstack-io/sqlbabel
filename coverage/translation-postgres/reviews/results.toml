@@ -430,12 +430,12 @@ reviewed_utc = "2026-12-04T14:12:30Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "9233eebe69f99d39fcde1f756f826b020278c421f49ff6f5035baa8c5f767fb1"
+sha256 = "17e09a3de31760c33412c77592446aa87f5618d490c45368a99c778611ed6234"
 scope = "full"
-reviewed_utc = "2026-12-05T10:36:36Z"
+reviewed_utc = "2026-12-05T17:41:52Z"
 
 [[signoff]]
 subject = "function-links"
-sha256 = "47071e4f88ddfa05e71891760810b05769c59c095796e4b609774004fb846c26"
+sha256 = "54ee0bc48739e4947f4fe1977ca36152add3d535db0680c1002119835f99168d"
 scope = "full"
-reviewed_utc = "2026-12-05T10:36:36Z"
+reviewed_utc = "2026-12-05T17:41:52Z"

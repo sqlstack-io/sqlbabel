@@ -25,7 +25,9 @@ use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
-use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
+use crate::statements::_helpers::sqlite_spellings::{
+    sqlite_token_spellings, sqlite_tree_spellings,
+};
 use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
 
 /// The upper-case names of the functions the case itself defines.
@@ -165,6 +167,9 @@ fn sql_constructs(
         keys.extend(tree_spellings(statement, case.source_dialect));
         if case.source_dialect == EvidenceDialect::Databricks && case.effect.is_some() {
             keys.extend(databricks_effect_spellings(statement));
+        }
+        if case.source_dialect == EvidenceDialect::Sqlite {
+            keys.extend(sqlite_tree_spellings(statement));
         }
         let type_name: fn(&DataType) -> String = match case.source_dialect {
             EvidenceDialect::Databricks => databricks_cast_type_name,

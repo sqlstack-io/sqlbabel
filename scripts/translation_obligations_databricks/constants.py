@@ -11,6 +11,7 @@ DEFAULT_REVIEW: Path = Path("coverage/translation-databricks/reviews/results.tom
 DEFAULT_DECLARED: Path = Path("coverage/translation-databricks/declared-refusals.toml")
 DEFAULT_POLICY: Path = Path("crates/sqlbabel-policy/policy-databricks.toml")
 DEFAULT_RETIRED: Path = Path("coverage/translation-databricks/retired-obligations.toml")
+DEFAULT_UNFITTED: Path = Path("coverage/translation-databricks/unfitted-cases.toml")
 DECLARED_SUBJECT: str = "declared-refusal:"
 LOUD: str = "loud"
 TYPE_COMBINATION: str = "type_combination"

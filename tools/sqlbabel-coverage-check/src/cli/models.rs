@@ -189,7 +189,7 @@ pub enum Command {
         #[arg(long, requires = "evidence")]
         cases: PathBuf,
         /// Check the translation files and the cases they cite, without the measure: no form is credited and no effect receipt read.
-        #[arg(long, conflicts_with_all = ["statements", "policy", "write_baseline", "report", "against"])]
+        #[arg(long, conflicts_with_all = ["statements", "policy", "write_baseline", "write_unfitted", "report", "against"])]
         files_only: bool,
         /// The policy verify judged the statements by: a statement matching only within ULPs counts only for the forms its divergences' ULP-tolerant constructs reach.
         #[arg(long, required_unless_present = "files_only")]
@@ -197,6 +197,9 @@ pub enum Command {
         /// Record the measure as the new baseline instead of comparing with it.
         #[arg(long)]
         write_baseline: bool,
+        /// Record the cases whose parsed calls fit none of their form's argument counts as `unfitted-cases.toml` instead of comparing with it.
+        #[arg(long)]
+        write_unfitted: bool,
         /// Write the full report, with the worklist and capture queue, as JSON to this file.
         #[arg(long)]
         report: Option<PathBuf>,

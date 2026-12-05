@@ -44,12 +44,17 @@ pub fn run_cli() -> ExitCode {
             files_only: _,
             policy,
             write_baseline,
+            write_unfitted,
             report,
             against,
             common,
         } => results(
             (statements.as_deref(), policy.as_deref(), &cases),
-            (write_baseline, report.as_deref(), against.as_deref()),
+            (
+                (write_baseline, write_unfitted),
+                report.as_deref(),
+                against.as_deref(),
+            ),
             &common,
         ),
         Command::Diff {

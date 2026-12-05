@@ -66,3 +66,5 @@ mod test_types;
 mod test_utc_offsets;
 #[path = "tests/test_with_overrides.rs"]
 mod test_with_overrides;
+#[path = "tests/test_written_calls.rs"]
+mod test_written_calls;

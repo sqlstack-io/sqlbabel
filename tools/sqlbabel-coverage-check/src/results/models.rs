@@ -62,6 +62,9 @@ pub struct RecordedStatement {
 pub struct RecordedCall {
     pub name: String,
     pub arguments: Vec<String>,
+    /// Whether a parser walk recorded the call, so `arguments` are its arguments as written and their count is checked against the form's grammar; false for a rule's shape, checked by first argument only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub parsed: bool,
 }
 
 /// What an effect statement's receipt must name: the SHA-256 of each part of its case, and how many statements and probes the case has.
@@ -451,6 +454,10 @@ pub struct ResultsFiles {
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
     pub unreached: BTreeSet<String>,
+    /// The cases `unfitted-cases.toml` lists, as `<form> <case>`.
+    pub unfitted: BTreeSet<String>,
+    /// The form each translation case file names, by its path relative to the cases root.
+    pub case_forms: BTreeMap<String, String>,
     /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
@@ -523,6 +530,22 @@ pub struct UnreachedCitationsFile {
 #[serde(deny_unknown_fields)]
 pub struct UnreachedCitation {
     pub obligation: String,
+    pub case: String,
+}
+
+/// `unfitted-cases.toml`: the cases whose parsed calls fit none of their own form's argument counts.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCasesFile {
+    #[serde(default, rename = "case")]
+    pub cases: Vec<UnfittedCase>,
+}
+
+/// One unfitted case: the form its file names and the case, as an obligation cites it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCase {
+    pub form: String,
     pub case: String,
 }
 
@@ -700,6 +723,10 @@ pub struct ResultsReport {
     /// The link subjects `unsigned-signoffs.toml` lists.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unsigned_signoffs: Vec<String>,
+    /// The recorded calls two forms of their name both fit, by statement, each as `NAME/<count>`: they credit neither form.
+    pub ambiguous_calls: BTreeMap<String, BTreeSet<String>>,
+    /// The parsed calls no form their statement links by name fits, by statement, each as `NAME/<count>`: they credit no form.
+    pub unfitted_calls: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.

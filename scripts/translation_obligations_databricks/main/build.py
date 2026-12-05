@@ -14,6 +14,7 @@ from scripts.translation_obligations_databricks._helpers.obligations import (
     family_text,
     grammar_obligations,
     live_forms,
+    unfitted_cases,
 )
 from scripts.translation_obligations_databricks.constants import (
     DEFAULT_CATALOGUE,
@@ -23,6 +24,7 @@ from scripts.translation_obligations_databricks.constants import (
     DEFAULT_POLICY,
     DEFAULT_RETIRED,
     DEFAULT_REVIEW,
+    DEFAULT_UNFITTED,
 )
 from scripts.translation_obligations_databricks.exceptions import GrammarListError
 from scripts.translation_obligations_databricks.types import Case, Entry
@@ -44,7 +46,9 @@ def _check(*, out: Path, texts: dict[Path, str]) -> int:
 def _texts(*, arguments: argparse.Namespace, grammar: dict[str, list[Case]]) -> dict[Path, str]:
     """Each family's obligations file as the build writes it, keeping its committed ids."""
     families: dict[str, list[Entry]] = family_entries(
-        cases=arguments.cases, live=live_forms(catalogue=arguments.catalogue)
+        cases=arguments.cases,
+        live=live_forms(catalogue=arguments.catalogue),
+        unfitted=unfitted_cases(unfitted=arguments.unfitted),
     )
     declared: dict[str, str] = declared_failures(
         declared=arguments.declared, policy=arguments.policy, review=arguments.review
@@ -73,6 +77,12 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
     parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
     parser.add_argument("--retired", type=Path, default=DEFAULT_RETIRED)
+    parser.add_argument(
+        "--unfitted",
+        type=Path,
+        default=DEFAULT_UNFITTED,
+        help="the cases `syntax-coverage results` finds fit no argument count of their form",
+    )
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )

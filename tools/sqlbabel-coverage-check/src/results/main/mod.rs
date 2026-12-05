@@ -6,3 +6,4 @@ pub mod load_tolerance;
 pub mod measure_results;
 pub mod microsecond_receipt_problems;
 pub mod results_baseline;
+pub mod unfitted_cases;

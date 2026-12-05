@@ -54,7 +54,7 @@ pub(crate) fn case_statement(
     })
 }
 
-/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting.
+/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written.
 fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> {
     let prefix = format!("{}:", ConstructFamily::Function.prefix());
     let calls: BTreeSet<Call> = verdict
@@ -62,11 +62,11 @@ fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> 
         .iter()
         .flat_map(|provenance| provenance.shapes.values().flatten())
         .filter_map(|shape| call(shape, &prefix))
-        .chain(
-            typed
-                .into_iter()
-                .map(|(name, arguments)| Call { name, arguments }),
-        )
+        .chain(typed.into_iter().map(|(name, arguments)| Call {
+            name,
+            arguments,
+            parsed: true,
+        }))
         .collect();
     calls.into_iter().collect()
 }
@@ -79,7 +79,11 @@ fn call(shape: &Shape, prefix: &str) -> Option<Call> {
         .iter()
         .map(|argument| argument.family.clone())
         .collect();
-    Some(Call { name, arguments })
+    Some(Call {
+        name,
+        arguments,
+        parsed: false,
+    })
 }
 
 /// The parts and counts an effect case's receipt must name; `None` for a query case.

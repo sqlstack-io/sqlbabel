@@ -1,6 +1,8 @@
 //! Pipeline results.
 
+use sqlbabel_convert::databricks::analysis::main::typed_calls::typed_calls as databricks_typed_calls;
 use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
+use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite_typed_calls;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -239,6 +241,8 @@ impl CaseConverter for PipelineConverter {
     fn typed_calls(&self, case: &LoadedCase) -> Vec<(String, Vec<String>)> {
         match (case.source_dialect, &case.effect) {
             (EvidenceDialect::Postgres, None) => postgres_typed_calls(&case.source_sql),
+            (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(&case.query_sql),
+            (EvidenceDialect::Databricks, None) => databricks_typed_calls(&case.query_sql),
             _ => Vec::new(),
         }
     }
