@@ -12,6 +12,10 @@ pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
 pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
+/// The cases whose parsed calls fit none of their own form's argument counts, each as its form and case, in the translation directory; optional, written by `results --write-unfitted` and checked against the measure.
+pub const UNFITTED_CASES_FILE: &str = "unfitted-cases.toml";
+/// The comment `results --write-unfitted` heads `unfitted-cases.toml` with.
+pub const UNFITTED_HEADER: &str = "# Cases whose parsed calls fit none of their own form's argument counts, as `syntax-coverage\n# results` finds them. Re-record with `results --write-unfitted`; the measure fails on any other\n# list. A generator gives these cases no citation.\n";
 /// The link sign-offs left unsigned for now, each with its reason and the work that removes it, in the translation directory; optional, and may only shrink.
 pub const UNSIGNED_SIGNOFFS_FILE: &str = "unsigned-signoffs.toml";
 /// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
