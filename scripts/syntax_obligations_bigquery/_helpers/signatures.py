@@ -24,6 +24,8 @@ from scripts.syntax_obligations_bigquery.constants import (
     CATALOGUE_DIR,
     FORM_PREFIX,
     GOOGLESQL_COMMON_DIR,
+    MODIFIER_SKIP,
+    MODIFIER_TYPES,
     NOT_BIGQUERY_TYPES,
     OPERAND_SEPARATOR,
     SIGNATURE_FAMILY,
@@ -120,7 +122,12 @@ def _typed_form(
     grammar: list[str] = [str(line) for line in cast("list[object]", form["grammar"])]
     for line in grammar:
         for operand in call_operands(line):
-            for kind in _operand_types(operand=operand, signatures=signatures):
+            kinds: list[str] = (
+                [MODIFIER_TYPES[operand.modifier]]
+                if operand.modifier
+                else _operand_types(operand=operand, signatures=signatures)
+            )
+            for kind in kinds:
                 if kind not in operands.setdefault(operand.name, []):
                     operands[operand.name].append(kind)
     typed: dict[str, list[str]] = {}
@@ -167,18 +174,33 @@ def call_operands(line: str) -> list[CallOperand]:
             within = 0
         elif depth == 1 and token.startswith("<") and token.endswith(">"):
             named: bool = index >= _KEYWORD_DISTANCE and tokens[index - 1] == _NAMED
+            modifier: str = _modifier(tokens=tokens, index=index)
             found.append(
                 CallOperand(
                     name=token.strip("<>").strip().lower(),
                     position=slot + within,
                     keyword=tokens[index - _KEYWORD_DISTANCE].lower() if named else "",
                     repeated=_REPEAT in tokens[index + 1 : index + 3],
+                    modifier=modifier,
                 )
             )
-            if not named:
+            if not named and not modifier:
                 within += 1
                 widest = max(widest, within)
     return found
+
+
+def _modifier(*, tokens: list[str], index: int) -> str:
+    """The aggregate modifier (WHERE, HAVING, ORDER BY, LIMIT) a placeholder follows, or empty."""
+    start: int = index - 1
+    while start >= 0 and tokens[start].lower() in MODIFIER_SKIP:
+        start -= 1
+    spans: list[str] = [
+        " ".join(tokens[start - size + 1 : start + 1]).lower()
+        for size in (2, 1)
+        if start - size + 1 >= 0
+    ]
+    return next((words for words in spans if words in MODIFIER_TYPES), "")
 
 
 def _operand_types(*, operand: CallOperand, signatures: list[BuiltinSignature]) -> list[str]:

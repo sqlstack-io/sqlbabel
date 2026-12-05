@@ -277,6 +277,10 @@ argument stays apart from a typed one. A catalogued call form matches the built-
 signatures take at its position, or under its name for `name => <x>`. Positions count GoogleSQL's
 arguments: a second placeholder between two commas (`INTERVAL <n> <part>`) is the next argument, and
 an alternative (`|`) starts the count again. Signatures over a type BigQuery lacks are left out.
+An aggregate's modifier operands are not arguments, so they take no position: they are typed by
+their role. WHERE's operand is BOOL, HAVING MAX or MIN's is an orderable INT64 (it picks the row,
+not a filter), LIMIT's is INT64, and ORDER BY's key is `COLUMN`, filled with the column `c1`,
+since BigQuery refuses to order by a literal.
 
 A form's operand gets a value of its first documented type only when its placeholder has no fill,
 or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
