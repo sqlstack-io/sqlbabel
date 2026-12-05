@@ -1194,6 +1194,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("MIN", 1, true)],
             expected_forms: &["sf.functions.min-aggregate"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a scalar MIN of three arguments credits the scalar form, not the aggregate one",
@@ -1201,6 +1202,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("MIN", 3, true)],
             expected_forms: &["sf.functions.min-scalar"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "DATETIME without a modifier credits DATETIME, not the modifiers form",
@@ -1208,6 +1210,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATETIME", 1, true)],
             expected_forms: &["sf.functions.datetime"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "DATETIME with one modifier fits both forms, so it is ambiguous and credits neither",
@@ -1215,6 +1218,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATETIME", 2, true)],
             expected_forms: &[],
             expected_ambiguous: &["DATETIME/2"],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a Databricks DATE_ADD of two arguments credits the days form",
@@ -1222,6 +1226,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATE_ADD", 2, true)],
             expected_forms: &["sf.functions.date-add"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a Databricks DATE_ADD of three arguments credits the unit form; its parsed call outranks a shape of two",
@@ -1229,6 +1234,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATE_ADD", 3, true), ("DATE_ADD", 2, false)],
             expected_forms: &["sf.functions.date-add3"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a call of one argument fits a grammar whose `, ...` repeats that argument",
@@ -1236,6 +1242,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("HASH", 1, true)],
             expected_forms: &["sf.functions.hash"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a parsed call whose count the grammar does not take credits nothing",
@@ -1243,6 +1250,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATEADD", 2, true)],
             expected_forms: &[],
             expected_ambiguous: &[],
+            expected_unfitted: &["DATEADD/2"],
         },
         ArityTestCase {
             description: "a rule's shape is never checked for its count, so it still credits the form",
@@ -1250,6 +1258,7 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("DATEADD", 2, false)],
             expected_forms: &["sf.functions.dateadd"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
         ArityTestCase {
             description: "a rule's shape both forms fit credits both, never ambiguous",
@@ -1257,17 +1266,19 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             calls: &[("MIN", 5, false)],
             expected_forms: &["sf.functions.min-aggregate", "sf.functions.min-scalar"],
             expected_ambiguous: &[],
+            expected_unfitted: &[],
         },
     ];
 
     for test_case in test_cases {
-        let (forms, ambiguous) = arity_credits(test_case.forms, test_case.calls);
+        let (forms, ambiguous, unfitted) = arity_credits(test_case.forms, test_case.calls);
 
         assert_eq!(
-            (forms.as_slice(), ambiguous),
+            (forms.as_slice(), ambiguous, unfitted),
             (
                 test_case.expected_forms,
-                strings(test_case.expected_ambiguous)
+                strings(test_case.expected_ambiguous),
+                strings(test_case.expected_unfitted)
             ),
             "{}",
             test_case.description

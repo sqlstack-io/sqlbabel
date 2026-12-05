@@ -48,6 +48,7 @@ use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
+use crate::statements::main::measured_sql::measured_sql;
 
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
 #[derive(Clone, Debug, Default)]
@@ -241,8 +242,8 @@ impl CaseConverter for PipelineConverter {
     fn typed_calls(&self, case: &LoadedCase) -> Vec<(String, Vec<String>)> {
         match (case.source_dialect, &case.effect) {
             (EvidenceDialect::Postgres, None) => postgres_typed_calls(&case.source_sql),
-            (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(&case.source_sql),
-            (EvidenceDialect::Databricks, None) => databricks_typed_calls(&case.source_sql),
+            (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(measured_sql(case)),
+            (EvidenceDialect::Databricks, None) => databricks_typed_calls(measured_sql(case)),
             _ => Vec::new(),
         }
     }

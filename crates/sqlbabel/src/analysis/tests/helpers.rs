@@ -5,6 +5,7 @@ use sqlbabel_syntax::Expression;
 use std::collections::BTreeSet;
 
 use crate::analysis::models::SourceDialect;
+use crate::statements::main::measured_sql::measured_sql;
 use sha2::{Digest, Sha256};
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::catalogue::models::{NotExpressibleDeclaration, RuleCatalogue};
@@ -1249,7 +1250,7 @@ pub(crate) fn databricks_call_nodes(sql: &str) -> usize {
     call_nodes(whole_statement(parse_databricks(sql)))
 }
 
-/// The calls the converter records as written across one dialect's recorded query cases, and the cases whose count differs from the call nodes `nodes` counts.
+/// The calls the converter records as written across one dialect's recorded query cases, and the cases whose count differs from the call nodes `nodes` counts in the case's own query, without the shared input fixture.
 pub(crate) fn miscounted_calls(
     (evidence_root, dialect): (&str, &str),
     nodes: fn(&str) -> usize,
@@ -1271,7 +1272,7 @@ pub(crate) fn miscounted_calls(
         .filter(|case| case.effect.is_none())
         .map(|case| {
             let calls = converter.typed_calls(case).len();
-            (case.reference.clone(), calls, nodes(&case.source_sql))
+            (case.reference.clone(), calls, nodes(measured_sql(case)))
         })
         .collect();
     let recorded: usize = counted.iter().map(|(_, calls, _)| calls).sum();

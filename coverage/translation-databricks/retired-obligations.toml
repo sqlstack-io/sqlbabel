@@ -4,4 +4,4 @@
 [[retired]]
 id = "db.functions.array-sort.t004"
 form = "db.functions.array-sort"
-reason = "Its case t005_default calls array_sort with one argument, which the page's Returns section allows (If func is omitted, the array is sorted in ascending order) but its Syntax line, array_sort(array, func), and so the catalogued grammar, does not. A hand reading of the grammar with func optional, with a recorded receipt for the one-argument call, brings it back; t005_default stays recorded, citing nothing."
+reason = "Its case t005_default calls array_sort with one argument, which the page's Returns section allows (If func is omitted, the array is sorted in ascending order) but its Syntax line, array_sort(array, func), and so the catalogued grammar, does not. A hand reading of the grammar with func optional, with a recorded receipt for the one-argument call, would cover it under a new obligation id, since retired ids are never reused; t005_default stays recorded, citing nothing."

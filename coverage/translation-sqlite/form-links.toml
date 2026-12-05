@@ -7,7 +7,6 @@
 # NOTNULL and postfix NOT NULL, the three ways to quote a name, and each kind of numeric literal. A
 # reviewer reads this file in full before a figure is published.
 
-# A bound parameter marker: ?, ?NNN, :name, @name or $name, as the parameters page lists them.
 # A date and time function called with a modifier: DATE, TIME, DATETIME, JULIANDAY or UNIXEPOCH with
 # more than one argument, or STRFTIME with more than two. The modifiers page's grammar calls DATETIME,
 # but its modifiers apply to every one of them.
@@ -15,6 +14,7 @@
 constructs = ["spelling:date_modifier"]
 forms = ["sl.functions.datetime.modifiers"]
 
+# A bound parameter marker: ?, ?NNN, :name, @name or $name, as the parameters page lists them.
 [[link]]
 constructs = ["node:placeholder"]
 forms = ["sl.expressions.expr.bind-parameter", "sl.expressions.expr.parameters"]

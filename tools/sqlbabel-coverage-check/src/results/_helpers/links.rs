@@ -259,13 +259,13 @@ fn call_fits(id: &str, call: &RecordedCall, functions: &FunctionIndex) -> bool {
     typed && counted
 }
 
-/// The forms the function `name` links to in a statement using `used` and making `calls`, by call shape and `[[within]]` clause; then, when the statement records calls of `name`, only those its calls fit: its parsed calls when a parser walk recorded any, which hold every call as written, else its rules' shapes. A parsed call two forms fit is ambiguous: it credits neither, and is returned as `NAME/<count>`; a rule's shape credits every form it fits.
+/// The forms the function `name` links to in a statement using `used` and making `calls`, by call shape and `[[within]]` clause; then, when the statement records calls of `name`, only those its calls fit: its parsed calls when a parser walk recorded any, which hold every call as written, else its rules' shapes. A parsed call two forms fit is ambiguous: it credits neither, and is returned as `NAME/<count>`; so is a parsed call no linked form fits, which credits none. A rule's shape credits every form it fits.
 fn name_forms(
     name: &str,
     (used, calls): (&BTreeSet<&str>, &[RecordedCall]),
     functions: &FunctionIndex,
     links: &LinksFile,
-) -> (BTreeSet<String>, Vec<String>) {
+) -> (BTreeSet<String>, Vec<String>, Vec<String>) {
     let shaped: Vec<&String> = functions
         .forms
         .get(name)
@@ -288,10 +288,15 @@ fn name_forms(
         .filter(|call| call.parsed || !parsed)
         .collect();
     if recorded.is_empty() {
-        return (shaped.into_iter().cloned().collect(), Vec::new());
+        return (
+            shaped.into_iter().cloned().collect(),
+            Vec::new(),
+            Vec::new(),
+        );
     }
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut ambiguous: Vec<String> = Vec::new();
+    let mut unfitted: Vec<String> = Vec::new();
     for call in recorded {
         let fitting: Vec<&&String> = shaped
             .iter()
@@ -299,18 +304,21 @@ fn name_forms(
             .collect();
         match (call.parsed, fitting.as_slice()) {
             (true, [_, _, ..]) => ambiguous.push(format!("{name}/{}", call.arguments.len())),
+            (true, []) if !shaped.is_empty() => {
+                unfitted.push(format!("{name}/{}", call.arguments.len()));
+            }
             _ => forms.extend(fitting.into_iter().map(|id| (**id).clone())),
         }
     }
-    (forms, ambiguous)
+    (forms, ambiguous, unfitted)
 }
 
-/// The calls of `statement` that two of their name's forms both fit, as `NAME/<count>`, each once.
-pub(crate) fn ambiguous_calls(
+/// The parsed calls of `statement` that two of their name's forms both fit, and those that none of the forms it links by name fits, each as `NAME/<count>`, once.
+pub(crate) fn arity_findings(
     statement: &RecordedStatement,
     functions: &FunctionIndex,
     links: &LinksFile,
-) -> BTreeSet<String> {
+) -> (BTreeSet<String>, BTreeSet<String>) {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
     let names: BTreeSet<&str> = statement
         .calls
@@ -318,10 +326,14 @@ pub(crate) fn ambiguous_calls(
         .map(|call| call.name.as_str())
         .filter(|name| used.contains(format!("{FUNCTION_PREFIX}{name}").as_str()))
         .collect();
-    names
-        .into_iter()
-        .flat_map(|name| name_forms(name, (&used, &statement.calls), functions, links).1)
-        .collect()
+    let mut ambiguous: BTreeSet<String> = BTreeSet::new();
+    let mut unfitted: BTreeSet<String> = BTreeSet::new();
+    for name in names {
+        let (_, two, none) = name_forms(name, (&used, &statement.calls), functions, links);
+        ambiguous.extend(two);
+        unfitted.extend(none);
+    }
+    (ambiguous, unfitted)
 }
 
 /// Whether a statement using `used` holds every construct the `[[within]]` entries naming `form` need.

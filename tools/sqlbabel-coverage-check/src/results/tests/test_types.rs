@@ -455,7 +455,7 @@ pub(crate) struct UnsignedListTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
-/// One statement's calls of a name whose catalogued forms take different argument counts, and the forms it credits and the calls it leaves ambiguous.
+/// One statement's calls of a name whose catalogued forms take different argument counts, and the forms it credits, the calls it leaves ambiguous and the parsed calls no form fits.
 pub(crate) struct ArityTestCase {
     pub(crate) description: &'static str,
     /// The forms of the name, each an id and its grammar.
@@ -464,4 +464,5 @@ pub(crate) struct ArityTestCase {
     pub(crate) calls: &'static [(&'static str, usize, bool)],
     pub(crate) expected_forms: &'static [&'static str],
     pub(crate) expected_ambiguous: &'static [&'static str],
+    pub(crate) expected_unfitted: &'static [&'static str],
 }

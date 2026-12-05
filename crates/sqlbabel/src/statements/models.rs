@@ -71,7 +71,7 @@ pub struct Statement {
 pub struct Call {
     pub name: String,
     pub arguments: Vec<String>,
-    /// Whether a parser walk recorded the call, so `arguments` are its arguments as written; false for a call a rule's shape recorded, whose arguments are the ones that rule converted.
+    /// Whether a parser walk recorded the call, so `arguments` are the parsed call's: as written for SQLite and Databricks, and for PostgreSQL as the converter normalises them (TRIM read as BTRIM, AT LOCAL as TIMEZONE, operators as their functions); false for a call a rule's shape recorded, whose arguments are the ones that rule converted.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub parsed: bool,
 }

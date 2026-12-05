@@ -702,6 +702,8 @@ pub struct ResultsReport {
     pub unsigned_signoffs: Vec<String>,
     /// The recorded calls two forms of their name both fit, by statement, each as `NAME/<count>`: they credit neither form.
     pub ambiguous_calls: BTreeMap<String, BTreeSet<String>>,
+    /// The parsed calls no form their statement links by name fits, by statement, each as `NAME/<count>`: they credit no form.
+    pub unfitted_calls: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.

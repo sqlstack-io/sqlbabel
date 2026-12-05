@@ -218,6 +218,31 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             ),
         }
     ));
+    let unfitted: BTreeMap<&String, usize> =
+        report
+            .unfitted_calls
+            .values()
+            .flatten()
+            .fold(BTreeMap::new(), |mut counts, call| {
+                *counts.entry(call).or_default() += 1;
+                counts
+            });
+    lines.push(format!(
+        "calls fitting no form: {} calls in {} statements fit no form their name links and credit none{}",
+        unfitted.values().sum::<usize>(),
+        report.unfitted_calls.len(),
+        match unfitted.is_empty() {
+            true => String::new(),
+            false => format!(
+                ": {}",
+                unfitted
+                    .iter()
+                    .map(|(call, count)| format!("{call} ×{count}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        }
+    ));
     lines.push(format!(
         "capture queue: {} function, expression and query forms need a recorded statement with \
          values, {} statements need a recorded result",
