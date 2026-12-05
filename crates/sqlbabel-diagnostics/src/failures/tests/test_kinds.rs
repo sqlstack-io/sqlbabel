@@ -105,6 +105,17 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::ObjectNotFound),
         },
         DuckdbMessageTestCase {
+            description: "DuckDB's own conversion error quoting a raise's marker keeps its own kind",
+            message: "Conversion Error: Could not convert string 'object missing' to INT32"
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::NumberText),
+        },
+        DuckdbMessageTestCase {
+            description: "an invalid input quoting a raise's marker after its start is no raise of it",
+            message: "Invalid Input Error: Malformed JSON near 'object exists'".to_owned(),
+            expected_failure: untagged(ErrorKind::JsonParse),
+        },
+        DuckdbMessageTestCase {
             description: "a raise for text read as no number",
             message: "Invalid Input Error: text rejected as a number: the text is not a number"
                 .to_owned(),

@@ -246,11 +246,15 @@ pub const CATALOG_OBJECT_MARKER: &str = " with name ";
 pub const MERGE_ROW_MATCHED_TWICE: &str =
     "MERGE INTO command cannot affect the same target row more than once";
 
+/// The markers only a raise of converted SQL writes, read only at the start of its message, as DuckDB's own messages may quote the same words, and their kinds.
+pub const RAISED_MARKER_KINDS: &[(&str, ErrorKind)] = &[
+    (OBJECT_EXISTS_RAISED, ErrorKind::ObjectExists),
+    (OBJECT_MISSING_RAISED, ErrorKind::ObjectNotFound),
+];
+
 /// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     (STATEMENT_UNSUPPORTED, ErrorKind::Unsupported),
-    (OBJECT_EXISTS_RAISED, ErrorKind::ObjectExists),
-    (OBJECT_MISSING_RAISED, ErrorKind::ObjectNotFound),
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),
     (MERGE_ROW_MATCHED_TWICE, ErrorKind::InvalidArgument),
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),

@@ -3,7 +3,7 @@
 use crate::failures::constants::{
     CATALOG_ERROR_PREFIX, CATALOG_OBJECT_ENDINGS, CATALOG_OBJECT_MARKER, CONSTRAINT_ERROR_PREFIX,
     DUCKDB_MESSAGE_KINDS, ERROR_FUNCTION_PREFIX, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
-    SNOWFLAKE_ERRORS, USER_RAISED_PREFIX,
+    RAISED_MARKER_KINDS, SNOWFLAKE_ERRORS, USER_RAISED_PREFIX,
 };
 use crate::failures::models::{DuckdbFailure, ErrorKind};
 
@@ -48,8 +48,9 @@ pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
             });
     }
     let raised = message.strip_prefix(ERROR_FUNCTION_PREFIX);
-    DUCKDB_MESSAGE_KINDS
+    RAISED_MARKER_KINDS
         .iter()
+        .chain(DUCKDB_MESSAGE_KINDS)
         .find(|(fragment, _)| raised.is_some_and(|raised| raised.starts_with(fragment)))
         .or_else(|| {
             DUCKDB_MESSAGE_KINDS
