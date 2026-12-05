@@ -31,6 +31,9 @@ pub(crate) struct Column {
     pub(crate) comment: Option<String>,
 }
 
+/// A primary key: its constraint's name and its columns in order.
+pub(crate) type PrimaryKey = (String, Vec<String>);
+
 /// A table or view the case defined, and the table features that decide which statements Databricks accepts on it.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Relation {
@@ -47,7 +50,7 @@ pub(crate) struct Relation {
     /// Whether its columns may be dropped and renamed: `delta.columnMapping.mode` is `name`.
     pub(crate) column_mapping: bool,
     /// Its informational primary key's name and columns, when it has one.
-    pub(crate) primary_key: Option<(String, Vec<String>)>,
+    pub(crate) primary_key: Option<PrimaryKey>,
     /// Its partition or clustering columns, which Databricks does not let a table drop.
     pub(crate) layout: Vec<String>,
     /// Whether it is a shallow clone, which Unity Catalog neither clones shallowly nor replaces.

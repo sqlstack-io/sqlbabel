@@ -5,7 +5,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
+    Catalog, Column, PrimaryKey, Relation, object_name, plain_name, relation_sql, stored,
+    unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
 use crate::databricks::conversion::_helpers::effects::rejected::{hive_table, temporary_view};
@@ -103,7 +104,7 @@ pub(crate) fn create_table(
         if if_not_exists { "IF NOT EXISTS " } else { "" },
         relation_sql(&name)
     );
-    let mut primary_key: Option<(String, Vec<String>)> = None;
+    let mut primary_key: Option<PrimaryKey> = None;
     let defined = list(create, "columns").is_empty() && constraints.is_empty();
     let (sql, columns) = match (like, field(create, "as_select")) {
         _ if lower_case && !list(create, "columns").is_empty() => {
@@ -379,10 +380,10 @@ fn defined_columns(
     create: &serde_json::Map<String, Value>,
     features: &Features,
     (catalog, log): (&Catalog, &ProvenanceLog),
-) -> Result<(Vec<Column>, Option<(String, Vec<String>)>, bool), Refusal> {
+) -> Result<(Vec<Column>, Option<PrimaryKey>, bool), Refusal> {
     let mut columns: Vec<Column> = Vec::new();
     let mut references: Vec<(String, Value, Option<Value>)> = Vec::new();
-    let mut keyed: Option<(String, Vec<String>)> = None;
+    let mut keyed: Option<PrimaryKey> = None;
     for node in list(create, "columns") {
         let mut node = node.clone();
         let own = column_constraints(&mut node)?;
@@ -675,11 +676,8 @@ fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
 }
 
 /// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
-fn primary_keys(
-    constraints: &[&Value],
-    columns: &[Column],
-) -> Result<Option<(String, Vec<String>)>, Refusal> {
-    let mut named: Option<(String, Vec<String>)> = None;
+fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<PrimaryKey>, Refusal> {
+    let mut named: Option<PrimaryKey> = None;
     for constraint in constraints {
         let Some(key) = constraint.get("PrimaryKey") else {
             return Err(refused_syntax(
