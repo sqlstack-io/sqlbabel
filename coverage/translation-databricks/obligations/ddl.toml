@@ -830,6 +830,17 @@ cases = ["cases/translation/ddl/create-view.view-as.toml#e003"]
 required = true
 
 [[obligation]]
+id = "db.ddl.create-view.view-as.t004"
+form = "db.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW over a temporary table fails: a lasting view cannot read one."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e004"]
+required = true
+
+[[obligation]]
 id = "db.ddl.drop-bloomfilter-index.t001"
 form = "db.ddl.drop-bloomfilter-index"
 kind = "effect"
@@ -838,6 +849,17 @@ note = "DROP BLOOMFILTER INDEX of a column without one."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/drop-bloomfilter-index.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-catalog.t001"
+form = "db.ddl.drop-catalog"
+kind = "effect"
+target = "no input"
+note = "DROP CATALOG CASCADE removes a catalog the case created, with its default schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-catalog.toml#e001"]
 required = true
 
 [[obligation]]

@@ -181,6 +181,17 @@ cases = ["cases/translation/utility/describe-database.toml#e001"]
 required = true
 
 [[obligation]]
+id = "db.utility.describe-database.t002"
+form = "db.utility.describe-database"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE DATABASE of a database the case created without a comment."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-database.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.utility.describe-function.t001"
 form = "db.utility.describe-function"
 kind = "effect"
@@ -222,6 +233,17 @@ note = "DESC SCHEMA of the case's schema."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/describe-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-schema.t003"
+form = "db.utility.describe-schema"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE SCHEMA of a schema the case created without a comment."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-schema.toml#e003"]
 required = true
 
 [[obligation]]
