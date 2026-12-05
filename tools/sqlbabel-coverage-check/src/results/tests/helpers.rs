@@ -213,7 +213,10 @@ pub(crate) fn typed_credits(
     std::fs::write(&catalogue, format!("{text}{forms}")).expect("catalogue written");
     let translation = directory.path().join("translation");
     for (name, text) in [
-        ("form-links.toml", format!("{LINKS}{LENGTH_SPELLING_LINK}").as_str()),
+        (
+            "form-links.toml",
+            format!("{LINKS}{LENGTH_SPELLING_LINK}").as_str(),
+        ),
         ("not-translatable.toml", ""),
         ("reviews/results.toml", ""),
         ("obligations/functions.toml", ""),
