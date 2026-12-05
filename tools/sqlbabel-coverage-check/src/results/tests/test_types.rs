@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use crate::results::models::{
@@ -376,6 +377,23 @@ pub(crate) struct MovedStatementTestCase {
     pub(crate) head: &'static [(&'static str, StatementOutcome)],
     pub(crate) expected_counts: (usize, usize),
     pub(crate) expected_reason: &'static str,
+}
+
+/// A form's state at the base and at the head, and the not-translatable group listing it at each, if any: the diff's regression and change counts.
+pub(crate) struct NotTranslatableDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_state: ResultState,
+    pub(crate) base_group: Option<&'static str>,
+    pub(crate) head_state: ResultState,
+    pub(crate) head_group: Option<&'static str>,
+    pub(crate) expected_counts: (usize, usize),
+}
+
+/// The sign-offs of a group listing COUNT_IF, and the forms the recorded baseline lists as not translatable.
+pub(crate) struct NotTranslatableBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) expected_listed: BTreeMap<String, String>,
 }
 
 /// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.

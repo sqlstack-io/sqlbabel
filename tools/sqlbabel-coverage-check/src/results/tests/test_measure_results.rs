@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use crate::check::tests::helpers::write;
 use crate::results::main::load_tolerance::load_tolerance;
+use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
@@ -9,8 +12,9 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
-    PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
-    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase,
+    NotTranslatableBaselineTestCase, PendingRefusalTestCase, PolicyToleranceTestCase,
+    RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase, ToleranceTestCase,
+    TypedCallTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -1046,6 +1050,34 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
             test_case
                 .expected_forms
                 .map_err(|problem| format!("argument types: {problem}")),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_not_translatable_group_when_recording_the_baseline_then_it_lists_the_group_s_forms_only_once_signed()
+ {
+    let test_cases = [
+        NotTranslatableBaselineTestCase {
+            description: "a signed group lists its form",
+            review: list_signoff(COUNT_IF),
+            expected_listed: BTreeMap::from([(COUNT_IF.to_owned(), "hosted".to_owned())]),
+        },
+        NotTranslatableBaselineTestCase {
+            description: "an unsigned group lists nothing",
+            review: String::new(),
+            expected_listed: BTreeMap::new(),
+        },
+    ];
+    for test_case in test_cases {
+        let report = measure(Vec::new(), (LINKS, &list(COUNT_IF), &test_case.review))
+            .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        assert_eq!(
+            results_baseline(&report).not_translatable,
+            test_case.expected_listed,
             "{}",
             test_case.description
         );
