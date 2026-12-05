@@ -18159,6 +18159,72 @@ target = "<time_expression> in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "bq.ddl.create-table-clone.o041"
+kind = "option_present"
+required = true
+target = "[ DEFAULT COLLATE <collate_specification> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o042"
+kind = "option_absent"
+required = true
+target = "[ DEFAULT COLLATE <collate_specification> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o043"
+kind = "required_operand_missing"
+required = true
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "omit <collate_specification>"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o044"
+kind = "operand_type_class"
+required = true
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o045"
+kind = "negative_neighbour"
+required = true
+target = "<collate_specification> in [ DEFAULT COLLATE <collate_specification> ]"
+note = "an unquoted identifier in place of <collate_specification>"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o046"
+kind = "option_present"
+required = true
+target = "[ WITH CONNECTION <connection_name> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o047"
+kind = "option_absent"
+required = true
+target = "[ WITH CONNECTION <connection_name> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o048"
+kind = "required_operand_missing"
+required = true
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "omit <connection_name>"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o049"
+kind = "operand_type_class"
+required = true
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o050"
+kind = "negative_neighbour"
+required = true
+target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
+note = "a string literal in place of <connection_name>"
+
+[[obligation]]
 id = "bq.ddl.create-table-clone.o014"
 kind = "option_present"
 required = true
@@ -18220,6 +18286,18 @@ required = true
 note = "the form without its required OF in [ FOR SYSTEM_TIME AS OF <time_expression> ]"
 
 [[obligation]]
+id = "bq.ddl.create-table-clone.o051"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required COLLATE in [ DEFAULT COLLATE <collate_specification> ]"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o052"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CONNECTION in [ WITH CONNECTION <connection_name> ]"
+
+[[obligation]]
 id = "bq.ddl.create-table-clone.o024"
 kind = "negative_neighbour"
 required = true
@@ -18266,6 +18344,22 @@ id = "bq.ddl.create-table-clone.o030"
 kind = "identifier_class"
 required = true
 target = "<source_table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o053"
+kind = "identifier_class"
+required = true
+target = "<connection_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.ddl.create-table-clone.o054"
+kind = "identifier_class"
+required = true
+target = "<connection_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

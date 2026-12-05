@@ -195,8 +195,8 @@ reason = "the page writes `( column | constraint_definition [, ...] )`, where th
 [[reading]]
 form = "bq.ddl.create-table-clone"
 grammar_sha256 = "bd761c134879b1291197ac86a145fc5ecea933e0cf85aa226747fad24cb1b6eb"
-grammar = ["CREATE TABLE [ IF NOT EXISTS ] <destination_table_name> CLONE <source_table_name> [ FOR SYSTEM_TIME AS OF <time_expression> ] [ OPTIONS ( <table_option_list> ) ]"]
-reason = "the page's `...` line names no clause: its Arguments and its example write only FOR SYSTEM_TIME AS OF and OPTIONS (whose options are CREATE TABLE's), and BigQuery refuses CLONE with PARTITION BY (CREATE TABLE CLONE cannot be used together with PARTITION BY), so the line is read as no further clause"
+grammar = ["CREATE TABLE [ IF NOT EXISTS ] <destination_table_name> CLONE <source_table_name> [ FOR SYSTEM_TIME AS OF <time_expression> ] [ DEFAULT COLLATE <collate_specification> ] [ WITH CONNECTION <connection_name> ] [ OPTIONS ( <table_option_list> ) ]"]
+reason = "the page's Details say that other than the CLONE clause in place of a column list the syntax is identical to CREATE TABLE's, so `...` is CREATE TABLE's clauses before OPTIONS: DEFAULT COLLATE, PARTITION BY, CLUSTER BY and WITH CONNECTION; BigQuery refuses PARTITION BY and CLUSTER BY beside CLONE (CREATE TABLE CLONE cannot be used together with PARTITION BY, and with CLUSTER BY, in dry runs of 2026-12-05 and receipt k5b67a48db2e0), so the reading keeps DEFAULT COLLATE and WITH CONNECTION, which BigQuery parses with CLONE"
 
 [[reading]]
 form = "bq.ddl.create-table-copy"
