@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.53.0...v0.54.0) (2026-12-05)
+
+
+### Features
+
+* **databricks:** raise the recorded errors of an existing schema or function and a missing function ([#490](https://github.com/sqlstack-io/sqlbabel/issues/490)) ([a4d1612](https://github.com/sqlstack-io/sqlbabel/commit/a4d161285a696521710d95c133757ca53364a1bf))
+
 ## [0.53.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.52.0...v0.53.0) (2026-12-05)
 
 
