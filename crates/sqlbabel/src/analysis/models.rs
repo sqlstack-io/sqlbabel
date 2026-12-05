@@ -48,7 +48,7 @@ use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
-use crate::statements::_helpers::constructs::measured_sql;
+use crate::statements::main::measured_sql::measured_sql;
 
 /// The production converter: the SQLBabel pipeline with the built-in rule catalogue.
 #[derive(Clone, Debug, Default)]

@@ -5,7 +5,7 @@ use sqlbabel_syntax::Expression;
 use std::collections::BTreeSet;
 
 use crate::analysis::models::SourceDialect;
-use crate::statements::_helpers::constructs::measured_sql;
+use crate::statements::main::measured_sql::measured_sql;
 use sha2::{Digest, Sha256};
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::catalogue::models::{NotExpressibleDeclaration, RuleCatalogue};
