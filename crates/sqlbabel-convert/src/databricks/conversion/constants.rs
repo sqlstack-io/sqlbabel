@@ -1661,10 +1661,10 @@ pub const TEMPORARY_CATALOG: &str = "temp";
 pub const SESSION_PROBE: &str = "session";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
-/// DuckDB's tables and views with their comments, as the Databricks tables probe reads them.
+/// DuckDB's tables and views with their comments, as the Databricks tables probe reads them: of the session's catalog, which leaves out the temporary tables DuckDB keeps in its `temp` catalog, as Databricks leaves them out.
 pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
-     WHERE table_schema = current_schema() ORDER BY 1, 2";
+     WHERE table_catalog = current_database() AND table_schema = current_schema() ORDER BY 1, 2";
 /// `TABLES_QUERY` reading the case's schema by name, as after `USE` moved the session.
 pub const HOME_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \

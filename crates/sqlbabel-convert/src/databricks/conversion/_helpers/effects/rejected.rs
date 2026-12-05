@@ -10,6 +10,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
 };
 use crate::databricks::conversion::_helpers::effects::materialized::read_relations;
 use crate::databricks::conversion::_helpers::effects::statements::effect_node;
+use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
@@ -62,6 +63,42 @@ pub(crate) fn repair_table(
         "REPAIR TABLE of the Delta table `{}`",
         relation.name
     )))
+}
+
+/// `CREATE [OR REPLACE] VIEW name AS query` whose query reads a temporary table the case created: Databricks rejects a lasting view over a temporary object once the query resolves, so the query must convert first. A query defining common tables is refused, as one may take the temporary table's name.
+pub(crate) fn temporary_view(
+    query: &Value,
+    name: &str,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    if defines_common_tables(query) {
+        return Err(refused(
+            "create_view",
+            "a view over a temporary table whose query defines common tables, one of which may take the table's name"
+                .to_owned(),
+        ));
+    }
+    let readable: Vec<_> = catalog
+        .readable()
+        .into_iter()
+        .filter(|(relation, _, _)| !relation.eq_ignore_ascii_case(name))
+        .collect();
+    defined_query(query, log, &readable)?;
+    let _rule = log.rule(REJECTED_RULE);
+    Ok(unsupported(&format!(
+        "the lasting view `{name}` reads a temporary table"
+    )))
+}
+
+/// Whether `node` holds a `WITH` clause anywhere.
+fn defines_common_tables(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            (key == "with" && !value.is_null()) || defines_common_tables(value)
+        }),
+        Value::Array(items) => items.iter().any(defines_common_tables),
+        _ => false,
+    }
 }
 
 /// `DROP BLOOMFILTER INDEX ON [TABLE] name FOR COLUMNS (columns)` of a table the case created: no rule creates a bloom filter index, so Databricks rejects the drop as of a column without one, as dropping a DuckDB index that does not exist fails.

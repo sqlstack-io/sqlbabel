@@ -84,17 +84,6 @@ pub(crate) fn convert_effect(
                 .to_owned(),
         ));
     }
-    if catalog.temporary_tables
-        && probes
-            .iter()
-            .any(|probe| probe.catalogue.as_deref() == Some(TABLES_PROBE))
-    {
-        return Err(refused(
-            "probe",
-            "DuckDB lists the case's temporary tables among its tables, which no recording shows Databricks listing"
-                .to_owned(),
-        ));
-    }
     let home = catalog.position.is_some();
     let probes: Vec<String> = probes
         .iter()

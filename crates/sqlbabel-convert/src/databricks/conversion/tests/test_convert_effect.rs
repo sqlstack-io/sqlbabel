@@ -1171,11 +1171,27 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "LIKE one plain name the script creates",
         },
         EffectTestCase {
-            description: "a view over a temporary table is refused, as Databricks rejects it",
+            description: "a lasting view over a temporary table raises, as Databricks rejects it once the query resolves",
             setup: &["CREATE TEMPORARY TABLE u (a INT)"],
             statements: &["CREATE VIEW v AS SELECT * FROM u"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: the lasting view `v` reads a temporary table')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a view over a temporary table whose query does not resolve is refused, as Databricks raises another error first",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE VIEW v AS SELECT b FROM u"],
             expected_statements: &[],
-            expected_refusal: "a view over a temporary table",
+            expected_refusal: "`b` names no column the query reads",
+        },
+        EffectTestCase {
+            description: "a view over a temporary table whose query defines common tables is refused, as one may take the table's name",
+            setup: &["CREATE TEMPORARY TABLE u (a INT)"],
+            statements: &["CREATE VIEW v AS WITH w AS (SELECT a FROM u) SELECT a FROM w"],
+            expected_statements: &[],
+            expected_refusal: "whose query defines common tables",
         },
         EffectTestCase {
             description: "a view replaced by a query over a temporary table is refused",
@@ -2362,13 +2378,13 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             expected_probe: "",
         },
         ProbeTestCase {
-            description: "the tables probe after a temporary table is refused, as DuckDB lists it among the tables",
+            description: "the tables probe reads the session's catalog alone, leaving out a temporary table as Databricks does",
             catalogue: Some("tables"),
             table: None,
             names: &[],
             statements: &["CREATE TEMPORARY TABLE u (a INT)"],
             expected_setup: "",
-            expected_probe: "",
+            expected_probe: "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = current_schema() ORDER BY 1, 2",
         },
         ProbeTestCase {
             description: "after USE moved the session, a table's rows are read from the case's schema by name",

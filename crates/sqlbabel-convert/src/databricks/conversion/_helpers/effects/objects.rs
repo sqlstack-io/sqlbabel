@@ -8,7 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
-use crate::databricks::conversion::_helpers::effects::rejected::hive_table;
+use crate::databricks::conversion::_helpers::effects::rejected::{hive_table, temporary_view};
 use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
@@ -813,11 +813,11 @@ pub(crate) fn create_view(
         }
         Err(_) => {}
     }
-    let (sql, mut columns) = view_query(
-        field(create, "query"),
-        (&name, "create_view"),
-        (catalog, log),
-    )?;
+    let query = field(create, "query");
+    if catalog.reads_temporary(query) {
+        return temporary_view(query, &name, (catalog, log));
+    }
+    let (sql, mut columns) = view_query(query, (&name, "create_view"), (catalog, log))?;
     let renamed: Vec<String> = list(create, "columns")
         .iter()
         .map(|column| {
