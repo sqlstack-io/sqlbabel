@@ -1635,6 +1635,142 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
     const MANAGED: &str = "CREATE TABLE m (a INT, b STRING) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')";
     let test_cases = [
         EffectTestCase {
+            description: "CREATE MATERIALIZED VIEW stores its query's rows when created, whatever its refresh policy",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE MATERIALIZED VIEW mv REFRESH POLICY AUTO AS SELECT a, b FROM t WHERE a > 1",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"mv\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE (\"a\" > 1)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "IF NOT EXISTS of a materialized view that exists changes nothing, and OR REPLACE replaces it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "CREATE MATERIALIZED VIEW IF NOT EXISTS mv AS SELECT b FROM t",
+                "CREATE OR REPLACE MATERIALIZED VIEW mv AS SELECT a + 10 AS a FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CREATE OR REPLACE TABLE \"mv\" AS SELECT (\"a\" + 10) AS \"a\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a schedule is added, altered and dropped as nothing",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR",
+                "ALTER MATERIALIZED VIEW mv ALTER SCHEDULE EVERY 2 DAYS",
+                "ALTER MATERIALIZED VIEW mv DROP SCHEDULE",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP SCHEDULE of a materialized view without one is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv DROP SCHEDULE"],
+            expected_statements: &[],
+            expected_refusal: "has no schedule",
+        },
+        EffectTestCase {
+            description: "a schedule beyond the hours Databricks accepts is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 73 HOURS"],
+            expected_statements: &[],
+            expected_refusal: "interval Databricks may reject",
+        },
+        EffectTestCase {
+            description: "a read of a materialized view after a write to a table it read is refused until refreshed",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE TABLE log (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &[
+                "DELETE FROM t WHERE a = 1",
+                "INSERT INTO log SELECT a FROM mv",
+            ],
+            expected_statements: &[],
+            expected_refusal: "before a refresh",
+        },
+        EffectTestCase {
+            description: "REFRESH MATERIALIZED VIEW runs its query again, so a later read sees the write",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE TABLE log (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t WHERE a > 1",
+            ],
+            statements: &[
+                "INSERT INTO t VALUES (4)",
+                "REFRESH MATERIALIZED VIEW mv FULL",
+                "INSERT INTO log SELECT a FROM mv",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (4)",
+                "CREATE OR REPLACE TABLE \"mv\" AS SELECT \"a\" AS \"a\" FROM \"t\" WHERE (\"a\" > 1)",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\" FROM \"mv\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REFRESH ASYNC, which returns before the refresh ends, is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["REFRESH MATERIALIZED VIEW mv ASYNC"],
+            expected_statements: &[],
+            expected_refusal: "no rule reads this REFRESH",
+        },
+        EffectTestCase {
+            description: "an INSERT into a materialized view is refused",
+            setup: &[
+                "CREATE TABLE t (a INT)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a FROM t",
+            ],
+            statements: &["INSERT INTO mv VALUES (9)"],
+            expected_statements: &[],
+            expected_refusal: "is a view",
+        },
+        EffectTestCase {
+            description: "a managed table stored as a Hive format raises, and an INSERT naming it fails as of a missing table",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "CREATE TABLE u (a INT, b STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE",
+                "INSERT INTO u SELECT a, b FROM t",
+                "INSERT INTO t SELECT a, b FROM u",
+            ],
+            expected_statements: &[
+                "SELECT error('statement unsupported: a managed table `u` stored in a Hive format')",
+                "SELECT * FROM \"u\"",
+                "SELECT * FROM \"u\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a Hive-format table replacing another is refused",
+            setup: &[],
+            statements: &["CREATE OR REPLACE TABLE u (a INT) STORED AS PARQUET"],
+            expected_statements: &[],
+            expected_refusal: "stored in a Hive format",
+        },
+        EffectTestCase {
             description: "a column REFERENCES NOT ENFORCED of the referenced key's type tells DuckDB nothing",
             setup: &[KEYED],
             statements: &["CREATE TABLE u (a INT FOREIGN KEY REFERENCES p NOT ENFORCED, b STRING)"],
@@ -2375,15 +2511,15 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_clear_cache",
         },
         EffectConstructTestCase {
-            description: "a materialized view without a refresh policy names CREATE MATERIALIZED VIEW",
+            description: "a refused materialized view without a refresh policy names CREATE MATERIALIZED VIEW",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["CREATE MATERIALIZED VIEW mv AS SELECT a FROM t"],
+            statements: &["CREATE MATERIALIZED VIEW t AS SELECT a FROM t"],
             expected_key: "syntax:stmt_create_materialized_view",
         },
         EffectConstructTestCase {
-            description: "a materialized view with a refresh policy names the refresh policy form",
+            description: "a refused materialized view with a refresh policy names the refresh policy form",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["CREATE MATERIALIZED VIEW mv REFRESH POLICY FULL AS SELECT a FROM t"],
+            statements: &["CREATE MATERIALIZED VIEW t REFRESH POLICY FULL AS SELECT a FROM t"],
             expected_key: "syntax:stmt_create_materialized_view_refresh_policy",
         },
         EffectConstructTestCase {
@@ -2431,9 +2567,9 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_column_constraint",
         },
         EffectConstructTestCase {
-            description: "a table stored as a Hive format names the Hive-format form",
+            description: "a refused table stored as a Hive format names the Hive-format form",
             setup: &[],
-            statements: &["CREATE TABLE u (a INT) STORED AS PARQUET"],
+            statements: &["CREATE TABLE IF NOT EXISTS u (a INT) STORED AS PARQUET"],
             expected_key: "syntax:stmt_create_table_hive_format",
         },
         EffectConstructTestCase {

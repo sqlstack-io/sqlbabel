@@ -12,11 +12,12 @@ use crate::databricks::conversion::_helpers::effects::functions::{
     create_function, drop_function, inlined,
 };
 use crate::databricks::conversion::_helpers::effects::listings::{describe, show};
+use crate::databricks::conversion::_helpers::effects::materialized::after_materialized;
 use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, use_namespace};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
-use crate::databricks::conversion::_helpers::effects::rejected::atomic_block;
+use crate::databricks::conversion::_helpers::effects::rejected::{atomic_block, rejected_insert};
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
@@ -108,6 +109,13 @@ pub(crate) fn effect_node(
                 .to_owned(),
         ));
     }
+    if catalog
+        .relations
+        .iter()
+        .any(|relation| relation.materialized)
+    {
+        after_materialized(kind, payload, catalog)?;
+    }
     if let Some(position) = &catalog.position
         && !moved_statement(kind, payload)
     {
@@ -122,6 +130,9 @@ pub(crate) fn effect_node(
             kind,
             &node,
         ));
+    }
+    if let Some(sql) = rejected_insert((kind, payload), (catalog, log)) {
+        return Ok(sql);
     }
     let convert: Convert = match kind {
         "create_table" => create_table,

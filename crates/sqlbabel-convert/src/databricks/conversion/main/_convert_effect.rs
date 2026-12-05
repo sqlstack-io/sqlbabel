@@ -70,6 +70,20 @@ pub(crate) fn convert_effect(
     }
     catalog.returning = returning;
     let statements = converted(statements, &mut catalog)?;
+    if catalog
+        .relations
+        .iter()
+        .any(|relation| relation.materialized)
+        && probes
+            .iter()
+            .any(|probe| probe.catalogue.as_deref() == Some(TABLES_PROBE))
+    {
+        return Err(refused(
+            "probe",
+            "DuckDB lists the case's materialized view as a table, which Databricks lists otherwise"
+                .to_owned(),
+        ));
+    }
     if catalog.temporary_tables
         && probes
             .iter()

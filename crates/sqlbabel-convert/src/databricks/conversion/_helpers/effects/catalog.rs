@@ -54,6 +54,12 @@ pub(crate) struct Relation {
     pub(crate) shallow_clone: bool,
     /// Whether it is a temporary table, which only `DROP TEMPORARY TABLE` drops.
     pub(crate) temporary: bool,
+    /// Whether it is a materialized view, held as a DuckDB table of the rows its query returned when created.
+    pub(crate) materialized: bool,
+    /// Whether the materialized view has a refresh schedule.
+    pub(crate) scheduled: bool,
+    /// The materialized view's query as DuckDB SQL, which a refresh runs again.
+    pub(crate) materialized_query: String,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
@@ -168,6 +174,12 @@ pub(crate) struct Catalog {
     pub(crate) unreset: Vec<(String, &'static str)>,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
+    /// The tables whose CREATE Databricks rejected, so a later INSERT naming one fails as of a missing table.
+    pub(crate) rejected_tables: Vec<String>,
+    /// Each materialized view the case created and a table or view its query reads.
+    pub(crate) materialized_sources: Vec<(String, String)>,
+    /// The materialized views a statement wrote a table of since their last refresh, which no rule reads until refreshed.
+    pub(crate) stale_views: Vec<String>,
     /// The key of the first informational foreign key the case defined, after which only statements that leave its tables' keys alone convert.
     pub(crate) foreign_key: Option<&'static str>,
 }
@@ -225,7 +237,7 @@ impl Catalog {
     /// The table called `name`; a view is refused, which no rule writes to or alters as a table.
     pub(crate) fn table(&self, name: &str, kind: &str) -> Result<&Relation, Refusal> {
         let relation = self.relation(name)?;
-        match relation.view {
+        match relation.view || relation.materialized {
             true => Err(refused(
                 kind,
                 format!("`{name}` is a view, which no rule changes as a table"),

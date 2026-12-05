@@ -11,6 +11,7 @@ use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_
 use crate::databricks::conversion::_helpers::effects::maintenance::{
     analyze_tables, cache_select, table_maintenance,
 };
+use crate::databricks::conversion::_helpers::effects::materialized::materialized_view;
 use crate::databricks::conversion::_helpers::effects::namespaces::{create_catalog, drop_catalog};
 use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
 use crate::databricks::conversion::_helpers::effects::rejected::{
@@ -25,9 +26,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS,
-    INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, QUERY_ROW_NAME, QUERY_TAGS_KEY,
-    QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY, SESSION_RULE, SESSION_START, STATEMENT_TIMEOUT_MAX,
-    TIME_ZONE_NAMES, TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, MATERIALIZED_VIEW_UTILITIES,
+    QUERY_ROW_NAME, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY, SESSION_RULE,
+    SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES, TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE,
+    UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
@@ -89,6 +91,9 @@ pub(crate) fn utility(
             analyze_tables(kind, operands, (catalog, log))
         }
         ("CACHE SELECT", _) => cache_select(operands, (catalog, log)),
+        (utility, _) if MATERIALIZED_VIEW_UTILITIES.contains(&utility) => {
+            materialized_view(utility, operands, (catalog, log))
+        }
         ("CLEAR CACHE", _) => clear_cache(operands, (catalog, log)),
         ("REPAIR TABLE" | "MSCK REPAIR TABLE", _) => repair_table(operands, (catalog, log)),
         ("DROP BLOOMFILTER INDEX ON", _) => drop_bloom_filter_index(operands, (catalog, log)),

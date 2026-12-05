@@ -1611,6 +1611,36 @@ pub const SCHEMA_NOT_EMPTY_ERROR: &str = "DROP SCHEMA without CASCADE of a schem
 /// The statements a case may run after `USE` moved the session out of its schema: those whose names resolve where it moved to, by the parser's node.
 pub const MOVED_STATEMENTS: &[&str] =
     &["use", "show", "create_table", "insert", "utility_statement"];
+/// The statements a case may run after it created a materialized view, by the parser's node: those that neither drop, replace nor describe it, each naming the table it writes in its `table` field; a utility statement only as `MATERIALIZED_VIEW_UTILITIES`.
+pub const MATERIALIZED_STATEMENTS: &[&str] = &[
+    "create_table",
+    "insert",
+    "update",
+    "delete",
+    "utility_statement",
+];
+/// The utility statements that create, alter or refresh a materialized view.
+pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
+    "CREATE MATERIALIZED VIEW",
+    "CREATE OR REPLACE MATERIALIZED VIEW",
+    "ALTER MATERIALIZED VIEW",
+    "REFRESH MATERIALIZED VIEW",
+];
+/// The refresh policies `CREATE MATERIALIZED VIEW` may name: each decides only how a later refresh runs, not the rows it returns when created.
+pub const REFRESH_POLICIES: &[&str] = &[
+    "REFRESH POLICY INCREMENTAL",
+    "REFRESH POLICY FULL",
+    "REFRESH POLICY AUTO",
+];
+/// The units a materialized view's `SCHEDULE EVERY n unit` may name, and the largest `n` Databricks accepts for each.
+pub const SCHEDULE_UNITS: &[(&str, u64)] = &[
+    ("HOUR", 72),
+    ("HOURS", 72),
+    ("DAY", 31),
+    ("DAYS", 31),
+    ("WEEK", 8),
+    ("WEEKS", 8),
+];
 /// The statements a case may run after it defined an informational foreign key: those that neither drop, replace, rename nor describe the tables and keys it ties, by the parser's node.
 pub const FOREIGN_KEYED_STATEMENTS: &[&str] = &["create_table", "insert"];
 /// The column `SHOW CATALOGS` returns each catalog's name in.

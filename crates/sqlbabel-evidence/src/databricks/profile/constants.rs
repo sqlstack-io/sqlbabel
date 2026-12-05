@@ -137,6 +137,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("NOT_SUPPORTED_WITH_DB_SQL", ErrorKind::Unsupported),
     ("TRANSACTION_NOT_SUPPORTED", ErrorKind::Unsupported),
     ("DELTA_OPERATION_NOT_ALLOWED_DETAIL", ErrorKind::Unsupported),
+    ("UNSUPPORTED_MANAGED_TABLE_CREATION", ErrorKind::Unsupported),
     (
         "DELTA_CANNOT_DROP_BLOOM_FILTER_ON_NON_INDEXED_COLUMN",
         ErrorKind::ObjectNotFound,

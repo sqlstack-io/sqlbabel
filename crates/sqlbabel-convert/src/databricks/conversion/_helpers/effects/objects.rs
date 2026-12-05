@@ -8,6 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
+use crate::databricks::conversion::_helpers::effects::rejected::hive_table;
 use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
@@ -47,6 +48,12 @@ pub(crate) fn create_table(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_table")?;
     let name = catalog.resolved(&object_name(field(create, "name"))?);
+    if let Some(sql) = hive_table(create, &name, (catalog, log))? {
+        return Ok(sql);
+    }
+    catalog
+        .rejected_tables
+        .retain(|rejected| !rejected.eq_ignore_ascii_case(&name));
     let temporary = flag(create, "temporary");
     if temporary {
         temporary_table(create, &name, catalog)?;
@@ -274,6 +281,7 @@ pub(crate) fn create_table(
         layout,
         shallow_clone: shallow,
         temporary,
+        ..Relation::default()
     });
     catalog.temporary_tables |= temporary;
     Ok(sql)
@@ -796,7 +804,11 @@ pub(crate) fn create_view(
         }
         Err(_) => {}
     }
-    let (sql, mut columns) = view_query(field(create, "query"), &name, (catalog, log))?;
+    let (sql, mut columns) = view_query(
+        field(create, "query"),
+        (&name, "create_view"),
+        (catalog, log),
+    )?;
     let renamed: Vec<String> = list(create, "columns")
         .iter()
         .map(|column| {
@@ -835,14 +847,14 @@ pub(crate) fn create_view(
 }
 
 /// A view's query as DuckDB SQL and its columns; a view reading itself is refused.
-fn view_query(
+pub(crate) fn view_query(
     query: &Value,
-    name: &str,
+    (name, kind): (&str, &str),
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<(String, Vec<Column>), Refusal> {
     if catalog.reads_temporary(query) {
         return Err(refused(
-            "create_view",
+            kind,
             "a view over a temporary table, which Databricks rejects for a lasting view and DuckDB binds when the view is read"
                 .to_owned(),
         ));
@@ -915,7 +927,7 @@ pub(crate) fn alter_view(
         }
         (None, Some(query)) => {
             catalog.unviewed("alter_view", Some(&name))?;
-            let (sql, columns) = view_query(query, &name, (catalog, log))?;
+            let (sql, columns) = view_query(query, (&name, "create_view"), (catalog, log))?;
             catalog.relation_mut(&name)?.columns = columns;
             Ok(format!("CREATE OR REPLACE VIEW {} AS {sql}", quoted(&name)))
         }

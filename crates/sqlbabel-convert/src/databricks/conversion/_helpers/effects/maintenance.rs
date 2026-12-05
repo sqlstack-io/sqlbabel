@@ -154,7 +154,7 @@ pub(crate) fn cache_select(
 }
 
 /// The value of the utility operand `operand`, none when it is null.
-fn valued(operand: &Value) -> Option<&Value> {
+pub(crate) fn valued(operand: &Value) -> Option<&Value> {
     operand
         .pointer("/property/value")
         .filter(|value| !value.is_null())

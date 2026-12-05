@@ -1,17 +1,20 @@
-//! Statements Databricks rejects where an effect case runs them, as DuckDB SQL raising the same kind of error, and `BEGIN ATOMIC`, which Databricks runs only on tables that commit through the catalog.
+//! Statements Databricks rejects where an effect case runs them, as DuckDB SQL raising the same kind of error, such as a managed table in a Hive format and an INSERT naming it, and `BEGIN ATOMIC`, which Databricks runs only on tables that commit through the catalog.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::STATEMENT_UNSUPPORTED;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::effects::catalog::{Catalog, Relation, object_name};
+use crate::databricks::conversion::_helpers::effects::catalog::{
+    Catalog, Relation, object_name, relation_sql,
+};
+use crate::databricks::conversion::_helpers::effects::materialized::read_relations;
 use crate::databricks::conversion::_helpers::effects::statements::effect_node;
 use crate::databricks::conversion::_helpers::support::tree::{
-    flag, identifier, list, node_kind, quoted, refused, understood,
+    Payload, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, REJECTED_RULE,
+    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, HIVE_FORMAT_KEY, REJECTED_RULE,
 };
 
 /// DuckDB SQL raising that Databricks does not run what `reason` says.
@@ -193,6 +196,72 @@ fn property<'a>(operand: &'a Value, words: &str) -> Option<&'a Value> {
         == Some(words))
     .then(|| operand.pointer("/property/value"))
     .flatten()
+}
+
+/// `CREATE TABLE name (columns) [ROW FORMAT ...] STORED AS format`, a managed table in a Hive format, which Unity Catalog does not create: DuckDB SQL raising as Databricks does, and the name kept so a later INSERT naming it fails as of a missing table; `None` for a table of no Hive format. A shape no recording shows is refused.
+pub(crate) fn hive_table(
+    create: &Payload,
+    name: &str,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<Option<String>, Refusal> {
+    let properties = list(create, "properties");
+    let hive = properties.iter().any(|property| {
+        property.pointer("/file_format_property/hive_format/boolean/value")
+            == Some(&Value::Bool(true))
+    });
+    if !hive {
+        return Ok(None);
+    }
+    let recorded = !name.contains('.')
+        && catalog.position.is_none()
+        && !catalog.defines(name)
+        && !flag(create, "or_replace")
+        && !flag(create, "if_not_exists")
+        && !flag(create, "temporary")
+        && !list(create, "columns").is_empty()
+        && list(create, "constraints").is_empty()
+        && create.get("as_select").is_none_or(Value::is_null)
+        && create.get("clone_source").is_none_or(Value::is_null)
+        && properties.iter().all(|property| {
+            matches!(
+                node_kind(property),
+                Some(("file_format_property" | "row_format_delimited_property", _))
+            )
+        });
+    if !recorded {
+        return Err(refused_syntax(
+            HIVE_FORMAT_KEY,
+            "no rule converts this table stored in a Hive format".to_owned(),
+        ));
+    }
+    catalog.outside_transaction("create_table")?;
+    let _rule = log.rule(REJECTED_RULE);
+    catalog.rejected_tables.push(name.to_owned());
+    Ok(Some(unsupported(&format!(
+        "a managed table `{name}` stored in a Hive format"
+    ))))
+}
+
+/// DuckDB SQL failing as of a missing table, for an INSERT naming the table `name` whose CREATE Databricks rejected; `None` for another statement.
+pub(crate) fn rejected_insert(
+    (kind, payload): (&str, &Value),
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Option<String> {
+    if kind != "insert" || catalog.rejected_tables.is_empty() {
+        return None;
+    }
+    let mut named: Vec<String> = payload
+        .get("table")
+        .and_then(|target| object_name(target).ok())
+        .into_iter()
+        .collect();
+    read_relations(payload, &mut named);
+    let missing = catalog
+        .rejected_tables
+        .iter()
+        .find(|rejected| named.iter().any(|name| name.eq_ignore_ascii_case(rejected)))?;
+    let _rule = log.rule(REJECTED_RULE);
+    Some(format!("SELECT * FROM {}", relation_sql(missing)))
 }
 
 /// The lasting table the case created that the table node `node` names, outside a transaction.
