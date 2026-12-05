@@ -58,9 +58,9 @@ reviewed_utc = "2026-11-30T10:05:08Z"
 
 [[signoff]]
 subject = "declared-refusal:empty-bit-string"
-sha256 = "bfde0165ead5d8e6a7a62bf4e360af7f6de41c9c6543c435dfee1457503b77d8"
+sha256 = "4acf6245577166c97af0738fdda445e95d236008a9a8411eba2cf92bee1d21e2"
 scope = "full"
-reviewed_utc = "2026-11-30T16:30:00Z"
+reviewed_utc = "2026-12-05T04:58:09Z"
 
 [[signoff]]
 subject = "not-translatable:procedures"
