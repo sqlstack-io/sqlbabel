@@ -209,7 +209,7 @@ forms = ["db.query.select-pipeop"]
 # A pipeline starting `TABLE relation`, the shape the pipeline.table.syntax obligations cite.
 [[link]]
 constructs = ["spelling:table_pipeline"]
-forms = ["db.query.pipeline.table.syntax"]
+forms = ["db.query.pipeline.table", "db.query.pipeline.table.syntax"]
 
 [[link]]
 constructs = ["spelling:qualified_star"]
@@ -354,11 +354,7 @@ constructs = ["node:between"]
 forms = ["db.functions.between"]
 
 [[link]]
-constructs = ["node:in", "node:tuple"]
-forms = ["db.functions.in.in.syntax"]
-
-[[link]]
-constructs = ["node:in"]
+constructs = ["node:in", "spelling:in_list"]
 forms = ["db.functions.in.in.syntax"]
 
 [[link]]
@@ -378,19 +374,19 @@ constructs = ["node:is_false"]
 forms = ["db.functions.isfalse"]
 
 [[link]]
-constructs = ["node:like"]
+constructs = ["node:like", "spelling:like_pattern"]
 forms = ["db.functions.like.like"]
 
 [[link]]
-constructs = ["node:like", "node:tuple"]
+constructs = ["node:like", "spelling:like_quantified"]
 forms = ["db.functions.like.like-any-some-all"]
 
 [[link]]
-constructs = ["node:i_like"]
+constructs = ["node:i_like", "spelling:ilike_pattern"]
 forms = ["db.functions.ilike.ilike"]
 
 [[link]]
-constructs = ["node:i_like", "node:tuple"]
+constructs = ["node:i_like", "spelling:ilike_quantified"]
 forms = ["db.functions.ilike.ilike-any-some-all"]
 
 [[link]]
@@ -592,6 +588,11 @@ forms = ["db.expressions.array-type"]
 constructs = ["cast:OBJECT"]
 forms = ["db.expressions.struct-type"]
 
+# The OBJECT type itself, which Databricks rejects as a cast's target, keys its spelling alone.
+[[link]]
+constructs = ["spelling:object_type"]
+forms = ["db.expressions.object-type"]
+
 [[link]]
 constructs = ["cast:BIGINT"]
 forms = ["db.expressions.bigint-type"]
@@ -631,10 +632,6 @@ forms = ["db.expressions.interval-type"]
 [[link]]
 constructs = ["cast:MAP"]
 forms = ["db.expressions.map-type"]
-
-[[link]]
-constructs = ["cast:OBJECT"]
-forms = ["db.expressions.struct-type"]
 
 [[link]]
 constructs = ["cast:SMALLINT"]
@@ -702,14 +699,23 @@ forms = ["db.expressions.time-type.time.literals"]
 constructs = ["spelling:timestamp_literal"]
 forms = ["db.expressions.timestamp-type.timestamp.literals"]
 
+# An interval literal's qualifier tells the year-month form from the day-time one.
 [[link]]
-constructs = ["node:interval"]
-forms = ["db.expressions.interval-type.interval", "db.expressions.interval-type.interval.literals"]
+constructs = ["node:interval", "spelling:interval_year_month"]
+forms = ["db.expressions.interval-type.interval"]
 
-# A collation names its collation; ORDER BY ... COLLATE orders by it.
+[[link]]
+constructs = ["node:interval", "spelling:interval_day_time"]
+forms = ["db.expressions.interval-type.interval.literals"]
+
+# COLLATE names a collation; an ORDER BY key collated UTF8_LCASE is the ORDER BY form.
 [[link]]
 constructs = ["node:collation"]
-forms = ["db.expressions.collation.order-by-collate-utf8-lcase", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
+forms = ["db.functions.collate", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
+
+[[link]]
+constructs = ["node:collation", "spelling:order_by_collate_utf8_lcase"]
+forms = ["db.expressions.collation.order-by-collate-utf8-lcase"]
 
 [[link]]
 constructs = ["node:dot"]
@@ -756,6 +762,10 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
 
+[[no_form]]
+constructs = ["node:tuple"]
+reason = "A parenthesised list is part of the grammar of the form around it, such as a grouping set, LIKE ANY's patterns or a MERGE's values."
+
 # The | operator, which Databricks documents as two forms.
 [[link]]
 constructs = ["node:bitwise_or"]
@@ -799,17 +809,9 @@ forms = ["db.ddl.drop-view"]
 constructs = ["node:comment"]
 forms = ["db.ddl.comment"]
 
-[[link]]
-constructs = ["node:create_schema"]
-forms = ["db.ddl.create-database", "db.ddl.create-schema"]
-
-[[link]]
-constructs = ["node:drop_schema"]
-forms = ["db.ddl.drop-database", "db.ddl.drop-schema"]
-
-[[link]]
-constructs = ["node:alter_object"]
-forms = ["db.ddl.alter-database", "db.ddl.alter-schema"]
+[[no_form]]
+constructs = ["node:create_schema", "node:drop_schema", "node:alter_object"]
+reason = "CREATE and DROP of a schema read as one node whether written SCHEMA or DATABASE, and ALTER of a schema as the node of any ALTER without a statement of its own, so each links by the reader's statement key for the statement written."
 
 [[link]]
 constructs = ["node:create_function"]
@@ -981,7 +983,7 @@ forms = ["db.transaction_session.conf-mgmt-set-timezone"]
 
 [[link]]
 constructs = ["spelling:stmt_set_timezone"]
-forms = ["db.transaction_session.timezone"]
+forms = ["db.transaction_session.timezone", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[no_form]]
 constructs = ["node:create_table", "node:alter_table", "node:insert", "node:utility_statement", "node:set_statement"]
@@ -1100,15 +1102,15 @@ forms = ["db.ddl.partition.partition-spec"]
 
 [[link]]
 constructs = ["spelling:stmt_set_ansi_mode"]
-forms = ["db.transaction_session.ansi-mode"]
+forms = ["db.transaction_session.ansi-mode", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_legacy_time_parser_policy"]
-forms = ["db.transaction_session.legacy-time-parser-policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_max_file_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
+forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_max_partition_bytes"]
@@ -1120,7 +1122,7 @@ forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
 
 [[link]]
 constructs = ["spelling:stmt_set_use_cached_result"]
-forms = ["db.transaction_session.use-cached-result"]
+forms = ["db.transaction_session.use-cached-result", "db.transaction_session.conf-mgmt-set.set-2"]
 
 # A statement of an effect case the converter refuses as a whole names its statement's key as a
 # syntax key, so the refusal counts against that statement's form alone rather than every form the
@@ -1143,15 +1145,15 @@ forms = ["db.ddl.partition.partition-spec"]
 
 [[link]]
 constructs = ["syntax:stmt_set_ansi_mode"]
-forms = ["db.transaction_session.ansi-mode"]
+forms = ["db.transaction_session.ansi-mode", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_legacy_time_parser_policy"]
-forms = ["db.transaction_session.legacy-time-parser-policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_max_file_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
+forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_max_partition_bytes"]
@@ -1163,7 +1165,7 @@ forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
 
 [[link]]
 constructs = ["syntax:stmt_set_use_cached_result"]
-forms = ["db.transaction_session.use-cached-result"]
+forms = ["db.transaction_session.use-cached-result", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_time_zone"]
@@ -1171,7 +1173,7 @@ forms = ["db.transaction_session.conf-mgmt-set-timezone"]
 
 [[link]]
 constructs = ["syntax:stmt_set_timezone"]
-forms = ["db.transaction_session.timezone"]
+forms = ["db.transaction_session.timezone", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_alter_table_add_column"]
@@ -1471,7 +1473,7 @@ forms = ["db.transaction_session.conf-mgmt-reset"]
 
 [[no_form]]
 constructs = ["node:schema_comment_property"]
-reason = "COMMENT in CREATE SCHEMA or CREATE DATABASE is part of that statement's grammar, which links by node:create_schema."
+reason = "COMMENT in CREATE SCHEMA or CREATE DATABASE is part of that statement's grammar, which links by the reader's statement key for the keyword written."
 
 # Statements the parser keeps by their keywords, the schema statements by the keyword written, ALTER
 # TABLE's partition actions, and the SET spellings that list or set a setting of their own: each links by
@@ -1571,7 +1573,7 @@ forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.dd
 
 [[link]]
 constructs = ["spelling:stmt_set_statement_timeout"]
-forms = ["db.transaction_session.statement-timeout"]
+forms = ["db.transaction_session.statement-timeout", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_verbose"]
@@ -1679,7 +1681,7 @@ forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.dd
 
 [[link]]
 constructs = ["syntax:stmt_set_statement_timeout"]
-forms = ["db.transaction_session.statement-timeout"]
+forms = ["db.transaction_session.statement-timeout", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_verbose"]
