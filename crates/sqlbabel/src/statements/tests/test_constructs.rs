@@ -41,6 +41,29 @@ const KEYWORD_PROBED: &[&str] = &[
 /// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
 const TIMESTAMP_PROBED: &[&str] = &["cast:TIMESTAMP", "cast:TIMESTAMPNTZ", "cast:TIMESTAMPTZ"];
 
+/// Keys of how a Databricks statement writes a type name or operator that shares its node with another form's: TIME with or without a precision, the timestamp type names, `=` or `==`, and `NOT` or `!`.
+const WRITTEN_PROBED: &[&str] = &[
+    "spelling:eq_double",
+    "spelling:eq_single",
+    "spelling:not_bang",
+    "spelling:not_keyword",
+    "spelling:time_with_precision",
+    "spelling:time_without_precision",
+    "spelling:timestamp_ltz_type",
+    "spelling:timestamp_ntz_literal",
+    "spelling:timestamp_ntz_type",
+    "spelling:timestamp_type",
+    "spelling:timestamp_without_time_zone",
+];
+
+/// Keys of an ARRAY cast's target and its element types, and of a SELECT without FROM.
+const ELEMENT_PROBED: &[&str] = &[
+    "cast:ARRAY",
+    "cast:BIGINT",
+    "cast:DOUBLE",
+    "spelling:select_without_from",
+];
+
 /// Keys a cast writes, and the spelling of a number with a type suffix.
 const CAST_PROBED: &[&str] = &[
     "cast:BIGINT",
@@ -328,6 +351,93 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             query: "SELECT '/* text */' AS a FROM input ORDER BY ordinal",
             probed: NAME_PROBED,
             expected_keys: &["spelling:plain_identifier"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a block comment after the statement's last token keys its spelling",
+            query: "SELECT x1 AS a FROM input ORDER BY ordinal /* trailing */",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:block_comment", "spelling:plain_identifier"],
+        },
+        DatabricksConstructsTestCase {
+            description: "= keys its spelling, not ==",
+            query: "SELECT x1 = 1 AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:eq_single"],
+        },
+        DatabricksConstructsTestCase {
+            description: "== keys its spelling, not =",
+            query: "SELECT x1 == 1 AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:eq_double"],
+        },
+        DatabricksConstructsTestCase {
+            description: "! keys its spelling, not NOT",
+            query: "SELECT ! ( x1 > 1 ) AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:not_bang"],
+        },
+        DatabricksConstructsTestCase {
+            description: "NOT keys its spelling, not !",
+            query: "SELECT NOT ( x1 > 1 ) AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:not_keyword"],
+        },
+        DatabricksConstructsTestCase {
+            description: "TIME ( p ) keys the precision, and a TIME literal no TIME type spelling",
+            query: "SELECT CAST ( x1 AS TIME(3) ) AS r , TIME '12:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:time_with_precision"],
+        },
+        DatabricksConstructsTestCase {
+            description: "TIME without a precision keys no precision",
+            query: "SELECT CAST ( x1 AS TIME ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:time_without_precision"],
+        },
+        DatabricksConstructsTestCase {
+            description: "TIMESTAMP_LTZ keys its own name, apart from TIMESTAMP, and its literal neither",
+            query: "SELECT CAST ( x1 AS TIMESTAMP_LTZ ) AS r , TIMESTAMP_LTZ '2026-01-01 00:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_ltz_type"],
+        },
+        DatabricksConstructsTestCase {
+            description: "TIMESTAMP keys its own name, apart from TIMESTAMP_LTZ",
+            query: "SELECT CAST ( x1 AS TIMESTAMP ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_type"],
+        },
+        DatabricksConstructsTestCase {
+            description: "TIMESTAMP_NTZ, TIMESTAMP WITHOUT TIME ZONE and a TIMESTAMP_NTZ literal key apart",
+            query: "SELECT CAST ( x1 AS TIMESTAMP WITHOUT TIME ZONE ) AS r , TIMESTAMP_NTZ '2026-01-01 00:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &[
+                "spelling:timestamp_ntz_literal",
+                "spelling:timestamp_without_time_zone",
+            ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to TIMESTAMP_NTZ keys its name, not its literal's",
+            query: "SELECT CAST ( x1 AS TIMESTAMP_NTZ ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_ntz_type"],
+        },
+        DatabricksConstructsTestCase {
+            description: "an ARRAY cast keys its element type, nested arrays too",
+            query: "SELECT CAST ( array ( x1 ) AS ARRAY<BIGINT> ) AS a , CAST ( NULL AS ARRAY<ARRAY<DOUBLE>> ) AS b FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &["cast:ARRAY", "cast:BIGINT", "cast:DOUBLE"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a SELECT of expressions without FROM keys it",
+            query: "SELECT 1 AS a , CAST ( NULL AS BIGINT ) AS b",
+            probed: ELEMENT_PROBED,
+            expected_keys: &["cast:BIGINT", "spelling:select_without_from"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a subquery without FROM inside a query with FROM keys no SELECT without FROM",
+            query: "SELECT x1 IN ( SELECT 1 ) AS r FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &[],
         },
         DatabricksConstructsTestCase {
             description: "an alias naming a column list keys it",

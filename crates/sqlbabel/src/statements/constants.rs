@@ -32,6 +32,8 @@ pub const LCASE_COLLATION: &str = "UTF8_LCASE";
 pub const OBJECT_TYPE_WORD: &str = "OBJECT";
 /// What opens a block comment, which the Databricks scanner leaves between tokens.
 pub const BLOCK_COMMENT_OPEN: &str = "/*";
+/// The type name the Databricks parser gives a `TIMESTAMP_NTZ '...'` literal, a cast of its string to the name.
+pub const NTZ_LITERAL_TYPE: &str = "TIMESTAMP_NTZ";
 /// The cast type key of a Databricks timestamp without a time zone, as its typed literal reads.
 pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 /// The key prefix of a spelling the construct keys merge, such as `<>` beside `!=`.

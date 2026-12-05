@@ -11,7 +11,9 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::operators::models::{OperatorSpelling, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{HintExpression, Select};
 use sqlbabel_syntax::expressions::typed_functions::models::TrimPosition;
-use sqlbabel_syntax::expressions::types::models::{Interval, IntervalUnit, IntervalUnitSpec};
+use sqlbabel_syntax::expressions::types::models::{
+    DataType, Interval, IntervalUnit, IntervalUnitSpec, TypeSpelling,
+};
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 use sqlbabel_syntax_snowflake::tokenize;
@@ -19,7 +21,7 @@ use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
     BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP,
-    JOIN_HINTS, LCASE_COLLATION, OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
+    JOIN_HINTS, LCASE_COLLATION, NTZ_LITERAL_TYPE, OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -76,12 +78,15 @@ pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
             Some(format!("{SPELLING}{spelling}"))
         })
         .collect();
-    let mut gaps = tokens.iter().scan(0, |end, token| {
-        let gap = sql.get(*end..token.start);
-        *end = token.end;
-        Some(gap)
-    });
-    if gaps.any(|gap| gap.is_some_and(|gap| gap.contains(BLOCK_COMMENT_OPEN))) {
+    let ends = std::iter::once(0).chain(tokens.iter().map(|token| token.end));
+    let starts = tokens
+        .iter()
+        .map(|token| token.start)
+        .chain(std::iter::once(sql.len()));
+    if ends.zip(starts).any(|(end, start)| {
+        sql.get(end..start)
+            .is_some_and(|gap| gap.contains(BLOCK_COMMENT_OPEN))
+    }) {
         keys.insert(format!("{SPELLING}block_comment"));
     }
     if tokens.windows(3).any(object_type) {
@@ -108,6 +113,11 @@ fn object_type(tokens: &[ScannedToken]) -> bool {
 /// The spelling and call-shape keys of the nodes under `statement`, as read in `dialect`.
 pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -> BTreeSet<String> {
     let mut keys: BTreeSet<String> = BTreeSet::new();
+    if dialect == EvidenceDialect::Databricks
+        && matches!(statement, Expression::Select(select) if select.from.is_none() && !select.table_statement)
+    {
+        keys.insert(format!("{SPELLING}select_without_from"));
+    }
     let mut pending: Vec<(&Expression, bool)> = vec![(statement, false)];
     while let Some((node, windowed)) = pending.pop() {
         let window_call = match node {
@@ -128,6 +138,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         }
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
+        }
+        if let (EvidenceDialect::Databricks, Some(written)) = (dialect, type_spelling(node)) {
+            keys.insert(format!("{SPELLING}{written}"));
         }
         if dialect == EvidenceDialect::Databricks && orders_by_lcase(node) {
             keys.insert(format!("{SPELLING}order_by_collate_utf8_lcase"));
@@ -196,9 +209,17 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
     Some(format!("{SPELLING}{spelling}"))
 }
 
-/// Databricks: the key of a clause or shape a node holds besides its own key: an aggregate's FILTER, an IN list or subquery, one LIKE pattern or a quantified list, an interval's qualifier, a window's written frame, or a join hint.
+/// Databricks: the key of a clause or shape a node holds besides its own key: `=` or `==`, `NOT` or `!`, an aggregate's FILTER, an IN list or subquery, one LIKE pattern or a quantified list, an interval's qualifier, a window's written frame, or a join hint.
 fn clause_spelling(node: &Expression) -> Option<&'static str> {
     match node {
+        Expression::Eq(comparison) => Some(match comparison.written_as {
+            Some(OperatorSpelling::DoubleEquals) => "eq_double",
+            _ => "eq_single",
+        }),
+        Expression::Not(negation) => Some(match negation.written_as {
+            Some(OperatorSpelling::Bang) => "not_bang",
+            _ => "not_keyword",
+        }),
         Expression::AggregateFunction(function) if function.filter.is_some() => {
             Some("aggregate_filter")
         }
@@ -231,6 +252,35 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
                 JOIN_HINTS.contains(&name.to_ascii_uppercase().as_str())
             });
             joined.then_some("join_hint")
+        }
+        _ => None,
+    }
+}
+
+/// Databricks: the key of how a cast writes its target's name, for the types whose spellings are forms of their own: TIME with or without a precision; TIMESTAMP, TIMESTAMP_LTZ, TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE; and a `TIMESTAMP_NTZ '...'` literal, which the parser reads as a cast to the type's name.
+fn type_spelling(node: &Expression) -> Option<&'static str> {
+    let (Expression::Cast(cast) | Expression::TryCast(cast) | Expression::SafeCast(cast)) = node
+    else {
+        return None;
+    };
+    match &cast.to {
+        DataType::Time {
+            precision: Some(_), ..
+        } => Some("time_with_precision"),
+        DataType::Time {
+            precision: None, ..
+        } => Some("time_without_precision"),
+        DataType::Timestamp {
+            timezone, spelling, ..
+        } => match (timezone, spelling) {
+            (true, None) => Some("timestamp_type"),
+            (true, Some(TypeSpelling::TimestampLtz)) => Some("timestamp_ltz_type"),
+            (false, None) => Some("timestamp_ntz_type"),
+            (false, Some(TypeSpelling::WithoutTimeZone)) => Some("timestamp_without_time_zone"),
+            _ => None,
+        },
+        DataType::Custom { name } if name.eq_ignore_ascii_case(NTZ_LITERAL_TYPE) => {
+            Some("timestamp_ntz_literal")
         }
         _ => None,
     }

@@ -10,14 +10,6 @@ obligation = "db.expressions.object-type.t001"
 case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
 
 [[citation]]
-obligation = "db.expressions.time-type.time.syntax.t001"
-case = "cases/translation/expressions/time-type.precision.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.expressions.time-type.time.syntax.t002"
-case = "cases/translation/expressions/time-type.time.syntax.pt.hand.toml#p001"
-
-[[citation]]
 obligation = "db.functions.bracketsign.t008"
 case = "cases/translation/functions/bracketsign.toml#t001_types_1"
 
@@ -81,10 +73,6 @@ case = "cases/translation/query/select-hints.join.pe.hand.toml#p001"
 [[citation]]
 obligation = "db.query.select-join.t003"
 case = "cases/translation/query/select-join.comma.pe.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-values.select.t001"
-case = "cases/translation/query/select-values.select.pa.hand.toml#p001"
 
 [[citation]]
 obligation = "db.query.star.t001"

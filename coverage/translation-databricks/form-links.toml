@@ -3,8 +3,7 @@
 # that name, in the same shape. This file links everything else. A [[link]] applies when the statement
 # uses every one of its constructs. A [[no_form]] construct is part of other forms' grammar and names no
 # form itself. Every construct a recorded statement uses must be accounted for here or by a function
-# name, or the checker fails. The parser reads `=` and `==`, and `NOT` and `!`, as one construct, so
-# each links to both forms. A reviewer reads this file in full before a figure is published.
+# name, or the checker fails. A reviewer reads this file in full before a figure is published.
 
 # The query shell every case runs in: a WITH of a VALUES list, selected and ordered.
 [[link]]
@@ -14,6 +13,11 @@ forms = ["db.query.select-cte"]
 [[link]]
 constructs = ["node:values"]
 forms = ["db.query.select-values.values"]
+
+# A SELECT of expressions with no FROM, as the whole statement.
+[[link]]
+constructs = ["spelling:select_without_from"]
+forms = ["db.query.select-values.select"]
 
 [[link]]
 constructs = ["node:select"]
@@ -297,9 +301,14 @@ forms = ["db.functions.minussignunary"]
 constructs = ["node:pos"]
 forms = ["db.functions.plussignunary"]
 
+# `=` and `==` read as one node; the spelling keys which one a statement writes.
 [[link]]
-constructs = ["node:eq"]
-forms = ["db.functions.eqsign", "db.functions.eqeqsign"]
+constructs = ["node:eq", "spelling:eq_single"]
+forms = ["db.functions.eqsign"]
+
+[[link]]
+constructs = ["node:eq", "spelling:eq_double"]
+forms = ["db.functions.eqeqsign"]
 
 [[link]]
 constructs = ["node:neq", "spelling:neq_angle"]
@@ -345,9 +354,14 @@ forms = ["db.functions.and"]
 constructs = ["node:or"]
 forms = ["db.functions.or"]
 
+# `NOT` and `!` read as one node; the spelling keys which one a statement writes.
 [[link]]
-constructs = ["node:not"]
-forms = ["db.functions.not", "db.functions.bangsign"]
+constructs = ["node:not", "spelling:not_keyword"]
+forms = ["db.functions.not"]
+
+[[link]]
+constructs = ["node:not", "spelling:not_bang"]
+forms = ["db.functions.bangsign"]
 
 [[link]]
 constructs = ["node:between"]
@@ -641,20 +655,39 @@ forms = ["db.expressions.smallint-type"]
 constructs = ["cast:STRING"]
 forms = ["db.expressions.string-type"]
 
-# A cast to TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE reads as cast:TIMESTAMPNTZ, below.
+# A cast to TIMESTAMP or TIMESTAMP_LTZ reads as cast:TIMESTAMPTZ, and one to TIMESTAMP_NTZ or TIMESTAMP
+# WITHOUT TIME ZONE, or a TIMESTAMP_NTZ '...' literal, as cast:TIMESTAMPNTZ; the spelling keys the name
+# written. A TIMESTAMP '...' literal keys spelling:timestamp_literal, below.
 [[link]]
-constructs = ["cast:TIMESTAMPTZ"]
+constructs = ["cast:TIMESTAMPTZ", "spelling:timestamp_type"]
 forms = ["db.expressions.timestamp-type.timestamp"]
 
 [[link]]
-constructs = ["cast:TIMESTAMPNTZ"]
+constructs = ["cast:TIMESTAMPTZ", "spelling:timestamp_ltz_type"]
+forms = ["db.expressions.timestamp-type.timestamp-ltz"]
+
+[[link]]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_ntz_type"]
 forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz"]
 
 [[link]]
-constructs = ["cast:TIME"]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_without_time_zone"]
+forms = ["db.expressions.timestamp-ntz-type.timestamp-without-time-zone"]
+
+[[link]]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_ntz_literal"]
+forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz.literals"]
+
+# TIME and TIME ( p ) are forms of their own; the spelling keys whether a precision is written.
+[[link]]
+constructs = ["cast:TIME", "spelling:time_without_precision"]
 forms = ["db.expressions.time-type.time"]
 
-# Only a TIMESTAMP_LTZ '...' literal reads as this cast; CAST ( x AS TIMESTAMP_LTZ ) reads as cast:TIMESTAMPTZ.
+[[link]]
+constructs = ["cast:TIME", "spelling:time_with_precision"]
+forms = ["db.expressions.time-type.time.syntax"]
+
+# Only a TIMESTAMP_LTZ '...' literal reads as this cast.
 [[link]]
 constructs = ["cast:TIMESTAMPLTZ"]
 forms = ["db.expressions.timestamp-type.timestamp-ltz.literals"]
@@ -1061,16 +1094,6 @@ reason = "a column alias is in nearly every statement, so only the form's own ha
 forms = ["db.expressions.names.subscript-dot-3"]
 constructs = ["spelling:alias_column_list"]
 reason = "an alias naming a column list belongs to the generator it names, so only the form's own hand case shows it"
-
-[[cited_forms]]
-forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz.literals", "db.expressions.timestamp-ntz-type.timestamp-without-time-zone"]
-constructs = ["cast:TIMESTAMPNTZ"]
-reason = "a TIMESTAMP_NTZ literal and a cast to TIMESTAMP WITHOUT TIME ZONE both read as a cast to TIMESTAMP_NTZ, so only each form's own hand case shows it"
-
-[[cited_forms]]
-forms = ["db.expressions.timestamp-type.timestamp-ltz"]
-constructs = ["cast:TIMESTAMPTZ"]
-reason = "a cast to TIMESTAMP_LTZ reads as one to the session-zone TIMESTAMP, so only the form's own hand case shows it"
 
 [[cited_forms]]
 forms = ["db.query.query"]
