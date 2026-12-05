@@ -39,6 +39,12 @@ reviewed_utc = "2026-12-01T06:31:37Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "c20c1950b73cecf25402e0c6f4f6c876b99625c169640b528d68f44144399c3c"
+sha256 = "a815a436269cbd92fdc835ad47fd26964f4e3ef50d811940441379cacef9c42f"
 scope = "full"
-reviewed_utc = "2026-12-04T20:00:29Z"
+reviewed_utc = "2026-12-05T05:15:57Z"
+
+[[signoff]]
+subject = "not-translatable:autoincrement-key-counter"
+sha256 = "3353900470f031107d053cb624922f671e540672ed9455a76b738794bea727f9"
+scope = "full"
+reviewed_utc = "2026-12-05T05:15:57Z"

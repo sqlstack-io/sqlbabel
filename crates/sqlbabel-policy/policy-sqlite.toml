@@ -87,6 +87,10 @@ required = ["type-combination"]
 description = "Per-form effect obligations: each DDL, DML and transaction form's cases, their statements' outcomes and the state their probes read before and after, measured against SQLite's recorded receipts."
 required = ["effect"]
 
+[edge_cases.retained]
+description = "Cases kept because evidence is append-only, which measure no form: recorded cases later found not to exercise the form their file names. They are effect cases, which keep the effect tag every effect case carries; the obligation builder skips this category, so its cases cite no obligation and credit only the constructs their statements use."
+required = ["effect"]
+
 [uncounted_statements]
 "CREATE TABLE" = "SQLite's sqlite3_changes counts only INSERT, UPDATE and DELETE, so CREATE TABLE ... AS reports no count; DuckDB reports the rows it wrote. The table probes compare the rows written."
 

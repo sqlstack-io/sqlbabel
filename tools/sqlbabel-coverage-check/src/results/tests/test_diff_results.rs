@@ -8,8 +8,9 @@ use crate::results::tests::helpers::{
     DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
 };
 use crate::results::tests::test_types::{
-    CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase,
-    DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase, UnreachedListTestCase,
+    BothRulesDiffTestCase, CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase,
+    DeclaredListingTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
+    NotTranslatableDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -579,6 +580,141 @@ fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_mov
                 head: listed_head,
                 reason: "over-credited".to_owned(),
             }],
+            ..ResultsBaseline::default()
+        };
+
+        let diff = diff_results(&base, &head, &BTreeMap::new());
+
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len(), diff.inert.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_matching_form_now_not_translatable_when_diffing_then_only_a_new_signed_listing_excuses_it()
+ {
+    let test_cases = [
+        NotTranslatableDiffTestCase {
+            description: "a group signed at the head newly lists it: one change",
+            base_state: ResultState::Matching,
+            base_group: None,
+            head_state: ResultState::NotTranslatable,
+            head_group: Some("hosted"),
+            expected_counts: (0, 1),
+        },
+        NotTranslatableDiffTestCase {
+            description: "no signed group lists it at the head, as when its group is unsigned",
+            base_state: ResultState::Matching,
+            base_group: None,
+            head_state: ResultState::NotTranslatable,
+            head_group: None,
+            expected_counts: (1, 0),
+        },
+        NotTranslatableDiffTestCase {
+            description: "the group already listed it at the base",
+            base_state: ResultState::Matching,
+            base_group: Some("hosted"),
+            head_state: ResultState::NotTranslatable,
+            head_group: Some("hosted"),
+            expected_counts: (1, 0),
+        },
+        NotTranslatableDiffTestCase {
+            description: "a newly listed form leaving matching for refused",
+            base_state: ResultState::Matching,
+            base_group: None,
+            head_state: ResultState::Refused,
+            head_group: Some("hosted"),
+            expected_counts: (1, 0),
+        },
+        NotTranslatableDiffTestCase {
+            description: "a newly listed form that matched only within a float tolerance",
+            base_state: ResultState::MatchingWithinUlps,
+            base_group: None,
+            head_state: ResultState::NotTranslatable,
+            head_group: Some("hosted"),
+            expected_counts: (1, 0),
+        },
+    ];
+    let measured = |state: ResultState, group: Option<&str>| ResultsBaseline {
+        forms: [("f.a".to_owned(), state)].into(),
+        not_translatable: group
+            .map(|group| ("f.a".to_owned(), group.to_owned()))
+            .into_iter()
+            .collect(),
+        ..ResultsBaseline::default()
+    };
+    for test_case in test_cases {
+        let diff = diff_results(
+            &measured(test_case.base_state, test_case.base_group),
+            &measured(test_case.head_state, test_case.head_group),
+            &BTreeMap::new(),
+        );
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_new_not_translatable_listing_and_a_signed_corrected_form_in_one_diff_when_diffing_then_each_excuses_its_own_form_once()
+ {
+    use ResultState::{Matching, NotTranslatable, Refused};
+    let test_cases = [
+        BothRulesDiffTestCase {
+            description: "both rules hold: one change per form, the form under both once",
+            listed_at_base: None,
+            expected_counts: (0, 3, 0),
+        },
+        BothRulesDiffTestCase {
+            description: "the group already listed f.listed at the base: only it regresses",
+            listed_at_base: Some("hosted"),
+            expected_counts: (1, 2, 0),
+        },
+    ];
+    let corrected = |form: &str, head: ResultState| CorrectedForm {
+        form: form.to_owned(),
+        base: Matching,
+        head,
+        reason: "over-credited".to_owned(),
+    };
+    for test_case in test_cases {
+        let base = ResultsBaseline {
+            forms: [
+                ("f.both".to_owned(), Matching),
+                ("f.corrected".to_owned(), Matching),
+                ("f.listed".to_owned(), Matching),
+            ]
+            .into(),
+            not_translatable: test_case
+                .listed_at_base
+                .map(|group| ("f.listed".to_owned(), group.to_owned()))
+                .into_iter()
+                .collect(),
+            ..ResultsBaseline::default()
+        };
+        let head = ResultsBaseline {
+            forms: [
+                ("f.both".to_owned(), NotTranslatable),
+                ("f.corrected".to_owned(), Refused),
+                ("f.listed".to_owned(), NotTranslatable),
+            ]
+            .into(),
+            not_translatable: [
+                ("f.both".to_owned(), "hosted".to_owned()),
+                ("f.listed".to_owned(), "hosted".to_owned()),
+            ]
+            .into(),
+            corrected_forms: vec![
+                corrected("f.both", NotTranslatable),
+                corrected("f.corrected", Refused),
+            ],
             ..ResultsBaseline::default()
         };
 

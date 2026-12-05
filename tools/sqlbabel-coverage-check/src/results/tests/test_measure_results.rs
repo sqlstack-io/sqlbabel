@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::check::tests::helpers::{sha256, write};
 use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::results_baseline::results_baseline;
@@ -11,8 +13,9 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase, LinkTestCase,
-    ListedMatchTestCase, PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase,
-    RefusedConstructTestCase, ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase,
+    ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
+    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
+    ToleranceTestCase, TypedCallTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -1092,6 +1095,34 @@ fn given_a_corrected_form_when_recording_the_baseline_then_it_holds_the_entry_on
         assert_eq!(
             !results_baseline(&report).corrected_forms.is_empty(),
             test_case.expected_held,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_not_translatable_group_when_recording_the_baseline_then_it_lists_the_group_s_forms_only_once_signed()
+ {
+    let test_cases = [
+        NotTranslatableBaselineTestCase {
+            description: "a signed group lists its form",
+            review: list_signoff(COUNT_IF),
+            expected_listed: BTreeMap::from([(COUNT_IF.to_owned(), "hosted".to_owned())]),
+        },
+        NotTranslatableBaselineTestCase {
+            description: "an unsigned group lists nothing",
+            review: String::new(),
+            expected_listed: BTreeMap::new(),
+        },
+    ];
+    for test_case in test_cases {
+        let report = measure(Vec::new(), (LINKS, &list(COUNT_IF), &test_case.review))
+            .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+
+        assert_eq!(
+            results_baseline(&report).not_translatable,
+            test_case.expected_listed,
             "{}",
             test_case.description
         );

@@ -696,6 +696,9 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// Each form a signed not-translatable group lists, with the group's id. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub not_translatable: BTreeMap<String, String>,
     /// The corrected forms a reviewer signed off; leaving its base state for exactly its fail-closed head state is no regression. Never written: the diff reads only the measured head's.
     #[serde(skip)]
     pub corrected_forms: Vec<CorrectedForm>,

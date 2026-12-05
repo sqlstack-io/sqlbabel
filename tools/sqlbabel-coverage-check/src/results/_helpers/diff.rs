@@ -118,6 +118,22 @@ pub(crate) fn corrected_moves<'a>(
     (excused, inert)
 }
 
+/// The forms leaving matching for not translatable through a group signed at the head that did not list them at the base: a reviewer judged them untranslatable, which is no regression.
+pub(crate) fn newly_not_translatable<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> BTreeSet<&'a str> {
+    head.not_translatable
+        .iter()
+        .filter(|(form, group)| {
+            base.forms.get(*form) == Some(&ResultState::Matching)
+                && head.forms.get(*form) == Some(&ResultState::NotTranslatable)
+                && base.not_translatable.get(*form) != Some(*group)
+        })
+        .map(|(form, _)| form.as_str())
+        .collect()
+}
+
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {

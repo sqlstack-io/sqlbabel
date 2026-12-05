@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, corrected_moves, declared_moves, form_regresses, statement_moves,
-    statement_regresses,
+    compare, compare_obligations, corrected_moves, declared_moves, form_regresses,
+    newly_not_translatable, statement_moves, statement_regresses,
 };
 use crate::results::models::{
     ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
@@ -37,7 +37,8 @@ pub fn diff_results(
         .filter_map(|citation| citation.split_once(' '))
         .map(|(obligation, _)| obligation)
         .collect();
-    let excused = excused_forms(head, &listed_obligations);
+    let mut excused = excused_forms(head, &listed_obligations);
+    excused.extend(newly_not_translatable(base, head));
     let (corrected, inert) = corrected_moves(base, head);
     let unexcused = |forms: &BTreeMap<String, ResultState>| {
         forms
@@ -59,19 +60,21 @@ pub fn diff_results(
             .filter(|form| base.forms.get(**form) != head.forms.get(**form))
             .map(|form| {
                 format!(
-                    "form {form}: {:?} -> {:?}, for a listed unreached citation",
+                    "form {form}: {:?} -> {:?}, for a listed unreached citation or a signed not-translatable group",
                     base.forms.get(*form),
                     head.forms.get(*form)
                 )
             }),
     );
-    forms.changes.extend(corrected.iter().map(|form| {
-        format!(
-            "form {form}: {:?} -> {:?}, for a signed corrected form",
-            base.forms.get(*form),
-            head.forms.get(*form)
-        )
-    }));
+    forms
+        .changes
+        .extend(corrected.difference(&excused).map(|form| {
+            format!(
+                "form {form}: {:?} -> {:?}, for a signed corrected form",
+                base.forms.get(*form),
+                head.forms.get(*form)
+            )
+        }));
     let obligations = compare_obligations(
         (&base.obligations, &head.obligations),
         (&head.retired, &listed_obligations),
