@@ -251,12 +251,15 @@ fn call_fits(id: &str, call: &RecordedCall, functions: &FunctionIndex) -> bool {
             .first()
             .is_some_and(|family| families.contains(family))
     });
-    let counted = !call.parsed
-        || functions
-            .arity
-            .get(id)
-            .is_none_or(|arities| fits_arity(arities, call.arguments.len()));
-    typed && counted
+    typed && (!call.parsed || count_fits(id, call, functions))
+}
+
+/// Whether `call`'s argument count is one form `id`'s grammar takes, or the grammar does not read.
+fn count_fits(id: &str, call: &RecordedCall, functions: &FunctionIndex) -> bool {
+    functions
+        .arity
+        .get(id)
+        .is_none_or(|arities| fits_arity(arities, call.arguments.len()))
 }
 
 /// The forms the function `name` links to in a statement using `used` and making `calls`, by call shape and `[[within]]` clause; then, when the statement records calls of `name`, only those its calls fit: its parsed calls when a parser walk recorded any, which hold every call as written, else its rules' shapes. A parsed call two forms fit is ambiguous: it credits neither, and is returned as `NAME/<count>`; so is a parsed call no linked form fits, which credits none. A rule's shape credits every form it fits.
@@ -311,6 +314,21 @@ fn name_forms(
         }
     }
     (forms, ambiguous, unfitted)
+}
+
+/// Whether `calls` hold parsed calls of a name linking form `id` and none of their argument counts fits it, by `count_fits`.
+pub(crate) fn misfits(id: &str, calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
+    let mut linked = calls
+        .iter()
+        .filter(|call| call.parsed && names_form(&call.name, id, functions))
+        .peekable();
+    linked.peek().is_some() && linked.all(|call| !count_fits(id, call, functions))
+}
+
+/// Whether the function `name` links to form `id` by name.
+fn names_form(name: &str, id: &str, functions: &FunctionIndex) -> bool {
+    let forms = functions.forms.get(name).map_or(&[][..], Vec::as_slice);
+    forms.iter().any(|(form, _)| form == id)
 }
 
 /// The parsed calls of `statement` that two of their name's forms both fit, and those that none of the forms it links by name fits, each as `NAME/<count>`, once.

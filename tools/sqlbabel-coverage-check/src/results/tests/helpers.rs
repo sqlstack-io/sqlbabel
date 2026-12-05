@@ -374,6 +374,65 @@ pub(crate) fn arity_credits(
     (credited, ambiguous, unfitted)
 }
 
+/// The case file, under the cases root, that names DATEADD's form.
+const UNFITTED_FILE: &str = "translation/functions/dateadd.toml";
+
+/// The problems measuring the one statement of the case file naming `form`, whose grammar is `grammar`, makes, when its parsed calls are `calls`, each a name and argument count, it also uses `constructs`, `links` join `LINKS`, and `listed` is `unfitted-cases.toml`.
+pub(crate) fn unfitted_problems(
+    (form, grammar): (&'static str, &str),
+    (calls, constructs, links): (&[(&str, usize)], &[&str], &str),
+    listed: &str,
+) -> Vec<String> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    std::fs::write(&catalogue, format!("{text}{}", call_form(form, grammar)))
+        .expect("catalogue written");
+    let translation = directory.path().join("translation");
+    for name in [
+        "not-translatable.toml",
+        "reviews/results.toml",
+        "obligations/functions.toml",
+    ] {
+        write(&translation, name, "");
+    }
+    write(&translation, "form-links.toml", &format!("{LINKS}{links}"));
+    write(&translation, "unfitted-cases.toml", listed);
+    let cases = directory.path().join("cases");
+    write(&cases, UNFITTED_FILE, &format!("construct = \"{form}\"\n"));
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &cases), &coverage).expect("files load");
+    let constructs: Vec<String> = calls
+        .iter()
+        .map(|(name, _)| format!("{FUNCTION_PREFIX}{name}"))
+        .chain(constructs.iter().map(|key| (*key).to_owned()))
+        .collect();
+    let constructs: Vec<&str> = constructs.iter().map(String::as_str).collect();
+    let reference = format!("{UNFITTED_FILE}#t1");
+    let statement = RecordedStatement {
+        calls: calls
+            .iter()
+            .map(|(name, count)| RecordedCall {
+                name: (*name).to_owned(),
+                arguments: vec!["untyped".to_owned(); *count],
+                parsed: true,
+            })
+            .collect(),
+        ..statement(&reference, StatementOutcome::Matching, &constructs)
+    };
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![statement],
+        },
+    )
+    .err()
+    .unwrap_or_default()
+}
+
 /// Whether a statement links to the form `id` in `report`.
 fn credited(report: &ResultsReport, id: &str) -> bool {
     report

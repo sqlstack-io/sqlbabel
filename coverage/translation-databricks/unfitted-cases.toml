@@ -1,0 +1,15 @@
+# Cases whose parsed calls fit none of their own form's argument counts, as `syntax-coverage
+# results` finds them. Re-record with `results --write-unfitted`; the measure fails on any other
+# list. A generator gives these cases no citation.
+
+[[case]]
+form = "db.functions.array-sort"
+case = "cases/translation/functions/array-sort.hand.toml#t005_default"
+
+[[case]]
+form = "db.functions.max-by.max-by.syntax"
+case = "cases/translation/functions/max-by.max-by.syntax.hand.toml#t001_pairs"
+
+[[case]]
+form = "db.functions.min-by.min-by.syntax"
+case = "cases/translation/functions/min-by.min-by.syntax.hand.toml#t001_pairs"

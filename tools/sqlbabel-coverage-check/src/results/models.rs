@@ -451,6 +451,10 @@ pub struct ResultsFiles {
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
     pub unreached: BTreeSet<String>,
+    /// The cases `unfitted-cases.toml` lists, as `<form> <case>`.
+    pub unfitted: BTreeSet<String>,
+    /// The form each translation case file names, by its path relative to the cases root.
+    pub case_forms: BTreeMap<String, String>,
     /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
@@ -523,6 +527,22 @@ pub struct UnreachedCitationsFile {
 #[serde(deny_unknown_fields)]
 pub struct UnreachedCitation {
     pub obligation: String,
+    pub case: String,
+}
+
+/// `unfitted-cases.toml`: the cases whose parsed calls fit none of their own form's argument counts.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCasesFile {
+    #[serde(default, rename = "case")]
+    pub cases: Vec<UnfittedCase>,
+}
+
+/// One unfitted case: the form its file names and the case, as an obligation cites it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCase {
+    pub form: String,
     pub case: String,
 }
 

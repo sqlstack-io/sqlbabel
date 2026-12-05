@@ -21048,17 +21048,6 @@ cases = ["cases/translation/functions/max-by.types.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.max-by.max-by.syntax.t001"
-form = "db.functions.max-by.max-by.syntax"
-kind = "type_combination"
-target = "STRING, INT"
-note = "max_by over value and ordering columns, with the count this form adds. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/max-by.max-by.syntax.hand.toml#t002_n"]
-required = true
-
-[[obligation]]
 id = "db.functions.max-by.max-by.syntax.t002"
 form = "db.functions.max-by.max-by.syntax"
 kind = "type_combination"
@@ -21386,17 +21375,6 @@ note = "min_by of STRING by INT and INT by DATE. Hand-written for the phase-2 re
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/min-by.types.pa.hand.toml#p001"]
-required = true
-
-[[obligation]]
-id = "db.functions.min-by.min-by.syntax.t001"
-form = "db.functions.min-by.min-by.syntax"
-kind = "type_combination"
-target = "STRING, INT"
-note = "min_by over value and ordering columns, with the count this form adds. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/min-by.min-by.syntax.hand.toml#t002_n"]
 required = true
 
 [[obligation]]

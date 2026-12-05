@@ -8,14 +8,14 @@ use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, arity_credits, citing,
     corrected, corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant,
-    measure_with, nothing, obligation, statement, strings, typed_credits,
+    measure_with, nothing, obligation, statement, strings, typed_credits, unfitted_problems,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase,
     LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
     PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
-    ToleranceTestCase, TypedCallTestCase,
+    ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -1283,5 +1283,95 @@ fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_ar
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_an_unfitted_cases_list_when_measuring_then_it_must_name_exactly_the_cases_whose_calls_fit_no_count_of_their_form()
+ {
+    const LISTED: &str = "[[case]]\nform = \"sf.functions.dateadd\"\n\
+        case = \"cases/translation/functions/dateadd.toml#t1\"\n";
+    const INTERVAL_LINK: &str =
+        "[[link]]\nconstructs = [\"node:interval\"]\nforms = [\"sf.functions.dateadd\"]\n";
+    const EXTRA: &str = "[[case]]\nform = \"sf.functions.dateadd\"\n\
+        case = \"cases/translation/functions/dateadd.toml#t2\"\n";
+    let test_cases = [
+        UnfittedCaseTestCase {
+            description: "a case whose call fits its form's argument count is not unfitted",
+            calls: &[("DATEADD", 3)],
+            constructs: &[],
+            links: "",
+            listed: "",
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "a listed case whose call fits none of its form's counts holds",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: LISTED,
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "an unfitted case the list lacks fails the measure",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: "",
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: its calls fit none",
+            ],
+        },
+        UnfittedCaseTestCase {
+            description: "a case whose call misfits but which reaches its form through a link is not unfitted",
+            calls: &[("DATEADD", 2)],
+            constructs: &["node:interval"],
+            links: INTERVAL_LINK,
+            listed: "",
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "a stale list, missing the unfitted case and naming another, fails on both",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: EXTRA,
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: its calls fit none",
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t2: the measure does not find it",
+            ],
+        },
+        UnfittedCaseTestCase {
+            description: "a listed case whose call now fits fails the measure",
+            calls: &[("DATEADD", 3)],
+            constructs: &[],
+            links: "",
+            listed: LISTED,
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: the measure does not find it",
+            ],
+        },
+    ];
+
+    for test_case in test_cases {
+        let problems = unfitted_problems(
+            DATEADD_FORMS[0],
+            (test_case.calls, test_case.constructs, test_case.links),
+            test_case.listed,
+        );
+
+        assert_eq!(
+            problems.len(),
+            test_case.expected_problems.len(),
+            "{}: {problems:?}",
+            test_case.description
+        );
+        for (problem, expected) in problems.iter().zip(test_case.expected_problems) {
+            assert!(
+                problem.starts_with(expected),
+                "{}: {problem}",
+                test_case.description
+            );
+        }
     }
 }

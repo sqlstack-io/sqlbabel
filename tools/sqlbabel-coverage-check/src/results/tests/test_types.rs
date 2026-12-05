@@ -466,3 +466,17 @@ pub(crate) struct ArityTestCase {
     pub(crate) expected_ambiguous: &'static [&'static str],
     pub(crate) expected_unfitted: &'static [&'static str],
 }
+
+/// One measure against an `unfitted-cases.toml` list.
+pub(crate) struct UnfittedCaseTestCase {
+    pub(crate) description: &'static str,
+    /// Each parsed call's name and argument count.
+    pub(crate) calls: &'static [(&'static str, usize)],
+    /// The statement's other constructs, and links beside the fixture's.
+    pub(crate) constructs: &'static [&'static str],
+    pub(crate) links: &'static str,
+    /// The text of `unfitted-cases.toml`.
+    pub(crate) listed: &'static str,
+    /// The start of each problem the measure reports, in order.
+    pub(crate) expected_problems: &'static [&'static str],
+}

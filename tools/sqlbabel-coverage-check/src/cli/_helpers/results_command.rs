@@ -9,7 +9,9 @@ use crate::cli::models::Common;
 use crate::formats::constants::SNOWFLAKE_DIALECT;
 use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::load_coverage::load_coverage;
-use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
+use crate::results::constants::{
+    BASELINE_FILE, PROBLEMS_PRINTED, UNFITTED_CASES_FILE, UNFITTED_HEADER, WORK_PRINTED,
+};
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::link_signoff_problems::link_signoff_problems;
@@ -18,6 +20,7 @@ use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::main::results_baseline::results_baseline;
+use crate::results::main::unfitted_cases::unfitted_cases;
 use crate::results::models::{
     FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
 };
@@ -345,7 +348,11 @@ fn translation_directory(root: &Path) -> PathBuf {
 /// The measure of `statements`, judged under `policy`, over the cases under `cases`, or without them the files alone.
 pub(crate) fn results(
     (statements, policy, cases): (Option<&Path>, Option<&Path>, &Path),
-    (write_baseline, report_path, against): (bool, Option<&Path>, Option<&Path>),
+    ((write_baseline, write_unfitted), report_path, against): (
+        (bool, bool),
+        Option<&Path>,
+        Option<&Path>,
+    ),
     common: &Common,
 ) -> Result<ExitCode, ExitCode> {
     say(&format!(
@@ -382,6 +389,13 @@ pub(crate) fn results(
     unbound.extend(effect_receipt_problems(&recorded.statements, suite));
     if !unbound.is_empty() {
         return Err(fail(&unbound));
+    }
+    if write_unfitted {
+        files.unfitted = unfitted_cases(&coverage, &files, &recorded);
+        let path = directory.join(UNFITTED_CASES_FILE);
+        std::fs::write(&path, unfitted_text(&files.unfitted))
+            .map_err(|error| fail(&[format!("{}: {error}", path.display())]))?;
+        say(&format!("wrote {}", path.display()));
     }
     let report =
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
@@ -427,4 +441,18 @@ pub(crate) fn results(
         }
         false => Err(fail(&problems)),
     }
+}
+
+/// `unfitted-cases.toml` listing `unfitted`, each `<form> <case>`, under its header.
+fn unfitted_text(unfitted: &BTreeSet<String>) -> String {
+    let quoted = |text: &str| format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""));
+    let mut text = UNFITTED_HEADER.to_owned();
+    for (form, case) in unfitted.iter().filter_map(|key| key.split_once(' ')) {
+        text.push_str(&format!(
+            "\n[[case]]\nform = {}\ncase = {}\n",
+            quoted(form),
+            quoted(case)
+        ));
+    }
+    text
 }

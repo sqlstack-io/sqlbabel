@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::results::_helpers::links::{FunctionIndex, link_statement};
+use crate::results::_helpers::links::{FunctionIndex, link_statement, misfits};
 use crate::results::_helpers::no_overload::{
     no_overload_problems, reaching_group, statements_by_case,
 };
@@ -11,11 +11,11 @@ use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
     BOUNDARY_SUBKINDS, CAST_PREFIX, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION,
     OBLIGATIONS_DIR, RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
-    UNREACHED_CITATIONS_FILE,
+    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
     CaseFileHeader, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
-    RecordedStatement, ResultsFiles, RetiredFile, TranslationObligation,
+    RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, TranslationObligation,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -134,6 +134,38 @@ fn case_construct(path: &Path) -> Result<String, String> {
     toml::from_str::<CaseFileHeader>(&text)
         .map(|header| header.construct)
         .map_err(|error| format!("{}: {error}", path.display()))
+}
+
+/// The form each case file under `cases/translation` names, by its path relative to `cases`; empty without the directory, or every problem reading a file.
+pub(crate) fn case_forms(cases: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
+    let mut forms: BTreeMap<String, String> = BTreeMap::new();
+    let mut problems: Vec<String> = Vec::new();
+    let mut pending: Vec<std::path::PathBuf> = vec![cases.join(TRANSLATION_CASES)];
+    while let Some(folder) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for path in entries.flatten().map(|entry| entry.path()) {
+            if path.is_dir() {
+                pending.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|extension| extension == OBLIGATION_FILE_EXTENSION)
+            {
+                match (case_construct(&path), path.strip_prefix(cases)) {
+                    (Ok(form), Ok(relative)) => {
+                        forms.insert(relative.to_string_lossy().into_owned(), form);
+                    }
+                    (Err(problem), _) => problems.push(problem),
+                    (_, Err(error)) => problems.push(format!("{}: {error}", path.display())),
+                }
+            }
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(forms),
+        false => Err(problems),
+    }
 }
 
 /// The retired ids, and every problem with them: reuse, a blank reason, an unresolved replacement.
@@ -406,7 +438,38 @@ fn unreached_citations(
         .collect()
 }
 
-/// The citations no statement of their case reaches, or a problem for each `files` does not list and each it lists that now reaches, and for each wrong `[[no_overload]]` group; with the citations reaching through `[[cited_forms]]` keys, split as `cited_form_citations` splits them: unreached, distinct, setup-wide.
+/// The cases no statement of which reaches the form their file names, and whose parsed calls of a name linking that form fit none of its argument counts, each as `<form> <case>` with the case as an obligation cites it. A case whose engine recorded an error is left out: a call no overload fits is what an error case may test.
+pub(crate) fn misfit_cases(
+    statements: &[RecordedStatement],
+    (functions, links): (&FunctionIndex, &LinksFile),
+    case_forms: &BTreeMap<String, String>,
+) -> BTreeSet<String> {
+    let mut unfitted: BTreeSet<String> = BTreeSet::new();
+    for (reference, cases) in statements_by_case(statements) {
+        let file = reference
+            .split_once('#')
+            .map_or(reference, |(file, _)| file);
+        let Some(form) = case_forms.get(file) else {
+            continue;
+        };
+        let errored = cases
+            .iter()
+            .any(|statement| statement.error_sqlstate.is_some());
+        let reached = cases
+            .iter()
+            .any(|statement| reached_forms(statement, functions, links).contains(form));
+        let calls: Vec<RecordedCall> = cases
+            .iter()
+            .flat_map(|statement| statement.calls.iter().cloned())
+            .collect();
+        if !errored && !reached && misfits(form, &calls, functions) {
+            unfitted.insert(format!("{form} {OBLIGATION_CASES_PREFIX}{reference}"));
+        }
+    }
+    unfitted
+}
+
+/// The citations no statement of their case reaches, or a problem for each `files` does not list and each it lists that now reaches, for each unfitted case it does not list and each it lists that is not, and for each wrong `[[no_overload]]` group; with the citations reaching through `[[cited_forms]]` keys, split as `cited_form_citations` splits them: unreached, distinct, setup-wide.
 pub(crate) fn cited_cases(
     files: &ResultsFiles,
     statements: &[RecordedStatement],
@@ -417,12 +480,25 @@ pub(crate) fn cited_cases(
         return Err(groups);
     }
     let unreached = unreached_citations(&files.obligations, statements, (functions, &files.links));
-    let problems: Vec<String> = unreached_problems(&unreached, &files.unreached);
+    let mut problems: Vec<String> = unreached_problems(&unreached, &files.unreached);
+    let unfitted = misfit_cases(statements, (functions, &files.links), &files.case_forms);
+    problems.extend(unfitted_problems(&unfitted, &files.unfitted));
     if !problems.is_empty() {
         return Err(problems);
     }
     let (distinct, setup_wide) = cited_form_citations(&files.obligations, statements, &files.links);
     Ok([unreached, distinct, setup_wide])
+}
+
+/// A case the measure finds unfitted that `listed` lacks, or a listed one it does not find: each a problem.
+fn unfitted_problems(found: &BTreeSet<String>, listed: &BTreeSet<String>) -> Vec<String> {
+    let added = found.difference(listed).map(|case| {
+        format!("unfitted case {case}: its calls fit none of its form's argument counts; re-record {UNFITTED_CASES_FILE} with --write-unfitted")
+    });
+    let stale = listed.difference(found).map(|case| {
+        format!("unfitted case {case}: the measure does not find it unfitted; re-record {UNFITTED_CASES_FILE} with --write-unfitted")
+    });
+    added.chain(stale).collect()
 }
 
 /// An unreached citation `listed` lacks, or a listed one now reaching its form: each a problem.
