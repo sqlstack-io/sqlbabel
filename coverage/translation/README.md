@@ -38,7 +38,9 @@ separately from syntax coverage, and every figure comes from the checker.
   `statements`. Each listed statement must be `declared_divergence` with exactly that divergence.
   A group sets its statements aside from its forms' state only once a reviewer signs it off in
   `reviews/results.toml` as `declared-refusal:<id>`, binding its divergence, reason and statements
-  by SHA-256.
+  by SHA-256. `[[refused]]` groups, with `id`, `refusal`, `construct`, `reason`, `receipts` and
+  `statements`, do the same for statements convert refuses with that code at that construct while
+  every receipt they cite is recorded, once signed off as `declared-convert-refusal:<id>`.
 - `obligations/<family>.toml`: what each form must be shown to do. Each
   `[[obligation]]` has `id` (`<form>.t<NNN>`), `form`, `kind` (`type_combination`,
   `null_argument`, `boundary` with a `subkind`, `error_parity`, `effect`,

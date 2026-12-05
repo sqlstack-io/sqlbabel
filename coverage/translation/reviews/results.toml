@@ -120,3 +120,33 @@ subject = "declared-refusal:any-value-float-zero"
 sha256 = "86432e7b55c52e5bc857e11e28cfb7fe75cf84d1fd4b80c59d3ccfd568ea96db"
 scope = "full"
 reviewed_utc = "2026-11-30T21:31:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:variant-typed-across-kinds-except"
+sha256 = "566391ac24a7802d8537beac18b62cc2f6f8e4ea75f8620ae50038e048862888"
+scope = "full"
+reviewed_utc = "2026-12-05T02:44:47Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:variant-typed-across-kinds-intersect"
+sha256 = "2749bb5775d1837c72397d5d43b797faf90024b6eaf5b67ace9e2dc6a1702f31"
+scope = "full"
+reviewed_utc = "2026-12-05T02:44:47Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:variant-typed-across-kinds-union"
+sha256 = "cf83f863129d761b897f59c8653519ee043cbccd72f272937e49022f56b60018"
+scope = "full"
+reviewed_utc = "2026-12-05T02:44:47Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:variant-typed-across-kinds-distinct"
+sha256 = "35a409b4a067aefb5a7e80a83b0f813d33e83629588bd4b7d0fdad4e8ba507f0"
+scope = "full"
+reviewed_utc = "2026-12-05T02:44:47Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:variant-typed-across-kinds-group-by"
+sha256 = "d6ba584ba194e2b9f30db35bd9b5e429716f18431daaa7334fe75938116cf723"
+scope = "full"
+reviewed_utc = "2026-12-05T02:44:47Z"
