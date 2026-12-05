@@ -19,7 +19,7 @@ use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
     CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP, JOIN_HINTS,
-    OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
+    LCASE_COLLATION, OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -120,8 +120,8 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
         }
-        if dialect == EvidenceDialect::Databricks && orders_by_collation(node) {
-            keys.insert(format!("{SPELLING}order_by_collate"));
+        if dialect == EvidenceDialect::Databricks && orders_by_lcase(node) {
+            keys.insert(format!("{SPELLING}order_by_collate_utf8_lcase"));
         }
         pending.extend(node.children().into_iter().map(|child| {
             (
@@ -220,8 +220,8 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
     }
 }
 
-/// Whether a block's ORDER BY has a key with COLLATE, as `ORDER BY x COLLATE UTF8_LCASE`.
-fn orders_by_collation(node: &Expression) -> bool {
+/// Whether a block's ORDER BY has a key collated UTF8_LCASE, as `ORDER BY x COLLATE UTF8_LCASE`, the one collation the ORDER BY form names.
+fn orders_by_lcase(node: &Expression) -> bool {
     let Expression::Select(select) = node else {
         return false;
     };
@@ -229,7 +229,12 @@ fn orders_by_collation(node: &Expression) -> bool {
         .order_by
         .iter()
         .flat_map(|order_by| &order_by.expressions)
-        .any(|ordered| matches!(ordered.this, Expression::Collation(_)))
+        .any(|ordered| match &ordered.this {
+            Expression::Collation(collation) => {
+                collation.collation.eq_ignore_ascii_case(LCASE_COLLATION)
+            }
+            _ => false,
+        })
 }
 
 /// Whether an interval literal's qualifier is year-month (`YEAR`, `MONTH`, `YEAR TO MONTH`) or day-time; none without a unit.

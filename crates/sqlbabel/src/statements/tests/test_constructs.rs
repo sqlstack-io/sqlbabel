@@ -64,7 +64,7 @@ const SHAPE_PROBED: &[&str] = &[
     "spelling:interval_year_month",
     "spelling:like_pattern",
     "spelling:like_quantified",
-    "spelling:order_by_collate",
+    "spelling:order_by_collate_utf8_lcase",
     "spelling:regexp",
     "spelling:rlike",
 ];
@@ -276,7 +276,13 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             description: "COLLATE on an ordering key keys ORDER BY ... COLLATE, on a value it does not",
             query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY x1 COLLATE UTF8_LCASE , ordinal",
             probed: SHAPE_PROBED,
-            expected_keys: &["spelling:order_by_collate"],
+            expected_keys: &["spelling:order_by_collate_utf8_lcase"],
+        },
+        DatabricksConstructsTestCase {
+            description: "an ordering key collated other than UTF8_LCASE keys no UTF8_LCASE ordering",
+            query: "SELECT x1 FROM input ORDER BY LOWER ( x1 ) COLLATE UTF8_BINARY , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
         },
         DatabricksConstructsTestCase {
             description: "COLLATE on a value alone keys no ordering",

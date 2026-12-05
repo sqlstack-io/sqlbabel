@@ -708,13 +708,13 @@ forms = ["db.expressions.interval-type.interval"]
 constructs = ["node:interval", "spelling:interval_day_time"]
 forms = ["db.expressions.interval-type.interval.literals"]
 
-# COLLATE names a collation; an ORDER BY key with COLLATE orders by it.
+# COLLATE names a collation; an ORDER BY key collated UTF8_LCASE is the ORDER BY form.
 [[link]]
 constructs = ["node:collation"]
 forms = ["db.functions.collate", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
 
 [[link]]
-constructs = ["node:collation", "spelling:order_by_collate"]
+constructs = ["node:collation", "spelling:order_by_collate_utf8_lcase"]
 forms = ["db.expressions.collation.order-by-collate-utf8-lcase"]
 
 [[link]]
