@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.50.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.2...v0.50.0) (2026-12-05)
+
+
+### Features
+
+* **bigquery:** verify the first batch of BigQuery syntax forms against a baseline ([#470](https://github.com/sqlstack-io/sqlbabel/issues/470)) ([24a9e9f](https://github.com/sqlstack-io/sqlbabel/commit/24a9e9fd6fd24e618a256a5420c890b425254b38))
+
+
+### Bug Fixes
+
+* **databricks:** refuse a GROUP BY function key as itself before the SELECT list reads its column ([#477](https://github.com/sqlstack-io/sqlbabel/issues/477)) ([c57b2f8](https://github.com/sqlstack-io/sqlbabel/commit/c57b2f8ffc3f5d37ea0604191ad5e3c0f0e868b1))
+* **snowflake:** compare VARIANTs whose typed leaves are one kind by their text ([#476](https://github.com/sqlstack-io/sqlbabel/issues/476)) ([7419e62](https://github.com/sqlstack-io/sqlbabel/commit/7419e623a23a4ec1efe1fc40624e00dca0d7d134))
+
 ## [0.49.2](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.1...v0.49.2) (2026-12-05)
 
 
