@@ -1,6 +1,6 @@
 //! The source SQL of a case recorded on PostgreSQL: the input rows as one parenthesised `VALUES` list.
 
-use crate::cases::_helpers::source_sql::case_query;
+use crate::cases::main::case_query::case_query;
 use crate::cases::models::{CaseDefinition, Spelling};
 use crate::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 

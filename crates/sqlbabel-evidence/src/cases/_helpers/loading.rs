@@ -9,7 +9,8 @@ use crate::cases::_helpers::effects::effect_problems;
 use crate::cases::_helpers::functions::{create_function, function_problems};
 use crate::cases::_helpers::hashing::case_hash;
 use crate::cases::_helpers::setup::{profile_session_problems, setup_problems};
-use crate::cases::_helpers::source_sql::{case_query, row_sources, source_sql};
+use crate::cases::_helpers::source_sql::{row_sources, source_sql};
+use crate::cases::main::case_query::case_query;
 use crate::cases::models::{
     CaseDefinition, CaseFile, CaseInput, CaseRole, EvidenceKind, HashedContent, LoadedCase,
     QueryOrder, Spelling,
