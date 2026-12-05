@@ -418,6 +418,7 @@ impl Parser<'_> {
         }
         let (returning_aliases, returning) = self.returning()?;
         Ok(Expression::Merge(Box::new(Merge {
+            no_into: false,
             this: Box::new(Expression::Table(Box::new(target))),
             using: Box::new(source),
             on: Some(Box::new(on)),

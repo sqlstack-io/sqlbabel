@@ -105,7 +105,7 @@ impl Parser<'_> {
         self.expect_kw("INSERT")?;
         let keyword_span = self.token_range(self.at - 1);
         let overwrite: bool = false;
-        self.eat_kw("INTO");
+        let no_into: bool = !self.eat_kw("INTO");
         if overwrite && (self.kw("DIRECTORY") || (self.kw("LOCAL") && self.kw_at(1, "DIRECTORY"))) {
             let start: usize = self.offset();
             self.skip_statement_rest()?;
@@ -118,6 +118,7 @@ impl Parser<'_> {
         let mut node = insert(self.table_reference()?);
         node.keyword_span = keyword_span;
         node.overwrite = overwrite;
+        node.no_into = no_into;
         node.with = with;
         let alias: Option<TableAlias> = match overwrite {
             true => None,
@@ -205,7 +206,7 @@ impl Parser<'_> {
     /// `mergeIntoTable`.
     pub(crate) fn merge_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
         self.expect_kw("MERGE")?;
-        self.eat_kw("INTO");
+        let no_into: bool = !self.eat_kw("INTO");
         let target_name: TableRef = self.table_reference()?;
         let target: TableRef = with_alias(target_name, self.table_alias()?);
         self.expect_kw("USING")?;
@@ -217,7 +218,10 @@ impl Parser<'_> {
                 subquery(query, self.table_alias()?, false)
             }
             false => {
-                let relation: TableRef = self.table_reference()?;
+                let relation: TableRef = match self.string_at(0) {
+                    true => table(vec![self.string_table_name()?]),
+                    false => self.table_reference()?,
+                };
                 Expression::Table(Box::new(with_alias(relation, self.table_alias()?)))
             }
         };
@@ -236,6 +240,7 @@ impl Parser<'_> {
             ));
         }
         Ok(Expression::Merge(Box::new(Merge {
+            no_into,
             returning_aliases: Vec::new(),
             this: Box::new(Expression::Table(Box::new(target))),
             using: Box::new(source),
@@ -388,10 +393,11 @@ impl Parser<'_> {
     pub(crate) fn delete_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
         self.expect_kw("DELETE")?;
         let keyword_span = self.token_range(self.at - 1);
-        self.eat_kw("FROM");
+        let no_from: bool = !self.eat_kw("FROM");
         let relation: TableRef = self.table_reference()?;
         let mut node = delete(relation);
         node.keyword_span = keyword_span;
+        node.no_from = no_from;
         if let Some(alias) = self.table_alias()? {
             node.alias = Some(alias.name);
             node.alias_explicit_as = alias.explicit;

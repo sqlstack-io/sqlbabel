@@ -3,11 +3,12 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::{
-    ColumnConstraint, ColumnDef, ComputedColumn, ForeignKeyRef, GeneratedAsIdentity,
-    ReferentialAction,
+    ColumnConstraint, ColumnDef, ComputedColumn, ConstraintModifiers, ForeignKeyRef,
+    GeneratedAsIdentity, ReferentialAction,
 };
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::schema_objects::models::AlterObject;
+use sqlbabel_syntax::expressions::tables::models::ConstraintType;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{table, tuple, var};
@@ -29,14 +30,9 @@ pub(crate) fn named(name: Identifier) -> Expression {
     Expression::Identifier(name)
 }
 
-/// A path as an identifier operand, its parts joined with `.`.
+/// A path as a table operand, each part with its quoting.
 pub(crate) fn path_operand(name: &TableRef) -> Expression {
-    let mut parts: Vec<String> = Vec::new();
-    for part in [&name.catalog, &name.schema].into_iter().flatten() {
-        parts.push(part.name.clone());
-    }
-    parts.push(name.name.name.clone());
-    Expression::Identifier(Identifier::new(parts.join(".")))
+    Expression::Table(Box::new(name.clone()))
 }
 
 /// An `ALTER` of `kind` named `name` whose actions are `operands`.
@@ -409,16 +405,19 @@ impl Parser<'_> {
             return Ok(clause("SET DEFAULT", vec![self.expression()?]));
         }
         self.expect_kw("GENERATED")?;
-        let always: bool = match self.eat_kws(&["BY", "DEFAULT"]) {
-            true => false,
-            false => {
-                self.eat_kw("ALWAYS");
-                true
-            }
+        let by_default: bool = self.eat_kws(&["BY", "DEFAULT"]);
+        let keywords: &str = match () {
+            () if by_default => "BY DEFAULT AS IDENTITY",
+            () if self.eat_kw("ALWAYS") => "ALWAYS AS IDENTITY",
+            () => "AS IDENTITY",
         };
         self.expect_kw("AS")?;
+        let always: bool = !by_default;
         let identity: GeneratedAsIdentity = self.identity_column_info(always)?;
-        Ok(clause("SET GENERATED", vec![generated_identity(identity)]))
+        Ok(clause(
+            "SET GENERATED",
+            vec![generated_identity(identity, keywords)],
+        ))
     }
 
     /// `field_schema`: a type, `COLLATE`, `NOT NULL` and `OPTIONS`, as operands.
@@ -468,9 +467,11 @@ impl Parser<'_> {
         loop {
             if self.eat_kws(&["PRIMARY", "KEY"]) {
                 column.primary_key = true;
+                column.constraint_order.push(ConstraintType::PrimaryKey);
                 enforceable = true;
             } else if self.eat_kws(&["NOT", "NULL"]) {
                 column.nullable = Some(false);
+                column.constraint_order.push(ConstraintType::NotNull);
                 enforceable = false;
             } else if self.eat_kw("HIDDEN") {
                 column.visible = Some(false);
@@ -485,6 +486,7 @@ impl Parser<'_> {
                 column
                     .constraints
                     .push(ColumnConstraint::References(Box::new(reference)));
+                column.constraint_order.push(ConstraintType::References);
                 enforceable = true;
             } else if self.kw("ENFORCED") || (self.kw("NOT") && self.kw_at(1, "ENFORCED")) {
                 if !enforceable {
@@ -494,8 +496,12 @@ impl Parser<'_> {
                         true,
                     ));
                 }
-                self.eat_kw("NOT");
-                self.at += 1;
+                let index: usize = column.constraint_order.len() - 1;
+                let modifiers: ConstraintModifiers = ConstraintModifiers {
+                    enforced: self.enforced(),
+                    ..ConstraintModifiers::default()
+                };
+                column.constraint_modifiers.push((index, modifiers));
                 enforceable = false;
             } else {
                 break;
@@ -814,8 +820,8 @@ fn not_exists(keywords: &str, if_not_exists: bool) -> String {
     }
 }
 
-/// An identity generation as an operand.
-fn generated_identity(identity: GeneratedAsIdentity) -> Expression {
+/// An identity generation as an operand, under `keywords`: its mode as written.
+fn generated_identity(identity: GeneratedAsIdentity, keywords: &str) -> Expression {
     let mut operands: Vec<Expression> = Vec::new();
     for (keywords, value) in [
         ("START WITH", identity.start),
@@ -830,9 +836,5 @@ fn generated_identity(identity: GeneratedAsIdentity) -> Expression {
     if let Some(cycle) = identity.cycle {
         operands.push(var(if cycle { "CYCLE" } else { "NO CYCLE" }));
     }
-    let keywords: &str = match identity.always {
-        true => "ALWAYS AS IDENTITY",
-        false => "BY DEFAULT AS IDENTITY",
-    };
     clause(keywords, operands)
 }

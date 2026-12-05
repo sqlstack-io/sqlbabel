@@ -214,12 +214,28 @@ fn fixed_arity(grammar: &str) -> Option<usize> {
     })
 }
 
-/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with the form's argument count when it is fixed, or the form lists none, or the statement records no call of `name`.
-fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
+/// Whether `calls` fit form `id` under each of the function `names` a link joins.
+fn fits_every_name(
+    id: &str,
+    names: &[&str],
+    calls: &[RecordedCall],
+    functions: &FunctionIndex,
+) -> bool {
+    names
+        .iter()
+        .all(|name| calls_fit((id, name), calls, functions, None))
+}
+
+/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with `count` arguments when given, or the form lists none, or the statement records no call of `name`.
+fn calls_fit(
+    (id, name): (&str, &str),
+    calls: &[RecordedCall],
+    functions: &FunctionIndex,
+    count: Option<&usize>,
+) -> bool {
     let Some(families) = functions.first.get(id) else {
         return true;
     };
-    let count = functions.arity.get(id);
     let mut typed = false;
     let mut fits = false;
     for call in calls.iter().filter(|call| call.name == name) {
@@ -249,10 +265,10 @@ fn within_met(form: &str, used: &BTreeSet<&str>, links: &LinksFile) -> bool {
     true
 }
 
-/// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it.
+/// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it. With `typed`, a `[[link]]` form must fit the calls of the link's functions too, as function-name links always must.
 fn construct_forms(
     construct: &str,
-    (used, calls): (&BTreeSet<&str>, &[RecordedCall]),
+    (used, calls, typed): (&BTreeSet<&str>, &[RecordedCall], bool),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, bool) {
@@ -265,7 +281,7 @@ fn construct_forms(
         accounted = true;
         let name = &construct[FUNCTION_PREFIX.len()..];
         if used.contains(format!("{shape}{name}").as_str())
-            && calls_fit(id, name, calls, functions)
+            && calls_fit((id, name), calls, functions, functions.arity.get(id))
             && within_met(id, used, links)
         {
             forms.insert(id.clone());
@@ -281,7 +297,17 @@ fn construct_forms(
             .iter()
             .all(|key| used.contains(key.as_str()))
         {
-            forms.extend(link.forms.iter().cloned());
+            let names: Vec<&str> = link
+                .constructs
+                .iter()
+                .filter_map(|key| key.strip_prefix(FUNCTION_PREFIX))
+                .collect();
+            forms.extend(
+                link.forms
+                    .iter()
+                    .filter(|id| !typed || fits_every_name(id, &names, calls, functions))
+                    .cloned(),
+            );
         }
     }
     for no_form in &links.no_forms {
@@ -290,7 +316,7 @@ fn construct_forms(
     (forms, accounted)
 }
 
-/// The forms `statement` links to, those its refusal names, and its unaccounted constructs.
+/// The forms `statement` links to, those its refusal names, and its unaccounted constructs. A refused or diverged statement counts only against the forms its recorded calls fit.
 pub(crate) fn link_statement(
     statement: &RecordedStatement,
     functions: &FunctionIndex,
@@ -298,6 +324,12 @@ pub(crate) fn link_statement(
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
     let calls = statement.calls.as_slice();
+    let typed = matches!(
+        statement.outcome,
+        StatementOutcome::Refused
+            | StatementOutcome::UnrecordedRefused
+            | StatementOutcome::DeclaredDivergence
+    );
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut unaccounted: Vec<String> = Vec::new();
     for construct in &statement.constructs {
@@ -307,7 +339,8 @@ pub(crate) fn link_statement(
         {
             continue;
         }
-        let (linked, accounted) = construct_forms(construct, (&used, calls), functions, links);
+        let (linked, accounted) =
+            construct_forms(construct, (&used, calls, typed), functions, links);
         forms.extend(linked);
         if !accounted {
             unaccounted.push(construct.clone());
@@ -319,7 +352,7 @@ pub(crate) fn link_statement(
     for key in &statement.refused {
         let mut met_with_refused = used.clone();
         met_with_refused.insert(key.as_str());
-        named.extend(construct_forms(key, (&met_with_refused, calls), functions, links).0);
+        named.extend(construct_forms(key, (&met_with_refused, calls, typed), functions, links).0);
     }
     let shells = shell_forms(links);
     let credited: BTreeSet<String> = forms
@@ -380,7 +413,13 @@ pub(crate) fn charged_forms<'a>(
             .iter()
             .filter(|construct| tolerance.contains(*construct))
             .flat_map(|construct| {
-                construct_forms(construct, (&used, &statement.calls), functions, links).0
+                construct_forms(
+                    construct,
+                    (&used, &statement.calls, false),
+                    functions,
+                    links,
+                )
+                .0
             })
             .collect();
         if !forms.is_empty() {

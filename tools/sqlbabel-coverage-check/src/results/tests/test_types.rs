@@ -173,10 +173,12 @@ pub(crate) struct DiffTestCase {
     pub(crate) expected_regression: bool,
 }
 
-/// A matching `LENGTH` statement's calls and argument types, and the forms it credits or the problem.
+/// A `LENGTH` statement's outcome, calls and argument types, and the forms it links or the problem.
 pub(crate) struct TypedCallTestCase {
     pub(crate) description: &'static str,
     pub(crate) outcome: StatementOutcome,
+    /// The statement's constructs: `BY_NAME`, or `SPELLED` to reach LENGTH only through a keyword spelling's `[[link]]`.
+    pub(crate) constructs: &'static [&'static str],
     pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
     pub(crate) argument_types: &'static str,
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
@@ -367,9 +369,28 @@ pub(crate) struct UnreachedListTestCase {
     pub(crate) expected_counts: (usize, usize),
 }
 
+/// The statements of the base and of the head, each a key and its outcome, diffed with `old#t001` listed as moved to `new#t001`: the regression and change counts, and a reason the regressions name.
+pub(crate) struct MovedStatementTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: &'static [(&'static str, StatementOutcome)],
+    pub(crate) head: &'static [(&'static str, StatementOutcome)],
+    pub(crate) expected_counts: (usize, usize),
+    pub(crate) expected_reason: &'static str,
+}
+
 /// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
 pub(crate) struct SetupKeyTestCase {
     pub(crate) description: &'static str,
     pub(crate) key: &'static str,
     pub(crate) expected_counts: (usize, usize),
+}
+
+/// The statements and `[[no_overload]]` groups measured, and COUNT_IF's obligation state with its no-overload citation count, or a problem's text.
+pub(crate) struct NoOverloadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: Vec<RecordedStatement>,
+    pub(crate) groups: &'static str,
+    /// The cited obligation's kind, as obligations files spell it.
+    pub(crate) kind: &'static str,
+    pub(crate) expected_result: Result<(ObligationState, usize), &'static str>,
 }

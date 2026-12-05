@@ -220,6 +220,8 @@ pub struct CheckResult {
     pub suppressed: BTreeMap<String, usize>,
     /// The cases whose receipts the engine pin or floor set aside or settled, by case id.
     pub releases: BTreeMap<String, ReleaseNote>,
+    /// Receipts by what they show the engine did: `executed`, `dry_run`, `dry_run_held`, or `unlabelled` for receipts that do not say, which no count calls executed.
+    pub receipts_by_evidence: BTreeMap<String, usize>,
 }
 
 /// The files joined for checking, with every case already judged.

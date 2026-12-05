@@ -12,13 +12,13 @@ use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
     ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, DECLARED_CONVERT_REFUSAL_SUBJECT,
     DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
-    FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT,
-    RESULTS_REVIEW_FILE, UNREACHED_CITATIONS_FILE,
+    FUNCTIONS_FAMILY, LINKS_FILE, MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE,
+    NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, LinksFile,
-    NotTranslatableFile, NotTranslatableGroup, ResultsFiles, ResultsReviewFile,
-    TranslationObligation, UnreachedCitationsFile,
+    MovedStatementsFile, NotTranslatableFile, NotTranslatableGroup, ResultsFiles,
+    ResultsReviewFile, TranslationObligation, UnreachedCitationsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -359,6 +359,7 @@ pub(crate) fn load_files(
     let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
     let unreached = load_unreached(directory, &obligations)?;
+    let moved = load_moved(directory)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -376,7 +377,33 @@ pub(crate) fn load_files(
         tolerance: BTreeSet::new(),
         policy_sha256: String::new(),
         unreached,
+        moved,
     })
+}
+
+/// The statement keys `moved-statements.toml` under `directory` lists, from old to new, empty without the file, or every problem: a key listed twice.
+fn load_moved(directory: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
+    let path = directory.join(MOVED_STATEMENTS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: MovedStatementsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut moved: BTreeMap<String, String> = BTreeMap::new();
+    let mut targets: BTreeSet<String> = BTreeSet::new();
+    for entry in file.moves {
+        if !targets.insert(entry.to.clone()) {
+            problems.push(format!("moved statements: {} is a new key twice", entry.to));
+        }
+        if let Some(earlier) = moved.insert(entry.from.clone(), entry.to) {
+            problems.push(format!(
+                "moved statements: {} moves twice, once to {earlier}",
+                entry.from
+            ));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(moved),
+        false => Err(problems),
+    }
 }
 
 /// The citations `unreached-citations.toml` under `directory` lists, empty without the file, or every problem: an entry listed twice or naming no citation an obligation makes.

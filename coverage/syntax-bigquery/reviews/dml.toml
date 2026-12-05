@@ -1,0 +1,31 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-dml-001"
+family = "dml"
+parser_tree = "0e650d051e6188c3c4d71919cec39e7549d64b8b"
+reviewed_utc = "2026-12-04T23:44:41Z"
+verdict = "approved"
+forms = [
+  "bq.dml.delete",
+  "bq.dml.insert",
+  "bq.dml.merge",
+  "bq.dml.truncate-table",
+  "bq.dml.update",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree."
+
+[review.fingerprints]
+"bq.dml.delete" = "909ba1b9e2ef6d18064a1570beecf3b95c1fcf80200a75bf3e1b688a56ab96c1"
+"bq.dml.insert" = "3e175c98baeedcf1c53ca9826d6165d72b609f371eb5af44ea4393bdba1da69b"
+"bq.dml.merge" = "3ada6f83300c365a1537dd436339cf86110758fa06614764ac336034dcc4b35c"
+"bq.dml.truncate-table" = "302b74094926935933f043bc01baa63112318700df59053420985a6e1170088d"
+"bq.dml.update" = "42912d2422dbf839ed38cee933dc6ebe6e395e5211312e855516b523d1af9995"
+
+[review.definitions]
+"bq.dml.delete" = "10ad69d388401d0ba0f5b4418cce69bde38cebf11c88aac6f92054e8edbd9279"
+"bq.dml.insert" = "048152f5b914a9968366db4c4cc6c66cbb15dd98753826c269f201c6baddd5ea"
+"bq.dml.merge" = "476cf2a4f7fc53fc7585a4961d419b037d5a9940af71af9c7394e9875e9270f2"
+"bq.dml.truncate-table" = "01ee058fc79d86cff2048341375e611bb364952eb5c0bc0e8b96e59941c8964d"
+"bq.dml.update" = "806a00fc907f44fe000ef4af22bed198c22af7e8d86e7653413f52fcc7e894b2"

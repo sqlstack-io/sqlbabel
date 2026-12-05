@@ -468,7 +468,7 @@ status = "catalogued"
 id = "bq.expressions.data-types.tuple-syntax"
 family = "expressions"
 source = "doc.data-types"
-anchor = "Struct type / Constructing a struct / Tuple syntax"
+anchor = "Struct type / Struct construction / Tuple syntax"
 kind = "special"
 grammar = [
   "( <expr1> , <expr2> [ , ... ] )",
@@ -481,7 +481,7 @@ status = "catalogued"
 id = "bq.expressions.data-types.typed-struct-syntax"
 family = "expressions"
 source = "doc.data-types"
-anchor = "Struct type / Constructing a struct / Typed struct syntax"
+anchor = "Struct type / Struct construction / Typed struct syntax"
 kind = "special"
 grammar = [
   "STRUCT \"<\" [ <field_name> ] <field_type> , ... \">\" ( <expr1> [ , ... ] )",
@@ -494,7 +494,7 @@ status = "catalogued"
 id = "bq.expressions.data-types.typeless-struct-syntax"
 family = "expressions"
 source = "doc.data-types"
-anchor = "Struct type / Constructing a struct / Typeless struct syntax"
+anchor = "Struct type / Struct construction / Typeless struct syntax"
 kind = "special"
 grammar = [
   "STRUCT ( <expr1> [ AS <field_name> ] [ , ... ] )",

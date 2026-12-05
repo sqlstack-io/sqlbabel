@@ -1,6 +1,6 @@
 //! `check_coverage`: every form's verdict, failing closed with a named reason.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::check::_helpers::contradictions::receipt_contradictions;
 use crate::check::_helpers::forms::form_result;
@@ -8,7 +8,7 @@ use crate::check::_helpers::join::join;
 use crate::check::_helpers::references::reference_problems;
 use crate::check::_helpers::reviews::{current_exclusions, unexcluded_pages};
 use crate::check::models::{CheckResult, FamilyContext, FormResult, Joined, LocalVerdict};
-use crate::formats::models::{AdoptedReason, SyntaxCoverage};
+use crate::formats::models::{AdoptedReason, ReceiptEvidence, SyntaxCoverage};
 
 /// Checks every catalogued form against `parse`, the current parser, built from `parser_tree`.
 pub fn check_coverage(
@@ -49,6 +49,7 @@ pub fn check_coverage(
             .map(|row| row.case_id.clone())
             .collect(),
         suppressed: coverage.suppressed.clone(),
+        receipts_by_evidence: evidence_counts(coverage),
         releases: joined
             .cases
             .iter()
@@ -56,4 +57,15 @@ pub fn check_coverage(
             .map(|(id, case)| ((*id).to_owned(), case.releases.clone()))
             .collect(),
     }
+}
+
+/// How many receipts show each kind of evidence, by `evidence_label`.
+fn evidence_counts(coverage: &SyntaxCoverage) -> BTreeMap<String, usize> {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for receipt in &coverage.receipts {
+        *counts
+            .entry(ReceiptEvidence::label(receipt.evidence).to_owned())
+            .or_default() += 1;
+    }
+    counts
 }

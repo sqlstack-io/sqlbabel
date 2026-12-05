@@ -4988,28 +4988,6 @@ cases = ["cases/translation/expressions/datatype.uuid.toml#t003_invalid_text"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype.xml.t001"
-form = "pg.expressions.datatype.xml"
-kind = "error_parity"
-target = "xml"
-note = "GROUP BY an xml value, which has no equality PostgreSQL groups by. Hand-written."
-catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.xml.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datatype.xml.t002"
-form = "pg.expressions.datatype.xml"
-kind = "type_combination"
-target = "xml"
-note = "An xml column written back as its text: an element, text content and NULL. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype.xml.hand.toml#h002"]
-required = true
-
-[[obligation]]
 id = "pg.expressions.datetime.at-local.t001"
 form = "pg.expressions.datetime.at-local"
 kind = "type_combination"
@@ -5153,6 +5131,17 @@ cases = ["cases/translation/expressions/datetime.op-minus.hand.toml#h001"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datetime.op-minus.t005"
+form = "pg.expressions.datetime.op-minus"
+kind = "type_combination"
+target = "date, integer"
+note = "date - integer, into the years before Christ Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-minus.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datetime.op-minus.t002"
 form = "pg.expressions.datetime.op-minus"
 kind = "type_combination"
@@ -5194,17 +5183,6 @@ note = "integer + date Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.datetime.op-plus.t002"
-form = "pg.expressions.datetime.op-plus"
-kind = "type_combination"
-target = "date, integer"
-note = "date - integer, into the years before Christ Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -11951,17 +11929,6 @@ cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h004
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.aggregate.t005"
-form = "pg.expressions.sql-expressions.aggregate"
-kind = "error_parity"
-target = "integer, integer, integer"
-note = "an ungrouped column beside an aggregate, which PostgreSQL rejects Hand-written."
-catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h005"]
-required = true
-
-[[obligation]]
 id = "pg.expressions.sql-expressions.aggregate-all.t001"
 form = "pg.expressions.sql-expressions.aggregate-all"
 kind = "type_combination"
@@ -12036,6 +12003,17 @@ note = "count(*) with FILTER per group Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.aggregate-star.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-star.t003"
+form = "pg.expressions.sql-expressions.aggregate-star"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "an ungrouped column beside an aggregate, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-star.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -12347,36 +12325,25 @@ cases = ["cases/translation/expressions/sql-expressions.field-selection.hand.tom
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.function-call.t001"
+id = "pg.expressions.sql-expressions.function-call.t004"
 form = "pg.expressions.sql-expressions.function-call"
-kind = "type_combination"
-target = "integer, text"
-note = "Function calls of one argument each. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h001"]
+kind = "effect"
+target = "no input"
+note = "A string-bodied SQL function of two arguments: NULL passes through, and a text literal argument is read as an integer. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/sql-expressions.function-call.effect.hand.toml#h001"]
 required = true
 
 [[obligation]]
-id = "pg.expressions.sql-expressions.function-call.t002"
+id = "pg.expressions.sql-expressions.function-call.t005"
 form = "pg.expressions.sql-expressions.function-call"
-kind = "type_combination"
-target = "double precision"
-note = "Function calls of no argument and of several, nested. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.expressions.sql-expressions.function-call.t003"
-form = "pg.expressions.sql-expressions.function-call"
-kind = "error_parity"
-target = "text"
-note = "A call of a built-in function with an argument type none of its overloads takes, which PostgreSQL rejects. Hand-written."
-catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/sql-expressions.function-call.hand.toml#h003"]
+kind = "effect"
+target = "no input"
+note = "STRICT returns NULL for a NULL argument without running the body, which would return 7 for it. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/sql-expressions.function-call.effect.hand.toml#h002"]
 required = true
 
 [[obligation]]

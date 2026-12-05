@@ -27,6 +27,9 @@ from scripts.bigquery_receipts.constants import (
     LOCATION,
     MAXIMUM_BYTES_BILLED,
     MISSING,
+    MODEL_BYTES_BILLED,
+    MODEL_JOB_TIMEOUT_MS,
+    MODEL_POLL_LIMIT_SECONDS,
     NEVER_TOUCHED_PREFIXES,
     NOT_FOUND_STATUS,
     POLL_LIMIT_SECONDS,
@@ -179,15 +182,17 @@ def dry_run(*, transport: Transport, sql: str, names: RunNames) -> JobResult:
     return _job_result(body=reply, errors=errors_of(reply))
 
 
-def execute(
+def execute(  # noqa: PLR0913
     *,
     transport: Transport,
     sql: str,
     names: RunNames,
     sleep: Callable[[float], None] = time.sleep,
     timed: bool = False,
+    model: bool = False,
 ) -> JobResult:
     """A query job of the text, capped in bytes and time; a `timed` one is cancelled if it lasts."""
+    poll_limit: float = MODEL_POLL_LIMIT_SECONDS if model else POLL_LIMIT_SECONDS
     job_id: str = JOB_PREFIX + uuid.uuid4().hex
     body: Row = {
         "jobReference": {"projectId": names.project, "jobId": job_id, "location": LOCATION},
@@ -195,9 +200,11 @@ def execute(
             "query": {
                 "query": sql,
                 "useLegacySql": False,
-                "maximumBytesBilled": MAXIMUM_BYTES_BILLED,
+                "maximumBytesBilled": MODEL_BYTES_BILLED if model else MAXIMUM_BYTES_BILLED,
             },
-            "jobTimeoutMs": TIMED_TIMEOUT_MS if timed else JOB_TIMEOUT_MS,
+            "jobTimeoutMs": MODEL_JOB_TIMEOUT_MS
+            if model
+            else (TIMED_TIMEOUT_MS if timed else JOB_TIMEOUT_MS),
             "labels": {RUN_LABEL: names.dataset},
         },
     }
@@ -219,9 +226,9 @@ def execute(
         if timed and not cancelled and waited >= TIMED_CANCEL_SECONDS:
             transport(method="POST", path=cancel, body=None)
             cancelled = True
-        if waited >= POLL_LIMIT_SECONDS:
+        if waited >= poll_limit:
             transport(method="POST", path=cancel, body=None)
-            raise StopRun(f"a job ran past {POLL_LIMIT_SECONDS:.0f} s and was cancelled")
+            raise StopRun(f"a job ran past {poll_limit:.0f} s and was cancelled")
         sleep(POLL_SECONDS)
         waited += POLL_SECONDS
 

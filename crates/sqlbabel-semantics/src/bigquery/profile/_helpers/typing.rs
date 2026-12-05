@@ -141,6 +141,7 @@ pub(crate) fn bigquery_cast_spelling(data_type: &DataType) -> Option<String> {
         DataType::Array { element_type, .. } => {
             format!("ARRAY<{}>", bigquery_cast_spelling(element_type)?)
         }
+        DataType::Named { .. } => return bigquery_cast_spelling(&data_type.unnamed()?),
         DataType::Custom { name } => {
             let kind: Kind = Kind::of(name)?;
             match kind {

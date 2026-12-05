@@ -27,6 +27,14 @@ pub(crate) struct ValueTestCase {
     pub(crate) expected_json: &'static str,
 }
 
+/// An input whose node at `pointer` serialises to `expected_json`, or is absent or null for `None`.
+pub(crate) struct OptionalValueTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) pointer: &'static str,
+    pub(crate) expected_json: Option<&'static str>,
+}
+
 /// An input's strict statement and gap counts, or `Err(Some(syntax))` for a parse error, `Err(None)` uncovered.
 pub(crate) struct StrictTestCase {
     pub(crate) description: &'static str,

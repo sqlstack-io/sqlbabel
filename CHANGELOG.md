@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.49.2](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.1...v0.49.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **snowflake:** hold NaN and the infinities of a FLOAT in a VARIANT ([#473](https://github.com/sqlstack-io/sqlbabel/issues/473)) ([04a61b2](https://github.com/sqlstack-io/sqlbabel/commit/04a61b2c41533a192f8eef44e3f16dfbcf6bc772))
+* **snowflake:** keep a text = NUMBER join key hash-joinable ([#465](https://github.com/sqlstack-io/sqlbabel/issues/465)) ([8c38082](https://github.com/sqlstack-io/sqlbabel/commit/8c380829029ad285f45ae3cf1340685c1c2acc0f))
+
 ## [0.49.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.0...v0.49.1) (2026-12-04)
 
 

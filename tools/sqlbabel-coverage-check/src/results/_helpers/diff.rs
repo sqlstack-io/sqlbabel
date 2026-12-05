@@ -41,6 +41,56 @@ pub(crate) fn declared_moves<'a>(
         .collect()
 }
 
+/// The statement keys of each move `moved` lists that holds, old and new, and the diff of every entry whose old key the base records: a change for a move that holds, and a regression for one breaking a rule. A move holds when the head no longer records the old key, records the new key with the base's outcome of the old one, and the base did not record the new key. An entry whose old key the base does not record, such as against a baseline already re-recorded, does nothing.
+pub(crate) fn statement_moves<'a>(
+    base: &ResultsBaseline,
+    head: &ResultsBaseline,
+    moved: &'a BTreeMap<String, String>,
+) -> (BTreeSet<&'a str>, ResultsDiff) {
+    let mut keys: BTreeSet<&str> = BTreeSet::new();
+    let mut diff = ResultsDiff::default();
+    for (from, to) in moved {
+        let Some(before) = base.statements.get(from) else {
+            continue;
+        };
+        let broken = [
+            (
+                head.statements.contains_key(from),
+                "the head still records the old key",
+            ),
+            (
+                !head.statements.contains_key(to),
+                "the head does not record the new key",
+            ),
+            (
+                head.statements.get(to).is_some_and(|after| after != before),
+                "the head records the new key with another outcome",
+            ),
+            (
+                base.statements.contains_key(to),
+                "the base already records the new key",
+            ),
+        ];
+        let reasons: Vec<&str> = broken
+            .iter()
+            .filter(|(breaks, _)| *breaks)
+            .map(|(_, reason)| *reason)
+            .collect();
+        match reasons.is_empty() {
+            true => {
+                keys.extend([from.as_str(), to.as_str()]);
+                diff.changes
+                    .push(format!("statement {from}: moved to {to}, {before:?}"));
+            }
+            false => diff.regressions.push(format!(
+                "statement {from}: listed as moved to {to}, but {}",
+                reasons.join(", ")
+            )),
+        }
+    }
+    (keys, diff)
+}
+
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {

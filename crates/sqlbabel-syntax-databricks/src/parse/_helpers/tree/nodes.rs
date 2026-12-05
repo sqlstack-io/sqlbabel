@@ -575,6 +575,7 @@ pub(crate) fn set_operation(
     macro_rules! node {
         ($variant:ident, $node:ident) => {
             Expression::$variant(Box::new($node {
+                outer: false,
                 left,
                 right,
                 all,
@@ -655,6 +656,7 @@ pub(crate) fn command(text: &str) -> Expression {
 
 pub(crate) fn insert(table: TableRef) -> Insert {
     Insert {
+        no_into: false,
         keyword_span: Default::default(),
         table,
         column_targets: Vec::new(),

@@ -62,6 +62,7 @@ impl Parser<'_> {
         }
         let returning: Vec<Expression> = self.returning()?;
         Ok(Expression::Merge(Box::new(Merge {
+            no_into: false,
             this: Box::new(Expression::Table(Box::new(target))),
             using: Box::new(source),
             on,

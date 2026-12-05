@@ -18,8 +18,8 @@ use crate::formats::main::obligation_form::obligation_form;
 use crate::formats::models::{
     AccountSetting, AdoptedReason, Alias, CaptureMethod, Case, Definition, Diagnostic, Exclusion,
     Expect, Form, FormKind, FormStatus, Index, NoEffect, Obligation, ObligationKind, Phase,
-    Reading, Receipt, Review, Source, SourceStatus, Unobservable, UnobservableCase,
-    UnobservableCause, UnobservableProbe,
+    Reading, Receipt, ReceiptEvidence, Review, Source, SourceStatus, Unobservable,
+    UnobservableCase, UnobservableCause, UnobservableProbe,
 };
 
 fn blank(text: &str) -> bool {
@@ -403,6 +403,22 @@ fn statement_problems(case: &Case, label: &str) -> Vec<String> {
     problems
 }
 
+/// A held dry run's receipt names why it was held and records an acceptance; no other receipt names a hold.
+fn held_problem(receipt: &Receipt) -> Option<String> {
+    let held: bool = receipt.evidence == Some(ReceiptEvidence::DryRunHeld);
+    let reason: bool = receipt
+        .held_reason
+        .as_deref()
+        .is_some_and(|text| !blank(text));
+    (held != reason || receipt.held_reason.is_some() && !held || held && receipt.phase != Phase::Accepted)
+        .then(|| {
+            format!(
+                "receipt {}: evidence dry_run_held goes with an accepted phase and a held_reason, and only it names one",
+                receipt.case_id
+            )
+        })
+}
+
 /// Identity problems: `/3` names no run and binds `capture_sha256`; `/1` and `/2` bind their run.
 fn identity_problems(receipt: &Receipt, public: bool) -> Vec<String> {
     let id: &str = &receipt.case_id;
@@ -456,6 +472,7 @@ pub(crate) fn check_receipt(receipt: &Receipt) -> Vec<String> {
         ));
     }
     problems.extend(dcm_problems(receipt));
+    problems.extend(held_problem(receipt));
     problems.extend(redaction_problem(receipt));
     problems.extend(no_effect_problems(receipt));
     let names_raw_parser: bool = receipt

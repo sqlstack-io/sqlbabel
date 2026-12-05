@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_bitstrings.rs"]
+mod test_bitstrings;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]

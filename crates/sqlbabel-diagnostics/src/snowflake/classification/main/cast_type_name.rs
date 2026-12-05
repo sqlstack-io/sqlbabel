@@ -58,6 +58,7 @@ pub fn cast_type_name(data_type: &DataType) -> String {
         DataType::Geography { .. } => "GEOGRAPHY",
         DataType::CharacterSet { .. } => "CHAR",
         DataType::Unknown
+        | DataType::Range { .. }
         | DataType::Vertica { .. }
         | DataType::Oracle { .. }
         | DataType::Hana { .. } => "UNKNOWN",

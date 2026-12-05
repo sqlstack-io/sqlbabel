@@ -6679,30 +6679,42 @@ target = "<table_name>"
 note = "a string literal in place of <table_name>"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o005"
+id = "bq.query.query-syntax.for-system-time-as-of.o019"
 kind = "option_present"
 required = true
-target = "[ <as_alias> ]"
+target = "[ [ AS ] <alias> ]"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o006"
+id = "bq.query.query-syntax.for-system-time-as-of.o020"
 kind = "option_absent"
 required = true
-target = "[ <as_alias> ]"
+target = "[ [ AS ] <alias> ]"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o007"
+id = "bq.query.query-syntax.for-system-time-as-of.o021"
+kind = "option_present"
+required = true
+target = "[ AS ]"
+
+[[obligation]]
+id = "bq.query.query-syntax.for-system-time-as-of.o022"
+kind = "option_absent"
+required = true
+target = "[ AS ]"
+
+[[obligation]]
+id = "bq.query.query-syntax.for-system-time-as-of.o023"
 kind = "operand_type_class"
 required = true
-target = "<as_alias> in [ <as_alias> ]"
+target = "<alias> in [ [ AS ] <alias> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o008"
+id = "bq.query.query-syntax.for-system-time-as-of.o024"
 kind = "negative_neighbour"
 required = true
-target = "<as_alias> in [ <as_alias> ]"
-note = "a string literal in place of <as_alias>"
+target = "<alias> in [ [ AS ] <alias> ]"
+note = "a string literal in place of <alias>"
 
 [[obligation]]
 id = "bq.query.query-syntax.for-system-time-as-of.o009"
@@ -6759,18 +6771,18 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o017"
+id = "bq.query.query-syntax.for-system-time-as-of.o025"
 kind = "identifier_class"
 required = true
-target = "<as_alias>"
+target = "<alias>"
 anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "bq.query.query-syntax.for-system-time-as-of.o018"
+id = "bq.query.query-syntax.for-system-time-as-of.o026"
 kind = "identifier_class"
 required = true
-target = "<as_alias>"
+target = "<alias>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -8927,16 +8939,11 @@ required = true
 target = "[ RECURSIVE ]"
 
 [[obligation]]
-id = "bq.query.with.o004"
-kind = "alternative"
+id = "bq.query.with.o023"
+kind = "required_operand_missing"
 required = true
-target = "{ <non_recursive_cte> | <recursive_cte> } → <non_recursive_cte>"
-
-[[obligation]]
-id = "bq.query.with.o005"
-kind = "alternative"
-required = true
-target = "{ <non_recursive_cte> | <recursive_cte> } → <recursive_cte>"
+target = "<non_recursive_cte>"
+note = "omit <non_recursive_cte>"
 
 [[obligation]]
 id = "bq.query.with.o006"
@@ -9012,13 +9019,6 @@ required = true
 target = "<non_recursive_cte> → <query_expr> DESC"
 
 [[obligation]]
-id = "bq.query.with.o007"
-kind = "operand_type_class"
-required = true
-target = "<recursive_cte>"
-note = "a valid operand"
-
-[[obligation]]
 id = "bq.query.with.o008"
 kind = "option_present"
 required = true
@@ -9030,6 +9030,45 @@ id = "bq.query.with.o009"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
+
+[[obligation]]
+id = "bq.query.with.o004"
+kind = "alternative"
+required = true
+target = "{ <non_recursive_cte> | <recursive_cte> } → <non_recursive_cte>"
+
+[[obligation]]
+id = "bq.query.with.o005"
+kind = "alternative"
+required = true
+target = "{ <non_recursive_cte> | <recursive_cte> } → <recursive_cte>"
+
+[[obligation]]
+id = "bq.query.with.o024"
+kind = "operand_type_class"
+required = true
+target = "<non_recursive_cte> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.with.o007"
+kind = "operand_type_class"
+required = true
+target = "<recursive_cte>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.with.o025"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.query.with.o026"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #2"
 
 [[obligation]]
 id = "bq.query.with.o010"

@@ -53,6 +53,7 @@ pub fn summarize(check: &CheckResult) -> Summary {
         unexcluded_pages: check.unexcluded_pages.len(),
         problems: check.problems.len(),
         suppressed_obligations: check.suppressed.values().sum(),
+        receipts_by_evidence: check.receipts_by_evidence.clone(),
         families,
         releases: check.releases.clone(),
     }

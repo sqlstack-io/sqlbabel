@@ -31,6 +31,10 @@ MAXIMUM_BYTES_BILLED: str = "10485760"
 JOB_TIMEOUT_MS: str = "60000"
 POLL_SECONDS: float = 1.0
 POLL_LIMIT_SECONDS: float = 120.0
+MODEL_BYTES_BILLED: str = "104857600"
+MODEL_JOB_TIMEOUT_MS: str = "600000"
+MODEL_POLL_LIMIT_SECONDS: float = 600.0
+MODEL_FIXTURE: str = "CREATE MODEL "
 TABLE_EXPIRATION_MS: str = "3600000"
 
 RUN_DATASET_PREFIX: str = "sqlquack_run_"
@@ -75,6 +79,11 @@ BASIS_EXECUTE: str = "execution raised {reason} ({code})"
 BASIS_ROLLED_BACK: str = "execution inside a rolled-back transaction raised {reason} ({code})"
 BASIS_RAN: str = "dry run accepted the text and it ran without error"
 BASIS_RAN_ROLLED_BACK: str = "dry run accepted the text and it ran in a rolled-back transaction"
+
+BASIS_DRY_HELD: str = "dry run accepted the text; held from execution: {reason}"
+EVIDENCE_DRY_RUN: str = "dry_run"
+EVIDENCE_DRY_RUN_HELD: str = "dry_run_held"
+EVIDENCE_EXECUTED: str = "executed"
 
 MODE_DRY_ONLY: str = "dry_run_only"
 MODE_EXECUTE: str = "execute"
@@ -173,7 +182,8 @@ ROLLED_BACK_GUARD: str = (
 )
 
 FIXTURE_STATEMENT: str = (
-    r"^CREATE (?:TABLE|FUNCTION|PROCEDURE|PROPERTY GRAPH) SQLQUACK_DATASET\.([a-z][a-z0-9_]*) "
+    r"^CREATE (?:TABLE|FUNCTION|PROCEDURE|PROPERTY GRAPH|MODEL) "
+    r"(?:SQLQUACK_DATASET\.([a-z][a-z0-9_]*)|`SQLQUACK_DATASET\.([a-z][a-z0-9_]* Q)`) "
 )
 
 STOP_REASONS: frozenset[str] = frozenset(

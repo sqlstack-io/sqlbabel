@@ -307,6 +307,7 @@ impl<'sql> Parser<'sql> {
             );
         }
         Ok(Expression::Merge(Box::new(Merge {
+            no_into: false,
             this: Box::new(Expression::Table(Box::new(target))),
             using: Box::new(using),
             on: Some(Box::new(on)),
