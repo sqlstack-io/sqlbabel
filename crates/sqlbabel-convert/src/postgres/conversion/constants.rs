@@ -963,6 +963,11 @@ pub const EMPTY_BITS_ERROR: &str =
     "PostgreSQL reads empty text as a bit string of zero bits, which DuckDB's BIT cannot hold";
 /// The construct the empty-bit-string divergence is relied on for: the `bit varying` cast target.
 pub const EMPTY_BITS_CONSTRUCT: &str = "cast:VARBIT";
+/// What the empty-bit-string guard of a bit string's `substring` says after its divergence's tag.
+pub const EMPTY_SUBSTRING_BITS_ERROR: &str =
+    "PostgreSQL's substring gives a bit string of zero bits, which DuckDB's BIT cannot hold";
+/// The construct the empty-bit-string divergence is relied on for by a bit string's `substring`.
+pub const EMPTY_BITS_SUBSTRING_CONSTRUCT: &str = "fn:SUBSTRING";
 /// The error text cast to a bit string raises when it holds anything but binary digits, which no rule reads.
 pub const UNREAD_BITS_ERROR: &str = "no rule reads this text as PostgreSQL reads a bit string";
 /// The largest `n` whose factorial a 38-digit decimal holds.

@@ -207,3 +207,260 @@ id = "pg.expressions.sql-expressions.subscript.t008"
 form = "pg.expressions.sql-expressions.subscript"
 reason = "Its generated case t006_wrong_kind only selects its input column, with no subscript, so it never used the form; the generated file is withdrawn and a hand-written case that does replaces it."
 replaced_by = ["pg.expressions.sql-expressions.subscript.t012"]
+
+[[retired]]
+id = "pg.expressions.datatype.xml.t001"
+form = "pg.expressions.datatype.xml"
+reason = "The xml type is signed off as not translatable (reviews/results.toml), so its cases meet nothing; kept, citing nothing, in expressions/datatype.xml.retained.toml."
+
+[[retired]]
+id = "pg.expressions.datatype.xml.t002"
+form = "pg.expressions.datatype.xml"
+reason = "The xml type is signed off as not translatable (reviews/results.toml), so its cases meet nothing; kept, citing nothing, in expressions/datatype.xml.retained.toml."
+
+[[retired]]
+id = "pg.expressions.datetime.op-plus.t002"
+form = "pg.expressions.datetime.op-plus"
+reason = "Its case, date - integer, is the datetime - operator, so it moved to datetime.op-minus.hand.toml, where it meets that form's obligation."
+replaced_by = ["pg.expressions.datetime.op-minus.t005"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.aggregate.t005"
+form = "pg.expressions.sql-expressions.aggregate"
+reason = "Its case, count(*) beside an ungrouped column, is the aggregate(*) form, so it moved to sql-expressions.aggregate-star.hand.toml, where it meets that form's obligation."
+replaced_by = ["pg.expressions.sql-expressions.aggregate-star.t003"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.function-call.t001"
+form = "pg.expressions.sql-expressions.function-call"
+reason = "Its case calls built-in functions, each measured under its own form, not the generic call of a function the statement names; kept, citing nothing, in expressions/sql-expressions.function-call.retained.toml. The form's cases are now calls of functions the case defines (sql-expressions.function-call.effect.hand.toml)."
+replaced_by = ["pg.expressions.sql-expressions.function-call.t004", "pg.expressions.sql-expressions.function-call.t005"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.function-call.t002"
+form = "pg.expressions.sql-expressions.function-call"
+reason = "Its case calls built-in functions, each measured under its own form, not the generic call of a function the statement names; kept, citing nothing, in expressions/sql-expressions.function-call.retained.toml. The form's cases are now calls of functions the case defines (sql-expressions.function-call.effect.hand.toml)."
+replaced_by = ["pg.expressions.sql-expressions.function-call.t004", "pg.expressions.sql-expressions.function-call.t005"]
+
+[[retired]]
+id = "pg.expressions.sql-expressions.function-call.t003"
+form = "pg.expressions.sql-expressions.function-call"
+reason = "Its case calls built-in functions, each measured under its own form, not the generic call of a function the statement names; kept, citing nothing, in expressions/sql-expressions.function-call.retained.toml. The form's cases are now calls of functions the case defines (sql-expressions.function-call.effect.hand.toml)."
+replaced_by = ["pg.expressions.sql-expressions.function-call.t004", "pg.expressions.sql-expressions.function-call.t005"]
+
+[[retired]]
+id = "pg.functions.aggregate.json-arrayagg.t001"
+form = "pg.functions.aggregate.json-arrayagg"
+reason = "Its case is an empty call, which PostgreSQL's parser rejects, so it uses no form; kept, citing nothing, in functions/aggregate.json-arrayagg.retained.toml."
+
+[[retired]]
+id = "pg.functions.aggregate.json-objectagg.t001"
+form = "pg.functions.aggregate.json-objectagg"
+reason = "Its case is an empty call, which PostgreSQL's parser rejects, so it uses no form; kept, citing nothing, in functions/aggregate.json-objectagg.retained.toml."
+
+[[retired]]
+id = "pg.functions.binarystring.bit-length.t003"
+form = "pg.functions.binarystring.bit-length"
+reason = "Its case calls bit_length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.bit-length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of bit_length takes."
+replaced_by = ["pg.functions.binarystring.bit-length.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.btrim.t004"
+form = "pg.functions.binarystring.btrim"
+reason = "Its case calls btrim with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.btrim.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of btrim takes."
+replaced_by = ["pg.functions.binarystring.btrim.t005"]
+
+[[retired]]
+id = "pg.functions.binarystring.length.t003"
+form = "pg.functions.binarystring.length"
+reason = "Its case calls length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of length takes."
+replaced_by = ["pg.functions.binarystring.length.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.ltrim.t004"
+form = "pg.functions.binarystring.ltrim"
+reason = "Its case calls ltrim with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.ltrim.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of ltrim takes."
+replaced_by = ["pg.functions.binarystring.ltrim.t005"]
+
+[[retired]]
+id = "pg.functions.binarystring.md5.t003"
+form = "pg.functions.binarystring.md5"
+reason = "Its case calls md5 with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.md5.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of md5 takes."
+replaced_by = ["pg.functions.binarystring.md5.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.octet-length.t003"
+form = "pg.functions.binarystring.octet-length"
+reason = "Its case calls octet_length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.octet-length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of octet_length takes."
+replaced_by = ["pg.functions.binarystring.octet-length.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.reverse.t003"
+form = "pg.functions.binarystring.reverse"
+reason = "Its case calls reverse with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.reverse.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of reverse takes."
+replaced_by = ["pg.functions.binarystring.reverse.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.rtrim.t004"
+form = "pg.functions.binarystring.rtrim"
+reason = "Its case calls rtrim with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.rtrim.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of rtrim takes."
+replaced_by = ["pg.functions.binarystring.rtrim.t005"]
+
+[[retired]]
+id = "pg.functions.binarystring.substr.t004"
+form = "pg.functions.binarystring.substr"
+reason = "Its case calls substr with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/binarystring.substr.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of substr takes."
+replaced_by = ["pg.functions.binarystring.substr.t005"]
+
+[[retired]]
+id = "pg.functions.binarystring.substring.t001"
+form = "pg.functions.binarystring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/binarystring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.binarystring.substring.t004"]
+
+[[retired]]
+id = "pg.functions.binarystring.substring.t002"
+form = "pg.functions.binarystring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/binarystring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.binarystring.substring.t005"]
+
+[[retired]]
+id = "pg.functions.binarystring.substring.t003"
+form = "pg.functions.binarystring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/binarystring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.binarystring.substring.t006"]
+
+[[retired]]
+id = "pg.functions.bitstring.bit-length.t003"
+form = "pg.functions.bitstring.bit-length"
+reason = "Its case calls bit_length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/bitstring.bit-length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of bit_length takes."
+replaced_by = ["pg.functions.bitstring.bit-length.t004"]
+
+[[retired]]
+id = "pg.functions.bitstring.length.t003"
+form = "pg.functions.bitstring.length"
+reason = "Its case calls length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/bitstring.length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of length takes."
+replaced_by = ["pg.functions.bitstring.length.t004"]
+
+[[retired]]
+id = "pg.functions.bitstring.octet-length.t003"
+form = "pg.functions.bitstring.octet-length"
+reason = "Its case calls octet_length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/bitstring.octet-length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of octet_length takes."
+replaced_by = ["pg.functions.bitstring.octet-length.t004"]
+
+[[retired]]
+id = "pg.functions.bitstring.substring.t001"
+form = "pg.functions.bitstring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/bitstring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.bitstring.substring.t004"]
+
+[[retired]]
+id = "pg.functions.bitstring.substring.t002"
+form = "pg.functions.bitstring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/bitstring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.bitstring.substring.t005"]
+
+[[retired]]
+id = "pg.functions.bitstring.substring.t003"
+form = "pg.functions.bitstring.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/bitstring.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.bitstring.substring.t006"]
+
+[[retired]]
+id = "pg.functions.datetime.localtime.t002"
+form = "pg.functions.datetime.localtime"
+reason = "Its case writes localtime without parentheses, so it moved to datetime.localtime-noparens.hand.toml, where it meets that form's obligation."
+replaced_by = ["pg.functions.datetime.localtime-noparens.t002"]
+
+[[retired]]
+id = "pg.functions.geometry.length.t007"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of length takes."
+replaced_by = ["pg.functions.geometry.length.t009"]
+
+[[retired]]
+id = "pg.functions.range.lower.t004"
+form = "pg.functions.range.lower"
+reason = "Its case calls lower with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/range.lower.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of lower takes."
+replaced_by = ["pg.functions.range.lower.t005"]
+
+[[retired]]
+id = "pg.functions.range.upper.t004"
+form = "pg.functions.range.upper"
+reason = "Its case calls upper with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/range.upper.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of upper takes."
+replaced_by = ["pg.functions.range.upper.t005"]
+
+[[retired]]
+id = "pg.functions.string.substring.t001"
+form = "pg.functions.string.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/string.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.string.substring.t004"]
+
+[[retired]]
+id = "pg.functions.string.substring.t002"
+form = "pg.functions.string.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/string.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.string.substring.t005"]
+
+[[retired]]
+id = "pg.functions.string.substring.t003"
+form = "pg.functions.string.substring"
+reason = "Its case calls substring with neither FROM nor FOR, which PostgreSQL rejects and the form never writes; kept, citing nothing, in functions/string.substring.retained.toml. New cases write FROM."
+replaced_by = ["pg.functions.string.substring.t006"]
+
+[[retired]]
+id = "pg.functions.textsearch.length.t003"
+form = "pg.functions.textsearch.length"
+reason = "Its case calls length with a first argument another form of the same name takes (text), so it is that form's call and is measured there. The case is kept, citing nothing, in functions/textsearch.length.retained.toml; the form's error parity is now a call of an integer[] value, which no overload of length takes."
+replaced_by = ["pg.functions.textsearch.length.t004"]
+
+[[retired]]
+id = "pg.functions.window.cume-dist.t003"
+form = "pg.functions.window.cume-dist"
+reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.cume-dist.retained.toml."
+
+[[retired]]
+id = "pg.functions.window.dense-rank.t002"
+form = "pg.functions.window.dense-rank"
+reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.dense-rank.retained.toml."
+
+[[retired]]
+id = "pg.functions.window.percent-rank.t002"
+form = "pg.functions.window.percent-rank"
+reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.percent-rank.retained.toml."
+
+[[retired]]
+id = "pg.functions.window.rank.t003"
+form = "pg.functions.window.rank"
+reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.rank.retained.toml."
+
+[[retired]]
+id = "pg.functions.window.row-number.t003"
+form = "pg.functions.window.row-number"
+reason = "Its case calls the window function without the OVER clause the form always writes, which PostgreSQL rejects, so it uses no form; kept, citing nothing, in functions/window.row-number.retained.toml."
+
+[[retired]]
+id = "pg.functions.geometry.length.t003"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a box value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t004"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a point value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t005"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a circle value, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t006"
+form = "pg.functions.geometry.length"
+reason = "Its case calls length on a NULL box, which no overload of length takes (the form takes lseg and path), so PostgreSQL rejects it with 42883 as it does any argument of another kind; it meets no type combination or NULL result. The case is kept, citing nothing, in functions/geometry.length.retained.toml; the form's error parity is t009."
+
+[[retired]]
+id = "pg.functions.geometry.length.t008"
+form = "pg.functions.geometry.length"
+reason = "Its case, a call of an integer[] value, moved to functions/geometry.length.hand.toml as h003, beside the form's type-combination cases, when the file it was in kept no type-combination case."
+replaced_by = ["pg.functions.geometry.length.t009"]

@@ -88,6 +88,8 @@ const ELEMENT_GROUPS: [&[&str]; 2] = [
 const UNRESOLVED_CATEGORIES: [char; 2] = [PSEUDO_CATEGORY, 'X'];
 /// The category of range and multirange types.
 const RANGE_CATEGORY: char = 'R';
+/// The category of the array types.
+const ARRAY_CATEGORY: char = 'A';
 /// The functions that read one bound of a range or multirange as its element type.
 const RANGE_BOUND_FUNCTIONS: [&str; 2] = ["lower", "upper"];
 /// Each built-in range and multirange type with its element type.
@@ -530,6 +532,27 @@ fn resolved_operator(
         [chosen] if category(&chosen.result) != Some(PSEUDO_CATEGORY) => Some(chosen),
         _ => None,
     }
+}
+
+/// Whether PostgreSQL resolves operator `name` over operands spelled these types, left first, a prefix operator over one; an untyped literal is `None`. `None` when an operand's type is not in the catalogue, or is an array or range, which polymorphic operators take and `resolved_operator` does not resolve.
+pub(crate) fn operator_resolves(name: &str, operands: &[Option<&str>]) -> Option<bool> {
+    let mut inputs: Vec<Option<String>> = Vec::with_capacity(operands.len());
+    for operand in operands {
+        let Some(spelled) = operand else {
+            inputs.push(None);
+            continue;
+        };
+        let formatted: String = catalogue_name(spelled);
+        if matches!(category(&formatted)?, ARRAY_CATEGORY | RANGE_CATEGORY) {
+            return None;
+        }
+        inputs.push(Some(formatted));
+    }
+    let kind: &str = match inputs.len() {
+        1 => PREFIX_KIND,
+        _ => BINARY_KIND,
+    };
+    Some(resolved_operator(name, kind, &inputs).is_some())
 }
 
 /// The candidates that score highest.

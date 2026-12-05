@@ -113,7 +113,7 @@ first = ["BIT", "VARBIT"]
 
 [[form]]
 id = "pg.functions.datetime.age"
-first = ["TIMESTAMP", "TIMESTAMPTZ", "DATE"]
+first = ["TIMESTAMP", "TIMESTAMPTZ", "DATE", "UNKNOWN"]
 
 [[form]]
 id = "pg.functions.datetime.to-timestamp"

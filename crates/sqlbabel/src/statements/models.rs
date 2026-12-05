@@ -61,6 +61,9 @@ pub struct Statement {
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach datatype forms only.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,
+    /// The SQLSTATE of the error the warehouse recorded for the case, read from its stored result; absent when it recorded none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_sqlstate: Option<String>,
 }
 
 /// One function call as conversion recorded it: its upper-case name and its arguments' type families, in order.

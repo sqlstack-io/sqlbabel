@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::results::main::diff_results::diff_results;
 use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
@@ -5,7 +7,7 @@ use crate::results::tests::helpers::{
 };
 use crate::results::tests::test_types::{
     DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
-    FormStateDiffTestCase, UnreachedListTestCase,
+    FormStateDiffTestCase, MovedStatementTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -67,7 +69,11 @@ fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_
         },
     ];
     for test_case in test_cases {
-        let diff = diff_results(&baseline(test_case.base), &baseline(test_case.head));
+        let diff = diff_results(
+            &baseline(test_case.base),
+            &baseline(test_case.head),
+            &BTreeMap::new(),
+        );
 
         assert_eq!(
             !diff.regressions.is_empty(),
@@ -225,7 +231,11 @@ fn given_a_head_listing_a_statement_as_declared_when_diffing_then_only_its_raise
             ..baseline(Some(test_case.head))
         };
 
-        let diff = diff_results(&baseline(Some(StatementOutcome::Matching)), &head);
+        let diff = diff_results(
+            &baseline(Some(StatementOutcome::Matching)),
+            &head,
+            &BTreeMap::new(),
+        );
 
         assert_eq!(
             (diff.regressions.len(), diff.declared.len()),
@@ -337,7 +347,7 @@ fn given_listed_unreached_citations_when_diffing_then_the_list_may_only_shrink()
         },
     ];
     for test_case in test_cases {
-        let diff = diff_results(&test_case.base, &test_case.head);
+        let diff = diff_results(&test_case.base, &test_case.head, &BTreeMap::new());
         assert_eq!(
             (diff.regressions.len(), diff.changes.len()),
             test_case.expected_counts,
@@ -379,6 +389,23 @@ fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citat
             expected_counts: (2, 0),
         },
         UnreachedListTestCase {
+            description: "an obligation added unmet beside a listed citation is its own change, and the form's drop regresses",
+            base: state(ResultState::Matching, ObligationState::Met, None),
+            head: ResultsBaseline {
+                obligations: [
+                    ("f.a.t001".to_owned(), ObligationState::Unmet),
+                    ("f.a.t002".to_owned(), ObligationState::Unmet),
+                ]
+                .into(),
+                ..state(
+                    ResultState::UnmetObligations,
+                    ObligationState::Unmet,
+                    Some("f.a.t001 cases/a.toml#h001"),
+                )
+            },
+            expected_counts: (1, 2),
+        },
+        UnreachedListTestCase {
             description: "a listed citation of another form excuses nothing",
             base: state(ResultState::Matching, ObligationState::Met, None),
             head: state(
@@ -390,10 +417,88 @@ fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citat
         },
     ];
     for test_case in test_cases {
-        let diff = diff_results(&test_case.base, &test_case.head);
+        let diff = diff_results(&test_case.base, &test_case.head, &BTreeMap::new());
         assert_eq!(
             (diff.regressions.len(), diff.changes.len()),
             test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_listed_move_when_diffing_then_it_reads_the_new_key_as_the_old_only_when_every_rule_holds()
+ {
+    use StatementOutcome::{Matching, Refused};
+    let test_cases = [
+        MovedStatementTestCase {
+            description: "the old key gone, the new one recorded with its outcome: one change",
+            base: &[("old#t001", Matching)],
+            head: &[("new#t001", Matching)],
+            expected_counts: (0, 1),
+            expected_reason: "",
+        },
+        MovedStatementTestCase {
+            description: "the head still records the old key",
+            base: &[("old#t001", Matching)],
+            head: &[("old#t001", Matching), ("new#t001", Matching)],
+            expected_counts: (1, 1),
+            expected_reason: "the head still records the old key",
+        },
+        MovedStatementTestCase {
+            description: "the head does not record the new key, so the old one's drop regresses too",
+            base: &[("old#t001", Matching)],
+            head: &[],
+            expected_counts: (2, 0),
+            expected_reason: "the head does not record the new key",
+        },
+        MovedStatementTestCase {
+            description: "the head records the new key refused",
+            base: &[("old#t001", Matching)],
+            head: &[("new#t001", Refused)],
+            expected_counts: (2, 1),
+            expected_reason: "the head records the new key with another outcome",
+        },
+        MovedStatementTestCase {
+            description: "the base already records the new key",
+            base: &[("old#t001", Matching), ("new#t001", Matching)],
+            head: &[("new#t001", Matching)],
+            expected_counts: (2, 0),
+            expected_reason: "the base already records the new key",
+        },
+        MovedStatementTestCase {
+            description: "a base without the old key, such as one re-recorded, leaves the entry inert",
+            base: &[("new#t001", Matching)],
+            head: &[("new#t001", Matching)],
+            expected_counts: (0, 0),
+            expected_reason: "",
+        },
+    ];
+    let moved = BTreeMap::from([("old#t001".to_owned(), "new#t001".to_owned())]);
+    let statements = |listed: &[(&str, StatementOutcome)]| ResultsBaseline {
+        statements: listed
+            .iter()
+            .map(|(key, outcome)| ((*key).to_owned(), *outcome))
+            .collect(),
+        ..ResultsBaseline::default()
+    };
+    for test_case in test_cases {
+        let diff = diff_results(
+            &statements(test_case.base),
+            &statements(test_case.head),
+            &moved,
+        );
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+        assert!(
+            diff.regressions
+                .concat()
+                .contains(test_case.expected_reason),
             "{}: {diff:?}",
             test_case.description
         );

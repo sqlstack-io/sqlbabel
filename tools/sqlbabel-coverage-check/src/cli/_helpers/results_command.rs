@@ -1,5 +1,6 @@
 //! `syntax-coverage results`: the result-matching measure, checked against its baseline.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -170,6 +171,24 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
                 .join(", ")
         ));
     }
+    if !report.no_overload_citations.is_empty() {
+        lines.push(format!(
+            "no-overload citations: {} citations reach their forms through {} groups of one \
+             recorded no-matching-function error each: {}",
+            report
+                .no_overload_citations
+                .values()
+                .map(Vec::len)
+                .sum::<usize>(),
+            report.no_overload_citations.len(),
+            report
+                .no_overload_citations
+                .keys()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
     lines.extend(
         report
             .families
@@ -237,9 +256,13 @@ fn diff_lines(label: &str, diff: &ResultsDiff) -> Vec<String> {
 }
 
 /// The problems of `head` against the target's baseline: its regressions.
-fn against_target(path: &Path, head: &ResultsBaseline) -> Result<Vec<String>, String> {
+fn against_target(
+    path: &Path,
+    head: &ResultsBaseline,
+    moved: &BTreeMap<String, String>,
+) -> Result<Vec<String>, String> {
     let target: ResultsBaseline = read_json(path)?;
-    let diff = diff_results(&target, head);
+    let diff = diff_results(&target, head, moved);
     for line in diff_lines("against the target", &diff) {
         say(&line);
     }
@@ -315,7 +338,9 @@ pub(crate) fn results(
     print(common.json, &report, &report_lines(&report));
     let head: ResultsBaseline = results_baseline(&report);
     let mut problems: Vec<String> = match against {
-        Some(path) => against_target(path, &head).map_err(|problem| fail(&[problem]))?,
+        Some(path) => {
+            against_target(path, &head, &files.moved).map_err(|problem| fail(&[problem]))?
+        }
         None => Vec::new(),
     };
     let baseline_path = directory.join(BASELINE_FILE);
@@ -327,7 +352,7 @@ pub(crate) fn results(
     } else {
         let base: ResultsBaseline =
             read_json(&baseline_path).map_err(|problem| fail(&[problem]))?;
-        let diff = diff_results(&base, &head);
+        let diff = diff_results(&base, &head, &files.moved);
         for line in diff_lines("against the committed baseline", &diff) {
             say(&line);
         }
