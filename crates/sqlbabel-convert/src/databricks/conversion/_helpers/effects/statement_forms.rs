@@ -3,9 +3,10 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::constants::{
-    ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY,
-    CHANGE_KEYWORD, COLUMN_CONSTRAINT_KEY, COMPOUND_STATEMENT_KEY, DEFAULT_KEYWORD_NODE,
-    HIVE_FORMAT_KEY, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
+    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
+    ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_KEYWORD, COLUMN_CONSTRAINT_KEY,
+    COMPOUND_STATEMENT_KEY, CREATE_TABLE_KEY, DEFAULT_KEYWORD_NODE, HIVE_FORMAT_KEY,
+    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
     PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_POLICY_OPTION, SET_LIST_KEY,
     TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
@@ -25,7 +26,7 @@ pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
         (true, true, _) => "stmt_replace_table_clone",
         (true, false, _) => "stmt_create_table_clone",
         (false, _, true) => "stmt_create_table_like",
-        (false, _, false) => "stmt_create_table",
+        (false, _, false) => CREATE_TABLE_KEY,
     }];
     for constraint in constraints {
         if constraint.get("PrimaryKey").is_some() || constraint.get("ForeignKey").is_some() {
@@ -73,8 +74,8 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
         };
         let changed = body.get("keyword").and_then(Value::as_str) == Some(CHANGE_KEYWORD);
         let key = match (name.as_str(), listed) {
-            ("AddColumn", true) => Some("stmt_alter_table_add_columns"),
-            ("AddColumn", false) => Some("stmt_alter_table_add_column"),
+            ("AddColumn", true) => Some(ADD_COLUMNS_KEY),
+            ("AddColumn", false) => Some(ADD_COLUMN_KEY),
             ("DropColumn", true) => Some("stmt_alter_table_drop_columns"),
             ("DropColumn", false) => Some("stmt_alter_table_drop_column"),
             ("AlterColumn", _) if changed => Some("stmt_alter_table_change_column"),

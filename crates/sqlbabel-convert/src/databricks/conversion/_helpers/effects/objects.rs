@@ -10,7 +10,9 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
 use crate::databricks::conversion::_helpers::effects::rejected::{hive_table, temporary_view};
-use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
+use crate::databricks::conversion::_helpers::effects::statement_forms::{
+    constraint_key, create_table_keys,
+};
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -19,8 +21,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    COLUMN_CONSTRAINT_KEY, DDL_RULE, DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND,
-    TABLE_COMMENT_KIND, TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
+    COLUMN_CONSTRAINT_KEY, CREATE_TABLE_KEY, CREATE_VIEW_CONSTRUCT, DDL_RULE,
+    DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND, SCRIPT_ONLY_METADATA, TABLE_COMMENT_KIND,
+    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -245,7 +248,30 @@ pub(crate) fn create_table(
         ..Relation::default()
     });
     catalog.temporary_tables |= temporary;
+    script_only_metadata(payload, log);
     Ok(sql)
+}
+
+/// Records script_only_metadata at each form of the converted `CREATE TABLE` `payload` that keeps metadata DuckDB is not told: a column's comment, and each informational key on a column or the table.
+fn script_only_metadata(payload: &Value, log: &ProvenanceLog) {
+    let commented = list_of(payload, "columns")
+        .iter()
+        .any(|column| !field_of(column, "comment").is_null());
+    let keys = create_table_keys(payload).into_iter().filter(|key| {
+        [
+            COLUMN_CONSTRAINT_KEY,
+            TABLE_CONSTRAINT_KEY,
+            TABLE_CONSTRAINT_NOVALIDATE_KEY,
+        ]
+        .contains(key)
+    });
+    for form in commented
+        .then_some(CREATE_TABLE_KEY)
+        .into_iter()
+        .chain(keys)
+    {
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
+    }
 }
 
 /// The columns of a `CREATE TABLE` that lists its own, with its primary key, written on a column or as a table constraint; each informational foreign key, on a column or the table, must name the primary key of a table the case created.
@@ -690,7 +716,7 @@ fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
     }
 }
 
-/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
+/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told, relying on script_only_metadata; each key column must exist and be `NOT NULL`, as Databricks requires.
 fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<PrimaryKey>, Refusal> {
     let mut named: Option<PrimaryKey> = None;
     for constraint in constraints {
@@ -854,6 +880,13 @@ pub(crate) fn create_view(
             ));
         }
     };
+    if list(create, "columns").iter().any(|column| {
+        column
+            .get("comment")
+            .is_some_and(|comment| !comment.is_null())
+    }) {
+        log.divergence(SCRIPT_ONLY_METADATA, CREATE_VIEW_CONSTRUCT);
+    }
     catalog.relations.retain(|relation| relation.name != name);
     catalog.relations.push(Relation {
         name: name.clone(),

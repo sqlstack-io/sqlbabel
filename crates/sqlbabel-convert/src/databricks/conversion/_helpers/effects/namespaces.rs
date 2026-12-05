@@ -13,12 +13,12 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    CREATE_CATALOG, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME, CREATED_SCHEMA_PARTS,
-    DEFAULT_SCHEMA, EXISTING_CATALOGS, HOME_DATABASE, NAMESPACE_RULE, SCHEMA_NOT_EMPTY_ERROR,
-    UTILITY_KIND,
+    CREATE_CATALOG, CREATE_CATALOG_KEY, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME,
+    CREATED_SCHEMA_PARTS, DEFAULT_SCHEMA, EXISTING_CATALOGS, HOME_DATABASE, NAMESPACE_RULE,
+    SCHEMA_NOT_EMPTY_ERROR, SCRIPT_ONLY_METADATA, UTILITY_KIND,
 };
 
-/// `CREATE CATALOG name [COMMENT 'text']`, read from a utility statement's operands, as a DuckDB database attached in memory holding Databricks's `default` schema; DuckDB stores no comment, so the catalog keeps it.
+/// `CREATE CATALOG name [COMMENT 'text']`, read from a utility statement's operands, as a DuckDB database attached in memory holding Databricks's `default` schema; DuckDB stores no comment, so the catalog keeps it, relying on script_only_metadata.
 pub(crate) fn create_catalog(
     operands: &[Value],
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -63,6 +63,12 @@ pub(crate) fn create_catalog(
         lower_case: false,
         comment: None,
     });
+    if comment.is_some() {
+        log.divergence(
+            SCRIPT_ONLY_METADATA,
+            &format!("syntax:{CREATE_CATALOG_KEY}"),
+        );
+    }
     catalog.catalogs.push(CaseCatalog { name, comment });
     Ok(sql)
 }
