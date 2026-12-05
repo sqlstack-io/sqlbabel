@@ -18,3 +18,17 @@
 # bytes = 3000
 # reason = "..."
 # ruling = "the review that accepted the growth"
+
+[[case]]
+case = "generated/variant_typed/typed_values.toml#typed_float_cast_to_json"
+from = 750
+to = 831
+reason = "a FLOAT written as JSON names NaN and the infinities as Snowflake writes them"
+ruling = "independent review of the FLOAT-in-VARIANT change: the JSON writer spells NaN and the infinities as Snowflake does instead of raising json_fidelity"
+
+[[case]]
+case = "generated/variant_typed/typed_values.toml#typed_float_to_variant_to_json"
+from = 750
+to = 831
+reason = "a FLOAT written as JSON names NaN and the infinities as Snowflake writes them"
+ruling = "independent review of the FLOAT-in-VARIANT change: the JSON writer spells NaN and the infinities as Snowflake does instead of raising json_fidelity"

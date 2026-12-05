@@ -40,6 +40,46 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             expected_outcome: Err("json_fidelity"),
         },
         FirstValueTestCase {
+            description: "a held negative infinity is written as -Infinity, as recorded",
+            sql: "SELECT TO_JSON(TO_VARIANT('-inf'::FLOAT)) AS v",
+            expected_outcome: Ok("-Infinity"),
+        },
+        FirstValueTestCase {
+            description: "an array holding negative infinity is written with it, as recorded",
+            sql: "SELECT TO_JSON(ARRAY_CONSTRUCT('-inf'::FLOAT)) AS v",
+            expected_outcome: Ok("[-Infinity]"),
+        },
+        FirstValueTestCase {
+            description: "a held NaN is written as NaN, as recorded",
+            sql: "SELECT TO_JSON(TO_VARIANT('nan'::FLOAT)) AS v",
+            expected_outcome: Ok("NaN"),
+        },
+        FirstValueTestCase {
+            description: "a held infinity is written as Infinity, as recorded",
+            sql: "SELECT TO_JSON('inf'::FLOAT::VARIANT) AS v",
+            expected_outcome: Ok("Infinity"),
+        },
+        FirstValueTestCase {
+            description: "a held infinity keeps its type, as recorded",
+            sql: "SELECT TYPEOF(TO_VARIANT('inf'::FLOAT)) AS v",
+            expected_outcome: Ok("DOUBLE"),
+        },
+        FirstValueTestCase {
+            description: "an object holding NaN beside a number is written with both, as recorded",
+            sql: "SELECT TO_JSON(OBJECT_CONSTRUCT('x', 'nan'::FLOAT::VARIANT, 'y', 1.5::FLOAT::VARIANT)) AS v",
+            expected_outcome: Ok("{\"x\":NaN,\"y\":1.500000000000000e+00}"),
+        },
+        FirstValueTestCase {
+            description: "an object field holding NaN reads back as text, as recorded",
+            sql: "SELECT OBJECT_CONSTRUCT('a', 'nan'::FLOAT::VARIANT):a::VARCHAR AS v",
+            expected_outcome: Ok("NaN"),
+        },
+        FirstValueTestCase {
+            description: "an object field holding infinity reads back as a FLOAT, as recorded",
+            sql: "SELECT OBJECT_CONSTRUCT('a', 'inf'::FLOAT::VARIANT):a::FLOAT::VARCHAR AS v",
+            expected_outcome: Ok("inf"),
+        },
+        FirstValueTestCase {
             description: "DISTINCT over a held output is refused",
             sql: "SELECT DISTINCT ARRAY_CONSTRUCT(0.5::FLOAT) AS v",
             expected_outcome: Err("a VARIANT built from a FLOAT"),

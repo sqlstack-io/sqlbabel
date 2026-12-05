@@ -637,7 +637,7 @@ arguments = [
 ]
 template = "TO_VARIANT({0})"
 category = "semi-structured-typed"
-divergences = { "timestamp_ntz.sub_microsecond" = "variant_typed_values", "timestamp_ntz.half_millisecond" = "variant_typed_values", "0.timestamp_ltz.extreme_years" = "variant_typed_values", "float.nan_infinity" = "json_fidelity", "float.negative_zero" = "json_fidelity" }
+divergences = { "timestamp_ntz.sub_microsecond" = "variant_typed_values", "timestamp_ntz.half_millisecond" = "variant_typed_values", "0.timestamp_ltz.extreme_years" = "variant_typed_values", "float.negative_zero" = "json_fidelity" }
 
 [[rule.form]]
 construct = "node:cast"
@@ -658,7 +658,7 @@ arguments = [
 facets = { target = ["variant"] }
 template = "CAST({0} AS VARIANT)"
 category = "semi-structured-typed"
-divergences = { "float.nan_infinity" = "json_fidelity", "float.negative_zero" = "json_fidelity" }
+divergences = { "float.negative_zero" = "json_fidelity" }
 
 [[rule.form]]
 construct = "node:cast"
