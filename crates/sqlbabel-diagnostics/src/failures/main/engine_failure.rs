@@ -47,12 +47,10 @@ pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
                 snowflake: None,
             });
     }
-    let raised = message
-        .strip_prefix(ERROR_FUNCTION_PREFIX)
-        .unwrap_or_default();
+    let raised = message.strip_prefix(ERROR_FUNCTION_PREFIX);
     DUCKDB_MESSAGE_KINDS
         .iter()
-        .find(|(fragment, _)| raised.starts_with(fragment))
+        .find(|(fragment, _)| raised.is_some_and(|raised| raised.starts_with(fragment)))
         .or_else(|| {
             DUCKDB_MESSAGE_KINDS
                 .iter()
