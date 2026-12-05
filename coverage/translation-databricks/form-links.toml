@@ -1506,6 +1506,10 @@ constructs = ["spelling:stmt_drop_temporary_table"]
 forms = ["db.ddl.drop-table.temp-temporary-table"]
 
 [[link]]
+constructs = ["spelling:stmt_drop_temporary_function"]
+forms = ["db.ddl.drop-function"]
+
+[[link]]
 constructs = ["spelling:stmt_create_materialized_view"]
 forms = ["db.ddl.create-materialized-view"]
 
@@ -1612,6 +1616,10 @@ forms = ["db.ddl.drop-bloomfilter-index"]
 [[link]]
 constructs = ["syntax:stmt_drop_temporary_table"]
 forms = ["db.ddl.drop-table.temp-temporary-table"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_temporary_function"]
+forms = ["db.ddl.drop-function"]
 
 [[link]]
 constructs = ["syntax:stmt_create_materialized_view"]
