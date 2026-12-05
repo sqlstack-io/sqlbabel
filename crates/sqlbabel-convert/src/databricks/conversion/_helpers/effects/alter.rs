@@ -8,7 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::objects::{
-    column_definition, column_sql, key_columns,
+    column_definition, column_sql, foreign_key, key_columns,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
@@ -18,7 +18,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE, INERT_STATEMENT,
+    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE,
+    INERT_STATEMENT, SCRIPT_ONLY_METADATA,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -51,7 +52,13 @@ pub(crate) fn alter_table(
             return Err(refused("alter_table", "the action has no kind".to_owned()));
         };
         let sql = match kind.as_str() {
-            "AddColumn" => add_column(&name, payload, (catalog, log))?,
+            "AddColumn" => {
+                let form = match flag(alter, "columns_parenthesized") {
+                    true => ADD_COLUMNS_KEY,
+                    false => ADD_COLUMN_KEY,
+                };
+                add_column(&name, payload, form, (catalog, log))?
+            }
             "DropColumn" => drop_column(&name, payload, (catalog, log))?,
             "RenameColumn" => rename_column(&name, payload, (catalog, log))?,
             "RenameTable" => {
@@ -76,10 +83,11 @@ pub(crate) fn alter_table(
     Ok(written.join("; "))
 }
 
-/// `ADD COLUMN c type`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused.
+/// `ADD COLUMN c type`, the statement form `form`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused. Its comment, which DuckDB is not told, relies on script_only_metadata.
 fn add_column(
     table: &str,
     payload: &Value,
+    form: &str,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let add = understood(payload, "add_column", &["column", "keyword"])?;
@@ -113,6 +121,9 @@ fn add_column(
         relation_sql(table),
         column_sql(&column)
     );
+    if column.comment.is_some() {
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
+    }
     relation.columns.push(column);
     Ok(sql)
 }
@@ -282,6 +293,14 @@ fn alter_column(
         (Some("DropDefault"), _) => (format!("{head} DROP DEFAULT"), column.not_null, None),
         (None, Some(object)) if object.contains_key("Comment") => {
             let text = object["Comment"].as_str().unwrap_or_default();
+            if let Some(changed) = catalog
+                .relation_mut(table)?
+                .columns
+                .iter_mut()
+                .find(|changed| changed.name == column.name)
+            {
+                changed.comment = Some(text.to_owned());
+            }
             return Ok(format!(
                 "COMMENT ON COLUMN {}.{} IS '{}'",
                 relation_sql(table),
@@ -370,16 +389,40 @@ fn unset_properties(payload: &Value) -> Result<String, Refusal> {
     Ok(INERT_STATEMENT.to_owned())
 }
 
-/// `ADD CONSTRAINT name PRIMARY KEY (columns)`: informational in Databricks, so DuckDB is not told; a table with a primary key is refused, as Databricks rejects a second.
+/// `ADD CONSTRAINT name PRIMARY KEY (columns)` or `ADD [CONSTRAINT name] FOREIGN KEY (columns) REFERENCES ...`: informational in Databricks, so DuckDB is not told, relying on script_only_metadata; a table with a primary key is refused a second, as Databricks rejects it.
 fn add_constraint(
     table: &str,
     payload: &Value,
-    (catalog, _): (&mut Catalog, &ProvenanceLog),
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let Some(key) = payload.get("PrimaryKey") else {
+    let key = constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY));
+    let script_only = || log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{key}"));
+    if let Some(body) = payload.get("ForeignKey") {
+        let fields = understood(
+            body,
+            "foreign_key",
+            &["columns", "references", "modifiers", "name"],
+        )?;
+        let local: Vec<String> = list(fields, "columns")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?;
+        let columns = catalog.relation(table)?.columns.clone();
+        foreign_key(
+            (&local, &columns),
+            (field(fields, "references"), body.get("modifiers")),
+            catalog,
+            key,
+        )?;
+        catalog.foreign_key = Some(key);
+        script_only();
+        return Ok(INERT_STATEMENT.to_owned());
+    }
+    let Some(primary) = payload.get("PrimaryKey") else {
         return Err(refused_syntax(
-            constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY)),
-            "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
+            key,
+            "no rule converts a constraint other than an informational PRIMARY KEY or FOREIGN KEY"
+                .to_owned(),
         ));
     };
     let relation = catalog.relation_mut(table)?;
@@ -389,7 +432,8 @@ fn add_constraint(
             "the table has a primary key, and Databricks rejects a second".to_owned(),
         ));
     }
-    relation.primary_key = Some(key_columns(key, &relation.columns)?);
+    relation.primary_key = Some(key_columns(primary, &relation.columns)?);
+    script_only();
     Ok(INERT_STATEMENT.to_owned())
 }
 

@@ -37,6 +37,41 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::DivisionByZero),
         },
         FailureKindTestCase {
+            description: "a Unity Catalog message names its class after its request's id",
+            message: Some(
+                "[RequestId=<id> ErrorClass=INVALID_PARAMETER_VALUE.SCHEMA_NOT_EMPTY] Schema '<home_catalog>.s1' is not empty. The schema has 1 tables(s), 0 functions(s), 0 volumes(s)",
+            ),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a statement a SQL warehouse does not run is unsupported",
+            message: Some(
+                "[NOT_SUPPORTED_WITH_DB_SQL] CLEAR CACHE is not supported on a SQL warehouse. SQLSTATE: 0A000",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
+            description: "a transaction writing a table outside the catalog is unsupported, read by its class",
+            message: Some(
+                "[TRANSACTION_NOT_SUPPORTED.WRITE_NON_CATALOG_MANAGED_TABLE] Failed to execute the statement. SQLSTATE: 0A000",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
+            description: "a lasting view over a temporary table is unsupported",
+            message: Some(
+                "[INVALID_TEMP_OBJ_REFERENCE] Cannot create the persistent object `<home_catalog>`.`<case_schema>`.`v` of the type VIEW because it references to the temporary object `u` of the type TABLE. SQLSTATE: 42K0F",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
+            description: "dropping a bloom filter index a column lacks is an object not found, not unsupported",
+            message: Some(
+                "[DELTA_CANNOT_DROP_BLOOM_FILTER_ON_NON_INDEXED_COLUMN] Cannot drop bloom filter index on a non indexed column: a. SQLSTATE: 42703",
+            ),
+            expected_kind: Some(ErrorKind::ObjectNotFound),
+        },
+        FailureKindTestCase {
             description: "a class with a subclass reads by its class",
             message: Some("[ARITHMETIC_OVERFLOW.WITH_SUGGESTION] overflow. SQLSTATE: 22003"),
             expected_kind: Some(ErrorKind::NumericOverflow),

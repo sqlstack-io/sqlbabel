@@ -304,4 +304,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "script_only_metadata",
+        title: "Schema, catalog and column definition comments and informational keys stay in the script",
+        differs: "Databricks stores a schema's or catalog's comment, the comment a column is \
+                  defined with and a table's informational primary and foreign keys, and the \
+                  converted SQL keeps them only for the statements of the same script that \
+                  describe them.",
+        details: Some(
+            "DuckDB stores no comment on a schema or catalog, and it would enforce a primary or \
+             foreign key that Databricks only records. A comment written in a table's or view's \
+             column definition, or in ADD COLUMN, is not passed to DuckDB, while ALTER COLUMN \
+             COMMENT and COMMENT ON TABLE are. DESCRIBE SCHEMA, DESCRIBE CATALOG and DESCRIBE \
+             TABLE in the same script return the comment Databricks returns.",
+        ),
+        fine_when: "Only the converted script reads these comments and keys.",
+        wrong_when: "A later query reads DuckDB's catalog for one of these comments or a \
+                     table's keys: DuckDB returns none, with no error.",
+        failure: DivergenceFailure::Value,
+    },
 ];

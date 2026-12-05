@@ -27,7 +27,12 @@ pub(crate) struct Column {
     pub(crate) default: Option<String>,
     /// Whether the default reads times only as recorded under a session zone other than UTC, or has none.
     pub(crate) default_zoned: bool,
+    /// The comment it was defined with, which DuckDB is not told and only `DESCRIBE TABLE` reads.
+    pub(crate) comment: Option<String>,
 }
+
+/// A primary key: its constraint's name and its columns in order.
+pub(crate) type PrimaryKey = (String, Vec<String>);
 
 /// A table or view the case defined, and the table features that decide which statements Databricks accepts on it.
 #[derive(Clone, Debug, Default)]
@@ -45,13 +50,19 @@ pub(crate) struct Relation {
     /// Whether its columns may be dropped and renamed: `delta.columnMapping.mode` is `name`.
     pub(crate) column_mapping: bool,
     /// Its informational primary key's name and columns, when it has one.
-    pub(crate) primary_key: Option<(String, Vec<String>)>,
+    pub(crate) primary_key: Option<PrimaryKey>,
     /// Its partition or clustering columns, which Databricks does not let a table drop.
     pub(crate) layout: Vec<String>,
     /// Whether it is a shallow clone, which Unity Catalog neither clones shallowly nor replaces.
     pub(crate) shallow_clone: bool,
     /// Whether it is a temporary table, which only `DROP TEMPORARY TABLE` drops.
     pub(crate) temporary: bool,
+    /// Whether it is a materialized view, held as a DuckDB table of the rows its query returned when created.
+    pub(crate) materialized: bool,
+    /// Whether the materialized view has a refresh schedule.
+    pub(crate) scheduled: bool,
+    /// The materialized view's query as DuckDB SQL, which a refresh runs again.
+    pub(crate) materialized_query: String,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
@@ -67,10 +78,39 @@ pub(crate) struct Variable {
 /// A schema the case created, and whether the STRING columns of tables created in it from now on take UTF8_LCASE.
 #[derive(Clone, Debug)]
 pub(crate) struct Schema {
-    /// The name, lower case.
+    /// The name, lower case: `catalog.name` in a catalog the case created.
     pub(crate) name: String,
     /// Whether its default collation is UTF8_LCASE; otherwise UTF8_BINARY.
     pub(crate) lower_case: bool,
+    /// The comment it was created with, which DuckDB does not store.
+    pub(crate) comment: Option<String>,
+}
+
+/// A catalog the case created, and the comment it was created with, which DuckDB does not store.
+#[derive(Clone, Debug)]
+pub(crate) struct CaseCatalog {
+    /// The name, lower case.
+    pub(crate) name: String,
+    pub(crate) comment: Option<String>,
+}
+
+/// Where `USE` moved the session: a schema the case created, in the case's catalog or one the case created.
+#[derive(Clone, Debug)]
+pub(crate) struct Position {
+    /// The catalog the case created, or `None` for the case's own.
+    pub(crate) catalog: Option<String>,
+    /// The schema's name in that catalog.
+    pub(crate) schema: String,
+}
+
+impl Position {
+    /// The schema's name as `Catalog::schemas` holds it.
+    pub(crate) fn schema_key(&self) -> String {
+        match &self.catalog {
+            Some(catalog) => format!("{catalog}.{}", self.schema),
+            None => self.schema.clone(),
+        }
+    }
 }
 
 /// One parameter of a SQL function the case created.
@@ -125,11 +165,52 @@ pub(crate) struct Catalog {
     pub(crate) temporary_tables: bool,
     /// The schemas the script creates anywhere, setup included, which `SHOW SCHEMAS LIKE` may name before they exist.
     pub(crate) scripted_schemas: Vec<String>,
+    /// The catalogs the case created and has not dropped.
+    pub(crate) catalogs: Vec<CaseCatalog>,
+    /// The catalogs the script creates anywhere, setup included, which `SHOW CATALOGS LIKE` may name before they exist.
+    pub(crate) scripted_catalogs: Vec<String>,
+    /// Where `USE` moved the session, `None` while it stays in the case's schema.
+    pub(crate) position: Option<Position>,
+    /// Whether `SET COLLATION UTF8_LCASE` made the session compare string literals by their lower case.
+    pub(crate) lower_case_session: bool,
+    /// The settings a SET changed that change how Databricks evaluates later statements, not yet reset, each with the key of its SET.
+    pub(crate) unreset: Vec<(String, &'static str)>,
+    /// The query tags the session set, by key, in the order set.
+    pub(crate) query_tags: Vec<(String, String)>,
+    /// The tables whose CREATE Databricks rejected, so a later INSERT naming one fails as of a missing table.
+    pub(crate) rejected_tables: Vec<String>,
+    /// Each materialized view the case created and a table or view its query reads.
+    pub(crate) materialized_sources: Vec<(String, String)>,
+    /// The materialized views a statement wrote a table of since their last refresh, which no rule reads until refreshed.
+    pub(crate) stale_views: Vec<String>,
+    /// The key of the first informational foreign key the case defined, after which only statements that leave its tables' keys alone convert.
+    pub(crate) foreign_key: Option<&'static str>,
 }
 
 impl Catalog {
+    /// `name` as the relations are held: where `USE` moved the session, a name without a catalog is qualified by where it moved to, as Databricks resolves it; otherwise unchanged.
+    pub(crate) fn resolved(&self, name: &str) -> String {
+        let Some(position) = &self.position else {
+            return name.to_owned();
+        };
+        match (name.matches('.').count(), &position.catalog) {
+            (0, _) => format!("{}.{name}", position.schema_key()),
+            (1, Some(catalog)) => format!("{catalog}.{name}"),
+            _ => name.to_owned(),
+        }
+    }
+
+    /// The catalog the case created called `name`, compared without case.
+    pub(crate) fn case_catalog(&self, name: &str) -> Option<&CaseCatalog> {
+        self.catalogs
+            .iter()
+            .find(|catalog| catalog.name.eq_ignore_ascii_case(name))
+    }
+
     /// The relation called `name`, compared without case as Databricks does.
     pub(crate) fn relation(&self, name: &str) -> Result<&Relation, Refusal> {
+        let name = self.resolved(name);
+        let name = name.as_str();
         self.relations
             .iter()
             .find(|relation| relation.name.eq_ignore_ascii_case(name))
@@ -143,6 +224,8 @@ impl Catalog {
 
     /// The relation called `name`, to change.
     pub(crate) fn relation_mut(&mut self, name: &str) -> Result<&mut Relation, Refusal> {
+        let name = self.resolved(name);
+        let name = name.as_str();
         self.relations
             .iter_mut()
             .find(|relation| relation.name.eq_ignore_ascii_case(name))
@@ -157,7 +240,7 @@ impl Catalog {
     /// The table called `name`; a view is refused, which no rule writes to or alters as a table.
     pub(crate) fn table(&self, name: &str, kind: &str) -> Result<&Relation, Refusal> {
         let relation = self.relation(name)?;
-        match relation.view {
+        match relation.view || relation.materialized {
             true => Err(refused(
                 kind,
                 format!("`{name}` is a view, which no rule changes as a table"),
@@ -201,6 +284,8 @@ impl Catalog {
 
     /// Whether `name` names a relation the case defined.
     pub(crate) fn defines(&self, name: &str) -> bool {
+        let name = self.resolved(name);
+        let name = name.as_str();
         self.relations
             .iter()
             .any(|relation| relation.name.eq_ignore_ascii_case(name))

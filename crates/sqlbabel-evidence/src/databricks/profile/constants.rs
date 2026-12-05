@@ -80,6 +80,8 @@ pub const TEXT_TARGET_KINDS: &[(&str, ErrorKind)] = &[
     ("FLOAT", ErrorKind::NumberText),
     ("DOUBLE", ErrorKind::NumberText),
 ];
+/// What precedes the error class in the bracket opening a Unity Catalog message, after its request's id.
+pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
 /// The kinds of the Databricks error classes a conversion may meet.
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),
@@ -131,6 +133,15 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     (
         "INVALID_IP_ADDRESS_OR_CIDR_BLOCK",
         ErrorKind::InvalidArgument,
+    ),
+    ("NOT_SUPPORTED_WITH_DB_SQL", ErrorKind::Unsupported),
+    ("TRANSACTION_NOT_SUPPORTED", ErrorKind::Unsupported),
+    ("DELTA_OPERATION_NOT_ALLOWED_DETAIL", ErrorKind::Unsupported),
+    ("UNSUPPORTED_MANAGED_TABLE_CREATION", ErrorKind::Unsupported),
+    ("INVALID_TEMP_OBJ_REFERENCE", ErrorKind::Unsupported),
+    (
+        "DELTA_CANNOT_DROP_BLOOM_FILTER_ON_NON_INDEXED_COLUMN",
+        ErrorKind::ObjectNotFound,
     ),
 ];
 

@@ -8,8 +8,15 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
 use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
-use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
+use crate::databricks::conversion::_helpers::effects::maintenance::{
+    analyze_tables, cache_select, table_maintenance,
+};
+use crate::databricks::conversion::_helpers::effects::materialized::materialized_view;
+use crate::databricks::conversion::_helpers::effects::namespaces::{create_catalog, drop_catalog};
 use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
+use crate::databricks::conversion::_helpers::effects::rejected::{
+    clear_cache, drop_bloom_filter_index, repair_table,
+};
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
@@ -18,9 +25,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
     string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BYTE_SIZE_UNITS, INERT_SETTINGS, INERT_STATEMENT, QUERY_ROW_NAME, QUERY_TAGS_LIST_KEY,
-    REFRESH_FUNCTION_KEY, SESSION_RULE, TIME_ZONE_NAMES, UNKNOWN_ICU_ZONE, UTC_ZONE,
-    WAREHOUSE_REJECTED,
+    ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS,
+    INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, MATERIALIZED_VIEW_UTILITIES,
+    QUERY_ROW_NAME, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY, SESSION_RULE,
+    SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES, TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE,
+    UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
@@ -78,11 +87,51 @@ pub(crate) fn utility(
             WAREHOUSE_REJECTED.to_owned(),
         )),
         ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
+        ("ANALYZE TABLES" | ANALYZE_TABLES_COMPUTED, _) => {
+            analyze_tables(kind, operands, (catalog, log))
+        }
+        ("CACHE SELECT", _) => cache_select(operands, (catalog, log)),
+        (utility, _) if MATERIALIZED_VIEW_UTILITIES.contains(&utility) => {
+            materialized_view(utility, operands, (catalog, log))
+        }
+        ("CLEAR CACHE", _) => clear_cache(operands, (catalog, log)),
+        ("REPAIR TABLE" | "MSCK REPAIR TABLE", _) => repair_table(operands, (catalog, log)),
+        ("DROP BLOOMFILTER INDEX ON", _) => drop_bloom_filter_index(operands, (catalog, log)),
+        ("SET COLLATION", _) => session_collation(operands, (catalog, log)),
+        ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
+        ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
             format!("no rule converts {kind}"),
         )),
     }
+}
+
+/// `SET COLLATION UTF8_LCASE` or `SET COLLATION UTF8_BINARY`, which changes how the session compares string literals; DuckDB is not told, as the statements after it convert under it.
+fn session_collation(
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    catalog.outside_transaction("utility_statement")?;
+    let name = match operands {
+        [name] => name
+            .pointer("/identifier/name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_ascii_uppercase(),
+        _ => String::new(),
+    };
+    catalog.lower_case_session = match name.as_str() {
+        LOWER_CASE_COLLATION => true,
+        BINARY_COLLATION => false,
+        _ => {
+            return Err(refused(
+                "utility_statement",
+                format!("no rule compares under the collation `{name}`"),
+            ));
+        }
+    };
+    Ok(INERT_STATEMENT.to_owned())
 }
 
 /// `DROP TEMPORARY VARIABLE [IF EXISTS] name` as DuckDB's `RESET VARIABLE`.
@@ -251,15 +300,25 @@ pub(crate) fn set(
         return Err(refused("set_statement", "the SET sets nothing".to_owned()));
     }
     if set_keys(payload).contains(&QUERY_TAGS_LIST_KEY) {
-        return Err(refused_syntax(
-            QUERY_TAGS_LIST_KEY,
-            "no rule lists the session's query tags as Databricks does".to_owned(),
-        ));
+        return listed_tags(catalog, QUERY_TAGS_LIST_KEY);
     }
-    let mut written: Vec<String> = Vec::new();
+    let (mut written, mut tagged): (Vec<String>, bool) = (Vec::new(), false);
     for item in items {
         let item = understood(item, "set_item", &["kind", "name", "value"])?;
+        if field(item, "kind").is_null()
+            && let Some((setting, key)) = evaluation_setting(item)
+        {
+            if !catalog.unreset.iter().any(|(set, _)| *set == setting) {
+                catalog.unreset.push((setting, key));
+            }
+            continue;
+        }
         if field(item, "kind").is_null() && inert_setting(item)? {
+            if let Some(tag) = query_tag(item) {
+                catalog.query_tags.retain(|(key, _)| *key != tag.0);
+                catalog.query_tags.push(tag);
+                tagged = true;
+            }
             continue;
         }
         written.push(match field(item, "kind") {
@@ -273,13 +332,51 @@ pub(crate) fn set(
             _ => set_variable(item, (catalog, log))?,
         });
     }
-    match written.is_empty() {
-        true => Ok(INERT_STATEMENT.to_owned()),
-        false => Ok(written.join("; ")),
+    match (written.is_empty(), tagged) {
+        (true, true) => listed_tags(catalog, QUERY_TAGS_KEY),
+        (true, false) => Ok(INERT_STATEMENT.to_owned()),
+        (false, _) => Ok(written.join("; ")),
     }
 }
 
-/// `RESET` of a setting that changes nothing on DuckDB, which converts to nothing; resetting any other setting is refused.
+/// What a SET of query tags returns where the case records it: the session's tags as `key` and `value` rows, which a case without returned rows does not read. More than one tag is refused, as no recording shows in which order Databricks lists them.
+fn listed_tags(catalog: &Catalog, key: &'static str) -> Result<String, Refusal> {
+    if !catalog.returning {
+        return Ok(INERT_STATEMENT.to_owned());
+    }
+    match catalog.query_tags.as_slice() {
+        [] => Ok("SELECT CAST(NULL AS VARCHAR) AS \"key\", CAST(NULL AS VARCHAR) AS \"value\" WHERE false".to_owned()),
+        [(tag, value)] => Ok(format!(
+            "SELECT '{}' AS \"key\", '{}' AS \"value\"",
+            tag.replace('\'', "''"),
+            value.replace('\'', "''")
+        )),
+        _ => Err(refused_syntax(
+            key,
+            "no recording shows in which order Databricks lists more than one query tag".to_owned(),
+        )),
+    }
+}
+
+/// The key and value one `SET QUERY_TAGS['key'] = 'value'` item sets.
+fn query_tag(item: &serde_json::Map<String, Value>) -> Option<(String, String)> {
+    let subscript = field(item, "name").get("subscript")?;
+    let key = subscript.get("index").and_then(string_literal)?;
+    let value = string_literal(field(item, "value"))?;
+    Some((key.to_owned(), value.to_owned()))
+}
+
+/// The setting one SET item sets, with the key of its SET, when it changes how Databricks evaluates later statements, such as `ANSI_MODE`: it converts to nothing, and no later statement converts until a RESET restores it.
+fn evaluation_setting(item: &serde_json::Map<String, Value>) -> Option<(String, &'static str)> {
+    let name = field(item, "name");
+    let named = name.pointer("/identifier/name").and_then(Value::as_str)?;
+    let setting = EVALUATION_SETTINGS
+        .iter()
+        .find(|setting| setting.eq_ignore_ascii_case(named))?;
+    Some(((*setting).to_owned(), setting_key(name)?))
+}
+
+/// `RESET` of a setting that changes nothing on DuckDB, which converts to nothing; of a setting that changes how Databricks evaluates later statements, which restores it; or of the time zone, which DuckDB sets back to the zone a Databricks session starts in. Resetting any other setting is refused.
 pub(crate) fn reset(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -291,6 +388,22 @@ pub(crate) fn reset(
         .pointer("/identifier/name")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    if TIME_ZONE_RESETS
+        .iter()
+        .any(|reset| reset.eq_ignore_ascii_case(named))
+    {
+        catalog.zone = None;
+        catalog.zone_key = None;
+        return Ok(SESSION_START.to_owned());
+    }
+    if let Some(at) = catalog
+        .unreset
+        .iter()
+        .position(|(setting, _)| setting.eq_ignore_ascii_case(named))
+    {
+        catalog.unreset.remove(at);
+        return Ok(INERT_STATEMENT.to_owned());
+    }
     match inert_kind(named) {
         Some(_) => Ok(INERT_STATEMENT.to_owned()),
         None => Err(refused(
@@ -329,6 +442,9 @@ fn inert_setting(item: &serde_json::Map<String, Value>) -> Result<bool, Refusal>
         }),
         InertValue::ByteSize => written.is_some_and(byte_size),
         InertValue::Tag => key.is_some() && string_literal(value).is_some(),
+        InertValue::Seconds => written
+            .and_then(digits_value)
+            .is_some_and(|seconds| seconds <= STATEMENT_TIMEOUT_MAX),
     };
     match accepted {
         true => Ok(true),

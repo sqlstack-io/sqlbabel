@@ -1297,6 +1297,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
 fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "a JSON path read of a number, which Databricks rejects",
+            query: "SELECT x1:a AS r FROM input",
+            expected_reason: "no rule reads a JSON path of INT",
+        },
+        RefuseTestCase {
+            description: "[*] before another step, which Databricks flattens",
+            query: "SELECT s:a[*].b AS r FROM input",
+            expected_reason: "no rule reads this JSON path step",
+        },
+        RefuseTestCase {
+            description: "a JSON path field holding a quote, which no rule writes into DuckDB's path",
+            query: "SELECT s:['a\"b'] AS r FROM input",
+            expected_reason: "holding a quote or backslash",
+        },
+        RefuseTestCase {
             description: "an interval literal with a fraction of days, which no rule reads as Databricks does",
             query: "SELECT INTERVAL '1.5' DAY AS r FROM input",
             expected_reason: "no rule reads this interval literal",
@@ -1795,6 +1810,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
         DivergenceTestCase {
             description: "PARSE_JSON and TRY_PARSE_JSON share the JSON reading divergence; IS_VARIANT_NULL relies on none",
             query: "SELECT parse_json(s) AS a, try_parse_json(s) AS b, is_variant_null(CAST(NULL AS VARIANT)) AS c FROM input",
+            expected_divergences: &["json_fidelity"],
+        },
+        DivergenceTestCase {
+            description: "a JSON path read of text shares PARSE_JSON's JSON reading divergence",
+            query: "SELECT s:a AS a, s:['b'][0] AS b, s:c[*] AS c FROM input",
             expected_divergences: &["json_fidelity"],
         },
         DivergenceTestCase {

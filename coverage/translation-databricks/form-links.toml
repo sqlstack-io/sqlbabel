@@ -864,6 +864,14 @@ constructs = ["spelling:stmt_table_constraint"]
 forms = ["db.ddl.create-table-constraint.foreign-key-references"]
 
 [[link]]
+constructs = ["spelling:stmt_table_constraint_novalidate"]
+forms = ["db.ddl.create-table-constraint.enable-novalidate"]
+
+[[link]]
+constructs = ["spelling:stmt_column_constraint"]
+forms = ["db.ddl.create-table-constraint.references"]
+
+[[link]]
 constructs = ["spelling:stmt_partitioned_by"]
 forms = ["db.ddl.partition"]
 
@@ -918,6 +926,10 @@ forms = ["db.ddl.alter-table", "db.ddl.tblproperties.unset-tblproperties"]
 [[link]]
 constructs = ["spelling:stmt_alter_table_add_constraint"]
 forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint_novalidate"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint.enable-novalidate"]
 
 [[link]]
 constructs = ["spelling:stmt_alter_table_drop_constraint"]
@@ -1011,6 +1023,37 @@ forms = [
   "db.query.query",
 ]
 reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
+
+# A schema or view name is in every statement that reads a table or view; a case shows one only when its setup creates the schema or view the statement names.
+[[cited_forms]]
+forms = ["db.expressions.names.identifier"]
+constructs = ["node:create_schema"]
+reason = "a schema name tells itself apart from a table's only by the schema the case's setup creates"
+
+[[cited_forms]]
+forms = ["db.expressions.names.identifier-2"]
+constructs = ["node:create_view"]
+reason = "a view name tells itself apart from a table's only by the view the case's setup creates"
+
+[[cited_forms]]
+forms = ["db.expressions.names.syntax"]
+constructs = ["node:table"]
+reason = "a table or view read by its name is in every query over a relation, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.identifier.syntax"]
+constructs = ["fn:IDENTIFIER", "spelling:table_function"]
+reason = "a table named by an IDENTIFIER clause in a relation position reads as any table function call, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.identifier-4"]
+constructs = ["node:dot"]
+reason = "a field read by its name after a dot is in every struct field reference, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.collation.order-by-lower-collate"]
+constructs = ["clause:order_by", "fn:LOWER", "node:collation"]
+reason = "ORDER BY LOWER(column) COLLATE UTF8_BINARY holds no key of its own beyond an ordering, LOWER and a collation, so only the form's own hand case shows it"
 
 [[no_form]]
 constructs = ["fn:F", "fn:F1"]
@@ -1415,6 +1458,10 @@ constructs = ["node:row_format_delimited_property"]
 forms = ["db.ddl.create-table-hiveformat"]
 
 [[link]]
+constructs = ["spelling:stmt_create_table_hive_format"]
+forms = ["db.ddl.create-table-hiveformat"]
+
+[[link]]
 constructs = ["node:partition"]
 forms = ["db.ddl.partition.partition-spec"]
 
@@ -1477,6 +1524,10 @@ forms = ["db.ddl.alter-materialized-view.materialized-view-add-alter"]
 [[link]]
 constructs = ["spelling:stmt_create_catalog"]
 forms = ["db.ddl.create-catalog.catalog"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_catalog"]
+forms = ["db.ddl.drop-catalog"]
 
 [[link]]
 constructs = ["spelling:stmt_create_schema"]
@@ -1581,6 +1632,10 @@ forms = ["db.ddl.alter-materialized-view.materialized-view-add-alter"]
 [[link]]
 constructs = ["syntax:stmt_create_catalog"]
 forms = ["db.ddl.create-catalog.catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_catalog"]
+forms = ["db.ddl.drop-catalog"]
 
 [[link]]
 constructs = ["syntax:stmt_create_schema"]

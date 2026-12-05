@@ -26,8 +26,8 @@ use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     ARITHMETIC_RULE, BETWEEN_RULE, BINARY_COLLATION, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE,
     COLLATION_KIND, COMPARISON_RULE, DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED,
-    MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER, NULL_TEST_RULE,
-    UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    LOWER_CASE_COLLATION, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER,
+    NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -151,13 +151,28 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let left = compared(field(operator, "left"), site)?;
     let right = compared(field(operator, "right"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
-    let explicit = [field(operator, "left"), field(operator, "right")]
+    let named: Vec<String> = [field(operator, "left"), field(operator, "right")]
         .iter()
-        .any(|side| matches!(node_kind(side), Some((COLLATION_KIND, _))));
-    if explicit
+        .filter_map(|side| match node_kind(side) {
+            Some((COLLATION_KIND, collated)) => collated
+                .get("collation")
+                .and_then(Value::as_str)
+                .map(str::to_ascii_uppercase),
+            _ => None,
+        })
+        .collect();
+    if let [first, second] = named.as_slice()
+        && first != second
+    {
+        return Err(refused(
+            kind,
+            "Databricks rejects a comparison under two different explicit collations".to_owned(),
+        ));
+    }
+    if !named.is_empty()
         && [&left, &right]
             .iter()
-            .any(|side| side.data_type == DatabricksType::LowerCaseString)
+            .any(|side| side.data_type == DatabricksType::LowerCaseString && side.literal.is_none())
     {
         return Err(refused(
             kind,
@@ -240,7 +255,7 @@ fn lower_case_comparison(
     )))
 }
 
-/// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does; another collation is refused.
+/// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does, and a string literal `COLLATE UTF8_LCASE` as a UTF8_LCASE string; another collation is refused.
 fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((COLLATION_KIND, payload)) = node_kind(node) else {
         return operand(node, site);
@@ -248,6 +263,10 @@ fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (name, text) = collation(payload, site)?;
     match name.as_str() {
         BINARY_COLLATION => Ok(text),
+        LOWER_CASE_COLLATION if matches!(text.literal, Some(Literal::Text(_))) => Ok(Emitted {
+            data_type: DatabricksType::LowerCaseString,
+            ..text
+        }),
         _ => Err(refused(
             COLLATION_KIND,
             format!("no rule compares under the collation {name}"),

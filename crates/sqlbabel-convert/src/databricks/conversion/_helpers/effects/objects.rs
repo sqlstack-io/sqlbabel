@@ -5,10 +5,14 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, Column, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
+    Catalog, Column, PrimaryKey, Relation, object_name, plain_name, relation_sql, stored,
+    unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
-use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
+use crate::databricks::conversion::_helpers::effects::rejected::{hive_table, temporary_view};
+use crate::databricks::conversion::_helpers::effects::statement_forms::{
+    constraint_key, create_table_keys,
+};
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -17,8 +21,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    COLUMN_CONSTRAINT_KEY, DDL_RULE, DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND,
-    TABLE_COMMENT_KIND, TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
+    COLUMN_CONSTRAINT_KEY, CREATE_TABLE_KEY, CREATE_VIEW_CONSTRUCT, DDL_RULE,
+    DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND, SCRIPT_ONLY_METADATA, TABLE_COMMENT_KIND,
+    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -46,7 +51,13 @@ pub(crate) fn create_table(
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_table")?;
-    let name = object_name(field(create, "name"))?;
+    let name = catalog.resolved(&object_name(field(create, "name"))?);
+    if let Some(sql) = hive_table(create, &name, (catalog, log))? {
+        return Ok(sql);
+    }
+    catalog
+        .rejected_tables
+        .retain(|rejected| !rejected.eq_ignore_ascii_case(&name));
     let temporary = flag(create, "temporary");
     if temporary {
         temporary_table(create, &name, catalog)?;
@@ -96,11 +107,19 @@ pub(crate) fn create_table(
         if if_not_exists { "IF NOT EXISTS " } else { "" },
         relation_sql(&name)
     );
-    let mut primary_key: Option<(String, Vec<String>)> = None;
+    let mut primary_key: Option<PrimaryKey> = None;
     let defined = list(create, "columns").is_empty() && constraints.is_empty();
     let (sql, columns) = match (like, field(create, "as_select")) {
         _ if lower_case && !list(create, "columns").is_empty() => {
-            let mut columns = defined_columns(create, &features, (catalog, log))?;
+            let (mut columns, keyed, referencing) =
+                defined_columns(create, &features, (catalog, log))?;
+            if keyed.is_some() || referencing {
+                return Err(refused_syntax(
+                    COLUMN_CONSTRAINT_KEY,
+                    "no rule converts a column's own constraint in a schema that compares by lower case"
+                        .to_owned(),
+                ));
+            }
             primary_key = primary_keys(&constraints, &columns)?;
             for column in &mut columns {
                 if column.data_type == DatabricksType::String {
@@ -184,8 +203,8 @@ pub(crate) fn create_table(
             (format!("{head} ({})", column_list(&columns)), columns)
         }
         (None, Value::Null) => {
-            let columns = defined_columns(create, &features, (catalog, log))?;
-            primary_key = primary_keys(&constraints, &columns)?;
+            let (columns, key) = keyed_columns(create, &constraints, &features, (catalog, log))?;
+            primary_key = key;
             (format!("{head} ({})", column_list(&columns)), columns)
         }
         (None, query) if list(create, "columns").is_empty() && constraints.is_empty() => {
@@ -198,6 +217,7 @@ pub(crate) fn create_table(
                     not_null: false,
                     default: None,
                     default_zoned: true,
+                    comment: None,
                 })
                 .collect();
             (format!("{head} AS {sql}"), columns)
@@ -225,9 +245,84 @@ pub(crate) fn create_table(
         layout,
         shallow_clone: shallow,
         temporary,
+        ..Relation::default()
     });
     catalog.temporary_tables |= temporary;
+    script_only_metadata(payload, log);
     Ok(sql)
+}
+
+/// Records script_only_metadata at each form of the converted `CREATE TABLE` `payload` that keeps metadata DuckDB is not told: a column's comment, and each informational key on a column or the table.
+fn script_only_metadata(payload: &Value, log: &ProvenanceLog) {
+    let commented = list_of(payload, "columns")
+        .iter()
+        .any(|column| !field_of(column, "comment").is_null());
+    let keys = create_table_keys(payload).into_iter().filter(|key| {
+        [
+            COLUMN_CONSTRAINT_KEY,
+            TABLE_CONSTRAINT_KEY,
+            TABLE_CONSTRAINT_NOVALIDATE_KEY,
+        ]
+        .contains(key)
+    });
+    for form in commented
+        .then_some(CREATE_TABLE_KEY)
+        .into_iter()
+        .chain(keys)
+    {
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
+    }
+}
+
+/// The columns of a `CREATE TABLE` that lists its own, with its primary key, written on a column or as a table constraint; each informational foreign key, on a column or the table, must name the primary key of a table the case created.
+fn keyed_columns(
+    create: &serde_json::Map<String, Value>,
+    constraints: &[&Value],
+    features: &Features,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<(Vec<Column>, Option<PrimaryKey>), Refusal> {
+    let (columns, keyed, referencing) = defined_columns(create, features, (catalog, log))?;
+    if referencing {
+        catalog.foreign_key = Some(COLUMN_CONSTRAINT_KEY);
+    }
+    let (foreign, constraints): (Vec<&Value>, Vec<&Value>) = constraints
+        .iter()
+        .partition(|constraint| constraint.get("ForeignKey").is_some());
+    for constraint in foreign {
+        let key = constraint_key(
+            constraint,
+            (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+        );
+        let body = &constraint["ForeignKey"];
+        let local: Vec<String> = list_of(body, "columns")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?;
+        if !field_of(body, "on_delete").is_null() || !field_of(body, "on_update").is_null() {
+            return Err(refused_syntax(
+                key,
+                "no rule converts a foreign key with a referential action, which Databricks rejects".to_owned(),
+            ));
+        }
+        foreign_key(
+            (&local, &columns),
+            (field_of(body, "references"), body.get("modifiers")),
+            catalog,
+            key,
+        )?;
+        catalog.foreign_key = Some(key);
+    }
+    let primary_key = match (primary_keys(&constraints, &columns)?, keyed) {
+        (None, keyed) => keyed,
+        (key, None) => key,
+        (Some(_), Some(_)) => {
+            return Err(refused(
+                "create_table",
+                "a table has one primary key, and Databricks rejects a second".to_owned(),
+            ));
+        }
+    };
+    Ok((columns, primary_key))
 }
 
 /// Refuses a `CREATE TEMPORARY TABLE` outside the shape recorded: a new unqualified name, its own columns, no properties, no OR REPLACE or IF NOT EXISTS, and no rows returned for it.
@@ -303,7 +398,7 @@ pub(crate) fn drop_temporary_table(
 
 /// Whether the table `name` is created in a schema whose default collation is UTF8_LCASE; a schema the case did not create is refused, as no rule knows its collation.
 fn schema_collation(name: &str, catalog: &Catalog) -> Result<bool, Refusal> {
-    let Some((schema, _)) = name.split_once('.') else {
+    let Some((schema, _)) = name.rsplit_once('.') else {
         return Ok(false);
     };
     match catalog.schema(schema) {
@@ -322,14 +417,34 @@ fn defined_columns(
     create: &serde_json::Map<String, Value>,
     features: &Features,
     (catalog, log): (&Catalog, &ProvenanceLog),
-) -> Result<Vec<Column>, Refusal> {
+) -> Result<(Vec<Column>, Option<PrimaryKey>, bool), Refusal> {
     let mut columns: Vec<Column> = Vec::new();
-    for column in list(create, "columns") {
-        columns.push(column_definition(
-            column,
-            features.defaults,
-            (catalog, log),
-        )?);
+    let mut references: Vec<(String, Value, Option<Value>)> = Vec::new();
+    let mut keyed: Option<PrimaryKey> = None;
+    for node in list(create, "columns") {
+        let mut node = node.clone();
+        let own = column_constraints(&mut node)?;
+        let column = column_definition(&node, features.defaults, (catalog, log))?;
+        for constraint in own {
+            match constraint {
+                ColumnConstraint::PrimaryKey(name) if column.not_null && keyed.is_none() => {
+                    keyed = Some((name, vec![column.name.clone()]));
+                }
+                ColumnConstraint::PrimaryKey(_) => {
+                    return Err(refused_syntax(
+                        COLUMN_CONSTRAINT_KEY,
+                        format!(
+                            "`{}` is no NOT NULL column, or the table has a primary key already, which Databricks rejects",
+                            column.name
+                        ),
+                    ));
+                }
+                ColumnConstraint::References(target, modifiers) => {
+                    references.push((column.name.clone(), target, modifiers));
+                }
+            }
+        }
+        columns.push(column);
     }
     if columns.is_empty() {
         return Err(refused(
@@ -337,10 +452,198 @@ fn defined_columns(
             "no rule converts a table without columns".to_owned(),
         ));
     }
-    Ok(columns)
+    for (column, target, modifiers) in &references {
+        foreign_key(
+            (std::slice::from_ref(column), &columns),
+            (target, modifiers.as_ref()),
+            catalog,
+            COLUMN_CONSTRAINT_KEY,
+        )?;
+    }
+    Ok((columns, keyed, !references.is_empty()))
 }
 
-/// One column definition: a name, a type, `NOT NULL`, a default where `defaults` allows one and a comment, which no probe reads.
+/// A constraint a column definition writes for itself, which Databricks keeps as information only.
+enum ColumnConstraint {
+    /// `CONSTRAINT name PRIMARY KEY`, by its name.
+    PrimaryKey(String),
+    /// `[FOREIGN KEY] REFERENCES table [(column)]`, with its modifiers.
+    References(Value, Option<Value>),
+}
+
+/// The constraints the column definition `node` writes for itself, taken out of it: an informational PRIMARY KEY or REFERENCES; any other, such as UNIQUE or CHECK, is refused.
+fn column_constraints(node: &mut Value) -> Result<Vec<ColumnConstraint>, Refusal> {
+    let Some(fields) = node.as_object_mut() else {
+        return Ok(Vec::new());
+    };
+    let refuse = || {
+        refused_syntax(
+            COLUMN_CONSTRAINT_KEY,
+            "no rule converts a column's own constraint other than an informational PRIMARY KEY or REFERENCES"
+                .to_owned(),
+        )
+    };
+    let order: Vec<String> = match fields
+        .remove("constraint_order")
+        .map(serde_json::from_value)
+    {
+        None => Vec::new(),
+        Some(Ok(order)) => order,
+        Some(Err(_)) => return Err(refuse()),
+    };
+    let names = fields.remove("constraint_names").unwrap_or(Value::Null);
+    let modifiers = fields.remove("constraint_modifiers").unwrap_or(Value::Null);
+    let constraints = fields.remove("constraints").unwrap_or(Value::Null);
+    let primary = fields.remove("primary_key") == Some(Value::Bool(true));
+    if fields.get("unique").and_then(Value::as_bool) == Some(true) {
+        return Err(refuse());
+    }
+    let at = |listed: &Value, index: usize| {
+        listed
+            .as_array()
+            .and_then(|pairs| {
+                pairs
+                    .iter()
+                    .find(|pair| pair.get(0).and_then(Value::as_u64) == Some(index as u64))
+            })
+            .and_then(|pair| pair.get(1))
+            .cloned()
+    };
+    let mut written = constraints
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter();
+    let mut own: Vec<ColumnConstraint> = Vec::new();
+    for (index, kind) in order.iter().enumerate() {
+        let modifier = at(&modifiers, index);
+        match kind.as_str() {
+            "PrimaryKey" if primary => {
+                if modifier.is_some() {
+                    return Err(refuse());
+                }
+                let Some(name) = at(&names, index) else {
+                    return Err(refused_syntax(
+                        COLUMN_CONSTRAINT_KEY,
+                        "no rule converts a primary key without a name, which Databricks names itself".to_owned(),
+                    ));
+                };
+                own.push(ColumnConstraint::PrimaryKey(plain_name(
+                    &identifier(&name)?,
+                    "primary_key",
+                )?));
+            }
+            "References" => match written.next() {
+                Some(Value::Object(mut constraint)) if at(&names, index).is_none() => {
+                    let Some(target) = constraint.remove("References") else {
+                        return Err(refuse());
+                    };
+                    own.push(ColumnConstraint::References(target, modifier));
+                }
+                _ => return Err(refuse()),
+            },
+            _ => return Err(refuse()),
+        }
+    }
+    match written.next().is_none()
+        && (!primary
+            || own
+                .iter()
+                .any(|kept| matches!(kept, ColumnConstraint::PrimaryKey(_))))
+    {
+        true => Ok(own),
+        false => Err(refuse()),
+    }
+}
+
+/// An informational foreign key: the columns `local` of the table being defined, among `columns`, reference the primary key of a table the case defined, its columns in order or none named, each local column of its key column's type. Databricks keeps it as information only, so DuckDB is not told; RELY, which lets Databricks rewrite queries by it, an enforced key or one naming another table's other columns is refused under `key`.
+pub(crate) fn foreign_key(
+    (local, columns): (&[String], &[Column]),
+    (references, modifiers): (&Value, Option<&Value>),
+    catalog: &Catalog,
+    key: &'static str,
+) -> Result<(), Refusal> {
+    let refuse = |reason: String| refused_syntax(key, reason);
+    if let Some(modifiers) = modifiers {
+        let set = |name: &str| {
+            modifiers
+                .get(name)
+                .is_some_and(|value| !value.is_null() && value != &Value::Bool(false))
+        };
+        if set("rely")
+            || set("enforced")
+            || set("using")
+            || set("deferrable")
+            || set("initially_deferred")
+            || set("not_valid")
+        {
+            return Err(refuse(
+                "no rule converts a foreign key Databricks relies on or enforces".to_owned(),
+            ));
+        }
+    }
+    let references = understood(
+        references,
+        "references",
+        &["columns", "table", "has_foreign_key_keywords"],
+    )?;
+    let target = catalog.table(&object_name(field(references, "table"))?, "references")?;
+    let Some((_, primary)) = &target.primary_key else {
+        return Err(refuse(format!(
+            "`{}` has no primary key, which a Databricks foreign key references",
+            target.name
+        )));
+    };
+    let named: Vec<String> = list(references, "columns")
+        .iter()
+        .map(identifier)
+        .collect::<Result<_, _>>()?;
+    let same = |left: &[String], right: &[String]| {
+        left.len() == right.len()
+            && left
+                .iter()
+                .zip(right)
+                .all(|(left, right)| left.eq_ignore_ascii_case(right))
+    };
+    if !(named.is_empty() || same(&named, primary)) || local.len() != primary.len() {
+        return Err(refuse(
+            "no rule converts a foreign key that does not reference its table's primary key, column for column".to_owned(),
+        ));
+    }
+    for (local, referenced) in local.iter().zip(primary) {
+        let typed = |relation: &[Column], name: &str| {
+            relation
+                .iter()
+                .find(|column| column.name.eq_ignore_ascii_case(name))
+                .map(|column| column.data_type)
+        };
+        let (Some(own), Some(theirs)) = (typed(columns, local), typed(&target.columns, referenced))
+        else {
+            return Err(refuse(format!("`{local}` is no column of the table")));
+        };
+        if own != theirs {
+            return Err(refuse(format!(
+                "`{local}` is of another type than the key column `{referenced}` it references"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A list field of a node's payload, none when absent.
+fn list_of<'a>(payload: &'a Value, name: &str) -> &'a [Value] {
+    payload
+        .get(name)
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice)
+}
+
+/// The field `name` of a node's payload, or null.
+fn field_of<'a>(payload: &'a Value, name: &str) -> &'a Value {
+    payload.get(name).unwrap_or(&Value::Null)
+}
+
+/// One column definition: a name, a type, `NOT NULL`, a default where `defaults` allows one and a comment, which only `DESCRIBE TABLE` reads.
 pub(crate) fn column_definition(
     node: &Value,
     defaults: bool,
@@ -385,6 +688,7 @@ pub(crate) fn column_definition(
         not_null: field(column, "nullable") == &Value::Bool(false),
         default,
         default_zoned,
+        comment: field(column, "comment").as_str().map(str::to_owned),
     })
 }
 
@@ -412,12 +716,9 @@ fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
     }
 }
 
-/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
-fn primary_keys(
-    constraints: &[&Value],
-    columns: &[Column],
-) -> Result<Option<(String, Vec<String>)>, Refusal> {
-    let mut named: Option<(String, Vec<String>)> = None;
+/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told, relying on script_only_metadata; each key column must exist and be `NOT NULL`, as Databricks requires.
+fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<PrimaryKey>, Refusal> {
+    let mut named: Option<PrimaryKey> = None;
     for constraint in constraints {
         let Some(key) = constraint.get("PrimaryKey") else {
             return Err(refused_syntax(
@@ -505,7 +806,7 @@ pub(crate) fn column_sql(column: &Column) -> String {
     sql
 }
 
-/// `CREATE [OR REPLACE] VIEW name [(columns)] AS query`.
+/// `CREATE [OR REPLACE] VIEW [schema.]name [(columns)] AS query`, in the case's schema or one the case created that compares by bytes.
 pub(crate) fn create_view(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -524,7 +825,16 @@ pub(crate) fn create_view(
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("create_view")?;
     let name = object_name(field(create, "name"))?;
-    unqualified(&name, "create_view")?;
+    if let Some((schema, _)) = name.split_once('.') {
+        let created = catalog.position.is_none()
+            && name.matches('.').count() == 1
+            && catalog
+                .schema(schema)
+                .is_some_and(|schema| !schema.lower_case);
+        if !created {
+            unqualified(&name, "create_view")?;
+        }
+    }
     let replace = flag(create, "or_replace");
     match catalog.relation(&name) {
         Ok(existing) if !existing.view => {
@@ -542,7 +852,11 @@ pub(crate) fn create_view(
         }
         Err(_) => {}
     }
-    let (sql, mut columns) = view_query(field(create, "query"), &name, (catalog, log))?;
+    let query = field(create, "query");
+    if catalog.reads_temporary(query) {
+        return temporary_view(query, &name, (catalog, log));
+    }
+    let (sql, mut columns) = view_query(query, (&name, "create_view"), (catalog, log))?;
     let renamed: Vec<String> = list(create, "columns")
         .iter()
         .map(|column| {
@@ -566,6 +880,13 @@ pub(crate) fn create_view(
             ));
         }
     };
+    if list(create, "columns").iter().any(|column| {
+        column
+            .get("comment")
+            .is_some_and(|comment| !comment.is_null())
+    }) {
+        log.divergence(SCRIPT_ONLY_METADATA, CREATE_VIEW_CONSTRUCT);
+    }
     catalog.relations.retain(|relation| relation.name != name);
     catalog.relations.push(Relation {
         name: name.clone(),
@@ -576,19 +897,19 @@ pub(crate) fn create_view(
     Ok(format!(
         "CREATE {}VIEW {}{names} AS {sql}",
         if replace { "OR REPLACE " } else { "" },
-        quoted(&name)
+        relation_sql(&name)
     ))
 }
 
 /// A view's query as DuckDB SQL and its columns; a view reading itself is refused.
-fn view_query(
+pub(crate) fn view_query(
     query: &Value,
-    name: &str,
+    (name, kind): (&str, &str),
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<(String, Vec<Column>), Refusal> {
     if catalog.reads_temporary(query) {
         return Err(refused(
-            "create_view",
+            kind,
             "a view over a temporary table, which Databricks rejects for a lasting view and DuckDB binds when the view is read"
                 .to_owned(),
         ));
@@ -607,6 +928,7 @@ fn view_query(
             not_null: false,
             default: None,
             default_zoned: true,
+            comment: None,
         })
         .collect::<Vec<_>>();
     for column in &columns {
@@ -660,7 +982,7 @@ pub(crate) fn alter_view(
         }
         (None, Some(query)) => {
             catalog.unviewed("alter_view", Some(&name))?;
-            let (sql, columns) = view_query(query, &name, (catalog, log))?;
+            let (sql, columns) = view_query(query, (&name, "create_view"), (catalog, log))?;
             catalog.relation_mut(&name)?.columns = columns;
             Ok(format!("CREATE OR REPLACE VIEW {} AS {sql}", quoted(&name)))
         }

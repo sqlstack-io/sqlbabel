@@ -11,19 +11,23 @@ use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
     create_function, drop_function, inlined,
 };
+use crate::databricks::conversion::_helpers::effects::listings::{describe, show};
+use crate::databricks::conversion::_helpers::effects::materialized::after_materialized;
+use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, use_namespace};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
+use crate::databricks::conversion::_helpers::effects::rejected::{atomic_block, rejected_insert};
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
-use crate::databricks::conversion::_helpers::effects::schemas::{
-    alter_object, create_schema, show,
-};
+use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, create_schema};
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    CALL_KINDS, DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, COMPARISON_OPERANDS, DATE_FUNCTION_RULE,
+    FOREIGN_KEYED_STATEMENTS, INSERT_KIND, LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS,
+    MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
     TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
     ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
@@ -44,6 +48,14 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    effect_node(node, (catalog, log))
+}
+
+/// The statement `node`, a parsed tree as JSON, as DuckDB SQL, the catalog updated with what it defines.
+pub(crate) fn effect_node(
+    node: Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let node = match node_kind(&node) {
         Some(("create_function", _)) => node,
         Some((kind @ ("create_view" | "alter_view"), _)) => {
@@ -67,12 +79,65 @@ pub(crate) fn effect_statement(
         }
         _ => inlined(&node, (catalog, log))?,
     };
+    let node = match catalog.lower_case_session {
+        true => lower_case_session(node)?,
+        false => node,
+    };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
             "statement",
             "the statement is no single node".to_owned(),
         ));
     };
+    if let Some((setting, key)) = catalog.unreset.first()
+        && !matches!(kind, "set_statement" | "reset_statement")
+    {
+        return Err(refused_syntax(
+            key,
+            format!(
+                "no rule converts a statement after SET {setting} changed how Databricks evaluates it"
+            ),
+        ));
+    }
+    if let Some(key) = catalog.foreign_key
+        && !(FOREIGN_KEYED_STATEMENTS.contains(&kind)
+            && payload.get("or_replace") != Some(&Value::Bool(true)))
+    {
+        return Err(refused_syntax(
+            key,
+            "no rule converts a statement after an informational foreign key, which may drop, replace or describe the tables and keys it ties"
+                .to_owned(),
+        ));
+    }
+    if catalog
+        .relations
+        .iter()
+        .any(|relation| relation.materialized)
+    {
+        for view in after_materialized(kind, payload, catalog)? {
+            if !catalog.stale_views.contains(&view) {
+                catalog.stale_views.push(view);
+            }
+        }
+    }
+    if let Some(position) = &catalog.position
+        && !moved_statement(kind, payload)
+    {
+        return Err(own_key(
+            refused(
+                kind,
+                format!(
+                    "no rule converts this statement after USE moved the session to `{}`, where its names may resolve otherwise",
+                    position.schema_key()
+                ),
+            ),
+            kind,
+            &node,
+        ));
+    }
+    if let Some(sql) = rejected_insert((kind, payload), (catalog, log)) {
+        return Ok(sql);
+    }
     let convert: Convert = match kind {
         "create_table" => create_table,
         "create_view" => create_view,
@@ -93,8 +158,12 @@ pub(crate) fn effect_statement(
         "create_schema" => create_schema,
         "alter_object" => alter_object,
         "show" => show,
+        "describe" => describe,
+        "drop_schema" => drop_schema,
+        "use" => use_namespace,
         "create_function" => create_function,
         "drop_function" => drop_function,
+        "scripting_block" => atomic_block,
         "cache" | "uncache" => {
             return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
         }
@@ -131,6 +200,139 @@ pub(crate) fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal
         refusal.construct = Some(Construct::new(ConstructFamily::Syntax, *key));
     }
     refusal
+}
+
+/// Whether the statement `payload` of kind `kind` may run after `USE` moved the session: a `USE`, a `SHOW`, a `CREATE` or `DROP CATALOG`, a `CREATE TABLE` of its own columns or an `INSERT` of `VALUES`, whose names resolve where the session moved to.
+fn moved_statement(kind: &str, payload: &Value) -> bool {
+    let set = |name: &str| payload.get(name).is_some_and(|value| !value.is_null());
+    MOVED_STATEMENTS.contains(&kind)
+        && match kind {
+            "create_table" => !set("as_select") && !set("clone_source"),
+            "insert" => !set("query") && !set("source"),
+            "utility_statement" => payload
+                .get("kind")
+                .and_then(Value::as_str)
+                .is_some_and(|utility| RETURNED_UTILITIES.contains(&utility)),
+            _ => true,
+        }
+}
+
+/// The statement `node` under `SET COLLATION UTF8_LCASE`: a session statement, or an INSERT whose string literals stand only as an operand of a comparison, which then compares by its lower case, or as a value the INSERT stores. Any other statement, or a string literal anywhere else, such as a function's argument whose result the collation may change, is refused.
+fn lower_case_session(mut node: Value) -> Result<Value, Refusal> {
+    let kind = node_kind(&node)
+        .map_or("statement", |(kind, _)| kind)
+        .to_owned();
+    if !LOWER_CASE_SESSION_STATEMENTS.contains(&kind.as_str()) {
+        return Err(own_key(
+            refused(
+                &kind,
+                format!(
+                    "no rule converts a {kind} statement under the session collation UTF8_LCASE"
+                ),
+            ),
+            &kind,
+            &node,
+        ));
+    }
+    if kind == INSERT_KIND {
+        node = lower_case_literals(node, false)?;
+    }
+    Ok(node)
+}
+
+/// `node` with each string literal it compares marked `COLLATE UTF8_LCASE`, as a UTF8_LCASE session compares it; a string literal that is not a comparison's operand is refused unless `stored`, a value a SELECT list or VALUES row returns as it is.
+fn lower_case_literals(node: Value, stored: bool) -> Result<Value, Refusal> {
+    let text = |value: &Value| {
+        value
+            .pointer("/literal/literal_type")
+            .and_then(Value::as_str)
+            == Some("string")
+    };
+    if text(&node) {
+        return match stored {
+            true => Ok(node),
+            false => Err(refused(
+                COLLATION_KIND,
+                "no rule shows how the session collation UTF8_LCASE changes this string literal's use"
+                    .to_owned(),
+            )),
+        };
+    }
+    let kind = node_kind(&node).map(|(kind, _)| kind.to_owned());
+    match (kind.as_deref(), node) {
+        (Some(kind), Value::Object(mut fields)) if COMPARISON_KINDS.contains(&kind) => {
+            if let Some(payload) = fields.get_mut(kind) {
+                for side in COMPARISON_OPERANDS {
+                    let Some(operand) = payload.get_mut(*side) else {
+                        continue;
+                    };
+                    let taken = operand.take();
+                    *operand = match text(&taken) {
+                        true => json!({COLLATION_KIND: {
+                            "this": taken,
+                            "collation": LOWER_CASE_COLLATION,
+                            "quoted": false,
+                            "double_quoted": false,
+                        }}),
+                        false => lower_case_literals(taken, false)?,
+                    };
+                }
+            }
+            Ok(Value::Object(fields))
+        }
+        (Some("alias"), Value::Object(mut fields)) => {
+            if let Some(aliased) = fields
+                .get_mut("alias")
+                .and_then(|alias| alias.get_mut("this"))
+            {
+                *aliased = lower_case_literals(aliased.take(), stored)?;
+            }
+            Ok(Value::Object(fields))
+        }
+        (Some(kind @ ("select" | "insert")), Value::Object(mut fields)) => {
+            let listed = match kind {
+                "select" => "expressions",
+                _ => "values",
+            };
+            if let Some(Value::Object(payload)) = fields.get_mut(kind) {
+                for (name, value) in payload.iter_mut() {
+                    *value = match (name == listed, value.take()) {
+                        (true, Value::Array(items)) => Value::Array(
+                            items
+                                .into_iter()
+                                .map(stored_values)
+                                .collect::<Result<_, _>>()?,
+                        ),
+                        (_, value) => lower_case_literals(value, false)?,
+                    };
+                }
+            }
+            Ok(Value::Object(fields))
+        }
+        (_, Value::Object(fields)) => fields
+            .into_iter()
+            .map(|(key, value)| Ok((key, lower_case_literals(value, false)?)))
+            .collect::<Result<_, Refusal>>()
+            .map(Value::Object),
+        (_, Value::Array(items)) => items
+            .into_iter()
+            .map(|value| lower_case_literals(value, false))
+            .collect::<Result<_, _>>()
+            .map(Value::Array),
+        (_, node) => Ok(node),
+    }
+}
+
+/// One item of a SELECT list or VALUES row, whose string literals the statement returns or stores as they are.
+fn stored_values(item: Value) -> Result<Value, Refusal> {
+    match item {
+        Value::Array(cells) => cells
+            .into_iter()
+            .map(|cell| lower_case_literals(cell, true))
+            .collect::<Result<_, _>>()
+            .map(Value::Array),
+        item => lower_case_literals(item, true),
+    }
 }
 
 /// The conversion of one statement kind.

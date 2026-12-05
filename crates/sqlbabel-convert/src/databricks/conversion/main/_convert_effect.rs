@@ -6,13 +6,15 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
+use crate::databricks::conversion::_helpers::effects::namespaces::scripted_names;
 use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    CREATED_SCHEMA_NAME, DDL_RESULT, RETURNED_STATEMENTS, SESSION_PROBE, SESSION_START,
-    TABLES_PROBE,
+    DDL_RESULT, QUERY_TAGS_KEY, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE,
+    SESSION_START, TABLES_PROBE, UTILITY_KIND,
 };
+use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
 
 /// Converts the setup, then the statements under test, each knowing what the ones before it defined; the probes must read with no transaction open, as both engines then show committed state. A case probing the session starts DuckDB in the zone a Databricks session starts in. In a `returning` case each statement under test also returns what Databricks returns for it.
@@ -22,12 +24,10 @@ pub(crate) fn convert_effect(
     returning: bool,
 ) -> Result<ConvertedEffect, Refusal> {
     let log = ProvenanceLog::default();
-    let mut scripted_schemas: Vec<String> = Vec::new();
-    for tree in setup.iter().chain(statements) {
-        scripted_schemas.extend(created_schema(tree)?);
-    }
+    let (scripted_schemas, scripted_catalogs) = scripted_names(setup.iter().chain(statements))?;
     let mut catalog = Catalog {
         scripted_schemas,
+        scripted_catalogs,
         ..Catalog::default()
     };
     let converted = |trees: &[Expression], catalog: &mut Catalog| -> Result<Vec<String>, Refusal> {
@@ -59,18 +59,25 @@ pub(crate) fn convert_effect(
     }
     catalog.returning = returning;
     let statements = converted(statements, &mut catalog)?;
-    if catalog.temporary_tables
+    if catalog
+        .relations
+        .iter()
+        .any(|relation| relation.materialized)
         && probes
             .iter()
             .any(|probe| probe.catalogue.as_deref() == Some(TABLES_PROBE))
     {
         return Err(refused(
             "probe",
-            "DuckDB lists the case's temporary tables among its tables, which no recording shows Databricks listing"
+            "DuckDB lists the case's materialized view as a table, which Databricks lists otherwise"
                 .to_owned(),
         ));
     }
-    let probes: Vec<String> = probes.iter().map(duckdb_probe).collect::<Result<_, _>>()?;
+    let home = catalog.position.is_some();
+    let probes: Vec<String> = probes
+        .iter()
+        .map(|probe| duckdb_probe(probe, home))
+        .collect::<Result<_, _>>()?;
     Ok(ConvertedEffect {
         setup,
         statements,
@@ -79,17 +86,7 @@ pub(crate) fn convert_effect(
     })
 }
 
-/// The schema `tree` creates, when it is a CREATE SCHEMA or CREATE DATABASE.
-fn created_schema(tree: &Expression) -> Result<Option<String>, Refusal> {
-    let node = serde_json::to_value(tree)
-        .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
-    Ok(node
-        .pointer(CREATED_SCHEMA_NAME)
-        .and_then(Value::as_str)
-        .map(str::to_owned))
-}
-
-/// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema statement or a CREATE TABLE of columns. An INSERT returns its counts itself; any other statement is refused, as no rule shows what Databricks returns for it.
+/// `sql` followed by the rows Databricks returns for `tree`: the empty `Result` of a schema, catalog or USE statement or a CREATE TABLE of columns. An INSERT, SHOW, DESCRIBE or SET of query tags returns its rows itself; any other statement is refused, as no rule shows what Databricks returns for it.
 fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
     let kind = tree.variant_name();
     let node = serde_json::to_value(tree)
@@ -106,8 +103,29 @@ fn returned(tree: &Expression, sql: String) -> Result<String, Refusal> {
                 .any(|constraint| constraint.get("Like").is_some())
         });
     match kind {
-        "insert" | "show" => Ok(sql),
+        "insert" | "show" | "describe" => Ok(sql),
         _ if RETURNED_STATEMENTS.contains(&kind) && !copied => Ok(format!("{sql}; {DDL_RESULT}")),
+        "set_statement"
+            if node
+                .pointer("/set_statement/items")
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.iter().all(|item| {
+                        setting_key(item.get("name").unwrap_or(&Value::Null))
+                            == Some(QUERY_TAGS_KEY)
+                    })
+                }) =>
+        {
+            Ok(sql)
+        }
+        "utility_statement"
+            if node
+                .pointer(UTILITY_KIND)
+                .and_then(Value::as_str)
+                .is_some_and(|utility| RETURNED_UTILITIES.contains(&utility)) =>
+        {
+            Ok(format!("{sql}; {DDL_RESULT}"))
+        }
         _ => Err(own_key(
             refused(
                 kind,

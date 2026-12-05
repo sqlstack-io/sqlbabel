@@ -40,6 +40,8 @@ pub enum ErrorKind {
     ObjectExists,
     /// A catalog object, such as a table, view, schema or function, named but missing.
     ObjectNotFound,
+    /// A statement the warehouse does not run where it was sent, such as on its kind of compute or against a table set up otherwise.
+    Unsupported,
 }
 
 impl ErrorKind {
@@ -62,6 +64,7 @@ impl ErrorKind {
             Self::UserRaised => "user_raised",
             Self::ObjectExists => "object_exists",
             Self::ObjectNotFound => "object_not_found",
+            Self::Unsupported => "unsupported",
         }
     }
 }

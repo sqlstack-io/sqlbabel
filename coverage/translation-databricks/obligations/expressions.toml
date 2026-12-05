@@ -445,6 +445,50 @@ cases = ["cases/translation/expressions/names-identifier-clause.expression.pf.ha
 required = true
 
 [[obligation]]
+id = "db.expressions.names.identifier.t001"
+form = "db.expressions.names.identifier"
+kind = "effect"
+target = "no input"
+note = "A schema name in a schema position: SHOW TABLES IN a schema the case created."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/names.identifier.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.names.identifier.t002"
+form = "db.expressions.names.identifier"
+kind = "effect"
+target = "no input"
+note = "A schema-qualified table name in an insert target."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/names.identifier.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.expressions.names.identifier-2.t001"
+form = "db.expressions.names.identifier-2"
+kind = "effect"
+target = "no input"
+note = "A schema-qualified view name in a relation position."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/names.identifier-2.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.names.identifier-2.t002"
+form = "db.expressions.names.identifier-2"
+kind = "effect"
+target = "no input"
+note = "An unqualified view name in a relation position."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/names.identifier-2.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.expressions.names.identifier-3.t001"
 form = "db.expressions.names.identifier-3"
 kind = "type_combination"

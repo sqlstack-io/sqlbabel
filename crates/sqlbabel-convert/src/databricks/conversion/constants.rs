@@ -319,6 +319,18 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 /// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// The divergence of a schema's or catalog's comment and an informational key, which DuckDB is not told and only the script's own statements read.
+pub const SCRIPT_ONLY_METADATA: &str = "script_only_metadata";
+/// The key of `CREATE CATALOG`, whose comment relies on SCRIPT_ONLY_METADATA.
+pub const CREATE_CATALOG_KEY: &str = "stmt_create_catalog";
+/// The key of `CREATE TABLE` defining its own columns, whose column comments rely on SCRIPT_ONLY_METADATA.
+pub const CREATE_TABLE_KEY: &str = "stmt_create_table";
+/// The key of `ALTER TABLE ... ADD COLUMN` of one bare column.
+pub const ADD_COLUMN_KEY: &str = "stmt_alter_table_add_column";
+/// The key of `ALTER TABLE ... ADD COLUMNS (...)`, a parenthesized list, a form apart.
+pub const ADD_COLUMNS_KEY: &str = "stmt_alter_table_add_columns";
+/// The construct of `CREATE VIEW`, whose column comments rely on SCRIPT_ONLY_METADATA.
+pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
@@ -829,6 +841,10 @@ pub const JSON_RECORDING_ERROR: &str =
     "no recording shows what Databricks reads from this JSON text or path";
 /// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
 pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
+/// The node of `text:path`, a JSON path read of JSON text or a VARIANT.
+pub const JSON_EXTRACT_KIND: &str = "j_s_o_n_extract";
+/// The lambda parameter a JSON path step reads the value it navigates from.
+pub const LAMBDA_JSON: &str = "json_value";
 /// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
 pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
 /// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
@@ -958,6 +974,8 @@ pub const CALENDAR_EQUALITY: &str =
 /// What a raise for an interval whose months or days leave INT says, with no quote in it as it sits in SQL text; Databricks raises an arithmetic overflow.
 pub const INTERVAL_OVERFLOW_ERROR: &str =
     "the months or days of the interval are out of range of INT";
+/// The one TO_DATE format a rule reads: four digits of year, two of month and two of day.
+pub const ISO_DATE_FORMAT: &str = "yyyy-MM-dd";
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.
@@ -1179,6 +1197,16 @@ const USER_RAISED_FAILURE: FailureMode = FailureMode {
     kind: ErrorKind::UserRaised,
     snowflake: &[],
 };
+/// A statement the warehouse does not run where the case sends it.
+const UNSUPPORTED: FailureMode = FailureMode {
+    kind: ErrorKind::Unsupported,
+    snowflake: &[],
+};
+/// A drop of something the table lacks, such as a bloom filter index.
+const OBJECT_NOT_FOUND: FailureMode = FailureMode {
+    kind: ErrorKind::ObjectNotFound,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
@@ -1203,6 +1231,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (MAP_RULE, &[ARGUMENT]),
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
+    (NAMESPACE_RULE, &[ARGUMENT]),
+    (REJECTED_RULE, &[UNSUPPORTED, OBJECT_NOT_FOUND]),
     (VARIANT_RULE, &[JSON_PARSE]),
     (IP_RULE, &[ARGUMENT]),
     (
@@ -1548,6 +1578,20 @@ pub const DDL_RULE: &str = "rule.databricks.ddl";
 pub const DML_RULE: &str = "rule.databricks.dml";
 /// The rule converting an effect case's transactions, time zone and session variables.
 pub const SESSION_RULE: &str = "rule.databricks.session";
+/// The rule converting the catalogs and schemas an effect case creates, drops and moves the session to, which raises for a DROP SCHEMA Databricks rejects.
+pub const NAMESPACE_RULE: &str = "rule.databricks.namespace";
+/// The rule converting statements Databricks rejects where an effect case runs them into DuckDB SQL raising the same kind of error.
+pub const REJECTED_RULE: &str = "rule.databricks.rejected_statement";
+/// The statements `BEGIN ATOMIC` may hold, by the parser's node: writes of a table's rows, each naming the table it writes in its `table` field.
+pub const ATOMIC_STATEMENTS: &[&str] = &["insert", "update", "delete"];
+/// What starts the name of the DuckDB index a converted `DROP BLOOMFILTER INDEX` drops, which no conversion creates.
+pub const BLOOM_FILTER_INDEX_PREFIX: &str = "sqlbabel_bloomfilter_";
+/// The statistics `ANALYZE TABLES` computes of every table in a schema, which no rule reads otherwise.
+pub const ANALYZE_TABLES_STATISTICS: &[&str] = &["COMPUTE STATISTICS", "COMPUTE STATISTICS NOSCAN"];
+/// The utility kind of `ANALYZE TABLES COMPUTE STATISTICS` written without a schema, whose operands are only `NOSCAN`.
+pub const ANALYZE_TABLES_COMPUTED: &str = "ANALYZE TABLES COMPUTE STATISTICS";
+/// The option `ANALYZE TABLES ... COMPUTE STATISTICS` may end with, which skips reading the rows.
+pub const NOSCAN_OPTION: &str = "NOSCAN";
 /// The rule converting caching, statistics and refreshes of a table the case created, which change nothing a later read sees.
 pub const MAINTENANCE_RULE: &str = "rule.databricks.maintenance";
 /// The statistics `ANALYZE TABLE` computes that no rule reads otherwise: of the table, or of all its columns too.
@@ -1557,10 +1601,86 @@ pub const ANALYZE_STATISTICS: &[&str] =
 pub const TABLES_PROBE: &str = "tables";
 /// Where a CREATE SCHEMA's tree holds the one name it creates.
 pub const CREATED_SCHEMA_NAME: &str = "/create_schema/name/0/name";
+/// Where a CREATE SCHEMA's tree holds the parts of the name it creates.
+pub const CREATED_SCHEMA_PARTS: &str = "/create_schema/name";
+/// Where a utility statement's tree holds the words the parser keeps for it.
+pub const UTILITY_KIND: &str = "/utility_statement/kind";
+/// The words the parser keeps for `CREATE CATALOG`.
+pub const CREATE_CATALOG: &str = "CREATE CATALOG";
+/// Where a CREATE CATALOG's tree holds the name it creates.
+pub const CREATED_CATALOG_NAME: &str = "/utility_statement/operands/0/table/name/name";
+/// The schema Databricks creates in every new catalog, where `USE CATALOG` moves the session.
+pub const DEFAULT_SCHEMA: &str = "default";
+/// The catalogs Databricks or DuckDB holds before a case runs, which a case's CREATE CATALOG would find.
+pub const EXISTING_CATALOGS: &[&str] = &[
+    "memory",
+    "system",
+    "temp",
+    "main",
+    "hive_metastore",
+    "samples",
+];
+/// The DuckDB database a replay runs in, which holds the case's schema.
+pub const HOME_DATABASE: &str = "memory";
+/// The DuckDB schema a replay runs in, the case's schema.
+pub const HOME_SCHEMA: &str = "main";
+/// The message of the error converted SQL raises for `DROP SCHEMA` without CASCADE of a schema still holding objects, which Databricks rejects as an invalid parameter.
+pub const SCHEMA_NOT_EMPTY_ERROR: &str = "DROP SCHEMA without CASCADE of a schema holding objects:";
+/// The statements a case may run after `USE` moved the session out of its schema: those whose names resolve where it moved to, by the parser's node.
+pub const MOVED_STATEMENTS: &[&str] =
+    &["use", "show", "create_table", "insert", "utility_statement"];
+/// The statements a case may run after it created a materialized view, by the parser's node: those that neither drop, replace nor describe it, each naming the table it writes in its `table` field; a utility statement only as `MATERIALIZED_VIEW_UTILITIES`.
+pub const MATERIALIZED_STATEMENTS: &[&str] = &[
+    "create_table",
+    "insert",
+    "update",
+    "delete",
+    "utility_statement",
+];
+/// The utility statements that create, alter or refresh a materialized view.
+pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
+    "CREATE MATERIALIZED VIEW",
+    REPLACE_MATERIALIZED_VIEW,
+    ALTER_MATERIALIZED_VIEW,
+    REFRESH_MATERIALIZED_VIEW,
+];
+/// The utility statement replacing a materialized view.
+pub const REPLACE_MATERIALIZED_VIEW: &str = "CREATE OR REPLACE MATERIALIZED VIEW";
+/// The utility statement scheduling a materialized view.
+pub const ALTER_MATERIALIZED_VIEW: &str = "ALTER MATERIALIZED VIEW";
+/// The utility statement refreshing a materialized view.
+pub const REFRESH_MATERIALIZED_VIEW: &str = "REFRESH MATERIALIZED VIEW";
+/// The refresh policies `CREATE MATERIALIZED VIEW` may name: each decides only how a later refresh runs, not the rows it returns when created.
+pub const REFRESH_POLICIES: &[&str] = &[
+    "REFRESH POLICY INCREMENTAL",
+    "REFRESH POLICY FULL",
+    "REFRESH POLICY AUTO",
+];
+/// The units a materialized view's `SCHEDULE EVERY n unit` may name, and the largest `n` Databricks accepts for each.
+pub const SCHEDULE_UNITS: &[(&str, u64)] = &[
+    ("HOUR", 72),
+    ("HOURS", 72),
+    ("DAY", 31),
+    ("DAYS", 31),
+    ("WEEK", 8),
+    ("WEEKS", 8),
+];
+/// The statements a case may run after it defined an informational foreign key: those that neither drop, replace, rename nor describe the tables and keys it ties, by the parser's node.
+pub const FOREIGN_KEYED_STATEMENTS: &[&str] = &["create_table", "insert"];
+/// The column `SHOW CATALOGS` returns each catalog's name in.
+pub const SHOWN_CATALOG_COLUMN: &str = "catalog";
 /// The column `SHOW SCHEMAS` and `SHOW DATABASES` return each schema's name in.
 pub const SHOWN_SCHEMA_COLUMN: &str = "databaseName";
 /// The statement kind that may write a temporary table: the recordings show only INSERT doing so.
 pub const TEMPORARY_WRITE_KIND: &str = "insert";
+/// The parser's node of an INSERT.
+pub const INSERT_KIND: &str = "insert";
+/// The parser's node of a statement it reads only as words and operands, such as CLEAR CACHE or REFRESH.
+pub const UTILITY_STATEMENT_KIND: &str = "utility_statement";
+/// The field of a query block holding its common tables.
+pub const COMMON_TABLES_FIELD: &str = "with";
+/// The operands of a comparison node.
+pub const COMPARISON_OPERANDS: &[&str] = &["left", "right"];
 /// The key of `DROP {TEMPORARY | TEMP} TABLE`.
 pub const DROP_TEMPORARY_TABLE_KEY: &str = "stmt_drop_temporary_table";
 /// The DuckDB catalog that holds temporary tables.
@@ -1569,10 +1689,14 @@ pub const TEMPORARY_CATALOG: &str = "temp";
 pub const SESSION_PROBE: &str = "session";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
-/// DuckDB's tables and views with their comments, as the Databricks tables probe reads them.
+/// DuckDB's tables and views with their comments, as the Databricks tables probe reads them: of the session's catalog, which leaves out the temporary tables DuckDB keeps in its `temp` catalog, as Databricks leaves them out.
 pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
-     WHERE table_schema = current_schema() ORDER BY 1, 2";
+     WHERE table_catalog = current_database() AND table_schema = current_schema() ORDER BY 1, 2";
+/// `TABLES_QUERY` reading the case's schema by name, as after `USE` moved the session.
+pub const HOME_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
+     WHERE table_catalog = 'memory' AND table_schema = 'main' ORDER BY 1, 2";
 /// The zone a Databricks warehouse session starts in, which its probe reads as `Etc/UTC` and an explicit `SET TIME ZONE 'UTC'` as `UTC`.
 pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 /// DuckDB's time zone, as the Databricks session probe reads it.
@@ -1582,7 +1706,23 @@ pub const INERT_SETTINGS: &[(&str, InertValue)] = &[
     ("MAX_FILE_PARTITION_BYTES", InertValue::ByteSize),
     ("USE_CACHED_RESULT", InertValue::Boolean),
     ("QUERY_TAGS", InertValue::Tag),
+    ("STATEMENT_TIMEOUT", InertValue::Seconds),
 ];
+/// The longest statement timeout Databricks accepts, in seconds.
+pub const STATEMENT_TIMEOUT_MAX: u64 = 172_800;
+/// The settings whose SET changes how Databricks evaluates later statements, which no rule converts while set; a RESET restores the default.
+pub const EVALUATION_SETTINGS: &[&str] = &["ANSI_MODE", "LEGACY_TIME_PARSER_POLICY"];
+/// The settings `RESET` names to restore the session's time zone.
+pub const TIME_ZONE_RESETS: &[&str] = &["TIMEZONE", "TIME ZONE"];
+/// The statements a session under `SET COLLATION UTF8_LCASE` may run, by the parser's node: an INSERT, and the session statements.
+pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
+    "insert",
+    "set_statement",
+    "reset_statement",
+    "utility_statement",
+];
+/// The comparison nodes whose string literal operands a UTF8_LCASE session compares by their lower case.
+pub const COMPARISON_KINDS: &[&str] = &["eq", "neq", "lt", "lte", "gt", "gte", "null_safe_eq"];
 /// The units a byte size may end with, compared without case.
 pub const BYTE_SIZE_UNITS: &[&str] = &["", "b", "k", "kb", "m", "mb", "g", "gb", "t", "tb"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
@@ -1659,9 +1799,8 @@ pub const EXECUTE_IMMEDIATE_KEY: &str = "stmt_execute_immediate";
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
 pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
-/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: a Databricks SQL warehouse rejects each, an error DuckDB has no kind for.
-pub const WAREHOUSE_REJECTED: &str =
-    "a Databricks SQL warehouse rejects this statement, with an error no failure kind matches";
+/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: each runs only on classic compute, which no case records.
+pub const WAREHOUSE_REJECTED: &str = "no rule converts a statement that runs only on classic compute, which a Databricks SQL warehouse rejects";
 /// The settings a `SET` names that are documented forms of their own, and the key of a SET of each: the spelling key that links the statement to its form, and the syntax a refusal of it names, so the refusal counts against that form alone.
 pub const SETTING_KEYS: &[(&str, &str)] = &[
     ("TIME ZONE", "stmt_set_time_zone"),
@@ -1690,7 +1829,20 @@ pub const REFRESH_TABLE_KEY: &str = "stmt_refresh_table";
 /// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
 pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
-pub const RETURNED_STATEMENTS: &[&str] = &["create_schema", "alter_object", "create_table"];
+pub const RETURNED_STATEMENTS: &[&str] = &[
+    "create_schema",
+    "alter_object",
+    "create_table",
+    "drop_schema",
+    "use",
+];
+/// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
+pub const RETURNED_UTILITIES: &[&str] = &[
+    "CREATE CATALOG",
+    "DROP CATALOG",
+    "ANALYZE TABLES",
+    "ANALYZE TABLES COMPUTE STATISTICS",
+];
 /// The empty `Result` Databricks returns for a schema statement or a CREATE TABLE.
 pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
 /// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.
@@ -1748,7 +1900,8 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
         "stmt_refresh_materialized_view",
     ),
     ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
-    ("CREATE CATALOG", "stmt_create_catalog"),
+    ("CREATE CATALOG", CREATE_CATALOG_KEY),
+    ("DROP CATALOG", "stmt_drop_catalog"),
 ];
 /// The key of `CREATE MATERIALIZED VIEW`.
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";

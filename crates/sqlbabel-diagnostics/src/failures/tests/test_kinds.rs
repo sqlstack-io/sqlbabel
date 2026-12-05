@@ -88,6 +88,12 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "a raise for an unsupported statement, even one naming an argument rejected",
+            message: "Invalid Input Error: statement unsupported: CLEAR CACHE, argument rejected"
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::Unsupported),
+        },
+        DuckdbMessageTestCase {
             description: "a raise for text read as no number",
             message: "Invalid Input Error: text rejected as a number: the text is not a number"
                 .to_owned(),

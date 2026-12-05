@@ -3,7 +3,7 @@ use crate::helpers::{
 };
 use crate::test_types::{
     ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, ZoneScriptTestCase,
+    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
 };
 
 #[test]
@@ -590,6 +590,202 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_metadata_duckdb_does_not_store_when_converting_then_the_defaults_convert_it_and_strict_refuses_it()
+ {
+    let test_cases = [
+        StrictModeTestCase {
+            description: "a schema's comment",
+            sql: "CREATE SCHEMA s COMMENT 'orders'",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT CREATE SCHEMA needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a database's comment",
+            sql: "CREATE DATABASE s COMMENT 'orders'",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT CREATE DATABASE needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a catalog's comment",
+            sql: "CREATE CATALOG c COMMENT 'orders'",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT CREATE CATALOG needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a column's primary key",
+            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY)",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT COLUMN CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a table's primary key",
+            sql: "CREATE TABLE p (a INT NOT NULL, CONSTRAINT pk PRIMARY KEY (a))",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT TABLE CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a column's foreign key, to a key the table declares",
+            sql: "CREATE TABLE p (a INT NOT NULL, CONSTRAINT pk PRIMARY KEY (a)); \
+                  CREATE TABLE f (b INT REFERENCES p)",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT COLUMN CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a table's foreign key, to a key the column declares",
+            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY); \
+                  CREATE TABLE f (b INT, CONSTRAINT fk FOREIGN KEY (b) REFERENCES p)",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT TABLE CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a primary key ALTER TABLE adds",
+            sql: "CREATE TABLE p (a INT NOT NULL); ALTER TABLE p ADD CONSTRAINT pk PRIMARY KEY (a)",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT ALTER TABLE ADD CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a foreign key ALTER TABLE adds",
+            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY); CREATE TABLE f (b INT); \
+                  ALTER TABLE f ADD CONSTRAINT fk FOREIGN KEY (b) REFERENCES p",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT ALTER TABLE ADD CONSTRAINT needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a column's comment in CREATE TABLE",
+            sql: "CREATE TABLE t (a INT COMMENT 'orders')",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT CREATE TABLE needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a column's comment in ADD COLUMN",
+            sql: "CREATE TABLE t (a INT); ALTER TABLE t ADD COLUMN b INT COMMENT 'orders'",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT ALTER TABLE ADD COLUMN needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a column's comment in ADD COLUMNS",
+            sql: "CREATE TABLE t (a INT); ALTER TABLE t ADD COLUMNS (b INT COMMENT 'orders', c INT)",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "STMT ALTER TABLE ADD COLUMNS needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a view column's comment",
+            sql: "CREATE TABLE t (a INT); CREATE VIEW v (x COMMENT 'orders') AS SELECT a FROM t",
+            expected_default_mention: "1 known difference allowed: script_only_metadata",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "CREATE VIEW needs known divergence `script_only_metadata`, which the policy refuses",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a view naming its columns without comments",
+            sql: "CREATE TABLE t (a INT); CREATE VIEW v (x) AS SELECT a FROM t",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+        StrictModeTestCase {
+            description: "ALTER COLUMN COMMENT, which DuckDB stores",
+            sql: "CREATE TABLE t (a INT); ALTER TABLE t ALTER COLUMN a COMMENT 'orders'",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+        StrictModeTestCase {
+            description: "COMMENT ON TABLE, which DuckDB stores",
+            sql: "CREATE TABLE t (a INT); COMMENT ON TABLE t IS 'orders'",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+        StrictModeTestCase {
+            description: "a table refused after its keys and comment, which relies on no known difference",
+            sql: "CREATE TABLE p (a INT NOT NULL CONSTRAINT pk PRIMARY KEY); \
+                  CREATE TABLE f (b INT COMMENT 'orders', CONSTRAINT fk FOREIGN KEY (b) REFERENCES p, \
+                  CONSTRAINT pk1 PRIMARY KEY (b))",
+            expected_default_mention: "= note: `b` is no NOT NULL column, which a Databricks primary key needs\n\
+                 sqlbabel convert: refused, 1 refusal\n",
+            expected_default_exit_code: 1,
+            expected_strict_mention: "= note: `b` is no NOT NULL column, which a Databricks primary key needs\n\
+                 sqlbabel convert: refused, 1 refusal\n",
+            expected_strict_exit_code: 1,
+        },
+        StrictModeTestCase {
+            description: "a schema without a comment",
+            sql: "CREATE SCHEMA s",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+        StrictModeTestCase {
+            description: "a catalog without a comment",
+            sql: "CREATE CATALOG c",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+        StrictModeTestCase {
+            description: "a table without keys",
+            sql: "CREATE TABLE p (a INT NOT NULL)",
+            expected_default_mention: "sqlbabel convert: done, converted\n",
+            expected_default_exit_code: 0,
+            expected_strict_mention: "sqlbabel convert: done, converted\n",
+            expected_strict_exit_code: 0,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(
+                test_case.sql,
+                &["--dialect", "databricks"],
+                test_case.expected_default_mention
+            ),
+            convert_outcome(test_case.expected_default_exit_code, false),
+            "the defaults: {}",
+            test_case.description
+        );
+        assert_eq!(
+            run_convert(
+                test_case.sql,
+                &["--dialect", "databricks", "--strict"],
+                test_case.expected_strict_mention
+            ),
+            convert_outcome(test_case.expected_strict_exit_code, false),
+            "--strict: {}",
             test_case.description
         );
     }
