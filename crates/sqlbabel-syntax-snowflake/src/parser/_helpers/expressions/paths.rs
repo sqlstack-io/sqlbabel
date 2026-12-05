@@ -50,6 +50,7 @@ impl Parser {
                 | Expression::JSONExtract(_)
                 | Expression::Subscript(_)
                 | Expression::Function(_)
+                | Expression::AggregateFunction(_)
                 | Expression::ParseJson(_)
                 | Expression::Parameter(_)
                 | Expression::Paren(_)
