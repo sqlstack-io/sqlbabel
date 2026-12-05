@@ -692,7 +692,8 @@ pub(crate) fn canonical_variant(
 ) -> Result<Emitted, Refusal> {
     let _rule = context.log.rule(VARIANT_EQUALITY_BY_TEXT);
     diverge(context, JSON_FIDELITY, construct)?;
-    compared_by_text((value.untainted, value.sourced), construct, context)?;
+    let exact = value.untainted || value.leaf_kind.is_some();
+    compared_by_text((exact, value.sourced), construct, context)?;
     Ok(Emitted {
         sql: json_output(&value.sql, context.log),
         ..value
