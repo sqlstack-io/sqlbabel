@@ -6296,3 +6296,262 @@ close = ")"
 outer_close = ") , 'ts' , INTERVAL 1 HOUR )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no ts column for GAP_FILL to fill (Unrecognized column ts); this one nests the time-series fixture h1"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "positive"
+note = "the documented form with every required part and no optional part"
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT RANK ( ) OVER ( ORDER BY c1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "no window function takes both no argument and one, so the form without its argument list is written with RANK, which takes none, and the frame alternatives keep COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "option_absent"
+target = "[ <argument_list> ]"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT RANK ( ) OVER ( ORDER BY c1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "as the positive case: RANK takes no argument list"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM SQLQUACK_DATASET.t1 MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "operand_type_class"
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+note = "a valid expression"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM SQLQUACK_DATASET.t1 MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize-pipe"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+note = ""
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+sql = "FROM SQLQUACK_DATASET.t1 |> MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.query.match-recognize-pipe"
+kind = "operand_type_class"
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+note = "a valid expression"
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+sql = "FROM SQLQUACK_DATASET.t1 |> MATCH_RECOGNIZE ( PARTITION BY c1 ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case writes PARTITION BY only in the every-option case, which repeats DEFINE a and so is refused; this one adds PARTITION BY alone to the documented minimum"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "operand_type_class"
+target = "<function_name>"
+note = "a valid identifier"
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <window_specification> ASC"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ORDER BY c1 ASC ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <window_specification> DESC"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ORDER BY c1 DESC ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <rows_range> ROWS"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ROWS UNBOUNDED PRECEDING ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <rows_range> RANGE"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ORDER BY c1 RANGE UNBOUNDED PRECEDING ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 ); a RANGE frame needs an ORDER BY, so it adds ORDER BY c1"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <frame_between> BETWEEN"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <frame_between> BETWEEN #2"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <frame_between> BETWEEN #3"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ROWS BETWEEN CURRENT ROW AND CURRENT ROW ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "alternative"
+target = "<over_clause> → <frame_between> BETWEEN #4"
+note = ""
+anchor = "doc.window-function-calls / Window function syntax"
+sql = "SELECT COUNT ( c1 ) OVER ( ROWS BETWEEN 1 FOLLOWING AND 1 FOLLOWING ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case leaves out the optional argument list, and COUNT, the form's function name, takes no empty call; RANK takes none but refuses a frame, so the case keeps COUNT ( c1 )"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SQLQUACK_DATASET.t1 UNPIVOT INCLUDE NULLS ( c4 FOR v2 IN ( v1 ) ) CROSS JOIN ( SELECT 1 AS d1 ) ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SQLQUACK_DATASET.t1 UNPIVOT EXCLUDE NULLS ( c4 FOR v2 IN ( v1 ) ) CROSS JOIN ( SELECT 1 AS d1 ) ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <select> ALL"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT ALL * FROM SQLQUACK_DATASET.t1 ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <select> DISTINCT"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT DISTINCT * FROM SQLQUACK_DATASET.t1 ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <select> STRUCT"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT AS STRUCT * FROM SQLQUACK_DATASET.t1 ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <select> VALUE"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT AS VALUE STRUCT ( c1 AS c1 ) FROM SQLQUACK_DATASET.t1 ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1; AS VALUE takes one column, so it selects a STRUCT of c1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <query_expr> ASC"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT * FROM SQLQUACK_DATASET.t1 ORDER BY 1 ASC ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <query_expr> DESC"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SELECT * FROM SQLQUACK_DATASET.t1 ORDER BY 1 DESC ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated subquery has no FROM, which BigQuery refuses; this one reads t1"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> FULL"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SQLQUACK_DATASET.t1 FULL JOIN ( SELECT 1 AS d1 ) ON TRUE ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> LEFT"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SQLQUACK_DATASET.t1 LEFT JOIN ( SELECT 1 AS d1 ) ON TRUE ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[limit]]
+form = "bq.query.match-recognize"
+kind = "alternative"
+target = "<from_item> → <condition_join_operator> RIGHT"
+note = ""
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+sql = "FROM ( SQLQUACK_DATASET.t1 RIGHT JOIN ( SELECT 1 AS d1 ) ON TRUE ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
+context = "raw"
+reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"

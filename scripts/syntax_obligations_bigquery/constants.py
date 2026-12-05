@@ -456,11 +456,12 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.op-x-is-not-unknown": BOOL_OPERAND,
     "bq.expressions.operators.struct-subscript-operator": {
         "struct_expression": "STRUCT ( 1 , 2 )",
-        "index": "0",
+        "index": "1",
+        "struct_subscript_specifier": "1",
     },
     "bq.expressions.window-function-calls.window-function-syntax": {
         "function_name": "COUNT",
-        "argument_list": "*",
+        "argument_list": "c1",
     },
     "bq.functions.aggregate.countif": {"expression": "TRUE"},
     "bq.functions.aggregate.string-agg": {"expression": "'a'", "delimiter": "','"},
@@ -505,6 +506,11 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "limit_and_offset_clauses": "LIMIT 1",
         "subquery": "MATCH ( m ) RETURN m",
     },
+    "bq.functions.aggregate.grouping": {"groupable_value": "c1"},
+    "bq.functions.hll.hll-count-init": {"input": "1"},
+    "bq.functions.kll.kll-quantiles-init-int64": {"input": "1", "input_weight": "1"},
+    "bq.functions.kll.kll-quantiles-init-float64": {"input": "1.5", "input_weight": "1"},
+    "bq.functions.kll.": {"phi": "0.5"},
     "bq.query.match-recognize": {
         "pattern": "a",
         "symbol": "a",
@@ -588,6 +594,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
 }
 GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
+    "bq.expressions.operators.op-concat": {"[ || ... ]": "|| 1"},
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
     "bq.functions.geography.st-regionstats": {
         "[ , include => <value> ]": ", include => 'elevation > 0'",
@@ -659,6 +666,12 @@ EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
 CLAUSE_CONTEXT: tuple[str, str] = (f"SELECT 1 FROM {TABLE_FILL} ", "")
 PIPE_CONTEXT: tuple[str, str] = (f"FROM {TABLE_FILL} ", "")
 GRAPH_PREFIX: str = f"GRAPH {DATASET_TOKEN}.g1 "
+NO_OVER_PREFIX: str = "bq.functions."
+OVER_PART: re.Pattern[str] = re.compile(r"\s*\[ OVER <over_clause> \]\s*$")
+NO_OVER_NOTE: str = (
+    "every independent option of one production together, without OVER, which BigQuery "
+    "refuses beside some of them"
+)
 GRAPH_CLAUSE_CONTEXT: tuple[str, str] = (f"{GRAPH_PREFIX}MATCH ( n ) ", " RETURN n")
 PIPE_FORMS: tuple[str, ...] = tuple(
     f"bq.query.{name}-pipe"
@@ -866,6 +879,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ),
         (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1 AS a1"),
     ),
+    "bq.functions.aggregate.grouping": ("SELECT ", f" FROM {TABLE_FILL} GROUP BY ROLLUP ( c1 )"),
     "bq.expressions.window-function-calls.window-function-syntax": (
         "SELECT ",
         f" FROM {TABLE_FILL}",

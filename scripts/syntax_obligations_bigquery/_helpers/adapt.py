@@ -34,6 +34,9 @@ from scripts.syntax_obligations_bigquery.constants import (
     FORM_FILLS,
     FORM_LITERAL_FILLS,
     FORM_PREFIX,
+    NO_OVER_NOTE,
+    NO_OVER_PREFIX,
+    OVER_PART,
     PATTERN_FILLS,
     PLACEHOLDER,
     RETIRED_FILE,
@@ -236,11 +239,35 @@ def bq_derive_trees(
     scoped: tuple[tuple[re.Pattern[str], str], ...] = _scoped_class_rules(form=form)
     shared_grammar.CLASS_RULES = (*scoped, *general)
     try:
-        return _shared_derive_trees(
+        drafts, trees, skipped = _shared_derive_trees(
             form=form, grammar=grammar, unpacked=unpacked, definitions=definitions
         )
     finally:
         shared_grammar.CLASS_RULES = general
+    drafts, trees = _with_no_over_draft(form=form, grammar=grammar, drafts=drafts, trees=trees)
+    return drafts, trees, skipped
+
+
+def _with_no_over_draft(
+    *, form: str, grammar: list[str], drafts: list[Draft], trees: list[tuple[Node, ...]]
+) -> tuple[list[Draft], list[tuple[Node, ...]]]:
+    """A function form's every option together without its OVER clause, as one more production."""
+    if not form.startswith(NO_OVER_PREFIX) or not any(
+        draft.kind == shared.KIND_INTERACTION_ALL for draft in drafts
+    ):
+        return drafts, trees
+    production: str = max(
+        (OVER_PART.sub("", line) for line in grammar if OVER_PART.search(line)),
+        key=lambda line: line.count("["),
+        default="",
+    )
+    if production.count("[") < shared.MIN_INTERACTION_OPTIONS:
+        return drafts, trees
+    spec: Spec = Spec(shared.ACTION_ALL_OPTIONS, len(trees))
+    draft: Draft = Draft(
+        form=form, kind=shared.KIND_INTERACTION_ALL, target="", note=NO_OVER_NOTE, spec=spec
+    )
+    return [*drafts, draft], [*trees, shared_grammar.parse(production)]
 
 
 def bq_definitions(

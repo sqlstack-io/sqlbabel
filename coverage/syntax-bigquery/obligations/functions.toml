@@ -1494,6 +1494,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.aggregate.any-value.o022"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.aggregate.array-agg.o001"
 kind = "positive"
 required = true
@@ -1724,6 +1730,12 @@ id = "bq.functions.aggregate.array-agg.o035"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.o039"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.aggregate.array-concat-agg.o001"
@@ -1983,6 +1995,12 @@ id = "bq.functions.aggregate.avg.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.aggregate.bit-and.o001"
@@ -2275,6 +2293,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.aggregate.count.o020"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.aggregate.countif.o001"
 kind = "positive"
 required = true
@@ -2373,6 +2397,12 @@ id = "bq.functions.aggregate.countif.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.aggregate.grouping.o001"
@@ -2991,6 +3021,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.aggregate.string-agg.o037"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.aggregate.sum.o001"
 kind = "positive"
 required = true
@@ -3089,6 +3125,12 @@ id = "bq.functions.aggregate.sum.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.approximate-aggregate.approx-count-distinct.o001"
@@ -38015,6 +38057,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.stddev-pop.o001"
 kind = "positive"
 required = true
@@ -38113,6 +38161,12 @@ id = "bq.functions.statistical-aggregate.stddev-pop.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.stddev-samp.o001"
@@ -38215,6 +38269,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.var-pop.o001"
 kind = "positive"
 required = true
@@ -38313,6 +38373,12 @@ id = "bq.functions.statistical-aggregate.var-pop.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.statistical-aggregate.var-samp.o001"
@@ -38415,6 +38481,12 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
+
+[[obligation]]
 id = "bq.functions.statistical-aggregate.variance.o001"
 kind = "positive"
 required = true
@@ -38513,6 +38585,12 @@ id = "bq.functions.statistical-aggregate.variance.o014"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.o017"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together, without OVER, which BigQuery refuses beside some of them"
 
 [[obligation]]
 id = "bq.functions.string.ascii.o001"
