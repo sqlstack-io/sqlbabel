@@ -487,6 +487,7 @@ pub(crate) fn assemble(
         setup_key_citations: Vec::new(),
         no_overload_citations: no_overload_citations(&files.obligations, statements, &files.links),
         corrected_forms: files.corrected_forms.clone(),
+        unsigned_signoffs: files.unsigned_signoffs.iter().cloned().collect(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

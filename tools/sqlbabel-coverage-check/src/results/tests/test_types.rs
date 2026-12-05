@@ -234,6 +234,8 @@ pub(crate) struct ObligationsCliTestCase {
     pub(crate) description: &'static str,
     /// The functions obligation file, or no obligations directory at all.
     pub(crate) obligations: Option<String>,
+    /// The `unsigned-signoffs.toml` text: both link subjects listed, or neither.
+    pub(crate) unsigned: &'static str,
     pub(crate) expected_exit: ExitCode,
     /// Met, held and unmeasured obligations in the report, and obligations in the baseline.
     pub(crate) expected_buckets: Option<(u64, u64, u64, u64)>,
@@ -257,6 +259,8 @@ pub(crate) struct ResultsRootsTestCase {
     pub(crate) evidence: &'static str,
     /// The recorded translation cases' root, under the test directory.
     pub(crate) cases: &'static str,
+    /// The `unsigned-signoffs.toml` text: both link subjects listed, or neither.
+    pub(crate) unsigned: &'static str,
     pub(crate) expected_exit: ExitCode,
 }
 
@@ -434,4 +438,19 @@ pub(crate) struct BothRulesDiffTestCase {
     pub(crate) description: &'static str,
     pub(crate) listed_at_base: Option<&'static str>,
     pub(crate) expected_counts: (usize, usize, usize),
+}
+
+/// The review and unsigned-list files, with `{form}` and `{function}` standing for the links' current SHA-256s, and a fragment of each link sign-off problem, in order.
+pub(crate) struct LinkSignoffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) unsigned: String,
+    pub(crate) expected_problems: &'static [&'static str],
+}
+
+/// An `unsigned-signoffs.toml` that fails to load, and a fragment of the problem.
+pub(crate) struct UnsignedListTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) unsigned: String,
+    pub(crate) expected_problem: &'static str,
 }

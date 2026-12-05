@@ -198,10 +198,6 @@ obligation = "sf.functions.datediff.syntax.t004"
 case = "cases/translation/functions/datediff.syntax.toml#t004_leap"
 
 [[citation]]
-obligation = "sf.functions.generator.generator.t001"
-case = "cases/translation/functions/generator.generator.toml#t001_no_arguments"
-
-[[citation]]
 obligation = "sf.functions.in.in-2.t001"
 case = "cases/translation/functions/in.in-2.toml#t001_subquery"
 
@@ -252,18 +248,6 @@ case = "cases/translation/functions/max.max.syntax.toml#t001_plain"
 [[citation]]
 obligation = "sf.functions.min.min.syntax.t001"
 case = "cases/translation/functions/min.min.syntax.toml#t001_plain"
-
-[[citation]]
-obligation = "sf.functions.search.t001"
-case = "cases/translation/functions/search.toml#t001_or"
-
-[[citation]]
-obligation = "sf.functions.search.t004"
-case = "cases/translation/functions/search.toml#t004_null_search_data"
-
-[[citation]]
-obligation = "sf.functions.search.t005"
-case = "cases/translation/functions/search.toml#t005_empty"
 
 [[citation]]
 obligation = "sf.functions.to-query.t001"

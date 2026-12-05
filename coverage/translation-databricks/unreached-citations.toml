@@ -118,24 +118,12 @@ obligation = "db.functions.counter-diff.t006"
 case = "cases/translation/functions/counter-diff.pta.hand.toml#p001"
 
 [[citation]]
-obligation = "db.functions.isearch.t002"
-case = "cases/translation/functions/isearch.dotted.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.isearch.t003"
-case = "cases/translation/functions/isearch.sigma.pa.hand.toml#p001"
-
-[[citation]]
 obligation = "db.functions.pipesign.syntax.syntax.t001"
 case = "cases/translation/functions/pipesign.mixed.pa.hand.toml#p001"
 
 [[citation]]
 obligation = "db.functions.pipesign.syntax.t001"
 case = "cases/translation/functions/pipesign.strings.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.search.t002"
-case = "cases/translation/functions/search.strings.pa.hand.toml#p001"
 
 [[citation]]
 obligation = "db.query.pipeline.table.t001"

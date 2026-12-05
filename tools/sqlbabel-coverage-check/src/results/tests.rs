@@ -4,6 +4,8 @@ pub(crate) mod helpers;
 mod test_diff_results;
 #[path = "tests/test_effect_receipts.rs"]
 mod test_effect_receipts;
+#[path = "tests/test_link_signoffs.rs"]
+mod test_link_signoffs;
 #[path = "tests/test_measure_results.rs"]
 mod test_measure_results;
 #[path = "tests/test_obligations.rs"]
