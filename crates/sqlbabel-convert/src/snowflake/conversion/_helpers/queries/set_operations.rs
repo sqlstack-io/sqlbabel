@@ -31,6 +31,7 @@ use crate::snowflake::conversion::_helpers::support::divergence::{
 };
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
+use crate::snowflake::conversion::_helpers::support::typed_leaves::shared_kind;
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
     require_understood,
@@ -40,7 +41,7 @@ use crate::snowflake::conversion::constants::{
     NULL_BRANCHES, SEMI_STRUCTURED_HOLDING, SET_OPERATION, TEXT_BRANCHES, UNION_BY_NAME,
     VARCHAR_NAME, VARIANT_NAME, VARIANT_TEXT_BRANCHES,
 };
-use sqlbabel_semantics::schemas::models::Holding;
+use sqlbabel_semantics::schemas::models::{Holding, LeafKind};
 use sqlbabel_semantics::snowflake::typing::types::ColumnSpec;
 use sqlbabel_semantics::snowflake::typing::types::ScopeRelation;
 
@@ -541,6 +542,7 @@ fn canonical_branch(
                 let emitted = Emitted {
                     untainted: own.untainted,
                     sourced: own.sourced,
+                    leaf_kind: column.leaf_kind,
                     ..Emitted::new(value, SnowflakeType::SemiStructured)
                 };
                 canonical_variant(emitted, construct, context)?.sql
@@ -759,7 +761,7 @@ fn joins_held(own: &ColumnSpec, target: &ColumnSpec) -> bool {
         && target.holding == Holding::Variant
 }
 
-/// The result `columns`: proven free of typed leaves and UTC-offset where both branches are, sourced where either is.
+/// The result `columns`: proven free of typed leaves, of one leaf kind and UTC-offset where both branches are, sourced where either is.
 fn proven_columns(
     columns: Vec<ColumnSpec>,
     (left, right): (&[ColumnSpec], &[ColumnSpec]),
@@ -769,6 +771,7 @@ fn proven_columns(
     for (index, column) in columns.into_iter().enumerate() {
         let mut untainted = true;
         let mut sourced = false;
+        let mut leaf_kinds: Vec<Option<LeafKind>> = Vec::new();
         let mut utc_offset = true;
         let mut declared: Vec<String> = Vec::new();
         for branch in [left, right] {
@@ -782,10 +785,12 @@ fn proven_columns(
                 untainted &= found.untainted;
                 sourced |= found.sourced;
             }
+            leaf_kinds.push(found.and_then(|found| found.leaf_kind));
         }
         proven.push(ColumnSpec {
             untainted,
             sourced,
+            leaf_kind: shared_kind(&leaf_kinds),
             utc_offset,
             declared_offsets: match utc_offset {
                 true => merged(declared),

@@ -26,6 +26,7 @@ use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{
     Context, Emitted, Literal, VariantRoot,
 };
+use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     node_construct, node_kind, payload_object, require_understood,
@@ -186,18 +187,22 @@ fn constructed(
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
+    let leaf_kind = built_kind(&values);
     let (values, held) = leaves(values, construct, context)?;
     let pairs: Vec<(String, String)> = keys.into_iter().zip(values).collect();
-    Ok(built(
-        json_object_construct(
-            &pairs,
-            (name == KEEP_NULL_CONSTRUCTOR, constant),
-            context.log,
-        ),
-        held,
-        VariantRoot::Container,
-        context,
-    ))
+    Ok(Emitted {
+        leaf_kind,
+        ..built(
+            json_object_construct(
+                &pairs,
+                (name == KEEP_NULL_CONSTRUCTOR, constant),
+                context.log,
+            ),
+            held,
+            VariantRoot::Container,
+            context,
+        )
+    })
 }
 
 /// An object constant `{'key': value, ...}`, as OBJECT_CONSTRUCT of its pairs.

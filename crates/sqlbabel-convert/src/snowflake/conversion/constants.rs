@@ -1227,6 +1227,15 @@ pub(crate) const FUNCTION_KIND: &str = "function";
 pub(crate) const ARRAY_CONSTRUCT_NAME: &str = "ARRAY_CONSTRUCT";
 /// Array builders whose ARRAY OBJECT_PICK was recorded picking by its elements.
 pub(crate) const PICKED_ARRAY_FUNCTIONS: [&str; 2] = ["ARRAY_CONSTRUCT", "ARRAY_EXCEPT"];
+/// Calls whose VARIANT result keeps the leaf kind proven from their arguments.
+pub(crate) const LEAF_KIND_CALLS: [&str; 6] = [
+    "ARRAY_CONSTRUCT",
+    "OBJECT_CONSTRUCT",
+    "OBJECT_CONSTRUCT_KEEP_NULL",
+    "TO_VARIANT",
+    "ARRAY_AGG",
+    "IFF",
+];
 /// The array builders ARRAY_SIZE reads through, counting a SQL NULL element as Snowflake does.
 pub(crate) const COUNTED_ARRAY_FUNCTIONS: [&str; 3] =
     ["ARRAY_APPEND", "ARRAY_CAT", "ARRAY_CONSTRUCT"];

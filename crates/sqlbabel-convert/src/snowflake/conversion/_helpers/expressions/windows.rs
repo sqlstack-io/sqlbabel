@@ -685,6 +685,7 @@ pub(crate) fn grouping_key(key: Emitted, construct: &Construct) -> Result<Emitte
 }
 
 /// A VARIANT as Snowflake writes it, re-held as JSON, so DuckDB's equality of its text is VARIANT equality.
+/// Callers compare it only with values of the same expression or set operation column, so a proven leaf kind keeps that equality exact.
 pub(crate) fn canonical_variant(
     value: Emitted,
     construct: &Construct,
@@ -692,7 +693,8 @@ pub(crate) fn canonical_variant(
 ) -> Result<Emitted, Refusal> {
     let _rule = context.log.rule(VARIANT_EQUALITY_BY_TEXT);
     diverge(context, JSON_FIDELITY, construct)?;
-    compared_by_text((value.untainted, value.sourced), construct, context)?;
+    let exact = value.untainted || value.leaf_kind.is_some();
+    compared_by_text((exact, value.sourced), construct, context)?;
     Ok(Emitted {
         sql: json_output(&value.sql, context.log),
         ..value

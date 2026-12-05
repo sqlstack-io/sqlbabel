@@ -66,6 +66,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     LITERAL_NUMBER, field, node_construct, node_kind, payload_object, require_understood,
 };
+use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
     CAST_BOOLEAN, CAST_NUMERIC, CAST_PARSED_TEXT, CAST_SAME_TYPE, CAST_TEMPORAL, CAST_TEXT_LITERAL,
     CAST_TEXT_TIME, CAST_TEXT_TIMESTAMP, CAST_TO_TEXT, CAST_UTC_ZONED, FLOAT_SCALE_FACET,
@@ -188,10 +189,13 @@ pub(crate) fn convert_cast(
         .filter(|_| operand.data_type == SnowflakeType::SemiStructured && !trying)
     {
         let _rule = cast_rule(VARIANT_KIND_CAST, log);
-        return Ok(Emitted::new(
-            json_kind_cast(&operand.sql, kind, log),
-            SnowflakeType::SemiStructured,
-        ));
+        return Ok(Emitted {
+            leaf_kind: operand.leaf_kind,
+            ..Emitted::new(
+                json_kind_cast(&operand.sql, kind, log),
+                SnowflakeType::SemiStructured,
+            )
+        });
     }
     if type_name == VARIANT_NAME
         && !trying
@@ -207,10 +211,14 @@ pub(crate) fn convert_cast(
             && operand.utc_offset))
     {
         let _rule = cast_rule(TO_VARIANT_RULE, log);
-        return Ok(Emitted::new(
-            as_json(operand, &construct, site.context)?,
-            SnowflakeType::SemiStructured,
-        ));
+        let leaf_kind = built_kind(std::slice::from_ref(&operand));
+        return Ok(Emitted {
+            leaf_kind,
+            ..Emitted::new(
+                as_json(operand, &construct, site.context)?,
+                SnowflakeType::SemiStructured,
+            )
+        });
     }
     if operand.data_type == SnowflakeType::Varchar
         && matches!(

@@ -18,7 +18,7 @@ use crate::snowflake::conversion::_helpers::support::tree::node_construct;
 use crate::snowflake::conversion::constants::SUBQUERY_PARAMETER_PREFIX;
 
 use crate::snowflake::conversion::models::ConversionOptions;
-use sqlbabel_semantics::schemas::models::Holding;
+use sqlbabel_semantics::schemas::models::{Holding, LeafKind};
 use sqlbabel_semantics::snowflake::typing::types::{ColumnSpec, Schema};
 
 /// A converted scalar: DuckDB SQL whose type is the DuckDB pairing of `data_type`.
@@ -42,6 +42,8 @@ pub(crate) struct Emitted {
     pub(crate) untainted: bool,
     /// Whether the value reads a source or schema VARIANT trusted to hold no typed leaf.
     pub(crate) sourced: bool,
+    /// For VARIANT values: the one typed kind every string leaf is proven to be, when proven.
+    pub(crate) leaf_kind: Option<LeafKind>,
     /// Whether the value is proven never NULL: a non-NULL literal, a column proven so, or a cast of one.
     pub(crate) not_null: bool,
     /// Whether the value depends on an array order Snowflake leaves undefined.
@@ -84,6 +86,7 @@ impl Emitted {
             root: VariantRoot::Dynamic,
             untainted: false,
             sourced: false,
+            leaf_kind: None,
             not_null: false,
             unordered: false,
             suffixed: false,
@@ -122,6 +125,7 @@ pub(crate) fn resolve(
             held: column.holding,
             untainted: column.untainted,
             sourced: column.sourced,
+            leaf_kind: column.leaf_kind,
             utc_offset: column.utc_offset,
             declared: column.declared_offsets.clone(),
             not_null: column.not_null,
