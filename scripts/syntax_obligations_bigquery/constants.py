@@ -47,7 +47,6 @@ PATH_MODEL_FILL: str = f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m1`"
 CONNECTION_FILL: str = f"`{PROJECT_TOKEN}.us.c1`"
 GEOGRAPHY_FILL: str = "ST_GEOGPOINT ( 0 , 0 )"
 JSON_FILL: str = "JSON '{}'"
-# JSON text in a STRING, for the STRING overloads that read JSON.
 JSON_STRING_FILL: str = "'{\"a\": 1}'"
 
 PATTERN_FILLS: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -106,7 +105,6 @@ FILLS: dict[str, str] = {
     "timezone_expr": "'UTC'",
     "json_path": "'$.a'",
     "json_string_expr": JSON_STRING_FILL,
-    # One JSONPath and the value written at it.
     "json_path_value_pair": "'$.a' , 1",
     "rounding_mode": "'ROUND_HALF_EVEN'",
     "string_value": "'a'",
@@ -529,15 +527,12 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.navigation.": WINDOW_ORDERED,
     "bq.functions.numbering.": WINDOW_ORDERED,
     "bq.functions.json.json-object": {"json_key_array": "[ 'a' ]", "json_value_array": "[ 1 ]"},
-    # A public Earth Engine asset and its band, as the raster data page writes them.
     "bq.functions.geography.st-regionstats": {
         "raster_id": "'ee://USGS/SRTMGL1_003'",
         "value": "'elevation'",
     },
     **TYPED_FORM_FILLS,
 }
-# What a form writes for an optional part that holds no placeholder, by the part's grammar: a
-# repeated group continued as a whole.
 FORM_CLAUSES: dict[str, dict[str, str]] = {
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
 }
@@ -988,9 +983,6 @@ NAMED_OBJECT: re.Pattern[str] = re.compile(
     rf"(?<![A-Za-z0-9_]){DATASET_TOKEN}2?(?![A-Za-z0-9_])`?\s*\.\s*`?([A-Za-z_][A-Za-z0-9_]*)"
 )
 
-# The GoogleSQL built-in signature table (scripts/build_syntax_signatures_bigquery.py): the
-# commit the catalogue's grammar is pinned to, read from the BigQuery evidence's copy of
-# `googlesql/common/builtin_function*.cc`. See the root README, "Documented argument types".
 SIGNATURES_FILE: str = "signatures.toml"
 SIGNATURES_HEADER: str = (
     "# The documented argument types of the catalogued function forms, read from GoogleSQL's\n"
@@ -998,8 +990,6 @@ SIGNATURES_HEADER: str = (
     "# scripts/build_syntax_signatures_bigquery.py. They choose case fills only: a form is\n"
     "# verified by its BigQuery receipts. See coverage/syntax-bigquery/README.md."
 )
-# A value of each GoogleSQL type a signature names, for an operand whose name-based fill has a
-# type it does not take.
 TYPE_FILLS: dict[str, str] = {
     "STRING": "'a'",
     "BYTES": "b'a'",
@@ -1020,18 +1010,13 @@ TYPE_FILLS: dict[str, str] = {
     "ARRAY<STRING>": "['a']",
     "ARRAY<GEOGRAPHY>": f"[{GEOGRAPHY_FILL}]",
 }
-# The types BigQuery coerces each type to implicitly: a fill of the first fits an operand of any.
 COERCIONS: dict[str, tuple[str, ...]] = {
     "INT64": ("NUMERIC", "BIGNUMERIC", "FLOAT64"),
     "NUMERIC": ("BIGNUMERIC", "FLOAT64"),
     "BIGNUMERIC": ("FLOAT64",),
 }
-# A signature's template types (ANY_1, ARRAY<ANY_1>, ...) stand for one type in every operand
-# that names them; fills bind them to INT64, the type of the column `v1` an unfilled operand gets.
 TEMPLATE_TYPE: str = "INT64"
 TEMPLATE: re.Pattern[str] = re.compile(r"\bANY_\d+\b")
-# The type of a fill's value, by how the value is written; a fill none matches keeps its
-# name-based value.
 FILL_TYPES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^[bB]'"), "BYTES"),
     (re.compile(r"^'"), "STRING"),
@@ -1048,7 +1033,6 @@ GOOGLESQL_TEST_SUFFIX: str = "_test.cc"
 GOOGLESQL_INSERT: re.Pattern[str] = re.compile(
     r"\bInsert(?:Simple)?(Namespace)?Function(?:AndTypes)?\s*\("
 )
-# The KLL sketch functions are named through a helper; BigQuery's feature set names them `_float64`.
 GOOGLESQL_NAME_HELPERS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r'\bmake_function_name\(\s*"(\w+)"\s*\)'), r'"\1_float64"'),
 )
@@ -1123,7 +1107,6 @@ GOOGLESQL_ARG_KINDS: dict[str, str] = {
     "ARG_KIND_EXPR_ENUM_ANY": "ENUM",
     "ARG_KIND_EXPR_STRUCT_ANY": "STRUCT",
 }
-# Fields of GoogleSQL's `PathArguments` (the JSON path arguments): their type and options.
 GOOGLESQL_FIELD_ARGUMENTS: dict[str, tuple[str, str]] = {
     "json_path": ("STRING", ""),
     "repeated_json_path": ("STRING", "REPEATED"),
@@ -1133,7 +1116,6 @@ GOOGLESQL_FIELD_ARGUMENTS: dict[str, tuple[str, str]] = {
 SIGNATURE_FAMILY: str = "functions"
 CALL_KIND: str = "call"
 OPERAND_SEPARATOR: str = ": "
-# GoogleSQL types BigQuery does not have; a signature that uses one is not BigQuery's.
 NOT_BIGQUERY_TYPES: tuple[str, ...] = ("INT32", "UINT32", "UINT64", "FLOAT", "PROTO", "ENUM")
 UNMATCHED_REASONS: dict[str, str] = {
     "no_builtin": "no GoogleSQL built-in has this name: a BigQuery-only function or special syntax",

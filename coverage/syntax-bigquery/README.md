@@ -268,12 +268,23 @@ pinned to). The BigQuery evidence pins those files with GoogleSQL's licence unde
 `uv run python -m scripts.build_syntax_signatures_bigquery --evidence <bigquery syntax evidence>`,
 or add `--check` to compare it with the committed one.
 
+The reader reads the shapes those files write signatures in: `Insert[Simple][Namespace]Function`
+calls with an inline `{{return, {arguments}, FN_ID}}` list or a `std::vector` of signatures built in
+the same file, and arguments written as type variables, `types::…()`, `type_factory->get_…()`,
+`ARG_*` kinds or `{type, options}` pairs. What it cannot resolve it keeps as `?<text>`, so an unread
+argument stays apart from a typed one. A catalogued call form matches the built-in of its call name
+(without `SAFE.`) or alias, and each placeholder written as a call argument gets the types the
+signatures take at its position, or under its name for `name => <x>`. Positions count GoogleSQL's
+arguments: a second placeholder between two commas (`INTERVAL <n> <part>`) is the next argument, and
+an alternative (`|`) starts the count again. Signatures over a type BigQuery lacks are left out.
+
 A form's operand gets a value of its first documented type only when its placeholder has no fill,
 or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
 still fills a FLOAT64 operand. An array fill's type is its first element's, so `[1]` is
 ARRAY<INT64>. Template types (`ANY_1`, `ARRAY<ANY_1>`) stand for INT64 in every operand that names
-them, the type of the column `v1` an unfilled operand gets. A form's own fills in `constants.py`
-still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
+them, the type of the column `v1` an unfilled operand gets. Fills apply by id prefix, so a form
+whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
+typed ones. A form's own fills in `constants.py` still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
 JSON_OBJECT's `[ , ... ]` as one more key and value. The types only choose fills: a form is
 verified by its receipts alone.
 

@@ -1,12 +1,4 @@
-"""Read GoogleSQL's built-in function signatures from its pinned C++ sources.
-
-The reader understands the shapes `googlesql/common/builtin_function*.cc` writes signatures in:
-`Insert[Simple][Namespace]Function` calls with an inline `{{return, {arguments}, FN_ID}}` list or
-a `std::vector<FunctionSignatureOnHeap>` built in the same file, and arguments written as type
-variables, `types::…()`, `type_factory->get_…()`, `ARG_*` kinds, `{type, options}` pairs,
-`FunctionArgumentType(type, options)` or a local `FunctionArgumentType` or list. What it cannot
-resolve it keeps as `?<text>`, so a caller can tell an unread argument from a typed one.
-"""
+"""Read GoogleSQL's built-in function signatures from its pinned C++ sources."""
 
 from __future__ import annotations
 
@@ -53,6 +45,13 @@ _FN_ID: re.Pattern[str] = re.compile(r"^FN_\w+$")
 _ALIAS: re.Pattern[str] = re.compile(r'set_alias_name\(\s*"(\w+)"\s*\)')
 _ALIAS_VAR: re.Pattern[str] = re.compile(r'\b(\w+)\s*\.\s*set_alias_name\(\s*"(\w+)"\s*\)')
 _OPTION_CALL: re.Pattern[str] = re.compile(r"\b(\w+)\s*\.\s*(set_\w+\([^;]*\))\s*;")
+_QUOTE: str = '"'
+_ESCAPE: str = "\\"
+_OPENERS: str = "({["
+_CLOSERS: str = ")}]"
+_SEPARATOR: str = ","
+_BRACED_INITIALIZER: str = "{"
+_SIGNATURE_FIELDS: int = 3
 
 
 def source_files(directory: Path) -> list[Path]:
@@ -77,7 +76,7 @@ def read_functions(*, path: Path, relative: str) -> list[BuiltinFunction]:
     scope: _Scope = _Scope(text)
     found: list[BuiltinFunction] = []
     for match in GOOGLESQL_INSERT.finditer(text):
-        body, _ = _balanced(text, match.end() - 1)
+        body, _ = _balanced(text=text, start=match.end() - 1)
         parts: list[str] = _split(body)
         names: list[str] = [part[1:-1] for part in parts if _STRING.fullmatch(part)]
         if not names:
@@ -87,12 +86,14 @@ def read_functions(*, path: Path, relative: str) -> list[BuiltinFunction]:
         named: str = next((part for part in parts[3:] if part in scope.signature_vars), "")
         at: int = match.start()
         signatures: list[BuiltinSignature] = (
-            scope.signatures(listed, at=at) if listed else scope.signature_var(named, at=at)
+            scope.signatures(text=listed, at=at)
+            if listed
+            else scope.signature_var(name=named, at=at)
         )
         found.append(
             BuiltinFunction(
                 name=name.lower(),
-                aliases=tuple(alias.lower() for alias in scope.aliases(body, at=at)),
+                aliases=tuple(alias.lower() for alias in scope.aliases(body=body, at=at)),
                 path=relative,
                 line=text.count("\n", 0, at) + 1,
                 signatures=tuple(signatures),
@@ -114,10 +115,10 @@ class _Scope:
         for match in _TYPE_VAR.finditer(text):
             self.types.setdefault(match.group(1), []).append((match.start(), match.group(2)))
         for match in _ARG_VAR.finditer(text):
-            inner, _ = _balanced(text, match.end() - 1)
+            inner, _ = _balanced(text=text, start=match.end() - 1)
             self.arguments.setdefault(match.group(1), []).append((match.start(), inner))
         for match in _LIST_VAR.finditer(text):
-            inner, _ = _balanced(text, match.end() - 1)
+            inner, _ = _balanced(text=text, start=match.end() - 1)
             self.lists.setdefault(match.group(1), []).append((match.start(), inner))
         for match in _OPTIONS_VAR.finditer(text):
             end: int = text.find(";", match.end())
@@ -131,14 +132,18 @@ class _Scope:
         for match in _ALIAS_VAR.finditer(text):
             self.alias_vars.setdefault(match.group(1), []).append((match.start(), match.group(2)))
         for match in _SIGNATURES_VAR.finditer(text):
-            inner: str = _balanced(text, match.end() - 1)[0] if match.group(2) == "{" else ""
+            inner: str = (
+                _balanced(text=text, start=match.end() - 1)[0]
+                if match.group(2) == _BRACED_INITIALIZER
+                else ""
+            )
             self.signature_vars.setdefault(match.group(1), []).append((match.start(), inner))
         for match in _PUSH.finditer(text):
             if match.group(1) in self.signature_vars:
-                inner, _ = _balanced(text, match.end() - 1)
+                inner, _ = _balanced(text=text, start=match.end() - 1)
                 self.signature_vars[match.group(1)].append((match.start(), inner))
 
-    def aliases(self, body: str, *, at: int) -> list[str]:
+    def aliases(self, *, body: str, at: int) -> list[str]:
         """The alias names an insert sets, inline or on an options variable it passes."""
         found: list[str] = _ALIAS.findall(body)
         for word in set(re.findall(r"\b\w+\b", body)) & set(self.alias_vars):
@@ -146,63 +151,63 @@ class _Scope:
         return sorted(set(found))
 
     @staticmethod
-    def _last(table: dict[str, list[tuple[int, str]]], name: str, at: int) -> str | None:
+    def _last(*, table: dict[str, list[tuple[int, str]]], name: str, at: int) -> str | None:
         before: list[str] = [text for start, text in table.get(name, []) if start < at]
         return before[-1] if before else None
 
-    def signature_var(self, name: str, *, at: int) -> list[BuiltinSignature]:
+    def signature_var(self, *, name: str, at: int) -> list[BuiltinSignature]:
         """The signatures of a vector: its initializer and every push before `at`, in order."""
         found: list[BuiltinSignature] = []
         for start, text in self.signature_vars.get(name, []):
             if start < at and text:
-                found += self.signatures(f"{{{text}}}", at=start)
+                found += self.signatures(text=f"{{{text}}}", at=start)
         return found
 
-    def signatures(self, text: str, *, at: int) -> list[BuiltinSignature]:
+    def signatures(self, *, text: str, at: int) -> list[BuiltinSignature]:
         """The `{return, {arguments}, FN_ID, …}` entries of a braced list."""
-        inner, _ = _balanced(text, 0)
+        inner, _ = _balanced(text=text, start=0)
         found: list[BuiltinSignature] = []
         for entry in _split(inner):
             if not entry.startswith("{"):
                 continue
-            fields: list[str] = _split(_balanced(entry, 0)[0])
+            fields: list[str] = _split(_balanced(text=entry, start=0)[0])
             ids: list[str] = [field for field in fields[2:3] if _FN_ID.match(field)]
-            if len(fields) < 3 or not ids:  # noqa: PLR2004
+            if len(fields) < _SIGNATURE_FIELDS or not ids:
                 continue
-            arguments: list[BuiltinArgument] = self._argument_list(fields[1], at=at)
+            arguments: list[BuiltinArgument] = self._argument_list(text=fields[1], at=at)
             found.append(BuiltinSignature(function_id=ids[0], arguments=tuple(arguments)))
         return found
 
-    def _argument_list(self, text: str, *, at: int) -> list[BuiltinArgument]:
+    def _argument_list(self, *, text: str, at: int) -> list[BuiltinArgument]:
         if text.startswith("{"):
-            items: list[str] = _split(_balanced(text, 0)[0])
-        elif (listed := self._last(self.lists, text, at)) is not None:
+            items: list[str] = _split(_balanced(text=text, start=0)[0])
+        elif (listed := self._last(table=self.lists, name=text, at=at)) is not None:
             items = _split(listed)
         else:
             return [_unread(text)]
-        return [self.argument(item, at=at) for item in items]
+        return [self.argument(text=item, at=at) for item in items]
 
-    def argument(self, text: str, *, at: int) -> BuiltinArgument:
+    def argument(self, *, text: str, at: int) -> BuiltinArgument:
         """One argument, its type resolved and its options read."""
         text = text.strip()
-        if (defined := self._last(self.arguments, text, at)) is not None:
-            return self.argument(f"{{{defined}}}", at=at)
+        if (defined := self._last(table=self.arguments, name=text, at=at)) is not None:
+            return self.argument(text=f"{{{defined}}}", at=at)
         field: re.Match[str] | None = _FIELD.search(text)
         if field and field.group(1) in GOOGLESQL_FIELD_ARGUMENTS:
             kind, options = GOOGLESQL_FIELD_ARGUMENTS[field.group(1)]
-            return self._with_options(kind, options)
+            return self._with_options(kind=kind, options=options)
         if text.startswith("FunctionArgumentType("):
-            text = "{" + _balanced(text, len("FunctionArgumentType"))[0] + "}"
+            text = "{" + _balanced(text=text, start=len("FunctionArgumentType"))[0] + "}"
         if not text.startswith("{"):
-            return BuiltinArgument(kind=self.type_of(text, at=at))
-        parts: list[str] = _split(_balanced(text, 0)[0])
+            return BuiltinArgument(kind=self.type_of(text=text, at=at))
+        parts: list[str] = _split(_balanced(text=text, start=0)[0])
         options: str = ",".join(parts[1:])
         for name in set(re.findall(r"\b\w+\b", options)) & set(self.options):
             options += "".join(text for start, text in self.options[name] if start < at)
-        return self._with_options(self.type_of(parts[0], at=at), options)
+        return self._with_options(kind=self.type_of(text=parts[0], at=at), options=options)
 
     @staticmethod
-    def _with_options(kind: str, options: str) -> BuiltinArgument:
+    def _with_options(*, kind: str, options: str) -> BuiltinArgument:
         named: list[str] = re.findall(r'(?:set_argument_name|_name\w*)\(\s*"(\w+)"', options)
         return BuiltinArgument(
             kind=kind,
@@ -212,11 +217,11 @@ class _Scope:
             named_only=bool(named) and bool(GOOGLESQL_NAMED_ONLY.search(options)),
         )
 
-    def type_of(self, text: str, *, at: int) -> str:
+    def type_of(self, *, text: str, at: int) -> str:
         """The BigQuery spelling of a type expression, or `?<text>` when it cannot be read."""
         text = text.strip()
-        if (defined := self._last(self.types, text, at)) is not None:
-            return self.type_of(defined, at=at)
+        if (defined := self._last(table=self.types, name=text, at=at)) is not None:
+            return self.type_of(text=defined, at=at)
         if text in GOOGLESQL_ARG_KINDS:
             return GOOGLESQL_ARG_KINDS[text]
         made: re.Match[str] | None = re.fullmatch(
@@ -246,8 +251,8 @@ def _code_only(text: str) -> str:
         if raw:
             index = text.index(f'){raw.group(1)}"', raw.end()) + len(raw.group(1)) + 2
             out.append('""')
-        elif text[index] == '"':
-            end: int = _string_end(text, index)
+        elif text[index] == _QUOTE:
+            end: int = _string_end(text=text, start=index)
             out.append(text[index:end])
             index = end
         elif text.startswith("//", index):
@@ -261,25 +266,25 @@ def _code_only(text: str) -> str:
     return "".join(out)
 
 
-def _string_end(text: str, start: int) -> int:
+def _string_end(*, text: str, start: int) -> int:
     index: int = start + 1
-    while text[index] != '"':
-        index += 2 if text[index] == "\\" else 1
+    while text[index] != _QUOTE:
+        index += 2 if text[index] == _ESCAPE else 1
     return index + 1
 
 
-def _balanced(text: str, start: int) -> tuple[str, int]:
+def _balanced(*, text: str, start: int) -> tuple[str, int]:
     """The text inside the bracket at `start`, and the index after its closing bracket."""
     depth: int = 0
     index: int = start
     while True:
         char: str = text[index]
-        if char == '"':
-            index = _string_end(text, index)
+        if char == _QUOTE:
+            index = _string_end(text=text, start=index)
             continue
-        if char in "({[":
+        if char in _OPENERS:
             depth += 1
-        elif char in ")}]":
+        elif char in _CLOSERS:
             depth -= 1
             if depth == 0:
                 return text[start + 1 : index], index + 1
@@ -294,16 +299,16 @@ def _split(text: str) -> list[str]:
     index: int = 0
     while index < len(text):
         char: str = text[index]
-        if char == '"':
-            end: int = _string_end(text, index)
+        if char == _QUOTE:
+            end: int = _string_end(text=text, start=index)
             current.append(text[index:end])
             index = end
             continue
-        if char in "({[":
+        if char in _OPENERS:
             depth += 1
-        elif char in ")}]":
+        elif char in _CLOSERS:
             depth -= 1
-        if char == "," and depth == 0:
+        if char == _SEPARATOR and depth == 0:
             parts.append("".join(current).strip())
             current = []
         else:

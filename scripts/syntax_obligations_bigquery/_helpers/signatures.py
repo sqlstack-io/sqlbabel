@@ -1,12 +1,4 @@
-"""The documented argument types of catalogued function forms, from GoogleSQL's signature table.
-
-Each catalogued `call` form of the functions family is matched by its call name (without a
-`SAFE.` prefix) to the GoogleSQL built-in of that name or alias. Each placeholder written as a
-call argument of the form's grammar is then given the types the matched signatures take at its
-position (or under its name, for `name => <x>`). Signatures that use a type BigQuery does not
-have are left out. A form with no matching built-in, or whose operands get no readable type, is
-listed as unmatched with its reason, and its fills stay by hand.
-"""
+"""The documented argument types of catalogued function forms, from GoogleSQL's signature table."""
 
 from __future__ import annotations
 
@@ -50,6 +42,11 @@ _CALL: re.Pattern[str] = re.compile(r"^\s*((?:[A-Za-z_]\w*\s*\.\s*)*[A-Za-z_]\w*
 _SAFE: str = "safe."
 _REPEAT: str = "..."
 _NAMED: str = "=>"
+_OPEN: str = "("
+_CLOSE: str = ")"
+_COMMA: str = ","
+_ALTERNATIVE: str = "|"
+_KEYWORD_DISTANCE: int = 2
 
 
 def signatures_text(*, googlesql: Path, root: Path) -> str:
@@ -112,12 +109,11 @@ def _typed_form(
     """The form's row of typed operands, and the reason any part of it stays by hand."""
     if not found:
         return {}, UNMATCHED_REASONS["no_builtin"]
-    signatures: list[BuiltinSignature] = [
-        signature
-        for function in found
-        for signature in function.signatures
-        if not any(_not_bigquery(argument.kind) for argument in signature.arguments)
-    ]
+    signatures: list[BuiltinSignature] = []
+    for function in found:
+        for signature in function.signatures:
+            if not any(_not_bigquery(argument.kind) for argument in signature.arguments):
+                signatures.append(signature)
     if not signatures:
         return {}, UNMATCHED_REASONS["no_signature"]
     operands: dict[str, list[str]] = {}
@@ -127,10 +123,9 @@ def _typed_form(
             for kind in _operand_types(operand=operand, signatures=signatures):
                 if kind not in operands.setdefault(operand.name, []):
                     operands[operand.name].append(kind)
-    typed: dict[str, list[str]] = {
-        name: [kind for kind in kinds if not kind.startswith(UNREAD_PREFIX)]
-        for name, kinds in operands.items()
-    }
+    typed: dict[str, list[str]] = {}
+    for name, kinds in operands.items():
+        typed[name] = [kind for kind in kinds if not kind.startswith(UNREAD_PREFIX)]
     unread: list[str] = sorted(name for name, kinds in typed.items() if not kinds)
     row: Row = {
         "id": form["id"],
@@ -153,12 +148,7 @@ def _not_bigquery(kind: str) -> bool:
 
 
 def call_operands(line: str) -> list[CallOperand]:
-    """The placeholders written as call arguments of a grammar line, by position or by name.
-
-    Positions count GoogleSQL's arguments: a comma starts the next one, and a second placeholder
-    between two commas (`INTERVAL <n> <part>`) is the argument after the first; an alternative
-    (`|`) starts the slot's count again.
-    """
+    """The placeholders written as call arguments of a grammar line, by position or by name."""
     tokens: list[str] = line.split()
     depth: int = 0
     slot: int = 0
@@ -166,22 +156,22 @@ def call_operands(line: str) -> list[CallOperand]:
     widest: int = 0
     found: list[CallOperand] = []
     for index, token in enumerate(tokens):
-        if token == "(":
+        if token == _OPEN:
             depth += 1
-        elif token == ")":
+        elif token == _CLOSE:
             depth -= 1
-        elif depth == 1 and token == ",":
+        elif depth == 1 and token == _COMMA:
             slot += max(widest, 1)
             within = widest = 0
-        elif depth == 1 and token == "|":
+        elif depth == 1 and token == _ALTERNATIVE:
             within = 0
         elif depth == 1 and token.startswith("<") and token.endswith(">"):
-            named: bool = index >= 2 and tokens[index - 1] == _NAMED  # noqa: PLR2004
+            named: bool = index >= _KEYWORD_DISTANCE and tokens[index - 1] == _NAMED
             found.append(
                 CallOperand(
                     name=token.strip("<>").strip().lower(),
                     position=slot + within,
-                    keyword=tokens[index - 2].lower() if named else "",
+                    keyword=tokens[index - _KEYWORD_DISTANCE].lower() if named else "",
                     repeated=_REPEAT in tokens[index + 1 : index + 3],
                 )
             )

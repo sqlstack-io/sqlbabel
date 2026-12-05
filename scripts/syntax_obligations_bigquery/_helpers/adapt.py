@@ -75,11 +75,10 @@ def is_suppressed(*, draft: Draft, rows: list[Row]) -> bool:
 
 def catalogue_forms(root: Path) -> set[str]:
     """The id of every catalogued form."""
-    return {
-        str(form["id"])
-        for path in sorted((root / CATALOGUE_DIR).glob("*.toml"))
-        for form in tomllib.loads(path.read_text()).get("form", [])
-    }
+    forms: set[str] = set()
+    for path in sorted((root / CATALOGUE_DIR).glob("*.toml")):
+        forms.update(str(form["id"]) for form in tomllib.loads(path.read_text()).get("form", []))
+    return forms
 
 
 def catalogue_fills(root: Path) -> dict[str, str]:
@@ -110,11 +109,7 @@ def fill_type(fill: str) -> str:
 
 
 def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str, str]]:
-    """Per function form the signature table types, a value of each operand's first documented type.
-
-    Only an operand whose name-based fill is missing, or of a type the operand neither takes nor
-    is coerced to, gets one. Template types are bound to TEMPLATE_TYPE.
-    """
+    """Per function form, a value of its first documented type for each operand its fill misses."""
     path: Path = root / SIGNATURES_FILE
     if not path.exists():
         return {}
@@ -268,13 +263,10 @@ def install(root: Path) -> Withdrawals:
     shared_grammar.CLASS_RULES = (*BQ_CLASS_RULES, *_shared_class_rules)
     fills: dict[str, str] = catalogue_fills(root)
     typed: dict[str, dict[str, str]] = signature_fills(root=root, fills=fills)
-    # A form whose id a typed form's id begins with gets its own style, not that form's.
-    shadowed: set[str] = {
-        form
-        for form in catalogue_forms(root)
-        for key in typed
-        if form != key and form.startswith(key)
-    }
+    forms: set[str] = catalogue_forms(root)
+    shadowed: set[str] = set()
+    for key in typed:
+        shadowed.update(form for form in forms if form != key and form.startswith(key))
     for family in FAMILIES:
         styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
         styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, fills=fills)
