@@ -643,3 +643,89 @@ note = "a ok (row: 'supports the = and += operators', 'data_policies +=[...]'; V
 
 [review.definitions]
 "bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"
+
+[[review]]
+id = "bq-ddl-027"
+family = "ddl"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T02:10:28Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.alter-column-set-data-type",
+  "bq.ddl.alter-search-index",
+  "bq.ddl.alter-table-add-column",
+  "bq.ddl.alter-table-rename-to",
+  "bq.ddl.create-aggregate-function-statement-javascript",
+  "bq.ddl.create-aggregate-function-statement-sql",
+  "bq.ddl.create-external-table",
+  "bq.ddl.create-function.as",
+  "bq.ddl.create-function.returns-language-as",
+  "bq.ddl.create-function.returns-language-options-as",
+  "bq.ddl.create-model-pca",
+  "bq.ddl.create-model-remote-model-service",
+  "bq.ddl.create-model-remote-model-tuned",
+  "bq.ddl.create-procedure.begin-end",
+  "bq.ddl.create-procedure.with-connection-language",
+  "bq.ddl.create-row-access-policy",
+  "bq.ddl.create-search-index",
+  "bq.ddl.create-snapshot-table",
+  "bq.ddl.create-table",
+  "bq.ddl.create-table-clone",
+  "bq.ddl.create-table-function",
+  "bq.ddl.create-vector-index",
+  "bq.ddl.data-definition-language.alter-column-set-generated-default-mode",
+  "bq.ddl.data-definition-language.alter-column-set-options-append",
+]
+note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+
+[review.fingerprints]
+"bq.ddl.alter-column-set-data-type" = "f99ed3b7aae6abdc7502ce79c162c1d99aeb79e3a4d0b7767dd9ca36d5dd9b17"
+"bq.ddl.alter-search-index" = "e0697b267a015944146aa4b39c1078be6b56460c75598b7dfc53b9c48f661d29"
+"bq.ddl.alter-table-add-column" = "60af12f43746c32b68e2c6858e5e185bb076daae3dc661a3f1d412bcd698783f"
+"bq.ddl.alter-table-rename-to" = "d1d32f614dfc0b59b5bca0b4e87981b292f707d9963e87ddd188e4c58e7795f0"
+"bq.ddl.create-aggregate-function-statement-javascript" = "343d19839f793b829a7d1e006d30906d46a6d5a91de358f7f9eec0a38abdc09a"
+"bq.ddl.create-aggregate-function-statement-sql" = "f20be113778e9ef97c03d44202f28baf41ee0ca4db4bec7933f4dd25aff986c7"
+"bq.ddl.create-external-table" = "117cb793d55441af2026072f9654c82d1de7454570d7736c46950ce32b5f186e"
+"bq.ddl.create-function.as" = "af35c3a8622bbbe5ebc4060d550e1d8d596d80ec42a740537f824775989f1814"
+"bq.ddl.create-function.returns-language-as" = "241a5bba28cbe64c4b19fb9393fa4dbf535308cd1b75c5ec019ff9537b733394"
+"bq.ddl.create-function.returns-language-options-as" = "70834a46ef45878792b5a80979091c93d461b67f30aa5ecb62f5fae5749492c2"
+"bq.ddl.create-model-pca" = "267867dd79fb14911408654deccbc36f7b4664f8d45501cbe70c83eacd268e65"
+"bq.ddl.create-model-remote-model-service" = "ad17bbb806c9c34741d267794fe6421f5f65dad881c291379d87771a55aad1eb"
+"bq.ddl.create-model-remote-model-tuned" = "2bbc30c0c7417881568c99a1d103935a64936858cfcc365f36ef69ae73eb65cf"
+"bq.ddl.create-procedure.begin-end" = "acf00284b6b9f1c974be1762fa5c54ed0cac4129c53181909309635dce468d48"
+"bq.ddl.create-procedure.with-connection-language" = "72dcb0fc9f97380f1a3642ca51581cc72ca4aceda7e99e1d6dded69448e2cbb3"
+"bq.ddl.create-row-access-policy" = "19e645cc0c4daffbda5a3fed03942cda598c736b1a4db8bd2ac413961e806eef"
+"bq.ddl.create-search-index" = "88353e6d40ab851f5a5ba975c4772682a3fe6721625da155b65632e959f6a41e"
+"bq.ddl.create-snapshot-table" = "cfc7ebd7b221dbcdf84d0a122eba7038354b410935c4538525b68fbf36e17572"
+"bq.ddl.create-table" = "e2cfd6bc983ba07f2d260d69e839b80a1674eb88b50264eaf782b5d107074a53"
+"bq.ddl.create-table-clone" = "778a0ad5b508e20fd6d5b4f0732e4e1156e10fd0572ec96872c228c956ab2106"
+"bq.ddl.create-table-function" = "b3dcffd416e39d8e7b5f68c0b936ee978ed61a15d3f45aaa6e42c6c52b022354"
+"bq.ddl.create-vector-index" = "09bc58161f51116e2d131048f45d93f7d9e1536ba3211b556a40b480128fac6c"
+"bq.ddl.data-definition-language.alter-column-set-generated-default-mode" = "d63fbedeb26e5cd34ec844e19d6ee83db1b04570c8f66616cf3aa921178f06a7"
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "52df114532ac3fdd23fb8eb23774754a2f822414866747ab92951b8a6c6b384e"
+
+[review.definitions]
+"bq.ddl.alter-column-set-data-type" = "db027c8a86e66b59ead2a970428a7d8ea89ca73bac6cd20750776a3d1984217e"
+"bq.ddl.alter-search-index" = "cea1ff60b0b15fdfbfdcc4d7af81fb370374c63581416f1ef224269c013f804e"
+"bq.ddl.alter-table-add-column" = "efed025053a06ffacb33c8c741609a6c6ca6728a3b0f6150848308f73984cd25"
+"bq.ddl.alter-table-rename-to" = "a420ef535d5210399b03b1637671c33f963bf7534da860176021b2a43bc19d60"
+"bq.ddl.create-aggregate-function-statement-javascript" = "f3c098f089a5ad0ea71204ed53930ec6a61f2e159544eccb1eb100225bd9598f"
+"bq.ddl.create-aggregate-function-statement-sql" = "6a9a9b0d125d11e925002da258b3bbb67f6f3bbbf139a689eef05355d48a7fee"
+"bq.ddl.create-external-table" = "6611be90ccaa891580dadbb628c27b0e4c80269e0bcb9d75bd8f12ae4c598de8"
+"bq.ddl.create-function.as" = "cb1b172a7831823e4f9837526df91d145157b8dba11042e2be6e602ddfac78ab"
+"bq.ddl.create-function.returns-language-as" = "af9f14c116695f0e5e8aaa8905d475c3181c626100db235a6d62a0d35b3b0635"
+"bq.ddl.create-function.returns-language-options-as" = "651d18edb6aa2847c2a65a6f59d07fbd98f20e3a259597cbf88050af09d04cb3"
+"bq.ddl.create-model-pca" = "ea23017a58e02100d7c469dacd1658bf16b6a74bc3e95efdbd170d36af122c57"
+"bq.ddl.create-model-remote-model-service" = "90bce30e44095ae96f331c8e4af2c5af747d69d43a83d85e9321d7585d37443d"
+"bq.ddl.create-model-remote-model-tuned" = "20c35e052269d5fac826c94237f2d311b6da20e42834e6746de1c8c15987c9c1"
+"bq.ddl.create-procedure.begin-end" = "fdf830205ce7ba277f23c90e461cae96aa3ae53c181bb84ce76dca354069ec3d"
+"bq.ddl.create-procedure.with-connection-language" = "63230b3d45bcbb027963210733afd4472632a350c46a9f78a76a2b9d541bd342"
+"bq.ddl.create-row-access-policy" = "c27d9f8da99e37b6bd6a6967ecb488bd4b1d405eac8df29ec3745d5b7cca80df"
+"bq.ddl.create-search-index" = "e4eecff622468575f082cda5043a2f5ff93b77d84d603031c222b3a642e06741"
+"bq.ddl.create-snapshot-table" = "da25c170f2734311748886b938b4bc23728aae40f64aec7def56bf6b307edde9"
+"bq.ddl.create-table" = "fbabf69f557cd54bdbb4173bf358efced96632f84d7d3ee1c8f46ca8ae1d994b"
+"bq.ddl.create-table-clone" = "f4db9ce9489ff06d3a3da42607ac8a58ff7050823a727be26e7493acd18c9443"
+"bq.ddl.create-table-function" = "04c356126fa64f6ac55b68c7db546aa3e7d43ae9e30929f13e874b6076b469d8"
+"bq.ddl.create-vector-index" = "239a4ce9653a908811a738145106be16a1d25c1c25861422c35de8efe6b7da34"
+"bq.ddl.data-definition-language.alter-column-set-generated-default-mode" = "afcdc0cf4635cf0b9c7b0731c50c4f6e795ab2a9d5e7892886a490831ede40ac"
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"
