@@ -1897,7 +1897,7 @@ footer a {
 	}
 }
 
-/* Hero: the headline beside the playground window. */
+/* Hero: the headline beside the terminal. */
 .hero {
 	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
 	padding: 40px 0 96px;
@@ -1909,18 +1909,8 @@ footer a {
 	text-wrap: balance;
 }
 
-/* Hero window: the playground running one example, then refusing another (pg-hero.js). It is drawn
-   at a fixed size and scaled to fit, using the playground's colours. */
-.pgl {
-	position: relative;
-	z-index: 1;
-	width: 100%;
-	min-width: 0;
-	overflow: hidden;
-}
-
-/* The window's column: the SQLBabel mark turns behind it, rising above its top edge (babel-mark.js).
-   The mark and the room above the window scale with the column, up to their desktop size. */
+/* The terminal's column: the SQLBabel mark turns behind it, rising above its top edge (babel-mark.js).
+   The mark and the room above the terminal scale with the column, up to their desktop size. */
 .hero-visual {
 	--mark-w: min(100cqw, 480px);
 	position: relative;
@@ -1948,525 +1938,117 @@ footer a {
 	height: 100%;
 }
 
-/* Without JS the window stays empty, so the headline takes the full width. */
-.hero-visual:has(.pgl:empty) {
-	display: none;
-}
-
-.hero:has(.pgl:empty) {
-	grid-template-columns: minmax(0, 1fr);
-}
-
-.pgl-scale {
-	width: 760px;
-	transform-origin: top left;
-}
-
-.pgl-win {
+/* Hero terminal: a run that returns rows, then a refusal, typed out by hero-term.js. Without JS, or
+   with reduced motion, it shows the whole session. Lines never wrap, so the caret stays under the
+   call it marks; on a narrow screen the session scrolls sideways. */
+.hero-term {
 	position: relative;
-	display: flex;
-	flex-direction: column;
-	height: 484px;
-	overflow: hidden;
+	z-index: 1;
+	min-width: 0;
 	border: 1px solid var(--inner-line);
-	border-radius: 6px;
-	background: var(--background);
-	color: var(--foreground);
-	font-size: 11px;
-	line-height: 1.35;
-	box-shadow: 0 50px 100px -40px rgb(60 50 0 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.03);
+	border-radius: var(--radius);
+	background: var(--code-bg);
+	overflow: hidden;
 }
 
-:root[data-theme='dark'] .pgl-win {
+:root[data-theme='dark'] .hero-term {
 	border-color: rgba(176, 184, 198, 0.14);
-	box-shadow: 0 50px 120px -40px rgb(255 224 0 / 0.16), 0 0 0 1px rgb(255 255 255 / 0.03);
 }
 
-.pgl-chrome {
+.hero-term-bar {
 	display: flex;
-	flex: none;
 	align-items: center;
-	gap: 6px;
-	height: 26px;
-	padding: 0 10px;
-	border-bottom: 1px solid var(--inner-line);
-	color: var(--faint);
-	font: 10px var(--font-mono);
-}
-
-.pgl-chrome i {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--inner-line);
-}
-
-.pgl-chrome span {
-	margin-left: 8px;
-}
-
-/* The stage rail, as on the playground. */
-.pgl-rail {
-	display: grid;
-	flex: none;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 8px;
-	margin: 0;
-	padding: 10px 12px;
-	border-bottom: 1px solid var(--inner-line);
-	list-style: none;
-}
-
-.pgl-rail li {
-	position: relative;
-	z-index: 0;
-	display: flex;
-	align-items: flex-start;
 	gap: 7px;
-	min-width: 0;
-}
-
-.pgl-rail li:not(:last-child)::after {
-	content: '';
-	position: absolute;
-	z-index: -1;
-	top: 9px;
-	left: 20px;
-	width: calc(100% + 8px - 20px);
-	height: 2px;
-	background: var(--inner-line);
-	transition: background 0.3s;
-}
-
-.pgl-rail li[data-state='pass']:not(:last-child)::after {
-	background: color-mix(in srgb, var(--success) 45%, transparent);
-}
-
-.pgl-rail li > span {
-	display: grid;
-	place-items: center;
-	flex: none;
-	width: 20px;
-	height: 20px;
-	border: 2px solid var(--inner-line);
-	border-radius: 50%;
-	background: var(--background);
-	color: var(--faint);
-	font: 700 10px var(--font-sans);
-	transition: border-color 0.25s, color 0.25s, box-shadow 0.25s;
-}
-
-.pgl-rail li > div {
-	min-width: 0;
-	padding-right: 6px;
-	background: var(--background);
-}
-
-.pgl-rail b {
-	display: block;
-	padding-top: 2px;
-	font-size: 11px;
-	font-weight: 600;
-	white-space: nowrap;
-}
-
-.pgl-rail small {
-	display: block;
-	min-height: 13px;
-	overflow: hidden;
-	color: var(--muted-foreground);
-	font-size: 9.5px;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.pgl-rail [data-state='pass'] > span {
-	border-color: var(--success);
-	color: var(--success);
-}
-
-.pgl-rail [data-state='no'] > span {
-	border-color: var(--warning);
-	color: var(--warning);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 18%, transparent);
-}
-
-.pgl-rail [data-state='no'] small {
-	color: var(--warning);
-}
-
-.pgl-rail [data-state='skip'] b,
-.pgl-rail [data-state='skip'] small,
-.pgl-rail [data-state='wait'] b {
-	color: var(--faint);
-}
-
-/* The Snowflake SQL beside its translation. */
-.pgl-split {
-	display: grid;
-	flex: 1;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	min-height: 0;
-}
-
-.pgl-pane {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-	min-height: 0;
-}
-
-.pgl-pane + .pgl-pane {
-	border-left: 1px solid var(--inner-line);
-}
-
-.pgl-tabs,
-.pgl-phead {
-	display: flex;
-	flex: none;
-	align-items: stretch;
-	height: 28px;
-	overflow: hidden;
+	padding: 9px 16px;
 	border-bottom: 1px solid var(--inner-line);
-	font: 10px var(--font-mono);
-}
-
-.pgl-file {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 0 10px;
-	border-right: 1px solid var(--inner-line);
 	color: var(--muted-foreground);
-	white-space: nowrap;
-	transition: background 0.15s;
+	font-size: 12.5px;
+	line-height: 1.4;
 }
 
-.pgl-file i {
-	width: 6px;
-	height: 6px;
+.hero-term-bar i {
+	width: 10px;
+	height: 10px;
 	border-radius: 50%;
+	background: var(--inner-line);
 }
 
-.pgl-file i.ok {
-	background: var(--success);
+:root[data-theme='dark'] .hero-term-bar i {
+	background: rgba(176, 184, 198, 0.2);
 }
 
-.pgl-file i.warn {
-	background: var(--warning);
-}
-
-.pgl-file i.bad {
-	background: var(--error);
-}
-
-.pgl-file.is-on {
-	background: var(--code-bg);
-	box-shadow: inset 0 -2px var(--foreground);
-	color: var(--foreground);
-}
-
-.pgl-file.is-pressed {
-	background: color-mix(in srgb, var(--foreground) 12%, transparent);
-}
-
-.pgl-phead {
-	align-items: center;
-	justify-content: space-between;
-	padding: 0 12px;
-}
-
-.pgl-phead b {
-	font-weight: 500;
-}
-
-.pgl-phead span {
-	color: var(--muted-foreground);
-	font: 10px var(--font-sans);
-}
-
-.pgl-code {
-	display: flex;
+/* Centred over the whole bar: the margin balances the three dots on its left. */
+.hero-term-bar span {
 	flex: 1;
-	min-height: 0;
-	overflow: hidden;
-	background: var(--code-bg);
+	margin-right: 51px;
+	text-align: center;
 }
 
-.pgl-gut {
-	flex: none;
-	width: 30px;
-	padding: 10px 8px 0 0;
-	color: var(--faint);
-	font: 10px/1.6 var(--font-mono);
-	text-align: right;
-}
-
-.pgl-gut span {
-	display: block;
-}
-
-.pgl-code pre {
-	margin: 0;
-	padding: 10px 10px 0 4px;
-	color: var(--code-fg);
-	font: 10px/1.6 var(--font-mono);
+.hero-term .terminal {
+	padding: 16px 18px 18px;
+	border: 0;
+	background: none;
+	font-size: clamp(12px, 1.86cqw, 13px);
+	line-height: 1.6;
+	overflow-x: auto;
 	white-space: pre;
 }
 
-.pgl-code b {
-	color: var(--syn-keyword);
-	font-weight: 400;
+.hero-term .ln {
+	display: block;
+	width: max-content;
+	min-height: 1.6em;
+	padding-right: 18px; /* keeps the right padding when the session scrolls sideways */
 }
 
-.pgl-code .s {
-	color: var(--syn-string);
-	font-style: normal;
-}
-
-.pgl-code em {
-	color: var(--syn-number);
-	font-style: normal;
-}
-
-.pgl-code u {
-	color: var(--syn-function);
-	text-decoration: none;
-}
-
-.pgl-editor mark {
-	background: none;
-	color: inherit;
-}
-
-.pgl-editor.is-marked mark {
-	background: color-mix(in srgb, var(--warning) 14%, transparent);
-	text-decoration: underline wavy var(--warning);
-	text-decoration-skip-ink: none;
-	text-underline-offset: 3px;
-}
-
-.pgl-out {
-	display: flex;
-	flex: 1;
-	min-height: 0;
-	background: var(--code-bg);
-}
-
-.pgl-none {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 4px;
-	padding: 18px;
-	color: var(--muted-foreground);
-	font-size: 11px;
-}
-
-.pgl-none b {
-	color: var(--warning);
-	font-size: 12.5px;
-}
-
-/* Output fades out when a new file opens and back in when its stage finishes. */
-.pgl-out,
-.pgl-pbody {
-	transition: opacity 0.3s ease;
-}
-
-.pgl-out.is-clear,
-.pgl-pbody.is-clear {
+.hero-term.is-playing .ln {
 	opacity: 0;
 }
 
-/* Results and Problems. */
-.pgl-panel {
-	display: flex;
-	flex: none;
-	flex-direction: column;
-	height: 136px;
-	border-top: 1px solid var(--inner-line);
+.hero-term.is-playing .ln.is-on {
+	opacity: 1;
 }
 
-.pgl-ptabs {
-	display: flex;
-	flex: none;
-	align-items: stretch;
-	height: 26px;
-	border-bottom: 1px solid var(--inner-line);
-	font-size: 10.5px;
+.hero-term .terminal.is-fading {
+	opacity: 0;
+	transition: opacity 0.4s;
 }
 
-.pgl-ptabs span {
-	display: flex;
-	align-items: center;
-	gap: 5px;
-	padding: 0 12px;
-	border-right: 1px solid var(--inner-line);
-	color: var(--muted-foreground);
-}
-
-.pgl-ptabs span.is-on {
-	box-shadow: inset 0 -2px var(--foreground);
-	color: var(--foreground);
-}
-
-.pgl-ptabs em {
-	padding: 0 4px;
-	border-radius: 7px;
-	background: var(--warning);
-	color: var(--background);
-	font: 600 9px var(--font-sans);
-}
-
-.pgl-ptabs em[hidden] {
-	display: none;
-}
-
-.pgl-ptabs small {
-	align-self: center;
-	margin-left: auto;
-	padding: 0 12px;
-	color: var(--muted-foreground);
-	font-size: 10px;
-}
-
-.pgl-pbody {
-	flex: 1;
-	min-height: 0;
+.hero-term .ln.is-typing .cmd {
+	display: inline-block;
 	overflow: hidden;
+	vertical-align: bottom;
+	white-space: nowrap;
 }
 
-.pgl-diag {
-	margin: 0;
-	padding: 10px 12px;
-	color: var(--code-fg);
-	font: 9.5px/1.6 var(--font-mono);
-	white-space: pre;
+.hero-term .caret {
+	display: inline-block;
+	width: 0.6em;
+	height: 1.15em;
+	margin-left: 1px;
+	vertical-align: -0.2em;
+	background: var(--muted-foreground);
+	animation: hero-term-blink 1s steps(1) infinite;
 }
 
-.pgl-diag b {
-	font-weight: 400;
+.hero-term .ln.is-on .draw {
+	display: inline-block;
+	animation: hero-term-draw 0.55s steps(17) both;
 }
 
-.pgl-diag .warn {
-	color: var(--warning);
+@keyframes hero-term-blink {
+	50% {
+		opacity: 0;
+	}
 }
 
-.pgl-diag .bad {
-	color: var(--error);
-}
+@keyframes hero-term-draw {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
 
-.pgl-diag i {
-	color: var(--faint);
-	font-style: normal;
-}
-
-.pgl-rows {
-	display: grid;
-	grid-template-columns: 1.2fr 1fr 1fr;
-	font: 10px var(--font-mono);
-}
-
-.pgl-rows span {
-	padding: 7px 12px;
-	border-bottom: 1px solid var(--inner-line);
-}
-
-.pgl-rows span:nth-child(-n + 3) {
-	color: var(--muted-foreground);
-}
-
-/* The status bar, in the colour of the result. */
-.pgl-status {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 14px;
-	height: 24px;
-	padding: 0 12px;
-	border-top: 1px solid var(--inner-line);
-	background: var(--panel);
-	color: var(--muted-foreground);
-	font: 9.5px var(--font-mono);
-	transition: background 0.3s;
-}
-
-.pgl-status span:first-child {
-	font-weight: 600;
-}
-
-.pgl-status.ok {
-	background: color-mix(in srgb, var(--success) 13%, var(--background));
-}
-
-.pgl-status.ok span:first-child {
-	color: var(--success);
-}
-
-.pgl-status.warn {
-	background: color-mix(in srgb, var(--warning) 13%, var(--background));
-}
-
-.pgl-status.warn span:first-child {
-	color: var(--warning);
-}
-
-.pgl-status em {
-	margin-left: auto;
-	font-style: normal;
-}
-
-.pgl-cursor {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 18px;
-	height: 18px;
-	fill: #fff;
-	stroke: #111;
-	stroke-width: 1.4px;
-	stroke-linejoin: round;
-	filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
-	transition-property: transform;
-	transition-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
-	pointer-events: none;
-}
-
-/* The compact window for phones: the rail in two rows and the panes stacked. */
-.pgl-win.is-compact .pgl-rail {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	row-gap: 10px;
-}
-
-.pgl-win.is-compact .pgl-rail li::after,
-.pgl-win.is-compact .pgl-ptabs small,
-.pgl-win.is-compact .pgl-route {
-	display: none;
-}
-
-.pgl-win.is-compact .pgl-split {
-	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.pgl-win.is-compact .pgl-pane + .pgl-pane {
-	border-left: 0;
-	border-top: 1px solid var(--inner-line);
-}
-
-.pgl-win.is-compact .pgl-panel {
-	height: 150px;
-}
-
-.pgl-win.is-compact .pgl-diag {
-	white-space: pre-wrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.pgl-out,
-	.pgl-pbody {
-		transition: none;
+	to {
+		clip-path: inset(0 0 0 0);
 	}
 }
 
@@ -2486,7 +2068,7 @@ footer a {
 		padding: 48px 0 56px;
 	}
 
-	/* On a phone the mark would only push the window down; the header's logo carries it. */
+	/* On a phone the mark would only push the terminal down; the header's logo carries it. */
 	.babel-mark {
 		display: none;
 	}

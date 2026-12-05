@@ -53,6 +53,11 @@ separately from syntax coverage, and every figure comes from the checker.
     alternative no case can measure. It is never met and does not block its form.
 - `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
   `reason` and `replaced_by` (live obligation ids). A retired id is never reused.
+- `unsigned-signoffs.toml` (optional): the link indexes, `form-links` and `function-links`, left
+  unsigned for now, each `[[unsigned]]` with `subject`, `reason` and `removed_by`. The measure and
+  `--files-only` fail on a link index `reviews/results.toml` does not sign off at its current
+  SHA-256 unless this file lists it, and on a listed one it does sign off. The list may only
+  shrink: an entry the target branch's baseline does not list fails.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 

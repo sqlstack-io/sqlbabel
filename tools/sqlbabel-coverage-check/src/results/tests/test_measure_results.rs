@@ -6,21 +6,56 @@ use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, citing, corrected,
-    corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant, measure_with,
-    nothing, obligation, statement, typed_credits,
+    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, arity_credits, citing,
+    corrected, corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant,
+    measure_with, nothing, obligation, statement, strings, typed_credits, unfitted_problems,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
-    CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase, LinkTestCase,
-    ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
+    ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase,
+    LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
     PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
-    ToleranceTestCase, TypedCallTestCase,
+    ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
 const LENGTH_TYPES: &str = "[[form]]\nid = \"sf.functions.length\"\nfirst = [\"TEXT\", \"VARCHAR\"]\n\n\
                             [[form]]\nid = \"sf.functions.length-geometry\"\nfirst = [\"LSEG\"]\n";
+
+/// SQLite's aggregate MIN takes one argument and its scalar MIN two or more.
+const MIN_FORMS: &[(&str, &str)] = &[
+    ("sf.functions.min-aggregate", "MIN ( <x> )"),
+    ("sf.functions.min-scalar", "MIN ( <x> , <y> [ , ... ] )"),
+];
+/// SQLite's DATETIME, with any modifiers, and its modifiers page, whose grammar writes one.
+const DATETIME_FORMS: &[(&str, &str)] = &[
+    (
+        "sf.functions.datetime",
+        "DATETIME ( [ <time-value> [ , <modifier> ... ] ] )",
+    ),
+    (
+        "sf.functions.datetime-modifiers",
+        "DATETIME ( <time-value> , { 'NNN days' | 'start of month' | 'utc' } )",
+    ),
+];
+/// Databricks' DATE_ADD of days, and of a unit.
+const DATE_ADD_FORMS: &[(&str, &str)] = &[
+    (
+        "sf.functions.date-add",
+        "DATE_ADD ( <start_date> , <num_days> )",
+    ),
+    (
+        "sf.functions.date-add3",
+        "DATE_ADD ( <unit> , <value> , <expr> )",
+    ),
+];
+/// Databricks' HASH, whose `, ...` repeats its one argument.
+const HASH_FORMS: &[(&str, &str)] = &[("sf.functions.hash", "HASH ( <expr1> , ... )")];
+/// Snowflake's DATEADD, whose rule's shape leaves out the date part.
+const DATEADD_FORMS: &[(&str, &str)] = &[(
+    "sf.functions.dateadd",
+    "DATEADD( <date_or_time_part>, <value>, <date_or_time_expr> )",
+)];
 
 const COUNT_IF: &str = "sf.functions.count-if";
 const IFF: &str = "sf.functions.iff";
@@ -38,7 +73,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "refused for one recorded type: not matching",
@@ -50,7 +85,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a guard raised where Snowflake returned rows",
@@ -61,7 +96,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "types only beside a match: the match decides, then the obligations",
@@ -69,7 +104,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "only a matching error: no rows compared, so not matching",
@@ -77,7 +112,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a refusal Snowflake also refused to compile counts as a matching error",
@@ -85,7 +120,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "rows beside a refusal Snowflake also refused to compile: not refused",
@@ -96,7 +131,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::NoObligations,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "types only: syntax only, never matching",
@@ -104,7 +139,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::SyntaxOnly,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "converts but nothing recorded: a missing receipt counts against the form",
@@ -112,7 +147,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a pending case beside a matching one still counts against the form",
@@ -123,7 +158,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Refused,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "a differing replay outranks a refusal",
@@ -135,7 +170,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Differs,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "no recorded statement",
@@ -143,7 +178,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list: nothing,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
         FormStateTestCase {
             description: "listed and signed off: out of the denominator",
@@ -151,7 +186,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: list_signoff,
             expected_state: ResultState::NotTranslatable,
-            expected_translatable: 16,
+            expected_translatable: 18,
         },
         FormStateTestCase {
             description: "listed without a sign-off: still counted",
@@ -159,7 +194,7 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             list,
             review: nothing,
             expected_state: ResultState::Unmeasured,
-            expected_translatable: 17,
+            expected_translatable: 19,
         },
     ];
     for test_case in test_cases {
@@ -790,6 +825,26 @@ fn given_call_shapes_when_measuring_then_each_call_credits_only_its_own_form() {
             constructs: &["fn:RANK", "call_over:RANK", "node:window_function"],
             expected_forms: &["sf.functions.window.rank"],
         },
+        CallShapeTestCase {
+            description: "a plain call credits a form whose named argument is optional",
+            constructs: &["fn:SEARCH"],
+            expected_forms: &["sf.functions.search"],
+        },
+        CallShapeTestCase {
+            description: "a call with named arguments credits a form whose named argument is optional",
+            constructs: &["fn:SEARCH", "call_named:SEARCH"],
+            expected_forms: &["sf.functions.search"],
+        },
+        CallShapeTestCase {
+            description: "a plain call never credits a form whose named argument is required",
+            constructs: &["fn:FLATTEN"],
+            expected_forms: &[],
+        },
+        CallShapeTestCase {
+            description: "a call with named arguments credits a form whose named argument is required",
+            constructs: &["fn:FLATTEN", "call_named:FLATTEN"],
+            expected_forms: &["sf.functions.flatten"],
+        },
     ];
     for test_case in test_cases {
         let statements = vec![statement(
@@ -968,10 +1023,10 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
             constructs: BY_NAME,
-            description: "without argument types, a typed call links by name, as before",
+            description: "without argument types, a call both forms' arity fits is ambiguous and credits neither",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: "",
-            expected_forms: Ok(&["sf.functions.length", "sf.functions.length-geometry"]),
+            expected_forms: Ok(&[]),
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
@@ -1126,5 +1181,197 @@ fn given_a_not_translatable_group_when_recording_the_baseline_then_it_lists_the_
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_calls_as_written_when_measuring_then_each_credits_only_the_forms_its_argument_count_fits()
+{
+    let test_cases = [
+        ArityTestCase {
+            description: "an aggregate MIN of one argument credits the aggregate form, not the scalar one",
+            forms: MIN_FORMS,
+            calls: &[("MIN", 1, true)],
+            expected_forms: &["sf.functions.min-aggregate"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a scalar MIN of three arguments credits the scalar form, not the aggregate one",
+            forms: MIN_FORMS,
+            calls: &[("MIN", 3, true)],
+            expected_forms: &["sf.functions.min-scalar"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "DATETIME without a modifier credits DATETIME, not the modifiers form",
+            forms: DATETIME_FORMS,
+            calls: &[("DATETIME", 1, true)],
+            expected_forms: &["sf.functions.datetime"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "DATETIME with one modifier fits both forms, so it is ambiguous and credits neither",
+            forms: DATETIME_FORMS,
+            calls: &[("DATETIME", 2, true)],
+            expected_forms: &[],
+            expected_ambiguous: &["DATETIME/2"],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a Databricks DATE_ADD of two arguments credits the days form",
+            forms: DATE_ADD_FORMS,
+            calls: &[("DATE_ADD", 2, true)],
+            expected_forms: &["sf.functions.date-add"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a Databricks DATE_ADD of three arguments credits the unit form; its parsed call outranks a shape of two",
+            forms: DATE_ADD_FORMS,
+            calls: &[("DATE_ADD", 3, true), ("DATE_ADD", 2, false)],
+            expected_forms: &["sf.functions.date-add3"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a call of one argument fits a grammar whose `, ...` repeats that argument",
+            forms: HASH_FORMS,
+            calls: &[("HASH", 1, true)],
+            expected_forms: &["sf.functions.hash"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a parsed call whose count the grammar does not take credits nothing",
+            forms: DATEADD_FORMS,
+            calls: &[("DATEADD", 2, true)],
+            expected_forms: &[],
+            expected_ambiguous: &[],
+            expected_unfitted: &["DATEADD/2"],
+        },
+        ArityTestCase {
+            description: "a rule's shape is never checked for its count, so it still credits the form",
+            forms: DATEADD_FORMS,
+            calls: &[("DATEADD", 2, false)],
+            expected_forms: &["sf.functions.dateadd"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+        ArityTestCase {
+            description: "a rule's shape both forms fit credits both, never ambiguous",
+            forms: MIN_FORMS,
+            calls: &[("MIN", 5, false)],
+            expected_forms: &["sf.functions.min-aggregate", "sf.functions.min-scalar"],
+            expected_ambiguous: &[],
+            expected_unfitted: &[],
+        },
+    ];
+
+    for test_case in test_cases {
+        let (forms, ambiguous, unfitted) = arity_credits(test_case.forms, test_case.calls);
+
+        assert_eq!(
+            (forms.as_slice(), ambiguous, unfitted),
+            (
+                test_case.expected_forms,
+                strings(test_case.expected_ambiguous),
+                strings(test_case.expected_unfitted)
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_unfitted_cases_list_when_measuring_then_it_must_name_exactly_the_cases_whose_calls_fit_no_count_of_their_form()
+ {
+    const LISTED: &str = "[[case]]\nform = \"sf.functions.dateadd\"\n\
+        case = \"cases/translation/functions/dateadd.toml#t1\"\n";
+    const INTERVAL_LINK: &str =
+        "[[link]]\nconstructs = [\"node:interval\"]\nforms = [\"sf.functions.dateadd\"]\n";
+    const EXTRA: &str = "[[case]]\nform = \"sf.functions.dateadd\"\n\
+        case = \"cases/translation/functions/dateadd.toml#t2\"\n";
+    let test_cases = [
+        UnfittedCaseTestCase {
+            description: "a case whose call fits its form's argument count is not unfitted",
+            calls: &[("DATEADD", 3)],
+            constructs: &[],
+            links: "",
+            listed: "",
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "a listed case whose call fits none of its form's counts holds",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: LISTED,
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "an unfitted case the list lacks fails the measure",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: "",
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: its calls fit none",
+            ],
+        },
+        UnfittedCaseTestCase {
+            description: "a case whose call misfits but which reaches its form through a link is not unfitted",
+            calls: &[("DATEADD", 2)],
+            constructs: &["node:interval"],
+            links: INTERVAL_LINK,
+            listed: "",
+            expected_problems: &[],
+        },
+        UnfittedCaseTestCase {
+            description: "a stale list, missing the unfitted case and naming another, fails on both",
+            calls: &[("DATEADD", 2)],
+            constructs: &[],
+            links: "",
+            listed: EXTRA,
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: its calls fit none",
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t2: the measure does not find it",
+            ],
+        },
+        UnfittedCaseTestCase {
+            description: "a listed case whose call now fits fails the measure",
+            calls: &[("DATEADD", 3)],
+            constructs: &[],
+            links: "",
+            listed: LISTED,
+            expected_problems: &[
+                "unfitted case sf.functions.dateadd cases/translation/functions/dateadd.toml#t1: the measure does not find it",
+            ],
+        },
+    ];
+
+    for test_case in test_cases {
+        let problems = unfitted_problems(
+            DATEADD_FORMS[0],
+            (test_case.calls, test_case.constructs, test_case.links),
+            test_case.listed,
+        );
+
+        assert_eq!(
+            problems.len(),
+            test_case.expected_problems.len(),
+            "{}: {problems:?}",
+            test_case.description
+        );
+        for (problem, expected) in problems.iter().zip(test_case.expected_problems) {
+            assert!(
+                problem.starts_with(expected),
+                "{}: {problem}",
+                test_case.description
+            );
+        }
     }
 }

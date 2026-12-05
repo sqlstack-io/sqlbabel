@@ -1,5 +1,6 @@
 pub(crate) mod constructs;
 pub(crate) mod databricks_effect_spellings;
+pub(crate) mod input_fixture;
 pub(crate) mod outcomes;
 pub(crate) mod postgres_effect_spellings;
 pub(crate) mod postgres_spellings;

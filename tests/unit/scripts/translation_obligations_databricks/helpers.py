@@ -111,6 +111,15 @@ def retired_list(*, root: Path, ids: tuple[str, ...]) -> list[str]:
     return ["--retired", str(retired)]
 
 
+def unfitted_list(*, root: Path, cases: tuple[str, ...]) -> list[str]:
+    """Build arguments naming an unfitted-cases list of `cases`, each a case of the ABS form."""
+    unfitted: Path = root / "unfitted.toml"
+    unfitted.write_text(
+        "".join(f'[[case]]\nform = "db.functions.abs"\ncase = "{case}"\n' for case in cases)
+    )
+    return ["--unfitted", str(unfitted)]
+
+
 def grammar_list(*, root: Path, digest: str) -> list[str]:
     """Build arguments naming a grammar list for abs and a review signing `digest`."""
     grammar: Path = root / "grammar-obligations.toml"

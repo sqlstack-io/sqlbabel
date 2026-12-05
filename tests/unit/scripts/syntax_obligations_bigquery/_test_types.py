@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -72,3 +72,12 @@ class OperandFillTestCase:
     description: str
     form: str
     expected_fills: dict[str, str]
+
+
+@dataclass(frozen=True)
+class SignatureFillTestCase:
+    description: str
+    form: str
+    family: str
+    expected_fills: dict[str, str]
+    expected_clauses: dict[str, str] = field(default_factory=dict)

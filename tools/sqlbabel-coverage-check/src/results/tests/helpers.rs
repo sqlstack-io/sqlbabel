@@ -6,12 +6,14 @@ use std::path::Path;
 use crate::check::tests::helpers::{sha256, verified_tree, write};
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::load_coverage::load_coverage;
+use crate::results::_helpers::links::function_index;
 use crate::results::constants::{
     CALL, CALL_PREFIXES, EFFECT_RESULTS_DIR, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS,
     PROBE_PHASES, STATEMENTS_FORMAT,
 };
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
+use crate::results::main::link_signoff_problems::link_signoff_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
@@ -25,6 +27,10 @@ use crate::results::models::{
 pub(crate) const LINKS: &str = "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"sf.query.select\"]\n\
     [[link]]\nconstructs = [\"fn:IFF\", \"node:window_function\"]\nforms = [\"sf.query.select.top\"]\n\
     [[no_form]]\nconstructs = [\"node:column\"]\nreason = \"part of other forms\"\n";
+/// Lists both link subjects as unsigned, for the fixtures whose commands check other things.
+pub(crate) const UNSIGNED_LINKS: &str = "[[unsigned]]\nsubject = \"form-links\"\nreason = \"a fixture\"\n\
+    removed_by = \"nothing\"\n[[unsigned]]\nsubject = \"function-links\"\nreason = \"a fixture\"\n\
+    removed_by = \"nothing\"\n";
 /// The reason of the fixture's one not-translatable group.
 const LIST_REASON: &str = "DuckDB has no such thing";
 
@@ -37,8 +43,8 @@ fn call_form(id: &str, grammar: &str) -> String {
     )
 }
 
-/// Call shapes the fixture catalogue tells apart: plain, windowed, keyword and bare forms.
-pub(crate) const SHAPE_FORMS: [(&str, &str); 13] = [
+/// Call shapes the fixture catalogue tells apart: plain, windowed, keyword, named and bare forms.
+pub(crate) const SHAPE_FORMS: [(&str, &str); 15] = [
     ("sf.functions.sum", "SUM( <x> )"),
     (
         "sf.functions.sum-over",
@@ -73,6 +79,8 @@ pub(crate) const SHAPE_FORMS: [(&str, &str); 13] = [
         "SUBSTRING( <s> SIMILAR <p> ESCAPE <e> )",
     ),
     ("sf.functions.window.rank", "RANK()"),
+    ("sf.functions.search", "SEARCH( <x> [ , mode => <m> ] )"),
+    ("sf.functions.flatten", "FLATTEN( input => <x> )"),
 ];
 
 /// Links beside `LINKS`: MATCH_RECOGNIZE, and IFF linked by name only within it, as a row-pattern function is.
@@ -271,6 +279,7 @@ pub(crate) fn typed_credits(
                     .iter()
                     .map(|family| (*family).to_owned())
                     .collect(),
+                parsed: true,
             })
             .collect(),
         constructs: constructs.iter().map(|key| (*key).to_owned()).collect(),
@@ -289,6 +298,139 @@ pub(crate) fn typed_credits(
         .map(|(id, _)| *id)
         .filter(|id| credited(&report, id))
         .collect())
+}
+
+/// The forms among `forms`, each an id and its grammar, that one matching statement credits by name, its ambiguous calls and its calls no form fits, when it makes `calls`: each a name, an argument count and whether a parser walk recorded it.
+pub(crate) fn arity_credits(
+    forms: &[(&'static str, &str)],
+    calls: &[(&str, usize, bool)],
+) -> (Vec<&'static str>, Vec<String>, Vec<String>) {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let added: String = forms
+        .iter()
+        .map(|(id, grammar)| call_form(id, grammar))
+        .collect();
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    std::fs::write(&catalogue, format!("{text}{added}")).expect("catalogue written");
+    let translation = directory.path().join("translation");
+    for name in [
+        "not-translatable.toml",
+        "reviews/results.toml",
+        "obligations/functions.toml",
+    ] {
+        write(&translation, name, "");
+    }
+    write(&translation, "form-links.toml", LINKS);
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)
+        .expect("files load");
+    let constructs: Vec<String> = calls
+        .iter()
+        .map(|(name, _, _)| format!("{FUNCTION_PREFIX}{name}"))
+        .collect();
+    let constructs: Vec<&str> = constructs.iter().map(String::as_str).collect();
+    let statement = RecordedStatement {
+        calls: calls
+            .iter()
+            .map(|(name, count, parsed)| RecordedCall {
+                name: (*name).to_owned(),
+                arguments: vec!["untyped".to_owned(); *count],
+                parsed: *parsed,
+            })
+            .collect(),
+        ..statement("f.toml#c", StatementOutcome::Matching, &constructs)
+    };
+    let report = measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![statement],
+        },
+    )
+    .expect("measured");
+    let credited = forms
+        .iter()
+        .map(|(id, _)| *id)
+        .filter(|id| credited(&report, id))
+        .collect();
+    let ambiguous = report
+        .ambiguous_calls
+        .get("f.toml#c")
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect();
+    let unfitted = report
+        .unfitted_calls
+        .get("f.toml#c")
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect();
+    (credited, ambiguous, unfitted)
+}
+
+/// The case file, under the cases root, that names DATEADD's form.
+const UNFITTED_FILE: &str = "translation/functions/dateadd.toml";
+
+/// The problems measuring the one statement of the case file naming `form`, whose grammar is `grammar`, makes, when its parsed calls are `calls`, each a name and argument count, it also uses `constructs`, `links` join `LINKS`, and `listed` is `unfitted-cases.toml`.
+pub(crate) fn unfitted_problems(
+    (form, grammar): (&'static str, &str),
+    (calls, constructs, links): (&[(&str, usize)], &[&str], &str),
+    listed: &str,
+) -> Vec<String> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    std::fs::write(&catalogue, format!("{text}{}", call_form(form, grammar)))
+        .expect("catalogue written");
+    let translation = directory.path().join("translation");
+    for name in [
+        "not-translatable.toml",
+        "reviews/results.toml",
+        "obligations/functions.toml",
+    ] {
+        write(&translation, name, "");
+    }
+    write(&translation, "form-links.toml", &format!("{LINKS}{links}"));
+    write(&translation, "unfitted-cases.toml", listed);
+    let cases = directory.path().join("cases");
+    write(&cases, UNFITTED_FILE, &format!("construct = \"{form}\"\n"));
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &cases), &coverage).expect("files load");
+    let constructs: Vec<String> = calls
+        .iter()
+        .map(|(name, _)| format!("{FUNCTION_PREFIX}{name}"))
+        .chain(constructs.iter().map(|key| (*key).to_owned()))
+        .collect();
+    let constructs: Vec<&str> = constructs.iter().map(String::as_str).collect();
+    let reference = format!("{UNFITTED_FILE}#t1");
+    let statement = RecordedStatement {
+        calls: calls
+            .iter()
+            .map(|(name, count)| RecordedCall {
+                name: (*name).to_owned(),
+                arguments: vec!["untyped".to_owned(); *count],
+                parsed: true,
+            })
+            .collect(),
+        ..statement(&reference, StatementOutcome::Matching, &constructs)
+    };
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![statement],
+        },
+    )
+    .err()
+    .unwrap_or_default()
 }
 
 /// Whether a statement links to the form `id` in `report`.
@@ -926,6 +1068,7 @@ pub(crate) fn stray_count_if(
         calls: vec![RecordedCall {
             name: "COUNT_IF".to_owned(),
             arguments: vec!["INT4".to_owned()],
+            parsed: true,
         }],
         error_sqlstate: sqlstate.map(str::to_owned),
         ..statement(reference, outcome, &["node:select", "fn:COUNT_IF"])
@@ -958,4 +1101,50 @@ pub(crate) fn measure_no_overload(
             statements,
         },
     )
+}
+
+/// A SHA-256 neither link file of the fixture hashes to: the hash of an earlier version.
+pub(crate) const STALE_SHA256: &str =
+    "0000000000000000000000000000000000000000000000000000000000000000";
+
+/// The fixture's link sign-off problems with `review` as `reviews/results.toml` and `unsigned` as `unsigned-signoffs.toml`, or the problems loading them; `{form}` and `{function}` in `review` stand for the two links' current SHA-256s.
+pub(crate) fn signoff_problems(review: &str, unsigned: &str) -> Result<Vec<String>, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let function = function_index(&coverage, &BTreeMap::new()).sha256;
+    let form = content_sha256(LINKS.as_bytes());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(&translation, "not-translatable.toml", "");
+    write(&translation, "obligations/functions.toml", "");
+    let review = review
+        .replace("{form}", &form)
+        .replace("{function}", &function);
+    write(&translation, "reviews/results.toml", &review);
+    write(&translation, "unsigned-signoffs.toml", unsigned);
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    Ok(link_signoff_problems(&coverage, &files))
+}
+
+/// A reviewer's sign-off of the link subject `subject` at `sha256`.
+pub(crate) fn link_signoff(subject: &str, sha256: &str) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"{subject}\"\nsha256 = \"{sha256}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-05T00:00:00Z\"\n"
+    )
+}
+
+/// An `unsigned-signoffs.toml` entry for the link subject `subject`.
+pub(crate) fn unsigned_entry(subject: &str) -> String {
+    format!(
+        "[[unsigned]]\nsubject = \"{subject}\"\nreason = \"not reviewed yet\"\n\
+         removed_by = \"a review of the links\"\n"
+    )
+}
+
+/// `values` as owned strings.
+pub(crate) fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
 }

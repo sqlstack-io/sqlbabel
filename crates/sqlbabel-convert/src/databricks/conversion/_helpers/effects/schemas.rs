@@ -14,7 +14,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     BINARY_COLLATION, CREATE_SCHEMA_KEYS, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS,
-    INERT_STATEMENT, LOWER_CASE_COLLATION, SCRIPT_ONLY_METADATA, SHOWN_SCHEMA_COLUMN,
+    INERT_STATEMENT, LOWER_CASE_COLLATION, REJECTED_RULE, SCRIPT_ONLY_METADATA,
+    SHOWN_SCHEMA_COLUMN,
 };
 
 /// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] [catalog.]name [COMMENT 'text'] [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, in the case's catalog or one the case created, with properties only of the user's own keys, which nothing reads; DuckDB stores no comment, so the catalog keeps it, relying on script_only_metadata.
@@ -70,13 +71,8 @@ pub(crate) fn create_schema(
         if if_not_exists { "IF NOT EXISTS " } else { "" },
     );
     if catalog.schema(&key).is_some() {
-        return match if_not_exists {
-            true => Ok(sql),
-            false => Err(refused(
-                "create_schema",
-                format!("`{key}` exists, and Databricks raises an error DuckDB words otherwise"),
-            )),
-        };
+        let _rule = (!if_not_exists).then(|| log.rule(REJECTED_RULE));
+        return Ok(sql);
     }
     let (mut lower_case, mut comment) = (false, None);
     for property in list(create, "properties") {

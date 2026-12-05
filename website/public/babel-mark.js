@@ -1,7 +1,7 @@
 // The hero mark: the SQLBabel mark as two dot-shaded discs turning slowly, the yellow one over the
 // ink one, each with a speech bubble's tail on opposite sides. Drawn like the stacks on
-// sqlstack.io. The canvas is decoration only; a click or tap on the mark sends a ripple through its
-// dots.
+// sqlstack.io. The canvas is decoration only; a click or tap on the mark knocks the disc nearest it,
+// as on sqlstack.io, and the discs spring back.
 (() => {
 	const root = document.querySelector('[data-babel-mark]');
 	if (!root) return;
@@ -46,14 +46,18 @@
 	let cy = 0;
 	let dpr = 1;
 	let background = [255, 255, 255];
+	// On a light page the dots are drawn larger and more opaque, or the yellow fades into the white.
+	let ink = { size: 1, alpha: 0.3 };
 	let angle = 0.9;
-	let now = 0;
-	const ripples = [];
-	const RIPPLE_SECONDS = 1.6;
+	// Each disc's offset from its place on screen, and its velocity, while it springs back.
+	LAYERS.forEach((layer) => (layer.o = { x: 0, y: 0, vx: 0, vy: 0 }));
+	const kicks = [];
 
 	function readColours() {
 		const style = getComputedStyle(root);
 		background = rgb(style.getPropertyValue('--background'));
+		const lightPage = background[0] + background[1] + background[2] > 3 * 128;
+		ink = lightPage ? { size: 1.3, alpha: 0.75 } : { size: 1, alpha: 0.3 };
 		for (const layer of LAYERS) layer.rgb = rgb(style.getPropertyValue(layer.colour));
 	}
 
@@ -77,42 +81,26 @@
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ctx.clearRect(0, 0, width, height);
 		const dot = scale / 150;
-		const band = scale * 0.22;
-		const waves = ripples
-			.map((q) => ({ x: q.x, y: q.y, age: (now - q.t) / 1000 }))
-			.filter((q) => q.age < RIPPLE_SECONDS)
-			.map((q) => ({ x: q.x, y: q.y, r: q.age * scale * 2.6, fade: 1 - q.age / RIPPLE_SECONDS }));
+		const baseX = cx;
+		const baseY = cy;
 
 		for (let i = LAYERS.length - 1; i >= 0; i -= 1) {
 			const layer = LAYERS[i];
+			cx = baseX + layer.o.x;
+			cy = baseY + layer.o.y;
 			const buckets = [[], [], [], [], []];
 			const add = ([x, y], light) => buckets[Math.min(4, Math.max(0, Math.floor(light * 5)))].push(x, y);
 			const flush = () => {
 				buckets.forEach((points, b) => {
 					if (!points.length) return;
 					const light = (b + 0.5) / 5;
-					const r = dot * (0.45 + 1.1 * light);
+					const r = dot * ink.size * (0.45 + 1.1 * light);
 					ctx.beginPath();
 					for (let p = 0; p < points.length; p += 2) {
-						// Dots on a passing ripple swell and are pushed outwards from where the click landed.
-						let x = points[p];
-						let y = points[p + 1];
-						let k = 0;
-						for (const q of waves) {
-							const dx = x - q.x;
-							const dy = y - q.y;
-							const d = Math.hypot(dx, dy) || 1;
-							const push = Math.exp(-(((d - q.r) / band) ** 2)) * q.fade;
-							if (push < 0.01) continue;
-							x += (dx / d) * push * scale * 0.07;
-							y += (dy / d) * push * scale * 0.07;
-							k += push;
-						}
-						const size = r * (1 + 1.3 * Math.min(1, k));
-						ctx.moveTo(x + size, y);
-						ctx.arc(x, y, size, 0, Math.PI * 2);
+						ctx.moveTo(points[p] + r, points[p + 1]);
+						ctx.arc(points[p], points[p + 1], r, 0, Math.PI * 2);
 					}
-					ctx.globalAlpha = Math.min(1, 0.3 + 0.7 * light);
+					ctx.globalAlpha = Math.min(1, ink.alpha + (1 - ink.alpha) * light);
 					ctx.fillStyle = `rgb(${layer.rgb})`;
 					ctx.fill();
 					points.length = 0;
@@ -189,6 +177,8 @@
 			flush();
 			tail(true);
 		}
+		cx = baseX;
+		cy = baseY;
 	}
 
 	let onScreen = true;
@@ -204,11 +194,27 @@
 			return;
 		}
 		last = time;
-		now = time;
-		while (ripples.length && time - ripples[0].t > RIPPLE_SECONDS * 1000) ripples.shift();
 		if (moving()) angle += (elapsed / 1000) * ((Math.PI * 2) / TURN_SECONDS);
+		// Knocked discs spring back, with a little overshoot.
+		while (kicks.length && kicks[0].at <= time) {
+			const k = kicks.shift();
+			k.o.vx += k.vx;
+			k.o.vy += k.vy;
+		}
+		let bouncing = kicks.length > 0;
+		const sub = elapsed / 1000 / 4;
+		for (const { o } of LAYERS) {
+			for (let i = 0; i < 4; i += 1) {
+				o.vx += (-90 * o.x - 6 * o.vx) * sub;
+				o.vy += (-90 * o.y - 6 * o.vy) * sub;
+				o.x += o.vx * sub;
+				o.y += o.vy * sub;
+			}
+			if (Math.abs(o.x) + Math.abs(o.y) + (Math.abs(o.vx) + Math.abs(o.vy)) / 20 > 0.05) bouncing = true;
+			else o.x = o.y = o.vx = o.vy = 0;
+		}
 		draw();
-		if (moving() || ripples.length) frame = requestAnimationFrame(tick);
+		if (moving() || bouncing) frame = requestAnimationFrame(tick);
 		else last = 0;
 	}
 	const wake = () => {
@@ -228,16 +234,31 @@
 		draw();
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 	document.addEventListener('visibilitychange', wake);
-	// A click on the empty background over the mark ripples it. The canvas itself takes no pointer
-	// events, so text selection still starts there; the playground window and text keep their clicks.
+	// The disc nearest the click is pushed away from it, and the push runs on into the other disc.
+	function knock(x, y) {
+		const at = performance.now();
+		const V = scale * 3;
+		const mid = LAYERS.map((layer) => cy + scale * (layer.top + HEIGHT / 2) * COS);
+		const near = mid.reduce((b, m, i) => (Math.abs(m - y) < Math.abs(mid[b] - y) ? i : b), 0);
+		const reach = Math.max(0.35, 1 - Math.max(0, Math.hypot(x - cx, y - mid[near]) - scale * 1.1) / (scale * 2));
+		const dx = cx - x;
+		const dy = (mid[near] - y) * 0.5;
+		const len = Math.hypot(dx, dy) || 1;
+		LAYERS.forEach((layer, i) => {
+			const f = reach * 0.55 ** Math.abs(i - near);
+			kicks.push({ o: layer.o, at: at + 60 * Math.abs(i - near), vx: (dx / len) * V * f, vy: (dy / len) * V * f });
+		});
+		kicks.sort((a, b) => a.at - b.at);
+	}
+	// A click on the empty background over the mark knocks it. The canvas itself takes no pointer
+	// events, so text selection still starts there; the terminal and text keep their clicks.
 	document.querySelector('main').addEventListener('click', (e) => {
 		if (reduced.matches || !e.target.matches('main, .hero, .hero-text, .hero-visual')) return;
 		const box = canvas.getBoundingClientRect();
 		const x = e.clientX - box.left;
 		const y = e.clientY - box.top;
 		if (x < 0 || y < 0 || x > box.width || y > box.height) return;
-		ripples.push({ x, y, t: performance.now() });
-		if (ripples.length > 4) ripples.shift();
+		knock(x, y);
 		wake();
 	});
 	reduced.addEventListener('change', wake);

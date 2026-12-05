@@ -59,6 +59,9 @@ pub struct RecordedStatement {
 pub struct RecordedCall {
     pub name: String,
     pub arguments: Vec<String>,
+    /// Whether a parser walk recorded the call, so `arguments` are its arguments as written and their count is checked against the form's grammar; false for a rule's shape, checked by first argument only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub parsed: bool,
 }
 
 /// What an effect statement's receipt must name: the SHA-256 of each part of its case, and how many statements and probes the case has.
@@ -448,10 +451,33 @@ pub struct ResultsFiles {
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
     pub unreached: BTreeSet<String>,
+    /// The cases `unfitted-cases.toml` lists, as `<form> <case>`.
+    pub unfitted: BTreeSet<String>,
+    /// The form each translation case file names, by its path relative to the cases root.
+    pub case_forms: BTreeMap<String, String>,
     /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The link subjects `unsigned-signoffs.toml` lists: each may stay unsigned.
+    pub unsigned_signoffs: BTreeSet<String>,
+}
+
+/// `unsigned-signoffs.toml`: link sign-offs left unsigned for now.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnsignedSignoffsFile {
+    #[serde(default, rename = "unsigned")]
+    pub entries: Vec<UnsignedSignoff>,
+}
+
+/// One link subject left unsigned: why, and the work whose sign-off removes the entry.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnsignedSignoff {
+    pub subject: String,
+    pub reason: String,
+    pub removed_by: String,
 }
 
 /// `corrected-forms.toml`: forms whose state at the base was an over-credit.
@@ -501,6 +527,22 @@ pub struct UnreachedCitationsFile {
 #[serde(deny_unknown_fields)]
 pub struct UnreachedCitation {
     pub obligation: String,
+    pub case: String,
+}
+
+/// `unfitted-cases.toml`: the cases whose parsed calls fit none of their own form's argument counts.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCasesFile {
+    #[serde(default, rename = "case")]
+    pub cases: Vec<UnfittedCase>,
+}
+
+/// One unfitted case: the form its file names and the case, as an obligation cites it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnfittedCase {
+    pub form: String,
     pub case: String,
 }
 
@@ -675,6 +717,13 @@ pub struct ResultsReport {
     /// The entries `corrected-forms.toml` lists, signed or not.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The link subjects `unsigned-signoffs.toml` lists.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unsigned_signoffs: Vec<String>,
+    /// The recorded calls two forms of their name both fit, by statement, each as `NAME/<count>`: they credit neither form.
+    pub ambiguous_calls: BTreeMap<String, BTreeSet<String>>,
+    /// The parsed calls no form their statement links by name fits, by statement, each as `NAME/<count>`: they credit no form.
+    pub unfitted_calls: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.
@@ -696,6 +745,9 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// The link subjects `unsigned-signoffs.toml` lists; a later baseline may only drop entries. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unsigned_signoffs: Option<BTreeSet<String>>,
     /// Each form a signed not-translatable group lists, with the group's id. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub not_translatable: BTreeMap<String, String>,

@@ -16834,7 +16834,7 @@
     "sf.functions.generator.generator-rowcount.t001": "met",
     "sf.functions.generator.generator-rowcount.t002": "unmet",
     "sf.functions.generator.generator-rowcount.t003": "met",
-    "sf.functions.generator.generator.t001": "unmet",
+    "sf.functions.generator.generator.t001": "met",
     "sf.functions.generator.generator.t002": "unmet",
     "sf.functions.generator.generator.t003": "met",
     "sf.functions.get-ignore-case.t001": "unmet",
@@ -19300,7 +19300,6 @@
     "sf.functions.datediff.syntax.t002 cases/translation/functions/datediff.syntax.toml#t002_null_date_expr1",
     "sf.functions.datediff.syntax.t003 cases/translation/functions/datediff.syntax.toml#t003_null_date_expr2",
     "sf.functions.datediff.syntax.t004 cases/translation/functions/datediff.syntax.toml#t004_leap",
-    "sf.functions.generator.generator.t001 cases/translation/functions/generator.generator.toml#t001_no_arguments",
     "sf.functions.in.in-2.t001 cases/translation/functions/in.in-2.toml#t001_subquery",
     "sf.functions.in.in-2.t002 cases/translation/functions/in.in-2.toml#t002_not",
     "sf.functions.in.in-2.t003 cases/translation/functions/in.in-2.toml#t003_null_value",
@@ -19314,9 +19313,6 @@
     "sf.functions.like-all.t006 cases/translation/functions/like-all.toml#t006_empty",
     "sf.functions.max.max.syntax.t001 cases/translation/functions/max.max.syntax.toml#t001_plain",
     "sf.functions.min.min.syntax.t001 cases/translation/functions/min.min.syntax.toml#t001_plain",
-    "sf.functions.search.t001 cases/translation/functions/search.toml#t001_or",
-    "sf.functions.search.t004 cases/translation/functions/search.toml#t004_null_search_data",
-    "sf.functions.search.t005 cases/translation/functions/search.toml#t005_empty",
     "sf.functions.to-query.t001 cases/translation/functions/to-query.toml#t001_query",
     "sf.query.join-lateral.t001 cases/translation/query/join-lateral.toml#t001_lateral",
     "sf.query.join-lateral.t002 cases/translation/query/join-lateral.toml#t002_null_key",
@@ -19324,5 +19320,6 @@
     "sf.query.select.select.selecting-specific-columns.t001 cases/translation/query/select.select.selecting-specific-columns.toml#t001_expressions",
     "sf.query.select.select.selecting-specific-columns.t002 cases/translation/query/select.select.selecting-specific-columns.toml#t002_distinct",
     "sf.query.select.select.selecting-specific-columns.t004 cases/translation/query/select.select.selecting-specific-columns.toml#t004_null_expression"
-  ]
+  ],
+  "unsigned_signoffs": []
 }
