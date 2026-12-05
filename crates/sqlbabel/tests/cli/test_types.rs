@@ -115,6 +115,7 @@ pub(crate) struct StrictModeTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) expected_default_mention: &'static str,
+    pub(crate) expected_default_exit_code: i32,
     pub(crate) expected_strict_mention: &'static str,
     pub(crate) expected_strict_exit_code: i32,
 }

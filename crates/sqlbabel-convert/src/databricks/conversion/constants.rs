@@ -323,6 +323,14 @@ pub const COLLECT_ORDER_ERROR: &str =
 pub const SCRIPT_ONLY_METADATA: &str = "script_only_metadata";
 /// The key of `CREATE CATALOG`, whose comment relies on SCRIPT_ONLY_METADATA.
 pub const CREATE_CATALOG_KEY: &str = "stmt_create_catalog";
+/// The key of `CREATE TABLE` defining its own columns, whose column comments rely on SCRIPT_ONLY_METADATA.
+pub const CREATE_TABLE_KEY: &str = "stmt_create_table";
+/// The key of `ALTER TABLE ... ADD COLUMN` of one bare column.
+pub const ADD_COLUMN_KEY: &str = "stmt_alter_table_add_column";
+/// The key of `ALTER TABLE ... ADD COLUMNS (...)`, a parenthesized list, a form apart.
+pub const ADD_COLUMNS_KEY: &str = "stmt_alter_table_add_columns";
+/// The construct of `CREATE VIEW`, whose column comments rely on SCRIPT_ONLY_METADATA.
+pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.

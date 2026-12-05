@@ -18,8 +18,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE, INERT_STATEMENT,
-    SCRIPT_ONLY_METADATA,
+    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE,
+    INERT_STATEMENT, SCRIPT_ONLY_METADATA,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -52,7 +52,13 @@ pub(crate) fn alter_table(
             return Err(refused("alter_table", "the action has no kind".to_owned()));
         };
         let sql = match kind.as_str() {
-            "AddColumn" => add_column(&name, payload, (catalog, log))?,
+            "AddColumn" => {
+                let form = match flag(alter, "columns_parenthesized") {
+                    true => ADD_COLUMNS_KEY,
+                    false => ADD_COLUMN_KEY,
+                };
+                add_column(&name, payload, form, (catalog, log))?
+            }
             "DropColumn" => drop_column(&name, payload, (catalog, log))?,
             "RenameColumn" => rename_column(&name, payload, (catalog, log))?,
             "RenameTable" => {
@@ -77,10 +83,11 @@ pub(crate) fn alter_table(
     Ok(written.join("; "))
 }
 
-/// `ADD COLUMN c type`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused.
+/// `ADD COLUMN c type`, the statement form `form`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused. Its comment, which DuckDB is not told, relies on script_only_metadata.
 fn add_column(
     table: &str,
     payload: &Value,
+    form: &str,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let add = understood(payload, "add_column", &["column", "keyword"])?;
@@ -114,6 +121,9 @@ fn add_column(
         relation_sql(table),
         column_sql(&column)
     );
+    if column.comment.is_some() {
+        log.divergence(SCRIPT_ONLY_METADATA, &format!("syntax:{form}"));
+    }
     relation.columns.push(column);
     Ok(sql)
 }
