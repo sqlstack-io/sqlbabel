@@ -2963,3 +2963,12 @@ ids = [
   "db.expressions.interval-type.interval.o011",
   "db.expressions.interval-type.interval.o012",
 ]
+
+[[retired]]
+retired_in = "7c2138c025a55b92a24a49afa952f528b3b2885d"
+reason = "array_sort's func is read as optional (the page's Returns: if func is omitted, the array is sorted in ascending order), so omitting func is no syntax negative, and the operand obligations are derived again on the reading"
+ids = [
+  "db.functions.array-sort.o002",
+  "db.functions.array-sort.o004",
+  "db.functions.array-sort.o005",
+]
