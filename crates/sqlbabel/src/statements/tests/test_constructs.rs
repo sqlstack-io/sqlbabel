@@ -41,6 +41,34 @@ const KEYWORD_PROBED: &[&str] = &[
 /// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
 const TIMESTAMP_PROBED: &[&str] = &["cast:TIMESTAMP", "cast:TIMESTAMPNTZ", "cast:TIMESTAMPTZ"];
 
+/// Keys a cast writes, and the spelling of a number with a type suffix.
+const CAST_PROBED: &[&str] = &[
+    "cast:BIGINT",
+    "cast:DECIMAL",
+    "cast:FLOAT",
+    "node:cast",
+    "spelling:bigint_literal",
+];
+
+/// Keys of a STRUCT type, which the classifier names OBJECT, and of the OBJECT type.
+const OBJECT_PROBED: &[&str] = &["cast:OBJECT", "spelling:object_type"];
+
+/// Keys that tell apart the forms one Databricks node stands for: IN, LIKE, ILIKE, RLIKE, an interval literal and COLLATE.
+const SHAPE_PROBED: &[&str] = &[
+    "call:RLIKE",
+    "spelling:ilike_pattern",
+    "spelling:ilike_quantified",
+    "spelling:in_list",
+    "spelling:in_subquery",
+    "spelling:interval_day_time",
+    "spelling:interval_year_month",
+    "spelling:like_pattern",
+    "spelling:like_quantified",
+    "spelling:order_by_collate",
+    "spelling:regexp",
+    "spelling:rlike",
+];
+
 /// Keys of Databricks query forms the tree alone does not tell apart: typed number suffixes, raw strings, pipes, stars, EXCEPT, aliases, FILTER, join hints, table functions and GROUPING SETS.
 const QUERY_PROBED: &[&str] = &[
     "fn:GROUPING_SETS",
@@ -177,6 +205,84 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:smallint_literal",
                 "spelling:tinyint_literal",
             ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a number with a type suffix keys its spelling, not a cast",
+            query: "SELECT 5L AS a , 3F AS b , 12.3BD AS c FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["spelling:bigint_literal"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a written cast beside a number with a type suffix keeps its cast keys",
+            query: "SELECT 5L AS a , CAST ( x1 AS BIGINT ) AS b FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["cast:BIGINT", "node:cast", "spelling:bigint_literal"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to OBJECT keys the OBJECT type, not the STRUCT one",
+            query: "SELECT CAST ( x1 AS OBJECT < a : DOUBLE , b : STRING > ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a cast to STRUCT keys the STRUCT type, and a column named object compared with < no OBJECT type",
+            query: "SELECT CAST ( x1 AS STRUCT < a : DOUBLE > ) AS r , object < 2 AS s FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["cast:OBJECT"],
+        },
+        DatabricksConstructsTestCase {
+            description: "IN of a list and IN of a query key their own shapes",
+            query: "SELECT x1 IN ( 1 , 2 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_list"],
+        },
+        DatabricksConstructsTestCase {
+            description: "IN of a query keys no list",
+            query: "SELECT x1 IN ( SELECT 1 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_subquery"],
+        },
+        DatabricksConstructsTestCase {
+            description: "LIKE of one pattern and ILIKE ANY of a list key their own shapes",
+            query: "SELECT x1 LIKE 'a%' AS r , x1 ILIKE ANY ( 'a%' , 'b%' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:ilike_quantified", "spelling:like_pattern"],
+        },
+        DatabricksConstructsTestCase {
+            description: "the RLIKE operator keys its spelling, not RLIKE's positional call",
+            query: "SELECT x1 RLIKE 'a' AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:rlike"],
+        },
+        DatabricksConstructsTestCase {
+            description: "the REGEXP operator keys its spelling, and RLIKE called with arguments its call",
+            query: "SELECT x1 REGEXP 'a' AS r , RLIKE ( x1 , 'b' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["call:RLIKE", "spelling:regexp"],
+        },
+        DatabricksConstructsTestCase {
+            description: "an interval's qualifier keys year-month or day-time",
+            query: "SELECT INTERVAL '1-2' YEAR TO MONTH AS r , INTERVAL '3' MONTH AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_year_month"],
+        },
+        DatabricksConstructsTestCase {
+            description: "a day or hour interval keys day-time",
+            query: "SELECT INTERVAL '3' DAY AS r , INTERVAL '1 02' DAY TO HOUR AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_day_time"],
+        },
+        DatabricksConstructsTestCase {
+            description: "COLLATE on an ordering key keys ORDER BY ... COLLATE, on a value it does not",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY x1 COLLATE UTF8_LCASE , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:order_by_collate"],
+        },
+        DatabricksConstructsTestCase {
+            description: "COLLATE on a value alone keys no ordering",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
         },
         DatabricksConstructsTestCase {
             description: "a pipe, a qualified star and a table alias's column list key their spellings",
