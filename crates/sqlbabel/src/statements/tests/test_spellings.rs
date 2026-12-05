@@ -13,6 +13,7 @@ use crate::statements::_helpers::postgres_spellings::{
     postgres_token_spellings, word_joined_calls,
 };
 use crate::statements::_helpers::spellings::tree_spellings;
+use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
 use crate::statements::tests::test_types::{
     EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase, SqliteSpellingsTestCase,
@@ -315,6 +316,70 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
                 "syntax:numeric_star",
                 "syntax:numeric_slash",
             ],
+        },
+        PostgresSpellingsTestCase {
+            description: "N'...' is the scanner's NCHAR '...', a typed string, and a positional argument after a named one is mixed notation",
+            sql: "SELECT N'ab ', make_interval(days => 1, x1) FROM t",
+            columns: &[("x1", "integer")],
+            expected_keys: &[
+                "spelling:type_string",
+                "spelling:mixed_notation",
+                "spelling:named_arrow",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "an operator PostgreSQL resolves for no operand types keys every form of its spelling, prefix apart",
+            sql: "SELECT - s, x1 - s, s + x1, s * 2.5, ~ s, x1 @@ p FROM t",
+            columns: &[("x1", "integer"), ("s", "text"), ("p", "jsonpath")],
+            expected_keys: &[
+                "syntax:unresolved_prefix_minus",
+                "syntax:unresolved_minus",
+                "syntax:unresolved_plus",
+                "syntax:unresolved_star",
+                "syntax:unresolved_prefix_tilde",
+                "syntax:unresolved_at_at",
+            ],
+            expected_absent_keys: &["syntax:numeric_minus", "syntax:numeric_plus"],
+        },
+        PostgresSpellingsTestCase {
+            description: "operands PostgreSQL resolves, an untyped literal, or operands reached by a tighter operator key no unresolved form",
+            sql: "SELECT - x1, x1 - 2, s || s, s ~ 'a', '1' - x1, d - x1, s::int - 1, x1 * s - 1, s - 1 AT TIME ZONE 'UTC', n - q FROM t",
+            columns: &[
+                ("x1", "integer"),
+                ("s", "text"),
+                ("d", "date"),
+                ("n", "numeric(10, 2)"),
+                ("q", "no_such_type"),
+            ],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "syntax:unresolved_prefix_minus",
+                "syntax:unresolved_minus",
+                "syntax:unresolved_bar_bar",
+                "syntax:unresolved_tilde",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a minus opening a number column or a cast to a number is numeric negation",
+            sql: "SELECT - x1, (- n::numeric) FROM t",
+            columns: &[("x1", "integer"), ("n", "text")],
+            expected_keys: &["syntax:numeric_prefix_minus"],
+            expected_absent_keys: &["syntax:numeric_minus", "syntax:unresolved_prefix_minus"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a minus before a number literal is part of the constant, and one between operands or before a text column negates no number",
+            sql: "SELECT -1, - 2.5, x1 - 1, - s FROM t",
+            columns: &[("x1", "integer"), ("s", "text")],
+            expected_keys: &["syntax:numeric_minus", "syntax:unresolved_prefix_minus"],
+            expected_absent_keys: &["syntax:numeric_prefix_minus"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a minus after a date or number column, before a number column, subtracts and negates nothing",
+            sql: "SELECT d - x1, x1 - x2 FROM t",
+            columns: &[("d", "date"), ("x1", "integer"), ("x2", "integer")],
+            expected_keys: &["syntax:numeric_minus"],
+            expected_absent_keys: &["syntax:numeric_prefix_minus"],
         },
         PostgresSpellingsTestCase {
             description: "a collation COLLATE names is no column reference",
@@ -1202,6 +1267,161 @@ fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with
         assert_eq!(
             (present.as_slice(), !statements.is_empty()),
             (test_case.expected_keys, true),
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sqlite_effect_statements_when_reading_spellings_then_each_part_keys_its_own_form() {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a column CHECK keys the column constraint, not the table constraint",
+            sql: "CREATE TABLE t (a INTEGER CHECK (a > 0), b TEXT)",
+            expected_keys: &[
+                "spelling:column_check",
+                "spelling:column_def",
+                "spelling:create_table_columns",
+            ],
+            expected_absent_keys: &["spelling:table_check"],
+        },
+        EffectSpellingsTestCase {
+            description: "a table CHECK keys the table constraint, not a column one",
+            sql: "CREATE TABLE t (a INTEGER, b TEXT, CHECK (a > 0))",
+            expected_keys: &["spelling:column_def", "spelling:table_check"],
+            expected_absent_keys: &["spelling:column_check"],
+        },
+        EffectSpellingsTestCase {
+            description: "a table PRIMARY KEY without AUTOINCREMENT is the primary-key-or-unique form",
+            sql: "CREATE TABLE t (a INTEGER, b TEXT, PRIMARY KEY (a))",
+            expected_keys: &["spelling:table_primary_key_or_unique"],
+            expected_absent_keys: &[
+                "spelling:table_primary_key_autoincrement",
+                "spelling:column_primary_key",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "a table PRIMARY KEY with AUTOINCREMENT is its own form",
+            sql: "CREATE TABLE t (a INTEGER, CONSTRAINT p PRIMARY KEY (a AUTOINCREMENT))",
+            expected_keys: &["spelling:table_primary_key_autoincrement"],
+            expected_absent_keys: &["spelling:table_primary_key_or_unique"],
+        },
+        EffectSpellingsTestCase {
+            description: "a column REFERENCES and a table FOREIGN KEY each key their constraint and the foreign-key clause",
+            sql: "CREATE TABLE t (a INTEGER REFERENCES u (a), b TEXT, CONSTRAINT f FOREIGN KEY (b) REFERENCES u (c) ON DELETE CASCADE)",
+            expected_keys: &[
+                "spelling:column_references",
+                "spelling:foreign_key_clause",
+                "spelling:table_foreign_key",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a generated column, NOT NULL, DEFAULT and COLLATE each key their constraint",
+            sql: "CREATE TABLE t (a INTEGER, b INTEGER AS (a + 1) STORED, c TEXT NOT NULL DEFAULT 'd' COLLATE NOCASE)",
+            expected_keys: &[
+                "spelling:column_collate",
+                "spelling:column_default",
+                "spelling:column_generated",
+                "spelling:column_not_null",
+            ],
+            expected_absent_keys: &["spelling:column_check", "spelling:column_unique"],
+        },
+        EffectSpellingsTestCase {
+            description: "a constraint's ON CONFLICT is the conflict clause, WITHOUT ROWID a table option",
+            sql: "CREATE TABLE t (a INTEGER UNIQUE ON CONFLICT IGNORE, b TEXT) WITHOUT ROWID",
+            expected_keys: &[
+                "spelling:column_unique",
+                "spelling:conflict_clause",
+                "spelling:table_options",
+            ],
+            expected_absent_keys: &["spelling:table_strict"],
+        },
+        EffectSpellingsTestCase {
+            description: "STRICT is a table option and the strict-table form",
+            sql: "CREATE TABLE t (a INTEGER, b TEXT) STRICT",
+            expected_keys: &["spelling:table_options", "spelling:table_strict"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE TABLE AS a query has no columns of its own",
+            sql: "CREATE TEMP TABLE s AS SELECT count(*) AS n FROM t",
+            expected_keys: &["spelling:create_table_as"],
+            expected_absent_keys: &[
+                "spelling:create_table_columns",
+                "spelling:column_def",
+                "spelling:column_generated",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "an INSERT with a column list and VALUES",
+            sql: "INSERT INTO t (b, a) VALUES ('w', 4)",
+            expected_keys: &["spelling:column_name_list", "spelling:insert_values"],
+            expected_absent_keys: &["spelling:insert_select", "spelling:returning"],
+        },
+        EffectSpellingsTestCase {
+            description: "an INSERT of a query, with no column list",
+            sql: "INSERT INTO t SELECT a + 10, b FROM t",
+            expected_keys: &["spelling:insert_select"],
+            expected_absent_keys: &["spelling:column_name_list", "spelling:insert_values"],
+        },
+        EffectSpellingsTestCase {
+            description: "DEFAULT VALUES is its own INSERT form, and REPLACE is an INSERT",
+            sql: "INSERT INTO t DEFAULT VALUES;\nREPLACE INTO t VALUES (6, 'r')",
+            expected_keys: &["spelling:insert_default_values", "spelling:insert_values"],
+            expected_absent_keys: &["spelling:insert_select"],
+        },
+        EffectSpellingsTestCase {
+            description: "an upsert's ON CONFLICT target is neither a conflict clause nor a column list",
+            sql: "INSERT INTO t VALUES (1, 'x') ON CONFLICT (a) DO UPDATE SET b = 'y'",
+            expected_keys: &["spelling:insert_values"],
+            expected_absent_keys: &[
+                "spelling:conflict_clause",
+                "spelling:column_name_list",
+                "spelling:qualified_table_name",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "RETURNING's alias names no table: UPDATE t is not qualified",
+            sql: "UPDATE t SET b = 'q' WHERE a > 1 RETURNING a, b AS c",
+            expected_keys: &["spelling:returning"],
+            expected_absent_keys: &["spelling:qualified_table_name"],
+        },
+        EffectSpellingsTestCase {
+            description: "a schema, an alias or an index hint qualifies the table name",
+            sql: "DELETE FROM main.t WHERE a = 2;\nUPDATE t AS x SET b = 'q' WHERE x.a = 1;\nDELETE FROM t NOT INDEXED WHERE a = 1",
+            expected_keys: &["spelling:qualified_table_name"],
+            expected_absent_keys: &["spelling:returning"],
+        },
+        EffectSpellingsTestCase {
+            description: "NOT in a DELETE's WHERE qualifies nothing",
+            sql: "DELETE FROM t WHERE a NOT IN (1, 2)",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:qualified_table_name"],
+        },
+        EffectSpellingsTestCase {
+            description: "a SELECT keys no statement form",
+            sql: "SELECT 1 AS a",
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "spelling:create_table_as",
+                "spelling:insert_select",
+                "spelling:returning",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = sqlite_effect_spellings(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
             "{}: {keys:?}",
             test_case.description
         );

@@ -4,6 +4,14 @@
 # only to the forms listing it; a statement that records no call of the name links by name alone.
 
 [[form]]
+id = "pg.functions.aggregate.string-agg"
+first = ["TEXT", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.aggregate.string-agg-order-by"
+first = ["BYTEA"]
+
+[[form]]
 id = "pg.functions.array.unnest"
 first = ["_INT4", "_TEXT"]
 
@@ -113,7 +121,7 @@ first = ["BIT", "VARBIT"]
 
 [[form]]
 id = "pg.functions.datetime.age"
-first = ["TIMESTAMP", "TIMESTAMPTZ", "DATE"]
+first = ["TIMESTAMP", "TIMESTAMPTZ", "DATE", "UNKNOWN"]
 
 [[form]]
 id = "pg.functions.datetime.to-timestamp"

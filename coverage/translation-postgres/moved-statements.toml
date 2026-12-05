@@ -1,0 +1,197 @@
+# Recorded statements whose case moved to another key with the same content when its evidence was
+# re-pinned. The results diff reads each entry's new key as its old one, but only while the base
+# records the old key and not the new one, and the head records the new key, with the old one's
+# outcome, and not the old key. Against a baseline already holding the new keys, an entry does nothing.
+# This file goes away once the baseline records each case's content and finds moves itself.
+
+[[moved]]
+from = "translation/expressions/datatype.xml.hand.toml#h001"
+to = "translation/expressions/datatype.xml.retained.toml#h001"
+
+[[moved]]
+from = "translation/expressions/datatype.xml.hand.toml#h002"
+to = "translation/expressions/datatype.xml.retained.toml#h002"
+
+[[moved]]
+from = "translation/expressions/datetime.op-plus.hand.toml#h002"
+to = "translation/expressions/datetime.op-minus.hand.toml#h002"
+
+[[moved]]
+from = "translation/expressions/sql-expressions.aggregate.hand.toml#h005"
+to = "translation/expressions/sql-expressions.aggregate-star.hand.toml#h003"
+
+[[moved]]
+from = "translation/expressions/sql-expressions.function-call.hand.toml#h001"
+to = "translation/expressions/sql-expressions.function-call.retained.toml#h001"
+
+[[moved]]
+from = "translation/expressions/sql-expressions.function-call.hand.toml#h002"
+to = "translation/expressions/sql-expressions.function-call.retained.toml#h002"
+
+[[moved]]
+from = "translation/expressions/sql-expressions.function-call.hand.toml#h003"
+to = "translation/expressions/sql-expressions.function-call.retained.toml#h003"
+
+[[moved]]
+from = "translation/functions/aggregate.json-arrayagg.toml#t001_literal"
+to = "translation/functions/aggregate.json-arrayagg.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/aggregate.json-objectagg.toml#t001_literal"
+to = "translation/functions/aggregate.json-objectagg.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h001"
+to = "translation/functions/aggregate.string-agg.hand.toml#h003"
+
+[[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h002"
+to = "translation/functions/aggregate.string-agg.hand.toml#h004"
+
+[[moved]]
+from = "translation/functions/aggregate.string-agg-order-by.hand.toml#h003"
+to = "translation/functions/aggregate.string-agg.hand.toml#h005"
+
+[[moved]]
+from = "translation/functions/binarystring.bit-length.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.bit-length.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.btrim.toml#t006_wrong_kind"
+to = "translation/functions/binarystring.btrim.retained.toml#t006_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.length.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.length.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.ltrim.toml#t006_wrong_kind"
+to = "translation/functions/binarystring.ltrim.retained.toml#t006_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.md5.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.md5.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.octet-length.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.octet-length.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.reverse.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.reverse.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.rtrim.toml#t006_wrong_kind"
+to = "translation/functions/binarystring.rtrim.retained.toml#t006_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.substr.toml#t007_wrong_kind"
+to = "translation/functions/binarystring.substr.retained.toml#t007_wrong_kind"
+
+[[moved]]
+from = "translation/functions/binarystring.substring.toml#t001_types_1"
+to = "translation/functions/binarystring.substring.retained.toml#t001_types_1"
+
+[[moved]]
+from = "translation/functions/binarystring.substring.toml#t002_null_1"
+to = "translation/functions/binarystring.substring.retained.toml#t002_null_1"
+
+[[moved]]
+from = "translation/functions/binarystring.substring.toml#t004_wrong_kind"
+to = "translation/functions/binarystring.substring.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/bitstring.bit-length.toml#t003_wrong_kind"
+to = "translation/functions/bitstring.bit-length.retained.toml#t003_wrong_kind"
+
+[[moved]]
+from = "translation/functions/bitstring.length.toml#t003_wrong_kind"
+to = "translation/functions/bitstring.length.retained.toml#t003_wrong_kind"
+
+[[moved]]
+from = "translation/functions/bitstring.octet-length.toml#t003_wrong_kind"
+to = "translation/functions/bitstring.octet-length.retained.toml#t003_wrong_kind"
+
+[[moved]]
+from = "translation/functions/bitstring.substring.toml#t001_types_1"
+to = "translation/functions/bitstring.substring.retained.toml#t001_types_1"
+
+[[moved]]
+from = "translation/functions/bitstring.substring.toml#t002_null_1"
+to = "translation/functions/bitstring.substring.retained.toml#t002_null_1"
+
+[[moved]]
+from = "translation/functions/bitstring.substring.toml#t003_wrong_kind"
+to = "translation/functions/bitstring.substring.retained.toml#t003_wrong_kind"
+
+[[moved]]
+from = "translation/functions/datetime.localtime.hand.toml#h002"
+to = "translation/functions/datetime.localtime-noparens.hand.toml#h002"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t001_types_1"
+to = "translation/functions/geometry.length.retained.toml#t001_types_1"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t002_types_2"
+to = "translation/functions/geometry.length.retained.toml#t002_types_2"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t003_types_3"
+to = "translation/functions/geometry.length.retained.toml#t003_types_3"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t004_null_1"
+to = "translation/functions/geometry.length.retained.toml#t004_null_1"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t005_wrong_kind"
+to = "translation/functions/geometry.length.retained.toml#t005_wrong_kind"
+
+[[moved]]
+from = "translation/functions/geometry.length.toml#t006_wrong_kind"
+to = "translation/functions/geometry.length.hand.toml#h003"
+
+[[moved]]
+from = "translation/functions/range.lower.toml#t005_wrong_kind"
+to = "translation/functions/range.lower.retained.toml#t005_wrong_kind"
+
+[[moved]]
+from = "translation/functions/range.upper.toml#t005_wrong_kind"
+to = "translation/functions/range.upper.retained.toml#t005_wrong_kind"
+
+[[moved]]
+from = "translation/functions/string.substring.toml#t001_types_1"
+to = "translation/functions/string.substring.retained.toml#t001_types_1"
+
+[[moved]]
+from = "translation/functions/string.substring.toml#t002_null_1"
+to = "translation/functions/string.substring.retained.toml#t002_null_1"
+
+[[moved]]
+from = "translation/functions/string.substring.toml#t005_wrong_kind"
+to = "translation/functions/string.substring.retained.toml#t005_wrong_kind"
+
+[[moved]]
+from = "translation/functions/textsearch.length.toml#t004_wrong_kind"
+to = "translation/functions/textsearch.length.retained.toml#t004_wrong_kind"
+
+[[moved]]
+from = "translation/functions/window.cume-dist.toml#t001_literal"
+to = "translation/functions/window.cume-dist.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/window.dense-rank.toml#t001_literal"
+to = "translation/functions/window.dense-rank.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/window.percent-rank.toml#t001_literal"
+to = "translation/functions/window.percent-rank.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/window.rank.toml#t001_literal"
+to = "translation/functions/window.rank.retained.toml#t001_literal"
+
+[[moved]]
+from = "translation/functions/window.row-number.toml#t001_literal"
+to = "translation/functions/window.row-number.retained.toml#t001_literal"

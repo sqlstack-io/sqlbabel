@@ -45,7 +45,7 @@ use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, function_construct, is_distinct, list, node_kind, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_by_text;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, compared_by_text};
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, ARRAY_APPEND_RULE, ARRAY_CAT_RULE, ARRAY_COMPACT_RULE,
@@ -83,12 +83,16 @@ pub(crate) fn array_construct(
         .iter()
         .map(|value| convert_held(value, site))
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
+    let leaf_kind = built_kind(&values);
     let (values, held) = leaves(values, construct, site.context)?;
     let sql = match compact {
         true => json_array_construct_compact(&values, log),
         false => json_array_construct(&values, false, log),
     };
-    Ok(built(sql, held, VariantRoot::Container, site.context))
+    Ok(Emitted {
+        leaf_kind,
+        ..built(sql, held, VariantRoot::Container, site.context)
+    })
 }
 
 /// ARRAY_SIZE of an unordered ARRAY_AGG `call`: the count of its non-NULL values.
@@ -342,9 +346,13 @@ pub(crate) fn to_variant(
         SnowflakeType::Float => VariantRoot::Double,
         _ => VariantRoot::Dynamic,
     };
+    let leaf_kind = built_kind(std::slice::from_ref(&value));
     let (values, held) = leaves(vec![value], construct, context)?;
     let sql = values.into_iter().next().unwrap_or_default();
-    Ok(built(sql, held, root, context))
+    Ok(Emitted {
+        leaf_kind,
+        ..built(sql, held, root, context)
+    })
 }
 
 /// A direct ARRAY_CONSTRUCT call `node` written as text, or joined by `separator`; None otherwise.

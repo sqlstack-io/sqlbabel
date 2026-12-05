@@ -169,3 +169,109 @@ fn given_a_variant_holding_a_typed_leaf_when_compared_by_text_then_conversion_re
         );
     }
 }
+
+#[test]
+fn given_variants_whose_typed_leaves_are_one_kind_when_compared_then_they_convert_as_recorded() {
+    let test_cases = [
+        FirstValueTestCase {
+            description: "= of arrays of equal DATEs is true",
+            sql: "SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) = ARRAY_CONSTRUCT('2024-01-01'::DATE) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "<> of arrays of timestamps a millisecond apart is true",
+            sql: "SELECT ARRAY_CONSTRUCT('2024-01-01 10:00:00.001'::TIMESTAMP_NTZ) \
+                  <> ARRAY_CONSTRUCT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS NOT DISTINCT FROM of objects holding NTZ(3) and NTZ(9) of one value is true",
+            sql: "SELECT OBJECT_CONSTRUCT('k', '2024-01-01 12:00:00.123'::TIMESTAMP_NTZ(3)) \
+                  IS NOT DISTINCT FROM OBJECT_CONSTRUCT('k', '2024-01-01 12:00:00.123'::TIMESTAMP_NTZ(9)) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "IS DISTINCT FROM of arrays of different DATEs is true",
+            sql: "SELECT ARRAY_CONSTRUCT('2024-01-02'::DATE) \
+                  IS DISTINCT FROM ARRAY_CONSTRUCT('2024-01-03'::DATE) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "EXCEPT of arrays of timestamps keeps only the unequal row",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT ARRAY_CONSTRUCT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS v \
+                  UNION ALL SELECT ARRAY_CONSTRUCT('2024-01-01 11:00:00'::TIMESTAMP_NTZ) AS v \
+                  EXCEPT SELECT ARRAY_CONSTRUCT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS v) AS t",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "INTERSECT of objects of DATEs keeps the shared one",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT v FROM (SELECT OBJECT_CONSTRUCT('k', '2024-01-01'::DATE) AS v \
+                  UNION ALL SELECT OBJECT_CONSTRUCT('k', '2024-01-02'::DATE) AS v) AS l \
+                  INTERSECT SELECT OBJECT_CONSTRUCT('k', '2024-01-02'::DATE) AS v) AS t",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "UNION of VARIANTs of equal timestamps removes the duplicate",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS v \
+                  UNION SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ(3)) AS v) AS t",
+            expected_outcome: Ok("1"),
+        },
+        FirstValueTestCase {
+            description: "SELECT DISTINCT over arrays of DATEs counts equal ones once",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT DISTINCT v FROM (SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) AS v \
+                  UNION ALL SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) AS v \
+                  UNION ALL SELECT ARRAY_CONSTRUCT('2024-01-02'::DATE) AS v) AS t) AS u",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "GROUP BY a VARIANT of timestamps groups equal ones",
+            sql: "SELECT MAX(n) AS m FROM (SELECT COUNT(*) AS n FROM (SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS v \
+                  UNION ALL SELECT TO_VARIANT('2024-01-01 10:00:00'::TIMESTAMP_NTZ) AS v \
+                  UNION ALL SELECT TO_VARIANT('2024-01-01 10:00:01'::TIMESTAMP_NTZ) AS v) AS t GROUP BY v) AS g",
+            expected_outcome: Ok("2"),
+        },
+        FirstValueTestCase {
+            description: "an ordered ARRAY_AGG of timestamps cast to ARRAY equals the array of the same timestamps",
+            sql: "SELECT (SELECT ARRAY_AGG(t) WITHIN GROUP (ORDER BY t)::ARRAY FROM (SELECT '2026-03-08 01:15:00'::TIMESTAMP_NTZ AS t \
+                  UNION ALL SELECT '2026-03-08 01:45:00'::TIMESTAMP_NTZ AS t) AS s) \
+                  = ARRAY_CONSTRUCT('2026-03-08 01:15:00'::TIMESTAMP_NTZ, '2026-03-08 01:45:00'::TIMESTAMP_NTZ) AS e",
+            expected_outcome: Ok("true"),
+        },
+        FirstValueTestCase {
+            description: "EXCEPT of an array of a DATE and an array of its text is refused",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) AS v \
+                  EXCEPT SELECT ARRAY_CONSTRUCT('2024-01-01') AS v) AS t",
+            expected_outcome: Err(TYPED_REFUSAL),
+        },
+        FirstValueTestCase {
+            description: "= of a DATE and its midnight timestamp in arrays is refused",
+            sql: "SELECT ARRAY_CONSTRUCT('2024-01-01'::DATE) \
+                  = ARRAY_CONSTRUCT('2024-01-01 00:00:00'::TIMESTAMP_NTZ) AS e",
+            expected_outcome: Err(TYPED_REFUSAL),
+        },
+        FirstValueTestCase {
+            description: "a CASE mixing DATE and timestamp arrays, grouped, is refused",
+            sql: "SELECT COUNT(*) AS n FROM (SELECT o, CASE o WHEN 1 THEN ARRAY_CONSTRUCT('2024-01-01'::DATE) \
+                  ELSE ARRAY_CONSTRUCT('2024-01-01 00:00:00'::TIMESTAMP_NTZ) END AS v \
+                  FROM (SELECT 1 AS o UNION ALL SELECT 2 AS o) AS s) AS t GROUP BY v",
+            expected_outcome: Err(TYPED_REFUSAL),
+        },
+        FirstValueTestCase {
+            description: "an array a DATE array gained a text element through is refused",
+            sql: "SELECT ARRAY_APPEND(ARRAY_CONSTRUCT('2024-01-01'::DATE), '2024-01-01') \
+                  = ARRAY_APPEND(ARRAY_CONSTRUCT('2024-01-01'::DATE), '2024-01-01') AS e",
+            expected_outcome: Err(TYPED_REFUSAL),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            shop_first_outcome(test_case.sql, test_case.expected_outcome),
+            test_case
+                .expected_outcome
+                .map(str::to_owned)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}

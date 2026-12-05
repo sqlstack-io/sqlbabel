@@ -12,6 +12,12 @@ pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
 pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
+/// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
+pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
+/// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
+pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
+/// The sign-off subject prefix of a corrected form, before its form id.
+pub const CORRECTED_FORM_SUBJECT: &str = "corrected-form:";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.
@@ -36,6 +42,8 @@ pub const CONVERT_REFUSAL_HASH_PREFIX: &str = "convert-refusal:";
 pub const DIVERGENCE_CODE_PREFIX: &str = "divergence:";
 /// The construct key prefix of a function call.
 pub const FUNCTION_PREFIX: &str = "fn:";
+/// The SQLSTATE of PostgreSQL's no-matching-function error, the only one a `[[no_overload]]` group may name.
+pub const NO_OVERLOAD_SQLSTATE: &str = "42883";
 /// The prefix of a cast target's key; a link holding one, and type keys alone, names a type's forms.
 pub const CAST_PREFIX: &str = "cast:";
 /// The catalogue family of functions, whose call forms link by name.

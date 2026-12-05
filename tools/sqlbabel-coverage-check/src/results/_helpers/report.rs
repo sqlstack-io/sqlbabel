@@ -9,6 +9,7 @@ use crate::results::_helpers::files::{
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
+use crate::results::_helpers::no_overload::no_overload_citations;
 use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
@@ -484,6 +485,8 @@ pub(crate) fn assemble(
         unreached_citations: Vec::new(),
         cited_form_citations: Vec::new(),
         setup_key_citations: Vec::new(),
+        no_overload_citations: no_overload_citations(&files.obligations, statements, &files.links),
+        corrected_forms: files.corrected_forms.clone(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

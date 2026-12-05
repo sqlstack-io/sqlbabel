@@ -10,6 +10,7 @@ DEFAULT_RETIRED: Path = Path("coverage/translation-sqlite/retired-obligations.to
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"
+RETAINED_CATEGORY: str = "retained"
 KINDS: dict[str, tuple[str, str]] = {
     "type-combination": (
         "type_combination",

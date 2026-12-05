@@ -41,6 +41,107 @@ pub(crate) fn declared_moves<'a>(
         .collect()
 }
 
+/// The statement keys of each move `moved` lists that holds, old and new, and the diff of every entry whose old key the base records: a change for a move that holds, and a regression for one breaking a rule. A move holds when the head no longer records the old key, records the new key with the base's outcome of the old one, and the base did not record the new key. An entry whose old key the base does not record, such as against a baseline already re-recorded, does nothing.
+pub(crate) fn statement_moves<'a>(
+    base: &ResultsBaseline,
+    head: &ResultsBaseline,
+    moved: &'a BTreeMap<String, String>,
+) -> (BTreeSet<&'a str>, ResultsDiff) {
+    let mut keys: BTreeSet<&str> = BTreeSet::new();
+    let mut diff = ResultsDiff::default();
+    for (from, to) in moved {
+        let Some(before) = base.statements.get(from) else {
+            continue;
+        };
+        let broken = [
+            (
+                head.statements.contains_key(from),
+                "the head still records the old key",
+            ),
+            (
+                !head.statements.contains_key(to),
+                "the head does not record the new key",
+            ),
+            (
+                head.statements.get(to).is_some_and(|after| after != before),
+                "the head records the new key with another outcome",
+            ),
+            (
+                base.statements.contains_key(to),
+                "the base already records the new key",
+            ),
+        ];
+        let reasons: Vec<&str> = broken
+            .iter()
+            .filter(|(breaks, _)| *breaks)
+            .map(|(_, reason)| *reason)
+            .collect();
+        match reasons.is_empty() {
+            true => {
+                keys.extend([from.as_str(), to.as_str()]);
+                diff.changes
+                    .push(format!("statement {from}: moved to {to}, {before:?}"));
+            }
+            false => diff.regressions.push(format!(
+                "statement {from}: listed as moved to {to}, but {}",
+                reasons.join(", ")
+            )),
+        }
+    }
+    (keys, diff)
+}
+
+/// The forms the head's signed corrected forms excuse, a line for each entry that is inert, and a regression for each entry whose form the head records in another state than the entry's head state. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused or not translatable. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting. An entry whose form has left its head state, as once a rule makes it match, fails, so the change that moves the form deletes it.
+pub(crate) fn corrected_moves<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> (BTreeSet<&'a str>, Vec<String>, Vec<String>) {
+    let mut excused: BTreeSet<&str> = BTreeSet::new();
+    let mut inert: Vec<String> = Vec::new();
+    let mut stale: Vec<String> = Vec::new();
+    for entry in &head.corrected_forms {
+        let at_head = head.forms.get(&entry.form);
+        if at_head != Some(&entry.head) {
+            stale.push(format!(
+                "corrected form {}: listed to {:?}, but the head records {at_head:?}; delete the entry",
+                entry.form, entry.head
+            ));
+        }
+        let at_base = base.forms.get(&entry.form);
+        if at_base != Some(&entry.base) {
+            inert.push(format!(
+                "corrected form {}: listed from {:?}, but the base records {at_base:?}, so it excuses nothing; delete it once the target's baseline records the move",
+                entry.form, entry.base
+            ));
+            continue;
+        }
+        let fail_closed = matches!(
+            entry.head,
+            ResultState::Refused | ResultState::NotTranslatable
+        );
+        if fail_closed && at_head == Some(&entry.head) {
+            excused.insert(entry.form.as_str());
+        }
+    }
+    (excused, inert, stale)
+}
+
+/// The forms leaving matching for not translatable through a group signed at the head that did not list them at the base: a reviewer judged them untranslatable, which is no regression.
+pub(crate) fn newly_not_translatable<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> BTreeSet<&'a str> {
+    head.not_translatable
+        .iter()
+        .filter(|(form, group)| {
+            base.forms.get(*form) == Some(&ResultState::Matching)
+                && head.forms.get(*form) == Some(&ResultState::NotTranslatable)
+                && base.not_translatable.get(*form) != Some(*group)
+        })
+        .map(|(form, _)| form.as_str())
+        .collect()
+}
+
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {

@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_evidence::cases::models::CaseInput;
 use sqlbabel_parse::postgres::scan::main::scan::scan;
 use sqlbabel_parse::postgres::scan::models::{Token, TokenKind};
+use sqlbabel_semantics::postgres::profile::main::postgres_operator_resolves::postgres_operator_resolves;
 
 use crate::statements::constants::{
     CALL_KEY_VALUE, CALL_ORDERED, CALL_SIMILAR, CALL_WITHIN_GROUP, SPELLING,
@@ -98,6 +99,7 @@ const TYPE_WORDS: &[&str] = &[
     "json",
     "jsonb",
     "money",
+    "nchar",
     "numeric",
     "real",
     "smallint",
@@ -170,8 +172,18 @@ const TYPED_OPERATORS: &[(&str, &[&str])] = &[
     ("textsearch", &["@@", "||", "&&", "<->", "@>", "<@"]),
 ];
 
+/// The words after an operand that bind tighter than an arithmetic operator, so the operand ends later.
+const TIGHTER_WORDS: &[&str] = &["at", "collate"];
+
+/// The types PostgreSQL gives an integer literal within `int4`, one within `int8`, and a larger or numeric literal.
+const INTEGER_TYPE: &str = "integer";
+const BIGINT_TYPE: &str = "bigint";
+const NUMERIC_TYPE: &str = "numeric";
+
 /// The arithmetic operators PostgreSQL documents for numbers, keyed `numeric_<name>` between a number and a number or an untyped string literal.
 const NUMERIC_OPERATORS: &[&str] = &["+", "-", "*", "/"];
+/// The prefix operator PostgreSQL documents for numbers, `- <numeric_type>`, keyed `numeric_prefix_minus` before a number that is no literal: a minus before a number literal is part of the constant.
+const NEGATION: &str = "-";
 
 /// The first words of the number types.
 const NUMBER_TYPE_WORDS: &[&str] = &[
@@ -619,8 +631,19 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
             && classes.iter().all(Option::is_none)
             && operands.iter().all(Option::is_some)
             && operands.contains(&Some(true));
+        let negation = text == NEGATION
+            && opens_operand(tokens, position.checked_sub(1))
+            && tokens
+                .get(position + 1)
+                .is_some_and(|next| !matches!(next.kind, TokenKind::Integer | TokenKind::Numeric))
+            && number_or_text_operand(position + 1) == Some(true);
+        let mut keyed = numeric || negation;
         if numeric {
             let key = format!("numeric_{name}");
+            keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+        }
+        if negation {
+            let key = format!("numeric_prefix_{name}");
             keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
         }
         for class in classes.into_iter().flatten() {
@@ -628,12 +651,99 @@ fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSe
                 .iter()
                 .any(|(documented, operators)| *documented == class && operators.contains(&text));
             if documented {
+                keyed = true;
                 let key = format!("{class}_{name}");
                 keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
             }
         }
+        if !keyed && let Some(key) = unresolved_operator(tokens, position, inputs, (text, name)) {
+            keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+        }
     }
     keys
+}
+
+/// Whether the token at `index`, or the statement's start without one, opens an operand: an operator after it is a prefix operator.
+fn opens_operand(tokens: &[Token], index: Option<usize>) -> bool {
+    match index.and_then(|index| tokens.get(index)) {
+        None => true,
+        Some(before) => {
+            matches!(before.kind, TokenKind::Char('(' | ','))
+                || word(before).is_some_and(|word| ROW_LEADERS.contains(&word))
+        }
+    }
+}
+
+/// `unresolved_<name>`, or `unresolved_prefix_<name>` for a prefix operator, when the operator at `position` stands between whole operands whose types PostgreSQL resolves no operator of that spelling for: a type error, which every form written that way documents the absence of. Only plain input columns, number literals and untyped string literals count as operands, and only where nothing that binds tighter reaches them.
+fn unresolved_operator(
+    tokens: &[Token],
+    position: usize,
+    inputs: &[CaseInput],
+    (operator, name): (&str, &str),
+) -> Option<String> {
+    let token = |index: usize| tokens.get(index);
+    let opens = |index: Option<usize>| opens_operand(tokens, index);
+    let closes = |index: usize| match token(index) {
+        None => true,
+        Some(after) => {
+            matches!(after.kind, TokenKind::Char(')' | ',' | ';'))
+                || word(after).is_some_and(|word| !TIGHTER_WORDS.contains(&word))
+        }
+    };
+    let operand = |index: usize| -> Option<Option<String>> {
+        let operand = token(index)?;
+        match operand.kind {
+            TokenKind::Integer => {
+                let literal_type =
+                    match (operand.value.parse::<i32>(), operand.value.parse::<i64>()) {
+                        (Ok(_), _) => INTEGER_TYPE,
+                        (Err(_), Ok(_)) => BIGINT_TYPE,
+                        (Err(_), Err(_)) => NUMERIC_TYPE,
+                    };
+                Some(Some(literal_type.to_owned()))
+            }
+            TokenKind::Numeric => Some(Some(NUMERIC_TYPE.to_owned())),
+            _ if is_string(operand) => index
+                .checked_sub(1)
+                .and_then(token)
+                .and_then(word)
+                .is_none_or(|before| !TYPE_WORDS.contains(&before))
+                .then_some(None),
+            _ => {
+                let name = word(operand)?;
+                let followed = token(index + 1).is_some_and(|next| {
+                    matches!(
+                        next.kind,
+                        TokenKind::Typecast | TokenKind::Char('[' | '.' | '(')
+                    )
+                });
+                let input = inputs.iter().find(|input| input.column.name == name)?;
+                (!followed).then(|| Some(input.column.data_type.clone()))
+            }
+        }
+    };
+    let prefix = opens(position.checked_sub(1));
+    let (operands, key) = match prefix {
+        true => (
+            vec![operand(position + 1)?],
+            format!("unresolved_prefix_{name}"),
+        ),
+        false => {
+            let left = position.checked_sub(1)?;
+            if !opens(left.checked_sub(1)) {
+                return None;
+            }
+            (
+                vec![operand(left)?, operand(position + 1)?],
+                format!("unresolved_{name}"),
+            )
+        }
+    };
+    if !closes(position + 2) {
+        return None;
+    }
+    let spelled: Vec<Option<&str>> = operands.iter().map(Option::as_deref).collect();
+    (postgres_operator_resolves(operator, &spelled) == Some(false)).then_some(key)
 }
 
 /// The keys of the comments between two tokens: the scanner skips them, so their text is read from the gap.
@@ -1334,7 +1444,7 @@ fn opening(tokens: &[Token], close: usize) -> Option<usize> {
     None
 }
 
-/// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones, read from the separator after each argument's first token.
+/// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or the two notations mixed either way round, though PostgreSQL refuses a positional argument after a named one, read from the separator after each argument's first token.
 fn argument_notations(tokens: &[Token]) -> Vec<&'static str> {
     let mut keys: Vec<&'static str> = Vec::new();
     let calls = (1..tokens.len()).filter(|open| {
@@ -1371,6 +1481,9 @@ fn argument_notations(tokens: &[Token]) -> Vec<&'static str> {
             })),
             Some(None) if separators.iter().any(Option::is_some) => keys.push("mixed_notation"),
             _ => {}
+        }
+        if matches!(separators.first(), Some(Some(_))) && separators.contains(&None) {
+            keys.push("mixed_notation");
         }
     }
     keys

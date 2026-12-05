@@ -115,6 +115,25 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The reason of the fixture's one corrected form.
+const CORRECTED_REASON: &str = "its statements took the other overload";
+
+/// A `corrected-forms.toml` correcting `form` from matching to refused.
+pub(crate) fn corrected(form: &str) -> String {
+    format!(
+        "[[corrected]]\nform = \"{form}\"\nbase = \"matching\"\nhead = \"refused\"\nreason = \"{CORRECTED_REASON}\"\n"
+    )
+}
+
+/// A reviewer's sign-off of the entry `corrected(form)` writes.
+pub(crate) fn corrected_signoff(form: &str) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"corrected-form:{form}\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-05T10:00:00Z\"\n",
+        sha256(&format!("{form}\nMatching\nRefused\n{CORRECTED_REASON}"))
+    )
+}
+
 /// One recorded statement using `constructs`, each function a plain call unless they give its shape.
 pub(crate) fn statement(
     reference: &str,
@@ -134,6 +153,7 @@ pub(crate) fn statement(
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
         column_types: Vec::new(),
+        error_sqlstate: None,
     }
 }
 
@@ -161,7 +181,16 @@ fn with_call_shapes(constructs: &[&str]) -> Vec<String> {
 /// The measure of `statements` over the fixture tree, with the given translation files.
 pub(crate) fn measure(
     statements: Vec<RecordedStatement>,
+    files: (&str, &str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    measure_with(statements, files, &[])
+}
+
+/// As `measure`, with each further translation file in `extra` written as its name and text.
+pub(crate) fn measure_with(
+    statements: Vec<RecordedStatement>,
     (links, not_translatable, review): (&str, &str, &str),
+    extra: &[(&str, &str)],
 ) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
@@ -170,6 +199,9 @@ pub(crate) fn measure(
     write(&translation, "not-translatable.toml", not_translatable);
     write(&translation, "reviews/results.toml", review);
     write(&translation, "obligations/functions.toml", "");
+    for (name, text) in extra {
+        write(&translation, name, text);
+    }
     std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
@@ -189,9 +221,19 @@ pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
     ("sf.functions.length-geometry", "LENGTH( <geometric_type> )"),
 ];
 
-/// The `LENGTH` forms a statement with `outcome` making `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+/// A keyword spelling of LENGTH, linked to both its forms by a `[[link]]` rather than by name.
+const LENGTH_SPELLING: &str = "spelling:length_keyword";
+/// A LENGTH call's constructs, which link to its forms by name.
+pub(crate) const BY_NAME: &[&str] = &["fn:LENGTH", "call:LENGTH"];
+/// The keyword spelling's constructs, which reach LENGTH only through its `[[link]]`, not by name.
+pub(crate) const SPELLED: &[&str] = &["fn:LENGTH", LENGTH_SPELLING];
+/// The `[[link]]` that links the keyword spelling to both LENGTH forms.
+const LENGTH_SPELLING_LINK: &str = "[[link]]\nconstructs = [\"fn:LENGTH\", \"spelling:length_keyword\"]\n\
+    forms = [\"sf.functions.length\", \"sf.functions.length-geometry\"]\n";
+
+/// The `LENGTH` forms a statement with `outcome`, `constructs` and `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
 pub(crate) fn typed_credits(
-    outcome: StatementOutcome,
+    (outcome, constructs): (StatementOutcome, &[&str]),
     calls: &[(&str, &[&str])],
     argument_types: &str,
 ) -> Result<Vec<&'static str>, Vec<String>> {
@@ -206,7 +248,10 @@ pub(crate) fn typed_credits(
     std::fs::write(&catalogue, format!("{text}{forms}")).expect("catalogue written");
     let translation = directory.path().join("translation");
     for (name, text) in [
-        ("form-links.toml", LINKS),
+        (
+            "form-links.toml",
+            format!("{LINKS}{LENGTH_SPELLING_LINK}").as_str(),
+        ),
         ("not-translatable.toml", ""),
         ("reviews/results.toml", ""),
         ("obligations/functions.toml", ""),
@@ -228,7 +273,8 @@ pub(crate) fn typed_credits(
                     .collect(),
             })
             .collect(),
-        ..statement("f.toml#c", outcome, &["fn:LENGTH"])
+        constructs: constructs.iter().map(|key| (*key).to_owned()).collect(),
+        ..statement("f.toml#c", outcome, &[])
     };
     let report = measure_results(
         &coverage,
@@ -562,7 +608,7 @@ pub(crate) fn declared_diff(
         .collect();
     let base = measured(&base_statements, ("", ""))?;
     let head = measured(&[(DIVERGED, head.0, head.1)], files)?;
-    Ok(diff_results(&base, &head))
+    Ok(diff_results(&base, &head, &BTreeMap::new()))
 }
 
 /// Whether a form going from `base` to `head` regresses, and how many changes the diff reports in all.
@@ -571,7 +617,7 @@ pub(crate) fn form_state_diff(base: ResultState, head: ResultState) -> (bool, us
         forms: [("sf.functions.count-if".to_owned(), state)].into(),
         ..ResultsBaseline::default()
     };
-    let diff = diff_results(&forms(base), &forms(head));
+    let diff = diff_results(&forms(base), &forms(head), &BTreeMap::new());
     (
         !diff.regressions.is_empty(),
         diff.regressions.len() + diff.changes.len(),
@@ -865,4 +911,51 @@ pub(crate) fn reaching(
             .collect(),
         ..statement(COUNT_IF_CASE, StatementOutcome::Matching, constructs)
     }
+}
+
+/// The argument types under which a COUNT_IF call of an `INT4` fits no overload.
+const COUNT_IF_TYPES: &str = "[[form]]\nid = \"sf.functions.count-if\"\nfirst = [\"BOOLEAN\"]\n";
+
+/// A statement of `reference` with `outcome` calling COUNT_IF on an `INT4`, which fits no overload, recording `sqlstate`.
+pub(crate) fn stray_count_if(
+    reference: &str,
+    outcome: StatementOutcome,
+    sqlstate: Option<&str>,
+) -> RecordedStatement {
+    RecordedStatement {
+        calls: vec![RecordedCall {
+            name: "COUNT_IF".to_owned(),
+            arguments: vec!["INT4".to_owned()],
+        }],
+        error_sqlstate: sqlstate.map(str::to_owned),
+        ..statement(reference, outcome, &["node:select", "fn:COUNT_IF"])
+    }
+}
+
+/// The measure of `statements` with `groups` beside `LINKS`, COUNT_IF's obligation citing its case, and argument types no `INT4` call fits.
+pub(crate) fn measure_no_overload(
+    statements: Vec<RecordedStatement>,
+    (groups, kind): (&str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", &format!("{LINKS}{groups}"));
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &obligation(1, &citing(COUNT_IF_CASE)).replace("type_combination", kind),
+    );
+    write(&translation, "argument-types.toml", COUNT_IF_TYPES);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
 }

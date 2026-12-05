@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_semantics::schemas::models::LeafKind;
 use sqlbabel_semantics::snowflake::types::main::utc_kept::utc_kept;
 use sqlbabel_semantics::snowflake::typing::main::text_reading::text_reading;
 use sqlbabel_semantics::snowflake::typing::main::unify::unify;
@@ -22,6 +23,7 @@ use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, list, node_construct, node_kind, payload_object, require_understood,
 };
+use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
     CASE, CASE_SUBJECT, COALESCE, DECODE_RULE, DIV0_RULE, IFF, NULL_BRANCHES, NULL_IF_ZERO_RULE,
     NVL2_RULE, SEMI_STRUCTURED_HOLDING, TEXT_BRANCHES, ZERO_IF_NULL_RULE, ZERO_TESTED,
@@ -234,6 +236,7 @@ pub(crate) fn iff(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(Emitted {
         utc_offset: utc_kept(&marks(&branches), target),
         declared: declared_of(branches.iter()),
+        leaf_kind: variant_kind(&branches, target),
         ..Emitted::new(
             format!(
                 "(CASE WHEN {condition} THEN {} ELSE {} END)",
@@ -340,8 +343,17 @@ pub(crate) fn case_expression(payload: &Value, site: Site<'_>) -> Result<Emitted
     Ok(Emitted {
         utc_offset: utc_kept(&values, target),
         declared: declared_of(branches.iter()),
+        leaf_kind: variant_kind(&branches, target),
         ..Emitted::new(sql, target)
     })
+}
+
+/// A VARIANT result's leaf kind: the one every branch is proven to hold, NULL branches aside.
+fn variant_kind(branches: &[Emitted], target: SnowflakeType) -> Option<LeafKind> {
+    match target {
+        SnowflakeType::SemiStructured => built_kind(branches),
+        _ => None,
+    }
 }
 
 /// Each branch's type, and whether it is known to hold the UTC offset.

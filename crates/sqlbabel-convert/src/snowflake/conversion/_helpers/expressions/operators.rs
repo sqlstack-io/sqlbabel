@@ -477,9 +477,11 @@ fn variant_equality(
     let _rule = context.log.rule(VARIANT_EQUALITY);
     diverge(context, JSON_FIDELITY, construct)?;
     let other_variant = other.data_type == SnowflakeType::SemiStructured;
+    let one_kind =
+        other_variant && variant.leaf_kind.is_some() && variant.leaf_kind == other.leaf_kind;
     compared_by_text(
         (
-            variant.untainted && (other.untainted || !other_variant),
+            (variant.untainted && (other.untainted || !other_variant)) || one_kind,
             variant.sourced || (other.sourced && other_variant),
         ),
         construct,

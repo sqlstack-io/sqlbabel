@@ -6,9 +6,11 @@
 [[declared]]
 id = "empty-bit-string"
 divergence = "empty_bit_string"
-reason = "DuckDB holds no empty bit string. PostgreSQL reads empty text cast to bit varying as a bit string of zero bits; DuckDB's BIT holds at least one bit, so the converted SQL raises rather than return another value."
+reason = "DuckDB holds no empty bit string. PostgreSQL reads empty text cast to bit varying as a bit string of zero bits, and substring of a bit string gives zero bits when it starts past the end or takes none; DuckDB's BIT holds at least one bit, so the converted SQL raises rather than return another value."
 statements = [
   "translation/expressions/datatype.bit-varying.toml#t002_boundary_1",
+  "translation/functions/bitstring.substring.hand.toml#h004",
+  "translation/functions/bitstring.substring.hand.toml#h005",
 ]
 
 [[declared]]

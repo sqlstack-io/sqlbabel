@@ -34,6 +34,9 @@ pub struct ColumnSpec<T: DialectType> {
     /// Whether the column reads a source or schema VARIANT trusted to hold no typed leaf.
     #[serde(skip)]
     pub sourced: bool,
+    /// The one kind every string leaf of a semi-structured column is proven to be, when proven.
+    #[serde(skip)]
+    pub leaf_kind: Option<LeafKind>,
     /// Whether a TIMESTAMP_TZ column's every value is known to hold the UTC offset, +00:00.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub utc_offset: bool,
@@ -61,12 +64,21 @@ impl<T: DialectType> ColumnSpec<T> {
             decimal_leaves: false,
             untainted: false,
             sourced: false,
+            leaf_kind: None,
             utc_offset: false,
             declared_offsets: Vec::new(),
             widened: false,
             suffixed: false,
         }
     }
+}
+
+/// A typed leaf kind stored as text whose shape no other kind takes, so one kind compares by text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeafKind {
+    Date,
+    Timestamp,
+    TimestampLocal,
 }
 
 /// How a semi-structured value is held in the conversion target.

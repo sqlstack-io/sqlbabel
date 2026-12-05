@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use crate::results::models::{
@@ -173,10 +174,12 @@ pub(crate) struct DiffTestCase {
     pub(crate) expected_regression: bool,
 }
 
-/// A matching `LENGTH` statement's calls and argument types, and the forms it credits or the problem.
+/// A `LENGTH` statement's outcome, calls and argument types, and the forms it links or the problem.
 pub(crate) struct TypedCallTestCase {
     pub(crate) description: &'static str,
     pub(crate) outcome: StatementOutcome,
+    /// The statement's constructs: `BY_NAME`, or `SPELLED` to reach LENGTH only through a keyword spelling's `[[link]]`.
+    pub(crate) constructs: &'static [&'static str],
     pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
     pub(crate) argument_types: &'static str,
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
@@ -367,9 +370,68 @@ pub(crate) struct UnreachedListTestCase {
     pub(crate) expected_counts: (usize, usize),
 }
 
+/// The statements of the base and of the head, each a key and its outcome, diffed with `old#t001` listed as moved to `new#t001`: the regression and change counts, and a reason the regressions name.
+pub(crate) struct MovedStatementTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: &'static [(&'static str, StatementOutcome)],
+    pub(crate) head: &'static [(&'static str, StatementOutcome)],
+    pub(crate) expected_counts: (usize, usize),
+    pub(crate) expected_reason: &'static str,
+}
+
+/// A form's state at the base and at the head, and the not-translatable group listing it at each, if any: the diff's regression and change counts.
+pub(crate) struct NotTranslatableDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_state: ResultState,
+    pub(crate) base_group: Option<&'static str>,
+    pub(crate) head_state: ResultState,
+    pub(crate) head_group: Option<&'static str>,
+    pub(crate) expected_counts: (usize, usize),
+}
+
+/// The sign-offs of a group listing COUNT_IF, and the forms the recorded baseline lists as not translatable.
+pub(crate) struct NotTranslatableBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) expected_listed: BTreeMap<String, String>,
+}
+
 /// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
 pub(crate) struct SetupKeyTestCase {
     pub(crate) description: &'static str,
     pub(crate) key: &'static str,
     pub(crate) expected_counts: (usize, usize),
+}
+
+/// The statements and `[[no_overload]]` groups measured, and COUNT_IF's obligation state with its no-overload citation count, or a problem's text.
+pub(crate) struct NoOverloadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: Vec<RecordedStatement>,
+    pub(crate) groups: &'static str,
+    /// The cited obligation's kind, as obligations files spell it.
+    pub(crate) kind: &'static str,
+    pub(crate) expected_result: Result<(ObligationState, usize), &'static str>,
+}
+
+/// A form's state at the base and at the head, and the signed corrected form's listed base and head states: the diff's regression, change and inert counts.
+pub(crate) struct CorrectedFormDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_state: ResultState,
+    pub(crate) head_state: ResultState,
+    pub(crate) listed: (ResultState, ResultState),
+    pub(crate) expected_counts: (usize, usize, usize),
+}
+
+/// The sign-offs of a corrected COUNT_IF, and whether the recorded baseline holds the entry.
+pub(crate) struct CorrectedFormBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) expected_held: bool,
+}
+
+/// Three matching forms leaving matching in one diff: `f.listed` for a signed not-translatable group, listed there at the base or not; `f.corrected` for refused under a signed corrected form; `f.both` for not translatable under both. The diff's regression, change and inert counts.
+pub(crate) struct BothRulesDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) listed_at_base: Option<&'static str>,
+    pub(crate) expected_counts: (usize, usize, usize),
 }

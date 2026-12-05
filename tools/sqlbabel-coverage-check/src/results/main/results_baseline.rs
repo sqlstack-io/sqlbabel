@@ -1,9 +1,13 @@
 //! `results_baseline`: the outcomes a report holds, as `results-baseline.json` records them.
 
-use crate::results::constants::BASELINE_FORMAT;
+use std::collections::BTreeMap;
+
+use crate::results::constants::{
+    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT,
+};
 use crate::results::models::{ResultsBaseline, ResultsReport};
 
-/// Every statement's outcome and every form's state in `report`.
+/// Every statement's outcome and every form's state in `report`, the forms its signed not-translatable groups list, and its signed corrected forms.
 pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
     ResultsBaseline {
         format: BASELINE_FORMAT.to_owned(),
@@ -17,5 +21,32 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
         retired: report.retired_obligations.clone(),
         declared_refusals: report.declared_refusals.clone(),
         unreached_citations: Some(report.unreached_citations.iter().cloned().collect()),
+        not_translatable: signed_listings(report),
+        corrected_forms: report
+            .corrected_forms
+            .iter()
+            .filter(|entry| {
+                let subject = format!("{CORRECTED_FORM_SUBJECT}{}", entry.form);
+                report.signed_off.contains(&subject)
+            })
+            .cloned()
+            .collect(),
     }
+}
+
+/// Each form a signed not-translatable group of `report` lists, with the group's id.
+fn signed_listings(report: &ResultsReport) -> BTreeMap<String, String> {
+    let mut listed: BTreeMap<String, String> = BTreeMap::new();
+    for group in &report.not_translatable {
+        let subject = format!("{NOT_TRANSLATABLE_SUBJECT}{}", group.id);
+        if report.signed_off.contains(&subject) {
+            listed.extend(
+                group
+                    .forms
+                    .iter()
+                    .map(|form| (form.clone(), group.id.clone())),
+            );
+        }
+    }
+    listed
 }

@@ -24,7 +24,7 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, SET_QUANTIFIER, field, flag, function_construct, is_distinct, list, node_construct,
     payload_object, require_understood,
 };
-use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_value;
+use crate::snowflake::conversion::_helpers::support::typed_leaves::{built_kind, compared_value};
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     ARRAY_AGG_RULE, LISTAGG_RULE, PERCENTILE_DECIMALS, PERCENTILE_EXTRA_DIGITS,
@@ -214,6 +214,7 @@ impl Ordered<'_> {
         let present = emitted.sql.clone();
         let variant_element = emitted.data_type == SnowflakeType::SemiStructured;
         let held = builds_held(std::slice::from_ref(&emitted));
+        let leaf_kind = built_kind(std::slice::from_ref(&emitted));
         if self.by == Ordering::Unordered {
             compared_value(&emitted, &construct, self.site.context)?;
         }
@@ -239,6 +240,7 @@ impl Ordered<'_> {
                 );
                 return Ok(Emitted {
                     unordered: true,
+                    leaf_kind,
                     ..built(sorted, held, VariantRoot::Container, self.site.context)
                 });
             }
@@ -256,12 +258,10 @@ impl Ordered<'_> {
             }
             Ordering::Written | Ordering::Value => array,
         };
-        Ok(built(
-            array,
-            held,
-            VariantRoot::Container,
-            self.site.context,
-        ))
+        Ok(Emitted {
+            leaf_kind,
+            ..built(array, held, VariantRoot::Container, self.site.context)
+        })
     }
 
     fn order_is_value(&self, value: &str) -> Result<bool, Refusal> {

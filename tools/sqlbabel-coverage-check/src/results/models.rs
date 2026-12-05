@@ -48,6 +48,9 @@ pub struct RecordedStatement {
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach only forms other than functions, through links of type keys alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,
+    /// The SQLSTATE of the error the warehouse recorded for the case, as verify read it from the stored result; absent when it recorded none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_sqlstate: Option<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -161,6 +164,21 @@ pub struct LinksFile {
     pub uncredited: Vec<UncreditedCases>,
     #[serde(default, rename = "within")]
     pub within: Vec<WithinLink>,
+    #[serde(default, rename = "no_overload")]
+    pub no_overloads: Vec<NoOverload>,
+}
+
+/// Every form of one function name, which one recorded no-matching-function error reaches at once: the warehouse resolved the call against every overload, implicit casts included, and none fitted. A citation of a listed form reaches it when a statement of its case calls the function and recorded `sqlstate`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NoOverload {
+    /// The function name, as its `fn:` construct key spells it.
+    pub function: String,
+    /// Every catalogued form of the function name.
+    pub forms: Vec<String>,
+    /// The recorded SQLSTATE: only the no-matching-function error, 42883.
+    pub sqlstate: String,
+    pub reason: String,
 }
 
 /// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call.
@@ -430,6 +448,44 @@ pub struct ResultsFiles {
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
     pub unreached: BTreeSet<String>,
+    /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
+    pub moved: BTreeMap<String, String>,
+    /// The entries `corrected-forms.toml` lists.
+    pub corrected_forms: Vec<CorrectedForm>,
+}
+
+/// `corrected-forms.toml`: forms whose state at the base was an over-credit.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CorrectedFormsFile {
+    #[serde(default, rename = "corrected")]
+    pub entries: Vec<CorrectedForm>,
+}
+
+/// One corrected form: the state the base credited it with, the fail-closed state it takes at the head, and why the base's state was wrong. Its sign-off subject is `corrected-form:<form>`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CorrectedForm {
+    pub form: String,
+    pub base: ResultState,
+    pub head: ResultState,
+    pub reason: String,
+}
+
+/// `moved-statements.toml`: recorded statements whose case moved to another key with the same content.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedStatementsFile {
+    #[serde(default, rename = "moved")]
+    pub moves: Vec<MovedStatement>,
+}
+
+/// One moved statement: its key in the base and its key in the head.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedStatement {
+    pub from: String,
+    pub to: String,
 }
 
 /// `unreached-citations.toml`: citations whose case reaches no form of its obligation yet.
@@ -610,9 +666,15 @@ pub struct ResultsReport {
     /// The citations reaching their form only through `[[cited_forms]]` keys every effect case's setup holds, as `<obligation> <case>`: these tell the form apart from no other effect case's.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub setup_key_citations: Vec<String>,
+    /// The citations a `[[no_overload]]` group reaches, by function name, each as `<obligation> <case>`: one recorded no-matching-function error counted once, apart from ordinary citations.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub no_overload_citations: BTreeMap<String, Vec<String>>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
+    /// The entries `corrected-forms.toml` lists, signed or not.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub corrected_forms: Vec<CorrectedForm>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.
@@ -634,6 +696,12 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// Each form a signed not-translatable group lists, with the group's id. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub not_translatable: BTreeMap<String, String>,
+    /// The corrected forms a reviewer signed off; leaving its base state for exactly its fail-closed head state is no regression. Never written: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub corrected_forms: Vec<CorrectedForm>,
 }
 
 /// How a report differs from the baseline.
@@ -645,4 +713,6 @@ pub struct ResultsDiff {
     pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
+    /// Signed corrected forms whose base state the base does not record: they excuse nothing and are for deleting.
+    pub inert: Vec<String>,
 }

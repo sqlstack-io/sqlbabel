@@ -47,7 +47,7 @@ pub(crate) fn group_by(
     Ok((!keys.is_empty()).then(|| format!(" GROUP BY {}", keys.join(", "))))
 }
 
-/// The SQL of the grouping columns GROUPING and GROUPING_ID read, in Databricks's order: Hive's listed keys, else each key in the order the items first name it. `None` unless the clause has ROLLUP, CUBE or GROUPING SETS.
+/// The SQL of the grouping columns GROUPING and GROUPING_ID read, in Databricks's order: Hive's listed keys, else each key in the order the items first name it. `None` unless the clause has ROLLUP, CUBE or GROUPING SETS, after converting its function keys so one no rule covers refuses as itself rather than as the column the SELECT list reads from it.
 pub(crate) fn grouping_columns(
     group_by: &Value,
     site: Site<'_>,
@@ -63,6 +63,11 @@ pub(crate) fn grouping_columns(
         .map(|item| grouping_sets(item, site))
         .collect::<Result<Vec<_>, _>>()?;
     if flag(group, "all") || item_sets.iter().all(Option::is_none) {
+        for item in items {
+            if matches!(node_kind(item), Some((FUNCTION_KIND, _))) {
+                expression(item, site)?;
+            }
+        }
         return Ok(None);
     }
     let hive = items

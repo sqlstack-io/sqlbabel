@@ -10,15 +10,17 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, DECLARED_CONVERT_REFUSAL_SUBJECT,
-    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
-    FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT,
-    RESULTS_REVIEW_FILE, UNREACHED_CITATIONS_FILE,
+    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE,
+    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
+    FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINKS_FILE,
+    MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
+    UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
-    ArgumentTypesFile, DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, LinksFile,
-    NotTranslatableFile, NotTranslatableGroup, ResultsFiles, ResultsReviewFile,
-    TranslationObligation, UnreachedCitationsFile,
+    ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
+    DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
+    NotTranslatableGroup, ResultsFiles, ResultsReviewFile, TranslationObligation,
+    UnreachedCitationsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -359,6 +361,8 @@ pub(crate) fn load_files(
     let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
     let unreached = load_unreached(directory, &obligations)?;
+    let moved = load_moved(directory)?;
+    let corrected_forms = load_corrected(directory)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -376,7 +380,42 @@ pub(crate) fn load_files(
         tolerance: BTreeSet::new(),
         policy_sha256: String::new(),
         unreached,
+        moved,
+        corrected_forms,
     })
+}
+
+/// The entries `corrected-forms.toml` under `directory` lists, empty without the file, or the problem parsing it.
+fn load_corrected(directory: &Path) -> Result<Vec<CorrectedForm>, Vec<String>> {
+    let path = directory.join(CORRECTED_FORMS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: CorrectedFormsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    Ok(file.entries)
+}
+
+/// The statement keys `moved-statements.toml` under `directory` lists, from old to new, empty without the file, or every problem: a key listed twice.
+fn load_moved(directory: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
+    let path = directory.join(MOVED_STATEMENTS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: MovedStatementsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut moved: BTreeMap<String, String> = BTreeMap::new();
+    let mut targets: BTreeSet<String> = BTreeSet::new();
+    for entry in file.moves {
+        if !targets.insert(entry.to.clone()) {
+            problems.push(format!("moved statements: {} is a new key twice", entry.to));
+        }
+        if let Some(earlier) = moved.insert(entry.from.clone(), entry.to) {
+            problems.push(format!(
+                "moved statements: {} moves twice, once to {earlier}",
+                entry.from
+            ));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(moved),
+        false => Err(problems),
+    }
 }
 
 /// The citations `unreached-citations.toml` under `directory` lists, empty without the file, or every problem: an entry listed twice or naming no citation an obligation makes.
@@ -488,6 +527,15 @@ pub(crate) fn convert_refusal_sha256(group: &DeclaredConvertRefusal) -> String {
     content_sha256(text.as_bytes())
 }
 
+/// The SHA-256 a corrected form's sign-off binds: its form, its base and head states, then its reason, each on its own line.
+pub(crate) fn corrected_sha256(entry: &CorrectedForm) -> String {
+    let text = format!(
+        "{}\n{:?}\n{:?}\n{}",
+        entry.form, entry.base, entry.head, entry.reason
+    );
+    content_sha256(text.as_bytes())
+}
+
 /// Whether a reviewer signed off `subject` at `sha256`.
 pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) -> bool {
     review
@@ -496,7 +544,7 @@ pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) ->
         .any(|signoff| signoff.subject == subject && signoff.sha256 == sha256)
 }
 
-/// Each sign-off subject, signed or not: the two link indexes, every list group and every declared-refusal group.
+/// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group and every corrected form.
 pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec<(String, bool)> {
     let mut subjects: Vec<(String, bool)> = vec![
         (
@@ -521,6 +569,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for group in &files.declared_refusals.refused {
         let subject = format!("{DECLARED_CONVERT_REFUSAL_SUBJECT}{}", group.id);
         let current = signed(&files.review, &subject, &convert_refusal_sha256(group));
+        subjects.push((subject, current));
+    }
+    for entry in &files.corrected_forms {
+        let subject = format!("{CORRECTED_FORM_SUBJECT}{}", entry.form);
+        let current = signed(&files.review, &subject, &corrected_sha256(entry));
         subjects.push((subject, current));
     }
     subjects

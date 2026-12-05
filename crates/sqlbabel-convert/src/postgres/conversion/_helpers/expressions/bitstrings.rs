@@ -4,13 +4,15 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::postgres::conversion::_helpers::expressions::strings::{at_least, literal_integer};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     outside, outside_function, refused, refused_function,
 };
 use crate::postgres::conversion::constants::{
     BIT_INDEX_ERROR, BIT_STRING_RULE, EMPTY_BITS_DIVERGENCE, EMPTY_BITS_ERROR,
-    INTEGER_OVERFLOW_ERROR, NEGATIVE_SUBSTRING_ERROR, NEW_BIT_ERROR, UNREAD_BITS_ERROR,
+    EMPTY_BITS_SUBSTRING_CONSTRUCT, EMPTY_SUBSTRING_BITS_ERROR, INTEGER_OVERFLOW_ERROR,
+    NEGATIVE_SUBSTRING_ERROR, NEW_BIT_ERROR, UNREAD_BITS_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -414,7 +416,17 @@ pub(crate) fn bit_function(
             | "position" | "overlay",
             _,
         ) => wrong(),
-        ("substring", [_]) => wrong(),
+        ("substring", [_, start, count @ ..])
+            if is_integer(start) && count.len() <= 1 && count.iter().all(is_integer) =>
+        {
+            let operands = Substring {
+                value: first,
+                start,
+                count: count.first(),
+            };
+            Ok(typed(substring(args, &operands, site), BIT))
+        }
+        ("substring", _) => wrong(),
         _ => Err(refused_function(
             name,
             format!("no rule converts {name} of a bit string"),
@@ -459,6 +471,88 @@ fn overlay(args: &[Emitted], operands: &Overlay<'_>) -> String {
         "CAST(left({x}, {f} - 1) || CAST({y} AS VARCHAR) || substr({x}, greatest({f} + {n}, 1)) AS BIT)"
     );
     guarded(args, &checks, &body, "BIT")
+}
+
+/// The operands of `substring(x from s [for n])` on a bit string.
+struct Substring<'a> {
+    value: &'a Emitted,
+    start: &'a Emitted,
+    count: Option<&'a Emitted>,
+}
+
+/// `substring(x from s [for n])` on bits: PostgreSQL's text rule over the digits, raising for a negative `n`, and loudly for zero bits, which DuckDB's BIT cannot hold unless a literal `s` and `n` show some of `x`'s known length is kept.
+fn substring(args: &[Emitted], operands: &Substring<'_>, site: Site<'_>) -> String {
+    let Substring {
+        value,
+        start,
+        count,
+    } = *operands;
+    if count
+        .and_then(literal_integer)
+        .is_some_and(|length| length < 0)
+    {
+        let raise = format!("CAST(error({}) AS BIT)", rejected(NEGATIVE_SUBSTRING_ERROR));
+        return guarded(args, &[], &raise, "BIT");
+    }
+    let digits = format!("CAST({} AS VARCHAR)", value.sql);
+    let s = &start.sql;
+    let literal_start = literal_integer(start);
+    let first = literal_start.map_or_else(|| at_least(s, 1), |start| start.max(1).to_string());
+    let mut checks: Vec<(String, String)> = Vec::new();
+    let text = match count {
+        None => format!("substr({digits}, {first})"),
+        Some(count) => {
+            let n = &count.sql;
+            let length = match (literal_start, literal_integer(count)) {
+                (Some(start), Some(length)) => (start.saturating_add(length) - start.max(1))
+                    .max(0)
+                    .to_string(),
+                (Some(start), None) if start >= 1 => n.clone(),
+                _ => at_least(&format!("CAST({s} AS BIGINT) + {n} - {first}"), 0),
+            };
+            if !literal_integer(count).is_some_and(|length| length >= 0) {
+                checks.push((format!("{n} < 0"), rejected(NEGATIVE_SUBSTRING_ERROR)));
+            }
+            format!("substr({digits}, {first}, {length})")
+        }
+    };
+    let bits = match (&value.literal, value.data_type) {
+        (Some(Literal::Bits(digits)), _) => Some(digits.len() as i64),
+        (
+            _,
+            PostgresType::Bit {
+                varying: false,
+                length: Some(length),
+            },
+        ) => Some(i64::from(length)),
+        _ => None,
+    };
+    let kept = match (bits, literal_start) {
+        (Some(length), Some(start)) => {
+            let end = length + 1;
+            let end = match count.map(literal_integer) {
+                None => Some(end),
+                Some(count) => count.map(|count| start.saturating_add(count).min(end)),
+            };
+            end.is_some_and(|end| end > start.max(1))
+        }
+        _ => false,
+    };
+    if !kept {
+        site.log
+            .divergence(EMPTY_BITS_DIVERGENCE, EMPTY_BITS_SUBSTRING_CONSTRUCT);
+        checks.push((
+            format!("{text} = ''"),
+            quoted_text(&format!(
+                "{EMPTY_BITS_DIVERGENCE}: {EMPTY_SUBSTRING_BITS_ERROR}"
+            )),
+        ));
+    }
+    let body = format!("CAST({text} AS BIT)");
+    match checks.is_empty() {
+        true => body,
+        false => guarded(args, &checks, &body, "BIT"),
+    }
 }
 
 /// `body` behind `checks` raising rejected-argument messages, after NULL for any NULL argument, as strict functions return first.
