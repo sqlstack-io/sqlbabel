@@ -1081,6 +1081,7 @@ TYPE_FILLS: dict[str, str] = {
     "ARRAY<FLOAT64>": "[1.5]",
     "ARRAY<STRING>": "['a']",
     "ARRAY<GEOGRAPHY>": f"[{GEOGRAPHY_FILL}]",
+    "COLUMN": "c1",
     "DATE_PART": "MONTH",
     "RANGE<DATE>": "RANGE<DATE> '[2020-01-01, 2020-02-01)'",
     "RANGE<DATETIME>": "RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-02-01 00:00:00)'",
@@ -1193,6 +1194,14 @@ GOOGLESQL_FIELD_ARGUMENTS: dict[str, tuple[str, str]] = {
 SIGNATURE_FAMILY: str = "functions"
 CALL_KIND: str = "call"
 OPERAND_SEPARATOR: str = ": "
+COLUMN_KIND: str = "COLUMN"
+MODIFIER_TYPES: dict[str, str] = {
+    "where": "BOOL",
+    "having": "INT64",
+    "order by": COLUMN_KIND,
+    "limit": "INT64",
+}
+MODIFIER_SKIP: frozenset[str] = frozenset({"{", "}", "|", "max", "min"})
 NOT_BIGQUERY_TYPES: tuple[str, ...] = ("INT32", "UINT32", "UINT64", "FLOAT", "PROTO", "ENUM")
 UNMATCHED_REASONS: dict[str, str] = {
     "no_builtin": "no GoogleSQL built-in has this name: a BigQuery-only function or special syntax",

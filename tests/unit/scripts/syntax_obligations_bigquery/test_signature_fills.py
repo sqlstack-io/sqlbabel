@@ -83,6 +83,24 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             expected_clauses={"[ , ... ]": ", 'b' , 2"},
         ),
         SignatureFillTestCase(
+            description="an aggregate's WHERE modifier filters by a boolean and ORDER BY sorts by a column",
+            form="bq.functions.aggregate.array-agg",
+            family="functions",
+            expected_fills={"where_expression": "TRUE", "key": "c1"},
+        ),
+        SignatureFillTestCase(
+            description="a WHERE modifier after two arguments is not typed as a third argument",
+            form="bq.functions.approximate-aggregate.approx-quantiles",
+            family="functions",
+            expected_fills={"where_expression": "TRUE", "number": "1"},
+        ),
+        SignatureFillTestCase(
+            description="HAVING MAX keeps an orderable value, since it picks a row rather than filters",
+            form="bq.functions.aggregate.any-value",
+            family="functions",
+            expected_fills={"having_expression": "1"},
+        ),
+        SignatureFillTestCase(
             description="ROUND with a rounding mode takes NUMERIC, so its operand is one",
             form="bq.functions.mathematical.round",
             family="functions",

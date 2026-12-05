@@ -72,9 +72,10 @@ class BuiltinFunction:
 
 @dataclass(frozen=True)
 class CallOperand:
-    """A placeholder written as a call argument: its position, or the name it is passed by."""
+    """A placeholder in a call: its position, the name it is passed by, or its modifier."""
 
     name: str
     position: int
     keyword: str = ""
     repeated: bool = False
+    modifier: str = ""
