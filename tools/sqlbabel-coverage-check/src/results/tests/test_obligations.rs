@@ -12,7 +12,7 @@ use crate::results::models::{
     ObligationState, RecordedStatement, ResultState, ResultsBaseline, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, convert_refused,
+    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, UNSIGNED_LINKS, citing, convert_refused,
     convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
     declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
     measure_declared_citing, measure_linked, measure_listed, measure_no_overload,
@@ -593,6 +593,7 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
         let root = tree(&directory.path().join("coverage"));
         let translation = directory.path().join("coverage/translation");
         write(&translation, "form-links.toml", LINKS);
+        write(&translation, "unsigned-signoffs.toml", UNSIGNED_LINKS);
         test_case
             .obligations
             .iter()
@@ -753,6 +754,7 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
         count_if_cases(directory.path());
         let translation = directory.path().join("coverage/translation");
         write(&translation, "form-links.toml", LINKS);
+        write(&translation, "unsigned-signoffs.toml", UNSIGNED_LINKS);
         write(
             &translation,
             "obligations/functions.toml",
