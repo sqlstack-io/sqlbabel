@@ -189,7 +189,7 @@ fn databricks_cast_type_name(data_type: &DataType) -> String {
 }
 
 /// The SQL whose constructs count: a Databricks, PostgreSQL or SQLite case's own query, without the input fixture every case shares.
-fn measured_sql(case: &LoadedCase) -> &str {
+pub(crate) fn measured_sql(case: &LoadedCase) -> &str {
     if case.source_dialect.is_snowflake() {
         return &case.source_sql;
     }

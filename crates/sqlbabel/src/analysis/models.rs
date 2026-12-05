@@ -34,6 +34,7 @@ use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
 use crate::analysis::_helpers::override_definition::load_override;
+use crate::statements::_helpers::constructs::measured_sql;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
@@ -241,8 +242,8 @@ impl CaseConverter for PipelineConverter {
     fn typed_calls(&self, case: &LoadedCase) -> Vec<(String, Vec<String>)> {
         match (case.source_dialect, &case.effect) {
             (EvidenceDialect::Postgres, None) => postgres_typed_calls(&case.source_sql),
-            (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(&case.source_sql),
-            (EvidenceDialect::Databricks, None) => databricks_typed_calls(&case.source_sql),
+            (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(measured_sql(case)),
+            (EvidenceDialect::Databricks, None) => databricks_typed_calls(measured_sql(case)),
             _ => Vec::new(),
         }
     }
