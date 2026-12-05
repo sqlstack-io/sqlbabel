@@ -367,11 +367,11 @@ SERVER_ENCODING = "UTF8"
 LC_MONETARY = "C"
 
 [divergences.empty_bit_string]
-constructs = ["cast:VARBIT"]
+constructs = ["cast:VARBIT", "fn:SUBSTRING"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "PostgreSQL reads empty text cast to bit varying, or to bit without a length, as a bit string of zero bits. DuckDB's BIT holds at least one bit, so the converted SQL raises for empty text, and conversion refuses an empty bit string literal. The failure is loud, never a wrong value."
+reason = "PostgreSQL reads empty text cast to bit varying, or to bit without a length, as a bit string of zero bits, and substring of a bit string gives zero bits when it starts past the end or takes none. DuckDB's BIT holds at least one bit, so the converted SQL raises for either, and conversion refuses an empty bit string literal. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: empty_bit_string: *"]
 
 [divergences.numeric_infinity]

@@ -214,23 +214,38 @@ fn fixed_arity(grammar: &str) -> Option<usize> {
     })
 }
 
-/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with the form's argument count when it is fixed, or the form lists none, or the statement records no call of `name`.
-fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
+/// Whether `call` fits form `id`: its first argument is a family the form takes, with the form's argument count when it is fixed, or the form lists none.
+fn call_fits(call: &RecordedCall, id: &str, functions: &FunctionIndex) -> bool {
     let Some(families) = functions.first.get(id) else {
         return true;
     };
-    let count = functions.arity.get(id);
+    call.arguments
+        .first()
+        .is_some_and(|family| families.contains(family))
+        && functions
+            .arity
+            .get(id)
+            .is_none_or(|count| call.arguments.len() == *count)
+}
+
+/// Whether the statement's `calls` of `name` fit form `id`, one of `forms`, the forms of that name: some call fits it, or some call fits none of them, which is a type error PostgreSQL reports against every overload, or the statement records no call of `name`.
+fn calls_fit(
+    (id, forms): (&str, &[FunctionForm]),
+    name: &str,
+    calls: &[RecordedCall],
+    functions: &FunctionIndex,
+) -> bool {
     let mut typed = false;
-    let mut fits = false;
     for call in calls.iter().filter(|call| call.name == name) {
         typed = true;
-        fits |= call
-            .arguments
-            .first()
-            .is_some_and(|family| families.contains(family))
-            && count.is_none_or(|count| call.arguments.len() == *count);
+        let stray = forms
+            .iter()
+            .all(|(form, _)| !call_fits(call, form, functions));
+        if stray || call_fits(call, id, functions) {
+            return true;
+        }
     }
-    !typed || fits
+    !typed
 }
 
 /// Whether a statement using `used` holds every construct the `[[within]]` entries naming `form` need.
@@ -261,11 +276,12 @@ fn construct_forms(
     let named = construct
         .strip_prefix(FUNCTION_PREFIX)
         .and_then(|name| functions.forms.get(name));
-    for (id, shape) in named.into_iter().flatten() {
+    let all: &[FunctionForm] = named.map(Vec::as_slice).unwrap_or_default();
+    for (id, shape) in all {
         accounted = true;
         let name = &construct[FUNCTION_PREFIX.len()..];
         if used.contains(format!("{shape}{name}").as_str())
-            && calls_fit(id, name, calls, functions)
+            && calls_fit((id, all), name, calls, functions)
             && within_met(id, used, links)
         {
             forms.insert(id.clone());

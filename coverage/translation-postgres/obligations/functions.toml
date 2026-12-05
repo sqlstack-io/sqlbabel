@@ -1017,17 +1017,6 @@ cases = ["cases/translation/functions/aggregate.json-arrayagg.hand.toml#h003"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-arrayagg.t001"
-form = "pg.functions.aggregate.json-arrayagg"
-kind = "type_combination"
-target = "no input"
-note = "json_arrayagg with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.json-arrayagg.toml#t001_literal"]
-required = true
-
-[[obligation]]
 id = "pg.functions.aggregate.json-object-agg-order-by.t001"
 form = "pg.functions.aggregate.json-object-agg-order-by"
 kind = "type_combination"
@@ -1278,17 +1267,6 @@ note = "json_objectagg raises for a NULL key. Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.json-objectagg.hand.toml#h004"]
-required = true
-
-[[obligation]]
-id = "pg.functions.aggregate.json-objectagg.t001"
-form = "pg.functions.aggregate.json-objectagg"
-kind = "type_combination"
-target = "no input"
-note = "json_objectagg with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aggregate.json-objectagg.toml#t001_literal"]
 required = true
 
 [[obligation]]
@@ -4009,14 +3987,14 @@ cases = ["cases/translation/functions/binarystring.bit-length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.bit-length.t003"
+id = "pg.functions.binarystring.bit-length.t004"
 form = "pg.functions.binarystring.bit-length"
 kind = "error_parity"
-target = "text"
-note = "bit_length with a text value where the page documents bytea."
+target = "integer[]"
+note = "bit_length with a integer[] value, which no overload of bit_length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.bit-length.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.bit-length.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4053,14 +4031,14 @@ cases = ["cases/translation/functions/binarystring.btrim.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.btrim.t004"
+id = "pg.functions.binarystring.btrim.t005"
 form = "pg.functions.binarystring.btrim"
 kind = "error_parity"
-target = "text, bytea"
-note = "btrim with a text value where the page documents bytea."
+target = "integer[]"
+note = "btrim with a integer[] value, which no overload of btrim takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.btrim.toml#t006_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.btrim.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4471,14 +4449,14 @@ cases = ["cases/translation/functions/binarystring.length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.length.t003"
+id = "pg.functions.binarystring.length.t004"
 form = "pg.functions.binarystring.length"
 kind = "error_parity"
-target = "text"
-note = "length with a text value where the page documents bytea."
+target = "integer[]"
+note = "length with a integer[] value, which no overload of length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.length.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.length.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4515,14 +4493,14 @@ cases = ["cases/translation/functions/binarystring.ltrim.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.ltrim.t004"
+id = "pg.functions.binarystring.ltrim.t005"
 form = "pg.functions.binarystring.ltrim"
 kind = "error_parity"
-target = "text, bytea"
-note = "ltrim with a text value where the page documents bytea."
+target = "integer[]"
+note = "ltrim with a integer[] value, which no overload of ltrim takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.ltrim.toml#t006_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.ltrim.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4548,14 +4526,14 @@ cases = ["cases/translation/functions/binarystring.md5.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.md5.t003"
+id = "pg.functions.binarystring.md5.t004"
 form = "pg.functions.binarystring.md5"
 kind = "error_parity"
-target = "text"
-note = "md5 with a text value where the page documents bytea."
+target = "integer[]"
+note = "md5 with a integer[] value, which no overload of md5 takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.md5.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.md5.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4581,14 +4559,14 @@ cases = ["cases/translation/functions/binarystring.octet-length.toml#t002_null_1
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.octet-length.t003"
+id = "pg.functions.binarystring.octet-length.t004"
 form = "pg.functions.binarystring.octet-length"
 kind = "error_parity"
-target = "text"
-note = "octet_length with a text value where the page documents bytea."
+target = "integer[]"
+note = "octet_length with a integer[] value, which no overload of octet_length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.octet-length.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.octet-length.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4713,14 +4691,14 @@ cases = ["cases/translation/functions/binarystring.reverse.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.reverse.t003"
+id = "pg.functions.binarystring.reverse.t004"
 form = "pg.functions.binarystring.reverse"
 kind = "error_parity"
-target = "text"
-note = "reverse with a text value where the page documents bytea."
+target = "integer[]"
+note = "reverse with a integer[] value, which no overload of reverse takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.reverse.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.reverse.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4757,14 +4735,14 @@ cases = ["cases/translation/functions/binarystring.rtrim.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.rtrim.t004"
+id = "pg.functions.binarystring.rtrim.t005"
 form = "pg.functions.binarystring.rtrim"
 kind = "error_parity"
-target = "text, bytea"
-note = "rtrim with a text value where the page documents bytea."
+target = "integer[]"
+note = "rtrim with a integer[] value, which no overload of rtrim takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.rtrim.toml#t006_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.rtrim.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5043,47 +5021,47 @@ cases = ["cases/translation/functions/binarystring.substr.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.substr.t004"
+id = "pg.functions.binarystring.substr.t005"
 form = "pg.functions.binarystring.substr"
 kind = "error_parity"
-target = "text, integer"
-note = "substr with a text value where the page documents bytea."
+target = "integer[], integer"
+note = "substr with a integer[] value, which no overload of substr takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.substr.toml#t007_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.substr.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.t001"
+id = "pg.functions.binarystring.substring.t004"
 form = "pg.functions.binarystring.substring"
 kind = "type_combination"
-target = "bytea"
-note = "substring with arguments of type bytea."
+target = "bytea, integer"
+note = "substring with arguments of type bytea and integer, FROM written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.substring.toml#t001_types_1"]
+cases = ["cases/translation/functions/binarystring.substring.toml#t005_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.t002"
+id = "pg.functions.binarystring.substring.t005"
 form = "pg.functions.binarystring.substring"
 kind = "null_argument"
-target = "bytea"
-note = "substring with NULL as argument 1."
+target = "bytea, integer"
+note = "substring with NULL as argument 1, FROM written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.substring.toml#t002_null_1"]
+cases = ["cases/translation/functions/binarystring.substring.toml#t006_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.t003"
+id = "pg.functions.binarystring.substring.t006"
 form = "pg.functions.binarystring.substring"
 kind = "error_parity"
-target = "text"
-note = "substring with a text value where the page documents bytea."
+target = "integer[], integer"
+note = "substring with a integer[] value, which no overload of substring takes, FROM written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/binarystring.substring.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/binarystring.substring.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5230,14 +5208,14 @@ cases = ["cases/translation/functions/bitstring.bit-length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.bit-length.t003"
+id = "pg.functions.bitstring.bit-length.t004"
 form = "pg.functions.bitstring.bit-length"
 kind = "error_parity"
-target = "text"
-note = "bit_length with a text value where the page documents bit."
+target = "integer[]"
+note = "bit_length with a integer[] value, which no overload of bit_length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.bit-length.toml#t003_wrong_kind"]
+cases = ["cases/translation/functions/bitstring.bit-length.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5307,14 +5285,14 @@ cases = ["cases/translation/functions/bitstring.length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.length.t003"
+id = "pg.functions.bitstring.length.t004"
 form = "pg.functions.bitstring.length"
 kind = "error_parity"
-target = "text"
-note = "length with a text value where the page documents bit."
+target = "integer[]"
+note = "length with a integer[] value, which no overload of length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.length.toml#t003_wrong_kind"]
+cases = ["cases/translation/functions/bitstring.length.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5340,14 +5318,14 @@ cases = ["cases/translation/functions/bitstring.octet-length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.octet-length.t003"
+id = "pg.functions.bitstring.octet-length.t004"
 form = "pg.functions.bitstring.octet-length"
 kind = "error_parity"
-target = "text"
-note = "octet_length with a text value where the page documents bit."
+target = "integer[]"
+note = "octet_length with a integer[] value, which no overload of octet_length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.octet-length.toml#t003_wrong_kind"]
+cases = ["cases/translation/functions/bitstring.octet-length.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5505,36 +5483,36 @@ cases = ["cases/translation/functions/bitstring.set-bit.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.t001"
+id = "pg.functions.bitstring.substring.t004"
 form = "pg.functions.bitstring.substring"
 kind = "type_combination"
-target = "bit(3)"
-note = "substring with arguments of type bit."
+target = "bit(3), integer"
+note = "substring with arguments of type bit(3) and integer, FROM written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.substring.toml#t001_types_1"]
+cases = ["cases/translation/functions/bitstring.substring.toml#t004_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.t002"
+id = "pg.functions.bitstring.substring.t005"
 form = "pg.functions.bitstring.substring"
 kind = "null_argument"
-target = "bit(3)"
-note = "substring with NULL as argument 1."
+target = "bit(3), integer"
+note = "substring with NULL as argument 1, FROM written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.substring.toml#t002_null_1"]
+cases = ["cases/translation/functions/bitstring.substring.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.t003"
+id = "pg.functions.bitstring.substring.t006"
 form = "pg.functions.bitstring.substring"
 kind = "error_parity"
-target = "text"
-note = "substring with a text value where the page documents bit."
+target = "integer[], integer"
+note = "substring with a integer[] value, which no overload of substring takes, FROM written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitstring.substring.toml#t003_wrong_kind"]
+cases = ["cases/translation/functions/bitstring.substring.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -6616,17 +6594,6 @@ cases = ["cases/translation/functions/datetime.localtime.hand.toml#h001"]
 required = true
 
 [[obligation]]
-id = "pg.functions.datetime.localtime.t002"
-form = "pg.functions.datetime.localtime"
-kind = "type_combination"
-target = "integer"
-note = "localtime without parentheses keeps microseconds. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/datetime.localtime.hand.toml#h002"]
-required = true
-
-[[obligation]]
 id = "pg.functions.datetime.localtime-noparens.t001"
 form = "pg.functions.datetime.localtime-noparens"
 kind = "type_combination"
@@ -6635,6 +6602,17 @@ note = "localtime without parentheses is the time of day of the transaction's st
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/datetime.localtime-noparens.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.localtime-noparens.t002"
+form = "pg.functions.datetime.localtime-noparens"
+kind = "type_combination"
+target = "integer"
+note = "localtime without parentheses keeps microseconds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.localtime-noparens.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -8409,14 +8387,14 @@ cases = ["cases/translation/functions/geometry.length.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.geometry.length.t007"
+id = "pg.functions.geometry.length.t008"
 form = "pg.functions.geometry.length"
 kind = "error_parity"
-target = "text"
-note = "length with a text value where the page documents box."
+target = "integer[]"
+note = "length with a integer[] value, which no overload of length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/geometry.length.toml#t005_wrong_kind"]
+cases = ["cases/translation/functions/geometry.length.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -14943,14 +14921,14 @@ cases = ["cases/translation/functions/range.lower.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.range.lower.t004"
+id = "pg.functions.range.lower.t005"
 form = "pg.functions.range.lower"
 kind = "error_parity"
-target = "text"
-note = "lower with a text value where the page documents int4range."
+target = "integer[]"
+note = "lower with a integer[] value, which no overload of lower takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/range.lower.toml#t005_wrong_kind"]
+cases = ["cases/translation/functions/range.lower.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -15185,14 +15163,14 @@ cases = ["cases/translation/functions/range.upper.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.range.upper.t004"
+id = "pg.functions.range.upper.t005"
 form = "pg.functions.range.upper"
 kind = "error_parity"
-target = "text"
-note = "upper with a text value where the page documents int4range."
+target = "integer[]"
+note = "upper with a integer[] value, which no overload of upper takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/range.upper.toml#t005_wrong_kind"]
+cases = ["cases/translation/functions/range.upper.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -17352,36 +17330,36 @@ cases = ["cases/translation/functions/string.substr.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.string.substring.t001"
+id = "pg.functions.string.substring.t004"
 form = "pg.functions.string.substring"
 kind = "type_combination"
-target = "text"
-note = "substring with arguments of type text."
+target = "text, integer"
+note = "substring with arguments of type text and integer, FROM written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.substring.toml#t001_types_1"]
+cases = ["cases/translation/functions/string.substring.toml#t006_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.string.substring.t002"
+id = "pg.functions.string.substring.t005"
 form = "pg.functions.string.substring"
 kind = "null_argument"
-target = "text"
-note = "substring with NULL as argument 1."
+target = "text, integer"
+note = "substring with NULL as argument 1, FROM written."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.substring.toml#t002_null_1"]
+cases = ["cases/translation/functions/string.substring.toml#t007_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.string.substring.t003"
+id = "pg.functions.string.substring.t006"
 form = "pg.functions.string.substring"
 kind = "error_parity"
-target = "integer[]"
-note = "substring with a integer[] value where the page documents text."
+target = "integer[], integer"
+note = "substring with a integer[] value, which no overload of substring takes, FROM written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.substring.toml#t005_wrong_kind"]
+cases = ["cases/translation/functions/string.substring.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -17979,14 +17957,14 @@ cases = ["cases/translation/functions/textsearch.length.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.textsearch.length.t003"
+id = "pg.functions.textsearch.length.t004"
 form = "pg.functions.textsearch.length"
 kind = "error_parity"
-target = "text"
-note = "length with a text value where the page documents tsvector."
+target = "integer[]"
+note = "length with a integer[] value, which no overload of length takes."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/textsearch.length.toml#t004_wrong_kind"]
+cases = ["cases/translation/functions/textsearch.length.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -18474,17 +18452,6 @@ cases = ["cases/translation/functions/window.cume-dist.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.window.cume-dist.t003"
-form = "pg.functions.window.cume-dist"
-kind = "type_combination"
-target = "no input"
-note = "cume_dist with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.cume-dist.toml#t001_literal"]
-required = true
-
-[[obligation]]
 id = "pg.functions.window.dense-rank.t001"
 form = "pg.functions.window.dense-rank"
 kind = "type_combination"
@@ -18493,17 +18460,6 @@ note = "dense_rank with ties Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/window.dense-rank.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "pg.functions.window.dense-rank.t002"
-form = "pg.functions.window.dense-rank"
-kind = "type_combination"
-target = "no input"
-note = "dense_rank with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.dense-rank.toml#t001_literal"]
 required = true
 
 [[obligation]]
@@ -18661,17 +18617,6 @@ cases = ["cases/translation/functions/window.percent-rank.hand.toml#h001"]
 required = true
 
 [[obligation]]
-id = "pg.functions.window.percent-rank.t002"
-form = "pg.functions.window.percent-rank"
-kind = "type_combination"
-target = "no input"
-note = "percent_rank with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.percent-rank.toml#t001_literal"]
-required = true
-
-[[obligation]]
 id = "pg.functions.window.rank.t001"
 form = "pg.functions.window.rank"
 kind = "type_combination"
@@ -18694,17 +18639,6 @@ cases = ["cases/translation/functions/window.rank.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "pg.functions.window.rank.t003"
-form = "pg.functions.window.rank"
-kind = "type_combination"
-target = "no input"
-note = "rank with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.rank.toml#t001_literal"]
-required = true
-
-[[obligation]]
 id = "pg.functions.window.row-number.t001"
 form = "pg.functions.window.row-number"
 kind = "type_combination"
@@ -18724,17 +18658,6 @@ note = "row_number per partition Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/window.row-number.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "pg.functions.window.row-number.t003"
-form = "pg.functions.window.row-number"
-kind = "type_combination"
-target = "no input"
-note = "row_number with no arguments."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.row-number.toml#t001_literal"]
 required = true
 
 [[obligation]]

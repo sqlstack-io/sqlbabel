@@ -186,6 +186,86 @@ forms = ["pg.expressions.json.op-at-qmark"]
 constructs = ["spelling:op_at_gt", "spelling:op_lt_at", "spelling:op_at_at"]
 reason = "@>, <@ and @@ are one spelling for arrays, JSON, ranges and text search; their forms link by the operand's type (syntax:array_*, syntax:json_*)."
 
+# An operator PostgreSQL resolves for none of its operand types (syntax:unresolved_<name>, and
+# unresolved_prefix_<name> for a prefix operator) is a type error every form written that way
+# documents; it links to each of them, prefix and binary forms apart, as a refused call links by name.
+
+[[link]]
+constructs = ["syntax:unresolved_amp"]
+forms = ["pg.expressions.bitstring.op-amp", "pg.expressions.math.op-amp", "pg.expressions.net.op-amp"]
+
+[[link]]
+constructs = ["syntax:unresolved_bar"]
+forms = ["pg.expressions.bitstring.op-bar", "pg.expressions.math.op-bar", "pg.expressions.net.op-bar"]
+
+[[link]]
+constructs = ["syntax:unresolved_gt_gt"]
+forms = ["pg.expressions.bitstring.op-gt-gt", "pg.expressions.geometry.op-gt-gt", "pg.expressions.math.op-gt-gt", "pg.expressions.net.op-gt-gt", "pg.expressions.range.op-gt-gt"]
+
+[[link]]
+constructs = ["syntax:unresolved_hash"]
+forms = ["pg.expressions.bitstring.op-hash", "pg.expressions.geometry.op-hash", "pg.expressions.math.op-hash"]
+
+[[link]]
+constructs = ["syntax:unresolved_lt_lt"]
+forms = ["pg.expressions.bitstring.op-lt-lt", "pg.expressions.geometry.op-lt-lt", "pg.expressions.math.op-lt-lt", "pg.expressions.net.op-lt-lt", "pg.expressions.range.op-lt-lt"]
+
+[[link]]
+constructs = ["syntax:unresolved_minus"]
+forms = ["pg.expressions.datetime.op-minus", "pg.expressions.geometry.op-minus", "pg.expressions.json.op-minus", "pg.expressions.math.op-minus", "pg.expressions.net.op-minus", "pg.expressions.range.op-minus"]
+
+[[link]]
+constructs = ["syntax:unresolved_plus"]
+forms = ["pg.expressions.datetime.op-plus", "pg.expressions.geometry.op-plus", "pg.expressions.math.op-plus", "pg.expressions.net.op-plus", "pg.expressions.range.op-plus"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_at_at"]
+forms = ["pg.expressions.geometry.op-at-at"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_at_minus_at"]
+forms = ["pg.expressions.geometry.op-at-minus-at"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_hash"]
+forms = ["pg.expressions.geometry.op-hash"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_minus"]
+forms = ["pg.expressions.datetime.op-minus", "pg.expressions.math.op-minus"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_qmark_bar"]
+forms = ["pg.expressions.geometry.op-qmark-bar"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_qmark_minus"]
+forms = ["pg.expressions.geometry.op-qmark-minus"]
+
+[[link]]
+constructs = ["syntax:unresolved_prefix_tilde"]
+forms = ["pg.expressions.bitstring.op-tilde", "pg.expressions.math.op-tilde", "pg.expressions.net.op-tilde"]
+
+[[link]]
+constructs = ["syntax:unresolved_qmark_bar"]
+forms = ["pg.expressions.geometry.op-qmark-bar", "pg.expressions.json.op-qmark-bar"]
+
+[[link]]
+constructs = ["syntax:unresolved_slash"]
+forms = ["pg.expressions.datetime.op-slash", "pg.expressions.geometry.op-slash", "pg.expressions.math.op-slash"]
+
+[[link]]
+constructs = ["syntax:unresolved_star"]
+forms = ["pg.expressions.datetime.op-star", "pg.expressions.geometry.op-star", "pg.expressions.math.op-star", "pg.expressions.range.op-star"]
+
+[[link]]
+constructs = ["syntax:unresolved_tilde"]
+forms = ["pg.expressions.matching.op-tilde"]
+
+[[link]]
+constructs = ["syntax:unresolved_at_at"]
+forms = ["pg.expressions.json.op-at-at", "pg.expressions.textsearch.op-at-at"]
+
 # Subscripts, slices and the ARRAY constructor.
 [[link]]
 constructs = ["node:subscript"]
