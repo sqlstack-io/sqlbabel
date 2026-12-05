@@ -219,17 +219,22 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.security_admin.alter-project-set-options.o002"
-kind = "required_operand_missing"
+id = "bq.security_admin.alter-project-set-options.o010"
+kind = "option_present"
 required = true
-target = "<project_id>"
-note = "omit <project_id>"
+target = "[ <project_id> ]"
 
 [[obligation]]
-id = "bq.security_admin.alter-project-set-options.o003"
+id = "bq.security_admin.alter-project-set-options.o011"
+kind = "option_absent"
+required = true
+target = "[ <project_id> ]"
+
+[[obligation]]
+id = "bq.security_admin.alter-project-set-options.o012"
 kind = "operand_type_class"
 required = true
-target = "<project_id>"
+target = "<project_id> in [ <project_id> ]"
 note = "a valid operand"
 
 [[obligation]]

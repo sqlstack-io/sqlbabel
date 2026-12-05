@@ -621,25 +621,87 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.data-types.array.o002"
+id = "bq.expressions.data-types.array.o008"
+kind = "option_present"
+required = true
+target = "[ ARRAY [ \"<\" <element_type> \">\" ] ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o009"
+kind = "option_absent"
+required = true
+target = "[ ARRAY [ \"<\" <element_type> \">\" ] ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o010"
+kind = "option_present"
+required = true
+target = "[ \"<\" <element_type> \">\" ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o011"
+kind = "option_absent"
+required = true
+target = "[ \"<\" <element_type> \">\" ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o012"
 kind = "required_operand_missing"
 required = true
-target = "<element_type>"
+target = "<element_type> in [ \"<\" <element_type> \">\" ]"
 note = "omit <element_type>"
 
 [[obligation]]
-id = "bq.expressions.data-types.array.o003"
+id = "bq.expressions.data-types.array.o013"
 kind = "operand_type_class"
 required = true
-target = "<element_type>"
+target = "<element_type> in [ \"<\" <element_type> \">\" ]"
 note = "a valid data_type"
 
 [[obligation]]
-id = "bq.expressions.data-types.array.o004"
+id = "bq.expressions.data-types.array.o014"
 kind = "negative_neighbour"
 required = true
-target = "<element_type>"
+target = "<element_type> in [ \"<\" <element_type> \">\" ]"
 note = "a string literal in place of <element_type>"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o015"
+kind = "option_present"
+required = true
+target = "[ <element> [ , ... ] ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o016"
+kind = "option_absent"
+required = true
+target = "[ <element> [ , ... ] ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o017"
+kind = "operand_type_class"
+required = true
+target = "<element> in [ <element> [ , ... ] ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o018"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o019"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+
+[[obligation]]
+id = "bq.expressions.data-types.array.o020"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "bq.expressions.data-types.array.o005"
@@ -672,11 +734,37 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.data-types.bignumeric.o002"
+id = "bq.expressions.data-types.bignumeric.o003"
 kind = "alternative"
 required = true
-target = "BIGDECIMAL"
-note = "a documented production with no option or operand of its own"
+target = "{ BIGNUMERIC | BIGDECIMAL } → BIGNUMERIC"
+
+[[obligation]]
+id = "bq.expressions.data-types.bignumeric.o004"
+kind = "alternative"
+required = true
+target = "{ BIGNUMERIC | BIGDECIMAL } → BIGDECIMAL"
+
+[[obligation]]
+id = "bq.expressions.data-types.bignumeric.o005"
+kind = "required_operand_missing"
+required = true
+target = "<numeric_string>"
+note = "omit <numeric_string>"
+
+[[obligation]]
+id = "bq.expressions.data-types.bignumeric.o006"
+kind = "operand_type_class"
+required = true
+target = "<numeric_string>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.expressions.data-types.bignumeric.o007"
+kind = "negative_neighbour"
+required = true
+target = "<numeric_string>"
+note = "an unquoted identifier in place of <numeric_string>"
 
 [[obligation]]
 id = "bq.expressions.data-types.bool.o001"
@@ -714,6 +802,32 @@ id = "bq.expressions.data-types.bytes.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.o002"
+kind = "alternative"
+required = true
+target = "{ <bytes_literal> | <raw_bytes_literal> } → <bytes_literal>"
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.o003"
+kind = "alternative"
+required = true
+target = "{ <bytes_literal> | <raw_bytes_literal> } → <raw_bytes_literal>"
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.o004"
+kind = "operand_type_class"
+required = true
+target = "<bytes_literal>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.o005"
+kind = "operand_type_class"
+required = true
+target = "<raw_bytes_literal>"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.o001"
@@ -925,11 +1039,37 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.data-types.numeric.o002"
+id = "bq.expressions.data-types.numeric.o003"
 kind = "alternative"
 required = true
-target = "DECIMAL"
-note = "a documented production with no option or operand of its own"
+target = "{ NUMERIC | DECIMAL } → NUMERIC"
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.o004"
+kind = "alternative"
+required = true
+target = "{ NUMERIC | DECIMAL } → DECIMAL"
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.o005"
+kind = "required_operand_missing"
+required = true
+target = "<numeric_string>"
+note = "omit <numeric_string>"
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.o006"
+kind = "operand_type_class"
+required = true
+target = "<numeric_string>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.o007"
+kind = "negative_neighbour"
+required = true
+target = "<numeric_string>"
+note = "an unquoted identifier in place of <numeric_string>"
 
 [[obligation]]
 id = "bq.expressions.data-types.parameterized-data-types.o001"
@@ -1394,25 +1534,28 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.data-types.range.o002"
-kind = "required_operand_missing"
+id = "bq.expressions.data-types.range.o005"
+kind = "alternative"
 required = true
-target = "<range_element_type>"
-note = "omit <range_element_type>"
+target = "{ DATE | DATETIME | TIMESTAMP } → DATE"
 
 [[obligation]]
-id = "bq.expressions.data-types.range.o003"
-kind = "operand_type_class"
+id = "bq.expressions.data-types.range.o006"
+kind = "alternative"
 required = true
-target = "<range_element_type>"
-note = "a valid data_type"
+target = "{ DATE | DATETIME | TIMESTAMP } → DATETIME"
 
 [[obligation]]
-id = "bq.expressions.data-types.range.o004"
+id = "bq.expressions.data-types.range.o007"
+kind = "alternative"
+required = true
+target = "{ DATE | DATETIME | TIMESTAMP } → TIMESTAMP"
+
+[[obligation]]
+id = "bq.expressions.data-types.range.o008"
 kind = "negative_neighbour"
 required = true
-target = "<range_element_type>"
-note = "a string literal in place of <range_element_type>"
+note = "the form without its required { DATE | DATETIME | TIMESTAMP }"
 
 [[obligation]]
 id = "bq.expressions.data-types.string.o001"

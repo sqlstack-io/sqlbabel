@@ -280,6 +280,18 @@ NUMBER_OPERAND: dict[str, str] = {"x": "1", "y": "1", "z": "1"}
 MODEL_HPARAMS: dict[str, str] = {"range": "1 , 2", "candidates": "1 , 2"}
 GRAPH_ELEMENT: dict[str, str] = {"graph_pattern_variable": "n", "element": "n"}
 YEAR_FORMAT: str = "'YYYY'"
+TYPED_PARAMETER: dict[str, str] = dict.fromkeys(
+    (
+        "param_type",
+        "parameter_data_type",
+        "return_data_type",
+        "argument_type",
+        "column_type",
+        "field_type",
+    ),
+    "INT64",
+)
+LANGUAGE_FILLS: dict[str, str] = {'"js"': "js", '"python"': "python"}
 TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.alter-model": {
         "`project_id.dataset.model`": f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m2`",
@@ -326,6 +338,44 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.create-model-transform": {
         "select_list": "c1 AS f1",
         "query_statement": "SELECT 1 AS c1",
+    },
+    **dict.fromkeys(
+        (
+            "bq.ddl.create-aggregate-function-statement-",
+            "bq.ddl.create-function.as",
+            "bq.ddl.create-function.returns-language-",
+            "bq.ddl.create-procedure.",
+            "bq.ddl.create-table-function",
+        ),
+        TYPED_PARAMETER,
+    ),
+    "bq.ddl.alter-table-rename-to": {"new_table_name": "t3"},
+    "bq.ddl.create-model-remote-model-service": {
+        "remote_service_type": "'CLOUD_AI_DOCUMENT_V1'",
+        "document_processor": "'projects/1/locations/us/processors/1'",
+        "speech_recognizer": "'projects/1/locations/us/recognizers/1'",
+    },
+    "bq.ddl.create-model-remote-model-tuned": {
+        "input_label_cols": "[ 'v1' ]",
+        "max_iterations": "1",
+        "learning_rate_multiplier": "1.0",
+        "data_split_eval_fraction": "0.2",
+    },
+    **dict.fromkeys(
+        ("bq.ddl.create-snapshot-table", "bq.ddl.create-table-clone"),
+        {"time_expression": "CURRENT_TIMESTAMP ( )"},
+    ),
+    "bq.ddl.data-definition-language.alter-column-set-options-append": {
+        "data_policies": f"[ \"{{'name':'{PROJECT_TOKEN}.region-us.p1'}}\" ]",
+    },
+    "bq.ddl.create-search-index": {
+        "table_name": f"{DATASET_TOKEN}.s1",
+        "index_column_option_list": "index_granularity = 'COLUMN'",
+    },
+    "bq.ddl.create-row-access-policy": {"filter_expression": "TRUE"},
+    "bq.ddl.create-vector-index": {
+        "table_name": f"{DATASET_TOKEN}.e1",
+        "index_option_list": "index_type = 'IVF'",
     },
     "bq.dml.merge": {"merge_condition": "TRUE"},
     "bq.expressions.format-elements.format-bytes-as-string": {
@@ -449,6 +499,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     **TYPED_FORM_FILLS,
 }
 FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    "bq.ddl.create-aggregate-function-statement-javascript": LANGUAGE_FILLS,
+    "bq.ddl.create-function.returns-language-": LANGUAGE_FILLS,
     "bq.expressions.lexical.block-comment": {'"/*"': "/*", '"*/"': "*/"},
     "bq.expressions.lexical.date-literals": {"'date_canonical_format'": "'2026-01-01'"},
     "bq.expressions.lexical.datetime-literals": {
@@ -637,9 +689,18 @@ TYPE_FORMS: tuple[str, ...] = tuple(
     )
 )
 STATEMENT_CONTEXT: tuple[str, str] = ("", "")
+LITERAL_TYPE_FORMS: tuple[str, ...] = tuple(
+    f"bq.expressions.data-types.{name}" for name in ("array", "bignumeric", "bytes", "numeric")
+)
+PARAMETERIZED_TYPE_FORMS: tuple[str, ...] = tuple(
+    name for name in TYPE_FORMS if name.startswith("bq.expressions.data-types.parameterized-")
+)
+VARIABLE_CONTEXT: tuple[str, str] = ("DECLARE v1 ", "")
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(TABLE_FUNCTION_FORMS, TABLE_FUNCTION_CONTEXT),
     **dict.fromkeys(TYPE_FORMS, TYPE_CONTEXT),
+    **dict.fromkeys(LITERAL_TYPE_FORMS, EXPRESSION_CONTEXT),
+    **dict.fromkeys(PARAMETERIZED_TYPE_FORMS, VARIABLE_CONTEXT),
     **dict.fromkeys(
         (
             "bq.expressions.aggregate-function-calls.having-max-clause",
@@ -773,6 +834,7 @@ BQ_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
+    "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
 }
 
 PARSER_TAG: str = "google/googlesql 2026.11.1"
@@ -834,6 +896,10 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture(
         name="s1 Q",
         ddl=f"CREATE TABLE `{DATASET_TOKEN}.s1 Q` ( c1 STRING , c2 STRING , v1 INT64 )",
+    ),
+    Fixture(
+        name="e1",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.e1 ( c1 ARRAY < FLOAT64 > , c2 INT64 , v1 INT64 )",
     ),
     Fixture(
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"

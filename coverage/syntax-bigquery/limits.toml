@@ -7,6 +7,60 @@
 # the negative or positive it looks like. [[limit]] is a hand-written obligation with its SQL.
 
 [[reading]]
+form = "bq.security_admin.alter-project-set-options"
+grammar_sha256 = "3ca242f3653275692e5afbfd0e069a407eb166e6357a7943f2697b5669367297"
+grammar = ["ALTER PROJECT [ <project_id> ] SET OPTIONS ( <project_set_options_list> )"]
+reason = "the page's Arguments say project_id is optional and defaults to the project that runs the DDL query, so it is an optional part"
+
+[[reading]]
+form = "bq.ddl.create-search-index"
+grammar_sha256 = "22e229bb48e23cd9b193a36ff97df3c6b1da17744853d56d0d6c81eb15ec2b2f"
+grammar = ["CREATE SEARCH INDEX [ IF NOT EXISTS ] <index_name> ON <table_name> ( { ALL COLUMNS [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] | <column> [ , ... ] } ) [ OPTIONS ( <index_option_list> ) ]"]
+reason = "<column> is defined on the page as `column_name [OPTIONS(index_column_option_list)]`; WITH COLUMN OPTIONS is the clause that sets those options, and BigQuery refuses it with none (There must be at least one option specified in WITH COLUMN OPTIONS clause), so a column there is written with its OPTIONS"
+
+[[reading]]
+form = "bq.expressions.data-types.range"
+grammar_sha256 = "c28daa02f3958382168cd00a3ce99e1d60d39d1d1acb7d8e6f0ac27f777aefd0"
+grammar = ["RANGE \"<\" { DATE | DATETIME | TIMESTAMP } \">\""]
+reason = "the page's rows give RANGE<DATE>, RANGE<DATETIME> and RANGE<TIMESTAMP>: the element type is one of those three, so each is an alternative"
+
+[[reading]]
+form = "bq.expressions.data-types.bytes"
+grammar_sha256 = "7beb23b48f4fe9109f7cf593f427eec383dee0c07cea52c37a2feee28c3a8c5f"
+grammar = ["{ <bytes_literal> | <raw_bytes_literal> }"]
+reason = "the form's basis is the lexical page's Formats for quoted literals table, whose Bytes rows are a b-prefixed quoted literal (B\"abc\") and a raw bytes literal with both prefixes (br'abc+'), not the BYTES type name"
+
+[[reading]]
+form = "bq.expressions.data-types.numeric"
+grammar_sha256 = "335e52131ff08d96168262c1da69cab88bb5f308db22be3f4c7ff269ae72109f"
+grammar = ["{ NUMERIC | DECIMAL } <numeric_string>"]
+reason = "the form's basis is the lexical page's NUMERIC literals: the NUMERIC keyword followed by a floating point value in quotes (NUMERIC '0'); the page's Formats for quoted literals example writes the same literal with DECIMAL (DECIMAL '1.23e+6'), the type's alias, so each keyword is an alternative"
+
+[[reading]]
+form = "bq.expressions.data-types.bignumeric"
+grammar_sha256 = "0c74f17eb0752686fd9c33bba47503dd37da6963cb1d7196950ada58b82ed3a9"
+grammar = ["{ BIGNUMERIC | BIGDECIMAL } <numeric_string>"]
+reason = "the form's basis is the lexical page's BIGNUMERIC literals: the BIGNUMERIC keyword followed by a floating point value in quotes (BIGNUMERIC '0'); the page's Formats for quoted literals example writes the same literal with BIGDECIMAL (BIGDECIMAL \"-1.23e+6\"), the type's alias, so each keyword is an alternative"
+
+[[reading]]
+form = "bq.expressions.data-types.array"
+grammar_sha256 = "72702096bca367d1d65a1d56a369b2b398cbd55cd12ec7f3fd92e8e6cc4c5f24"
+grammar = ["[ ARRAY [ \"<\" <element_type> \">\" ] ] \"[\" [ <element> [ , ... ] ] \"]\""]
+reason = "the form's basis is the lexical page's Array literals: `[elem[, ...]]`, where the ARRAY keyword is optional and an explicit element type `<T>` is also optional, written after ARRAY (ARRAY<STRING>['x'], [1, 2, 3]), as the lexical array form reads it; the brackets and elements are the literal's, so they are written"
+
+[[reading]]
+form = "bq.ddl.create-aggregate-function-statement-sql"
+grammar_sha256 = "8fdbfaf19f88faec1c45787af938252199af7989b2011e6a4a7c12d45ab9559a"
+grammar = ["CREATE [ OR REPLACE ] [ { TEMPORARY | TEMP } ] AGGREGATE FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ] ) [ RETURNS <data_type> ] AS ( <sql_function_body> ) [ OPTIONS ( <function_option_list> ) ]"]
+reason = "<function_path> and <function_parameter> are defined on the page as `[[project_name.]dataset_name.]function_name` and `parameter_name data_type [NOT AGGREGATE]`, so a parameter is written as a name and a type"
+
+[[reading]]
+form = "bq.ddl.create-aggregate-function-statement-javascript"
+grammar_sha256 = "51f3026fce72b54ce1ebfad63a1cb2c989133c8d0a854594231fc311e1b992dc"
+grammar = ["CREATE [ OR REPLACE ] [ { TEMPORARY | TEMP } ] AGGREGATE FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ] ) RETURNS <return_data_type> LANGUAGE \"js\" [ OPTIONS ( <function_option_list> ) ] AS <function_body>"]
+reason = "the page prints `LANGUAGE js`: js is the language's name, a word the statement spells, not a value to fill; <function_path> and <function_parameter> are defined on the page as `[[project_name.]dataset_name.]function_name` and `parameter_name parameter_data_type [NOT AGGREGATE]`, so a parameter is written as a name and a type"
+
+[[reading]]
 form = "bq.ddl.alter-model"
 grammar_sha256 = "2af1380ae985c33f686ad1bef2c5aea2befd4035e1755ecfe1a9f4f720e20b78"
 grammar = ["ALTER MODEL [ IF EXISTS ] <`PROJECT_ID.DATASET.MODEL`> SET OPTIONS ( { VERTEX_AI_MODEL_ID = <VERTEX_AI_MODEL_ID> | EXPIRATION_TIMESTAMP = <EXPIRATION_TIMESTAMP> | KMS_KEY_NAME = <KMS_KEY_NAME> | DESCRIPTION = <DESCRIPTION> | LABELS = <LABELS> | DEPLOY_MODEL = <DEPLOY_MODEL> | ENDPOINT_IDLE_TTL = <ENDPOINT_IDLE_TTL> } [ , ... ] )"]
@@ -57,20 +111,20 @@ reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) reads WITH PA
 [[reading]]
 form = "bq.ddl.create-function.as"
 grammar_sha256 = "310f7ef7849d2afc250b1b709f4ab6416d9a475fad78babfa4452d2cbda64820"
-grammar = ["CREATE [ OR REPLACE ] [ TEMPORARY | TEMP ] FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> <param_type> [ , ... ] ] ) [ RETURNS <data_type> ] AS ( <sql_expression> ) [ OPTIONS ( <function_option_list> ) ]"]
-reason = "the page prints the parameter list twice, `( [ named_parameter [, ...] ] ) ( [ named_parameter [, ...] ] )`, a rendering slip: a function has one parameter list; <named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type"
+grammar = ["CREATE [ OR REPLACE ] [ TEMPORARY | TEMP ] FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ] ) [ RETURNS <data_type> ] AS ( <sql_expression> ) [ OPTIONS ( <function_option_list> ) ]"]
+reason = "the page prints the parameter list twice, `( [ named_parameter [, ...] ] ) ( [ named_parameter [, ...] ] )`, a rendering slip: a function has one parameter list; <named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type, and its Arguments say that for a SQL UDF param_type can also be ANY TYPE"
 
 [[reading]]
 form = "bq.ddl.create-function.returns-language-as"
 grammar_sha256 = "9796ccfc79182cac258a186b2c43f8fccd66d03f903c62e55badf6bc0253eaad"
-grammar = ["CREATE [ OR REPLACE ] [ TEMPORARY | TEMP ] FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> <param_type> [ , ... ] ] ) RETURNS <data_type> [ <determinism_specifier> ] LANGUAGE <js> [ OPTIONS ( <function_option_list> ) ] AS <javascript_code>"]
-reason = "<named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type; the JavaScript body is a string literal"
+grammar = ["CREATE [ OR REPLACE ] [ TEMPORARY | TEMP ] FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> <param_type> [ , ... ] ] ) RETURNS <data_type> [ <determinism_specifier> ] LANGUAGE \"js\" [ OPTIONS ( <function_option_list> ) ] AS <javascript_code>"]
+reason = "<named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type; the page prints `LANGUAGE js`, the language's name, a word the statement spells, not a value to fill; the JavaScript body is a string literal"
 
 [[reading]]
 form = "bq.ddl.create-function.returns-language-options-as"
 grammar_sha256 = "12608aff705a58ff55cd3be6afb6bc9239bc9e5041c353e9d4d297510364254a"
-grammar = ["CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] [ <project_name> . ] <dataset_name> . <function_name> ( [ <param_name> <param_type> [ , ... ] ] ) RETURNS <data_type> LANGUAGE <python> [ WITH CONNECTION <connection_name> ] OPTIONS ( <function_option_list> ) AS <python_code>"]
-reason = "<named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type; the Python body is a string literal"
+grammar = ["CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] [ <project_name> . ] <dataset_name> . <function_name> ( [ <param_name> <param_type> [ , ... ] ] ) RETURNS <data_type> LANGUAGE \"python\" [ WITH CONNECTION <connection_name> ] OPTIONS ( <function_option_list> ) AS <python_code>"]
+reason = "<named_parameter> is defined on the page as `param_name param_type`, so a parameter is written as a name and a type; the page prints `LANGUAGE python`, the language's name, a word the statement spells, not a value to fill; the Python body is a string literal"
 
 [[reading]]
 form = "bq.ddl.create-function.returns-remote-with-connection"
@@ -147,8 +201,8 @@ reason = "the page writes `...` for the clauses of CREATE TABLE that follow, and
 [[reading]]
 form = "bq.ddl.create-table-function"
 grammar_sha256 = "f3c1e038c8d1c684b8e15ddd17cfd6222099d07748c02a44a0f9b6b4394117ba"
-grammar = ["CREATE [ OR REPLACE ] [ { TEMP | TEMPORARY } ] TABLE FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ] ) [ RETURNS TABLE \"<\" <column_name> <column_type> [ , <column_name> <column_type> ] \">\" ] [ OPTIONS ( <table_function_options_list> ) ] AS <sql_query>"]
-reason = "a column declaration and a function parameter are each a name and a type (the page's definitions), and `[ , ... ]` repeats the declaration inside the angle brackets; TEMP and the ANY TABLE parameter kind are the table-functions page's (data-definition-language.md:3626 links it)"
+grammar = ["CREATE [ OR REPLACE ] [ { TEMP | TEMPORARY } ] TABLE FUNCTION [ IF NOT EXISTS ] [ [ <project_name> . ] <dataset_name> . ] <function_name> ( [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ] \">\" } [ , <param_name> <param_type> ] ] ) [ RETURNS TABLE \"<\" <column_name> <column_type> [ , <column_name> <column_type> ] \">\" ] [ OPTIONS ( <table_function_options_list> ) ] AS <sql_query>"]
+reason = "a column declaration and a function parameter are each a name and a type (the page's definitions), and `[ , ... ]` repeats the declaration inside the angle brackets; <function_parameter> is defined on the page as `parameter_name { data_type | ANY TYPE | TABLE<column_declaration [, ...]> }`; TEMP and the ANY TABLE parameter kind are the table-functions page's (data-definition-language.md:3626 links it)"
 
 [[reading]]
 form = "bq.ddl.create-table-like"
@@ -430,6 +484,184 @@ form = "bq.security_admin.drop-capacity"
 grammar_sha256 = "fbf369b4bac73a1b4f45855d6e9648bddd6d182fcc3e920c9b3c059e2686549d"
 grammar = ["DROP CAPACITY [ IF EXISTS ] <project_id> . <location> . <capacity_commitment_id>"]
 reason = "the page names the last part capacity-commitment-id, one placeholder with hyphens in its name, not three joined by minus signs; a dry run of DROP CAPACITY `project` . `region-us` . v1 parses, and the minus-sign spelling is refused (Syntax error: Expected end of input but got \"-\")"
+
+[[suppress]]
+form = "bq.ddl.create-aggregate-function-statement-javascript"
+kind = "required_operand_missing"
+target = "<parameter_data_type> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_data_type>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-aggregate-function-statement-javascript"
+kind = "required_operand_missing"
+target = "<parameter_name> in [ <parameter_name> <parameter_data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-aggregate-function-statement-sql"
+kind = "required_operand_missing"
+target = "<parameter_name> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <parameter_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-aggregate-function-statement-sql"
+kind = "required_operand_missing"
+target = "<data_type> in [ <parameter_name> <data_type> [ NOT AGGREGATE ] [ , ... ] ]"
+note = "omit <data_type>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-function.as"
+kind = "negative_neighbour"
+note = "the form without its required { <param_type> | ANY TYPE } in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-function.as"
+kind = "negative_neighbour"
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-function.as"
+kind = "required_operand_missing"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE } [ , ... ] ]"
+note = "omit <param_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-search-index"
+kind = "required_operand_missing"
+target = "<column_name> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "omit <column_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-search-index"
+kind = "negative_neighbour"
+target = "<column_name> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "a string literal in place of <column_name>"
+disposition = "observe"
+reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-search-index"
+kind = "negative_neighbour"
+note = "the form without its required OPTIONS in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ] #2"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-search-index"
+kind = "required_operand_missing"
+target = "<index_column_option_list> in [ WITH COLUMN OPTIONS ( <column_name> OPTIONS ( <index_column_option_list> ) [ , ... ] ) ]"
+note = "omit <index_column_option_list>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "negative_neighbour"
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>\u2026"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<field_type> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,\u2026"
+note = "omit <field_type>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "negative_neighbour"
+note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>\u2026 #2"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<field_name> in [ , <field_name> <field_type> ]"
+note = "omit <field_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<field_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,\u2026"
+note = "omit <field_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<param_type> in [ , <param_name> <param_type> ]"
+note = "omit <param_type>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<param_name> in [ , <param_name> <param_type> ]"
+note = "omit <param_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<field_type> in [ , <field_name> <field_type> ]"
+note = "omit <field_type>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "required_operand_missing"
+target = "<param_name> in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ ,\u2026"
+note = "omit <param_name>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.ddl.create-table-function"
+kind = "negative_neighbour"
+note = "the form without its required { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name> <field_type> ] \">\" } in [ <param_name> { <param_type> | ANY TYPE | ANY TABLE | TABLE \"<\" <field_name> <field_type> [ , <field_name>\u2026"
+disposition = "observe"
+reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
+
+[[suppress]]
+form = "bq.expressions.data-types.numeric"
+kind = "required_operand_missing"
+target = "<numeric_string>"
+note = "omit <numeric_string>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.bignumeric"
+kind = "required_operand_missing"
+target = "<numeric_string>"
+note = "omit <numeric_string>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.ddl.alter-column-set-generated"
@@ -729,22 +961,6 @@ target = "<function_option_list> in [ OPTIONS ( <function_option_list> ) ]"
 note = "omit <function_option_list>"
 disposition = "observe"
 reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.ddl.create-function.as"
-kind = "required_operand_missing"
-target = "<param_name> in [ <param_name> <param_type> [ , ... ] ]"
-note = "omit <param_name>"
-disposition = "observe"
-reason = "observe: a column, field or parameter written as one word is a type or a name to the pinned parser, but the reference documents a name and a type (for example CREATE TABLE t1 ( c1 ), CREATE FUNCTION f1 ( INT ), RETURNS TABLE < c1 >), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.ddl.create-function.as"
-kind = "required_operand_missing"
-target = "<param_type> in [ <param_name> <param_type> [ , ... ] ]"
-note = "omit <param_type>"
-disposition = "observe"
-reason = "observe: a column, field or parameter written as one word is a type or a name to the pinned parser, but the reference documents a name and a type (for example CREATE TABLE t1 ( c1 ), CREATE FUNCTION f1 ( INT ), RETURNS TABLE < c1 >), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.ddl.create-function.returns-language-as"
@@ -1294,14 +1510,6 @@ reason = "observe: the position takes an expression or a path to the pinned pars
 
 [[suppress]]
 form = "bq.ddl.create-search-index"
-kind = "negative_neighbour"
-target = "<column> in [ WITH COLUMN OPTIONS ( <column> [ , ... ] ) ]"
-note = "a string literal in place of <column>"
-disposition = "observe"
-reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.ddl.create-search-index"
 kind = "required_operand_missing"
 target = "<index_option_list> in [ OPTIONS ( <index_option_list> ) ]"
 note = "omit <index_option_list>"
@@ -1358,20 +1566,6 @@ reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is
 
 [[suppress]]
 form = "bq.ddl.create-table-function"
-kind = "negative_neighbour"
-note = "the form without its required ANY after <param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
-disposition = "observe"
-reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
-
-[[suppress]]
-form = "bq.ddl.create-table-function"
-kind = "negative_neighbour"
-note = "the form without its required { <param_type> | ANY TABLE } in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
-disposition = "observe"
-reason = "observe: dropping the keyword or clause leaves text the pinned parser takes but no documented BigQuery form spells (for example CREATE INDEX without SEARCH or VECTOR, ROW POLICY without ACCESS, CREATE MODEL WITH CONNECTION without REMOTE, or a namespace with no function name), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it; where the parser refuses the text after all, the build keeps it a reject"
-
-[[suppress]]
-form = "bq.ddl.create-table-function"
 kind = "required_operand_missing"
 target = "<column_name> in [ , <column_name> <column_type> ]"
 note = "omit <column_name>"
@@ -1399,14 +1593,6 @@ form = "bq.ddl.create-table-function"
 kind = "required_operand_missing"
 target = "<column_type> in [ RETURNS TABLE \"<\" <column_name> <column_type> [ , <column_name> <column_type> ] \">\" ]"
 note = "omit <column_type>"
-disposition = "observe"
-reason = "observe: a column, field or parameter written as one word is a type or a name to the pinned parser, but the reference documents a name and a type (for example CREATE TABLE t1 ( c1 ), CREATE FUNCTION f1 ( INT ), RETURNS TABLE < c1 >), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.ddl.create-table-function"
-kind = "required_operand_missing"
-target = "<param_name> in [ <param_name> { <param_type> | ANY TABLE } [ , ... ] ]"
-note = "omit <param_name>"
 disposition = "observe"
 reason = "observe: a column, field or parameter written as one word is a type or a name to the pinned parser, but the reference documents a name and a type (for example CREATE TABLE t1 ( c1 ), CREATE FUNCTION f1 ( INT ), RETURNS TABLE < c1 >), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
@@ -5459,18 +5645,6 @@ note = "omit <`project_id.location_id.reservation_id`>"
 disposition = "observe"
 reason = "observe: the open-source parser cannot judge this object type (the object-type exception), and the first live dry runs parsed the statement without its name, refusing it only at analysis (`statements require a path expression`, or an option check for ALTER PROJECT), so the receipts settle it"
 
-[[suppress]]
-form = "bq.security_admin.alter-project-set-options"
-kind = "required_operand_missing"
-target = "<project_id>"
-note = "omit <project_id>"
-disposition = "observe"
-reason = "observe: the open-source parser cannot judge this object type (the object-type exception), and the first live dry runs parsed the statement without its name, refusing it only at analysis (`statements require a path expression`, or an option check for ALTER PROJECT), so the receipts settle it"
-
-# The documented spellings the readings above exclude, each left for the engine to settle. The
-# MEASURES alias without AS and DECLARE without type or DEFAULT need no row: the readings already
-# make those exact texts reject cases, which the receipts settle.
-
 [[limit]]
 form = "bq.ddl.create-external-schema"
 kind = "positive"
@@ -5829,6 +6003,12 @@ target = "<column_schema> → <identity_column> BY DEFAULT"
 note = ""
 disposition = "documented"
 reason = "BigQuery refuses this text while parsing (receipt run bigquery-20261203T131219.972895Z, repeated in reverse with the same result: invalidQuery, Syntax error: Expected end of input but got keyword GENERATED), as the pinned GoogleSQL parser does: SET DATA TYPE ends at the type, so the column_schema definition's constraint and identity branches, which CREATE TABLE takes, do not apply to it"
+
+[[definition_reading]]
+definition = "doc.bigqueryml-syntax-create-pca::model_option_list"
+grammar_sha256 = "23697b81feb69642c034444382f60bed05317817504e3005e1ec537fd7653f80"
+grammar = "<model_option_list> ::= MODEL_TYPE = 'PCA' , { NUM_PRINCIPAL_COMPONENTS = <int64_value> | PCA_EXPLAINED_VARIANCE_RATIO = <float64_value> } [ , SCALE_FEATURES = { TRUE | FALSE } ] [ , PCA_SOLVER = { 'FULL' | 'RANDOMIZED' | 'AUTO' } ] [ , MODEL_REGISTRY = { 'VERTEX_AI' } ] [ , VERTEX_AI_MODEL_ID = <string_value> ] [ , VERTEX_AI_MODEL_VERSION_ALIASES = <string_array> ] [ , KMS_KEY_NAME = <string_value> ]"
+reason = "the page's option table gives MODEL_TYPE = { 'PCA' }, a string, as every model page's MODEL_TYPE is; the Syntax block's bare PCA drops the quotes"
 
 [[definition_reading]]
 definition = "doc.procedural-language::loop_statement_list"
