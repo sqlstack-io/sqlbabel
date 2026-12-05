@@ -1,10 +1,10 @@
-//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal or a listed unreached citation accounts for the drop.
+//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation or a signed corrected form accounts for the drop.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, declared_moves, form_regresses, newly_not_translatable,
-    statement_moves, statement_regresses,
+    compare, compare_obligations, corrected_moves, declared_moves, form_regresses,
+    newly_not_translatable, statement_moves, statement_regresses,
 };
 use crate::results::models::{
     ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
@@ -39,10 +39,13 @@ pub fn diff_results(
         .collect();
     let mut excused = excused_forms(head, &listed_obligations);
     excused.extend(newly_not_translatable(base, head));
+    let (corrected, inert, stale) = corrected_moves(base, head);
     let unexcused = |forms: &BTreeMap<String, ResultState>| {
         forms
             .iter()
-            .filter(|(form, _)| !excused.contains(form.as_str()))
+            .filter(|(form, _)| {
+                !excused.contains(form.as_str()) && !corrected.contains(form.as_str())
+            })
             .map(|(form, state)| (form.clone(), *state))
             .collect::<BTreeMap<String, ResultState>>()
     };
@@ -63,6 +66,15 @@ pub fn diff_results(
                 )
             }),
     );
+    forms
+        .changes
+        .extend(corrected.difference(&excused).map(|form| {
+            format!(
+                "form {form}: {:?} -> {:?}, for a signed corrected form",
+                base.forms.get(*form),
+                head.forms.get(*form)
+            )
+        }));
     let obligations = compare_obligations(
         (&base.obligations, &head.obligations),
         (&head.retired, &listed_obligations),
@@ -91,6 +103,7 @@ pub fn diff_results(
             forms.regressions,
             obligations.regressions,
             listed,
+            stale,
         ]
         .concat(),
         declared: moves
@@ -108,6 +121,7 @@ pub fn diff_results(
             dropped,
         ]
         .concat(),
+        inert,
     }
 }
 

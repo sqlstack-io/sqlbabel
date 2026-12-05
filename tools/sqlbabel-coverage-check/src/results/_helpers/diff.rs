@@ -91,6 +91,41 @@ pub(crate) fn statement_moves<'a>(
     (keys, diff)
 }
 
+/// The forms the head's signed corrected forms excuse, a line for each entry that is inert, and a regression for each entry whose form the head records in another state than the entry's head state. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused or not translatable. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting. An entry whose form has left its head state, as once a rule makes it match, fails, so the change that moves the form deletes it.
+pub(crate) fn corrected_moves<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> (BTreeSet<&'a str>, Vec<String>, Vec<String>) {
+    let mut excused: BTreeSet<&str> = BTreeSet::new();
+    let mut inert: Vec<String> = Vec::new();
+    let mut stale: Vec<String> = Vec::new();
+    for entry in &head.corrected_forms {
+        let at_head = head.forms.get(&entry.form);
+        if at_head != Some(&entry.head) {
+            stale.push(format!(
+                "corrected form {}: listed to {:?}, but the head records {at_head:?}; delete the entry",
+                entry.form, entry.head
+            ));
+        }
+        let at_base = base.forms.get(&entry.form);
+        if at_base != Some(&entry.base) {
+            inert.push(format!(
+                "corrected form {}: listed from {:?}, but the base records {at_base:?}, so it excuses nothing; delete it once the target's baseline records the move",
+                entry.form, entry.base
+            ));
+            continue;
+        }
+        let fail_closed = matches!(
+            entry.head,
+            ResultState::Refused | ResultState::NotTranslatable
+        );
+        if fail_closed && at_head == Some(&entry.head) {
+            excused.insert(entry.form.as_str());
+        }
+    }
+    (excused, inert, stale)
+}
+
 /// The forms leaving matching for not translatable through a group signed at the head that did not list them at the base: a reviewer judged them untranslatable, which is no regression.
 pub(crate) fn newly_not_translatable<'a>(
     base: &ResultsBaseline,

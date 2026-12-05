@@ -9872,6 +9872,17 @@ cases = ["cases/translation/expressions/math.op-lt-lt.toml#t010_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.math.op-minus.t008"
+form = "pg.expressions.math.op-minus"
+kind = "type_combination"
+target = "integer, numeric, double precision"
+note = "The prefix minus negating integer, numeric and double precision columns, NULL staying NULL and a numeric keeping its scale Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.math.op-minus.t001"
 form = "pg.expressions.math.op-minus"
 kind = "type_combination"

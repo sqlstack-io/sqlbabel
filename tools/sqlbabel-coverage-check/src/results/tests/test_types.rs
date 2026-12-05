@@ -412,3 +412,26 @@ pub(crate) struct NoOverloadTestCase {
     pub(crate) kind: &'static str,
     pub(crate) expected_result: Result<(ObligationState, usize), &'static str>,
 }
+
+/// A form's state at the base and at the head, and the signed corrected form's listed base and head states: the diff's regression, change and inert counts.
+pub(crate) struct CorrectedFormDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_state: ResultState,
+    pub(crate) head_state: ResultState,
+    pub(crate) listed: (ResultState, ResultState),
+    pub(crate) expected_counts: (usize, usize, usize),
+}
+
+/// The sign-offs of a corrected COUNT_IF, and whether the recorded baseline holds the entry.
+pub(crate) struct CorrectedFormBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) review: String,
+    pub(crate) expected_held: bool,
+}
+
+/// Three matching forms leaving matching in one diff: `f.listed` for a signed not-translatable group, listed there at the base or not; `f.corrected` for refused under a signed corrected form; `f.both` for not translatable under both. The diff's regression, change and inert counts.
+pub(crate) struct BothRulesDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) listed_at_base: Option<&'static str>,
+    pub(crate) expected_counts: (usize, usize, usize),
+}

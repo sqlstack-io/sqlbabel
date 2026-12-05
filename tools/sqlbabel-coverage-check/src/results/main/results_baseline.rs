@@ -2,10 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use crate::results::constants::{BASELINE_FORMAT, NOT_TRANSLATABLE_SUBJECT};
+use crate::results::constants::{
+    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT,
+};
 use crate::results::models::{ResultsBaseline, ResultsReport};
 
-/// Every statement's outcome and every form's state in `report`, and the forms its signed not-translatable groups list.
+/// Every statement's outcome and every form's state in `report`, the forms its signed not-translatable groups list, and its signed corrected forms.
 pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
     ResultsBaseline {
         format: BASELINE_FORMAT.to_owned(),
@@ -20,6 +22,15 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
         declared_refusals: report.declared_refusals.clone(),
         unreached_citations: Some(report.unreached_citations.iter().cloned().collect()),
         not_translatable: signed_listings(report),
+        corrected_forms: report
+            .corrected_forms
+            .iter()
+            .filter(|entry| {
+                let subject = format!("{CORRECTED_FORM_SUBJECT}{}", entry.form);
+                report.signed_off.contains(&subject)
+            })
+            .cloned()
+            .collect(),
     }
 }
 
