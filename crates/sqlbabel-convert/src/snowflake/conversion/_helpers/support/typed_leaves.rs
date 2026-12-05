@@ -55,17 +55,20 @@ pub(crate) fn compared_value(
 /// The leaf kind every one of `kinds` is proven to be, when each is proven and all agree.
 pub(crate) fn shared_kind(kinds: &[Option<LeafKind>]) -> Option<LeafKind> {
     let (first, rest) = kinds.split_first()?;
-    rest.iter().all(|kind| kind == first).then_some(*first).flatten()
+    rest.iter()
+        .all(|kind| kind == first)
+        .then_some(*first)
+        .flatten()
 }
 
-/// The leaf kind of a VARIANT built from `values`: every string leaf a DATE, a TIMESTAMP_NTZ or a
-/// TIMESTAMP_LTZ of one kind, or a VARIANT proven to hold only that kind, beside NULLs, whole
-/// numbers and booleans, which are no strings; any other value leaves it unproven.
+/// The one DATE, NTZ or LTZ kind of every string leaf in `values`; NULLs, whole numbers and booleans add none.
 pub(crate) fn built_kind(values: &[Emitted]) -> Option<LeafKind> {
     let mut kinds: Vec<Option<LeafKind>> = Vec::new();
     for value in values {
         let kind = match value.data_type {
-            SnowflakeType::Null | SnowflakeType::Boolean | SnowflakeType::Number { scale: 0, .. } => {
+            SnowflakeType::Null
+            | SnowflakeType::Boolean
+            | SnowflakeType::Number { scale: 0, .. } => {
                 continue;
             }
             SnowflakeType::Date => Some(LeafKind::Date),

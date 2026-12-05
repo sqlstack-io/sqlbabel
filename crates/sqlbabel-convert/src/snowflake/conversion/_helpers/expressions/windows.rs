@@ -685,7 +685,6 @@ pub(crate) fn grouping_key(key: Emitted, construct: &Construct) -> Result<Emitte
 }
 
 /// A VARIANT as Snowflake writes it, re-held as JSON, so DuckDB's equality of its text is VARIANT equality.
-/// Callers compare it only with values of the same expression or set operation column, so a proven leaf kind keeps that equality exact.
 pub(crate) fn canonical_variant(
     value: Emitted,
     construct: &Construct,

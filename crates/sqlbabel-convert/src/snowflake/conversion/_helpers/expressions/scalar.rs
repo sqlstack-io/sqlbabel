@@ -67,9 +67,10 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     function_construct, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    AGGREGATE_CALL_KIND, ARRAY_LITERAL_KIND, CALL_KIND, IFF_NAME, LEAF_KIND_CALLS, METHOD_CALL_KIND,
-    NONDETERMINISTIC_FUNCTIONS, OBJECT_CONSTANT_KIND, RLIKE_PAIR, SUBQUERY_READS_LAMBDA,
-    SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD, VOLATILE_SUBQUERY_IN_LAMBDA,
+    AGGREGATE_CALL_KIND, ARRAY_LITERAL_KIND, CALL_KIND, IFF_NAME, LEAF_KIND_CALLS,
+    METHOD_CALL_KIND, NONDETERMINISTIC_FUNCTIONS, OBJECT_CONSTANT_KIND, RLIKE_PAIR,
+    SUBQUERY_READS_LAMBDA, SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD,
+    VOLATILE_SUBQUERY_IN_LAMBDA,
 };
 use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
@@ -78,8 +79,7 @@ pub(crate) fn convert_expression(node: &Value, site: Site<'_>) -> Result<Emitted
     converted(node, site, false)
 }
 
-/// Whether `node` keeps the leaf kind its conversion proved: a read, a cast, a CASE or IFF, or a
-/// builder of VARIANTs from its arguments. Any other expression may add strings, so its kind drops.
+/// Whether `node` keeps its proven leaf kind: a read, a cast, a CASE or IFF, or a VARIANT builder.
 fn keeps_leaf_kind(node: &Value) -> bool {
     match node_kind(node) {
         Some((
@@ -113,12 +113,13 @@ fn converted(node: &Value, site: Site<'_>, held: bool) -> Result<Emitted, Refusa
     let inner = site
         .order_free(free && keeps_order(node))
         .suffix_free(suffixed && keeps_suffix(node));
+    let keeps_kind = keeps_leaf_kind(node);
     let emitted = converted_checked(node, inner, (held, suffixed)).map(|emitted| {
         let (untainted, sourced) = typed.since(reads);
         Emitted {
             untainted,
             sourced,
-            leaf_kind: emitted.leaf_kind.filter(|_| keeps_leaf_kind(node)),
+            leaf_kind: if keeps_kind { emitted.leaf_kind } else { None },
             unordered: emitted.unordered || (passes_order(node) && order.mark() > mark),
             ..emitted
         }

@@ -73,9 +73,7 @@ impl<T: DialectType> ColumnSpec<T> {
     }
 }
 
-/// A typed leaf kind the conversion target stores as text in a semi-structured value, each in a
-/// text shape the others never take, so values whose string leaves are all one kind compare
-/// exactly by their text.
+/// A typed leaf kind stored as text whose shape no other kind takes, so one kind compares by text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LeafKind {
     Date,

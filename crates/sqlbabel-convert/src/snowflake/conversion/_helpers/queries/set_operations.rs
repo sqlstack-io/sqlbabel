@@ -31,11 +31,11 @@ use crate::snowflake::conversion::_helpers::support::divergence::{
 };
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Scope};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
-use crate::snowflake::conversion::_helpers::support::typed_leaves::shared_kind;
 use crate::snowflake::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier_name, list, node_construct, node_kind, payload_object,
     require_understood,
 };
+use crate::snowflake::conversion::_helpers::support::typed_leaves::shared_kind;
 use crate::snowflake::conversion::constants::DUPLICATE_VARIANTS;
 use crate::snowflake::conversion::constants::{
     NULL_BRANCHES, SEMI_STRUCTURED_HOLDING, SET_OPERATION, TEXT_BRANCHES, UNION_BY_NAME,
