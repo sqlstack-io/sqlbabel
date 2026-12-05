@@ -2415,8 +2415,10 @@ ids = [
 
 [[retired]]
 retired_in = "P1 agreed-form review corrections"
-reason = "the reviewer's per-form findings on the agreed P1 forms: a reading that writes what the page prints (a literal language name, ANY TYPE and TABLE<> parameters, typed parameters, a literal's quoted value, the three RANGE element types, an optional project id, a WITH COLUMN OPTIONS column with its options), or a value class that matches the documented type (INPUT_LABEL_COLS is an ARRAY<STRING>, not a name), no longer derives these obligations"
+reason = "the reviewer's per-form findings on the agreed P1 forms: a reading that writes what the page prints (a literal language name, ANY TYPE and TABLE<> parameters, typed parameters, a literal's quoted value, the three RANGE element types, an optional project id, a WITH COLUMN OPTIONS column with its options, REBUILD as one more comma-separated action), or a value class that matches the documented type (INPUT_LABEL_COLS is an ARRAY<STRING>, not a name), no longer derives these obligations"
 ids = [
+  "bq.ddl.alter-search-index.o014",
+  "bq.ddl.alter-search-index.o015",
   "bq.ddl.create-aggregate-function-statement-javascript.o010",
   "bq.ddl.create-aggregate-function-statement-javascript.o011",
   "bq.ddl.create-aggregate-function-statement-javascript.o012",

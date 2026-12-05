@@ -15,8 +15,8 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 use crate::parse::_helpers::commands::creates::option_entries;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_strict_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    JoinConstraint, TableAlias, alias, call, column_from, function, in_list, join, joined,
-    joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
+    JoinConstraint, TableAlias, alias, backquoted, call, column_from, function, in_list, join,
+    joined, joined_table, lateral, literal, null, subquery, table, table_sample, tuple, values,
 };
 use crate::parse::constants::{
     COMMA_AFTER_CONSECUTIVE_CONDITIONS, IDENTIFIER_CLAUSE, JOIN_CONDITION_COUNT,
@@ -35,7 +35,7 @@ fn collapse(item: Expression, joins: Vec<Join>) -> Expression {
 /// A row pattern's name as written: a backquoted one keeps its backquotes, escaped.
 fn pattern_name(name: Identifier) -> String {
     match name.quoted {
-        true => format!("`{}`", name.name.replace('\\', "\\\\").replace('`', "\\`")),
+        true => backquoted(&name.name),
         false => name.name,
     }
 }

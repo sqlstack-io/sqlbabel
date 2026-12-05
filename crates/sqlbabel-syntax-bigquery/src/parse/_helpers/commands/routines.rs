@@ -5,7 +5,7 @@ use sqlbabel_syntax::Expression;
 
 use crate::parse::_helpers::commands::alters::{clause, named};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
-use crate::parse::_helpers::tree::nodes::{tuple, var};
+use crate::parse::_helpers::tree::nodes::{backquoted, tuple, var};
 use crate::scan::models::TokenKind;
 
 /// The modes a procedure parameter may have.
@@ -118,7 +118,13 @@ impl Parser<'_> {
                         matches!(token.kind, TokenKind::Word | TokenKind::Quoted)
                     });
                 let name: String = match named_column {
-                    true => parser.ident()?.name,
+                    true => {
+                        let name = parser.ident()?;
+                        match name.quoted {
+                            true => backquoted(&name.name),
+                            false => name.name,
+                        }
+                    }
                     false => String::new(),
                 };
                 Ok((name, parser.data_type()?, false))

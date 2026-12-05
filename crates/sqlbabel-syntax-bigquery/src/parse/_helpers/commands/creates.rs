@@ -7,12 +7,13 @@ use sqlbabel_syntax::expressions::columns::models::{
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::schema_objects::models::{CreateObject, CreateView, ViewColumn};
 use sqlbabel_syntax::expressions::tables::models::{
-    ClusterByColumnsProperty, ClusteredByProperty, CreateTable, LikeProperty, OptionEntry,
-    OptionsProperty, PartitionedByProperty,
+    ClusterByColumnsProperty, ClusteredByProperty, CollateProperty, CreateTable, LikeProperty,
+    OptionEntry, OptionsProperty, PartitionedByProperty,
 };
 
 use crate::parse::_helpers::commands::alters::{clause, path_operand};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
+use crate::parse::_helpers::tree::nodes::{boolean, string};
 use crate::parse::constants::{COPY_SOURCE, CREATE_KINDS};
 
 /// What `CREATE` heads: `OR REPLACE`, the scope (`TEMP`, `PUBLIC`, `PRIVATE`), `MATERIALIZED`.
@@ -120,7 +121,11 @@ impl Parser<'_> {
         let mut connection: Option<TableRef> = None;
         if self.kw("DEFAULT") && self.kw_at(1, "COLLATE") {
             self.at += 2;
-            self.string_lit()?;
+            let collation: String = self.string_lit()?;
+            properties.push(Expression::CollateProperty(Box::new(CollateProperty {
+                this: Box::new(string(&collation)),
+                default: Some(Box::new(boolean(true))),
+            })));
         }
         if self.kw("PARTITION") && self.kw_at(1, "BY") {
             self.at += 2;
@@ -161,6 +166,7 @@ impl Parser<'_> {
         node.if_not_exists = if_not_exists;
         node.or_replace = head.or_replace;
         node.temporary = head.temporary;
+        node.temporary_spelling = (head.scope == Some("TEMP")).then(|| "TEMP".to_owned());
         if self.is_char('(') && !self.starts_query_at(1) {
             self.at += 1;
             loop {

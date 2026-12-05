@@ -2507,16 +2507,16 @@ target = "<alter_action> in [ , <alter_action> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.ddl.alter-search-index.o014"
+id = "bq.ddl.alter-search-index.o029"
 kind = "option_present"
 required = true
-target = "[ REBUILD ]"
+target = "[ , REBUILD ]"
 
 [[obligation]]
-id = "bq.ddl.alter-search-index.o015"
+id = "bq.ddl.alter-search-index.o030"
 kind = "option_absent"
 required = true
-target = "[ REBUILD ]"
+target = "[ , REBUILD ]"
 
 [[obligation]]
 id = "bq.ddl.alter-search-index.o016"
@@ -2541,6 +2541,12 @@ id = "bq.ddl.alter-search-index.o019"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ON"
+
+[[obligation]]
+id = "bq.ddl.alter-search-index.o031"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required REBUILD in [ , REBUILD ]"
 
 [[obligation]]
 id = "bq.ddl.alter-search-index.o020"

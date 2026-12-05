@@ -105,6 +105,11 @@ pub(crate) fn lambda(parameters: Vec<Identifier>, body: Expression) -> Expressio
     }))
 }
 
+/// A quoted name as written, in backquotes and escaped, so the tree keeps that it was quoted.
+pub(crate) fn backquoted(name: &str) -> String {
+    format!("`{}`", name.replace('\\', "\\\\").replace('`', "\\`"))
+}
+
 /// A keyword written as a word in a keyword tuple, such as `DELETE` or `UPDATE`.
 pub(crate) fn var(text: &str) -> Expression {
     Expression::Var(Box::new(Var {
@@ -335,7 +340,7 @@ pub(crate) fn ordered(
     }
 }
 
-/// A table from its qualified name; parts before `catalog.schema.name` join the catalog as one name.
+/// A table from its qualified name; parts before `catalog.schema.name` join the catalog, quoting kept.
 pub(crate) fn table(mut name: Vec<Identifier>) -> TableRef {
     let whole_quoted: bool = name.windows(2).any(|pair| {
         pair[0].quoted && pair[1].quoted && pair[0].span.is_some() && pair[0].span == pair[1].span
@@ -352,8 +357,11 @@ pub(crate) fn table(mut name: Vec<Identifier>) -> TableRef {
             name.push(catalog);
             let joined: String = name
                 .iter()
-                .map(|part| part.name.as_str())
-                .collect::<Vec<&str>>()
+                .map(|part| match part.quoted {
+                    true => backquoted(&part.name),
+                    false => part.name.clone(),
+                })
+                .collect::<Vec<String>>()
                 .join(".");
             Some(Identifier::new(joined))
         }

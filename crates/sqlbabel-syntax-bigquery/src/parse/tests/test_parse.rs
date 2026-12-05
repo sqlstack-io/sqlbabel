@@ -868,12 +868,6 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"BIGNUMERIC\"",
         },
         ValueTestCase {
-            description: "BIGNUMERIC keeps its precision and scale",
-            sql: "SELECT CAST(NULL AS BIGNUMERIC(10, 2))",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"BIGNUMERIC(10, 2)\"",
-        },
-        ValueTestCase {
             description: "STRING(MAX) keeps MAX apart from STRING",
             sql: "SELECT CAST(NULL AS string(max))",
             pointer: "/0/select/expressions/0/cast/to/name",

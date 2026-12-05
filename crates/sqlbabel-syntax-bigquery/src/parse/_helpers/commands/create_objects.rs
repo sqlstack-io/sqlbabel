@@ -557,7 +557,8 @@ impl Parser<'_> {
         if self.eat_kws(&["ALL", "COLUMNS"]) {
             let mut all: Vec<Expression> = Vec::new();
             if self.eat_kws(&["WITH", "COLUMN", "OPTIONS"]) {
-                all = self.parenthesized(|parser| parser.index_key())?;
+                let keys: Vec<Expression> = self.parenthesized(|parser| parser.index_key())?;
+                all.push(clause("WITH COLUMN OPTIONS", keys));
             }
             operands.push(clause("ALL COLUMNS", all));
             self.expect_char(')')?;
@@ -627,7 +628,10 @@ impl Parser<'_> {
     /// `ROW [ACCESS] POLICY [name] ON path`, its grantees and `[FILTER] USING (expr)`.
     fn create_row_access_policy(&mut self, head: &Head) -> Parsing<Expression> {
         self.expect_kw("ROW")?;
-        self.eat_kw("ACCESS");
+        let kind: &str = match self.eat_kw("ACCESS") {
+            true => "ROW ACCESS POLICY",
+            false => "ROW POLICY",
+        };
         self.expect_kw("POLICY")?;
         let if_not_exists: bool = self.eat_kws(&["IF", "NOT", "EXISTS"]);
         let name: TableRef = match self.kw("ON") {
@@ -645,16 +649,19 @@ impl Parser<'_> {
                 self.comma_list(|parser| parser.string_or_parameter())?,
             ));
         }
-        self.eat_kw("FILTER");
+        let using: &str = match self.eat_kw("FILTER") {
+            true => "FILTER USING",
+            false => "USING",
+        };
         self.expect_kw("USING")?;
         self.expect_char('(')?;
         let filter: Expression = self.expression()?;
         self.expect_char(')')?;
-        operands.push(clause("FILTER USING", vec![filter]));
+        operands.push(clause(using, vec![filter]));
         Ok(created(
             head,
             CreateTarget {
-                kind: "ROW ACCESS POLICY",
+                kind,
                 if_not_exists,
                 name,
             },

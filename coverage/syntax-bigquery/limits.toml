@@ -69,8 +69,8 @@ reason = "the page writes each option as `[ , name = value ]` with a leading com
 [[reading]]
 form = "bq.ddl.alter-search-index"
 grammar_sha256 = "3279c647a1cd30205838460a0c72987a54124fec3914f1aa76429c99094ea7e3"
-grammar = ["ALTER SEARCH INDEX [ IF EXISTS ] <index_name> ON <table_name> <alter_action> [ , <alter_action> ] [ REBUILD ]"]
-reason = "`[ , ... ]` repeats the alter action after a comma, not the clause from ON"
+grammar = ["ALTER SEARCH INDEX [ IF EXISTS ] <index_name> ON <table_name> <alter_action> [ , <alter_action> ] [ , REBUILD ]"]
+reason = "`[ , ... ]` repeats the alter action after a comma, not the clause from ON; GoogleSQL takes REBUILD as one more action of that comma-separated list (ADD COLUMN c1 , REBUILD parses as an add and a rebuild), and with no comma reads it as the added column's type (ADD COLUMN c1 REBUILD) or refuses it after SET OPTIONS or DROP COLUMN (Expected end of input but got keyword REBUILD), so REBUILD follows a comma"
 
 [[reading]]
 form = "bq.ddl.alter-table-add-column"

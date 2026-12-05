@@ -150,6 +150,60 @@ fn given_an_optional_keyword_or_quoting_when_parsing_then_the_tree_tells_the_spe
             expected_distinct: 2,
         },
         DistinctTreesTestCase {
+            description: "a type name, a struct field and a TABLE column, each backquoted and not",
+            texts: &[
+                "SELECT CAST(NULL AS `t`)",
+                "SELECT CAST(NULL AS t)",
+                "SELECT CAST(NULL AS STRUCT<`a` INT64>)",
+                "SELECT CAST(NULL AS STRUCT<a INT64>)",
+                "CREATE TABLE FUNCTION d.f () RETURNS TABLE<`a` INT64> AS SELECT 1",
+                "CREATE TABLE FUNCTION d.f () RETURNS TABLE<a INT64> AS SELECT 1",
+            ],
+            expected_distinct: 6,
+        },
+        DistinctTreesTestCase {
+            description: "a column's PRIMARY KEY and REFERENCES with and without NOT ENFORCED",
+            texts: &[
+                "CREATE TABLE d.t (c INT64 PRIMARY KEY NOT ENFORCED)",
+                "CREATE TABLE d.t (c INT64 PRIMARY KEY)",
+                "CREATE TABLE d.t (c INT64 REFERENCES d.u (c) NOT ENFORCED)",
+                "CREATE TABLE d.t (c INT64 REFERENCES d.u (c))",
+            ],
+            expected_distinct: 4,
+        },
+        DistinctTreesTestCase {
+            description: "a table with and without DEFAULT COLLATE, TEMP and TEMPORARY",
+            texts: &[
+                "CREATE TABLE d.t (c STRING) DEFAULT COLLATE 'und:ci'",
+                "CREATE TABLE d.t (c STRING)",
+                "CREATE TEMP TABLE t (c STRING)",
+                "CREATE TEMPORARY TABLE t (c STRING)",
+            ],
+            expected_distinct: 4,
+        },
+        DistinctTreesTestCase {
+            description: "a row access policy, without ACCESS and without FILTER",
+            texts: &[
+                "CREATE ROW ACCESS POLICY p ON d.t FILTER USING (TRUE)",
+                "CREATE ROW POLICY p ON d.t FILTER USING (TRUE)",
+                "CREATE ROW ACCESS POLICY p ON d.t USING (TRUE)",
+            ],
+            expected_distinct: 3,
+        },
+        DistinctTreesTestCase {
+            description: "an identity's mode written ALWAYS and left to its default",
+            texts: &[
+                "ALTER TABLE d.t ALTER COLUMN c SET GENERATED ALWAYS AS IDENTITY ()",
+                "ALTER TABLE d.t ALTER COLUMN c SET GENERATED AS IDENTITY ()",
+            ],
+            expected_distinct: 2,
+        },
+        DistinctTreesTestCase {
+            description: "a four-part path with its first parts backquoted and not",
+            texts: &["DROP ASSIGNMENT `p`.`us`.r.a", "DROP ASSIGNMENT p.us.r.a"],
+            expected_distinct: 2,
+        },
+        DistinctTreesTestCase {
             description: "a connection path backquoted whole and not quoted",
             texts: &[
                 "CREATE MODEL d.m REMOTE WITH CONNECTION `p.us.c` OPTIONS (endpoint = 'e')",
@@ -350,6 +404,32 @@ fn given_written_forms_when_parsing_then_the_tree_keeps_what_was_written() {
             sql: "REVOKE x ON TABLE d.t FROM r'user:a@example.com'",
             pointer: "/0/revoke/principals/0/kind",
             expected_json: Some("\"STRING\""),
+        },
+        OptionalValueTestCase {
+            description: "a struct field written without a name has an empty name",
+            sql: "SELECT CAST(NULL AS STRUCT<INT64>)",
+            pointer: "/0/select/expressions/0/cast/to/fields/0/name",
+            expected_json: Some("\"\""),
+        },
+        OptionalValueTestCase {
+            description: "a TABLE column written without a name has an empty name",
+            sql: "CREATE TABLE FUNCTION d.f () RETURNS TABLE<INT64> AS SELECT 1",
+            pointer: "/0/create_object/operands/1/tuple/expressions/1/data_type/fields/0/0",
+            expected_json: Some("\"\""),
+        },
+        OptionalValueTestCase {
+            description: "BIGNUMERIC keeps its precision and scale as numbers",
+            sql: "SELECT CAST(NULL AS BIGNUMERIC(10, 2))",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: Some(
+                r#"{"data_type":"named","name":"BIGNUMERIC","precision":10,"scale":2}"#,
+            ),
+        },
+        OptionalValueTestCase {
+            description: "ALL COLUMNS keeps its WITH COLUMN OPTIONS",
+            sql: "CREATE SEARCH INDEX i ON d.t (ALL COLUMNS WITH COLUMN OPTIONS (c OPTIONS (index_granularity = 'COLUMN')))",
+            pointer: "/0/create_object/operands/1/tuple/expressions/1/tuple/expressions/0/var/this",
+            expected_json: Some("\"WITH COLUMN OPTIONS\""),
         },
         OptionalValueTestCase {
             description: "a RANGE type is a range",
