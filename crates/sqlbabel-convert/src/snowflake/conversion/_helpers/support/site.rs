@@ -12,6 +12,8 @@ pub(crate) struct Placement {
     pub(crate) order_free: bool,
     /// Whether suffixed SYSTEM$TYPEOF text may pass up, as only readers keeping it whole take it.
     pub(crate) suffixed: bool,
+    /// Whether an `=` here is a join key, a top-level ON conjunct equating the join's two sides.
+    pub(crate) join_key: bool,
 }
 
 impl Placement {
@@ -21,6 +23,7 @@ impl Placement {
         filter: false,
         order_free: false,
         suffixed: false,
+        join_key: false,
     };
     pub(crate) const FILTER: Self = Self {
         aggregates: false,
@@ -28,6 +31,7 @@ impl Placement {
         filter: true,
         order_free: false,
         suffixed: false,
+        join_key: false,
     };
     pub(crate) const PROJECTION: Self = Self {
         aggregates: true,
@@ -35,6 +39,7 @@ impl Placement {
         filter: false,
         order_free: false,
         suffixed: false,
+        join_key: false,
     };
     pub(crate) const GROUPED: Self = Self {
         aggregates: true,
@@ -42,6 +47,7 @@ impl Placement {
         filter: false,
         order_free: false,
         suffixed: false,
+        join_key: false,
     };
 }
 

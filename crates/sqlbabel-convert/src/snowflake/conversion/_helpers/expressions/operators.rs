@@ -39,7 +39,7 @@ use crate::snowflake::conversion::_helpers::support::divergence::{
     diverge, require_widening_range,
 };
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted, Literal};
-use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     field, node_construct, payload_object, require_understood,
 };
@@ -50,9 +50,9 @@ use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 use crate::snowflake::catalogue::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
     COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
-    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC,
-    MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC, NULL_SAFE_COMPARISON, NULL_SUM_PRECISION,
-    TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
+    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FLOAT_ARITHMETIC,
+    FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC, NULL_SAFE_COMPARISON,
+    NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
@@ -415,13 +415,21 @@ pub(crate) fn comparison_predicate(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let construct = node_construct(kind);
+    let join_key = site.placement.join_key && kind == EQUALITY_KIND;
+    let site = site.placed(Placement {
+        join_key: false,
+        ..site.placement
+    });
     let (left, right) = operands(kind, payload, site)?;
     if matches!(kind, "eq" | "neq")
         && let Some(compared) = variant_equality(kind, (&left, &right), &construct, site.context)?
     {
         return Ok(compared);
     }
-    let (left, right) = comparable(left, right, &construct, site.context)?;
+    let (left, right) = match join_key {
+        true => key_comparable(left, right, &construct, site.context)?,
+        false => comparable(left, right, &construct, site.context)?,
+    };
     let symbol = match kind {
         "eq" => "=",
         "neq" => "<>",
@@ -646,11 +654,11 @@ pub(crate) fn comparable(
             return comparable(left, right, construct, context);
         }
         (SnowflakeType::Varchar, number @ SnowflakeType::Number { .. }) => {
-            let text = number_text(left, (number, &right.sql), construct, context)?;
+            let text = number_text(left, (number, Some(&right.sql)), construct, context)?;
             return Ok((text, number_range(right, context)));
         }
         (number @ SnowflakeType::Number { .. }, SnowflakeType::Varchar) => {
-            let text = number_text(right, (number, &left.sql), construct, context)?;
+            let text = number_text(right, (number, Some(&left.sql)), construct, context)?;
             return Ok((number_range(left, context), text));
         }
         _ => {}
@@ -734,10 +742,30 @@ fn number_range(number: Emitted, context: &Context<'_>) -> Emitted {
     }
 }
 
-/// Text compared with `number`, read unrounded as Snowflake reads it; relies on text_number_scale.
+/// A join key's operands as `comparable` makes them, the text beside a NUMBER read without a guard.
+fn key_comparable(
+    left: Emitted,
+    right: Emitted,
+    construct: &Construct,
+    context: &Context<'_>,
+) -> Result<(Emitted, Emitted), Refusal> {
+    match (left.data_type, right.data_type) {
+        (SnowflakeType::Varchar, number @ SnowflakeType::Number { .. }) => {
+            let text = number_text(left, (number, None), construct, context)?;
+            Ok((text, number_range(right, context)))
+        }
+        (number @ SnowflakeType::Number { .. }, SnowflakeType::Varchar) => {
+            let text = number_text(right, (number, None), construct, context)?;
+            Ok((number_range(left, context), text))
+        }
+        _ => comparable(left, right, construct, context),
+    }
+}
+
+/// Text compared with `number`, read unrounded, and NULL beside a NULL `number_sql` when given.
 fn number_text(
     text: Emitted,
-    (number, number_sql): (SnowflakeType, &str),
+    (number, number_sql): (SnowflakeType, Option<&str>),
     construct: &Construct,
     context: &Context<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -752,8 +780,12 @@ fn number_text(
     diverge(context, TEXT_NUMBER_SCALE, construct)?;
     let sql = compared_number_text(&text.sql, scale, context.log)
         .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    let sql = match number_sql {
+        Some(number_sql) => format!("(CASE WHEN {number_sql} IS NULL THEN NULL ELSE {sql} END)"),
+        None => sql,
+    };
     Ok(Emitted::new(
-        format!("(CASE WHEN {number_sql} IS NULL THEN NULL ELSE {sql} END)"),
+        sql,
         SnowflakeType::Number {
             precision: MAX_PRECISION,
             scale,
