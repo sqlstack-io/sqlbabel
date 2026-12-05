@@ -18,6 +18,27 @@ const MODIFIED_DATE_FUNCTIONS: &[(&str, usize)] = &[
     ("STRFTIME", 2),
 ];
 
+/// The functions SQLite's aggregate-function page names, as the catalogue's forms of that page call them.
+pub(crate) const AGGREGATE_PAGE_FUNCTIONS: &[&str] = &[
+    "AVG",
+    "COUNT",
+    "GROUP_CONCAT",
+    "MAX",
+    "MEDIAN",
+    "MIN",
+    "PERCENTILE",
+    "PERCENTILE_CONT",
+    "PERCENTILE_DISC",
+    "STRING_AGG",
+    "SUM",
+    "TOTAL",
+];
+
+/// The keywords that may lead a join's `JOIN`, in any order.
+const JOIN_KEYWORDS: &[&str] = &[
+    "CROSS", "FULL", "INNER", "LEFT", "NATURAL", "OUTER", "RIGHT",
+];
+
 /// The operators SQLite writes two ways, as written, and their spelling keys.
 const OPERATORS: &[(&str, &str)] = &[("==", "op_eq_eq"), ("!=", "op_bang_eq")];
 
@@ -148,7 +169,7 @@ fn is_word(token: Option<&Token>, word: &str) -> bool {
     })
 }
 
-/// The spelling keys of SQLite `sql`: how its names, literals, numbers and comments are written, the operators it writes two ways, the postfix `NOT NULL` test, a comma joining relations in a `FROM`, a subquery read as a relation, an aggregate's `FILTER` and a window frame.
+/// The spelling keys of SQLite `sql`: how its names, literals, numbers and comments are written, the operators it writes two ways, the postfix `NOT NULL` test, a comma joining relations in a `FROM`, a subquery read as a relation, an aggregate's `FILTER`, a window frame and a `JOIN` led by a join keyword.
 pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
@@ -208,6 +229,9 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
         if let Some(key) = token_key(token, text) {
             keys.insert(key);
         }
+        if is_word(Some(token), "JOIN") && JOIN_KEYWORDS.iter().any(|word| is_word(before, word)) {
+            keys.insert("join_keyword");
+        }
         if is_word(Some(token), "NOT")
             && is_word(tokens.get(position + 1), "NULL")
             && !is_word(before, "IS")
@@ -221,16 +245,39 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// The spelling keys of a SQLite statement's tree: `date_modifier` when a date and time function is called with a modifier.
+/// The spelling keys of a SQLite statement's tree: `date_modifier` when a date and time function is called with a modifier, `call_arguments` for a call written with parentheses, and `aggregate_call` for a call, outside a window, of a function the aggregate-function page names.
 pub(crate) fn sqlite_tree_spellings(statement: &Expression) -> BTreeSet<String> {
-    let modified = statement.contains(|node| match node {
-        Expression::Function(call) => MODIFIED_DATE_FUNCTIONS.iter().any(|(name, before)| {
-            call.name.eq_ignore_ascii_case(name) && call.args.len() > *before
-        }),
-        _ => false,
-    });
-    match modified {
-        true => BTreeSet::from([format!("{SPELLING}date_modifier")]),
-        false => BTreeSet::new(),
+    let windowed: Vec<&Expression> = statement
+        .find_all(|node| matches!(node, Expression::WindowFunction(_)))
+        .into_iter()
+        .filter_map(|node| match node {
+            Expression::WindowFunction(window) => Some(&window.this),
+            _ => None,
+        })
+        .collect();
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    for node in statement.dfs() {
+        let (name, args, parenthesised) = match node {
+            Expression::Function(call) => (&call.name, &call.args, !call.no_parens),
+            Expression::AggregateFunction(call) => (&call.name, &call.args, true),
+            _ => continue,
+        };
+        let modified = MODIFIED_DATE_FUNCTIONS
+            .iter()
+            .any(|(date, before)| name.eq_ignore_ascii_case(date) && args.len() > *before);
+        let aggregate = AGGREGATE_PAGE_FUNCTIONS
+            .iter()
+            .any(|aggregate| name.eq_ignore_ascii_case(aggregate))
+            && !windowed.iter().any(|window| std::ptr::eq(*window, node));
+        for (holds, key) in [
+            (modified, "date_modifier"),
+            (parenthesised, "call_arguments"),
+            (aggregate, "aggregate_call"),
+        ] {
+            if holds {
+                keys.insert(format!("{SPELLING}{key}"));
+            }
+        }
     }
+    keys
 }
