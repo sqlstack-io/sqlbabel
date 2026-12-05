@@ -11,7 +11,7 @@ use crate::postgres::conversion::tests::test_types::{
     RecordedCallTestCase, RefuseTestCase,
 };
 
-const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
+pub(crate) const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
      CAST(2.5 AS double precision))) AS input(ordinal, x1, s, d)) ";
 
 #[test]
