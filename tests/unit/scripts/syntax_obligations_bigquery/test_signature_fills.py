@@ -1,0 +1,115 @@
+"""Function operands: a fill whose type the documented signature does not take gets one it does."""
+
+from __future__ import annotations
+
+import pytest
+
+from scripts.grammar_obligations._helpers.render import style_of
+from scripts.grammar_obligations.models import FormStyle
+from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery.constants import JSON_FILL, JSON_STRING_FILL
+from tests.unit.scripts.syntax_obligations_bigquery._test_types import SignatureFillTestCase
+from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        SignatureFillTestCase(
+            description="COUNTIF counts a boolean, not the number its operand's name suggests",
+            form="bq.functions.aggregate.countif",
+            family="functions",
+            expected_fills={"expression": "TRUE"},
+        ),
+        SignatureFillTestCase(
+            description="STRING_AGG aggregates a string",
+            form="bq.functions.aggregate.string-agg",
+            family="functions",
+            expected_fills={"expression": "'a'"},
+        ),
+        SignatureFillTestCase(
+            description="AEAD's additional data is bytes, not a string",
+            form="bq.functions.aead-encryption.aead-decrypt-bytes",
+            family="functions",
+            expected_fills={"additional_data": "b'a'"},
+        ),
+        SignatureFillTestCase(
+            description="PARSE_TIME's unnamed time string gets a string; its format keeps its own",
+            form="bq.functions.time.parse-time",
+            family="functions",
+            expected_fills={"format_string": "'%Y'", "time_string": "'a'"},
+        ),
+        SignatureFillTestCase(
+            description="an integer coerces to FLOAT64, so PERCENTILE_CONT keeps it and fills the rest",
+            form="bq.functions.aggregate-dp.percentile-cont",
+            family="functions",
+            expected_fills={"expression": "1", "percentile": "1.5"},
+        ),
+        SignatureFillTestCase(
+            description="IFNULL keeps its own fills, not those of IF, whose id begins IFNULL's",
+            form="bq.functions.conditional-expressions.ifnull",
+            family="functions",
+            expected_fills={"expr": "1"},
+        ),
+        SignatureFillTestCase(
+            description="a template array operand gets an array of the bound type, not a scalar",
+            form="bq.functions.array.array-reverse",
+            family="functions",
+            expected_fills={"value": "[1]"},
+        ),
+        SignatureFillTestCase(
+            description="an unfilled template array operand gets one too",
+            form="bq.functions.array.array-slice",
+            family="functions",
+            expected_fills={"array_to_slice": "[1]", "start_offset": "1"},
+        ),
+        SignatureFillTestCase(
+            description="an array fill's element type is read, so an INT64 array becomes a STRING one",
+            form="bq.functions.array.array-to-string",
+            family="functions",
+            expected_fills={"array_expression": "['a']"},
+        ),
+        SignatureFillTestCase(
+            description="the STRING overload gets JSON text in a string, the JSON one a JSON value",
+            form="bq.functions.json.json-extract",
+            family="functions",
+            expected_fills={"json_string_expr": JSON_STRING_FILL, "json_expr": JSON_FILL},
+        ),
+        SignatureFillTestCase(
+            description="JSON_OBJECT continues its key-value list with a whole pair",
+            form="bq.functions.json.json-object",
+            family="functions",
+            expected_fills={"json_key_array": "[ 'a' ]"},
+            expected_clauses={"[ , ... ]": ", 'b' , 2"},
+        ),
+        SignatureFillTestCase(
+            description="an aggregate's WHERE modifier filters by a boolean and ORDER BY sorts by a column",
+            form="bq.functions.aggregate.array-agg",
+            family="functions",
+            expected_fills={"where_expression": "TRUE", "key": "c1"},
+        ),
+        SignatureFillTestCase(
+            description="a WHERE modifier after two arguments is not typed as a third argument",
+            form="bq.functions.approximate-aggregate.approx-quantiles",
+            family="functions",
+            expected_fills={"where_expression": "TRUE", "number": "1"},
+        ),
+        SignatureFillTestCase(
+            description="HAVING MAX keeps an orderable value, since it picks a row rather than filters",
+            form="bq.functions.aggregate.any-value",
+            family="functions",
+            expected_fills={"having_expression": "1"},
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_typed_function_form_when_its_operands_are_filled_then_each_fill_has_a_documented_type(
+    test_case: SignatureFillTestCase,
+) -> None:
+    install(ROOT)
+    found: FormStyle = style_of(family=test_case.family, form=test_case.form)
+
+    assert (
+        {name: found.fills.get(name) for name in test_case.expected_fills},
+        {part: found.clauses.get(part) for part in test_case.expected_clauses},
+    ) == (test_case.expected_fills, test_case.expected_clauses)

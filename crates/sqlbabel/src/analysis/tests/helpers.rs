@@ -1,6 +1,11 @@
+use sqlbabel_convert::analysis::main::whole_statement::whole_statement;
+use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
+use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
+use sqlbabel_syntax::Expression;
 use std::collections::BTreeSet;
 
 use crate::analysis::models::SourceDialect;
+use crate::statements::main::measured_sql::measured_sql;
 use sha2::{Digest, Sha256};
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::catalogue::models::{NotExpressibleDeclaration, RuleCatalogue};
@@ -1222,4 +1227,61 @@ pub(crate) fn own_layout(sql: &str) -> Option<bool> {
         .laid_out(sql)
         .ok()
         .map(|laid_out| laid_out == sql)
+}
+
+/// The function and aggregate call nodes in `statement`, counted in its serialized tree rather than by the tree walk the converter uses.
+fn call_nodes(statement: Option<Expression>) -> usize {
+    let text: String = statement
+        .and_then(|statement| serde_json::to_string(&statement).ok())
+        .unwrap_or_default();
+    ["\"function\":{", "\"aggregate_function\":{"]
+        .iter()
+        .map(|key| text.matches(key).count())
+        .sum()
+}
+
+/// The call nodes of the one SQLite statement `sql` holds, read whole, or none.
+pub(crate) fn sqlite_call_nodes(sql: &str) -> usize {
+    call_nodes(whole_statement(parse_sqlite(sql)))
+}
+
+/// The call nodes of the one Databricks statement `sql` holds, read whole, or none.
+pub(crate) fn databricks_call_nodes(sql: &str) -> usize {
+    call_nodes(whole_statement(parse_databricks(sql)))
+}
+
+/// The calls the converter records as written across one dialect's recorded query cases, and the cases whose count differs from the call nodes `nodes` counts in the case's own query, without the shared input fixture.
+pub(crate) fn miscounted_calls(
+    (evidence_root, dialect): (&str, &str),
+    nodes: fn(&str) -> usize,
+) -> (usize, Vec<String>) {
+    let root = std::env::var_os(evidence_root)
+        .unwrap_or_else(|| panic!("{evidence_root} names the pinned evidence; make sets it"));
+    let policy = load_policy(
+        &repository_root().join(format!("crates/sqlbabel-policy/policy-{dialect}.toml")),
+    )
+    .expect("the policy loads");
+    let cases = load_cases(
+        &std::path::Path::new(&root).join(format!("convert/{dialect}/cases")),
+        &policy,
+    )
+    .expect("the cases load");
+    let converter = PipelineConverter::default();
+    let counted: Vec<(String, usize, usize)> = cases
+        .iter()
+        .filter(|case| case.effect.is_none())
+        .map(|case| {
+            let calls = converter.typed_calls(case).len();
+            (case.reference.clone(), calls, nodes(measured_sql(case)))
+        })
+        .collect();
+    let recorded: usize = counted.iter().map(|(_, calls, _)| calls).sum();
+    let miscounted: Vec<String> = counted
+        .into_iter()
+        .filter(|(_, calls, nodes)| calls != nodes)
+        .map(|(reference, calls, nodes)| {
+            format!("{reference}: {calls} recorded, {nodes} call nodes")
+        })
+        .collect();
+    (recorded, miscounted)
 }

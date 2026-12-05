@@ -1,3 +1,4 @@
+pub(crate) mod arity;
 pub(crate) mod diff;
 pub(crate) mod files;
 pub(crate) mod forms;

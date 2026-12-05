@@ -19321,7 +19321,5 @@
     "sf.query.select.select.selecting-specific-columns.t002 cases/translation/query/select.select.selecting-specific-columns.toml#t002_distinct",
     "sf.query.select.select.selecting-specific-columns.t004 cases/translation/query/select.select.selecting-specific-columns.toml#t004_null_expression"
   ],
-  "unsigned_signoffs": [
-    "form-links"
-  ]
+  "unsigned_signoffs": []
 }

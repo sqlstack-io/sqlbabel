@@ -99,9 +99,9 @@ reviewed_utc = "2026-11-05T15:59:28Z"
 
 [[signoff]]
 subject = "function-links"
-sha256 = "eac3edc639ec14b1029964cf45263e311a581d915b7c4f2b3fc5de098a5d2fcd"
+sha256 = "86361f1f534a7303245fbd007f8f8dc9e0794ac0453fb2d3ef8c2865f212072d"
 scope = "full"
-reviewed_utc = "2026-12-05T14:43:51Z"
+reviewed_utc = "2026-12-05T17:41:52Z"
 
 [[signoff]]
 subject = "not-translatable:obsoleted-functions"
@@ -111,9 +111,9 @@ reviewed_utc = "2026-11-06T01:52:45Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "a8c9dd7f4df15cd3465f583655b6bf8ca2feea86718de389ffaf13cedf2d515b"
+sha256 = "72380e755e7a65a332faf45af98c2f5f9d9fe950ed0330c6de03c0d709de4514"
 scope = "full"
-reviewed_utc = "2026-11-06T11:37:40Z"
+reviewed_utc = "2026-12-05T18:14:11Z"
 
 [[signoff]]
 subject = "declared-refusal:any-value-float-zero"

@@ -14,6 +14,7 @@ from tests.unit.scripts.translation_obligations_databricks._test_types import (
     GrammarTestCase,
     LoudIdTestCase,
     StableIdTestCase,
+    UnfittedTestCase,
 )
 from tests.unit.scripts.translation_obligations_databricks.helpers import (
     DECLARED_SHA256,
@@ -25,6 +26,7 @@ from tests.unit.scripts.translation_obligations_databricks.helpers import (
     loud_root,
     retired_list,
     small_root,
+    unfitted_list,
 )
 
 
@@ -314,6 +316,62 @@ def test_given_loud_obligations_sharing_a_note_when_one_sorting_first_is_added_t
         (row["id"], row["target"], tuple(row["cases"])) for row in rows
     )
     assert (code, written, run_build([*arguments, "--check"])) == (
+        0,
+        test_case.expected_rows,
+        0,
+    ), test_case.description
+
+
+ABS_FILE: str = "cases/translation/functions/abs.toml"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        UnfittedTestCase(
+            description="an empty list leaves every measured case cited",
+            unfitted=(),
+            expected_rows=(
+                ("db.functions.abs.t001", (f"{ABS_FILE}#t001",)),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+        UnfittedTestCase(
+            description="an unfitted case cites nothing, and the other keeps its id",
+            unfitted=(f"{ABS_FILE}#t001",),
+            expected_rows=(("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),),
+        ),
+        UnfittedTestCase(
+            description="a case of another form listed for this one changes nothing",
+            unfitted=("cases/translation/functions/gone.toml#t001",),
+            expected_rows=(
+                ("db.functions.abs.t001", (f"{ABS_FILE}#t001",)),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_unfitted_case_when_building_then_it_cites_nothing_and_no_id_moves(
+    tmp_path: Path, test_case: UnfittedTestCase
+) -> None:
+    catalogue, cases, out = small_root(root=tmp_path)
+    paths: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    paths += ["--grammar", str(tmp_path / "absent.toml")]
+    paths += unfitted_list(root=tmp_path, cases=())
+    run_build(paths)
+    paths += unfitted_list(root=tmp_path, cases=test_case.unfitted)
+    paths += retired_list(root=tmp_path, ids=())
+
+    code: int = run_build(paths)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads((out / "functions.toml").read_text())[
+        "obligation"
+    ]
+    written: tuple[tuple[object, ...], ...] = tuple(
+        (row["id"], tuple(row["cases"])) for row in rows
+    )
+    assert (code, written, run_build([*paths, "--check"])) == (
         0,
         test_case.expected_rows,
         0,

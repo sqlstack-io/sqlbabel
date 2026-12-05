@@ -44,3 +44,10 @@ class LoudIdTestCase:
     description: str
     early_type: str
     expected_rows: tuple[tuple[str, str, tuple[str, ...]], ...]
+
+
+@dataclass(frozen=True)
+class UnfittedTestCase:
+    description: str
+    unfitted: tuple[str, ...]
+    expected_rows: tuple[tuple[str, tuple[str, ...]], ...]

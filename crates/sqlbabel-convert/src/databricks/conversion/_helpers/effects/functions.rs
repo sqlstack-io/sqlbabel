@@ -8,6 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Function, Parameter, Returns, object_name, plain_name, row_site, storable,
     unqualified, value,
 };
+use crate::databricks::conversion::_helpers::effects::rejected::{exists_raise, missing_raise};
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::support::scope::Scope;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -49,10 +50,7 @@ pub(crate) fn create_function(
     catalog.outside_transaction("create_function")?;
     let name = object_name(field(create, "name"))?;
     unqualified(&name, "create_function")?;
-    if BUILTIN_FUNCTIONS
-        .lines()
-        .any(|builtin| builtin.eq_ignore_ascii_case(&name))
-    {
+    if builtin(&name) {
         return Err(refused(
             "create_function",
             format!(
@@ -76,6 +74,9 @@ pub(crate) fn create_function(
         match (existing.temporary == temporary, replace, if_not_exists) {
             (true, false, true) => return Ok(INERT_STATEMENT.to_owned()),
             (true, true, false) => {}
+            (true, false, false) if !temporary => {
+                return Ok(exists_raise(&format!("the function `{name}`"), log));
+            }
             _ => {
                 return Err(refused(
                     "create_function",
@@ -155,7 +156,11 @@ pub(crate) fn drop_function(
     catalog.outside_transaction("drop_function")?;
     let name = object_name(field(drop, "name"))?;
     unqualified(&name, "drop_function")?;
-    catalog.functions = dropped(&name, (flag(drop, "if_exists"), false), catalog)?;
+    let if_exists = flag(drop, "if_exists");
+    if !if_exists && catalog.function(&name).is_none() && !builtin(&name) {
+        return Ok(missing_raise(&format!("the function `{name}`"), log));
+    }
+    catalog.functions = dropped(&name, (if_exists, false), catalog)?;
     Ok(INERT_STATEMENT.to_owned())
 }
 
@@ -216,6 +221,13 @@ fn dropped(
             ),
         )),
     }
+}
+
+/// Whether `name` is a built-in function's, compared without case.
+fn builtin(name: &str) -> bool {
+    BUILTIN_FUNCTIONS
+        .lines()
+        .any(|builtin| builtin.eq_ignore_ascii_case(name))
 }
 
 /// Refuses a function option other than `COMMENT 'text'`, which nothing reads.
