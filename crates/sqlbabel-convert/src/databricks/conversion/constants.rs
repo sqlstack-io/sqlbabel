@@ -1190,9 +1190,14 @@ const UNSUPPORTED: FailureMode = FailureMode {
     kind: ErrorKind::Unsupported,
     snowflake: &[],
 };
-/// A drop of something the table lacks, such as a bloom filter index.
+/// A drop of something missing, such as a bloom filter index or a function.
 const OBJECT_NOT_FOUND: FailureMode = FailureMode {
     kind: ErrorKind::ObjectNotFound,
+    snowflake: &[],
+};
+/// A create under a name an object already has, such as a schema or a function.
+const OBJECT_EXISTS: FailureMode = FailureMode {
+    kind: ErrorKind::ObjectExists,
     snowflake: &[],
 };
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
@@ -1220,7 +1225,10 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
     (NAMESPACE_RULE, &[ARGUMENT]),
-    (REJECTED_RULE, &[UNSUPPORTED, OBJECT_NOT_FOUND]),
+    (
+        REJECTED_RULE,
+        &[UNSUPPORTED, OBJECT_NOT_FOUND, OBJECT_EXISTS],
+    ),
     (VARIANT_RULE, &[JSON_PARSE]),
     (IP_RULE, &[ARGUMENT]),
     (
@@ -1881,6 +1889,7 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("DROP BLOOMFILTER INDEX ON", "stmt_drop_bloomfilter_index"),
     ("DROP TEMPORARY TABLE", DROP_TEMPORARY_TABLE_KEY),
     ("DROP TEMP TABLE", DROP_TEMPORARY_TABLE_KEY),
+    ("DROP TEMPORARY FUNCTION", "stmt_drop_temporary_function"),
     ("CREATE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
     ("CREATE OR REPLACE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
     (

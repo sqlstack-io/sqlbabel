@@ -94,6 +94,17 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::Unsupported),
         },
         DuckdbMessageTestCase {
+            description: "a raise for an object created under a name one has, even one naming a statement unsupported",
+            message: "Invalid Input Error: object exists: the function `statement unsupported`"
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectExists),
+        },
+        DuckdbMessageTestCase {
+            description: "a raise for a missing object",
+            message: "Invalid Input Error: object missing: the function `f2`".to_owned(),
+            expected_failure: untagged(ErrorKind::ObjectNotFound),
+        },
+        DuckdbMessageTestCase {
             description: "a raise for text read as no number",
             message: "Invalid Input Error: text rejected as a number: the text is not a number"
                 .to_owned(),
