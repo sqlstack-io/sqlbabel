@@ -301,7 +301,9 @@ lacks, and one has an operand (`rounding_mode`) the reader cannot type.
 A function form whose grammar ends in `[ OVER <over_clause> ]` gets a second every-option
 obligation whose case leaves OVER out. BigQuery refuses WHERE, HAVING and an ORDER BY argument
 inside an analytic call, so the every-option case with OVER can only be refused at analysis; the
-one without it is where the options meet each other in a case BigQuery can accept.
+one without it is where the options meet each other in a case BigQuery can accept. When several
+grammar lines end in OVER, as COUNT's do, the case leaves OVER out of the line with the most
+options.
 
 ### Names in case SQL (placeholder convention)
 

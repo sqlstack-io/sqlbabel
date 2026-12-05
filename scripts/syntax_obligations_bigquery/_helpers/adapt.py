@@ -253,8 +253,10 @@ def _with_no_over_draft(
         draft.kind == shared.KIND_INTERACTION_ALL for draft in drafts
     ):
         return drafts, trees
-    production: str = next(
-        (OVER_PART.sub("", line) for line in grammar if OVER_PART.search(line)), ""
+    production: str = max(
+        (OVER_PART.sub("", line) for line in grammar if OVER_PART.search(line)),
+        key=lambda line: line.count("["),
+        default="",
     )
     if production.count("[") < shared.MIN_INTERACTION_OPTIONS:
         return drafts, trees

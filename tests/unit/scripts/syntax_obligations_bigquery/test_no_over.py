@@ -21,22 +21,32 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
         NoOverTestCase(
             description="an aggregate with OVER gets every option without it",
             form="bq.functions.aggregate.avg",
-            grammar=(
+            grammar=[
                 "AVG ( [ DISTINCT ] <expression> [ WHERE <where_expression> ] ) "
                 "[ OVER <over_clause> ]"
-            ),
+            ],
             expected_sql=[["SELECT AVG ( DISTINCT 1 WHERE TRUE ) FROM SQLQUACK_DATASET.t1"]],
+        ),
+        NoOverTestCase(
+            description="of several lines with OVER, the one with the most options goes without it",
+            form="bq.functions.aggregate.count",
+            grammar=[
+                "COUNT ( * ) [ OVER <over_clause> ]",
+                "COUNT ( [ DISTINCT ] <expression> [ WHERE <where_expression> ] ) "
+                "[ OVER <over_clause> ]",
+            ],
+            expected_sql=[["SELECT COUNT ( DISTINCT 1 WHERE TRUE ) FROM SQLQUACK_DATASET.t1"]],
         ),
         NoOverTestCase(
             description="a function without OVER gets no second every-option case",
             form="bq.functions.aggregate.avg",
-            grammar="AVG ( [ DISTINCT ] <expression> [ WHERE <where_expression> ] )",
+            grammar=["AVG ( [ DISTINCT ] <expression> [ WHERE <where_expression> ] )"],
             expected_sql=[],
         ),
         NoOverTestCase(
             description="an expression form with OVER gets none either",
             form="bq.expressions.window-function-calls.window-function-syntax",
-            grammar=("<function_name> ( [ <argument_list> ] [ <extra> ] ) [ OVER <over_clause> ]"),
+            grammar=["<function_name> ( [ <argument_list> ] [ <extra> ] ) [ OVER <over_clause> ]"],
             expected_sql=[],
         ),
     ),
@@ -47,7 +57,7 @@ def test_given_a_form_with_options_when_deriving_then_only_function_forms_with_o
 ) -> None:
     install(ROOT)
     family: str = test_case.form.split(".")[1]
-    drafts, trees, _ = obligations.derive_trees(form=test_case.form, grammar=[test_case.grammar])
+    drafts, trees, _ = obligations.derive_trees(form=test_case.form, grammar=test_case.grammar)
     found: list[Draft] = list(filter(lambda draft: draft.note == NO_OVER_NOTE, drafts))
     style: FormStyle = style_of(family=family, form=test_case.form)
     rendered: list[list[Rendered]] = [

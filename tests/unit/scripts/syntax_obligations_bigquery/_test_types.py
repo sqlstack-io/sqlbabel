@@ -87,5 +87,5 @@ class SignatureFillTestCase:
 class NoOverTestCase:
     description: str
     form: str
-    grammar: str
+    grammar: list[str]
     expected_sql: list[list[str]]
