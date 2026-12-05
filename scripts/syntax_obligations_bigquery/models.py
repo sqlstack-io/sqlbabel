@@ -38,3 +38,44 @@ class FamilyPlan:
     cases: list[dict[str, object]]
     settle: frozenset[str]
     withdrawn: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class BuiltinArgument:
+    """One argument of a GoogleSQL signature: its type, `?<text>` when unread, and options."""
+
+    kind: str
+    optional: bool = False
+    repeated: bool = False
+    name: str = ""
+    named_only: bool = False
+
+
+@dataclass(frozen=True)
+class BuiltinSignature:
+    """One GoogleSQL signature: its function-signature id and its arguments in order."""
+
+    function_id: str
+    arguments: tuple[BuiltinArgument, ...]
+
+
+@dataclass(frozen=True)
+class BuiltinFunction:
+    """A function a GoogleSQL source file inserts: its name, aliases, place and signatures."""
+
+    name: str
+    aliases: tuple[str, ...]
+    path: str
+    line: int
+    signatures: tuple[BuiltinSignature, ...]
+
+
+@dataclass(frozen=True)
+class CallOperand:
+    """A placeholder in a call: its position, the name it is passed by, or its modifier."""
+
+    name: str
+    position: int
+    keyword: str = ""
+    repeated: bool = False
+    modifier: str = ""

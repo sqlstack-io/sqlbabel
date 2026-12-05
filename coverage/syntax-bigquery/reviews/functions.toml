@@ -124,3 +124,83 @@ note = "expression is now STRING and accepted, but the ORDER BY key is filled wi
 
 [review.definitions]
 "bq.functions.aggregate.string-agg" = "4ea4358e456d082c095a9154ef0d27eef294a3c9e7f5f1e6b50ee5ec3bf51bb0"
+
+[[review]]
+id = "bq-functions-003"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T19:32:15Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.any-value",
+  "bq.functions.navigation.percentile-cont",
+  "bq.functions.statistical-aggregate.corr",
+  "bq.functions.statistical-aggregate.covar-pop",
+  "bq.functions.statistical-aggregate.covar-samp",
+]
+note = "Re-review of the cases the typed fills changed (evidence b4672770); grammar and definitions are as bq-functions-001 approved them. Every obligation has its case, fills are of the documented kinds (NUMERIC '1' for CORR and COVAR, 1.5 for PERCENTILE_CONT, 1 for ANY_VALUE's HAVING MAX and MIN), trees keep HAVING MAX against MIN, IGNORE against RESPECT NULLS, WHERE as filter, the NUMERIC literals and OVER, and every receipt agrees with its verdict. The all-options cases are refused because BigQuery refuses every combination that puts WHERE or HAVING inside an OVER call (WHERE clause is not supported inside Window function call; HAVING modifier is not supported on analytic functions)."
+
+[review.fingerprints]
+"bq.functions.aggregate.any-value" = "ebdef165272811ef5d62ef06aaccb55cf7dfacec4333fdeb48ff1c6157761692"
+"bq.functions.navigation.percentile-cont" = "510d4c4f116481669887cbdceb5f63b14a938e88dd8214fd9f50cce0d5386ccb"
+"bq.functions.statistical-aggregate.corr" = "fb994b3119e3332e2b0d341a9dc9e4d41748df660499d623497f623b23fedd30"
+"bq.functions.statistical-aggregate.covar-pop" = "1169a92a698be7498e8cc3816b12ac41004f8fa2623c3bd94962cf166b68b970"
+"bq.functions.statistical-aggregate.covar-samp" = "912dd8082e2d63bc48280ad786bc5ed1ec5b8a7a4970a34e523d4bf9d363f5e6"
+
+[review.definitions]
+"bq.functions.aggregate.any-value" = "de61fdb6f214053d01b3170aa029d0beceb143b0a8489c2fcfeae575b9c73b35"
+"bq.functions.navigation.percentile-cont" = "b1c2428d28b3dfb30e921f765841feea95eced0ae6899bbc02f13363e988a2ca"
+"bq.functions.statistical-aggregate.corr" = "2122c80865b5c0b89af343f2d76169b9b368f06edc26c455e2b12a31fe9cba57"
+"bq.functions.statistical-aggregate.covar-pop" = "f7bf2ff3f7c4eb3316b4c95628836f753c1658e2e620a6ec6c74ba632129376f"
+"bq.functions.statistical-aggregate.covar-samp" = "b264dfda3eef86f0c3912fba499395719308b7419f610f3272ee5a307d1c781b"
+
+[[review]]
+id = "bq-functions-004"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T19:32:15Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.aggregate.array-agg",
+]
+note = "(c) wrong-kind fills. The all-options case kd060350ce22c fills <where_expression> with 1, an INT64 where WHERE needs BOOL: the signature reader typed the modifier operand by position as ANY_1 (approx-quantiles gets INT64 the same way and BigQuery says WHERE modifier should return type BOOL). The ORDER BY <key> cases (o016, o018-o020) order by the literal 'k', which BigQuery refuses (Cannot ORDER BY literal values), the defect bq-functions-002 rejected string-agg for. Fill WHERE with TRUE and order by a column."
+
+[review.fingerprints]
+"bq.functions.aggregate.array-agg" = "ca8563f766843c70a4ae6efa00fe00ed6e616b177da021ea467733d53da113df"
+
+[review.definitions]
+"bq.functions.aggregate.array-agg" = "360b3d8e2b042aff33fdde9800575509da9504dfc3959a2a23716116174e9313"
+
+[[review]]
+id = "bq-functions-005"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T19:53:43Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.array-agg",
+]
+note = "Fixes-only check of bq-functions-004. The reader now types modifier operands by role, and the cases are the generator's output, re-recorded by one dry run. The all-options case (k90b08d8e3157) fills WHERE with TRUE and orders by the column c1. BigQuery parses it and refuses it at analysis (ORDER BY in arguments is not supported on analytic functions), and its tree keeps DISTINCT, IGNORE NULLS, the TRUE filter, both keys, LIMIT 1 and OVER. ORDER BY c1, ORDER BY c1 ASC and ORDER BY c1 DESC are accepted, and their trees keep the column and the bare, ASC and DESC directions apart. ORDER c1 is refused as syntax by both. All 37 obligations are met with no disagreement. DISTINCT, WHERE, LIMIT and the key list are shown only through the analysis-refused all-options case, as bq-functions-001 and -003 accepted for the other aggregates."
+
+[review.fingerprints]
+"bq.functions.aggregate.array-agg" = "008d9ea3438096d034d86536ebf782fa9d35556e04e0b3f126252bf6f818a68c"
+
+[review.definitions]
+"bq.functions.aggregate.array-agg" = "360b3d8e2b042aff33fdde9800575509da9504dfc3959a2a23716116174e9313"
+
+[[review]]
+id = "bq-functions-006"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T19:55:09Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.string-agg",
+]
+note = "Fixes-only check of bq-functions-002. The ORDER BY key is now the column c1. ORDER BY c1, ORDER BY c1 ASC and ORDER BY c1 DESC are accepted, and their trees keep the column and the bare, ASC and DESC directions apart. ORDER c1 is refused as syntax by both. All 35 obligations are met with no disagreement. DISTINCT, the delimiter, WHERE with TRUE, LIMIT and the key list appear only in the OVER all-options case (kd4cae06f3a7d). BigQuery parses that case and refuses it at analysis (ORDER BY in arguments is not supported on analytic functions), and its tree keeps every one of them. It is accepted under the root's semantic_only rule: a syntax obligation is met by BigQuery parsing the case, the standard of bq-functions-001 and -003. So 002's second finding, which asked for those options without OVER, does not bind."
+
+[review.fingerprints]
+"bq.functions.aggregate.string-agg" = "9a76fc3e27f903afe8dccceda53b3bbe92d23c14974e7a44ee6e5af2298b8812"
+
+[review.definitions]
+"bq.functions.aggregate.string-agg" = "4ea4358e456d082c095a9154ef0d27eef294a3c9e7f5f1e6b50ee5ec3bf51bb0"
