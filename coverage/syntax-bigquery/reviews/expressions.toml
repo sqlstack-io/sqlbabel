@@ -733,3 +733,65 @@ note = "FROM context fixed, but 11 of 12 valid cases fill COUNT ( ) with no argu
 
 [review.definitions]
 "bq.expressions.window-function-calls.window-function-syntax" = "88b5a7b94db78ee7896de08e84ce696fe832baa688bdf619f197ea51f214e8c6"
+
+[[review]]
+id = "bq-expressions-024"
+family = "expressions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T02:10:28Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.data-types.array",
+  "bq.expressions.data-types.bignumeric",
+  "bq.expressions.data-types.bytes",
+  "bq.expressions.data-types.numeric",
+  "bq.expressions.data-types.parameterized-data-types",
+  "bq.expressions.data-types.parameterized-data-types-2",
+  "bq.expressions.data-types.parameterized-data-types-3",
+  "bq.expressions.data-types.parameterized-data-types-4",
+  "bq.expressions.data-types.parameterized-data-types-5",
+  "bq.expressions.data-types.parameterized-data-types.parameterized-data-types",
+  "bq.expressions.data-types.range",
+  "bq.expressions.data-types.struct",
+  "bq.expressions.data-types.typed-struct-syntax",
+  "bq.expressions.operators.op-not-between",
+  "bq.expressions.operators.op-not-equal",
+  "bq.expressions.operators.op-not-equal-sql",
+]
+note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+
+[review.fingerprints]
+"bq.expressions.data-types.array" = "f678d3984003fb82c3cc099e92ed6319c76583c934af95def9aff6223909bd6f"
+"bq.expressions.data-types.bignumeric" = "e8ece7ba892597516b80b33f4e088461250a5eb7d94fa19da3ad500d03c2b4df"
+"bq.expressions.data-types.bytes" = "7f3c1b5b46d728f8a44c4a21e32f0f66ac2de10b99904dc09e120e4e2aff63b0"
+"bq.expressions.data-types.numeric" = "2c45b9acd93285fe25754c88e0bfa6839f0f9482d3d24ae1f22ac7294e39dafb"
+"bq.expressions.data-types.parameterized-data-types" = "dfa56380cdd645d91d89d3aabfe16bc8a61b8d4eab2c26fc65e1fa359d068391"
+"bq.expressions.data-types.parameterized-data-types-2" = "19be2b8ea3bf637a132242e001111cb52f6c39828304c2819595455d6e00943d"
+"bq.expressions.data-types.parameterized-data-types-3" = "e143656ce719f6f55d39ed483d4c64378f8006267c8d9f4908bd15267f9f8588"
+"bq.expressions.data-types.parameterized-data-types-4" = "8361d41d8db1d7c40bdcaddad527766d608036d11e790ebed5037d51c28a2f21"
+"bq.expressions.data-types.parameterized-data-types-5" = "0b8e4b30026521a13345ef451a637bbd43aaa8421d04765bef50bc3bf6683241"
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "5fb367f18d2726bbd382b30ba76f06c9a79e73c5bcbf36446fe376d430f0937b"
+"bq.expressions.data-types.range" = "54019889676d0c73b432f865c24a9eb1657e7e80555a465ebab7dc0e304ec749"
+"bq.expressions.data-types.struct" = "c136cd7d4a211ecc0f9dad309645eaf3c0954e6235ebe06b6207e75768909137"
+"bq.expressions.data-types.typed-struct-syntax" = "836a05b1802af36e21353526fd10f2f04b5d0c08c62c61ca49125a7d0811f174"
+"bq.expressions.operators.op-not-between" = "032368d1cffa6e87dc28145ed283de655043120ba039f1250bcb7c59b0da1c46"
+"bq.expressions.operators.op-not-equal" = "f79e19ef167f3259047bde8a933882308da33c18884c46af6ab43a054e6f917c"
+"bq.expressions.operators.op-not-equal-sql" = "fa6d35d288ac80d020384698604df084e311ea66c26383cd1d3fee50cb7f26fb"
+
+[review.definitions]
+"bq.expressions.data-types.array" = "b2118b403bcfff2e36c9d626b6fa31abc2224eb3c18bf8e843ee089b867996bc"
+"bq.expressions.data-types.bignumeric" = "4c35887688c571642e757d3fcbcecb9229998171cfa3e9ac77505e4a88437212"
+"bq.expressions.data-types.bytes" = "5bbbf0d377c807a0bef0b30d33a396693d12e2f90f5dc866b90f9cbb16a2b37b"
+"bq.expressions.data-types.numeric" = "02b94b71564e0bfc0cee647a0760cc2e9b0c2f103393de7e5f8ea213371ac2d7"
+"bq.expressions.data-types.parameterized-data-types" = "40a2cb3c9ca7451ff29c97f1dd86de6eac582ca0d9a7c7bb9fe698c98fffbc53"
+"bq.expressions.data-types.parameterized-data-types-2" = "fe17b9a2d4c9a46dc7317d72e982e9fee0955a8d6750dc5849b246d3c3d7bc17"
+"bq.expressions.data-types.parameterized-data-types-3" = "f6e2ec021925509802afa9fac4f10e4abab0786e1d0433ff912b12536fb76330"
+"bq.expressions.data-types.parameterized-data-types-4" = "29f76c23955eb2a4106047281de9892c84b1e39b71ec07c1510c640bd8b52877"
+"bq.expressions.data-types.parameterized-data-types-5" = "085894b4a1ffb1f85c8466a50c9387f09132218e0b9bd3ce6e7ebd55ae283416"
+"bq.expressions.data-types.parameterized-data-types.parameterized-data-types" = "4f419fb96a8f43fd15504c59574c0c05640fc990f71efbd024964fb1352aa3a1"
+"bq.expressions.data-types.range" = "d94605c4d76df28a0e111bde30a0fb68eeea5a0dfcea7724e9aeea3ac29338f0"
+"bq.expressions.data-types.struct" = "5728a6f881f3bd2d590b9398cecb58522454ec04123848b281daa10b9e93043b"
+"bq.expressions.data-types.typed-struct-syntax" = "92c650d356a776ad96ccd92fa74998a9a2a69059b380f357e405979db74c993b"
+"bq.expressions.operators.op-not-between" = "5e87f086f1adb31cb6bfa48ac148d9a67fb1dc447a879462628b21444ed7ce94"
+"bq.expressions.operators.op-not-equal" = "ac86b67ff7fd15ff4051934376f25a156e2ea16cfd78e19473b70d38c19a1e63"
+"bq.expressions.operators.op-not-equal-sql" = "a5f85992201c1e5d49d0d785bf9a74462b6372ad16b973accee863d7aaf18412"

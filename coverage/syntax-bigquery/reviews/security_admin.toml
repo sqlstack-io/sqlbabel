@@ -101,3 +101,43 @@ note = "(a) block 'DROP CAPACITY [IF EXISTS] project_id.location.capacity-commit
 
 [review.definitions]
 "bq.security_admin.drop-capacity" = "97daeb42af6f311ce0dd78cbc8c1736386bf90fea66455ddb700274e2ca075b0"
+
+[[review]]
+id = "bq-security_admin-005"
+family = "security_admin"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T02:10:28Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.alter-project-set-options",
+  "bq.security_admin.drop-assignment",
+]
+note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+
+[review.fingerprints]
+"bq.security_admin.alter-project-set-options" = "d7a805da9cff9511f02aaa460851a378a80a70467ded3a47327d4b26cf5d2662"
+"bq.security_admin.drop-assignment" = "ab9a1036944254ad1acd99d66549781b0d2c0e91e4955babbcc320a483d5cae6"
+
+[review.definitions]
+"bq.security_admin.alter-project-set-options" = "74d70e507616060d8c226505f579aba27972393ece6b013b4ccae38803aaad85"
+"bq.security_admin.drop-assignment" = "7d16bceaafc797afbbfb6dc7c07918a88370f8212f9b658c4693e591ba84489f"
+
+[[review]]
+id = "bq-security_admin-006"
+family = "security_admin"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T02:10:28Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.drop-capacity",
+]
+resolves = [
+  "bq-security_admin-004",
+]
+note = "Answers bq-security_admin-004: the form is read through limits.toml's reading DROP CAPACITY [ IF EXISTS ] <project_id> . <location> . <capacity_commitment_id>, one placeholder for the page's single argument capacity-commitment-id, not three operands joined by minus signs. Its cases follow the reading: k1878b7c5e1aa DROP CAPACITY `SQLQUACK_PROJECT` . `region-us` . v1 and k1c6ed4b3a46f with IF EXISTS are accepted by BigQuery and keep both quoted parts and if_exists in the tree; the missing-part and neighbour cases are syntax errors and rejected. Checked at parser tree f896f09b and evidence b90095f7."
+
+[review.fingerprints]
+"bq.security_admin.drop-capacity" = "a8e408d8a1aa1d3c684539bbe9d83c4dea1cf5c3345098c5ea1b5e0ee8b2e089"
+
+[review.definitions]
+"bq.security_admin.drop-capacity" = "97daeb42af6f311ce0dd78cbc8c1736386bf90fea66455ddb700274e2ca075b0"
