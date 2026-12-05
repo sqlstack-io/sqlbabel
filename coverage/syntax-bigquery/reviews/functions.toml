@@ -204,3 +204,154 @@ note = "Fixes-only check of bq-functions-002. The ORDER BY key is now the column
 
 [review.definitions]
 "bq.functions.aggregate.string-agg" = "4ea4358e456d082c095a9154ef0d27eef294a3c9e7f5f1e6b50ee5ec3bf51bb0"
+
+[[review]]
+id = "bq-functions-007"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T21:44:06Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.any-value",
+  "bq.functions.aggregate.array-agg",
+  "bq.functions.aggregate.array-concat-agg",
+  "bq.functions.aggregate.avg",
+  "bq.functions.aggregate.bit-and",
+  "bq.functions.aggregate.bit-or",
+  "bq.functions.aggregate.bit-xor",
+  "bq.functions.aggregate.count",
+  "bq.functions.aggregate.countif",
+  "bq.functions.aggregate.grouping",
+  "bq.functions.aggregate.logical-and",
+  "bq.functions.aggregate.logical-or",
+  "bq.functions.aggregate.max-by",
+  "bq.functions.aggregate.min-by",
+  "bq.functions.aggregate.string-agg",
+  "bq.functions.aggregate.sum",
+  "bq.functions.approximate-aggregate.approx-count-distinct",
+  "bq.functions.approximate-aggregate.approx-quantiles",
+  "bq.functions.approximate-aggregate.approx-top-count",
+  "bq.functions.approximate-aggregate.approx-top-sum",
+  "bq.functions.hll.hll-count-extract",
+  "bq.functions.hll.hll-count-init",
+  "bq.functions.hll.hll-count-merge",
+  "bq.functions.hll.hll-count-merge-partial",
+  "bq.functions.kll.kll-quantiles-extract-float64",
+  "bq.functions.kll.kll-quantiles-extract-int64",
+  "bq.functions.kll.kll-quantiles-init-float64",
+  "bq.functions.kll.kll-quantiles-init-int64",
+  "bq.functions.kll.kll-quantiles-merge-float64",
+  "bq.functions.kll.kll-quantiles-merge-int64",
+  "bq.functions.kll.kll-quantiles-merge-partial",
+  "bq.functions.statistical-aggregate.stddev",
+  "bq.functions.statistical-aggregate.stddev-pop",
+  "bq.functions.statistical-aggregate.stddev-samp",
+  "bq.functions.statistical-aggregate.var-pop",
+  "bq.functions.statistical-aggregate.var-samp",
+  "bq.functions.statistical-aggregate.variance",
+]
+note = "Review against evidence 95ecbca and the pinned aggregate, approximate-aggregate, HLL, KLL and statistical-aggregate pages (each page re-fetched matches its pinned page_sha256). Every grammar matches its page's syntax block token for token, including the WHERE modifier on the BIT_*, LOGICAL_*, APPROX_COUNT_DISTINCT and ARRAY_CONCAT_AGG blocks and the absence of OVER on them, GROUPING ( groupable_value ), HLL_COUNT.INIT's optional precision and KLL_QUANTILES.INIT_*'s nested [ , precision [ , weight => input_weight ] ]. All obligations are met with no disagreement. New unreviewed forms: each positive case is accepted (BIT_* and APPROX_* with 1, LOGICAL_* with TRUE, MAX_BY/MIN_BY ( 1 , 1 ), GROUPING ( c1 ) under GROUP BY ROLLUP ( c1 ), HLL_COUNT.INIT ( 1 ) and ( 1 , 10 ), KLL_QUANTILES.INIT_* with precision 10 and weight => 1, the extract and merge sketches on b''), and the trees keep DISTINCT, the WHERE filter, IGNORE/RESPECT NULLS, the qualified sketch names and the named weight argument. ARRAY_CONCAT_AGG's WHERE, ORDER BY and LIMIT are shown only by its all-options case, which BigQuery parses and refuses at analysis (WHERE clause not supported in ARRAY_CONCAT_AGG with LIMIT, ORDER BY); ORDER BY alone and its directions are accepted. That is inherent to BigQuery and accepted under the root's semantic_only rule. Re-signs: the twelve aggregates gain the all-options case without OVER. It is accepted for AVG, COUNT, COUNTIF, SUM and the six STDDEV/VAR forms, with DISTINCT and the TRUE filter in the tree. ANY_VALUE's (WHERE with HAVING MAX) is refused at analysis by BigQuery itself. ARRAY_AGG's and STRING_AGG's are refused because DISTINCT over a literal is ordered by c1, which is a fill choice, not a BigQuery limit; their trees keep every option and they are accepted under the semantic_only rule, with a key that is the aggregated argument left as a later fill improvement. The 17 superseded syntax refusals named in receipt-disagreements.toml (GROUPING, HLL_COUNT.INIT, KLL_QUANTILES.INIT_*) are negative cases whose text changed with the fill, each recorded as a syntax refusal."
+
+[review.fingerprints]
+"bq.functions.aggregate.any-value" = "cc087f128c500c5e80fd2e2d342f5bf4d3b9be8b157c12ace3d33d8314b20cf5"
+"bq.functions.aggregate.array-agg" = "3abbe667134cc95da7f909327d61f104878a108d1d306c6cc799b01639b6fc48"
+"bq.functions.aggregate.array-concat-agg" = "1e3c20462f642d81f894a86916c910a9b6f68671a8e998115d229276cce86fe0"
+"bq.functions.aggregate.avg" = "fdb8d4935b68c861141b099e16546fcb6c65f52f18adb0a389451b308252bbd3"
+"bq.functions.aggregate.bit-and" = "70159d082d6f7ed813fdd0bbd6c3e8f259e0546db3bcd982becef90ec520d057"
+"bq.functions.aggregate.bit-or" = "c8c94343333d147c8ae7de239f4c44fa056bf810cb8ce29b5787bc967eb0f9a8"
+"bq.functions.aggregate.bit-xor" = "94ffe32367e598ff046ad989e456d24e301948e858838f0dfe7cb20769d8264a"
+"bq.functions.aggregate.count" = "c03ac4972f53e9aa407e1c31ea3ddb7536c794dbad59139472fb005529e46b0a"
+"bq.functions.aggregate.countif" = "262a9957d3d5a3518dc05801973e41a84645613c0ae8c018c749781822958aea"
+"bq.functions.aggregate.grouping" = "9a71d7cce934517e0cec7e6e70dd9a2e7fbeb9303c09be4bd73ba6d3a0b441da"
+"bq.functions.aggregate.logical-and" = "07b6287774300a78f8541efe4e4bbbb21edf68dcf6c57c052fdb8063ac7d884a"
+"bq.functions.aggregate.logical-or" = "175330f68ba08d552e613f1c4eb18f261761c8afb236e4ac997beb4b3c5a0cb4"
+"bq.functions.aggregate.max-by" = "ddb0b4848202aed44f782b7a2c688bc99e060b5bb5336c8ecb3d40ba145b6ee2"
+"bq.functions.aggregate.min-by" = "ecb7fe6a678dbbcb246caad084b1256c3cde45af8583766e63cd90b5cf6f38d0"
+"bq.functions.aggregate.string-agg" = "aad5b39c0f413c00330858e90ea32cbcb59c14a3db3ce02fc2b63fe28757a9de"
+"bq.functions.aggregate.sum" = "a47383f0f74bae25409ac582973ddfe09ddbdfbd8ecdb7f55b95e5eebbcff215"
+"bq.functions.approximate-aggregate.approx-count-distinct" = "b27b114dc17261aa423d51bd3bb06a1418f88eb21a1db32eebbbea08b9182f80"
+"bq.functions.approximate-aggregate.approx-quantiles" = "27d23632e58e1b091790840bcd9e6ec82a0d6cbbcd02b2dad235e6b206806991"
+"bq.functions.approximate-aggregate.approx-top-count" = "ce563f260c91a678d52f7ea21604bbcc1a730118bfa59c2f96b346bafa46c72b"
+"bq.functions.approximate-aggregate.approx-top-sum" = "5234d51d602b66389862ac7af1b0da4d534bd74ff4f3ca78f5a17434980c9a7e"
+"bq.functions.hll.hll-count-extract" = "3eb6c31de348352edf20a318a4fc6b62a7c7627d026d1881b904ca3ceda83e21"
+"bq.functions.hll.hll-count-init" = "da5102928bdab526d27a83a3f15c92ba42064f37b4f8d72148208c601022d906"
+"bq.functions.hll.hll-count-merge" = "24e835cfc9298ad8b4e52f3d65f0efd5723704207dac43f94127de01decaf38b"
+"bq.functions.hll.hll-count-merge-partial" = "960e60f429a6c07a5526a16560622c2a2d48420893875fe77e2cad75ed321ceb"
+"bq.functions.kll.kll-quantiles-extract-float64" = "dfe3ef4a8892a89c0043e22239b8cdfc983548f4c36e40eb7ea23135f2156394"
+"bq.functions.kll.kll-quantiles-extract-int64" = "cf7b39c28e5eb0546c6b13a61082bafc7f6a10182a09e34528127f754dfd9a43"
+"bq.functions.kll.kll-quantiles-init-float64" = "93bd61062a5225778d84f93c3b09413e77c40e52dd162b0ed2dc3160f103ad0d"
+"bq.functions.kll.kll-quantiles-init-int64" = "2a16ecb615957b228ed8f6917245a376c0d2dcf01f3df6ea6508108bfd5e522b"
+"bq.functions.kll.kll-quantiles-merge-float64" = "64efbf48ee3bcebb1145fbc3db5b921780cfa5abb357a30622e97998f65c3d38"
+"bq.functions.kll.kll-quantiles-merge-int64" = "d10f2d132c6a0a2bb620e5bc4319df15f50b3af980af853f8624bf19be28ceff"
+"bq.functions.kll.kll-quantiles-merge-partial" = "bf65e075ac6c4e2e9324ccf3881117537e87adffc0b83dfa60d5a75fafdf3d6b"
+"bq.functions.statistical-aggregate.stddev" = "fb73d3e3d372b37a08df8d914b2f972184128b167f419eb876f1abc0f6bd10c2"
+"bq.functions.statistical-aggregate.stddev-pop" = "358ca4ffb622de007743a9677ba247a8fec7e62bbcdae29c2b6bf5bb7c660eef"
+"bq.functions.statistical-aggregate.stddev-samp" = "9c3ac9886e988f0600f0a8de5f47b072a71406f99907f5a3a5129c578987a73f"
+"bq.functions.statistical-aggregate.var-pop" = "76b110d72dc5395cae76cf843d25dc1e408c16359b33ebd2e0e27aa64c65743e"
+"bq.functions.statistical-aggregate.var-samp" = "65924ec0f89cda827fc343683a0b74900cb5c0c24225e9b1245b513b9fb2ae82"
+"bq.functions.statistical-aggregate.variance" = "b008b94d9a24665115b5e883d79e59ed1713f5cc6304ed298dfe0b06ee2bf060"
+
+[review.definitions]
+"bq.functions.aggregate.any-value" = "5d5b612c4ed715d07d5472356e695d88e1c6b64ad532cc11e1f20be925eee227"
+"bq.functions.aggregate.array-agg" = "b19c8daa2ac1477a429365b615340d18d3e3057101b06825f39dcce72b9de9b1"
+"bq.functions.aggregate.array-concat-agg" = "6ad58eb82614556c1646c186f3295f7d213ec0fdf12204225c3639365dbd5582"
+"bq.functions.aggregate.avg" = "500dbb8e66e4f73769722d3c8453ef50dd4b3dab45d01d37ebbb239d717ecdef"
+"bq.functions.aggregate.bit-and" = "210875e520bde5b0c4f9a577e3393f80f6eafeaafe1a8827263ea16c8929e784"
+"bq.functions.aggregate.bit-or" = "fec50672673b19a9b8e03cd8202eb5fbc1ee57ad6aa0b859dc9380cba9a94985"
+"bq.functions.aggregate.bit-xor" = "6df20034e243077a0ff45a16b923bd67d224f493d5d22f5e0cfd5d763a29967e"
+"bq.functions.aggregate.count" = "4be1d82efed7388a28a6e39cefb784c6589fb0279c15d95b22a3f20e21c6c8ba"
+"bq.functions.aggregate.countif" = "ee8c9f10d0ae9064d16f92743bb6ccd3488f066848bcc66b6b0d0a2254245ea1"
+"bq.functions.aggregate.grouping" = "a614fab65662ec8881fe1ea32a043beed91fe5d9db1a34556f038d0572c9ca34"
+"bq.functions.aggregate.logical-and" = "79f03cb6a69ce1a0904e7be3dca343c69b012dd0a6852346bf79aee685af4cfb"
+"bq.functions.aggregate.logical-or" = "772267a84825f938e5cfabdeed8a12ef4a2a0b72afd440d753fffebb4b4ec1ef"
+"bq.functions.aggregate.max-by" = "41d67b83650fb5a30b16c0163eb540177fe011edd49cdd0362e43a4bcef89f73"
+"bq.functions.aggregate.min-by" = "a506c35e13b03ce2ef4acc5c0f1a9b0a798337cd2cbbd209f7ae5e3b67e21986"
+"bq.functions.aggregate.string-agg" = "398904ca77788e0b0a72f9bb16dc182a54811619d6e8f629c2d2066f2c6412f5"
+"bq.functions.aggregate.sum" = "0413d1b319ff96b2820a6d25a1d0b3bc977af7bcdda19b33ea06633a68668d57"
+"bq.functions.approximate-aggregate.approx-count-distinct" = "f56832308b575af0b7144e334a243d01d62dad890b5e4bd59935b7eaf944e61e"
+"bq.functions.approximate-aggregate.approx-quantiles" = "61ddd9ca94681802ee8b8221b49b0840a7334bfc51d8102c6f06d81adc75630c"
+"bq.functions.approximate-aggregate.approx-top-count" = "d8efffb40bd7878d39f40d9604f13df4f97eed37c430e5bcbb1f945a4c400bbb"
+"bq.functions.approximate-aggregate.approx-top-sum" = "6d4ef4fa3b1dd7b1513f9ec5b81099a46e035021519cc16d3e21e40287436df4"
+"bq.functions.hll.hll-count-extract" = "185d75742bc733bccde89d7b97fbc2e28f74398ab23ac76ad7e645c827297903"
+"bq.functions.hll.hll-count-init" = "6a1bfbf5cca6a89b3ab3b84efeb2c6210fc8a8f0eb0e619fd4ed2ad3aa30c4dc"
+"bq.functions.hll.hll-count-merge" = "13be14bb182bf7987f80c30d06dc85462bed56dc9e37bd2b57306a2fc0fae134"
+"bq.functions.hll.hll-count-merge-partial" = "a8e6738fcf31277efacf2c2fc67c32c5258afc326044062cd09f7b867f53113c"
+"bq.functions.kll.kll-quantiles-extract-float64" = "4fc12caf8536bcce2266952a7e3757b58093a989e5d33a631dacd8cab8cc5460"
+"bq.functions.kll.kll-quantiles-extract-int64" = "7a0b0e070a11d13e23bb6b730f6de4ff67a2ce91ba1b333749a9231b63a7a600"
+"bq.functions.kll.kll-quantiles-init-float64" = "52bd16f73e13cba4ef2ff0cb2d4c8261ae10dd18404ce42531f63124d7b257f0"
+"bq.functions.kll.kll-quantiles-init-int64" = "5989a74dcdc5f141a24462079c4b31a39209e5a87179e8bf7cf0129a80a975d7"
+"bq.functions.kll.kll-quantiles-merge-float64" = "44c77f75168d24c43f3ea97272bf43ccf64c81dd9f7c4746c06fa449ac98b9a4"
+"bq.functions.kll.kll-quantiles-merge-int64" = "f9a6b481be63065390741c597256f5e6e927a1ee172e64fbded2e36ff34b9dba"
+"bq.functions.kll.kll-quantiles-merge-partial" = "6d90176a2093abd4259909a90355fd7f46b87b906923dd86ad0d6c48bef210f7"
+"bq.functions.statistical-aggregate.stddev" = "58aee824b7cef0a0432d246b98ce8cc8ac3d9038e17259aded730852e3099d40"
+"bq.functions.statistical-aggregate.stddev-pop" = "2e8f5b905a36304928e5659cb4971f153385730b455251c6f7e34a5a2b41eac5"
+"bq.functions.statistical-aggregate.stddev-samp" = "f80da5a7c23853389a1f8095c3995385e47180590276bd9e05a65b7fec543f77"
+"bq.functions.statistical-aggregate.var-pop" = "9c78b730ace9652829a9a2f15f815464f3f726411f9b089a4a5cc4471a4b2628"
+"bq.functions.statistical-aggregate.var-samp" = "10d61f4b639f8bf3f05cc4440df72b42c62998612affb1dd52280c19908a9178"
+"bq.functions.statistical-aggregate.variance" = "9eaa32e92a6c31758ac01aa069bd4312029fc198a8e35edcdac002907a5eb5ab"
+
+[[review]]
+id = "bq-functions-008"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T21:44:06Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.kll.kll-quantiles-extract-point-float64",
+  "bq.functions.kll.kll-quantiles-extract-point-int64",
+  "bq.functions.kll.kll-quantiles-merge-point-float64",
+  "bq.functions.kll.kll-quantiles-merge-point-int64",
+]
+note = "Changes requested. The positive case fills phi with the FLOAT64 default 1.5, and BigQuery refuses it at analysis (Argument 2 to KLL_QUANTILES.<name> must be between 0 and 1), so the documented minimum has no accepted case; phi's operand_type_class rests on the same refused case. The grammar matches the pinned KLL page (sketch, phi), the negatives are refused as syntax, and the trees keep both arguments. Fill phi with a value between 0 and 1, such as 0.5, as the raw-bytes key fill was fixed for P2b."
+
+[review.fingerprints]
+"bq.functions.kll.kll-quantiles-extract-point-float64" = "d1524ad602ea323cf6983808d9c3d294c0d27fba2b90515c02fcd86bde842016"
+"bq.functions.kll.kll-quantiles-extract-point-int64" = "f0948ddac7c95edf8f03d66b6267ab9abe82f34df33569b2bf905d75cd4603c9"
+"bq.functions.kll.kll-quantiles-merge-point-float64" = "2046903b0c2dd98044bfca11a5b81e24579d254edead599043372e5878e079cd"
+"bq.functions.kll.kll-quantiles-merge-point-int64" = "1d48120ef833dfba5c7f4160b19e86f6b7318eec39ccb0351f7e59cda7910fb7"
+
+[review.definitions]
+"bq.functions.kll.kll-quantiles-extract-point-float64" = "5e7fe632217631e6c641786d395ecb627c081bde84939722c86bb20657631532"
+"bq.functions.kll.kll-quantiles-extract-point-int64" = "6e2becf39bfe231109e7e91998428044c0cd0cf5b01bb9b3f0eb938a02d6b2ee"
+"bq.functions.kll.kll-quantiles-merge-point-float64" = "16dad6842d2ebe852bafd072922ec3a8024fe152d725b549e288a569e1508806"
+"bq.functions.kll.kll-quantiles-merge-point-int64" = "46d4185cd51ccdaa8fe3428037bb26523a1017831dbd93db1e306eb70f7b98bd"
