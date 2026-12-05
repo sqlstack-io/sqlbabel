@@ -15,7 +15,8 @@ use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
-    CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP, JOIN_HINTS, SPELLING,
+    BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP,
+    JOIN_HINTS, SPELLING,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -51,9 +52,10 @@ pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
     keys
 }
 
-/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings and `|>`.
+/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings, `|>`, backquoted names and a block comment between tokens.
 pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
-    scan(sql)
+    let tokens = scan(sql);
+    let mut keys: BTreeSet<String> = tokens
         .iter()
         .filter_map(|token| {
             let spelling = match (&token.kind, token.value.as_str()) {
@@ -65,11 +67,21 @@ pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
                 (ScannedKind::Number(NumberKind::BigDecimal), _) => "bigdecimal_literal",
                 (ScannedKind::String { raw: true }, _) => "raw_string",
                 (ScannedKind::Op, "|>") => "pipe_operator",
+                (ScannedKind::Quoted, _) => "backquoted_identifier",
                 _ => return None,
             };
             Some(format!("{SPELLING}{spelling}"))
         })
-        .collect()
+        .collect();
+    let mut gaps = tokens.iter().scan(0, |end, token| {
+        let gap = sql.get(*end..token.start);
+        *end = token.end;
+        Some(gap)
+    });
+    if gaps.any(|gap| gap.is_some_and(|gap| gap.contains(BLOCK_COMMENT_OPEN))) {
+        keys.insert(format!("{SPELLING}block_comment"));
+    }
+    keys
 }
 
 /// The spelling and call-shape keys of the nodes under `statement`, as read in `dialect`.
@@ -95,6 +107,13 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         }
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
+        }
+        if dialect == EvidenceDialect::Databricks {
+            keys.extend(
+                name_spellings(node)
+                    .into_iter()
+                    .map(|name| format!("{SPELLING}{name}")),
+            );
         }
         pending.extend(node.children().into_iter().map(|child| {
             (
@@ -178,6 +197,24 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
             joined.then_some("join_hint")
         }
         _ => None,
+    }
+}
+
+/// Databricks: the keys of how a node writes a name: a column by an unquoted name or after its relation's, an alias without AS, or an alias naming a column list.
+fn name_spellings(node: &Expression) -> Vec<&'static str> {
+    match node {
+        Expression::Column(column) => {
+            let plain = (!column.name.quoted).then_some("plain_identifier");
+            let qualified = column.table.is_some().then_some("qualified_column");
+            plain.into_iter().chain(qualified).collect()
+        }
+        Expression::Alias(alias) => {
+            let bare = (!alias.alias_explicit_as && !alias.alias.name.is_empty())
+                .then_some("alias_without_as");
+            let listed = (!alias.column_aliases.is_empty()).then_some("alias_column_list");
+            bare.into_iter().chain(listed).collect()
+        }
+        _ => Vec::new(),
     }
 }
 
