@@ -452,6 +452,25 @@ pub struct ResultsFiles {
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The link subjects `unsigned-signoffs.toml` lists: each may stay unsigned.
+    pub unsigned_signoffs: BTreeSet<String>,
+}
+
+/// `unsigned-signoffs.toml`: link sign-offs left unsigned for now.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnsignedSignoffsFile {
+    #[serde(default, rename = "unsigned")]
+    pub entries: Vec<UnsignedSignoff>,
+}
+
+/// One link subject left unsigned: why, and the work whose sign-off removes the entry.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnsignedSignoff {
+    pub subject: String,
+    pub reason: String,
+    pub removed_by: String,
 }
 
 /// `corrected-forms.toml`: forms whose state at the base was an over-credit.
@@ -675,6 +694,9 @@ pub struct ResultsReport {
     /// The entries `corrected-forms.toml` lists, signed or not.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The link subjects `unsigned-signoffs.toml` lists.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unsigned_signoffs: Vec<String>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.
@@ -696,6 +718,9 @@ pub struct ResultsBaseline {
     /// The listed unreached citations; a later baseline may only drop entries. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreached_citations: Option<BTreeSet<String>>,
+    /// The link subjects `unsigned-signoffs.toml` lists; a later baseline may only drop entries. Absent before they were tracked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unsigned_signoffs: Option<BTreeSet<String>>,
     /// Each form a signed not-translatable group lists, with the group's id. Absent before they were tracked.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub not_translatable: BTreeMap<String, String>,

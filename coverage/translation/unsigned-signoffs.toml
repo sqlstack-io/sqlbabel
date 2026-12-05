@@ -1,0 +1,8 @@
+# Link sign-offs left unsigned for now, each with its reason and the work whose sign-off removes it.
+# The list may only shrink: an entry the target branch does not list fails, and so does an entry whose
+# subject reviews/results.toml signs off at its current SHA-256.
+
+[[unsigned]]
+subject = "form-links"
+reason = "the sign-off of 6 Nov 2026 binds an earlier form-links.toml; the file has changed since without a new review"
+removed_by = "a full review of form-links.toml signed off at its current SHA-256"

@@ -6,9 +6,9 @@ use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::models::{FormStatus, SyntaxCoverage};
 use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
-    CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_PREFIXES,
-    CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY, STATEMENT_REFUSAL,
-    SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
+    CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_OPTIONALLY_NAMED, CALL_ORDERED, CALL_OVER,
+    CALL_PREFIXES, CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
+    STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{LinksFile, RecordedCall, RecordedStatement, StatementOutcome};
 
@@ -74,8 +74,10 @@ fn call_shape(grammar: &str) -> Option<(String, &'static str)> {
             CALL_OVER
         } else if required.contains("WITHIN GROUP") {
             CALL_WITHIN_GROUP
-        } else if upper.contains("=>") {
+        } else if required.contains("=>") {
             CALL_NAMED
+        } else if upper.contains("=>") {
+            CALL_OPTIONALLY_NAMED
         } else if required.contains("ORDER BY") {
             CALL_ORDERED
         } else if required.contains(" SIMILAR ") {
@@ -280,7 +282,12 @@ fn construct_forms(
     for (id, shape) in named.into_iter().flatten() {
         accounted = true;
         let name = &construct[FUNCTION_PREFIX.len()..];
-        if used.contains(format!("{shape}{name}").as_str())
+        let fits = |shape: &str| used.contains(format!("{shape}{name}").as_str());
+        let shaped = match *shape == CALL_OPTIONALLY_NAMED {
+            true => fits(CALL) || fits(CALL_NAMED),
+            false => fits(shape),
+        };
+        if shaped
             && calls_fit((id, name), calls, functions, functions.arity.get(id))
             && within_met(id, used, links)
         {

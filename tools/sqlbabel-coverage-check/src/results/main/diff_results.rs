@@ -79,23 +79,14 @@ pub fn diff_results(
         (&base.obligations, &head.obligations),
         (&head.retired, &listed_obligations),
     );
-    let listed: Vec<String> = match &base.unreached_citations {
-        Some(before) => head
-            .unreached_citations
-            .iter()
-            .flatten()
-            .filter(|citation| !before.contains(*citation))
-            .map(|citation| format!("unreached citation {citation}: listed since the target; the list may only shrink"))
-            .collect(),
-        None => Vec::new(),
-    };
-    let dropped: Vec<String> = match (&base.unreached_citations, &head.unreached_citations) {
-        (Some(before), Some(after)) => before
-            .difference(after)
-            .map(|citation| format!("unreached citation {citation}: no longer listed"))
-            .collect(),
-        _ => Vec::new(),
-    };
+    let (listed, dropped) = shrink_only(
+        "unreached citation",
+        (&base.unreached_citations, &head.unreached_citations),
+    );
+    let (unsigned, signed) = shrink_only(
+        "unsigned sign-off",
+        (&base.unsigned_signoffs, &head.unsigned_signoffs),
+    );
     ResultsDiff {
         regressions: [
             relocations.regressions,
@@ -103,6 +94,7 @@ pub fn diff_results(
             forms.regressions,
             obligations.regressions,
             listed,
+            unsigned,
             stale,
         ]
         .concat(),
@@ -119,6 +111,7 @@ pub fn diff_results(
             forms.changes,
             obligations.changes,
             dropped,
+            signed,
         ]
         .concat(),
         inert,
@@ -151,4 +144,28 @@ fn excused_forms<'a>(head: &'a ResultsBaseline, listed: &BTreeSet<&str>) -> BTre
         })
         .map(|(form, _)| form.as_str())
         .collect()
+}
+
+/// A list that may only shrink, as the base and the head record it: a regression for each entry the head adds, and a change for each it drops. A list the base does not record yet gives neither.
+fn shrink_only(
+    label: &str,
+    (base, head): (&Option<BTreeSet<String>>, &Option<BTreeSet<String>>),
+) -> (Vec<String>, Vec<String>) {
+    let Some(before) = base else {
+        return (Vec::new(), Vec::new());
+    };
+    let added: Vec<String> = head
+        .iter()
+        .flatten()
+        .filter(|entry| !before.contains(*entry))
+        .map(|entry| format!("{label} {entry}: listed since the target; the list may only shrink"))
+        .collect();
+    let dropped: Vec<String> = match head {
+        Some(after) => before
+            .difference(after)
+            .map(|entry| format!("{label} {entry}: no longer listed"))
+            .collect(),
+        None => Vec::new(),
+    };
+    (added, dropped)
 }

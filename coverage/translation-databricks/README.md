@@ -65,6 +65,8 @@ file lists only what differs.
   cases tagged `grammar:<key>`. A required one no case is tagged for is held.
 - `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
   `reason` and `replaced_by`; empty so far. The build never issues a listed id again.
+- `unsigned-signoffs.toml` (optional): the link indexes left unsigned for now, as in
+  `coverage/translation/README.md`; the list may only shrink.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 

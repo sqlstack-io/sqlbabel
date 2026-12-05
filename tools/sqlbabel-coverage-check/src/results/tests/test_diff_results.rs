@@ -361,6 +361,44 @@ fn given_listed_unreached_citations_when_diffing_then_the_list_may_only_shrink()
 }
 
 #[test]
+fn given_listed_unsigned_signoffs_when_diffing_then_the_list_may_only_shrink() {
+    let listed = |entries: Option<&[&str]>| ResultsBaseline {
+        unsigned_signoffs: entries
+            .map(|entries| entries.iter().map(|entry| (*entry).to_owned()).collect()),
+        ..ResultsBaseline::default()
+    };
+    let test_cases = [
+        UnreachedListTestCase {
+            description: "adding an entry since the target regresses",
+            base: listed(Some(&["form-links"])),
+            head: listed(Some(&["form-links", "function-links"])),
+            expected_counts: (1, 0),
+        },
+        UnreachedListTestCase {
+            description: "an entry dropped since the target is a change, never a regression",
+            base: listed(Some(&["form-links", "function-links"])),
+            head: listed(Some(&["form-links"])),
+            expected_counts: (0, 1),
+        },
+        UnreachedListTestCase {
+            description: "a target that predates the list allows the first one",
+            base: listed(None),
+            head: listed(Some(&["form-links"])),
+            expected_counts: (0, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let diff = diff_results(&test_case.base, &test_case.head, &BTreeMap::new());
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_form_leaving_matching_when_diffing_then_only_a_listed_unreached_citation_of_its_own_excuses_it()
  {
     let state =

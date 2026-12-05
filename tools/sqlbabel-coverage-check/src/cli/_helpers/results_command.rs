@@ -12,6 +12,7 @@ use crate::formats::main::load_coverage::load_coverage;
 use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
+use crate::results::main::link_signoff_problems::link_signoff_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::measure_results::measure_results;
@@ -314,7 +315,11 @@ pub(crate) fn results(
     let directory: PathBuf = translation_directory(&common.root);
     let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
+    let signoffs: Vec<String> = link_signoff_problems(&coverage, &files);
     let Some(statements) = statements else {
+        if !signoffs.is_empty() {
+            return Err(fail(&signoffs));
+        }
         say(&format!(
             "done: the translation files and the {} obligations' cited cases check out",
             files.obligations.len()
@@ -348,6 +353,7 @@ pub(crate) fn results(
         }
         None => Vec::new(),
     };
+    problems.extend(signoffs);
     let baseline_path = directory.join(BASELINE_FILE);
     if write_baseline {
         let text = serde_json::to_string_pretty(&head).unwrap_or_default() + "\n";
