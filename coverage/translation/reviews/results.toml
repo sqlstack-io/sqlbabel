@@ -99,9 +99,9 @@ reviewed_utc = "2026-11-05T15:59:28Z"
 
 [[signoff]]
 subject = "function-links"
-sha256 = "eac3edc639ec14b1029964cf45263e311a581d915b7c4f2b3fc5de098a5d2fcd"
+sha256 = "86361f1f534a7303245fbd007f8f8dc9e0794ac0453fb2d3ef8c2865f212072d"
 scope = "full"
-reviewed_utc = "2026-12-05T14:43:51Z"
+reviewed_utc = "2026-12-05T17:41:52Z"
 
 [[signoff]]
 subject = "not-translatable:obsoleted-functions"
