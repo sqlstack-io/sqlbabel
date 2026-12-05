@@ -12,6 +12,8 @@ pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
 pub const UNREACHED_CITATIONS_FILE: &str = "unreached-citations.toml";
+/// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
+pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.

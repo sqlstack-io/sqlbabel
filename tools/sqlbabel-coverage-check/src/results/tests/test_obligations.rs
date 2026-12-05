@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -706,6 +706,7 @@ fn given_a_met_obligation_when_it_stops_being_met_then_the_diff_regresses() {
             diff_results(
                 &baseline(Some(test_case.before), false),
                 &baseline(test_case.after, test_case.retired),
+                &BTreeMap::new(),
             )
             .regressions
             .len(),
@@ -1747,21 +1748,21 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: GROUP,
             kind: "error_parity",
-            expected: Ok((ObligationState::Met, 1)),
+            expected_result: Ok((ObligationState::Met, 1)),
         },
         NoOverloadTestCase {
             description: "a type-combination obligation is not met by a call no overload fits",
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: GROUP,
             kind: "type_combination",
-            expected: Err("no statement of the case reaches"),
+            expected_result: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
             description: "without a group, the same case reaches no form",
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: "",
             kind: "error_parity",
-            expected: Err("no statement of the case reaches"),
+            expected_result: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
             description: "a case recording another error, 42804, reaches nothing through the group",
@@ -1771,7 +1772,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             ],
             groups: GROUP,
             kind: "error_parity",
-            expected: Err("no statement of the case reaches"),
+            expected_result: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
             description: "a case matching by rows records no SQLSTATE and reaches nothing through the group",
@@ -1781,7 +1782,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             ],
             groups: GROUP,
             kind: "error_parity",
-            expected: Err("no statement of the case reaches"),
+            expected_result: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
             description: "a group naming an SQLSTATE other than 42883",
@@ -1789,7 +1790,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = [\"sf.functions.count-if\"]\n\
                 sqlstate = \"42804\"\nreason = \"r\"\n",
             kind: "error_parity",
-            expected: Err("is not the no-matching-function error 42883"),
+            expected_result: Err("is not the no-matching-function error 42883"),
         },
         NoOverloadTestCase {
             description: "a group leaving out a form of the function name",
@@ -1797,7 +1798,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = []\nsqlstate = \"42883\"\n\
                 reason = \"r\"\n",
             kind: "error_parity",
-            expected: Err("must list every form of the function name once"),
+            expected_result: Err("must list every form of the function name once"),
         },
         NoOverloadTestCase {
             description: "a group listing a form of another function",
@@ -1805,7 +1806,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\n\
                 forms = [\"sf.functions.count-if\", \"sf.functions.iff\"]\nsqlstate = \"42883\"\nreason = \"r\"\n",
             kind: "error_parity",
-            expected: Err("must list every form of the function name once"),
+            expected_result: Err("must list every form of the function name once"),
         },
         NoOverloadTestCase {
             description: "a group whose function no recorded statement calls with 42883",
@@ -1816,7 +1817,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             )],
             groups: GROUP,
             kind: "error_parity",
-            expected: Err("no recorded statement calls it and records 42883"),
+            expected_result: Err("no recorded statement calls it and records 42883"),
         },
     ];
     for test_case in test_cases {
@@ -1831,13 +1832,13 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             })
             .map_err(|problems| {
                 test_case
-                    .expected
+                    .expected_result
                     .err()
                     .filter(|text| problems.iter().any(|problem| problem.contains(text)))
                     .unwrap_or("a problem the case does not name")
             });
         assert_eq!(
-            observed, test_case.expected,
+            observed, test_case.expected_result,
             "{}: {shown}",
             test_case.description
         );

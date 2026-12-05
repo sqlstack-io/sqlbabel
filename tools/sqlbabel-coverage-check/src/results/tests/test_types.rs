@@ -177,8 +177,8 @@ pub(crate) struct DiffTestCase {
 pub(crate) struct TypedCallTestCase {
     pub(crate) description: &'static str,
     pub(crate) outcome: StatementOutcome,
-    /// Whether the statement reaches LENGTH only through a keyword spelling's `[[link]]`, not by name.
-    pub(crate) spelled: bool,
+    /// The statement's constructs: `BY_NAME`, or `SPELLED` to reach LENGTH only through a keyword spelling's `[[link]]`.
+    pub(crate) constructs: &'static [&'static str],
     pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
     pub(crate) argument_types: &'static str,
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
@@ -369,6 +369,15 @@ pub(crate) struct UnreachedListTestCase {
     pub(crate) expected_counts: (usize, usize),
 }
 
+/// The statements of the base and of the head, each a key and its outcome, diffed with `old#t001` listed as moved to `new#t001`: the regression and change counts, and a reason the regressions name.
+pub(crate) struct MovedStatementTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: &'static [(&'static str, StatementOutcome)],
+    pub(crate) head: &'static [(&'static str, StatementOutcome)],
+    pub(crate) expected_counts: (usize, usize),
+    pub(crate) expected_reason: &'static str,
+}
+
 /// A cited_forms group keyed `key`, and how many citations count as distinct and as held by every effect setup.
 pub(crate) struct SetupKeyTestCase {
     pub(crate) description: &'static str,
@@ -383,5 +392,5 @@ pub(crate) struct NoOverloadTestCase {
     pub(crate) groups: &'static str,
     /// The cited obligation's kind, as obligations files spell it.
     pub(crate) kind: &'static str,
-    pub(crate) expected: Result<(ObligationState, usize), &'static str>,
+    pub(crate) expected_result: Result<(ObligationState, usize), &'static str>,
 }

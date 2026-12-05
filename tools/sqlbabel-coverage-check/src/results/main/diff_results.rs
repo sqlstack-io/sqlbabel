@@ -3,19 +3,25 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, declared_moves, form_regresses, statement_regresses,
+    compare, compare_obligations, declared_moves, form_regresses, statement_moves,
+    statement_regresses,
 };
 use crate::results::models::{
     ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
 };
 
-/// How `head` differs from `base`; any regression fails the gate, any change needs a new baseline.
-pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDiff {
+/// How `head` differs from `base`, reading each statement `moved` lists from its old key to its new one; any regression fails the gate, any change needs a new baseline.
+pub fn diff_results(
+    base: &ResultsBaseline,
+    head: &ResultsBaseline,
+    moved: &BTreeMap<String, String>,
+) -> ResultsDiff {
     let moves = declared_moves(base, head);
+    let (relocated, relocations) = statement_moves(base, head, moved);
     let undeclared = |statements: &BTreeMap<String, StatementOutcome>| {
         statements
             .iter()
-            .filter(|(key, _)| !moves.contains(key.as_str()))
+            .filter(|(key, _)| !moves.contains(key.as_str()) && !relocated.contains(key.as_str()))
             .map(|(key, outcome)| (key.clone(), *outcome))
             .collect::<BTreeMap<String, StatementOutcome>>()
     };
@@ -79,6 +85,7 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
     };
     ResultsDiff {
         regressions: [
+            relocations.regressions,
             statements.regressions,
             forms.regressions,
             obligations.regressions,
@@ -93,6 +100,7 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
             })
             .collect(),
         changes: [
+            relocations.changes,
             statements.changes,
             forms.changes,
             obligations.changes,

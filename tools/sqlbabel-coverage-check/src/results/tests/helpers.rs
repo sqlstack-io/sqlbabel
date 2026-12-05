@@ -192,13 +192,17 @@ pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
 
 /// A keyword spelling of LENGTH, linked to both its forms by a `[[link]]` rather than by name.
 const LENGTH_SPELLING: &str = "spelling:length_keyword";
+/// A LENGTH call's constructs, which link to its forms by name.
+pub(crate) const BY_NAME: &[&str] = &["fn:LENGTH", "call:LENGTH"];
+/// The keyword spelling's constructs, which reach LENGTH only through its `[[link]]`, not by name.
+pub(crate) const SPELLED: &[&str] = &["fn:LENGTH", LENGTH_SPELLING];
 /// The `[[link]]` that links the keyword spelling to both LENGTH forms.
 const LENGTH_SPELLING_LINK: &str = "[[link]]\nconstructs = [\"fn:LENGTH\", \"spelling:length_keyword\"]\n\
     forms = [\"sf.functions.length\", \"sf.functions.length-geometry\"]\n";
 
-/// The `LENGTH` forms a statement with `outcome` making `calls` links, by name or, `spelled`, only through a keyword spelling's link naming both, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+/// The `LENGTH` forms a statement with `outcome`, `constructs` and `calls` links, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
 pub(crate) fn typed_credits(
-    (outcome, spelled): (StatementOutcome, bool),
+    (outcome, constructs): (StatementOutcome, &[&str]),
     calls: &[(&str, &[&str])],
     argument_types: &str,
 ) -> Result<Vec<&'static str>, Vec<String>> {
@@ -238,14 +242,8 @@ pub(crate) fn typed_credits(
                     .collect(),
             })
             .collect(),
-        ..statement("f.toml#c", outcome, &["fn:LENGTH"])
-    };
-    let statement = match spelled {
-        true => RecordedStatement {
-            constructs: vec!["fn:LENGTH".to_owned(), LENGTH_SPELLING.to_owned()],
-            ..statement
-        },
-        false => statement,
+        constructs: constructs.iter().map(|key| (*key).to_owned()).collect(),
+        ..statement("f.toml#c", outcome, &[])
     };
     let report = measure_results(
         &coverage,
@@ -579,7 +577,7 @@ pub(crate) fn declared_diff(
         .collect();
     let base = measured(&base_statements, ("", ""))?;
     let head = measured(&[(DIVERGED, head.0, head.1)], files)?;
-    Ok(diff_results(&base, &head))
+    Ok(diff_results(&base, &head, &BTreeMap::new()))
 }
 
 /// Whether a form going from `base` to `head` regresses, and how many changes the diff reports in all.
@@ -588,7 +586,7 @@ pub(crate) fn form_state_diff(base: ResultState, head: ResultState) -> (bool, us
         forms: [("sf.functions.count-if".to_owned(), state)].into(),
         ..ResultsBaseline::default()
     };
-    let diff = diff_results(&forms(base), &forms(head));
+    let diff = diff_results(&forms(base), &forms(head), &BTreeMap::new());
     (
         !diff.regressions.is_empty(),
         diff.regressions.len() + diff.changes.len(),

@@ -214,6 +214,18 @@ fn fixed_arity(grammar: &str) -> Option<usize> {
     })
 }
 
+/// Whether `calls` fit form `id` under each of the function `names` a link joins.
+fn fits_every_name(
+    id: &str,
+    names: &[&str],
+    calls: &[RecordedCall],
+    functions: &FunctionIndex,
+) -> bool {
+    names
+        .iter()
+        .all(|name| calls_fit((id, name), calls, functions, None))
+}
+
 /// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, with `count` arguments when given, or the form lists none, or the statement records no call of `name`.
 fn calls_fit(
     (id, name): (&str, &str),
@@ -293,12 +305,7 @@ fn construct_forms(
             forms.extend(
                 link.forms
                     .iter()
-                    .filter(|id| {
-                        !typed
-                            || names
-                                .iter()
-                                .all(|name| calls_fit((id, name), calls, functions, None))
-                    })
+                    .filter(|id| !typed || fits_every_name(id, &names, calls, functions))
                     .cloned(),
             );
         }
@@ -309,7 +316,7 @@ fn construct_forms(
     (forms, accounted)
 }
 
-/// The forms `statement` links to, those its refusal names, and its unaccounted constructs.
+/// The forms `statement` links to, those its refusal names, and its unaccounted constructs. A refused or diverged statement counts only against the forms its recorded calls fit.
 pub(crate) fn link_statement(
     statement: &RecordedStatement,
     functions: &FunctionIndex,
@@ -317,7 +324,6 @@ pub(crate) fn link_statement(
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
     let calls = statement.calls.as_slice();
-    // A refused or diverged statement counts only against the forms its recorded calls fit.
     let typed = matches!(
         statement.outcome,
         StatementOutcome::Refused

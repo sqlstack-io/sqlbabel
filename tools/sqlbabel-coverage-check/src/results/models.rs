@@ -448,6 +448,24 @@ pub struct ResultsFiles {
     pub policy_sha256: String,
     /// The citations `unreached-citations.toml` lists, as `<obligation> <case>`: each counts unmet.
     pub unreached: BTreeSet<String>,
+    /// The statement keys `moved-statements.toml` lists, from each old key to its new one.
+    pub moved: BTreeMap<String, String>,
+}
+
+/// `moved-statements.toml`: recorded statements whose case moved to another key with the same content.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedStatementsFile {
+    #[serde(default, rename = "moved")]
+    pub moves: Vec<MovedStatement>,
+}
+
+/// One moved statement: its key in the base and its key in the head.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovedStatement {
+    pub from: String,
+    pub to: String,
 }
 
 /// `unreached-citations.toml`: citations whose case reaches no form of its obligation yet.

@@ -3,8 +3,8 @@ use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    COUNT_IF_CASE, LINKS, SHAPE_FORMS, WITHIN_LINKS, citing, form_state, list, list_signoff,
-    measure, measure_tolerant, nothing, obligation, statement, typed_credits,
+    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, citing, form_state, list,
+    list_signoff, measure, measure_tolerant, nothing, obligation, statement, typed_credits,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
@@ -914,7 +914,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
     let test_cases = [
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a text call credits the text form, not the geometry form of the same name",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: LENGTH_TYPES,
@@ -922,7 +922,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a geometry call credits only the geometry form",
             calls: &[("LENGTH", &["LSEG"])],
             argument_types: LENGTH_TYPES,
@@ -930,7 +930,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a text and a geometry call credit both forms",
             calls: &[("LENGTH", &["VARCHAR"]), ("LENGTH", &["LSEG"])],
             argument_types: LENGTH_TYPES,
@@ -938,7 +938,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a text call with two arguments fits neither one-argument form",
             calls: &[("LENGTH", &["TEXT", "INT4"])],
             argument_types: LENGTH_TYPES,
@@ -946,7 +946,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a call of a family no form lists credits neither",
             calls: &[("LENGTH", &["INT4"])],
             argument_types: LENGTH_TYPES,
@@ -954,7 +954,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a statement recording no LENGTH call links by name, as before",
             calls: &[("UPPER", &["TEXT"])],
             argument_types: LENGTH_TYPES,
@@ -962,7 +962,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "without argument types, a typed call links by name, as before",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: "",
@@ -970,7 +970,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a form the file does not list links by name beside a listed one",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: "[[form]]\nid = \"sf.functions.length-geometry\"\nfirst = [\"LSEG\"]\n",
@@ -978,7 +978,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "argument types of an uncatalogued form",
             calls: &[],
             argument_types: "[[form]]\nid = \"sf.functions.lenght\"\nfirst = [\"TEXT\"]\n",
@@ -986,7 +986,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Matching,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a form listed with no family",
             calls: &[],
             argument_types: "[[form]]\nid = \"sf.functions.length\"\nfirst = []\n",
@@ -994,7 +994,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Refused,
-            spelled: false,
+            constructs: BY_NAME,
             description: "a refused statement's typed call counts against its own overload only",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: LENGTH_TYPES,
@@ -1002,7 +1002,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Refused,
-            spelled: true,
+            constructs: SPELLED,
             description: "a refused keyword spelling's typed call counts against its own overload only",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: LENGTH_TYPES,
@@ -1010,7 +1010,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::DeclaredDivergence,
-            spelled: true,
+            constructs: SPELLED,
             description: "a diverged keyword spelling counts against its own overload only",
             calls: &[("LENGTH", &["LSEG"])],
             argument_types: LENGTH_TYPES,
@@ -1018,7 +1018,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::MatchingError,
-            spelled: true,
+            constructs: SPELLED,
             description: "a keyword spelling raising for a wrong-kind call still reaches every form it links",
             calls: &[("LENGTH", &["INT4"])],
             argument_types: LENGTH_TYPES,
@@ -1026,7 +1026,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
         },
         TypedCallTestCase {
             outcome: StatementOutcome::Differs,
-            spelled: true,
+            constructs: SPELLED,
             description: "a differing keyword spelling still counts against every form it links",
             calls: &[("LENGTH", &["TEXT"])],
             argument_types: LENGTH_TYPES,
@@ -1036,7 +1036,7 @@ fn given_typed_calls_when_measuring_then_each_call_credits_only_the_forms_its_fi
 
     for test_case in test_cases {
         let credited = typed_credits(
-            (test_case.outcome, test_case.spelled),
+            (test_case.outcome, test_case.constructs),
             test_case.calls,
             test_case.argument_types,
         );
