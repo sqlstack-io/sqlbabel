@@ -439,9 +439,3 @@ subject = "function-links"
 sha256 = "47071e4f88ddfa05e71891760810b05769c59c095796e4b609774004fb846c26"
 scope = "full"
 reviewed_utc = "2026-12-05T10:36:36Z"
-
-[[signoff]]
-subject = "corrected-form:pg.functions.aggregate.string-agg-order-by"
-sha256 = "0d9a8a48cdbfc0009392343ee4c3a62820bf3304f185aab6e9a1a8059e9fd498"
-scope = "full"
-reviewed_utc = "2026-12-05T10:36:36Z"
