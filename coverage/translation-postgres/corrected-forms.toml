@@ -6,9 +6,3 @@
 # whose form the head records in any state but its head state fails the check, so the change that
 # moves the form, as one making it match, must delete the entry.
 # This file goes away once the baseline records which statements credit each form.
-
-[[corrected]]
-form = "pg.functions.aggregate.string-agg-order-by"
-base = "matching"
-head = "refused"
-reason = "The form is STRING_AGG's bytea overload. The base credited it with text statements, which belong to the text form; typed by their first argument, its own bytea statements are refused at convert, as no DuckDB rule translates bytea STRING_AGG yet."

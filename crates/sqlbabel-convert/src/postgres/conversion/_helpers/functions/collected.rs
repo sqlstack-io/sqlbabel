@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
+use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_sql, is_bytea_constant};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::to_json;
 use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
@@ -77,7 +78,7 @@ fn comparable(data_type: PostgresType) -> bool {
         )
 }
 
-/// The call's `ORDER BY` keys, each ascending with NULLs last unless written otherwise, as PostgreSQL sorts.
+/// The call's `ORDER BY` keys, each ascending with NULLs last unless written otherwise, as PostgreSQL sorts; `bytea` keys sort byte by byte, unsigned, a prefix first, in both engines.
 fn order<'a>(
     name: &str,
     written: &[Value],
@@ -89,7 +90,7 @@ fn order<'a>(
     for ordered in written {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
         let key = expression(field(ordered, "this"), site)?;
-        if !comparable(key.data_type) {
+        if !comparable(key.data_type) && key.data_type != PostgresType::Bytea {
             return Err(refused_function(
                 name,
                 format!(
@@ -284,6 +285,33 @@ fn collect(
                 ),
             };
             Ok(typed(behind(&checks, &body, "VARCHAR"), T::Text))
+        }
+        ("string_agg", [value, separator])
+            if value.data_type == T::Bytea
+                && let Some(s) = bytea_sql(separator) =>
+        {
+            let x = value.sql.clone();
+            let not_null = format!("{x} IS NOT NULL");
+            let literal = is_bytea_constant(&s);
+            let values: Vec<(&str, &str)> = match literal {
+                true => vec![("v", &x)],
+                false => vec![("v", &x), ("s", &s)],
+            };
+            let checks = order_check(name, order.ties(&values, Some(&not_null)), site);
+            let body = match literal {
+                true => format!(
+                    "unhex(string_agg(hex({x}), hex({s}){}){})",
+                    order.clause,
+                    order.rows(None)
+                ),
+                false => format!(
+                    "unhex(array_to_string(list_transform(list({{'v': hex({x}), 's': hex({s})}}{}){}, \
+                     lambda e, i: CASE WHEN i = 1 THEN e['v'] ELSE coalesce(e['s'], '') || e['v'] END), ''))",
+                    order.clause,
+                    order.rows(Some(&not_null))
+                ),
+            };
+            Ok(typed(behind(&checks, &body, "BLOB"), T::Bytea))
         }
         ("json_agg" | "json_agg_strict" | "jsonb_agg" | "jsonb_agg_strict", [value]) => {
             let jsonb = name.starts_with("jsonb");

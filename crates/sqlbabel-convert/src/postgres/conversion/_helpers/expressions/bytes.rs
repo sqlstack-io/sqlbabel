@@ -73,8 +73,15 @@ pub(crate) fn bytea_constant(bytes: &[u8]) -> String {
     format!("CAST({} AS BLOB)", quoted_text(&text))
 }
 
+/// Whether `sql` is one BLOB literal as [`bytea_constant`] writes it, which DuckDB folds to a constant.
+pub(crate) fn is_bytea_constant(sql: &str) -> bool {
+    sql.strip_prefix("CAST('")
+        .and_then(|rest| rest.strip_suffix("' AS BLOB)"))
+        .is_some_and(|inner| !inner.replace("''", "").contains('\''))
+}
+
 /// The SQL of a `bytea` argument: a `bytea`, a NULL, or a string literal read as `bytea`, as PostgreSQL resolves an unknown.
-fn bytea_sql(value: &Emitted) -> Option<String> {
+pub(crate) fn bytea_sql(value: &Emitted) -> Option<String> {
     match (&value.literal, value.data_type) {
         (_, PostgresType::Bytea | PostgresType::Null) => Some(value.sql.clone()),
         (Some(Literal::Text(_)), _) => {

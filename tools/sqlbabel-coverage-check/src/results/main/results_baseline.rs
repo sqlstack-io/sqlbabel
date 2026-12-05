@@ -21,6 +21,7 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
         retired: report.retired_obligations.clone(),
         declared_refusals: report.declared_refusals.clone(),
         unreached_citations: Some(report.unreached_citations.iter().cloned().collect()),
+        unsigned_signoffs: Some(report.unsigned_signoffs.iter().cloned().collect()),
         not_translatable: signed_listings(report),
         corrected_forms: report
             .corrected_forms
