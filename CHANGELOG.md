@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.50.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.50.0...v0.50.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **coverage:** credit PostgreSQL no-overload errors and charge refusals only to the forms their calls fit ([#479](https://github.com/sqlstack-io/sqlbabel/issues/479)) ([6e58a73](https://github.com/sqlstack-io/sqlbabel/commit/6e58a733e4d99e376e9ca38b0f597604f7d7a910))
+
 ## [0.50.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.49.2...v0.50.0) (2026-12-05)
 
 
