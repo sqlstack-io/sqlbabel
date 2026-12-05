@@ -121,8 +121,12 @@ def _transcript_problems(*, block: ShownBlock, place: Place, where: str) -> list
     elif preamble:
         problems.append(f"{where}: lines before the first command need a preamble= file")
     for start, end in zip(starts, [*starts[1:], len(lines)], strict=True):
-        command: str = lines[start].removeprefix(PROMPT)
-        shown: str = "\n".join(lines[start + 1 : end]).strip("\n")
+        # A line ending in `\` continues the command on the next line, as in the shell.
+        last: int = start
+        while lines[last].endswith("\\") and last + 1 < end:
+            last += 1
+        command: str = "\n".join(lines[start : last + 1]).removeprefix(PROMPT)
+        shown: str = "\n".join(lines[last + 1 : end]).strip("\n")
         if command in SKIPPED_COMMANDS:
             continue
         actual: str = _run(command=command, place=place, merged=True)
