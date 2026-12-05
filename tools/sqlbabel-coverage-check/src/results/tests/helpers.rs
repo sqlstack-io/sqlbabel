@@ -906,7 +906,7 @@ pub(crate) fn stray_count_if(
 /// The measure of `statements` with `groups` beside `LINKS`, COUNT_IF's obligation citing its case, and argument types no `INT4` call fits.
 pub(crate) fn measure_no_overload(
     statements: Vec<RecordedStatement>,
-    groups: &str,
+    (groups, kind): (&str, &str),
 ) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
@@ -915,7 +915,7 @@ pub(crate) fn measure_no_overload(
     write(
         &translation,
         "obligations/functions.toml",
-        &obligation(1, &citing(COUNT_IF_CASE)),
+        &obligation(1, &citing(COUNT_IF_CASE)).replace("type_combination", kind),
     );
     write(&translation, "argument-types.toml", COUNT_IF_TYPES);
     count_if_cases(directory.path());

@@ -1735,7 +1735,7 @@ fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_
 }
 
 #[test]
-fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_every_form_of_the_name()
+fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_error_parity_of_every_form_of_the_name()
  {
     const GROUP: &str = "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = [\"sf.functions.count-if\"]\n\
         sqlstate = \"42883\"\nreason = \"r\"\n";
@@ -1746,12 +1746,21 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
             description: "the cited case recorded 42883 for a call no overload fits",
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: GROUP,
+            kind: "error_parity",
             expected: Ok((ObligationState::Met, 1)),
+        },
+        NoOverloadTestCase {
+            description: "a type-combination obligation is not met by a call no overload fits",
+            statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
+            groups: GROUP,
+            kind: "type_combination",
+            expected: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
             description: "without a group, the same case reaches no form",
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: "",
+            kind: "error_parity",
             expected: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
@@ -1761,6 +1770,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
                 stray_count_if(other, error, Some("42883")),
             ],
             groups: GROUP,
+            kind: "error_parity",
             expected: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
@@ -1770,6 +1780,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
                 stray_count_if(other, error, Some("42883")),
             ],
             groups: GROUP,
+            kind: "error_parity",
             expected: Err("no statement of the case reaches"),
         },
         NoOverloadTestCase {
@@ -1777,6 +1788,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42804"))],
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = [\"sf.functions.count-if\"]\n\
                 sqlstate = \"42804\"\nreason = \"r\"\n",
+            kind: "error_parity",
             expected: Err("is not the no-matching-function error 42883"),
         },
         NoOverloadTestCase {
@@ -1784,6 +1796,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\nforms = []\nsqlstate = \"42883\"\n\
                 reason = \"r\"\n",
+            kind: "error_parity",
             expected: Err("must list every form of the function name once"),
         },
         NoOverloadTestCase {
@@ -1791,6 +1804,7 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
             statements: vec![stray_count_if(COUNT_IF_CASE, error, Some("42883"))],
             groups: "[[no_overload]]\nfunction = \"COUNT_IF\"\n\
                 forms = [\"sf.functions.count-if\", \"sf.functions.iff\"]\nsqlstate = \"42883\"\nreason = \"r\"\n",
+            kind: "error_parity",
             expected: Err("must list every form of the function name once"),
         },
         NoOverloadTestCase {
@@ -1801,11 +1815,12 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_reaches_ev
                 None,
             )],
             groups: GROUP,
+            kind: "error_parity",
             expected: Err("no recorded statement calls it and records 42883"),
         },
     ];
     for test_case in test_cases {
-        let result = measure_no_overload(test_case.statements, test_case.groups);
+        let result = measure_no_overload(test_case.statements, (test_case.groups, test_case.kind));
         let shown = format!("{result:?}");
         let observed = result
             .map(|report| {

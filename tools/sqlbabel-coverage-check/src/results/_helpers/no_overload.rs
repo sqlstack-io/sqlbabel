@@ -4,7 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::links::FunctionIndex;
 use crate::results::constants::{FUNCTION_PREFIX, NO_OVERLOAD_SQLSTATE, OBLIGATION_CASES_PREFIX};
-use crate::results::models::{LinksFile, NoOverload, RecordedStatement, TranslationObligation};
+use crate::results::models::{
+    LinksFile, NoOverload, ObligationKind, RecordedStatement, TranslationObligation,
+};
 
 /// Every problem with the `[[no_overload]]` groups: a reason missing, a function listed twice, an SQLSTATE other than the no-matching-function error, forms other than every form of the function name, or no recorded statement calling the function with that error.
 pub(crate) fn no_overload_problems(
@@ -55,16 +57,19 @@ pub(crate) fn no_overload_problems(
     problems
 }
 
-/// The `[[no_overload]]` group through which a statement of `reference` reaches `form`, if any.
+/// The `[[no_overload]]` group through which a statement of `reference` reaches `obligation`'s form, if any: only an error-parity obligation, since a call no overload fits says nothing about the values another argument type returns.
 pub(crate) fn reaching_group<'a>(
     links: &'a LinksFile,
     by_case: &BTreeMap<&str, Vec<&RecordedStatement>>,
-    (form, reference): (&str, &str),
+    (obligation, reference): (&TranslationObligation, &str),
 ) -> Option<&'a NoOverload> {
+    if obligation.kind != ObligationKind::ErrorParity {
+        return None;
+    }
     let group = links
         .no_overloads
         .iter()
-        .find(|group| group.forms.iter().any(|listed| listed == form))?;
+        .find(|group| group.forms.contains(&obligation.form))?;
     by_case
         .get(reference)?
         .iter()
@@ -83,7 +88,7 @@ pub(crate) fn no_overload_citations(
     for obligation in obligations {
         for case in &obligation.cases {
             let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
-            if let Some(group) = reaching_group(links, &by_case, (&obligation.form, reference)) {
+            if let Some(group) = reaching_group(links, &by_case, (obligation, reference)) {
                 found
                     .entry(group.function.clone())
                     .or_default()

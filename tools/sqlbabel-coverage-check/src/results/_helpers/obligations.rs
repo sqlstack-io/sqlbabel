@@ -395,7 +395,7 @@ fn unreached_citations(
         .filter(|(obligation, case)| {
             let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
             let by_key = by_shared_key(links, &shared, (&obligation.form, reference));
-            let by_error = reaching_group(links, &by_case, (&obligation.form, reference)).is_some();
+            let by_error = reaching_group(links, &by_case, (obligation, reference)).is_some();
             !by_key
                 && !by_error
                 && reached

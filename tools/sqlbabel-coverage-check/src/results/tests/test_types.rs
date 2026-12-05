@@ -381,5 +381,7 @@ pub(crate) struct NoOverloadTestCase {
     pub(crate) description: &'static str,
     pub(crate) statements: Vec<RecordedStatement>,
     pub(crate) groups: &'static str,
+    /// The cited obligation's kind, as obligations files spell it.
+    pub(crate) kind: &'static str,
     pub(crate) expected: Result<(ObligationState, usize), &'static str>,
 }
