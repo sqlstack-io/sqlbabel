@@ -2,10 +2,6 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
-obligation = "db.ddl.drop-function.t003"
-case = "cases/translation/ddl/drop-function.toml#e004"
-
-[[citation]]
 obligation = "db.expressions.boolean-type.true-false.t001"
 case = "cases/translation/expressions/boolean-type.true-false.pe.hand.toml#p001"
 
