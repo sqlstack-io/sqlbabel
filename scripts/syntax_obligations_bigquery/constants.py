@@ -981,6 +981,45 @@ SIGNATURES_HEADER: str = (
     "# scripts/build_syntax_signatures_bigquery.py. They choose case fills only: a form is\n"
     "# verified by its BigQuery receipts. See coverage/syntax-bigquery/README.md."
 )
+# A value of each GoogleSQL type a signature names, for an operand whose name-based fill has a
+# type it does not take.
+TYPE_FILLS: dict[str, str] = {
+    "STRING": "'a'",
+    "BYTES": "b'a'",
+    "INT64": "1",
+    "FLOAT64": "1.5",
+    "NUMERIC": "NUMERIC '1'",
+    "BIGNUMERIC": "BIGNUMERIC '1'",
+    "BOOL": "TRUE",
+    "DATE": "DATE '2020-01-01'",
+    "DATETIME": "DATETIME '2020-01-01 00:00:00'",
+    "TIMESTAMP": "TIMESTAMP '2020-01-01 00:00:00+00'",
+    "TIME": "TIME '12:00:00'",
+    "JSON": JSON_FILL,
+    "GEOGRAPHY": GEOGRAPHY_FILL,
+    "INTERVAL": "INTERVAL 1 DAY",
+    "ARRAY<INT64>": "[1]",
+    "ARRAY<FLOAT64>": "[1.5]",
+    "ARRAY<STRING>": "['a']",
+    "ARRAY<GEOGRAPHY>": f"[{GEOGRAPHY_FILL}]",
+}
+# The types BigQuery coerces each type to implicitly: a fill of the first fits an operand of any.
+COERCIONS: dict[str, tuple[str, ...]] = {
+    "INT64": ("NUMERIC", "BIGNUMERIC", "FLOAT64"),
+    "NUMERIC": ("BIGNUMERIC", "FLOAT64"),
+    "BIGNUMERIC": ("FLOAT64",),
+}
+# The type of a fill's value, by how the value is written; a fill none matches keeps its
+# name-based value.
+FILL_TYPES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^[bB]'"), "BYTES"),
+    (re.compile(r"^'"), "STRING"),
+    (re.compile(r"^-?\d+$"), "INT64"),
+    (re.compile(r"^-?\d+\.\d+$"), "FLOAT64"),
+    (re.compile(r"^(TRUE|FALSE)$"), "BOOL"),
+    (re.compile(r"^(DATETIME|DATE|TIMESTAMP|TIME|JSON|NUMERIC|BIGNUMERIC|INTERVAL) "), ""),
+    (re.compile(r"^ST_GEOG"), "GEOGRAPHY"),
+)
 GOOGLESQL_EVIDENCE_DIR: str = "googlesql"
 GOOGLESQL_COMMON_DIR: str = "googlesql/common"
 GOOGLESQL_SOURCE_GLOB: str = "builtin_function*.cc"

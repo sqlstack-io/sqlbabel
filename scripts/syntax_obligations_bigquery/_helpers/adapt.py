@@ -21,10 +21,12 @@ from scripts.syntax_obligations_bigquery.constants import (
     BQ_CLASS_RULES,
     BQ_TOKEN,
     CATALOGUE_DIR,
+    COERCIONS,
     DISPOSITION_DOCUMENTED,
     DISPOSITION_KEY,
     FAMILIES,
     FAMILY_CONTEXTS,
+    FILL_TYPES,
     FILLS,
     FORM_CLASS_RULES,
     FORM_CONTEXTS,
@@ -35,7 +37,9 @@ from scripts.syntax_obligations_bigquery.constants import (
     PLACEHOLDER,
     RETIRED_FILE,
     RETIRED_KIND,
+    SIGNATURES_FILE,
     SUPPRESS_DISPOSITIONS,
+    TYPE_FILLS,
 )
 
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
@@ -79,6 +83,39 @@ def catalogue_fills(root: Path) -> dict[str, str]:
         if found:
             fills[name] = found
     return {**fills, **FILLS}
+
+
+def fill_type(fill: str) -> str:
+    """The GoogleSQL type of a fill's value by its writing; empty when the writing does not say."""
+    for pattern, kind in FILL_TYPES:
+        found: re.Match[str] | None = pattern.match(fill)
+        if found:
+            return kind or found.group(1)
+    return ""
+
+
+def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str, str]]:
+    """Per function form the signature table types, a value of each operand's first documented type.
+
+    Only an operand whose name-based fill is missing, or of a type the operand neither takes nor
+    is coerced to, gets one.
+    """
+    path: Path = root / SIGNATURES_FILE
+    if not path.exists():
+        return {}
+    typed: dict[str, dict[str, str]] = {}
+    for form in tomllib.loads(path.read_text()).get("form", []):
+        for operand in form.get("operands", []):
+            name, _, written = str(operand).partition(": ")
+            kinds: list[str] = [kind.strip() for kind in written.split("|")]
+            current: str = fill_type(fills.get(name.lower(), ""))
+            fits: set[str] = {current, *COERCIONS.get(current, ())}
+            if fits & set(kinds) or (fills.get(name.lower()) and not current):
+                continue
+            value: str = TYPE_FILLS.get(kinds[0], "")
+            if value:
+                typed.setdefault(form["id"], {})[name.lower()] = value
+    return typed
 
 
 def _merged(*, form: str, table: dict[str, dict[str, str]]) -> dict[str, str]:
@@ -209,13 +246,14 @@ def install(root: Path) -> Withdrawals:
     withdrawn: Withdrawals = Withdrawals()
     shared_grammar.CLASS_RULES = (*BQ_CLASS_RULES, *_shared_class_rules)
     fills: dict[str, str] = catalogue_fills(root)
+    typed: dict[str, dict[str, str]] = signature_fills(root=root, fills=fills)
     for family in FAMILIES:
         styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
         styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, fills=fills)
         styles.update(
             {
-                form: style(form=form, family=family, fills=fills)
-                for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_LITERAL_FILLS}
+                form: style(form=form, family=family, fills={**fills, **typed.get(form, {})})
+                for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_LITERAL_FILLS, *typed}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             }
         )
