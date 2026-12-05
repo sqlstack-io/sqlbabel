@@ -120,7 +120,13 @@ fn sequence(tokens: &[String], index: &mut usize) -> Span {
                 current.fewest += 1;
                 current.most = current.most.map(|most| most + 1);
             }
-            "..." => current.most = None,
+            // `<a> , ...` repeats `<a>`: the comma before `...` adds no required argument.
+            "..." => {
+                if *index >= 2 && tokens.get(*index - 2).is_some_and(|token| token == ",") {
+                    current.fewest = current.fewest.saturating_sub(1);
+                }
+                current.most = None;
+            }
             "[" => {
                 let inner = sequence(tokens, index);
                 current.most = add(current.most, inner.most);

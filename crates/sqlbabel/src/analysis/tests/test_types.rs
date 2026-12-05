@@ -312,3 +312,12 @@ pub(crate) struct ReplaceReplayTestCase {
     pub(crate) expected_outcome: &'static str,
     pub(crate) expected_rows: &'static str,
 }
+
+/// One dialect's recorded translation cases, whose calls as written the converter must record one for one.
+pub(crate) struct WrittenCallsTestCase {
+    pub(crate) description: &'static str,
+    /// The environment variable naming the dialect's pinned evidence root.
+    pub(crate) evidence_root: &'static str,
+    /// The dialect's directory under `convert/`, and its policy file under `crates/sqlbabel-policy`.
+    pub(crate) dialect: &'static str,
+}

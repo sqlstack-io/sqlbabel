@@ -2260,17 +2260,6 @@ cases = ["cases/translation/functions/array-sort.hand.toml#t003_null_array"]
 required = true
 
 [[obligation]]
-id = "db.functions.array-sort.t004"
-form = "db.functions.array-sort"
-kind = "type_combination"
-target = "ARRAY<INT>"
-note = "array_sort without a comparator puts NULLs last. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-sort.hand.toml#t005_default"]
-required = true
-
-[[obligation]]
 id = "db.functions.array-sort.t005"
 form = "db.functions.array-sort"
 kind = "type_combination"
@@ -21063,10 +21052,10 @@ id = "db.functions.max-by.max-by.syntax.t001"
 form = "db.functions.max-by.max-by.syntax"
 kind = "type_combination"
 target = "STRING, INT"
-note = "max_by over value and ordering columns. Hand-written."
+note = "max_by over value and ordering columns, with the count this form adds. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/max-by.max-by.syntax.hand.toml#t001_pairs"]
+cases = ["cases/translation/functions/max-by.max-by.syntax.hand.toml#t002_n"]
 required = true
 
 [[obligation]]
@@ -21404,10 +21393,10 @@ id = "db.functions.min-by.min-by.syntax.t001"
 form = "db.functions.min-by.min-by.syntax"
 kind = "type_combination"
 target = "STRING, INT"
-note = "min_by over value and ordering columns. Hand-written."
+note = "min_by over value and ordering columns, with the count this form adds. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/min-by.min-by.syntax.hand.toml#t001_pairs"]
+cases = ["cases/translation/functions/min-by.min-by.syntax.hand.toml#t002_n"]
 required = true
 
 [[obligation]]
