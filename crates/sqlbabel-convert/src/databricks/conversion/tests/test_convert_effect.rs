@@ -523,7 +523,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &["CREATE TABLE t (a INT)"],
             statements: &["CACHE TABLE t"],
             expected_statements: &[],
-            expected_refusal: "a Databricks SQL warehouse rejects this statement",
+            expected_refusal: "runs only on classic compute",
         },
         EffectTestCase {
             description: "a byte size in an unknown unit is refused",
@@ -1629,6 +1629,228 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
 }
 
 #[test]
+fn given_informational_keys_and_rejected_statements_when_converted_then_they_change_nothing_or_raise_as_databricks()
+ {
+    const KEYED: &str = "CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))";
+    const MANAGED: &str = "CREATE TABLE m (a INT, b STRING) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')";
+    let test_cases = [
+        EffectTestCase {
+            description: "a column REFERENCES NOT ENFORCED of the referenced key's type tells DuckDB nothing",
+            setup: &[KEYED],
+            statements: &["CREATE TABLE u (a INT FOREIGN KEY REFERENCES p NOT ENFORCED, b STRING)"],
+            expected_statements: &["CREATE TABLE \"u\" (\"a\" INTEGER, \"b\" VARCHAR)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a foreign key to a table without a primary key is refused",
+            setup: &["CREATE TABLE p (a INT NOT NULL)"],
+            statements: &["CREATE TABLE u (a INT REFERENCES p (a), b STRING)"],
+            expected_statements: &[],
+            expected_refusal: "has no primary key",
+        },
+        EffectTestCase {
+            description: "a foreign key Databricks relies on is refused",
+            setup: &[KEYED],
+            statements: &[
+                "CREATE TABLE u (a INT, CONSTRAINT u_fk FOREIGN KEY (a) REFERENCES p (a) RELY)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "relies on or enforces",
+        },
+        EffectTestCase {
+            description: "a foreign key column of another type than its key column is refused",
+            setup: &[KEYED],
+            statements: &["CREATE TABLE u (a BIGINT REFERENCES p (a))"],
+            expected_statements: &[],
+            expected_refusal: "of another type",
+        },
+        EffectTestCase {
+            description: "after a foreign key, dropping the table it references is refused",
+            setup: &[KEYED, "CREATE TABLE u (a INT, b STRING)"],
+            statements: &[
+                "ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE",
+                "INSERT INTO u VALUES (9, 'orphan')",
+                "DROP TABLE p",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after an informational foreign key",
+        },
+        EffectTestCase {
+            description: "ADD FOREIGN KEY ENABLE NOVALIDATE changes nothing, and an orphan row inserts",
+            setup: &[KEYED, "CREATE TABLE u (a INT, b STRING)"],
+            statements: &[
+                "ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE",
+                "INSERT INTO u VALUES (9, 'orphan')",
+            ],
+            expected_statements: &["CHECKPOINT", "INSERT INTO \"u\" VALUES (9, 'orphan')"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column's own PRIMARY KEY without a name is refused, as Databricks names it",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT NOT NULL PRIMARY KEY)"],
+            expected_statements: &[],
+            expected_refusal: "without a name",
+        },
+        EffectTestCase {
+            description: "a column's own PRIMARY KEY beside a table PRIMARY KEY is refused",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE u (a INT NOT NULL CONSTRAINT k1 PRIMARY KEY, b INT NOT NULL, CONSTRAINT k2 PRIMARY KEY (b))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "one primary key",
+        },
+        EffectTestCase {
+            description: "a column's own named PRIMARY KEY is held, so ADD CONSTRAINT of a second is refused",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE u (a INT NOT NULL CONSTRAINT u_pk PRIMARY KEY, b INT NOT NULL)",
+                "ALTER TABLE u ADD CONSTRAINT u_pk2 PRIMARY KEY (b)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "has a primary key",
+        },
+        EffectTestCase {
+            description: "OPTIONS of the case's own key changes nothing DuckDB stores",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) USING DELTA OPTIONS ('sqb.note' = 'kept')"],
+            expected_statements: &["CREATE TABLE \"u\" (\"a\" INTEGER)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "OPTIONS of a data source key is refused",
+            setup: &[],
+            statements: &["CREATE TABLE u (a INT) USING DELTA OPTIONS ('path' = 'x')"],
+            expected_statements: &[],
+            expected_refusal: "data source option `path`",
+        },
+        EffectTestCase {
+            description: "ANALYZE TABLES NOSCAN and IN a schema the case created change nothing",
+            setup: &["CREATE SCHEMA s1"],
+            statements: &[
+                "ANALYZE TABLES COMPUTE STATISTICS NOSCAN",
+                "ANALYZE TABLES IN s1 COMPUTE STATISTICS",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "ANALYZE TABLES of a schema the case did not create is refused",
+            setup: &[],
+            statements: &["ANALYZE TABLES IN s9 COMPUTE STATISTICS"],
+            expected_statements: &[],
+            expected_refusal: "a schema this script does not create",
+        },
+        EffectTestCase {
+            description: "CACHE SELECT of a table's columns changes nothing",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CACHE SELECT a, b FROM t WHERE a > 0"],
+            expected_statements: &["CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CACHE SELECT of a column the table lacks is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["CACHE SELECT a FROM t WHERE c > 0"],
+            expected_statements: &[],
+            expected_refusal: "c",
+        },
+        EffectTestCase {
+            description: "CLEAR CACHE raises as a SQL warehouse rejects it",
+            setup: &[],
+            statements: &["CLEAR CACHE"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: CLEAR CACHE runs on no SQL warehouse')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPAIR TABLE raises for a Delta table",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["MSCK REPAIR TABLE t"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: REPAIR TABLE of the Delta table `t`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP BLOOMFILTER INDEX drops a DuckDB index no conversion creates, by the column's lower-case name",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["DROP BLOOMFILTER INDEX ON TABLE t FOR COLUMNS (A)"],
+            expected_statements: &["DROP INDEX \"sqlbabel_bloomfilter_a\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP BLOOMFILTER INDEX of a column the table lacks is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["DROP BLOOMFILTER INDEX ON TABLE t FOR COLUMNS (z)"],
+            expected_statements: &[],
+            expected_refusal: "`z` is no column",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing only tables outside the catalog raises before writing",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["BEGIN ATOMIC INSERT INTO t VALUES (3, 'z'); UPDATE t SET a = 1; END"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: BEGIN ATOMIC writing `t`, which does not commit through the catalog')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing catalog-managed tables runs as one transaction",
+            setup: &[MANAGED],
+            statements: &[
+                "BEGIN ATOMIC INSERT INTO m VALUES (3, 'z'); DELETE FROM m WHERE a = 1; END",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION; INSERT INTO \"m\" VALUES (3, 'z'); DELETE FROM \"m\" WHERE (\"a\" = 1); COMMIT",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "BEGIN ATOMIC writing a managed table and one outside the catalog is refused",
+            setup: &[MANAGED, "CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "BEGIN ATOMIC INSERT INTO m VALUES (3, 'z'); INSERT INTO t VALUES (3, 'z'); END",
+            ],
+            expected_statements: &[],
+            expected_refusal: "one that does not",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (written, reason.contains(test_case.expected_refusal)),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_case_recording_returned_rows_when_converted_then_each_statement_returns_what_databricks_returns()
  {
     let test_cases = [
@@ -2147,9 +2369,9 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_set_list",
         },
         EffectConstructTestCase {
-            description: "CLEAR CACHE names its own key, not the utility statement",
+            description: "CLEAR CACHE refused inside a transaction names its own key, not the utility statement",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["CLEAR CACHE"],
+            statements: &["BEGIN TRANSACTION", "CLEAR CACHE"],
             expected_key: "syntax:stmt_clear_cache",
         },
         EffectConstructTestCase {
@@ -2177,38 +2399,35 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_alter_table_recover_partitions",
         },
         EffectConstructTestCase {
-            description: "a foreign key written ENABLE NOVALIDATE names that form, not the plain constraint",
-            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            description: "a refused foreign key written ENABLE NOVALIDATE names that form, not the plain constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL)"],
             statements: &[
                 "CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE)",
             ],
             expected_key: "syntax:stmt_table_constraint_novalidate",
         },
         EffectConstructTestCase {
-            description: "a foreign key without ENABLE NOVALIDATE names the table constraint",
-            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            description: "a refused foreign key without ENABLE NOVALIDATE names the table constraint",
+            setup: &["CREATE TABLE p (a INT NOT NULL)"],
             statements: &["CREATE TABLE u (a INT, FOREIGN KEY (a) REFERENCES p (a))"],
             expected_key: "syntax:stmt_table_constraint",
         },
         EffectConstructTestCase {
-            description: "ALTER TABLE ADD FOREIGN KEY ... ENABLE NOVALIDATE names that form",
-            setup: &[
-                "CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))",
-                "CREATE TABLE u (a INT)",
-            ],
+            description: "a refused ALTER TABLE ADD FOREIGN KEY ... ENABLE NOVALIDATE names that form",
+            setup: &["CREATE TABLE p (a INT NOT NULL)", "CREATE TABLE u (a INT)"],
             statements: &["ALTER TABLE u ADD FOREIGN KEY (a) REFERENCES p (a) ENABLE NOVALIDATE"],
             expected_key: "syntax:stmt_alter_table_add_constraint_novalidate",
         },
         EffectConstructTestCase {
-            description: "a column's own REFERENCES names the column constraint, not the column",
-            setup: &["CREATE TABLE p (a INT NOT NULL, CONSTRAINT p_pk PRIMARY KEY (a))"],
+            description: "a column's own refused REFERENCES names the column constraint, not the column",
+            setup: &["CREATE TABLE p (a INT NOT NULL)"],
             statements: &["CREATE TABLE u (a INT REFERENCES p (a))"],
             expected_key: "syntax:stmt_column_constraint",
         },
         EffectConstructTestCase {
-            description: "a column's own PRIMARY KEY names the column constraint, not the column",
+            description: "a column's own unnamed PRIMARY KEY names the column constraint, not the column",
             setup: &[],
-            statements: &["CREATE TABLE u (a INT NOT NULL CONSTRAINT u_pk PRIMARY KEY, b STRING)"],
+            statements: &["CREATE TABLE u (a INT NOT NULL PRIMARY KEY, b STRING)"],
             expected_key: "syntax:stmt_column_constraint",
         },
         EffectConstructTestCase {

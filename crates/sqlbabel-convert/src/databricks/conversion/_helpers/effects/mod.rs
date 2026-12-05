@@ -7,6 +7,7 @@ pub(crate) mod namespaces;
 pub(crate) mod objects;
 pub(crate) mod probes;
 pub(crate) mod properties;
+pub(crate) mod rejected;
 pub(crate) mod rows;
 pub(crate) mod schemas;
 pub(crate) mod session;

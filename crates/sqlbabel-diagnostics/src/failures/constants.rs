@@ -14,6 +14,8 @@ pub const RAISE_ID_DIGITS: usize = 12;
 pub const TAG_END: &str = ": ";
 /// What starts the message of an error converted SQL raises for an argument the source function rejects.
 pub const ARGUMENT_REJECTED: &str = "argument rejected";
+/// What starts the message of an error converted SQL raises for a statement the source warehouse does not run where it was sent.
+pub const STATEMENT_UNSUPPORTED: &str = "statement unsupported";
 /// What starts the message of an error converted SQL raises on purpose, where the source query raises its own message.
 pub const USER_RAISED: &str = "raised by the query";
 /// How DuckDB's `error()` reports a message converted SQL raises on purpose; read only as a prefix, since the user's message that follows may hold any fragment below, and only `error()` writes it first.
@@ -240,6 +242,7 @@ pub const MERGE_ROW_MATCHED_TWICE: &str =
 
 /// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+    (STATEMENT_UNSUPPORTED, ErrorKind::Unsupported),
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),
     (MERGE_ROW_MATCHED_TWICE, ErrorKind::InvalidArgument),
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),

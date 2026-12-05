@@ -3,14 +3,15 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::constants::{
-    ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_KEYWORD, COMPOUND_STATEMENT_KEY,
-    DEFAULT_KEYWORD_NODE, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY,
-    PARTITION_PROPERTY_KEYS, PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
-    REFRESH_POLICY_OPTION, SET_LIST_KEY, TABLE_CONSTRAINT_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+    ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY,
+    CHANGE_KEYWORD, COLUMN_CONSTRAINT_KEY, COMPOUND_STATEMENT_KEY, DEFAULT_KEYWORD_NODE,
+    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
+    PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_POLICY_OPTION, SET_LIST_KEY,
+    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 
-/// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, and each property that is a form of its own.
+/// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, and each property that is a form of its own.
 pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
     let constraints: &[Value] = items(payload, "constraints");
     let cloned = payload
@@ -26,11 +27,22 @@ pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
         (false, _, true) => "stmt_create_table_like",
         (false, _, false) => "stmt_create_table",
     }];
-    if constraints
+    for constraint in constraints {
+        if constraint.get("PrimaryKey").is_some() || constraint.get("ForeignKey").is_some() {
+            let key = constraint_key(
+                constraint,
+                (TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY),
+            );
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+    }
+    if items(payload, "columns")
         .iter()
-        .any(|constraint| constraint.get("PrimaryKey").is_some())
+        .any(|column| !items(column, "constraint_order").is_empty())
     {
-        keys.push(TABLE_CONSTRAINT_KEY);
+        keys.push(COLUMN_CONSTRAINT_KEY);
     }
     for property in items(payload, "properties") {
         keys.extend(
@@ -62,6 +74,10 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
             ("DropColumn", false) => Some("stmt_alter_table_drop_column"),
             ("AlterColumn", _) if changed => Some("stmt_alter_table_change_column"),
             ("AlterColumn", _) => Some("stmt_alter_table_alter_column"),
+            ("AddConstraint", _) => Some(constraint_key(
+                body,
+                (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY),
+            )),
             ("SetProperty", _) => items(body, "properties")
                 .iter()
                 .filter_map(|property| property.get(0).and_then(Value::as_str))

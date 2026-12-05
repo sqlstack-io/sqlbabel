@@ -107,7 +107,7 @@ pub(crate) fn own_key(key: &str) -> bool {
             .any(|prefix| key.starts_with(prefix))
 }
 
-/// The features and partition columns of a `CREATE TABLE`'s properties: `USING DELTA`, `PARTITIONED BY (columns)`, `CLUSTER BY (columns)` and `TBLPROPERTIES`.
+/// The features and partition columns of a `CREATE TABLE`'s properties: `USING DELTA`, `PARTITIONED BY (columns)`, `CLUSTER BY (columns)`, `TBLPROPERTIES` and `OPTIONS` of the case's own dotted keys, which change nothing either engine stores, unlike a data source option such as `path`.
 pub(crate) fn properties(nodes: &[Value]) -> Result<Features, Refusal> {
     let mut features = Features::default();
     for node in nodes {
@@ -178,6 +178,26 @@ pub(crate) fn properties(nodes: &[Value]) -> Result<Features, Refusal> {
                         &property_text(field(pair, "left"))?,
                         &property_text(field(pair, "right"))?,
                     )?;
+                }
+            }
+            Some(("options_property", options)) => {
+                let options = understood(
+                    options,
+                    "options_property",
+                    &["entries", "string_keys", "without_equals"],
+                )?;
+                for entry in list(options, "entries") {
+                    let entry = understood(entry, "options_property", &["key", "value"])?;
+                    let key = identifier(field(entry, "key"))?;
+                    if !(own_key(&key) && key.contains('.')) {
+                        return Err(refused(
+                            "options_property",
+                            format!(
+                                "no rule converts the data source option `{key}`, which may change how Databricks stores the table"
+                            ),
+                        ));
+                    }
+                    property_text(field(entry, "value"))?;
                 }
             }
             Some((kind, _)) => {

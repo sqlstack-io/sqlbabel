@@ -8,9 +8,14 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
 use crate::databricks::conversion::_helpers::effects::functions::drop_temporary_function;
-use crate::databricks::conversion::_helpers::effects::maintenance::table_maintenance;
+use crate::databricks::conversion::_helpers::effects::maintenance::{
+    analyze_tables, cache_select, table_maintenance,
+};
 use crate::databricks::conversion::_helpers::effects::namespaces::{create_catalog, drop_catalog};
 use crate::databricks::conversion::_helpers::effects::objects::drop_temporary_table;
+use crate::databricks::conversion::_helpers::effects::rejected::{
+    clear_cache, drop_bloom_filter_index, repair_table,
+};
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
@@ -19,10 +24,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS, INERT_SETTINGS, INERT_STATEMENT,
-    LOWER_CASE_COLLATION, QUERY_ROW_NAME, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
-    REFRESH_FUNCTION_KEY, SESSION_RULE, SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES,
-    TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS,
+    INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, QUERY_ROW_NAME, QUERY_TAGS_KEY,
+    QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY, SESSION_RULE, SESSION_START, STATEMENT_TIMEOUT_MAX,
+    TIME_ZONE_NAMES, TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
@@ -80,6 +85,13 @@ pub(crate) fn utility(
             WAREHOUSE_REJECTED.to_owned(),
         )),
         ("ANALYZE TABLE" | "REFRESH TABLE", _) => table_maintenance(kind, operands, (catalog, log)),
+        ("ANALYZE TABLES" | ANALYZE_TABLES_COMPUTED, _) => {
+            analyze_tables(kind, operands, (catalog, log))
+        }
+        ("CACHE SELECT", _) => cache_select(operands, (catalog, log)),
+        ("CLEAR CACHE", _) => clear_cache(operands, (catalog, log)),
+        ("REPAIR TABLE" | "MSCK REPAIR TABLE", _) => repair_table(operands, (catalog, log)),
+        ("DROP BLOOMFILTER INDEX ON", _) => drop_bloom_filter_index(operands, (catalog, log)),
         ("SET COLLATION", _) => session_collation(operands, catalog),
         ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
         ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),

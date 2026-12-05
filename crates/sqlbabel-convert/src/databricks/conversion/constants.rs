@@ -1181,6 +1181,16 @@ const USER_RAISED_FAILURE: FailureMode = FailureMode {
     kind: ErrorKind::UserRaised,
     snowflake: &[],
 };
+/// A statement the warehouse does not run where the case sends it.
+const UNSUPPORTED: FailureMode = FailureMode {
+    kind: ErrorKind::Unsupported,
+    snowflake: &[],
+};
+/// A drop of something the table lacks, such as a bloom filter index.
+const OBJECT_NOT_FOUND: FailureMode = FailureMode {
+    kind: ErrorKind::ObjectNotFound,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
@@ -1206,6 +1216,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
     (NAMESPACE_RULE, &[ARGUMENT]),
+    (REJECTED_RULE, &[UNSUPPORTED, OBJECT_NOT_FOUND]),
     (VARIANT_RULE, &[JSON_PARSE]),
     (IP_RULE, &[ARGUMENT]),
     (
@@ -1553,6 +1564,16 @@ pub const DML_RULE: &str = "rule.databricks.dml";
 pub const SESSION_RULE: &str = "rule.databricks.session";
 /// The rule converting the catalogs and schemas an effect case creates, drops and moves the session to, which raises for a DROP SCHEMA Databricks rejects.
 pub const NAMESPACE_RULE: &str = "rule.databricks.namespace";
+/// The rule converting statements Databricks rejects where an effect case runs them into DuckDB SQL raising the same kind of error.
+pub const REJECTED_RULE: &str = "rule.databricks.rejected_statement";
+/// The statements `BEGIN ATOMIC` may hold, by the parser's node: writes of a table's rows, each naming the table it writes in its `table` field.
+pub const ATOMIC_STATEMENTS: &[&str] = &["insert", "update", "delete"];
+/// What starts the name of the DuckDB index a converted `DROP BLOOMFILTER INDEX` drops, which no conversion creates.
+pub const BLOOM_FILTER_INDEX_PREFIX: &str = "sqlbabel_bloomfilter_";
+/// The statistics `ANALYZE TABLES` computes of every table in a schema, which no rule reads otherwise.
+pub const ANALYZE_TABLES_STATISTICS: &[&str] = &["COMPUTE STATISTICS", "COMPUTE STATISTICS NOSCAN"];
+/// The utility kind of `ANALYZE TABLES COMPUTE STATISTICS` written without a schema, whose operands are only `NOSCAN`.
+pub const ANALYZE_TABLES_COMPUTED: &str = "ANALYZE TABLES COMPUTE STATISTICS";
 /// The rule converting caching, statistics and refreshes of a table the case created, which change nothing a later read sees.
 pub const MAINTENANCE_RULE: &str = "rule.databricks.maintenance";
 /// The statistics `ANALYZE TABLE` computes that no rule reads otherwise: of the table, or of all its columns too.
@@ -1590,6 +1611,8 @@ pub const SCHEMA_NOT_EMPTY_ERROR: &str = "DROP SCHEMA without CASCADE of a schem
 /// The statements a case may run after `USE` moved the session out of its schema: those whose names resolve where it moved to, by the parser's node.
 pub const MOVED_STATEMENTS: &[&str] =
     &["use", "show", "create_table", "insert", "utility_statement"];
+/// The statements a case may run after it defined an informational foreign key: those that neither drop, replace, rename nor describe the tables and keys it ties, by the parser's node.
+pub const FOREIGN_KEYED_STATEMENTS: &[&str] = &["create_table", "insert"];
 /// The column `SHOW CATALOGS` returns each catalog's name in.
 pub const SHOWN_CATALOG_COLUMN: &str = "catalog";
 /// The column `SHOW SCHEMAS` and `SHOW DATABASES` return each schema's name in.
@@ -1714,9 +1737,8 @@ pub const EXECUTE_IMMEDIATE_KEY: &str = "stmt_execute_immediate";
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
 pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
-/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: a Databricks SQL warehouse rejects each, an error DuckDB has no kind for.
-pub const WAREHOUSE_REJECTED: &str =
-    "a Databricks SQL warehouse rejects this statement, with an error no failure kind matches";
+/// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: each runs only on classic compute, which no case records.
+pub const WAREHOUSE_REJECTED: &str = "no rule converts a statement that runs only on classic compute, which a Databricks SQL warehouse rejects";
 /// The settings a `SET` names that are documented forms of their own, and the key of a SET of each: the spelling key that links the statement to its form, and the syntax a refusal of it names, so the refusal counts against that form alone.
 pub const SETTING_KEYS: &[(&str, &str)] = &[
     ("TIME ZONE", "stmt_set_time_zone"),
@@ -1753,7 +1775,12 @@ pub const RETURNED_STATEMENTS: &[&str] = &[
     "use",
 ];
 /// The utility statements Databricks answers with the same empty `Result`, by the words the parser keeps for them.
-pub const RETURNED_UTILITIES: &[&str] = &["CREATE CATALOG", "DROP CATALOG"];
+pub const RETURNED_UTILITIES: &[&str] = &[
+    "CREATE CATALOG",
+    "DROP CATALOG",
+    "ANALYZE TABLES",
+    "ANALYZE TABLES COMPUTE STATISTICS",
+];
 /// The empty `Result` Databricks returns for a schema statement or a CREATE TABLE.
 pub const DDL_RESULT: &str = "SELECT CAST(NULL AS VARCHAR) AS \"Result\" WHERE false";
 /// The DuckDB variable holding the rows an INSERT writes, counted before it writes them, which Databricks returns as both its affected and inserted rows.

@@ -4,10 +4,14 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use serde_json::json;
+
 use crate::databricks::conversion::_helpers::effects::catalog::{Catalog, object_name, plain_name};
-use crate::databricks::conversion::_helpers::support::tree::{refused, refused_syntax};
+use crate::databricks::conversion::_helpers::queries::query::defined_query;
+use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    ANALYZE_STATISTICS, ANALYZE_TABLE_KEY, INERT_STATEMENT, MAINTENANCE_RULE, REFRESH_TABLE_KEY,
+    ANALYZE_STATISTICS, ANALYZE_TABLE_KEY, ANALYZE_TABLES_COMPUTED, ANALYZE_TABLES_STATISTICS,
+    INERT_STATEMENT, MAINTENANCE_RULE, REFRESH_TABLE_KEY,
 };
 
 /// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]` and `REFRESH TABLE name`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
@@ -44,6 +48,116 @@ pub(crate) fn table_maintenance(
             format!("no rule reads this {kind}"),
         )),
     }
+}
+
+/// `ANALYZE TABLES [{IN | FROM} schema] COMPUTE STATISTICS [NOSCAN]` of the session's schema or one the case created: statistics, which change no rows, so nothing.
+pub(crate) fn analyze_tables(
+    kind: &str,
+    operands: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let _rule = log.rule(MAINTENANCE_RULE);
+    catalog.outside_transaction("utility_statement")?;
+    let words = |operand: &Value| {
+        operand
+            .pointer("/property/this/var/this")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let schema = match (kind, operands) {
+        (ANALYZE_TABLES_COMPUTED, []) => None,
+        (ANALYZE_TABLES_COMPUTED, [noscan])
+            if words(noscan) == "NOSCAN" && valued(noscan).is_none() =>
+        {
+            None
+        }
+        (_, [computed])
+            if ANALYZE_TABLES_STATISTICS.contains(&words(computed).as_str())
+                && valued(computed).is_none() =>
+        {
+            None
+        }
+        (_, [schema, computed])
+            if matches!(words(schema).as_str(), "IN" | "FROM")
+                && ANALYZE_TABLES_STATISTICS.contains(&words(computed).as_str())
+                && valued(computed).is_none() =>
+        {
+            valued(schema)
+        }
+        _ => {
+            return Err(refused(
+                "utility_statement",
+                "no rule reads this ANALYZE TABLES".to_owned(),
+            ));
+        }
+    };
+    if let Some(schema) = schema {
+        let name = object_name(schema)?;
+        if catalog.position.is_some() || name.contains('.') || catalog.schema(&name).is_none() {
+            return Err(refused(
+                "utility_statement",
+                format!(
+                    "no rule converts ANALYZE TABLES of `{name}`, a schema this script does not create in its own catalog"
+                ),
+            ));
+        }
+    }
+    Ok(INERT_STATEMENT.to_owned())
+}
+
+/// `CACHE SELECT columns FROM table [WHERE condition]` of a table the case created: Databricks caches what the query reads of the table's files, which changes nothing a later read sees, so nothing once the query converts.
+pub(crate) fn cache_select(
+    operands: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let _rule = log.rule(MAINTENANCE_RULE);
+    catalog.outside_transaction("utility_statement")?;
+    let unread = || {
+        refused(
+            "utility_statement",
+            "no rule reads this CACHE SELECT".to_owned(),
+        )
+    };
+    let mut expressions: Vec<Value> = Vec::new();
+    let mut from: Option<&Value> = None;
+    let mut condition: Option<&Value> = None;
+    for operand in operands {
+        let words = operand
+            .pointer("/property/this/var/this")
+            .and_then(Value::as_str);
+        let value = operand.pointer("/property/value");
+        match (words, value) {
+            (None, _) if from.is_none() => expressions.push(operand.clone()),
+            (Some("FROM"), Some(table)) if from.is_none() && !expressions.is_empty() => {
+                from = Some(table)
+            }
+            (Some("WHERE"), Some(test)) if from.is_some() && condition.is_none() => {
+                condition = Some(test)
+            }
+            _ => return Err(unread()),
+        }
+    }
+    let Some(table) = from.filter(|table| matches!(node_kind(table), Some(("table", _)))) else {
+        return Err(unread());
+    };
+    let name = object_name(table)?;
+    catalog.table(&name, "utility_statement")?;
+    catalog.lasting(&name, "utility_statement")?;
+    let select = json!({"select": {
+        "expressions": expressions,
+        "from": {"expressions": [table]},
+        "where_clause": condition.map(|test| json!({"this": test})),
+    }});
+    defined_query(&select, log, &catalog.readable())?;
+    Ok(INERT_STATEMENT.to_owned())
+}
+
+/// The value of the utility operand `operand`, none when it is null.
+fn valued(operand: &Value) -> Option<&Value> {
+    operand
+        .pointer("/property/value")
+        .filter(|value| !value.is_null())
 }
 
 /// Whether the operands hold no list, such as a column or partition list, that no rule reads.

@@ -16,6 +16,7 @@ use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, 
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
+use crate::databricks::conversion::_helpers::effects::rejected::atomic_block;
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
@@ -23,11 +24,12 @@ use crate::databricks::conversion::_helpers::effects::schemas::{alter_object, cr
 use crate::databricks::conversion::_helpers::effects::session::{declare, reset, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, DATE_FUNCTION_RULE, LOWER_CASE_COLLATION,
-    LOWER_CASE_SESSION_STATEMENTS, MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES,
-    SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
-    WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT,
-    ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
+    CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, DATE_FUNCTION_RULE, FOREIGN_KEYED_STATEMENTS,
+    LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS, MAX_TREE_DEPTH, MOVED_STATEMENTS,
+    RETURNED_UTILITIES, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE,
+    UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT,
+    ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
@@ -45,6 +47,14 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    effect_node(node, (catalog, log))
+}
+
+/// The statement `node`, a parsed tree as JSON, as DuckDB SQL, the catalog updated with what it defines.
+pub(crate) fn effect_node(
+    node: Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let node = match node_kind(&node) {
         Some(("create_function", _)) => node,
         Some((kind @ ("create_view" | "alter_view"), _)) => {
@@ -88,6 +98,16 @@ pub(crate) fn effect_statement(
             ),
         ));
     }
+    if let Some(key) = catalog.foreign_key
+        && !(FOREIGN_KEYED_STATEMENTS.contains(&kind)
+            && payload.get("or_replace") != Some(&Value::Bool(true)))
+    {
+        return Err(refused_syntax(
+            key,
+            "no rule converts a statement after an informational foreign key, which may drop, replace or describe the tables and keys it ties"
+                .to_owned(),
+        ));
+    }
     if let Some(position) = &catalog.position
         && !moved_statement(kind, payload)
     {
@@ -128,6 +148,7 @@ pub(crate) fn effect_statement(
         "use" => use_namespace,
         "create_function" => create_function,
         "drop_function" => drop_function,
+        "scripting_block" => atomic_block,
         "cache" | "uncache" => {
             return Err(refused(kind, WAREHOUSE_REJECTED.to_owned()));
         }

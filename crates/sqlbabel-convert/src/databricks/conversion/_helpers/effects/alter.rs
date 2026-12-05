@@ -8,7 +8,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
 use crate::databricks::conversion::_helpers::effects::objects::{
-    column_definition, column_sql, key_columns,
+    column_definition, column_sql, foreign_key, key_columns,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
@@ -378,16 +378,38 @@ fn unset_properties(payload: &Value) -> Result<String, Refusal> {
     Ok(INERT_STATEMENT.to_owned())
 }
 
-/// `ADD CONSTRAINT name PRIMARY KEY (columns)`: informational in Databricks, so DuckDB is not told; a table with a primary key is refused, as Databricks rejects a second.
+/// `ADD CONSTRAINT name PRIMARY KEY (columns)` or `ADD [CONSTRAINT name] FOREIGN KEY (columns) REFERENCES ...`: informational in Databricks, so DuckDB is not told; a table with a primary key is refused a second, as Databricks rejects it.
 fn add_constraint(
     table: &str,
     payload: &Value,
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    let key = constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY));
+    if let Some(body) = payload.get("ForeignKey") {
+        let fields = understood(
+            body,
+            "foreign_key",
+            &["columns", "references", "modifiers", "name"],
+        )?;
+        let local: Vec<String> = list(fields, "columns")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?;
+        let columns = catalog.relation(table)?.columns.clone();
+        foreign_key(
+            (&local, &columns),
+            (field(fields, "references"), body.get("modifiers")),
+            catalog,
+            key,
+        )?;
+        catalog.foreign_key = Some(key);
+        return Ok(INERT_STATEMENT.to_owned());
+    }
     let Some(key) = payload.get("PrimaryKey") else {
         return Err(refused_syntax(
-            constraint_key(payload, (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY)),
-            "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
+            key,
+            "no rule converts a constraint other than an informational PRIMARY KEY or FOREIGN KEY"
+                .to_owned(),
         ));
     };
     let relation = catalog.relation_mut(table)?;

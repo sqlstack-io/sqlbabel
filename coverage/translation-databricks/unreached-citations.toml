@@ -2,14 +2,6 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
-obligation = "db.ddl.alter-table-add-constraint.enable-novalidate.t001"
-case = "cases/translation/ddl/alter-table-add-constraint.enable-novalidate.toml#e001"
-
-[[citation]]
-obligation = "db.ddl.create-table-constraint.enable-novalidate.t001"
-case = "cases/translation/ddl/create-table-constraint.enable-novalidate.toml#e001"
-
-[[citation]]
 obligation = "db.ddl.drop-function.t003"
 case = "cases/translation/ddl/drop-function.toml#e004"
 

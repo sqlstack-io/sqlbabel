@@ -168,6 +168,8 @@ pub(crate) struct Catalog {
     pub(crate) unreset: Vec<(String, &'static str)>,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
+    /// The key of the first informational foreign key the case defined, after which only statements that leave its tables' keys alone convert.
+    pub(crate) foreign_key: Option<&'static str>,
 }
 
 impl Catalog {

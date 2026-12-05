@@ -44,6 +44,27 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "a statement a SQL warehouse does not run is unsupported",
+            message: Some(
+                "[NOT_SUPPORTED_WITH_DB_SQL] CLEAR CACHE is not supported on a SQL warehouse. SQLSTATE: 0A000",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
+            description: "a transaction writing a table outside the catalog is unsupported, read by its class",
+            message: Some(
+                "[TRANSACTION_NOT_SUPPORTED.WRITE_NON_CATALOG_MANAGED_TABLE] Failed to execute the statement. SQLSTATE: 0A000",
+            ),
+            expected_kind: Some(ErrorKind::Unsupported),
+        },
+        FailureKindTestCase {
+            description: "dropping a bloom filter index a column lacks is an object not found, not unsupported",
+            message: Some(
+                "[DELTA_CANNOT_DROP_BLOOM_FILTER_ON_NON_INDEXED_COLUMN] Cannot drop bloom filter index on a non indexed column: a. SQLSTATE: 42703",
+            ),
+            expected_kind: Some(ErrorKind::ObjectNotFound),
+        },
+        FailureKindTestCase {
             description: "a class with a subclass reads by its class",
             message: Some("[ARITHMETIC_OVERFLOW.WITH_SUGGESTION] overflow. SQLSTATE: 22003"),
             expected_kind: Some(ErrorKind::NumericOverflow),
