@@ -18,8 +18,9 @@ use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
-    BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP,
-    JOIN_HINTS, LCASE_COLLATION, OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
+    AS_KEYWORD, BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER,
+    CALL_WITHIN_GROUP, CAST_CALLS, CAST_PREFIX, JOIN_HINTS, LCASE_COLLATION, OBJECT_TYPE_WORD,
+    SPELLING, TYPE_INTRODUCERS,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -51,6 +52,63 @@ pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
             _ => continue,
         };
         keys.insert(format!("{SPELLING}{spelling}"));
+    }
+    keys
+}
+
+/// Snowflake: the cast keys of the type names `sql` writes as a CAST, TRY_CAST or `::` target, for the numeric and text spellings the tree does not keep apart.
+pub(crate) fn snowflake_cast_spellings(sql: &str) -> BTreeSet<String> {
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    let Ok(tokens) = tokenize(sql, Dialect::Snowflake) else {
+        return keys;
+    };
+    let significant: Vec<(TokenType, String)> = tokens
+        .iter()
+        .filter_map(|token| match &token.kind {
+            TokenKind::Significant(kind) => Some((*kind, token.text(sql).to_ascii_uppercase())),
+            _ => None,
+        })
+        .collect();
+    let mut open: Vec<usize> = Vec::new();
+    let mut depth = 0usize;
+    for (position, (kind, text)) in significant.iter().enumerate() {
+        let target = match kind {
+            TokenType::LParen => {
+                depth += 1;
+                let opener = position
+                    .checked_sub(1)
+                    .and_then(|previous| significant.get(previous));
+                if opener.is_some_and(|(_, name)| CAST_CALLS.contains(&name.as_str())) {
+                    open.push(depth);
+                }
+                continue;
+            }
+            TokenType::RParen => {
+                if open.last() == Some(&depth) {
+                    open.pop();
+                }
+                depth = depth.saturating_sub(1);
+                continue;
+            }
+            TokenType::DColon => true,
+            _ => text == AS_KEYWORD && open.last() == Some(&depth),
+        };
+        if !target {
+            continue;
+        }
+        let first = significant.get(position + 1).map(|(_, name)| name.as_str());
+        let second = significant.get(position + 2).map(|(_, name)| name.as_str());
+        let form = match (first, second) {
+            (Some("DOUBLE"), _) | (Some("REAL"), _) => "DOUBLE",
+            (Some("CHAR" | "NCHAR"), Some("VARYING")) => "STRING",
+            (Some("NUMBER"), _) => "NUMBER",
+            (Some("DECIMAL" | "DEC" | "NUMERIC"), _) => "DECIMAL",
+            (Some("FLOAT" | "FLOAT4" | "FLOAT8"), _) => "FLOAT",
+            (Some("VARCHAR"), _) => "VARCHAR",
+            (Some("STRING" | "TEXT" | "VARCHAR2" | "NVARCHAR" | "NVARCHAR2"), _) => "STRING",
+            _ => continue,
+        };
+        keys.insert(format!("{CAST_PREFIX}{form}"));
     }
     keys
 }
