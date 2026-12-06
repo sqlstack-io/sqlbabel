@@ -450,6 +450,7 @@ pub(crate) fn link_statement(
     let mut named: BTreeSet<String> = BTreeSet::new();
     for key in &statement.refused {
         let mut met_with_refused = used.clone();
+        met_with_refused.extend(statement.fixture_constructs.iter().map(String::as_str));
         met_with_refused.insert(key.as_str());
         named.extend(construct_forms(key, (&met_with_refused, calls, typed), functions, links).0);
     }

@@ -10,6 +10,7 @@ use crate::cases::_helpers::functions::{create_function, function_problems};
 use crate::cases::_helpers::hashing::case_hash;
 use crate::cases::_helpers::setup::{profile_session_problems, setup_problems};
 use crate::cases::_helpers::source_sql::{row_sources, source_sql};
+use crate::cases::main::case_query::case_query;
 use crate::cases::models::{
     CaseDefinition, CaseFile, CaseInput, CaseRole, EvidenceKind, HashedContent, LoadedCase,
     QueryOrder, Spelling,
@@ -169,11 +170,17 @@ fn expand(
     (profile, (dialect, warehouse)): (&SessionProfile, (EvidenceDialect, &dyn EvidenceProfile)),
 ) -> LoadedCase {
     let (parameters, pinned) = (&profile.snowflake, &profile.pinned);
-    let sql = match &case.effect {
-        Some(effect) => effect.statements.join(";\n"),
-        None => warehouse
-            .source_sql(case, spelling)
-            .unwrap_or_else(|| source_sql(case, spelling)),
+    let (sql, query_sql) = match &case.effect {
+        Some(effect) => {
+            let statements = effect.statements.join(";\n");
+            (statements.clone(), statements)
+        }
+        None => (
+            warehouse
+                .source_sql(case, spelling)
+                .unwrap_or_else(|| source_sql(case, spelling)),
+            case_query(case, spelling),
+        ),
     };
     let setup_sql: Vec<String> = case.functions.iter().map(create_function).collect();
     let hashed_setup: Vec<String> = setup_sql.iter().chain(&case.setup).cloned().collect();
@@ -199,6 +206,7 @@ fn expand(
         pinned_parameters: pinned.clone(),
         fixture_schema: profile.fixture_schema.clone(),
         source_sql: sql,
+        query_sql,
         order: row_order(case),
         hash,
         role: CaseRole::Conversion,

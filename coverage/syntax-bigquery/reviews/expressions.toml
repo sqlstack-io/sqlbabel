@@ -795,3 +795,26 @@ note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, che
 "bq.expressions.operators.op-not-between" = "5e87f086f1adb31cb6bfa48ac148d9a67fb1dc447a879462628b21444ed7ce94"
 "bq.expressions.operators.op-not-equal" = "ac86b67ff7fd15ff4051934376f25a156e2ea16cfd78e19473b70d38c19a1e63"
 "bq.expressions.operators.op-not-equal-sql" = "a5f85992201c1e5d49d0d785bf9a74462b6372ad16b973accee863d7aaf18412"
+
+[[review]]
+id = "bq-expressions-025"
+family = "expressions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T21:44:06Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.op-concat",
+  "bq.expressions.operators.struct-subscript-operator",
+  "bq.expressions.window-function-calls.window-function-syntax",
+]
+note = "Fixes-only check of bq-expressions-018, -022 and -023 against evidence 95ecbca and the pinned operators and window-function-calls pages. op-concat: [ || ... ] is now shown by SELECT ( 1 || 1 || 1 ), accepted, and its tree nests two concatenations. struct-subscript-operator: the specifier is filled with 1 (STRUCT ( 1 , 2 ) [ 1 ]) and ORDINAL ( 1 ), both accepted, with OFFSET ( 1 ); the trees keep the bare index apart from the OFFSET and ORDINAL wrappers. window-function-syntax: the frame alternatives use COUNT ( c1 ) and the form without an argument list uses RANK ( ) OVER ( ORDER BY c1 ) through hand limits; all 12 valid cases are accepted, and the trees keep ROWS against RANGE and each bound (UNBOUNDED PRECEDING, n PRECEDING, CURRENT ROW, n FOLLOWING). All obligations are met with no disagreement; the grammars are unchanged from the earlier reviews."
+
+[review.fingerprints]
+"bq.expressions.operators.op-concat" = "a279bdca6365fb12837652f79de01b510f1bebe060b87469081dddf425d24695"
+"bq.expressions.operators.struct-subscript-operator" = "5a01581577fd8c9d39d72eb8b9e09bfb7693f3f6f4f3e17eeaf72c83f194a048"
+"bq.expressions.window-function-calls.window-function-syntax" = "32e6a6d965d2ed277496ebd5b96231190f4fe9ff5a385a58cde52bf2c17591c7"
+
+[review.definitions]
+"bq.expressions.operators.op-concat" = "5cd7e5f6792e9b9e1436172dfaf7abb4fbdeaa119f49ab98c44aff40a4236c49"
+"bq.expressions.operators.struct-subscript-operator" = "7e1418db3659b882ba890b0d201b54c02782d58e87f264ad26d20264d6b06da1"
+"bq.expressions.window-function-calls.window-function-syntax" = "b7e62ed159861fd89ee956c91a46260fff30dc08d0ab053b4458625d87bd973d"
