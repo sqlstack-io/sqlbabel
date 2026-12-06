@@ -14,7 +14,13 @@ from scripts.grammar_obligations import constants as shared
 from scripts.grammar_obligations._helpers import derive, ids, obligations
 from scripts.grammar_obligations._helpers import grammar as shared_grammar
 from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
-from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
+from scripts.grammar_obligations.constants import (
+    ACTION_HAND,
+    HAND_CASE_KEYS,
+    PAIR_SIZE,
+    SIBLING_MARKER,
+)
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Node, Spec
 from scripts.grammar_obligations.types import Key, Row
@@ -119,7 +125,7 @@ def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str,
     typed: dict[str, dict[str, str]] = {}
     for form in tomllib.loads(path.read_text()).get("form", []):
         bound: str = next(
-            (kind for prefix, kind in TEMPLATE_TYPES.items() if form["id"].startswith(prefix)),
+            (kind for key, kind in TEMPLATE_TYPES.items() if names_form(key=key, form=form["id"])),
             TEMPLATE_TYPE,
         )
         for operand in form.get("operands", []):
@@ -141,16 +147,16 @@ def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str,
 def _merged(*, form: str, table: dict[str, dict[str, str]]) -> dict[str, str]:
     """The values every key of `table` that prefixes `form` gives, a longer key overriding."""
     merged: dict[str, str] = {}
-    for key in sorted((key for key in table if form.startswith(key)), key=len):
+    for key in sorted((key for key in table if names_form(key=key, form=form)), key=stem_length):
         merged.update(table[key])
     return merged
 
 
 def style(*, form: str, family: str, fills: dict[str, str]) -> FormStyle:
     """The submission style of a family prefix or of one form, by its longest context prefix."""
-    owners: list[str] = [key for key in FORM_CONTEXTS if form.startswith(key)]
+    owners: list[str] = [key for key in FORM_CONTEXTS if names_form(key=key, form=form)]
     context: tuple[str, str] = (
-        FORM_CONTEXTS[max(owners, key=len)] if owners else FAMILY_CONTEXTS[family]
+        FORM_CONTEXTS[max(owners, key=stem_length)] if owners else FAMILY_CONTEXTS[family]
     )
     prefix, suffix = context
     return FormStyle(
@@ -222,7 +228,7 @@ def _scoped_class_rules(*, form: str) -> tuple[tuple[re.Pattern[str], str], ...]
     """The FORM_CLASS_RULES entries whose prefix `form` starts with, in their order."""
     scoped: list[tuple[re.Pattern[str], str]] = []
     for prefix, rules in FORM_CLASS_RULES.items():
-        if form.startswith(prefix):
+        if names_form(key=prefix, form=form):
             scoped.extend(rules)
     return tuple(scoped)
 
@@ -309,7 +315,11 @@ def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
         styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family, fills=fills),
             **{
-                form: style(form=form, family=family, fills={**fills, **typed.get(form, {})})
+                form: style(
+                    form=form.removesuffix(SIBLING_MARKER),
+                    family=family,
+                    fills={**fills, **typed.get(form.removesuffix(SIBLING_MARKER), {})},
+                )
                 for form in {
                     *FORM_CONTEXTS,
                     *FORM_FILLS,

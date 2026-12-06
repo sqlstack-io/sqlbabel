@@ -16,6 +16,7 @@ from scripts.grammar_obligations._helpers.grammar import (
     template_alternatives,
     template_name,
 )
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
 from scripts.grammar_obligations.constants import (
     ACTION_ALL_OPTIONS,
     ACTION_CHOICE_BRANCH,
@@ -362,8 +363,8 @@ class Walk:
         """Whether the family fills the operand `name` with a quoted string, whatever its name."""
         family: str = self.form.split(".")[1]
         styles: Mapping[str, FormStyle] = self.config.family_styles.get(family, {})
-        prefixes: list[str] = [prefix for prefix in styles if self.form.startswith(prefix)]
-        fills: dict[str, str] = styles[max(prefixes, key=len)].fills if prefixes else {}
+        prefixes: list[str] = [key for key in styles if names_form(key=key, form=self.form)]
+        fills: dict[str, str] = styles[max(prefixes, key=stem_length)].fills if prefixes else {}
         return (fills.get(name) or NAME_FILL.get(name) or "").startswith(SINGLE_QUOTE)
 
     def operand_class(self, name: str) -> str:

@@ -4,10 +4,13 @@ name: Distributions
 # and on every push to main, so a distribution-only failure shows at the landing rather than at the
 # next release. Both also run the command line's convert tests with DuckDB compiled in. Every
 # platform and the sdists build nightly, for each release and when this workflow is run by hand.
-# Neither blocks a landing.
+# Neither blocks a landing. A push that only changes the website puts nothing new into a wheel, so
+# it skips both.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "website/**"
   pull_request:
     paths:
       - "python/**"

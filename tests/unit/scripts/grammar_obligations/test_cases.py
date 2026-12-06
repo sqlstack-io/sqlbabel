@@ -697,6 +697,16 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
     ) == (test_case.expected_sql, len(test_case.expected_sql)), test_case.description
 
 
+TAG_GADGET_CATALOGUE: str = """
+[[form]]
+id = "sf.ddl.tag-gadget"
+family = "ddl"
+kind = "statement"
+grammar = ["ALTER GADGET g1 SET TAGS ( <value> [ , ... ] )"]
+uses = []
+status = "catalogued"
+"""
+
 GRANT_GADGET_CATALOGUE: str = """
 [[form]]
 id = "sf.ddl.grant-gadget"
@@ -716,6 +726,20 @@ status = "catalogued"
             form="sf.ddl.grant-gadget",
             catalogue=GRANT_GADGET_CATALOGUE,
             fills={"role_name": "PUBLIC"},
+            expected_message="accept cases that repeat a named list item",
+        ),
+        RepeatedItemTestCase(
+            description="a list of a typed string value it copies as it is repeats the value",
+            form="sf.ddl.tag-gadget",
+            catalogue=TAG_GADGET_CATALOGUE,
+            fills={"value": "'2026-01-01'"},
+            expected_message="accept cases that repeat a named list item",
+        ),
+        RepeatedItemTestCase(
+            description="a list of a decimal value it copies as it is repeats the value",
+            form="sf.ddl.tag-gadget",
+            catalogue=TAG_GADGET_CATALOGUE,
+            fills={"value": "1.5"},
             expected_message="accept cases that repeat a named list item",
         ),
     ),

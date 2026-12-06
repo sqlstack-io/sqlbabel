@@ -288,6 +288,41 @@ STATEMENT_TERMINATOR: str = ";"
 
 RESERVED_WORD: str = "SELECT"
 
+FORM_ID_SEPARATOR: str = "."
+
+DECLARED_PREFIX_ENDS: tuple[str, ...] = (".", "-")
+
+SIBLING_MARKER: str = "*"
+
+CATALOGUE_GLOB: str = "*.toml"
+
+VALUE_LITERAL: re.Pattern[str] = re.compile(r"'[a-z][a-z0-9_]*'|\d+")
+
+LITERAL_FILL: re.Pattern[str] = re.compile(r"(?:[A-Za-z]+ ?)?'[^']*'|-?\d+(?:\.\d+)?")
+
+POSITION_CLAUSES: frozenset[tuple[str, ...]] = frozenset(
+    {("GROUP", "BY"), ("ORDER", "BY"), ("DISTINCT", "ON")}
+)
+
+POSITION_WORDS: frozenset[str] = frozenset(
+    {
+        "ALL",
+        "DISTINCT",
+        "CUBE",
+        "ROLLUP",
+        "GROUPING",
+        "SETS",
+        "ASC",
+        "DESC",
+        "NULLS",
+        "FIRST",
+        "LAST",
+        "USING",
+    }
+)
+
+CALL_PAREN: str = "f("
+
 CLOSE_REPEAT_AFTER: frozenset[str] = frozenset({"(", ","})
 
 PROCEDURE_WRAPPER: str = (

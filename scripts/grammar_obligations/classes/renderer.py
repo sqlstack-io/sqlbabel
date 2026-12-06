@@ -25,6 +25,7 @@ from scripts.grammar_obligations.constants import (
     ACTION_REPLACE_NODE,
     ACTION_RESERVED_WORD,
     BUILTIN_NAMES,
+    CALL_PAREN,
     CLASS_FILL,
     CLOSE_PAREN,
     CLOSE_REPEAT_AFTER,
@@ -52,6 +53,7 @@ from scripts.grammar_obligations.constants import (
     LABEL_SLOT,
     LIST_ITEM_KEYWORDS,
     LIST_SEPARATOR,
+    LITERAL_FILL,
     NAME_FILL,
     NODE_CHOICE,
     NODE_OPTIONAL,
@@ -77,6 +79,7 @@ from scripts.grammar_obligations.constants import (
     TOKEN_LITERAL,
     TOKEN_PLACEHOLDER,
     TOKEN_PUNCT,
+    VALUE_LITERAL,
 )
 from scripts.grammar_obligations.models import (
     Choices,
@@ -100,10 +103,13 @@ class Renderer:
         self.reserved_word: str = config.reserved_word
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
+        self._clause: list[str] = []
+        self._previous: str = ""
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
         self._choice_sequence: list[str] | None = None
         self._names: set[str] = set()
+        self._fixed: set[str] = set()
         self._repeated: list[str] = []
         self._later_item: bool = False
         self._placeholder_of: dict[str, str] = {}
@@ -171,8 +177,11 @@ class Renderer:
         """The rendered form text of one production; records the names it fills in."""
         self._used = {}
         self._keywords = []
+        self._clause = []
+        self._previous = ""
         self._last_choice = None
         self._names = set()
+        self._fixed = set()
         self._repeated = []
         self._placeholder_of = {}
         joined: str = DOUBLED_STAGE_SIGIL.sub(
@@ -269,6 +278,8 @@ class Renderer:
         for text, want, later, documented in texts or [("", expect, stage, False)]:
             self._used = {}
             self._keywords = []
+            self._clause = []
+            self._previous = ""
             body: str = text or self.text(production=0, choices=Choices())
             if context == CONTEXT_RAW:
                 sql: str = body
@@ -285,6 +296,8 @@ class Renderer:
         """A hand limit `depth` deep: outer_open, open*(depth-1), core, closes; {n} counts."""
         self._used = {}
         self._keywords = []
+        self._clause = []
+        self._previous = ""
         inner: int = depth - 1
         opens: list[str] = [
             fields.get("open", "").replace(REPEAT_SLOT, str(level)) for level in range(1, depth)
@@ -358,6 +371,7 @@ class Renderer:
                     self._keywords.append(node.text.upper())
                 quoted: bool = "".join(out[-2:]).endswith(DOLLAR_QUOTE)
                 out.append(self._token(node=node, choices=choices, dollar_quoted=quoted))
+                self._scope_clause(node=node, token=out[-1])
                 self._later_item = self._list_scope(token=out[-1], opened=opened)
             dangling = _dangling_separator(out=out, emitted=emitted, dangling=dangling, node=node)
             if _emptied(node=node, choices=choices):
@@ -499,6 +513,7 @@ class Renderer:
             if not (distinct or _keywords_only(following)):
                 continue
             keywords: int = len(self._keywords)
+            clause: tuple[list[str], str] = (list(self._clause), self._previous)
             self._in_other_branch = distinct
             try:
                 other: list[str] = self._sequence(nodes=following, choices=choices)
@@ -507,6 +522,7 @@ class Renderer:
             if other != chosen:
                 return other
             del self._keywords[keywords:]
+            self._clause, self._previous = clause
         return []
 
     def _repeats_last_choice(self, clause: str) -> bool:
@@ -519,11 +535,18 @@ class Renderer:
         """A copied list item; under `distinct_list_items` its names take the next number."""
         if not self.style.distinct_list_items:
             return [self._repeat(text) for text in item]
+        position: bool = self._position()
+        named: set[str] = {
+            text for text in item if text in self._names and not (position and text.isdigit())
+        }
         distinct: list[str] = [
-            self._repeat(text) if text not in self._names else self._next_copy(text)
+            self._next_copy(text) if text in named - self._fixed else self._repeat(text)
             for text in item
         ]
-        if distinct == item and self._names.intersection(item):
+        kept: set[str] = {
+            text for text, copied in zip(item, distinct, strict=True) if text == copied
+        }
+        if (distinct == item and named) or kept & named & self._fixed:
             self._repeated.append(" ".join(item))
         self._names.update(set(distinct) - set(item))
         for text, copied in zip(item, distinct, strict=True):
@@ -531,6 +554,27 @@ class Renderer:
                 self._placeholder_of[copied] = self._placeholder_of[text]
                 self._used[self._placeholder_of[text]].append(copied)
         return distinct
+
+    def _scope_clause(self, *, node: Node, token: str) -> None:
+        """Keep the clause words of the open parentheses; a `(` after a non-keyword opens a call."""
+        opens: str = self._clause[-1] if self._clause else ""
+        if node.token_kind == TOKEN_KEYWORD:
+            self._clause.append(node.text.upper())
+        elif token == OPEN_PAREN:
+            self._clause.append(OPEN_PAREN if self._previous.upper() == opens else CALL_PAREN)
+        elif token == CLOSE_PAREN and {OPEN_PAREN, CALL_PAREN} & set(self._clause):
+            marks: list[bool] = [word in (OPEN_PAREN, CALL_PAREN) for word in self._clause]
+            del self._clause[len(marks) - 1 - marks[::-1].index(True) :]
+        self._previous = token
+
+    def _position(self) -> bool:
+        """Whether a number written now is a position: the clause it follows orders or groups."""
+        words: list[str] = list(self._clause)
+        while words and (words[-1] in self.config.position_words or words[-1] == OPEN_PAREN):
+            words.pop()
+        return any(
+            tuple(words[-len(clause) :]) == clause for clause in self.config.position_clauses
+        )
 
     def _list_scope(self, *, token: str, opened: list[bool]) -> bool:
         """Whether the tokens after `token` belong to a later item of the list they continue."""
@@ -587,16 +631,27 @@ class Renderer:
             fill = f'"{fill}Q"' if name in QUOTED_WITHOUT_BLANK_NAMES else f'"{fill} Q"'
         prefix: str = self.style.qualify.get(name, "")
         later: bool = self._later_item and self.style.distinct_list_items
+        value: bool = label != IDENTIFIER_CLASS and VALUE_LITERAL.fullmatch(fill) is not None
+        position: bool = fill.isdigit() and self._position()
+        if position:
+            value = False
+            later = False
         if self._in_other_branch or later:
             fill = self._unused(
-                name=name, fill=fill, prefix=prefix, named=label == IDENTIFIER_CLASS
+                name=name,
+                fill=fill,
+                prefix=prefix,
+                named=label == IDENTIFIER_CLASS or later and value,
             )
         fill = qualified(prefix=prefix, text=fill)
         if dollar_quoted:
             fill = _dollar_body(fill)
         if later and fill in self._names and fill in self._used.get(name, []):
             self._repeated.append(fill)
-        if label == IDENTIFIER_CLASS or _next_fill(fill) != fill:
+        fixed: bool = label != IDENTIFIER_CLASS and not (value or position)
+        if fixed and LITERAL_FILL.fullmatch(fill):
+            self._fixed.add(fill)
+        if label == IDENTIFIER_CLASS or value or fill in self._fixed or _next_fill(fill) != fill:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         self._placeholder_of[fill] = name
@@ -623,6 +678,8 @@ def _next_name(fill: str) -> str:
     step: str = _next_fill(fill)
     if step == fill and fill.startswith(SINGLE_QUOTE):
         return f"{fill[:-1]}2{SINGLE_QUOTE}"
+    if step == fill and fill.isdigit():
+        return str(int(fill) + 1)
     return step
 
 
