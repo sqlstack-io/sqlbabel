@@ -18,6 +18,7 @@ from scripts.syntax_obligations_duckdb._helpers.cases import (
     write_family,
 )
 from scripts.syntax_obligations_duckdb.constants import (
+    CASES_DIR,
     DEFAULT_ROOT,
     FAMILIES,
     RECEIPTS_DIR,
@@ -29,12 +30,19 @@ def run_build(argv: list[str] | None = None) -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument(
+        "--evidence",
+        type=Path,
+        help="with --check: the directory whose receipts/ the build reads and cases/ it writes",
+    )
+    parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
+    if arguments.evidence is not None and not arguments.check:
+        parser.error("--evidence is for --check")
     install()
     if arguments.check:
-        return _check(arguments.root)
+        return _check(root=arguments.root, evidence=arguments.evidence or arguments.root)
     _build(arguments.root)
     return 0
 
@@ -58,13 +66,17 @@ def _build(root: Path) -> None:
         )
 
 
-def _check(root: Path) -> int:
-    """Build a copy of the root; print each committed file that differs, and fail when any does."""
+def _check(*, root: Path, evidence: Path) -> int:
+    """Build a copy of the root with the evidence's receipts and cases; print each stale file."""
     with tempfile.TemporaryDirectory() as directory:
         built: Path = Path(directory) / "root"
         shutil.copytree(root, built)
+        for name in (RECEIPTS_DIR, CASES_DIR):
+            shutil.rmtree(built / name, ignore_errors=True)
+            if (evidence / name).is_dir():
+                shutil.copytree(evidence / name, built / name, copy_function=shutil.copyfile)
         _build(built)
-        stale: list[Path] = stale_files(root=root, built=built)
+        stale: list[Path] = stale_files(root=root, evidence=evidence, built=built)
     for path in stale:
         print(f"stale: {path} is missing, differs, or is not written by the build", file=sys.stderr)
     print(f"dialect cases: {root}: {len(stale)} stale files; run without --check to regenerate")

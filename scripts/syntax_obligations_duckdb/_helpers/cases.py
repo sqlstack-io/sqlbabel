@@ -148,30 +148,20 @@ def write_family(*, root: Path, family: str, receipts: ReceiptView) -> tuple[int
     return len(rows), len(cases)
 
 
-def stale_files(*, root: Path, built: Path) -> list[Path]:
-    """Committed family files that are missing, differ from the build in `built`, or are stray."""
-    expected: list[Path] = _family_files()
-    differing: list[Path] = [
-        root / relative
-        for relative in expected
-        if not (root / relative).exists()
-        or (root / relative).read_bytes() != (built / relative).read_bytes()
-    ]
-    return differing + _unexpected_files(root=root, expected=expected)
-
-
-def _family_files() -> list[Path]:
-    """The obligations and cases file of every family, relative to the root."""
-    files: list[Path] = []
+def stale_files(*, root: Path, evidence: Path, built: Path) -> list[Path]:
+    """Committed obligations, and the evidence's cases, missing, differing from `built` or stray."""
+    expected: dict[Path, Path] = {}
     for family in FAMILIES:
-        files.append(Path(OBLIGATIONS_DIR) / f"{family}.toml")
-        files.append(Path(CASES_DIR) / f"{family}.jsonl")
-    return files
-
-
-def _unexpected_files(*, root: Path, expected: list[Path]) -> list[Path]:
-    """Files under the obligations and cases directories that no family's build writes."""
+        obligations: Path = Path(OBLIGATIONS_DIR) / f"{family}.toml"
+        cases: Path = Path(CASES_DIR) / f"{family}.jsonl"
+        expected[root / obligations] = built / obligations
+        expected[evidence / cases] = built / cases
+    differing: list[Path] = [
+        path
+        for path, written in expected.items()
+        if not path.exists() or path.read_bytes() != written.read_bytes()
+    ]
     committed: list[Path] = sorted(
-        [*(root / OBLIGATIONS_DIR).rglob("*"), *(root / CASES_DIR).rglob("*")]
+        [*(root / OBLIGATIONS_DIR).rglob("*"), *(evidence / CASES_DIR).rglob("*")]
     )
-    return [path for path in committed if path.is_file() and path.relative_to(root) not in expected]
+    return differing + [path for path in committed if path.is_file() and path not in expected]

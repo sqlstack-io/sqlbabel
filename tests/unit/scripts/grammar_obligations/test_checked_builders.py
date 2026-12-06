@@ -18,7 +18,7 @@ from tests.unit.scripts.grammar_obligations.helpers import (
         CheckedBuildersTestCase(
             description=(
                 "each builder, keyed by dialect, is in dialect-cases or has its own target; "
-                "SQLite, PostgreSQL and DuckDB are pending until their pins are checked"
+                "SQLite and PostgreSQL are pending until their pins are checked"
             ),
             expected_routes={
                 "bigquery": (True, False),
@@ -27,7 +27,7 @@ from tests.unit.scripts.grammar_obligations.helpers import (
                 "snowflake": (False, True),
                 "sqlite": (False, False),
                 "postgres": (False, False),
-                "duckdb": (False, False),
+                "duckdb": (True, False),
             },
         ),
     ),
