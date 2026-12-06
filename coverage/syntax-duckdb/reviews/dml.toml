@@ -221,3 +221,20 @@ note = "Re-reviewed after the forms' definitions and cases changed, against the 
 
 [review.definitions]
 "dd.dml.update" = "3f28c0457fb87bb53b6aff18c55affe600c4db39d7093c12fccf24276cfe4ec5"
+
+[[review]]
+id = "dd-dml-014"
+family = "dml"
+parser_tree = "67db5033144d3efc584a8bcdfc2b0c1015218591"
+reviewed_utc = "2026-12-06T05:20:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.copy.to",
+]
+note = "Re-reviewed after the form's definition gained the keyword options of its named copy-to-options definition (o035 to o054), against the pinned duckdb-web b68c2955 copy page, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every obligation is satisfied and every case parses to a tree that keeps its option name and value. Changes requested: seven boolean options are tested only with the fill v1, which DuckDB 2.0.0 refuses before running (Copy option expected an argument of type BOOLEAN - the argument v1 of type VARCHAR could not be cast): USE_TMP_FILE (o036), OVERWRITE_OR_IGNORE (o037), OVERWRITE (o038), APPEND (o039), PER_THREAD_OUTPUT (o042), RETURN_FILES (o048) and WRITE_PARTITION_COLUMNS (o050). The page writes each as { true | false }, so no case exercises their documented use; fill them with true or false, as PRESERVE_ORDER false (o032) and RETURN_STATS true (o034) already do. FILE_SIZE_BYTES 'm' (o043) is refused only for its missing table, so its value is unjudged; a documented size such as '1MB' would settle it."
+
+[review.fingerprints]
+"dd.dml.copy.to" = "bde4e7efe1b55934ba28f9d2f202e70fe81fd83c97c0f2169c471e7b0bfe707b"
+
+[review.definitions]
+"dd.dml.copy.to" = "42e0e03efa92a36baa38de837d92a33139ed7c1e8d3325d71a25c383d97dadda"
