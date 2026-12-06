@@ -388,6 +388,7 @@ DD_TOKEN: re.Pattern[str] = re.compile(
     r"|(?P<keyword>[A-Za-z_][A-Za-z0-9_$]*|\d+[A-Za-z][A-Za-z0-9_]*)"
     rf"|(?P<punct>(?<=\\)[\[\]]|:=|::|=>|[{re.escape(OPERATOR_CHARACTERS)}]{{2,}}|\S))"
 )
+DD_CASED_KEYWORD: re.Pattern[str] = re.compile(r"true|false")
 PROTECTED_TEXT: re.Pattern[str] = re.compile(r"(<[^<>]*>|'[^']*'|\"[^\"]*\")")
 CALL_NAME: re.Pattern[str] = re.compile(r"(?<![\w$])([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 

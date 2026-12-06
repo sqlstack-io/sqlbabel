@@ -238,3 +238,20 @@ note = "Re-reviewed after the form's definition gained the keyword options of it
 
 [review.definitions]
 "dd.dml.copy.to" = "42e0e03efa92a36baa38de837d92a33139ed7c1e8d3325d71a25c383d97dadda"
+
+[[review]]
+id = "dd-dml-015"
+family = "dml"
+parser_tree = "67db5033144d3efc584a8bcdfc2b0c1015218591"
+reviewed_utc = "2026-12-06T06:50:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.copy.to",
+]
+note = "Fixes-only check of dd-dml-014 after the obligation builder reads the documented lowercase true and false as words, against the pinned duckdb-web b68c2955 copy page and evidence eed7d889 (DuckDB 2.0.0, each new case recorded twice with no difference). Every finding is fixed: the seven boolean options are now filled with true (USE_TMP_FILE o036, OVERWRITE_OR_IGNORE o037, OVERWRITE o038, APPEND o039, PER_THREAD_OUTPUT o042, RETURN_FILES o048, WRITE_PARTITION_COLUMNS o050), and the new alternatives o055 and o056 take USE_TMP_FILE true and false. Where v1 was refused as Copy option expected an argument of type BOOLEAN, each case now gets past option binding and is refused only for the missing table t1, like every other option case; all nine boolean options of the page now have an accepted value. Trees keep each option's name and a boolean node with its value, and true and false give different trees. Every required obligation (56) is met, every syntax_error receipt is rejected and every other phase accepted. Not blocking: FILE_SIZE_BYTES 'm' (o043) is still refused only for its table, so its value stays unjudged; COPY t1 TO m1 (o018) stores the bare file name as a string, which is the value DuckDB reads."
+
+[review.fingerprints]
+"dd.dml.copy.to" = "2c9019af3b9b970c151d803fe55b0723b0da3ffd5d49a6b79ed04081068b1ea0"
+
+[review.definitions]
+"dd.dml.copy.to" = "d921e3dbeaab7e13c9ccc21cd3ed5f0eeb7e7853dfe7def62a45526ebc77c99c"
