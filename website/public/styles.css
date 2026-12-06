@@ -2014,11 +2014,22 @@ footer a {
 	transition: opacity 0.4s;
 }
 
-.hero-term .ln.is-typing .cmd {
+.hero-term .cmd-cont {
+	color: var(--foreground);
+	font-weight: 500;
+}
+
+.hero-term .terminal.has-more {
+	-webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+	mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.hero-term .ln.is-typing .cmd,
+.hero-term .ln.is-typing .cmd-cont {
 	display: inline-block;
 	overflow: hidden;
 	vertical-align: bottom;
-	white-space: nowrap;
+	white-space: pre; /* keeps a continued line's indent while it types */
 }
 
 .hero-term .caret {

@@ -25,6 +25,7 @@ fn case(inputs: &[(&str, &[&str])]) -> LoadedCase {
         pinned_parameters: BTreeMap::new(),
         fixture_schema: BTreeMap::new(),
         source_sql: String::new(),
+        query_sql: String::new(),
         order: RowOrder::Ordered,
         hash: String::new(),
         role: CaseRole::Conversion,

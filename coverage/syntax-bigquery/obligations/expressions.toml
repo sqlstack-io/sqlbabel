@@ -7879,24 +7879,11 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.o002"
 kind = "required_operand_missing"
 required = true
 target = "<function_name>"
 note = "omit <function_name>"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o003"
-kind = "operand_type_class"
-required = true
-target = "<function_name>"
-note = "a valid identifier"
 
 [[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.o004"
@@ -7912,65 +7899,11 @@ required = true
 target = "[ <argument_list> ]"
 
 [[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o006"
-kind = "option_absent"
-required = true
-target = "[ <argument_list> ]"
-
-[[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.o007"
 kind = "required_operand_missing"
 required = true
 target = "<over_clause>"
 note = "omit <over_clause>"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o013"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> ASC"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o014"
-kind = "alternative"
-required = true
-target = "<over_clause> → <window_specification> DESC"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o015"
-kind = "alternative"
-required = true
-target = "<over_clause> → <rows_range> ROWS"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o016"
-kind = "alternative"
-required = true
-target = "<over_clause> → <rows_range> RANGE"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o017"
-kind = "alternative"
-required = true
-target = "<over_clause> → <frame_between> BETWEEN"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o018"
-kind = "alternative"
-required = true
-target = "<over_clause> → <frame_between> BETWEEN #2"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o019"
-kind = "alternative"
-required = true
-target = "<over_clause> → <frame_between> BETWEEN #3"
-
-[[obligation]]
-id = "bq.expressions.window-function-calls.window-function-syntax.o020"
-kind = "alternative"
-required = true
-target = "<over_clause> → <frame_between> BETWEEN #4"
 
 [[obligation]]
 id = "bq.expressions.window-function-calls.window-function-syntax.o008"
@@ -8005,3 +7938,81 @@ required = true
 target = "<function_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o001"
+kind = "positive"
+required = true
+anchor = "doc.window-function-calls / Window function syntax"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o006"
+kind = "option_absent"
+required = true
+target = "[ <argument_list> ]"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o003"
+kind = "operand_type_class"
+required = true
+target = "<function_name>"
+anchor = "doc.window-function-calls / Window function syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o013"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> ASC"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o014"
+kind = "alternative"
+required = true
+target = "<over_clause> → <window_specification> DESC"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o015"
+kind = "alternative"
+required = true
+target = "<over_clause> → <rows_range> ROWS"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o016"
+kind = "alternative"
+required = true
+target = "<over_clause> → <rows_range> RANGE"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o017"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o018"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #2"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o019"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #3"
+anchor = "doc.window-function-calls / Window function syntax"
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.o020"
+kind = "alternative"
+required = true
+target = "<over_clause> → <frame_between> BETWEEN #4"
+anchor = "doc.window-function-calls / Window function syntax"

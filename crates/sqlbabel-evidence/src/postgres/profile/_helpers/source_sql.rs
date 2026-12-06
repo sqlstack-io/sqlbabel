@@ -1,21 +1,12 @@
 //! The source SQL of a case recorded on PostgreSQL: the input rows as one parenthesised `VALUES` list.
 
+use crate::cases::main::case_query::case_query;
 use crate::cases::models::{CaseDefinition, Spelling};
-use crate::constants::{INPUT_RELATION, ORDINAL_COLUMN, VALUE_COLUMN};
+use crate::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 
 /// `WITH input AS (SELECT * FROM (VALUES (1, CAST(v AS T)), ...) AS input(ordinal, ...)) <query>`.
 pub(crate) fn values_source_sql(case: &CaseDefinition, spelling: Spelling) -> String {
-    let written = match spelling {
-        Spelling::Source => case.expression.as_ref().or(case.query.as_ref()),
-        Spelling::Canonical => case.canonical.as_ref(),
-    };
-    let body: String = match (&case.expression, written) {
-        (Some(_), Some(expression)) => format!(
-            "SELECT {expression} AS {VALUE_COLUMN} FROM {INPUT_RELATION} ORDER BY {ORDINAL_COLUMN}"
-        ),
-        (None, Some(query)) => query.clone(),
-        (_, None) => String::new(),
-    };
+    let body: String = case_query(case, spelling);
     if case.rows.is_empty() {
         return body;
     }

@@ -3,19 +3,25 @@
 use std::collections::BTreeSet;
 
 use sqlbabel_parse::databricks::scan::main::scan::scan;
-use sqlbabel_parse::databricks::scan::models::{NumberKind, TokenKind as ScannedKind};
+use sqlbabel_parse::databricks::scan::models::{
+    NumberKind, Token as ScannedToken, TokenKind as ScannedKind,
+};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::operators::models::{OperatorSpelling, ParameterStyle};
 use sqlbabel_syntax::expressions::queries::models::{HintExpression, Select};
 use sqlbabel_syntax::expressions::typed_functions::models::TrimPosition;
+use sqlbabel_syntax::expressions::types::models::{
+    DataType, Interval, IntervalUnit, IntervalUnitSpec, TypeSpelling,
+};
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
-    CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP, JOIN_HINTS, SPELLING,
+    BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP,
+    JOIN_HINTS, LCASE_COLLATION, NTZ_LITERAL_TYPE, OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -51,9 +57,10 @@ pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
     keys
 }
 
-/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings and `|>`.
+/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings, `|>`, backquoted names, a block comment between tokens, and an `OBJECT < ... >` type, which Databricks rejects and the parser does not read.
 pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
-    scan(sql)
+    let tokens = scan(sql);
+    let mut keys: BTreeSet<String> = tokens
         .iter()
         .filter_map(|token| {
             let spelling = match (&token.kind, token.value.as_str()) {
@@ -65,16 +72,52 @@ pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
                 (ScannedKind::Number(NumberKind::BigDecimal), _) => "bigdecimal_literal",
                 (ScannedKind::String { raw: true }, _) => "raw_string",
                 (ScannedKind::Op, "|>") => "pipe_operator",
+                (ScannedKind::Quoted, _) => "backquoted_identifier",
                 _ => return None,
             };
             Some(format!("{SPELLING}{spelling}"))
         })
-        .collect()
+        .collect();
+    let ends = std::iter::once(0).chain(tokens.iter().map(|token| token.end));
+    let starts = tokens
+        .iter()
+        .map(|token| token.start)
+        .chain(std::iter::once(sql.len()));
+    if ends.zip(starts).any(|(end, start)| {
+        sql.get(end..start)
+            .is_some_and(|gap| gap.contains(BLOCK_COMMENT_OPEN))
+    }) {
+        keys.insert(format!("{SPELLING}block_comment"));
+    }
+    if tokens.windows(3).any(object_type) {
+        keys.insert(format!("{SPELLING}object_type"));
+    }
+    keys
+}
+
+/// Whether three tokens are a type `OBJECT <` after `AS` or `::`, as `CAST ( x AS OBJECT < ... > )` writes.
+fn object_type(tokens: &[ScannedToken]) -> bool {
+    let [before, word, open] = tokens else {
+        return false;
+    };
+    let typed = matches!(before.kind, ScannedKind::Word | ScannedKind::Op)
+        && TYPE_INTRODUCERS
+            .iter()
+            .any(|introducer| before.value.eq_ignore_ascii_case(introducer));
+    typed
+        && word.kind == ScannedKind::Word
+        && word.value.eq_ignore_ascii_case(OBJECT_TYPE_WORD)
+        && open.kind == ScannedKind::Char('<')
 }
 
 /// The spelling and call-shape keys of the nodes under `statement`, as read in `dialect`.
 pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -> BTreeSet<String> {
     let mut keys: BTreeSet<String> = BTreeSet::new();
+    if dialect == EvidenceDialect::Databricks
+        && matches!(statement, Expression::Select(select) if select.from.is_none() && !select.table_statement)
+    {
+        keys.insert(format!("{SPELLING}select_without_from"));
+    }
     let mut pending: Vec<(&Expression, bool)> = vec![(statement, false)];
     while let Some((node, windowed)) = pending.pop() {
         let window_call = match node {
@@ -96,6 +139,19 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
             keys.insert(format!("{SPELLING}{clause}"));
         }
+        if let (EvidenceDialect::Databricks, Some(written)) = (dialect, type_spelling(node)) {
+            keys.insert(format!("{SPELLING}{written}"));
+        }
+        if dialect == EvidenceDialect::Databricks && orders_by_lcase(node) {
+            keys.insert(format!("{SPELLING}order_by_collate_utf8_lcase"));
+        }
+        if dialect == EvidenceDialect::Databricks {
+            keys.extend(
+                name_spellings(node)
+                    .into_iter()
+                    .map(|name| format!("{SPELLING}{name}")),
+            );
+        }
         pending.extend(node.children().into_iter().map(|child| {
             (
                 child,
@@ -106,7 +162,7 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
     keys
 }
 
-/// Databricks: the key of a call, TRIM or `<=>` written with an operator or keywords, used in place of its node's shape.
+/// Databricks: the key of a call, TRIM or `<=>` written with an operator or keywords, used in place of its node's shape, so `x RLIKE p` keys no positional RLIKE call.
 fn keyword_spelling(node: &Expression) -> Option<String> {
     let spelling: String = match node {
         Expression::Function(function) => match function.written_as {
@@ -114,6 +170,8 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
             Some(OperatorSpelling::Div) => "div_operator".to_owned(),
             Some(OperatorSpelling::In) => "position_in".to_owned(),
             Some(OperatorSpelling::Placing) => "overlay_placing".to_owned(),
+            Some(OperatorSpelling::Rlike) => "rlike".to_owned(),
+            Some(OperatorSpelling::Regexp) => "regexp".to_owned(),
             _ if function.from_separator => format!("{}_from", function.name.to_ascii_lowercase()),
             _ => return None,
         },
@@ -151,13 +209,31 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
     Some(format!("{SPELLING}{spelling}"))
 }
 
-/// Databricks: the key of a clause a node holds besides its own key: an aggregate's FILTER, an IN subquery, a window's written frame, or a join hint.
+/// Databricks: the key of a clause or shape a node holds besides its own key: `=` or `==`, `NOT` or `!`, an aggregate's FILTER, an IN list or subquery, one LIKE pattern or a quantified list, an interval's qualifier, a window's written frame, or a join hint.
 fn clause_spelling(node: &Expression) -> Option<&'static str> {
     match node {
+        Expression::Eq(comparison) => Some(match comparison.written_as {
+            Some(OperatorSpelling::DoubleEquals) => "eq_double",
+            _ => "eq_single",
+        }),
+        Expression::Not(negation) => Some(match negation.written_as {
+            Some(OperatorSpelling::Bang) => "not_bang",
+            _ => "not_keyword",
+        }),
         Expression::AggregateFunction(function) if function.filter.is_some() => {
             Some("aggregate_filter")
         }
         Expression::In(test) if test.query.is_some() => Some("in_subquery"),
+        Expression::In(_) => Some("in_list"),
+        Expression::Like(like) => Some(match like.quantifier {
+            Some(_) => "like_quantified",
+            None => "like_pattern",
+        }),
+        Expression::ILike(like) => Some(match like.quantifier {
+            Some(_) => "ilike_quantified",
+            None => "ilike_pattern",
+        }),
+        Expression::Interval(interval) => interval_qualifier(interval),
         Expression::WindowFunction(window) if window.over.frame.is_some() => Some("window_frame"),
         Expression::Select(select)
             if select.table_statement && !select.pipe_operators.is_empty() =>
@@ -178,6 +254,84 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
             joined.then_some("join_hint")
         }
         _ => None,
+    }
+}
+
+/// Databricks: the key of how a cast writes its target's name, for the types whose spellings are forms of their own: TIME with or without a precision; TIMESTAMP, TIMESTAMP_LTZ, TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE; and a `TIMESTAMP_NTZ '...'` literal, which the parser reads as a cast to the type's name.
+fn type_spelling(node: &Expression) -> Option<&'static str> {
+    let (Expression::Cast(cast) | Expression::TryCast(cast) | Expression::SafeCast(cast)) = node
+    else {
+        return None;
+    };
+    match &cast.to {
+        DataType::Time {
+            precision: Some(_), ..
+        } => Some("time_with_precision"),
+        DataType::Time {
+            precision: None, ..
+        } => Some("time_without_precision"),
+        DataType::Timestamp {
+            timezone, spelling, ..
+        } => match (timezone, spelling) {
+            (true, None) => Some("timestamp_type"),
+            (true, Some(TypeSpelling::TimestampLtz)) => Some("timestamp_ltz_type"),
+            (false, None) => Some("timestamp_ntz_type"),
+            (false, Some(TypeSpelling::WithoutTimeZone)) => Some("timestamp_without_time_zone"),
+            _ => None,
+        },
+        DataType::Custom { name } if name.eq_ignore_ascii_case(NTZ_LITERAL_TYPE) => {
+            Some("timestamp_ntz_literal")
+        }
+        _ => None,
+    }
+}
+
+/// Whether a block's ORDER BY has a key collated UTF8_LCASE, as `ORDER BY x COLLATE UTF8_LCASE`, the one collation the ORDER BY form names.
+fn orders_by_lcase(node: &Expression) -> bool {
+    let Expression::Select(select) = node else {
+        return false;
+    };
+    select
+        .order_by
+        .iter()
+        .flat_map(|order_by| &order_by.expressions)
+        .any(|ordered| match &ordered.this {
+            Expression::Collation(collation) => {
+                collation.collation.eq_ignore_ascii_case(LCASE_COLLATION)
+            }
+            _ => false,
+        })
+}
+
+/// Whether an interval literal's qualifier is year-month (`YEAR`, `MONTH`, `YEAR TO MONTH`) or day-time; none without a unit.
+fn interval_qualifier(interval: &Interval) -> Option<&'static str> {
+    let leading = match interval.unit.as_ref()? {
+        IntervalUnitSpec::Simple { unit, .. } => unit,
+        IntervalUnitSpec::Span(span) => &span.this,
+        IntervalUnitSpec::Qualifier(qualifier) => &qualifier.this,
+        IntervalUnitSpec::ExprSpan(_) | IntervalUnitSpec::Expr(_) => return None,
+    };
+    Some(match leading {
+        IntervalUnit::Year | IntervalUnit::Month => "interval_year_month",
+        _ => "interval_day_time",
+    })
+}
+
+/// Databricks: the keys of how a node writes a name: a column by an unquoted name or after its relation's, an alias without AS, or an alias naming a column list.
+fn name_spellings(node: &Expression) -> Vec<&'static str> {
+    match node {
+        Expression::Column(column) => {
+            let plain = (!column.name.quoted).then_some("plain_identifier");
+            let qualified = column.table.is_some().then_some("qualified_column");
+            plain.into_iter().chain(qualified).collect()
+        }
+        Expression::Alias(alias) => {
+            let bare = (!alias.alias_explicit_as && !alias.alias.name.is_empty())
+                .then_some("alias_without_as");
+            let listed = (!alias.column_aliases.is_empty()).then_some("alias_column_list");
+            bare.into_iter().chain(listed).collect()
+        }
+        _ => Vec::new(),
     }
 }
 

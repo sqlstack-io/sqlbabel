@@ -29,7 +29,6 @@ use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
 use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
-use crate::statements::main::measured_sql::measured_sql;
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -53,7 +52,30 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
 
 /// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_` and the EXCEPT spelling only for an EXCEPT set operation, not MINUS, as `* EXCEPT (...)` tokenizes the same; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
-    sql_constructs(case, measured_sql(case), own)
+    sql_constructs(case, &case.query_sql, own)
+}
+
+/// The keys the input fixture adds to the case's statement, when one of `refused` is among them and not among the statement's own `constructs`; empty otherwise.
+pub(crate) fn fixture_constructs(
+    case: &LoadedCase,
+    own: &BTreeSet<String>,
+    (refused, constructs): (&[String], &[String]),
+) -> Vec<String> {
+    let outside: Vec<&String> = refused
+        .iter()
+        .filter(|key| !constructs.contains(key))
+        .collect();
+    if outside.is_empty() || case.source_sql == case.query_sql {
+        return Vec::new();
+    }
+    let whole: Vec<String> = sql_constructs(case, &case.source_sql, own).unwrap_or_default();
+    if !outside.iter().any(|key| whole.contains(key)) {
+        return Vec::new();
+    }
+    whole
+        .into_iter()
+        .filter(|key| !constructs.contains(key))
+        .collect()
 }
 
 /// Every construct and spelling key of the case's setup statements, read as its statement is; a setup statement that does not parse keeps its token spellings.
@@ -68,7 +90,7 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
 
 /// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
-    let read: Vec<Expression> = std::iter::once(measured_sql(case))
+    let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
         .chain(case.setup.iter().map(String::as_str))
         .flat_map(|sql| parsed(sql, case.source_dialect).unwrap_or_default())
         .collect();
@@ -153,12 +175,24 @@ fn sql_constructs(
             EvidenceDialect::Databricks => databricks_cast_type_name,
             _ => cast_type_name,
         };
+        let mut suffixed: Vec<String> = match case.source_dialect {
+            EvidenceDialect::Databricks => {
+                keys.extend(element_type_keys(statement));
+                suffixed_number_keys(statement)
+            }
+            _ => Vec::new(),
+        };
         for occurrence in classify(statement, &lines, type_name) {
             let key = project_key(occurrence.construct.key(), own);
-            keys.insert(match case.source_dialect {
+            let key = match case.source_dialect {
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
-            });
+            };
+            if let Some(position) = suffixed.iter().position(|suffix| *suffix == key) {
+                suffixed.swap_remove(position);
+            } else {
+                keys.insert(key);
+            }
         }
     }
     if case.source_dialect == EvidenceDialect::Postgres {
@@ -176,6 +210,48 @@ fn sql_constructs(
         keys.remove(&format!("{SPELLING}except"));
     }
     Ok(keys.into_iter().collect())
+}
+
+/// The cast keys of each Databricks number with a type suffix under `statement`, such as `5L`: a literal of its type, which writes no cast.
+fn suffixed_number_keys(statement: &Expression) -> Vec<String> {
+    statement
+        .dfs()
+        .filter_map(|node| match node {
+            Expression::Cast(cast) if cast.typed_literal => Some((node, cast)),
+            _ => None,
+        })
+        .flat_map(|(node, cast)| {
+            [
+                Construct::new(ConstructFamily::Node, node.variant_name()).key(),
+                Construct::new(ConstructFamily::Cast, databricks_cast_type_name(&cast.to)).key(),
+            ]
+        })
+        .collect()
+}
+
+/// The cast keys of the element types of each ARRAY a Databricks cast names as its target, such as BIGINT in `CAST ( x AS ARRAY<BIGINT> )`, which the cast's own key, ARRAY, does not name.
+fn element_type_keys(statement: &Expression) -> Vec<String> {
+    statement
+        .dfs()
+        .filter_map(|node| match node {
+            Expression::Cast(cast) | Expression::TryCast(cast) | Expression::SafeCast(cast) => {
+                Some(&cast.to)
+            }
+            _ => None,
+        })
+        .flat_map(|target| {
+            std::iter::successors(Some(target), |data_type| match data_type {
+                DataType::Array { element_type, .. } => Some(element_type.as_ref()),
+                _ => None,
+            })
+            .skip(1)
+        })
+        .map(|element| {
+            Construct::new(ConstructFamily::Cast, databricks_cast_type_name(element))
+                .key()
+                .replace(' ', "_")
+        })
+        .collect()
 }
 
 /// A Databricks cast's type key: a timestamp without a time zone, spelled `TIMESTAMP_NTZ` or `TIMESTAMP WITHOUT TIME ZONE`, is its own type, not the session-zone `TIMESTAMP`.
