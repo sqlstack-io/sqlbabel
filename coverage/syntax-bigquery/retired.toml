@@ -3121,3 +3121,41 @@ ids = [
   "bq.functions.bqml.ml-explain-predict.o064",
   "bq.functions.bqml.ml-explain-predict.o065",
 ]
+
+[[retired]]
+retired_in = "readings of the P2c follow-up session refusals"
+reason = "BigQuery's receipts show it refusing AI.CAUSAL_EFFECT's, AI.DETECT_ANOMALIES', AI.FORECAST's and AI.KEY_DRIVERS' column-name arguments when quoted as identifiers (the pages pass them as string literals, as AI.SEARCH's column_to_search), ML.EVALUATE's time-series STRUCT without a table before it, and ML.EXPLAIN_PREDICT's MAX_OUTPUT_TOKENS, which its Arguments list does not document; the obligations that read them otherwise are reissued against the readings"
+ids = [
+  "bq.functions.bqml.ai-causal-effect.o007",
+  "bq.functions.bqml.ai-causal-effect.o009",
+  "bq.functions.bqml.ai-causal-effect.o015",
+  "bq.functions.bqml.ai-causal-effect.o042",
+  "bq.functions.bqml.ai-causal-effect.o043",
+  "bq.functions.bqml.ai-causal-effect.o044",
+  "bq.functions.bqml.ai-causal-effect.o045",
+  "bq.functions.bqml.ai-causal-effect.o046",
+  "bq.functions.bqml.ai-causal-effect.o047",
+  "bq.functions.bqml.ai-detect-anomalies.o029",
+  "bq.functions.bqml.ai-detect-anomalies.o054",
+  "bq.functions.bqml.ai-detect-anomalies.o055",
+  "bq.functions.bqml.ai-forecast.o101",
+  "bq.functions.bqml.ai-forecast.o102",
+  "bq.functions.bqml.ai-forecast.o103",
+  "bq.functions.bqml.ai-forecast.o104",
+  "bq.functions.bqml.ai-forecast.o105",
+  "bq.functions.bqml.ai-forecast.o106",
+  "bq.functions.bqml.ai-forecast.o107",
+  "bq.functions.bqml.ai-forecast.o108",
+  "bq.functions.bqml.ai-forecast.o110",
+  "bq.functions.bqml.ai-forecast.o113",
+  "bq.functions.bqml.ai-forecast.o116",
+  "bq.functions.bqml.ai-forecast.o119",
+  "bq.functions.bqml.ai-forecast.o126",
+  "bq.functions.bqml.ai-forecast.o128",
+  "bq.functions.bqml.ai-forecast.o130",
+  "bq.functions.bqml.ai-forecast.o132",
+  "bq.functions.bqml.ai-key-drivers.o010",
+  "bq.functions.bqml.ai-key-drivers.o037",
+  "bq.functions.bqml.ai-key-drivers.o038",
+  "bq.functions.bqml.ml-evaluate.o159",
+]

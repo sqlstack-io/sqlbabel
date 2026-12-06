@@ -1537,6 +1537,14 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.ddl.create-model-contribution-analysis": (
         (re.compile(r"^dimension_column_array$"), "operand"),
     ),
+    "bq.functions.bqml.ai-causal-effect": (
+        (re.compile(r"^(?:data|timestamp|id)_cols?$"), "operand"),
+    ),
+    "bq.functions.bqml.ai-detect-anomalies": ((re.compile(r"^id_cols$"), "operand"),),
+    "bq.functions.bqml.ai-forecast": (
+        (re.compile(r"^(?:id|target|past_covariate|future_covariate)_cols$"), "operand"),
+    ),
+    "bq.functions.bqml.ai-key-drivers": ((re.compile(r"^dimension_cols$"), "operand"),),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
