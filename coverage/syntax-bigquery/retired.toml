@@ -2502,3 +2502,15 @@ ids = [
   "bq.security_admin.alter-project-set-options.o002",
   "bq.security_admin.alter-project-set-options.o003",
 ]
+
+[[retired]]
+retired_in = "re-pin of the BigQuery ML and objectref pages fetched 2026-12-05"
+reason = "the refetched objectref page renames OBJ.MAKE_REF's operands: details now takes { <gcs_metadata> | <gdrive_metadata> } and the one-argument form takes <objectref>, so the obligations on <gcs_metadata_json> and <objectref_json> no longer derive; the renamed operands get new ids"
+ids = [
+  "bq.functions.objectref.obj-make-ref.o010",
+  "bq.functions.objectref.obj-make-ref.o011",
+  "bq.functions.objectref.obj-make-ref.o012",
+  "bq.functions.objectref.obj-make-ref.o013",
+  "bq.functions.objectref.obj-make-ref.o014",
+  "bq.functions.objectref.obj-make-ref.o018",
+]

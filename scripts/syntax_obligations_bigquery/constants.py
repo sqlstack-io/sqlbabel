@@ -718,6 +718,7 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "id_cols": "[ 'c1' ]",
     },
     "bq.functions.bqml.ai-agg": {"input": "c1", "instruction": "'Summarize the values.'"},
+    "bq.functions.bqml.ai-rank": {"query": "'apples'"},
     "bq.functions.bqml.ai-classify": {
         "input": "'apples'",
         "categories": "[ 'fruit' , 'other' ]",
@@ -1138,6 +1139,7 @@ AI_TABLE_FUNCTIONS: tuple[str, ...] = (
     "generate-text",
     "key-drivers",
     "predict",
+    "rank",
     "search",
 )
 ML_TABLE_FUNCTIONS: tuple[str, ...] = (
@@ -1384,6 +1386,7 @@ BQ_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
     "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
+    "bq.functions.bqml.ai-rank": ((re.compile(r"^query$"), "operand"),),
 }
 
 PARSER_TAG: str = "google/googlesql 2026.11.1"

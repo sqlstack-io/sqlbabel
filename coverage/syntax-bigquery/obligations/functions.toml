@@ -5688,6 +5688,32 @@ target = "<PREDICTION_QUERY>"
 note = "a valid query"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o074"
+kind = "option_present"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o075"
+kind = "option_absent"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o076"
+kind = "required_operand_missing"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "omit <NUM_ENSEMBLES>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o077"
+kind = "operand_type_class"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "a valid integer_literal"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-evaluate.o040"
 kind = "negative_neighbour"
 required = true
@@ -5800,6 +5826,12 @@ id = "bq.functions.bqml.ai-evaluate.o058"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required label_col"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o078"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required n_ensembles in [ , n_ensembles => <NUM_ENSEMBLES> ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-evaluate.o059"
@@ -10228,6 +10260,32 @@ required = true
 target = "[ , label_col => 'LABEL_COL' ]"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-predict.o023"
+kind = "option_present"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o024"
+kind = "option_absent"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o025"
+kind = "required_operand_missing"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "omit <NUM_ENSEMBLES>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o026"
+kind = "operand_type_class"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "a valid integer_literal"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-predict.o008"
 kind = "negative_neighbour"
 required = true
@@ -10292,6 +10350,220 @@ id = "bq.functions.bqml.ai-predict.o018"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required label_col in [ , label_col => 'LABEL_COL' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required n_ensembles in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o028"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o002"
+kind = "alternative"
+required = true
+target = "{ TABLE <table_name> | ( <query_statement> ) } → TABLE <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o003"
+kind = "alternative"
+required = true
+target = "{ TABLE <table_name> | ( <query_statement> ) } → ( <query_statement> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o004"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o005"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o006"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o007"
+kind = "required_operand_missing"
+required = true
+target = "<query_statement>"
+note = "omit <query_statement>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o008"
+kind = "operand_type_class"
+required = true
+target = "<query_statement>"
+note = "a valid query"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o009"
+kind = "required_operand_missing"
+required = true
+target = "<column_to_rank>"
+note = "omit <column_to_rank>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o010"
+kind = "operand_type_class"
+required = true
+target = "<column_to_rank>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o011"
+kind = "operand_type_class"
+required = true
+target = "<query>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o012"
+kind = "option_present"
+required = true
+target = "[ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o013"
+kind = "option_absent"
+required = true
+target = "[ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o014"
+kind = "option_present"
+required = true
+target = "[ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o015"
+kind = "option_absent"
+required = true
+target = "[ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o016"
+kind = "required_operand_missing"
+required = true
+target = "<top_n> in [ , top_n => <top_n> ]"
+note = "omit <top_n>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o017"
+kind = "operand_type_class"
+required = true
+target = "<top_n> in [ , top_n => <top_n> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o018"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required RANK"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o019"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o020"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE after ("
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { TABLE <table_name> | ( <query_statement> ) }"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o023"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required model in [ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o024"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required top_n in [ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o025"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o026"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o027"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o028"
+kind = "identifier_class"
+required = true
+target = "<column_to_rank>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o029"
+kind = "identifier_class"
+required = true
+target = "<column_to_rank>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o030"
+kind = "nesting_depth"
+required = true
+depths = [
+  2,
+  8,
+]
+note = "query operands nested; no documented bound"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-score.o001"
@@ -10551,6 +10823,32 @@ target = "<distance_type_value> in [ , distance_type => <distance_type_value> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-search.o044"
+kind = "option_present"
+required = true
+target = "[ , rerank => <rerank_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o045"
+kind = "option_absent"
+required = true
+target = "[ , rerank => <rerank_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o046"
+kind = "required_operand_missing"
+required = true
+target = "<rerank_value> in [ , rerank => <rerank_value> ]"
+note = "omit <rerank_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o047"
+kind = "operand_type_class"
+required = true
+target = "<rerank_value> in [ , rerank => <rerank_value> ]"
+note = "a valid expression"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-search.o021"
 kind = "option_present"
 required = true
@@ -10623,6 +10921,12 @@ id = "bq.functions.bqml.ai-search.o031"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required distance_type in [ , distance_type => <distance_type_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o048"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required rerank in [ , rerank => <rerank_value> ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-search.o032"
@@ -36362,36 +36666,48 @@ target = "<version_value> in [ , version => <version_value> ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o010"
+id = "bq.functions.objectref.obj-make-ref.o024"
 kind = "option_present"
 required = true
-target = "[ , details => <gcs_metadata_json> ]"
+target = "[ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o011"
+id = "bq.functions.objectref.obj-make-ref.o025"
 kind = "option_absent"
 required = true
-target = "[ , details => <gcs_metadata_json> ]"
+target = "[ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o012"
-kind = "required_operand_missing"
+id = "bq.functions.objectref.obj-make-ref.o026"
+kind = "alternative"
 required = true
-target = "<gcs_metadata_json> in [ , details => <gcs_metadata_json> ]"
-note = "omit <gcs_metadata_json>"
+target = "{ <gcs_metadata> | <gdrive_metadata> } → <gcs_metadata>"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o013"
+id = "bq.functions.objectref.obj-make-ref.o027"
+kind = "alternative"
+required = true
+target = "{ <gcs_metadata> | <gdrive_metadata> } → <gdrive_metadata>"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o028"
 kind = "operand_type_class"
 required = true
-target = "<gcs_metadata_json> in [ , details => <gcs_metadata_json> ]"
+target = "<gcs_metadata> in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o014"
+id = "bq.functions.objectref.obj-make-ref.o029"
 kind = "operand_type_class"
 required = true
-target = "<objectref_json>"
+target = "<gdrive_metadata> in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o030"
+kind = "operand_type_class"
+required = true
+target = "<objectref>"
 note = "a valid operand"
 
 [[obligation]]
@@ -36413,10 +36729,16 @@ required = true
 note = "the form without its required version in [ , version => <version_value> ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o018"
+id = "bq.functions.objectref.obj-make-ref.o031"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required details in [ , details => <gcs_metadata_json> ]"
+note = "the form without its required details in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o032"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <gcs_metadata> | <gdrive_metadata> } in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
 id = "bq.functions.objectref.obj-make-ref.o019"

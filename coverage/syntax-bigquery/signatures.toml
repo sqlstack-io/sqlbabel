@@ -5402,6 +5402,11 @@ function = "ai.predict"
 reason = "no GoogleSQL built-in has this name: a BigQuery-only function or special syntax"
 
 [[unmatched]]
+id = "bq.functions.bqml.ai-rank"
+function = "ai.rank"
+reason = "no GoogleSQL built-in has this name: a BigQuery-only function or special syntax"
+
+[[unmatched]]
 id = "bq.functions.bqml.ai-score"
 function = "ai.score"
 reason = "no GoogleSQL built-in has this name: a BigQuery-only function or special syntax"
