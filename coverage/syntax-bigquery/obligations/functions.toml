@@ -23522,12 +23522,6 @@ target = "<typename>"
 note = "a string literal in place of <typename>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o007"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ]"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o008"
 kind = "option_absent"
 required = true
@@ -23541,25 +23535,11 @@ target = "<expression> #2"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o010"
-kind = "operand_type_class"
-required = true
-target = "<expression> #2"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o011"
 kind = "required_operand_missing"
 required = true
 target = "<element_type>"
 note = "omit <element_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o012"
-kind = "operand_type_class"
-required = true
-target = "<element_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o013"
@@ -23604,25 +23584,6 @@ target = "<expression> #5"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o019"
-kind = "operand_type_class"
-required = true
-target = "<expression> #5"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o020"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o021"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #2"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o022"
 kind = "required_operand_missing"
 required = true
@@ -23630,49 +23591,11 @@ target = "<expression> #6"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o023"
-kind = "operand_type_class"
-required = true
-target = "<expression> #6"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o024"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #3"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o025"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #3"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o026"
 kind = "required_operand_missing"
 required = true
 target = "<expression> #7"
 note = "omit <expression>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o027"
-kind = "operand_type_class"
-required = true
-target = "<expression> #7"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o028"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #4"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o029"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #4"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o030"
@@ -23710,13 +23633,6 @@ target = "<expression> #10"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o035"
-kind = "operand_type_class"
-required = true
-target = "<expression> #10"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o036"
 kind = "required_operand_missing"
 required = true
@@ -23738,25 +23654,11 @@ target = "<expression> #12"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o039"
-kind = "operand_type_class"
-required = true
-target = "<expression> #12"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o101"
 kind = "required_operand_missing"
 required = true
 target = "<range_element_type>"
 note = "omit <range_element_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o102"
-kind = "operand_type_class"
-required = true
-target = "<range_element_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o103"
@@ -23780,28 +23682,10 @@ target = "<expression> #13"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o042"
-kind = "option_present"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o043"
 kind = "option_absent"
 required = true
 target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o044"
-kind = "option_present"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ]"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o045"
-kind = "option_absent"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ]"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o046"
@@ -23811,13 +23695,6 @@ target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
 note = "omit <timezone_expr>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o047"
-kind = "operand_type_class"
-required = true
-target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o048"
 kind = "required_operand_missing"
 required = true
@@ -23825,25 +23702,11 @@ target = "<expression> #14"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o049"
-kind = "operand_type_class"
-required = true
-target = "<expression> #14"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o106"
 kind = "required_operand_missing"
 required = true
 target = "<field_type>"
 note = "omit <field_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o104"
-kind = "operand_type_class"
-required = true
-target = "<field_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o105"
@@ -23860,25 +23723,6 @@ target = "<expression> #15"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o051"
-kind = "operand_type_class"
-required = true
-target = "<expression> #15"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o052"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #5"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o053"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #5"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o054"
 kind = "required_operand_missing"
 required = true
@@ -23886,49 +23730,11 @@ target = "<expression> #16"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o055"
-kind = "operand_type_class"
-required = true
-target = "<expression> #16"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o056"
-kind = "option_present"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o057"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o058"
-kind = "option_present"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o059"
-kind = "option_absent"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ] #2"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o060"
 kind = "required_operand_missing"
 required = true
 target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
 note = "omit <timezone_expr>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o061"
-kind = "operand_type_class"
-required = true
-target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
-note = "a valid expression"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o062"
@@ -24167,6 +23973,230 @@ required = true
 target = "<typename>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o007"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o010"
+kind = "operand_type_class"
+required = true
+target = "<expression> #2"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o012"
+kind = "operand_type_class"
+required = true
+target = "<element_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o019"
+kind = "operand_type_class"
+required = true
+target = "<expression> #5"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o020"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o021"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o023"
+kind = "operand_type_class"
+required = true
+target = "<expression> #6"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o024"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #3"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o025"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #3"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o027"
+kind = "operand_type_class"
+required = true
+target = "<expression> #7"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o028"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #4"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o029"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #4"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o035"
+kind = "operand_type_class"
+required = true
+target = "<expression> #10"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o039"
+kind = "operand_type_class"
+required = true
+target = "<expression> #12"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o102"
+kind = "operand_type_class"
+required = true
+target = "<range_element_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o042"
+kind = "option_present"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o044"
+kind = "option_present"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o045"
+kind = "option_absent"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o047"
+kind = "operand_type_class"
+required = true
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o049"
+kind = "operand_type_class"
+required = true
+target = "<expression> #14"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o104"
+kind = "operand_type_class"
+required = true
+target = "<field_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o051"
+kind = "operand_type_class"
+required = true
+target = "<expression> #15"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o052"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #5"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o053"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #5"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o055"
+kind = "operand_type_class"
+required = true
+target = "<expression> #16"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o056"
+kind = "option_present"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o057"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o058"
+kind = "option_present"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o059"
+kind = "option_absent"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o061"
+kind = "operand_type_class"
+required = true
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
 
 [[obligation]]
 id = "bq.functions.conversion.parse-bignumeric.o001"
@@ -26082,11 +26112,11 @@ target = "<kms_resource_name>"
 note = "omit <kms_resource_name>"
 
 [[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o003"
+id = "bq.functions.dlp.dlp-key-chain.o010"
 kind = "operand_type_class"
 required = true
 target = "<kms_resource_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.dlp.dlp-key-chain.o004"
@@ -26113,22 +26143,6 @@ id = "bq.functions.dlp.dlp-key-chain.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o008"
-kind = "identifier_class"
-required = true
-target = "<kms_resource_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o009"
-kind = "identifier_class"
-required = true
-target = "<kms_resource_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.functions.federated-query.external-query.o001"
@@ -37103,11 +37117,11 @@ target = "<range_column>"
 note = "omit <range_column>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o006"
+id = "bq.functions.range.range-sessionize.o032"
 kind = "operand_type_class"
 required = true
 target = "<range_column>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o007"
@@ -37117,11 +37131,11 @@ target = "<partitioning_columns>"
 note = "omit <partitioning_columns>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o008"
+id = "bq.functions.range.range-sessionize.o033"
 kind = "operand_type_class"
 required = true
 target = "<partitioning_columns>"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o029"
@@ -37152,11 +37166,11 @@ target = "<range_column> #2"
 note = "omit <range_column>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o013"
+id = "bq.functions.range.range-sessionize.o034"
 kind = "operand_type_class"
 required = true
 target = "<range_column> #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o014"
@@ -37166,11 +37180,11 @@ target = "<partitioning_columns> #2"
 note = "omit <partitioning_columns>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o015"
+id = "bq.functions.range.range-sessionize.o035"
 kind = "operand_type_class"
 required = true
 target = "<partitioning_columns> #2"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o016"
@@ -37223,38 +37237,6 @@ id = "bq.functions.range.range-sessionize.o023"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o024"
-kind = "identifier_class"
-required = true
-target = "<range_column>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o025"
-kind = "identifier_class"
-required = true
-target = "<range_column>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o026"
-kind = "identifier_class"
-required = true
-target = "<partitioning_columns>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o027"
-kind = "identifier_class"
-required = true
-target = "<partitioning_columns>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

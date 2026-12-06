@@ -962,6 +962,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "raw_key_bytes": "b'0123456789012345'",
     },
     "bq.functions.hash.": {"input": "'a'"},
+    "bq.functions.string.normalize": {"normalization_mode": "NFKC"},
+    "bq.functions.string.regexp-extract-groups": {"regexp": "'(a)'"},
+    "bq.functions.aead-encryption.keys-rewrap-keyset": {
+        "source_kms_resource_name": DLP_KMS_KEY,
+        "target_kms_resource_name": DLP_KMS_KEY,
+    },
+    "bq.functions.range.range-contains": {"value_to_find": "DATE '2020-01-15'"},
     "bq.functions.conversion.safe-cast": {"expression": "'2026'", "typename": "DATE"},
     "bq.functions.date.date": {"year": "2026", "month": "1", "day": "1"},
     "bq.functions.time.time": {
@@ -1394,6 +1401,11 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
     "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
     "bq.functions.bqml.ai-rank": ((re.compile(r"^(?:query|column_to_rank)$"), "string_literal"),),
+    "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
+    "bq.functions.range.range-sessionize": (
+        (re.compile(r"^range_column$"), "string_literal"),
+        (re.compile(r"^partitioning_columns$"), "operand"),
+    ),
 }
 
 PARSER_TAG: str = "google/googlesql 2026.11.1"

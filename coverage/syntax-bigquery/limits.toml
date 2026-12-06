@@ -6565,6 +6565,14 @@ note = "omit <table_name>"
 disposition = "observe"
 reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
+[[suppress]]
+form = "bq.functions.conversion.cast"
+kind = "required_operand_missing"
+target = "<format_clause> in [ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = "omit <format_clause>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the format clause is optional: CAST ( expression AS TIMESTAMP ) without it is the documented form (conversion_functions, CAST AS TIMESTAMP), so the text without its format clause is another documented form; the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
 [[limit]]
 form = "bq.functions.bqml.ml-predict"
 kind = "alternative"
@@ -6970,6 +6978,306 @@ anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
 sql = "SELECT * FROM ML . ENTITY_FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` , NUM_ROWS => 1 , IGNORE_FEATURE_NULLS => TRUE )"
 context = "raw"
 reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 1 AS STRING FORMAT '9' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #2"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( [ 1 ] AS ARRAY < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<element_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( [ 1 ] AS ARRAY < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #5"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'a' AS BYTES ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'YQ==' AS BYTES FORMAT 'BASE64' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'a' AS BYTES ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #6"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #3"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE FORMAT 'YYYY-MM-DD' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #3"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #7"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #4"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #4"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #10"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'P1D' AS INTERVAL ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #12"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '[2020-01-01, 2020-02-01)' AS RANGE < DATE > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<range_element_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '[2020-01-01, 2020-02-01)' AS RANGE < DATE > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ AT TIME ZONE <timezone_expr> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ AT TIME ZONE <timezone_expr> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #14"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( STRUCT ( 1 ) AS STRUCT < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<field_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( STRUCT ( 1 ) AS STRUCT < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #15"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #5"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME FORMAT 'HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #5"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #16"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00+00' AS TIMESTAMP ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00+00' AS TIMESTAMP ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
 
 [[limit]]
 form = "bq.functions.bqml.ml-transform"

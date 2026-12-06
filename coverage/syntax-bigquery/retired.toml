@@ -2514,3 +2514,20 @@ ids = [
   "bq.functions.objectref.obj-make-ref.o014",
   "bq.functions.objectref.obj-make-ref.o018",
 ]
+
+[[retired]]
+retired_in = "review of the BigQuery string, date, range and encryption forms"
+reason = "DLP_KEY_CHAIN's kms_resource_name and RANGE_SESSIONIZE's range_column are STRING literals and its partitioning_columns an ARRAY<STRING> literal on their pages, not identifiers: their identifier-class obligations no longer derive, and the operand-class obligations that read them as identifiers are reissued for the literal reading"
+ids = [
+  "bq.functions.dlp.dlp-key-chain.o003",
+  "bq.functions.dlp.dlp-key-chain.o008",
+  "bq.functions.dlp.dlp-key-chain.o009",
+  "bq.functions.range.range-sessionize.o006",
+  "bq.functions.range.range-sessionize.o008",
+  "bq.functions.range.range-sessionize.o013",
+  "bq.functions.range.range-sessionize.o015",
+  "bq.functions.range.range-sessionize.o024",
+  "bq.functions.range.range-sessionize.o025",
+  "bq.functions.range.range-sessionize.o026",
+  "bq.functions.range.range-sessionize.o027",
+]
