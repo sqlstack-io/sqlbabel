@@ -13,10 +13,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    CREATE_CATALOG, CREATE_CATALOG_KEY, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME,
-    CREATED_SCHEMA_PARTS, DEFAULT_SCHEMA, EXISTING_CATALOGS, HOME_DATABASE, NAMESPACE_RULE,
-    SCHEMA_NOT_EMPTY_ERROR, SCRIPT_ONLY_METADATA, UTILITY_KIND,
+    CREATE_CATALOG, CREATED_CATALOG_NAME, CREATED_SCHEMA_NAME, CREATED_SCHEMA_PARTS,
+    DEFAULT_SCHEMA, EXISTING_CATALOGS, HOME_DATABASE, NAMESPACE_RULE, SCHEMA_NOT_EMPTY_ERROR,
+    SCRIPT_ONLY_METADATA, UTILITY_KIND,
 };
+use crate::databricks::statement_keys::constants::CREATE_CATALOG_KEY;
 
 /// `CREATE CATALOG name [COMMENT 'text']`, read from a utility statement's operands, as a DuckDB database attached in memory holding Databricks's `default` schema; DuckDB stores no comment, so the catalog keeps it, relying on script_only_metadata.
 pub(crate) fn create_catalog(

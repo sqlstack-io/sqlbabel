@@ -93,3 +93,17 @@ pub(crate) struct StatementKeyTestCase {
     pub(crate) key: &'static str,
     pub(crate) expected_accounted: bool,
 }
+
+/// Keys added to every key a refusal can name, and those of them all the form links do not account for exactly once.
+pub(crate) struct RefusalKeysTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) added_keys: &'static [&'static str],
+    pub(crate) expected_unaccounted: &'static [&'static str],
+}
+
+/// The text of statement-key constants, and the `stmt_` keys it spells that no refusal key or CREATE TABLE property holds.
+pub(crate) struct KeyConstantsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) constants: &'static str,
+    pub(crate) expected_missing: &'static [&'static str],
+}
