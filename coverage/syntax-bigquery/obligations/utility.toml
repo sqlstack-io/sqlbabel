@@ -506,6 +506,58 @@ target = "<graph_name>"
 note = "a string literal in place of <graph_name>"
 
 [[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o014"
+kind = "option_present"
+required = true
+target = "[ , <start_node> [ , <flatten_results> ] ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o015"
+kind = "option_absent"
+required = true
+target = "[ , <start_node> [ , <flatten_results> ] ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o016"
+kind = "required_operand_missing"
+required = true
+target = "<start_node> in [ , <start_node> [ , <flatten_results> ] ]"
+note = "omit <start_node>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o017"
+kind = "operand_type_class"
+required = true
+target = "<start_node> in [ , <start_node> [ , <flatten_results> ] ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o018"
+kind = "option_present"
+required = true
+target = "[ , <flatten_results> ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o019"
+kind = "option_absent"
+required = true
+target = "[ , <flatten_results> ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o020"
+kind = "required_operand_missing"
+required = true
+target = "<flatten_results> in [ , <flatten_results> ]"
+note = "omit <flatten_results>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o021"
+kind = "operand_type_class"
+required = true
+target = "<flatten_results> in [ , <flatten_results> ]"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.utility.bq-show-graph-expand-schema.o005"
 kind = "required_operand_missing"
 required = true

@@ -932,6 +932,7 @@ BQML_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
+    "bq.functions.compression.": {"level": "1", "size_limit": "1024"},
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
     },

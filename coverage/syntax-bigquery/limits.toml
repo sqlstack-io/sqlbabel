@@ -342,6 +342,24 @@ grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <colum
 reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses')"
 
 [[reading]]
+form = "bq.functions.compression.zstd-compress"
+grammar_sha256 = "2c5bcd0a3f84012f771d2038dfb2e6f4bab9acb295c8b263be79d204b98f8896"
+grammar = ["ZSTD_COMPRESS ( <string_or_bytes_value> [ , [ level => ] <level> ] )"]
+reason = "the page writes the default 3 where the level value goes ('The default is 3. You can set level to an integer value between -5 and 22'), so the value is read as a placeholder, as the example passes level => 1; and the comma before the optional argument is read inside it, as the root's readings read it"
+
+[[reading]]
+form = "bq.functions.compression.zstd-decompress-to-bytes"
+grammar_sha256 = "aeae99cbabec89d2c9263f56d97b78e371b68c0707a086980b7cb046e3847cf4"
+grammar = ["ZSTD_DECOMPRESS_TO_BYTES ( <bytes_value> [ , size_limit => <size_limit> ] )"]
+reason = "the page writes the default 128 * 1024 * 1024 where the size_limit value goes ('The default and maximum supported value is 128 MiB'), so the value is read as a placeholder; the examples pass other values (size_limit => 1)"
+
+[[reading]]
+form = "bq.functions.compression.zstd-decompress-to-string"
+grammar_sha256 = "10adab5c8d1e24295cd150bb9619b0df29ee5cfb8ec1db3b86800155d95c6944"
+grammar = ["ZSTD_DECOMPRESS_TO_STRING ( <bytes_value> [ , size_limit => <size_limit> ] )"]
+reason = "the page writes the default 128 * 1024 * 1024 where the size_limit value goes ('The default and maximum supported value is 128 MiB'), so the value is read as a placeholder; the examples pass other values (size_limit => 1)"
+
+[[reading]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
 grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] )"]
@@ -4756,6 +4774,14 @@ target = "<graph_name>"
 note = "a string literal in place of <graph_name>"
 disposition = "observe"
 reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.utility.bq-show-graph-expand-schema"
+kind = "required_operand_missing"
+target = "<graph_name>"
+note = "omit <graph_name>"
+disposition = "observe"
+reason = "observe: a procedure's arguments are an expression list to the pinned parser, and with the optional start_node and flatten_results the page's grammar leaves no comma that marks the missing graph_name, so the call without it parses as a one-argument call; BigQuery checks a procedure's arguments after parsing. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.query.graph-expand"
