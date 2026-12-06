@@ -150,3 +150,19 @@ class TimedTestCase:
     stop_message: str
     expected_code: str
     expected_cancels: int
+
+
+@dataclass(frozen=True)
+class ObjectTableTestCase:
+    description: str
+    statement: str
+    connection: str | None
+    expected_match: str
+
+
+@dataclass(frozen=True)
+class FixtureTestCase:
+    description: str
+    statement: str
+    connection: str | None
+    expected_name: str

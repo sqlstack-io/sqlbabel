@@ -2502,3 +2502,61 @@ ids = [
   "bq.security_admin.alter-project-set-options.o002",
   "bq.security_admin.alter-project-set-options.o003",
 ]
+
+[[retired]]
+retired_in = "re-pin of the BigQuery ML and objectref pages fetched 2026-12-05"
+reason = "the refetched objectref page renames OBJ.MAKE_REF's operands: details now takes { <gcs_metadata> | <gdrive_metadata> } and the one-argument form takes <objectref>, so the obligations on <gcs_metadata_json> and <objectref_json> no longer derive; the renamed operands get new ids"
+ids = [
+  "bq.functions.objectref.obj-make-ref.o010",
+  "bq.functions.objectref.obj-make-ref.o011",
+  "bq.functions.objectref.obj-make-ref.o012",
+  "bq.functions.objectref.obj-make-ref.o013",
+  "bq.functions.objectref.obj-make-ref.o014",
+  "bq.functions.objectref.obj-make-ref.o018",
+]
+
+[[retired]]
+retired_in = "review of the BigQuery string, date, range and encryption forms"
+reason = "DLP_KEY_CHAIN's kms_resource_name and RANGE_SESSIONIZE's range_column are STRING literals and its partitioning_columns an ARRAY<STRING> literal on their pages, not identifiers: their identifier-class obligations no longer derive, and the operand-class obligations that read them as identifiers are reissued for the literal reading"
+ids = [
+  "bq.functions.dlp.dlp-key-chain.o003",
+  "bq.functions.dlp.dlp-key-chain.o008",
+  "bq.functions.dlp.dlp-key-chain.o009",
+  "bq.functions.range.range-sessionize.o006",
+  "bq.functions.range.range-sessionize.o008",
+  "bq.functions.range.range-sessionize.o013",
+  "bq.functions.range.range-sessionize.o015",
+  "bq.functions.range.range-sessionize.o024",
+  "bq.functions.range.range-sessionize.o025",
+  "bq.functions.range.range-sessionize.o026",
+  "bq.functions.range.range-sessionize.o027",
+]
+
+[[retired]]
+retired_in = "readings of AI.CAUSAL_EFFECT's and AI.PREDICT's table operands"
+reason = "the syntax blocks write the table and query operands as bare words (TABLE_NAME, TRAINING_TABLE, TRAINING_QUERY, PREDICTION_TABLE, PREDICTION_QUERY), which the build read as keywords; limits.toml now reads them as placeholders, so the alternatives and negative neighbours keyed on the words are reissued keyed on the placeholders"
+ids = [
+  "bq.functions.bqml.ai-causal-effect.o002",
+  "bq.functions.bqml.ai-causal-effect.o003",
+  "bq.functions.bqml.ai-causal-effect.o033",
+  "bq.functions.bqml.ai-causal-effect.o050",
+  "bq.functions.bqml.ai-predict.o002",
+  "bq.functions.bqml.ai-predict.o003",
+  "bq.functions.bqml.ai-predict.o004",
+  "bq.functions.bqml.ai-predict.o005",
+  "bq.functions.bqml.ai-predict.o012",
+  "bq.functions.bqml.ai-predict.o014",
+  "bq.functions.bqml.ai-predict.o017",
+  "bq.functions.bqml.ai-predict.o020",
+  "bq.functions.bqml.ai-predict.o022",
+]
+
+[[retired]]
+retired_in = "reading of AI.CHUNK_DOCUMENT's table operand"
+reason = "the syntax block writes the table operand as a bare word, INPUT_TABLE, which the build read as a keyword; limits.toml now reads it as a placeholder, so the alternatives and the negative neighbour keyed on the word are reissued keyed on the placeholder"
+ids = [
+  "bq.functions.bqml.ai-chunk-document.o002",
+  "bq.functions.bqml.ai-chunk-document.o003",
+  "bq.functions.bqml.ai-chunk-document.o004",
+  "bq.functions.bqml.ai-chunk-document.o023",
+]

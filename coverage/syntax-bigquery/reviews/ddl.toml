@@ -779,3 +779,20 @@ note = "Re-sign after evidence 054dcecf recorded the stage BigQuery's build sett
 "bq.ddl.create-table-clone" = "f4db9ce9489ff06d3a3da42607ac8a58ff7050823a727be26e7493acd18c9443"
 "bq.ddl.create-table-function" = "04c356126fa64f6ac55b68c7db546aa3e7d43ae9e30929f13e874b6076b469d8"
 "bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"
+
+[[review]]
+id = "bq-ddl-029"
+family = "ddl"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-model-contribution-analysis",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (b): bq-ddl-012's obligations o006, o009, o011, o014, o015, o018 and o052, and o048, still rest only on ka80445546fd0, refused 'Model options MIN_APRIORI_SUPPORT and TOP_K_INSIGHTS_BY_APRIORI_SUPPORT are both present'; the page forbids that pair, so each needs a case that sets one. o049 and o050 fill DIMENSION_ID_COLS (ARRAY<STRING>) with names, refused 'Unrecognized name', and o051's nesting cases are refused 'CREATE MODEL columns must be named'."
+
+[review.fingerprints]
+"bq.ddl.create-model-contribution-analysis" = "8d0c5e393765d8f147731a86e88b6888211914f12409b28b0979f927ba88af96"
+
+[review.definitions]
+"bq.ddl.create-model-contribution-analysis" = "3f220137f621c95217b8854f34fd7918dd19517f1cb16a7a368a93bdbbdd6b41"
