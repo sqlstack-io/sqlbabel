@@ -20,10 +20,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND,
-    INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, PARTITION_SPEC_KEY,
-    POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND, TEMPORARY_WRITE_KIND,
+    INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN,
+    REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND, TEMPORARY_WRITE_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::statement_keys::constants::PARTITION_SPEC_KEY;
 
 /// Whether `node` is the keyword `DEFAULT` in a value's place.
 fn is_default(node: &Value) -> bool {

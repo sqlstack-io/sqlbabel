@@ -10,9 +10,10 @@ use crate::databricks::conversion::_helpers::effects::catalog::{Catalog, object_
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
-    ANALYZE_STATISTICS, ANALYZE_TABLE_KEY, ANALYZE_TABLES_COMPUTED, ANALYZE_TABLES_STATISTICS,
-    INERT_STATEMENT, MAINTENANCE_RULE, NOSCAN_OPTION, REFRESH_TABLE_KEY,
+    ANALYZE_STATISTICS, ANALYZE_TABLES_COMPUTED, ANALYZE_TABLES_STATISTICS, INERT_STATEMENT,
+    MAINTENANCE_RULE, NOSCAN_OPTION,
 };
+use crate::databricks::statement_keys::constants::{ANALYZE_TABLE_KEY, REFRESH_TABLE_KEY};
 
 /// `ANALYZE TABLE name COMPUTE STATISTICS [FOR ALL COLUMNS]` and `REFRESH TABLE name`, read from a utility statement's operands: the table and then, for ANALYZE, the statistics it computes.
 pub(crate) fn table_maintenance(

@@ -34,6 +34,7 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::statement_keys::main::_refusal_keys::refusal_keys;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_statement(
@@ -191,13 +192,15 @@ pub(crate) fn effect_node(
     convert(payload, (catalog, log)).map_err(|refusal| own_key(refusal, kind, &node))
 }
 
-/// A refusal of the whole statement `node`, of kind `kind`, under the statement's own key, so it counts against that statement's form alone and not every form the node kind covers; any other refusal as it is. The own key is the first statement key: an ALTER TABLE's actions or a SET's items parse only as one kind repeated, so they share it. Each key has a `syntax:` link in coverage/translation-databricks/form-links.toml, without which the refusal would name no form.
+/// A refusal of the whole statement `node`, of kind `kind`, under the statement's own key, so it counts against that statement's form alone and not every form the node kind covers; any other refusal as it is. The own key is the first statement key `refusal_keys` holds: an ALTER TABLE's actions or a SET's items parse only as one kind repeated, so they share it. Each of those keys has a `syntax:` link or a `[[no_form]]` entry in coverage/translation-databricks/form-links.toml.
 pub(crate) fn own_key(mut refusal: Refusal, kind: &str, node: &Value) -> Refusal {
     let whole: Construct = Construct::new(ConstructFamily::Node, kind);
     if refusal.construct.as_ref() == Some(&whole)
-        && let Some(key) = statement_keys(node).first()
+        && let Some(key) = statement_keys(node)
+            .into_iter()
+            .find(|key| refusal_keys().contains(key))
     {
-        refusal.construct = Some(Construct::new(ConstructFamily::Syntax, *key));
+        refusal.construct = Some(Construct::new(ConstructFamily::Syntax, key));
     }
     refusal
 }

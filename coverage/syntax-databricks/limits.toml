@@ -9161,3 +9161,9 @@ note = "TABLE and VIEW written as one object, as the page's list runs them toget
 sql = "MSCK REPAIR TABLE t1 VIEW v1 PRIVILEGES"
 context = "raw"
 expect = "observe"
+
+[[reading]]
+form = "db.functions.array-sort"
+grammar_sha256 = "243dc23a54d2375a2acfa6fe9133da558f66344245a81a67d872d79f3a098b12"
+grammar = ["ARRAY_SORT ( <array> [ , <func> ] )"]
+reason = "the page's Syntax line writes func, but its Returns section omits it (If func is omitted, the array is sorted in ascending order), so func is read as optional; the warehouse accepts array_sort with one argument"

@@ -27,12 +27,14 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS,
     INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, MATERIALIZED_VIEW_UTILITIES,
-    QUERY_ROW_NAME, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY, SESSION_RULE,
-    SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES, TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE,
-    UTC_ZONE, WAREHOUSE_REJECTED,
+    QUERY_ROW_NAME, SESSION_RULE, SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES,
+    TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
+use crate::databricks::statement_keys::constants::{
+    QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY,
+};
 
 /// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK`, `DROP TEMPORARY VARIABLE [IF EXISTS] name`, and the utility statements on a SQL function or a table the case created.
 pub(crate) fn utility(
