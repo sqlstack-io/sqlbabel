@@ -274,7 +274,7 @@ def _with_no_over_draft(
     draft: Draft = Draft(
         form=form, kind=shared.KIND_INTERACTION_ALL, target="", note=NO_OVER_NOTE, spec=spec
     )
-    return [*drafts, draft], [*trees, shared_grammar.parse(production, config=config)]
+    return [*drafts, draft], [*trees, shared_grammar.parse(production=production, config=config)]
 
 
 def bq_definitions(
@@ -304,8 +304,9 @@ def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
     shadowed: set[str] = set()
     for key in typed:
         shadowed.update(form for form in forms if form != key and form.startswith(key))
-    styles: dict[str, dict[str, FormStyle]] = {
-        family: {
+    styles: dict[str, dict[str, FormStyle]] = {}
+    for family in FAMILIES:
+        styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family, fills=fills),
             **{
                 form: style(form=form, family=family, fills={**fills, **typed.get(form, {})})
@@ -320,8 +321,6 @@ def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
         }
-        for family in FAMILIES
-    }
     config: DialectConfig = dataclasses.replace(
         base,
         token=BQ_TOKEN,

@@ -5,11 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from scripts.grammar_obligations.classes.renderer import Renderer
-    from scripts.grammar_obligations.classes.walk import Walk
+from scripts.grammar_obligations.types import RendererClass, WalkClass
 
 
 @dataclass(frozen=True)
@@ -133,8 +131,8 @@ class DialectConfig:
     lexical_wrong: Mapping[str, str]
     lexically_distinct_wrong_fill: Mapping[str, str]
     family_styles: Mapping[str, Mapping[str, FormStyle]]
-    walk: type[Walk]
-    renderer: type[Renderer]
+    walk: WalkClass
+    renderer: RendererClass
     class_note: Callable[..., str]
     derive_trees: Callable[..., Any]
     grammar_read: Callable[..., list[str]]

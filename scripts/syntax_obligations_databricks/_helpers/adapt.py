@@ -301,8 +301,9 @@ class _DatabricksRenderer(Renderer):
 def databricks_config() -> DialectConfig:
     """The shared config with the Databricks styles, tokens, classes, readers and limits."""
     shared: DialectConfig = shared_config()
-    styles: dict[str, dict[str, FormStyle]] = {
-        family: {
+    styles: dict[str, dict[str, FormStyle]] = {}
+    for family in FAMILIES:
+        styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
                 form: style(form=form, family=family)
@@ -310,8 +311,6 @@ def databricks_config() -> DialectConfig:
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
         }
-        for family in FAMILIES
-    }
     return dataclasses.replace(
         shared,
         token=DB_TOKEN,

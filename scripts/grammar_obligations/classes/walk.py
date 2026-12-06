@@ -263,7 +263,7 @@ class Walk:
 
     def token(self, *, node: Node, where: str, omission_is_absence: bool) -> None:
         """Operand drafts; a lone operand of an option or branch gets no missing-operand case."""
-        name: str = placeholder_name(node) or template_name(node, config=self.config)
+        name: str = placeholder_name(node) or template_name(node=node, config=self.config)
         if not name:
             return
         label: str = STRING_CLASS if node.token_kind == TOKEN_LITERAL else self.operand_class(name)
@@ -320,14 +320,14 @@ class Walk:
                 note=f"{self.config.lexical_wrong[label]} in place of {node.text}",
                 spec=replace(wrong, expect=EXPECT_OBSERVE) if label in OBSERVED_WRONG else wrong,
             )
-        if template_name(node, config=self.config):
+        if template_name(node=node, config=self.config):
             self._template_alternatives(node=node, suffix=suffix)
         if name in self.definitions:
             self._definition_alternatives(node=node, name=name, suffix=suffix)
 
     def _template_alternatives(self, *, node: Node, suffix: str) -> None:
         """One case per alternative written inside a quoted template, such as `'60 hours'`."""
-        for branch, text in template_alternatives(node.text, config=self.config):
+        for branch, text in template_alternatives(literal=node.text, config=self.config):
             self.add(
                 kind=KIND_ALTERNATIVE,
                 target=self.target(text=f"{node.text}{suffix}", tail=f" → {branch}"),
@@ -368,7 +368,7 @@ class Walk:
 
     def operand_class(self, name: str) -> str:
         """The operand class of the placeholder `name` in this form."""
-        return operand_class(name, config=self.config)
+        return operand_class(name=name, config=self.config)
 
     def valid(self) -> Spec:
         """The packed positive case that contains the current position; a list item's own case."""

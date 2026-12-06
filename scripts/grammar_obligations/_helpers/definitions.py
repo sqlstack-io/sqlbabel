@@ -25,7 +25,7 @@ def definition_branches(
     *, name: str, definitions: dict[str, str], config: DialectConfig
 ) -> list[tuple[tuple[str, str], str, str]]:
     """(definition and branch, label, operand taking it) per keyword branch `name` reaches."""
-    body: tuple[Node, ...] = parse(definitions[name], config=config)
+    body: tuple[Node, ...] = parse(production=definitions[name], config=config)
     expanded: dict[int, tuple[Node, ...]] = _expansions(
         nodes=body, definitions=definitions, stack=(name,), config=config
     )
@@ -68,7 +68,7 @@ def _expansions(
             )
         name: str = placeholder_name(node)
         if node.kind == NODE_TOKEN and name in definitions and name not in stack:
-            found[id(node)] = parse(definitions[name], config=config)
+            found[id(node)] = parse(production=definitions[name], config=config)
             found.update(
                 _expansions(
                     nodes=found[id(node)],
@@ -180,7 +180,7 @@ def _written(  # noqa: PLR0913
         elif name in definitions and name not in stack:
             pieces.append(
                 _written(
-                    nodes=parse(definitions[name], config=config),
+                    nodes=parse(production=definitions[name], config=config),
                     path=(),
                     choice=choice,
                     index=index,

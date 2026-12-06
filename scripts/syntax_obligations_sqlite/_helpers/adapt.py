@@ -112,8 +112,9 @@ def sl_existing_ids(path: Path) -> dict[Key, str]:
 def sqlite_config() -> DialectConfig:
     """The shared config with the SQLite styles, tokens, operand classes and limit reader."""
     shared: DialectConfig = shared_config()
-    styles: dict[str, dict[str, FormStyle]] = {
-        family: {
+    styles: dict[str, dict[str, FormStyle]] = {}
+    for family in FAMILIES:
+        styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
                 form: style(form=form, family=family)
@@ -121,8 +122,6 @@ def sqlite_config() -> DialectConfig:
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
         }
-        for family in FAMILIES
-    }
     return dataclasses.replace(
         shared,
         token=SL_TOKEN,

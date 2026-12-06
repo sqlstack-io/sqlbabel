@@ -355,7 +355,7 @@ class Renderer:
         key: int = id(node)
         if key in choices.expand:
             return self._sequence(
-                nodes=parse(choices.expand[key], config=self.config), choices=Choices()
+                nodes=parse(production=choices.expand[key], config=self.config), choices=Choices()
             )
         text: str = choices.replace[key]
         name: str = placeholder_name(node)
@@ -513,7 +513,7 @@ class Renderer:
         fill: str = self.style.fills.get(name) or NAME_FILL.get(name) or ""
         if node.token_kind == TOKEN_LITERAL and fill and not fill.startswith("'"):
             fill = ""
-        label: str = operand_class(name, config=self.config)
+        label: str = operand_class(name=name, config=self.config)
         if not fill:
             fill = CLASS_FILL.get(STRING_CLASS if node.token_kind == TOKEN_LITERAL else label, "v1")
         if self._used.get(name):

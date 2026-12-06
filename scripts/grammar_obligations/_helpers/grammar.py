@@ -32,7 +32,7 @@ from scripts.grammar_obligations.constants import (
 from scripts.grammar_obligations.models import DialectConfig, Node
 
 
-def tokens(production: str, *, config: DialectConfig) -> list[tuple[str, str]]:
+def tokens(*, production: str, config: DialectConfig) -> list[tuple[str, str]]:
     """(kind, text) pairs of a production; a definition's `<name> ::=` head is dropped."""
     text: str = GRAMMAR_DEFINITION.sub("", production)
     pairs: list[tuple[str, str]] = [
@@ -52,9 +52,9 @@ def tokens(production: str, *, config: DialectConfig) -> list[tuple[str, str]]:
     return found
 
 
-def parse(production: str, *, config: DialectConfig) -> tuple[Node, ...]:
+def parse(*, production: str, config: DialectConfig) -> tuple[Node, ...]:
     """The top-level sequence of a production. Unbalanced brackets are kept as plain tokens."""
-    stream: list[tuple[str, str]] = tokens(production, config=config)
+    stream: list[tuple[str, str]] = tokens(production=production, config=config)
     sequence, _ = _sequence(stream=stream, start=0, closer="")
     return sequence
 
@@ -168,7 +168,7 @@ def placeholder_name(node: Node) -> str:
     return ""
 
 
-def template_name(node: Node, *, config: DialectConfig) -> str:
+def template_name(*, node: Node, config: DialectConfig) -> str:
     """Lower-cased unquoted text of a placeholder-built value like `'<num> MINUTE'`; else empty."""
     if not config.template_operands or node.kind != NODE_TOKEN or node.token_kind != TOKEN_LITERAL:
         return ""
@@ -177,9 +177,9 @@ def template_name(node: Node, *, config: DialectConfig) -> str:
     return node.text.strip("'").lower()
 
 
-def template_alternatives(literal: str, *, config: DialectConfig) -> list[tuple[str, str]]:
+def template_alternatives(*, literal: str, config: DialectConfig) -> list[tuple[str, str]]:
     """Each branch of a quoted template's choices, with the template written taking that branch."""
-    nodes: tuple[Node, ...] = parse(literal.strip(SINGLE_QUOTE), config=config)
+    nodes: tuple[Node, ...] = parse(production=literal.strip(SINGLE_QUOTE), config=config)
     found: list[tuple[str, str]] = []
     for node in filter(lambda node: node.kind == NODE_CHOICE, nodes):
         for index, branch in enumerate(node.branches):
@@ -202,7 +202,7 @@ def _template_text(*, nodes: tuple[Node, ...], picks: dict[int, int]) -> str:
     return " ".join(filter(None, words))
 
 
-def operand_class(name: str, *, config: DialectConfig) -> str:
+def operand_class(*, name: str, config: DialectConfig) -> str:
     """The operand class of a placeholder name, by the first matching rule."""
     for pattern, label in config.class_rules:
         if pattern.search(name):

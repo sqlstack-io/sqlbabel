@@ -51,7 +51,7 @@ def derive_trees(
     trees: list[tuple[Node, ...]] = []
     for index, production in enumerate(grammar):
         walk.production = index
-        trees.append(parse(production, config=config))
+        trees.append(parse(production=production, config=config))
         walk.sequence(nodes=trees[-1], where="", top=True)
         if index and not any(d.spec and d.spec.production == index for d in walk.drafts):
             walk.add(

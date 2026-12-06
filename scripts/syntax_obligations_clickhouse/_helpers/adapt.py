@@ -129,8 +129,9 @@ def ch_class_note(*, label: str, description: str, placeholder: str) -> str:
 def clickhouse_config() -> DialectConfig:
     """The shared config with the ClickHouse styles, tokens, classes, cased names and limits."""
     shared: DialectConfig = shared_config()
-    styles: dict[str, dict[str, FormStyle]] = {
-        family: {
+    styles: dict[str, dict[str, FormStyle]] = {}
+    for family in FAMILIES:
+        styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
                 form: style(form=form, family=family)
@@ -138,8 +139,6 @@ def clickhouse_config() -> DialectConfig:
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
         }
-        for family in FAMILIES
-    }
     return dataclasses.replace(
         shared,
         token=CH_TOKEN,
