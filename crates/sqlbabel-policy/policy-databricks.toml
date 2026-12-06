@@ -348,6 +348,11 @@ float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
 
 # VAR_POP runs as Spark's HashAggregate of CentralMomentAgg (updateExpressions, momentOrder 2): the
+# SKEWNESS and KURTOSIS update the same state to momentOrder 3 and 4; COVAR_POP, COVAR_SAMP and
+# REGR_SXY update Covariance's count, means and co-moment, CORR and REGR_R2 PearsonCorrelation's,
+# REGR_SXX and REGR_SYY CentralMomentAgg's of one argument over the pairs with both present, and
+# REGR_SLOPE and REGR_INTERCEPT both Covariance's and CentralMomentAgg's (linearRegression.scala and
+# Covariance.scala, Corr.scala and CentralMomentAgg.scala at the commit above). For VAR_POP: the
 # count, mean and second central moment are updated row by row in DOUBLE, in the order rows arrive,
 # and partial states merge with its mergeExpressions. The converted SQL repeats the update exactly in
 # the order DuckDB collects the rows. Recordings on release 2026.47 forced row orders by VALUES order,
@@ -362,11 +367,11 @@ reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case cl
 # computes them otherwise, so the recordings of the same rows differ from the update.
 
 [divergences.central_moment_order]
-constructs = ["fn:VAR_POP"]
+constructs = ["fn:VAR_POP", "fn:SKEWNESS", "fn:KURTOSIS", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR", "fn:REGR_SXX", "fn:REGR_SYY", "fn:REGR_SXY", "fn:REGR_R2", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "VAR_POP updates a running count, mean and second central moment row by row in DOUBLE, as Spark's CentralMomentAgg does. The converted SQL repeats that arithmetic exactly in the order DuckDB collects the rows, so its result is one Databricks itself returns for some order of the same rows: within Databricks's own row-order variation, which reaches the last digits, and further where the values share a large mean and vary little."
+reason = "VAR_POP, SKEWNESS, KURTOSIS, COVAR_POP, COVAR_SAMP, CORR and the REGR_ statistics other than REGR_COUNT, REGR_AVGX and REGR_AVGY update a running count, means and central moments or co-moments row by row in DOUBLE, as Spark's CentralMomentAgg, Covariance and PearsonCorrelation do. The converted SQL repeats that arithmetic exactly in the order DuckDB collects the rows, so its result is one Databricks itself returns for some order of the same rows: within Databricks's own row-order variation, which reaches the last digits, and further where the values share a large mean and vary little."
 
 # VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases VARIANCE, STDDEV and STD: the converted SQL
 # computes them in two passes over the rows DuckDB collects, the mean, then the sum of squared
@@ -414,7 +419,7 @@ many-rows = 124099191718
 # dominant-value paths give its total, NaN propagates and a zero total is positive.
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG"]
+constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
 replay = "warn"
 default = "allow"
 failure = "loud"
