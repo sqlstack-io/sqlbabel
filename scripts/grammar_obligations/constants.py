@@ -1937,3 +1937,9 @@ OBSERVED_NEIGHBOUR_REASON: str = (
 EQUALS_TOKEN: str = "="
 
 DOT_TOKEN: str = "."
+
+SHARED_PACKAGE: str = "scripts.grammar_obligations"
+SETATTR: str = "setattr"
+MUTATORS: frozenset[str] = frozenset(
+    {"update", "setdefault", "append", "extend", "add", "pop", "clear", "remove", "insert"}
+)

@@ -9,7 +9,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, ReceiptView
 from scripts.syntax_obligations_duckdb._helpers.adapt import duckdb_config, issued_ids, retired_ids
@@ -26,7 +25,6 @@ from scripts.syntax_obligations_duckdb.constants import (
 )
 
 
-@isolated_shared_state()
 def run_build(argv: list[str] | None = None) -> int:
     """Regenerate every family's obligations and cases, or with --check compare them."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)

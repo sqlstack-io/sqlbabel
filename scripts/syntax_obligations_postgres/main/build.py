@@ -9,7 +9,6 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, ReceiptView
 from scripts.syntax_obligations_postgres._helpers.adapt import postgres_config, retired_ids
@@ -45,7 +44,6 @@ def _issued_ids(root: Path) -> set[str]:
     return issued
 
 
-@isolated_shared_state()
 def run_build(argv: list[str] | None = None) -> int:
     """Regenerate every family's obligations and the focus forms' cases, or with --check compare."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)

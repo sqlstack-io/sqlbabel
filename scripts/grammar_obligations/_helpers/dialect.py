@@ -1,6 +1,9 @@
-"""The shared dialect config: the defaults each dialect's config replaces fields of."""
+"""The shared dialect config, and the writes to shared names a dialect must not make."""
 
 from __future__ import annotations
+
+import ast
+from pathlib import Path
 
 from scripts.grammar_obligations._helpers import derive, ids, obligations, render
 from scripts.grammar_obligations.classes.renderer import Renderer
@@ -14,11 +17,14 @@ from scripts.grammar_obligations.constants import (
     FILL_CLASSES,
     LEXICAL_WRONG,
     LEXICALLY_DISTINCT_WRONG_FILL,
+    MUTATORS,
     ONE_OF_OPTIONS,
     QUOTE_MIXED_CASE,
     REPEAT_FILLS,
     REPEATED_ITEMS,
     RESERVED_WORD,
+    SETATTR,
+    SHARED_PACKAGE,
     TEMPLATE_OPERANDS,
     TOKEN,
 )
@@ -67,3 +73,58 @@ def with_styles(
     for family, own in styles.items():
         merged.setdefault(family, {}).update(own)
     return merged
+
+
+def shared_writes(source: str) -> list[str]:
+    """Each global statement, and each set, delete or in-place change of a shared package name."""
+    tree: ast.Module = ast.parse(source)
+    shared: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(SHARED_PACKAGE):
+            shared.update(alias.asname or alias.name for alias in node.names)
+        elif isinstance(node, ast.Import):
+            shared.update(
+                (alias.asname or alias.name).split(".")[0]
+                for alias in node.names
+                if alias.name.startswith(SHARED_PACKAGE)
+            )
+    return [
+        f"{node.lineno}: {ast.unparse(node)}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Global) or not shared.isdisjoint(_written_roots(node))
+    ]
+
+
+def _written_roots(node: ast.AST) -> set[str]:
+    """The name each chain a statement or call writes in place starts from."""
+    return {_root(target) for target in _written(node)}
+
+
+def _written(node: ast.AST) -> list[ast.expr]:
+    """Attribute and item targets, setattr's object, or the object a mutating call changes."""
+    if isinstance(node, ast.Assign | ast.Delete):
+        return [target for target in node.targets if not isinstance(target, ast.Name)]
+    if isinstance(node, ast.AugAssign | ast.AnnAssign):
+        return [] if isinstance(node.target, ast.Name) else [node.target]
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        return node.args[:1] if node.func.id == SETATTR else []
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        return [node.func.value] if node.func.attr in MUTATORS else []
+    return []
+
+
+def _root(node: ast.expr) -> str:
+    """The name an attribute, item or call chain starts from."""
+    while isinstance(node, ast.Attribute | ast.Subscript | ast.Call):
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def tree_writes(*, root: Path, directory: str) -> dict[str, list[str]]:
+    """Each module under the directory that writes a shared name, with what it writes."""
+    writes: dict[str, list[str]] = {}
+    for path in sorted((root / directory).rglob("*.py")):
+        found: list[str] = shared_writes(path.read_text())
+        if found:
+            writes[str(path.relative_to(root))] = found
+    return writes

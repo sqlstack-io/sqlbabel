@@ -106,8 +106,21 @@ class CheckedBuildersTestCase:
 class OneProcessTestCase:
     description: str
     dialect: str
-    unisolated: bool
     expected_outcomes: list[str]
+
+
+@dataclass(frozen=True)
+class SharedWriteTestCase:
+    description: str
+    source: str
+    expected_writes: list[str]
+
+
+@dataclass(frozen=True)
+class SharedWriteTreeTestCase:
+    description: str
+    directory: str
+    expected_writes: dict[str, list[str]]
 
 
 @dataclass(frozen=True)
