@@ -6573,6 +6573,42 @@ note = "omit <format_clause>"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the format clause is optional: CAST ( expression AS TIMESTAMP ) without it is the documented form (conversion_functions, CAST AS TIMESTAMP), so the text without its format clause is another documented form; the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
+[[reading]]
+form = "bq.functions.bqml.ai-causal-effect"
+grammar_sha256 = "29df800d50708252a44eacbd007a25769ad3a282df1a2861d8846ed88f3f7872"
+grammar = ["AI.CAUSAL_EFFECT ( { TABLE <TABLE_NAME> | ( <query_statement> ) } , data_col => <DATA_COL> , timestamp_col => <TIMESTAMP_COL> , intervention_timestamp => <INTERVENTION_TIMESTAMP> [ , id_cols => <ID_COLS> ] [ , confidence_level => <CONFIDENCE_LEVEL> ] [ , output_time_series => <OUTPUT_TIME_SERIES> ] [ , num_post_intervention_points => <NUM_POST_INTERVENTION_POINTS> ] )"]
+reason = "the syntax block writes the table operand as a bare word, TABLE_NAME, which the Arguments list names as the table that contains the time series data; it is a placeholder, not a keyword"
+
+[[reading]]
+form = "bq.functions.bqml.ai-predict"
+grammar_sha256 = "0f5cf02908ae127a50a4d575fde372214a79da067d424addbdbf388141343872"
+grammar = ["AI.PREDICT ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } [ , label_col => 'LABEL_COL' ] [ , n_ensembles => <NUM_ENSEMBLES> ] )"]
+reason = "the syntax block writes the training and prediction operands as bare words (TRAINING_TABLE, TRAINING_QUERY, PREDICTION_TABLE, PREDICTION_QUERY), which the Arguments list names as the table or query to read; they are placeholders, not keywords, as the corrected TabFM AI.EVALUATE block reads them"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-causal-effect"
+kind = "required_operand_missing"
+target = "<TABLE_NAME>"
+note = "omit <TABLE_NAME>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-predict"
+kind = "required_operand_missing"
+target = "<TRAINING_TABLE>"
+note = "omit <TRAINING_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-predict"
+kind = "required_operand_missing"
+target = "<PREDICTION_TABLE>"
+note = "omit <PREDICTION_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
 [[limit]]
 form = "bq.functions.bqml.ml-predict"
 kind = "alternative"
@@ -7280,6 +7316,116 @@ context = "raw"
 reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
 
 [[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 20 AS NUM_RANK_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "option_present"
+target = "[ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = ""
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_QUANTILES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_QUANTILES_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_VALUES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_VALUES_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<CATEGORICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid expression"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.2 AS CATEGORICAL_DEFAULT_THRESHOLD ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<CATEGORICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS>…"
+note = "a valid data_type"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 'L_INFTY' AS CATEGORICAL_METRIC_TYPE ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.2 AS NUMERICAL_DEFAULT_THRESHOLD ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUMERICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid data_type"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 'JENSEN_SHANNON_DIVERGENCE' AS NUMERICAL_METRIC_TYPE ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<THRESHOLDS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( [ STRUCT ( 'c1' , 0.15 ) ] AS THRESHOLDS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS , 20 AS NUM_RANK_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
 form = "bq.functions.bqml.ml-transform"
 kind = "nesting_depth"
 note = "query operands nested; no documented bound"
@@ -7558,3 +7704,115 @@ close = ")"
 outer_close = ") , 'c1' , 'apples' )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no STRING column to rank; this one nests s1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-detect-anomalies"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-detect-anomalies / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . DETECT_ANOMALIES ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' , target_last_n_points => 10 )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-evaluate"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-evaluate / Syntax / TimesFM"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . EVALUATE ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , TABLE SQLQUACK_DATASET.ts1 , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-forecast"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-forecast / Syntax / Univariate"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . FORECAST ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-causal-effect"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-causal-effect / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . CAUSAL_EFFECT ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' , intervention_timestamp => TIMESTAMP '2024-02-01 00:00:00+00' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-key-drivers"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-key-drivers / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . KEY_DRIVERS ( ("
+open = "SELECT * FROM ("
+core = "SELECT c1 , s1 , v1 , b1 FROM SQLQUACK_DATASET.kd1"
+close = ")"
+outer_close = ") , metric_col => 'v1' , dimension_cols => [ 'c1' , 's1' ] , interest_label_col => 'b1' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no metric, dimension or interest-label column; this one nests kd1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-predict"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-predict / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . PREDICT ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , TABLE SQLQUACK_DATASET.t2 , label_col => 'v1' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no feature or label column; this one nests t1 and names its label"
+
+[[limit]]
+form = "bq.functions.search.vector-search"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.search-functions / `VECTOR_SEARCH`"
+depths = [2, 8]
+outer_open = "SELECT * FROM VECTOR_SEARCH ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.vs1"
+close = ")"
+outer_close = ") , 'emb' , TABLE SQLQUACK_DATASET.vs1 )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no emb column to search; this one nests vs1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, whose one unnamed column has no counterpart in the study table; this one nests t1"

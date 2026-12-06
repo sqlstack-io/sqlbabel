@@ -623,6 +623,16 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
         "num_array_length_quantiles": "10",
         "top_k": "3",
     },
+    "bq.functions.bqml.ml-validate-data-drift": {
+        "`project_id.dataset.base_table_name`": PATH_TABLE_FILL,
+        "`project_id.dataset.study_table_name`": PATH_TABLE_FILL,
+        "base_query_statement": TABLE_QUERY,
+        "study_query_statement": TABLE_QUERY,
+        "num_histogram_buckets": "5",
+        "num_quantiles_histogram_buckets": "5",
+        "num_values_histogram_buckets": "5",
+        "num_rank_histogram_buckets": "20",
+    },
     "bq.functions.bqml.ml-tfdv-describe": {
         "num_histogram_buckets": "10",
         "num_quantiles_histogram_buckets": "10",
@@ -740,6 +750,7 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "return_details": "TRUE",
     },
     "bq.functions.bqml.ai-causal-effect": {
+        "table_name": AI_SERIES_TABLE,
         "query_statement": AI_SERIES_QUERY,
         "data_col": "'v1'",
         "timestamp_col": "'ts'",
@@ -779,6 +790,13 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "future_covariate_cols": "'x1'",
         "forecast_end_timestamp": "TIMESTAMP '2024-05-01 00:00:00+00'",
         "output_historical_time_series": "TRUE",
+    },
+    "bq.functions.bqml.ai-predict": {
+        "training_table": TABLE_FILL,
+        "prediction_table": f"{DATASET_TOKEN}.t2",
+        "training_query": TABLE_QUERY,
+        "prediction_query": f"SELECT * FROM {DATASET_TOKEN}.t2",
+        "num_ensembles": "8",
     },
     "bq.functions.bqml.ai-key-drivers": {
         "table_name": f"{DATASET_TOKEN}.kd1",
@@ -1033,6 +1051,7 @@ FORM_CLAUSES: dict[str, dict[str, str]] = {
     "bq.functions.bqml.ml-explain-predict": {"[ , ... ]": ", 0.5 AS THRESHOLD"},
     "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
     "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
+    "bq.functions.bqml.ml-validate-data-drift": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-skew": {"[ , ... ]": ", 0.2 AS NUMERICAL_DEFAULT_THRESHOLD"},
     "bq.expressions.operators.op-concat": {"[ || ... ]": "|| 1"},
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},

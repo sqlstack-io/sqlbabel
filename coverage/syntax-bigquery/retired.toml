@@ -2531,3 +2531,22 @@ ids = [
   "bq.functions.range.range-sessionize.o026",
   "bq.functions.range.range-sessionize.o027",
 ]
+
+[[retired]]
+retired_in = "readings of AI.CAUSAL_EFFECT's and AI.PREDICT's table operands"
+reason = "the syntax blocks write the table and query operands as bare words (TABLE_NAME, TRAINING_TABLE, TRAINING_QUERY, PREDICTION_TABLE, PREDICTION_QUERY), which the build read as keywords; limits.toml now reads them as placeholders, so the alternatives and negative neighbours keyed on the words are reissued keyed on the placeholders"
+ids = [
+  "bq.functions.bqml.ai-causal-effect.o002",
+  "bq.functions.bqml.ai-causal-effect.o003",
+  "bq.functions.bqml.ai-causal-effect.o033",
+  "bq.functions.bqml.ai-causal-effect.o050",
+  "bq.functions.bqml.ai-predict.o002",
+  "bq.functions.bqml.ai-predict.o003",
+  "bq.functions.bqml.ai-predict.o004",
+  "bq.functions.bqml.ai-predict.o005",
+  "bq.functions.bqml.ai-predict.o012",
+  "bq.functions.bqml.ai-predict.o014",
+  "bq.functions.bqml.ai-predict.o017",
+  "bq.functions.bqml.ai-predict.o020",
+  "bq.functions.bqml.ai-predict.o022",
+]
