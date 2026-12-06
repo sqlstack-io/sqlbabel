@@ -92,6 +92,7 @@ class Renderer:
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
+        self._in_other_branch: bool = False
 
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The submissions of a case spec; most specs give one, some give several."""
@@ -455,6 +456,10 @@ class Renderer:
             return []
         node, index, chosen = self._last_choice
         distinct: bool = self.style.distinct_list_items
+        if distinct and self._in_other_branch:
+            # A list inside the branch written in place of a copy copies its own item, so writing
+            # distinct items never recurses without end.
+            return []
         copies: bool = chosen == item or (distinct and bool(item) and chosen[-len(item) :] == item)
         if not copies or len(node.branches) == 1:
             return []
@@ -465,7 +470,11 @@ class Renderer:
             if not (distinct or _keywords_only(following)):
                 continue
             keywords: int = len(self._keywords)
-            other: list[str] = self._sequence(nodes=following, choices=choices)
+            self._in_other_branch = distinct
+            try:
+                other: list[str] = self._sequence(nodes=following, choices=choices)
+            finally:
+                self._in_other_branch = False
             if other != chosen:
                 return other
             del self._keywords[keywords:]
