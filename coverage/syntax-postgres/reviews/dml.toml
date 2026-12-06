@@ -369,3 +369,20 @@ note = "Re-read after copied list names were counted as written, against evidenc
 "pg.dml.copy.pre-9-0-from" = "bcda80f9d1e52716c42d1dbafea4eb5ac39e2bd984367fb13afef1683c21cd89"
 "pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
 "pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
+
+[[review]]
+id = "pg-dml-018"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T17:49:25Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.pre-9-0-from",
+]
+note = "Re-read after FORCE NOT NULL's list was given its own second placeholder, against evidence 6d4a57ee (the merge of 3b0a3bf6, same PostgreSQL tree) and the pinned sql-copy page, whose Compatibility synopsis for COPY FROM reads [ CSV ... [ FORCE NOT NULL column_name [, ...] ] ]. The reading writes the list's second item out as <copied_column_name>, which means the same as the page's [, ...] and adds no keyword. The all-options accept case now ends ( c1 , c2 ) ... FORCE NOT NULL c1 , c2, naming only columns inside the copied list, which resolves the c3 note on pg-dml-017; it combines BINARY with CSV and DELIMITER, so it rests on the parse alone, as before, and its receipt stops at relation t1 does not exist. Single-item FORCE NOT NULL c1, and the quoted (\"c2 Q\") and quoted reserved (\"SELECT\") second items without a column list, are accepted up to the same missing table. PostgreSQL refuses each neighbour as a syntax error: FORCE NOT NULL with no column, a trailing comma, a string literal ('v1') as either item, an unquoted reserved word (SELECT) as the second item, and FORCE NOT without NULL. The 11 obligations against the old item are retired in one group and reissued under new ids; all 74 required obligations are met. That FORCE NOT NULL takes only copied columns is a server check (42P10, FORCE_NOT_NULL column not referenced by COPY), not something the page documents; the limit's reason now says so, and no recorded receipt reaches that check. The earlier approval (pg-dml-017) stands."
+
+[review.fingerprints]
+"pg.dml.copy.pre-9-0-from" = "0cdf2478f5933a7f8634d3a3ffd929da99f84bb6a149f3dac539ed03e97d6ead"
+
+[review.definitions]
+"pg.dml.copy.pre-9-0-from" = "64cb82ab61f01144ddfceacf07d744f76d41ad6ee5a4f5203be9b5b342a7abe7"
