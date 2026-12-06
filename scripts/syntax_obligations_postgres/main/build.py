@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -15,7 +17,12 @@ from scripts.syntax_obligations_postgres._helpers.cases import (
     receipt_view,
     write_family,
 )
-from scripts.syntax_obligations_postgres._helpers.files import restore, snapshot
+from scripts.syntax_obligations_postgres._helpers.files import (
+    merged_copy,
+    restore,
+    snapshot,
+    stale_files,
+)
 from scripts.syntax_obligations_postgres.constants import (
     DEFAULT_FOCUS,
     DEFAULT_ROOT,
@@ -38,11 +45,37 @@ def _issued_ids(root: Path) -> set[str]:
 
 
 def run_build(argv: list[str] | None = None) -> int:
-    """Regenerate every family's obligations and the focus forms' cases."""
+    """Regenerate every family's obligations and the focus forms' cases, or with --check compare."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--focus", type=Path, default=DEFAULT_FOCUS)
+    parser.add_argument(
+        "--evidence",
+        type=Path,
+        help="with --check: the directory whose receipts/ the build reads and cases/ it writes",
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="write nothing; fail when a committed file differs"
+    )
     arguments: argparse.Namespace = parser.parse_args(argv)
+    if arguments.evidence is not None and not arguments.check:
+        parser.error("--evidence is for --check")
+    if arguments.check:
+        evidence: Path = arguments.evidence or arguments.root
+        with tempfile.TemporaryDirectory() as directory:
+            built: Path = merged_copy(root=arguments.root, evidence=evidence, into=Path(directory))
+            _build(root=built, focus_file=arguments.focus, previous=_issued_ids(built))
+            stale: list[Path] = stale_files(root=arguments.root, evidence=evidence, built=built)
+        for path in stale:
+            print(
+                f"stale: {path} is missing, differs, or is not written by the build",
+                file=sys.stderr,
+            )
+        print(
+            f"dialect cases: {arguments.root}: {len(stale)} stale files; "
+            "run without --check to regenerate"
+        )
+        return 1 if stale else 0
     previous: set[str] = _issued_ids(arguments.root)
     kept: dict[Path, bytes] = snapshot(arguments.root)
     try:
