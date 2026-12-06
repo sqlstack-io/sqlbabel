@@ -1148,7 +1148,7 @@ GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
     **dict.fromkeys(
         tuple(
-            f"bq.functions.bqml.ml-{name}" for name in ("predict", "confusion-matrix", "evaluate")
+            f"bq.functions.bqml.ml-{name}" for name in ("predict", "confusion-matrix")
         ),
         {"[ , ... ]": ", 1 AS TRIAL_ID"},
     ),
