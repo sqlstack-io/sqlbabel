@@ -1513,3 +1513,58 @@ note = "Review against evidence f8bd7f74 and the pinned pages (every source page
 "bq.functions.bqml.ml-generate-text" = "5400ea6f4356fe7ecbd34f799d1ad3da406b5b865f57257b921098ed5dbb4c3b"
 "bq.functions.bqml.ml-translate" = "7fda267b71790ac1a607bfafc0f46070ea687870f7bdbc41660bddc243ff960f"
 "bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
+
+[[review]]
+id = "bq-functions-030"
+family = "functions"
+parser_tree = "22c6d5c7cf5c0ccc45ed924e44c15a7f5c77c186"
+reviewed_utc = "2026-12-06T11:18:44Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-generate-embedding",
+  "bq.functions.bqml.ai-generate-table",
+  "bq.functions.bqml.ai-generate-text",
+  "bq.functions.bqml.ml-evaluate",
+  "bq.functions.bqml.ml-generate-embedding",
+  "bq.functions.bqml.ml-generate-text",
+  "bq.functions.bqml.ml-translate",
+  "bq.functions.bqml.ml-understand-text",
+]
+note = "Fixes-only check of bq-functions-029 against evidence b668503e and the pinned pages; every required obligation is met and every syntax_error receipt rejected. The build now refuses a case that writes one STRUCT setting field twice, and no accept case of these forms does. ai-generate-embedding: Each setting list continues with a different field; START_SECOND and END_SECOND are written together; the matrix factorization STRUCT is optional, as the page's example AI.GENERATE_EMBEDDING(MODEL `mydataset.my_mf_model`) calls it. ai-generate-table: Each setting list continues with a different field. ai-generate-text: Each setting list continues with a different field; MAX_OUTPUT_TOKENS is filled with 1024, inside every block's range. ml-evaluate: The time-series fields are one list in any order: STRUCT ( 0.9 AS CONFIDENCE_LEVEL , FALSE AS PERFORM_AGGREGATION ) runs on the ARIMA_PLUS m7 and is accepted, and no time-series case carries TRIAL_ID; TRIAL_ID with THRESHOLD on the logistic m4 is accepted. ml-generate-embedding: Each setting list continues with a different field; START_SECOND and END_SECOND are one list item, written together, as each requires the other. ml-generate-text: Each setting list continues with a different field; MAX_OUTPUT_TOKENS is filled with 1024, inside every block's range. ml-translate: TRANSLATE_TEXT is always written with a TARGET_LANGUAGE_CODE ('zh-CN') and DETECT_LANGUAGE alone, as the page's Arguments say. The parser now refuses an alias on a parenthesized tuple's items, as GoogleSQL does, so the no-STRUCT negative ( 'TRANSLATE_TEXT' AS TRANSLATE_MODE , 'zh-CN' AS TARGET_LANGUAGE_CODE ) is rejected, matching its syntax_error receipt. ml-understand-text: Each setting list continues with a different field."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-generate-embedding" = "873a71c6ec67772c328821a71d262dd36981b6717abb636f22ac8fc24dee47e6"
+"bq.functions.bqml.ai-generate-table" = "c6fd368e32bc57e4109b7ee9713b735193e736a915585f86ace8f80b62aefce8"
+"bq.functions.bqml.ai-generate-text" = "517a31f7e5a7c65f7d19c8ecc59710fa6ea760e04cf02ae52ffcd98c4672de3a"
+"bq.functions.bqml.ml-evaluate" = "29b5b3d8ff5e14a3e1007c3d841559cb9b2326c5091f7c765bace220d567da59"
+"bq.functions.bqml.ml-generate-embedding" = "24fb39c574ca44549d7cc740953608e90be4afbed9b738d02df4cef21979e296"
+"bq.functions.bqml.ml-generate-text" = "41bef4c0802d5c4f073bbdbe003514b8c56ffd6b9e37be9f6b5f757e9ebcc1f5"
+"bq.functions.bqml.ml-translate" = "a10ff37d0521c09f531796b10a348bd2edd0a3f083bf63945c29ad3e4f1ee4e0"
+"bq.functions.bqml.ml-understand-text" = "17f182bae49016084520edf183ad182a7db39c2c0a53f4e4d9f89519f4f798b4"
+
+[review.definitions]
+"bq.functions.bqml.ai-generate-embedding" = "519b94ef13eb6678b0261dce747102054642044954304a2f43fe19afd9ad8e98"
+"bq.functions.bqml.ai-generate-table" = "110c41e2d9c292ddbe67fbc3892a9d672ef7ee2e0819849e7c9c1d1a64e7d769"
+"bq.functions.bqml.ai-generate-text" = "28fa52a140357d7e0fad78ea434a26c1ffc7e8efcbeddc211589a1c3f92192cd"
+"bq.functions.bqml.ml-evaluate" = "82cbef7a438a74189973f2f585846466c71e028283f664ec5601f34dc62e4789"
+"bq.functions.bqml.ml-generate-embedding" = "89bf7fe69e0fb054666cec42ac16175230c2b344eca37fba7d58818e7de05dc7"
+"bq.functions.bqml.ml-generate-text" = "5400ea6f4356fe7ecbd34f799d1ad3da406b5b865f57257b921098ed5dbb4c3b"
+"bq.functions.bqml.ml-translate" = "0c66211b4429aad76934195dab8c237f18edbcbbb29dc590890bf84a418e7344"
+"bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
+
+[[review]]
+id = "bq-functions-031"
+family = "functions"
+parser_tree = "22c6d5c7cf5c0ccc45ed924e44c15a7f5c77c186"
+reviewed_utc = "2026-12-06T11:18:44Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-search",
+]
+note = "Fixes-only check of bq-functions-029 against evidence b668503e and the pinned pages; every required obligation is met and every syntax_error receipt rejected. The build now refuses a case that writes one STRUCT setting field twice, and no accept case of these forms does. ai-search: Changes requested, unchanged: mode is now optional, as the signature marks it, but every valid case is still refused at analysis: the table input with 'No generation expression found for the column_to_search', the query input with 'Unsupported query pattern', and a name in place of TABLE with 'No matching signature'. The fixture needs a column with an embedding generation expression."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-search" = "4c99daad3d8503aa4d670233426eb075631e989df44b3d31a7552cca4662a91a"
+
+[review.definitions]
+"bq.functions.bqml.ai-search" = "7aaebcf153cd87f426c668cacdd45442c2a1f5aab745b46e0b937bb92ee6d7b7"
