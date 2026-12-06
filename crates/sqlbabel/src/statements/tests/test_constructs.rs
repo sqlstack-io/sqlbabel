@@ -60,6 +60,67 @@ const SNOWFLAKE_FIXTURE_PROBED: &[&str] = &[
 /// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
 const TIMESTAMP_PROBED: &[&str] = &["cast:TIMESTAMP", "cast:TIMESTAMPNTZ", "cast:TIMESTAMPTZ"];
 
+/// Keys of how a Databricks statement writes a type name or operator that shares its node with another form's: TIME with or without a precision, the timestamp type names, `=` or `==`, and `NOT` or `!`.
+const WRITTEN_PROBED: &[&str] = &[
+    "spelling:eq_double",
+    "spelling:eq_single",
+    "spelling:not_bang",
+    "spelling:not_keyword",
+    "spelling:time_with_precision",
+    "spelling:time_without_precision",
+    "spelling:timestamp_ltz_type",
+    "spelling:timestamp_ntz_literal",
+    "spelling:timestamp_ntz_type",
+    "spelling:timestamp_type",
+    "spelling:timestamp_without_time_zone",
+];
+
+/// Keys of an ARRAY cast's target and its element types, and of a SELECT without FROM.
+const ELEMENT_PROBED: &[&str] = &[
+    "cast:ARRAY",
+    "cast:BIGINT",
+    "cast:DOUBLE",
+    "spelling:select_without_from",
+];
+
+/// Keys a cast writes, and the spelling of a number with a type suffix.
+const CAST_PROBED: &[&str] = &[
+    "cast:BIGINT",
+    "cast:DECIMAL",
+    "cast:FLOAT",
+    "node:cast",
+    "spelling:bigint_literal",
+];
+
+/// Keys of a STRUCT type, which the classifier names OBJECT, and of the OBJECT type.
+const OBJECT_PROBED: &[&str] = &["cast:OBJECT", "spelling:object_type"];
+
+/// Keys that tell apart the forms one Databricks node stands for: IN, LIKE, ILIKE, RLIKE, an interval literal and COLLATE.
+const SHAPE_PROBED: &[&str] = &[
+    "call:RLIKE",
+    "spelling:ilike_pattern",
+    "spelling:ilike_quantified",
+    "spelling:in_list",
+    "spelling:in_subquery",
+    "spelling:interval_day_time",
+    "spelling:interval_year_month",
+    "spelling:like_pattern",
+    "spelling:like_quantified",
+    "spelling:order_by_collate_utf8_lcase",
+    "spelling:regexp",
+    "spelling:rlike",
+];
+
+/// Keys of how a Databricks statement writes names and comments.
+const NAME_PROBED: &[&str] = &[
+    "spelling:alias_column_list",
+    "spelling:alias_without_as",
+    "spelling:backquoted_identifier",
+    "spelling:block_comment",
+    "spelling:plain_identifier",
+    "spelling:qualified_column",
+];
+
 /// Keys of Databricks query forms the tree alone does not tell apart: typed number suffixes, raw strings, pipes, stars, EXCEPT, aliases, FILTER, join hints, table functions and GROUPING SETS.
 const QUERY_PROBED: &[&str] = &[
     "fn:GROUPING_SETS",
@@ -196,6 +257,296 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:smallint_literal",
                 "spelling:tinyint_literal",
             ],
+        },
+        ProbedConstructsTestCase {
+            description: "a number with a type suffix keys its spelling, not a cast",
+            query: "SELECT 5L AS a , 3F AS b , 12.3BD AS c FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["spelling:bigint_literal"],
+        },
+        ProbedConstructsTestCase {
+            description: "a written cast beside a number with a type suffix keeps its cast keys",
+            query: "SELECT 5L AS a , CAST ( x1 AS BIGINT ) AS b FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["cast:BIGINT", "node:cast", "spelling:bigint_literal"],
+        },
+        ProbedConstructsTestCase {
+            description: "a cast to OBJECT keys the OBJECT type, not the STRUCT one",
+            query: "SELECT CAST ( x1 AS OBJECT < a : DOUBLE , b : STRING > ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "a cast to STRUCT keys the STRUCT type, and a column named object compared with < no OBJECT type",
+            query: "SELECT CAST ( x1 AS STRUCT < a : DOUBLE > ) AS r , object < 2 AS s FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["cast:OBJECT"],
+        },
+        ProbedConstructsTestCase {
+            description: "IN of a list and IN of a query key their own shapes",
+            query: "SELECT x1 IN ( 1 , 2 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_list"],
+        },
+        ProbedConstructsTestCase {
+            description: "IN of a query keys no list",
+            query: "SELECT x1 IN ( SELECT 1 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_subquery"],
+        },
+        ProbedConstructsTestCase {
+            description: "LIKE of one pattern and ILIKE ANY of a list key their own shapes",
+            query: "SELECT x1 LIKE 'a%' AS r , x1 ILIKE ANY ( 'a%' , 'b%' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:ilike_quantified", "spelling:like_pattern"],
+        },
+        ProbedConstructsTestCase {
+            description: "the RLIKE operator keys its spelling, not RLIKE's positional call",
+            query: "SELECT x1 RLIKE 'a' AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:rlike"],
+        },
+        ProbedConstructsTestCase {
+            description: "the REGEXP operator keys its spelling, and RLIKE called with arguments its call",
+            query: "SELECT x1 REGEXP 'a' AS r , RLIKE ( x1 , 'b' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["call:RLIKE", "spelling:regexp"],
+        },
+        ProbedConstructsTestCase {
+            description: "an interval's qualifier keys year-month or day-time",
+            query: "SELECT INTERVAL '1-2' YEAR TO MONTH AS r , INTERVAL '3' MONTH AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_year_month"],
+        },
+        ProbedConstructsTestCase {
+            description: "a day or hour interval keys day-time",
+            query: "SELECT INTERVAL '3' DAY AS r , INTERVAL '1 02' DAY TO HOUR AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_day_time"],
+        },
+        ProbedConstructsTestCase {
+            description: "COLLATE on an ordering key keys ORDER BY ... COLLATE, on a value it does not",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY x1 COLLATE UTF8_LCASE , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:order_by_collate_utf8_lcase"],
+        },
+        ProbedConstructsTestCase {
+            description: "an ordering key collated other than UTF8_LCASE keys no UTF8_LCASE ordering",
+            query: "SELECT x1 FROM input ORDER BY LOWER ( x1 ) COLLATE UTF8_BINARY , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "COLLATE on a value alone keys no ordering",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "unquoted column names and aliases with AS key only plain names",
+            query: "SELECT x1 AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "backquoted names, a qualified column and an alias without AS key their spellings",
+            query: "SELECT input.x1 a , `x1` AS `b c` FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &[
+                "spelling:alias_without_as",
+                "spelling:backquoted_identifier",
+                "spelling:plain_identifier",
+                "spelling:qualified_column",
+            ],
+        },
+        ProbedConstructsTestCase {
+            description: "a block comment keys its spelling, one inside a string does not",
+            query: "SELECT /* a /* nested */ note */ '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:block_comment", "spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "a string holding /* keys no comment",
+            query: "SELECT '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "a block comment after the statement's last token keys its spelling",
+            query: "SELECT x1 AS a FROM input ORDER BY ordinal /* trailing */",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:block_comment", "spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "= keys its spelling, not ==",
+            query: "SELECT x1 = 1 AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:eq_single"],
+        },
+        ProbedConstructsTestCase {
+            description: "== keys its spelling, not =",
+            query: "SELECT x1 == 1 AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:eq_double"],
+        },
+        ProbedConstructsTestCase {
+            description: "! keys its spelling, not NOT",
+            query: "SELECT ! ( x1 > 1 ) AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:not_bang"],
+        },
+        ProbedConstructsTestCase {
+            description: "NOT keys its spelling, not !",
+            query: "SELECT NOT ( x1 > 1 ) AS a FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:not_keyword"],
+        },
+        ProbedConstructsTestCase {
+            description: "TIME ( p ) keys the precision, and a TIME literal no TIME type spelling",
+            query: "SELECT CAST ( x1 AS TIME(3) ) AS r , TIME '12:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:time_with_precision"],
+        },
+        ProbedConstructsTestCase {
+            description: "TIME without a precision keys no precision",
+            query: "SELECT CAST ( x1 AS TIME ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:time_without_precision"],
+        },
+        ProbedConstructsTestCase {
+            description: "TIMESTAMP_LTZ keys its own name, apart from TIMESTAMP, and its literal neither",
+            query: "SELECT CAST ( x1 AS TIMESTAMP_LTZ ) AS r , TIMESTAMP_LTZ '2026-01-01 00:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_ltz_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "TIMESTAMP keys its own name, apart from TIMESTAMP_LTZ",
+            query: "SELECT CAST ( x1 AS TIMESTAMP ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "TIMESTAMP_NTZ, TIMESTAMP WITHOUT TIME ZONE and a TIMESTAMP_NTZ literal key apart",
+            query: "SELECT CAST ( x1 AS TIMESTAMP WITHOUT TIME ZONE ) AS r , TIMESTAMP_NTZ '2026-01-01 00:00:00' AS s FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &[
+                "spelling:timestamp_ntz_literal",
+                "spelling:timestamp_without_time_zone",
+            ],
+        },
+        ProbedConstructsTestCase {
+            description: "a cast to TIMESTAMP_NTZ keys its name, not its literal's",
+            query: "SELECT CAST ( x1 AS TIMESTAMP_NTZ ) AS r FROM input ORDER BY ordinal",
+            probed: WRITTEN_PROBED,
+            expected_keys: &["spelling:timestamp_ntz_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "an ARRAY cast keys its element type, nested arrays too",
+            query: "SELECT CAST ( array ( x1 ) AS ARRAY<BIGINT> ) AS a , CAST ( NULL AS ARRAY<ARRAY<DOUBLE>> ) AS b FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &["cast:ARRAY", "cast:BIGINT", "cast:DOUBLE"],
+        },
+        ProbedConstructsTestCase {
+            description: "a SELECT of expressions without FROM keys it",
+            query: "SELECT 1 AS a , CAST ( NULL AS BIGINT ) AS b",
+            probed: ELEMENT_PROBED,
+            expected_keys: &["cast:BIGINT", "spelling:select_without_from"],
+        },
+        ProbedConstructsTestCase {
+            description: "a subquery without FROM inside a query with FROM keys no SELECT without FROM",
+            query: "SELECT x1 IN ( SELECT 1 ) AS r FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "an alias naming a column list keys it",
+            query: "SELECT posexplode ( array ( x1 ) ) AS ( p , v ) FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:alias_column_list", "spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "a number with a type suffix keys its spelling, not a cast",
+            query: "SELECT 5L AS a , 3F AS b , 12.3BD AS c FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["spelling:bigint_literal"],
+        },
+        ProbedConstructsTestCase {
+            description: "a written cast beside a number with a type suffix keeps its cast keys",
+            query: "SELECT 5L AS a , CAST ( x1 AS BIGINT ) AS b FROM input ORDER BY ordinal",
+            probed: CAST_PROBED,
+            expected_keys: &["cast:BIGINT", "node:cast", "spelling:bigint_literal"],
+        },
+        ProbedConstructsTestCase {
+            description: "a cast to OBJECT keys the OBJECT type, not the STRUCT one",
+            query: "SELECT CAST ( x1 AS OBJECT < a : DOUBLE , b : STRING > ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "a cast to STRUCT keys the STRUCT type, and a column named object compared with < no OBJECT type",
+            query: "SELECT CAST ( x1 AS STRUCT < a : DOUBLE > ) AS r , object < 2 AS s FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["cast:OBJECT"],
+        },
+        ProbedConstructsTestCase {
+            description: "IN of a list and IN of a query key their own shapes",
+            query: "SELECT x1 IN ( 1 , 2 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_list"],
+        },
+        ProbedConstructsTestCase {
+            description: "IN of a query keys no list",
+            query: "SELECT x1 IN ( SELECT 1 ) AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:in_subquery"],
+        },
+        ProbedConstructsTestCase {
+            description: "LIKE of one pattern and ILIKE ANY of a list key their own shapes",
+            query: "SELECT x1 LIKE 'a%' AS r , x1 ILIKE ANY ( 'a%' , 'b%' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:ilike_quantified", "spelling:like_pattern"],
+        },
+        ProbedConstructsTestCase {
+            description: "the RLIKE operator keys its spelling, not RLIKE's positional call",
+            query: "SELECT x1 RLIKE 'a' AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:rlike"],
+        },
+        ProbedConstructsTestCase {
+            description: "the REGEXP operator keys its spelling, and RLIKE called with arguments its call",
+            query: "SELECT x1 REGEXP 'a' AS r , RLIKE ( x1 , 'b' ) AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["call:RLIKE", "spelling:regexp"],
+        },
+        ProbedConstructsTestCase {
+            description: "an interval's qualifier keys year-month or day-time",
+            query: "SELECT INTERVAL '1-2' YEAR TO MONTH AS r , INTERVAL '3' MONTH AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_year_month"],
+        },
+        ProbedConstructsTestCase {
+            description: "a day or hour interval keys day-time",
+            query: "SELECT INTERVAL '3' DAY AS r , INTERVAL '1 02' DAY TO HOUR AS s FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:interval_day_time"],
+        },
+        ProbedConstructsTestCase {
+            description: "COLLATE on an ordering key keys ORDER BY ... COLLATE, on a value it does not",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY x1 COLLATE UTF8_LCASE , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &["spelling:order_by_collate_utf8_lcase"],
+        },
+        ProbedConstructsTestCase {
+            description: "an ordering key collated other than UTF8_LCASE keys no UTF8_LCASE ordering",
+            query: "SELECT x1 FROM input ORDER BY LOWER ( x1 ) COLLATE UTF8_BINARY , ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
+            description: "COLLATE on a value alone keys no ordering",
+            query: "SELECT x1 COLLATE UTF8_BINARY AS r FROM input ORDER BY ordinal",
+            probed: SHAPE_PROBED,
+            expected_keys: &[],
         },
         ProbedConstructsTestCase {
             description: "a pipe, a qualified star and a table alias's column list key their spellings",

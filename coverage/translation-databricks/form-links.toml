@@ -3,8 +3,7 @@
 # that name, in the same shape. This file links everything else. A [[link]] applies when the statement
 # uses every one of its constructs. A [[no_form]] construct is part of other forms' grammar and names no
 # form itself. Every construct a recorded statement uses must be accounted for here or by a function
-# name, or the checker fails. The parser reads `=` and `==`, and `NOT` and `!`, as one construct, so
-# each links to both forms. A reviewer reads this file in full before a figure is published.
+# name, or the checker fails. A reviewer reads this file in full before a figure is published.
 
 # The query shell every case runs in: a WITH of a VALUES list, selected and ordered.
 [[link]]
@@ -14,6 +13,11 @@ forms = ["db.query.select-cte"]
 [[link]]
 constructs = ["node:values"]
 forms = ["db.query.select-values.values"]
+
+# A SELECT of expressions with no FROM, as the whole statement.
+[[link]]
+constructs = ["spelling:select_without_from"]
+forms = ["db.query.select-values.select"]
 
 [[link]]
 constructs = ["node:select"]
@@ -209,7 +213,7 @@ forms = ["db.query.select-pipeop"]
 # A pipeline starting `TABLE relation`, the shape the pipeline.table.syntax obligations cite.
 [[link]]
 constructs = ["spelling:table_pipeline"]
-forms = ["db.query.pipeline.table.syntax"]
+forms = ["db.query.pipeline.table", "db.query.pipeline.table.syntax"]
 
 [[link]]
 constructs = ["spelling:qualified_star"]
@@ -297,9 +301,14 @@ forms = ["db.functions.minussignunary"]
 constructs = ["node:pos"]
 forms = ["db.functions.plussignunary"]
 
+# `=` and `==` read as one node; the spelling keys which one a statement writes.
 [[link]]
-constructs = ["node:eq"]
-forms = ["db.functions.eqsign", "db.functions.eqeqsign"]
+constructs = ["node:eq", "spelling:eq_single"]
+forms = ["db.functions.eqsign"]
+
+[[link]]
+constructs = ["node:eq", "spelling:eq_double"]
+forms = ["db.functions.eqeqsign"]
 
 [[link]]
 constructs = ["node:neq", "spelling:neq_angle"]
@@ -345,20 +354,21 @@ forms = ["db.functions.and"]
 constructs = ["node:or"]
 forms = ["db.functions.or"]
 
+# `NOT` and `!` read as one node; the spelling keys which one a statement writes.
 [[link]]
-constructs = ["node:not"]
-forms = ["db.functions.not", "db.functions.bangsign"]
+constructs = ["node:not", "spelling:not_keyword"]
+forms = ["db.functions.not"]
+
+[[link]]
+constructs = ["node:not", "spelling:not_bang"]
+forms = ["db.functions.bangsign"]
 
 [[link]]
 constructs = ["node:between"]
 forms = ["db.functions.between"]
 
 [[link]]
-constructs = ["node:in", "node:tuple"]
-forms = ["db.functions.in.in.syntax"]
-
-[[link]]
-constructs = ["node:in"]
+constructs = ["node:in", "spelling:in_list"]
 forms = ["db.functions.in.in.syntax"]
 
 [[link]]
@@ -378,19 +388,19 @@ constructs = ["node:is_false"]
 forms = ["db.functions.isfalse"]
 
 [[link]]
-constructs = ["node:like"]
+constructs = ["node:like", "spelling:like_pattern"]
 forms = ["db.functions.like.like"]
 
 [[link]]
-constructs = ["node:like", "node:tuple"]
+constructs = ["node:like", "spelling:like_quantified"]
 forms = ["db.functions.like.like-any-some-all"]
 
 [[link]]
-constructs = ["node:i_like"]
+constructs = ["node:i_like", "spelling:ilike_pattern"]
 forms = ["db.functions.ilike.ilike"]
 
 [[link]]
-constructs = ["node:i_like", "node:tuple"]
+constructs = ["node:i_like", "spelling:ilike_quantified"]
 forms = ["db.functions.ilike.ilike-any-some-all"]
 
 [[link]]
@@ -592,6 +602,11 @@ forms = ["db.expressions.array-type"]
 constructs = ["cast:OBJECT"]
 forms = ["db.expressions.struct-type"]
 
+# The OBJECT type itself, which Databricks rejects as a cast's target, keys its spelling alone.
+[[link]]
+constructs = ["spelling:object_type"]
+forms = ["db.expressions.object-type"]
+
 [[link]]
 constructs = ["cast:BIGINT"]
 forms = ["db.expressions.bigint-type"]
@@ -633,10 +648,6 @@ constructs = ["cast:MAP"]
 forms = ["db.expressions.map-type"]
 
 [[link]]
-constructs = ["cast:OBJECT"]
-forms = ["db.expressions.struct-type"]
-
-[[link]]
 constructs = ["cast:SMALLINT"]
 forms = ["db.expressions.smallint-type"]
 
@@ -644,20 +655,39 @@ forms = ["db.expressions.smallint-type"]
 constructs = ["cast:STRING"]
 forms = ["db.expressions.string-type"]
 
-# A cast to TIMESTAMP_NTZ or TIMESTAMP WITHOUT TIME ZONE reads as cast:TIMESTAMPNTZ, below.
+# A cast to TIMESTAMP or TIMESTAMP_LTZ reads as cast:TIMESTAMPTZ, and one to TIMESTAMP_NTZ or TIMESTAMP
+# WITHOUT TIME ZONE, or a TIMESTAMP_NTZ '...' literal, as cast:TIMESTAMPNTZ; the spelling keys the name
+# written. A TIMESTAMP '...' literal keys spelling:timestamp_literal, below.
 [[link]]
-constructs = ["cast:TIMESTAMPTZ"]
+constructs = ["cast:TIMESTAMPTZ", "spelling:timestamp_type"]
 forms = ["db.expressions.timestamp-type.timestamp"]
 
 [[link]]
-constructs = ["cast:TIMESTAMPNTZ"]
+constructs = ["cast:TIMESTAMPTZ", "spelling:timestamp_ltz_type"]
+forms = ["db.expressions.timestamp-type.timestamp-ltz"]
+
+[[link]]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_ntz_type"]
 forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz"]
 
 [[link]]
-constructs = ["cast:TIME"]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_without_time_zone"]
+forms = ["db.expressions.timestamp-ntz-type.timestamp-without-time-zone"]
+
+[[link]]
+constructs = ["cast:TIMESTAMPNTZ", "spelling:timestamp_ntz_literal"]
+forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz.literals"]
+
+# TIME and TIME ( p ) are forms of their own; the spelling keys whether a precision is written.
+[[link]]
+constructs = ["cast:TIME", "spelling:time_without_precision"]
 forms = ["db.expressions.time-type.time"]
 
-# Only a TIMESTAMP_LTZ '...' literal reads as this cast; CAST ( x AS TIMESTAMP_LTZ ) reads as cast:TIMESTAMPTZ.
+[[link]]
+constructs = ["cast:TIME", "spelling:time_with_precision"]
+forms = ["db.expressions.time-type.time.syntax"]
+
+# Only a TIMESTAMP_LTZ '...' literal reads as this cast.
 [[link]]
 constructs = ["cast:TIMESTAMPLTZ"]
 forms = ["db.expressions.timestamp-type.timestamp-ltz.literals"]
@@ -702,14 +732,23 @@ forms = ["db.expressions.time-type.time.literals"]
 constructs = ["spelling:timestamp_literal"]
 forms = ["db.expressions.timestamp-type.timestamp.literals"]
 
+# An interval literal's qualifier tells the year-month form from the day-time one.
 [[link]]
-constructs = ["node:interval"]
-forms = ["db.expressions.interval-type.interval", "db.expressions.interval-type.interval.literals"]
+constructs = ["node:interval", "spelling:interval_year_month"]
+forms = ["db.expressions.interval-type.interval"]
 
-# A collation names its collation; ORDER BY ... COLLATE orders by it.
+[[link]]
+constructs = ["node:interval", "spelling:interval_day_time"]
+forms = ["db.expressions.interval-type.interval.literals"]
+
+# COLLATE names a collation; an ORDER BY key collated UTF8_LCASE is the ORDER BY form.
 [[link]]
 constructs = ["node:collation"]
-forms = ["db.expressions.collation.order-by-collate-utf8-lcase", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
+forms = ["db.functions.collate", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
+
+[[link]]
+constructs = ["node:collation", "spelling:order_by_collate_utf8_lcase"]
+forms = ["db.expressions.collation.order-by-collate-utf8-lcase"]
 
 [[link]]
 constructs = ["node:dot"]
@@ -756,6 +795,10 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
 
+[[no_form]]
+constructs = ["node:tuple"]
+reason = "A parenthesised list is part of the grammar of the form around it, such as a grouping set, LIKE ANY's patterns or a MERGE's values."
+
 # The | operator, which Databricks documents as two forms.
 [[link]]
 constructs = ["node:bitwise_or"]
@@ -799,17 +842,9 @@ forms = ["db.ddl.drop-view"]
 constructs = ["node:comment"]
 forms = ["db.ddl.comment"]
 
-[[link]]
-constructs = ["node:create_schema"]
-forms = ["db.ddl.create-database", "db.ddl.create-schema"]
-
-[[link]]
-constructs = ["node:drop_schema"]
-forms = ["db.ddl.drop-database", "db.ddl.drop-schema"]
-
-[[link]]
-constructs = ["node:alter_object"]
-forms = ["db.ddl.alter-database", "db.ddl.alter-schema"]
+[[no_form]]
+constructs = ["node:create_schema", "node:drop_schema", "node:alter_object"]
+reason = "CREATE and DROP of a schema read as one node whether written SCHEMA or DATABASE, and ALTER of a schema as the node of any ALTER without a statement of its own, so each links by the reader's statement key for the statement written."
 
 [[link]]
 constructs = ["node:create_function"]
@@ -981,7 +1016,7 @@ forms = ["db.transaction_session.conf-mgmt-set-timezone"]
 
 [[link]]
 constructs = ["spelling:stmt_set_timezone"]
-forms = ["db.transaction_session.timezone"]
+forms = ["db.transaction_session.timezone", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[no_form]]
 constructs = ["node:create_table", "node:alter_table", "node:insert", "node:utility_statement", "node:set_statement"]
@@ -1003,26 +1038,67 @@ reason = "A CREATE TABLE clause is part of the CREATE TABLE form; PARTITIONED BY
 constructs = ["node:declare_item", "node:default_keyword", "node:identifier", "node:property"]
 reason = "A declared variable, DEFAULT in a value's place, a declared or created name and the TRANSACTION or WORK keyword after COMMIT or ROLLBACK are part of the DECLARE, INSERT, UPDATE, SET VARIABLE and transaction forms that take them, which link by their node or statement keys."
 
-# Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
+# Forms whose grammar is in nearly every statement, each cited only by its own hand case: the
+# case reaches its form through the keys the form's own spelling gives it.
 [[cited_forms]]
-forms = [
-  "db.expressions.boolean-type.true-false",
-  "db.expressions.comment",
-  "db.expressions.expression",
-  "db.expressions.function-invocation",
-  "db.expressions.identifiers.subscript-dot",
-  "db.expressions.identifiers.subscript-dot.syntax",
-  "db.expressions.int-type.subscript-dot",
-  "db.expressions.names-identifier-clause.identifier.syntax",
-  "db.expressions.names.identifier-3",
-  "db.expressions.names.subscript",
-  "db.expressions.names.subscript-dot-3",
-  "db.expressions.timestamp-ntz-type.timestamp-ntz.literals",
-  "db.expressions.timestamp-ntz-type.timestamp-without-time-zone",
-  "db.expressions.timestamp-type.timestamp-ltz",
-  "db.query.query",
-]
-reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"
+forms = ["db.expressions.boolean-type.true-false"]
+constructs = ["node:boolean"]
+reason = "TRUE and FALSE are in any statement's literals, so only the form's own hand case shows them"
+
+[[cited_forms]]
+forms = ["db.expressions.comment"]
+constructs = ["spelling:block_comment"]
+reason = "a block comment may stand between any two tokens of any statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.expression"]
+constructs = ["node:paren", "node:neg", "spelling:case_searched", "node:cast", "node:concat"]
+reason = "an expression is any operator, CASE, cast or parenthesised value, so only the form's own hand case, writing each kind, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.function-invocation"]
+constructs = ["call:ABS", "call:CONCAT", "call:COALESCE", "call_over:COUNT"]
+reason = "a call by name is in every statement calling a function, so only the form's own hand case, calling plain and windowed functions, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.identifiers.subscript-dot"]
+constructs = ["spelling:plain_identifier"]
+reason = "an unquoted name is in nearly every statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.identifiers.subscript-dot.syntax"]
+constructs = ["spelling:backquoted_identifier"]
+reason = "a backquoted name may stand for any name in any statement, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.int-type.subscript-dot"]
+constructs = ["spelling:number", "node:neg", "node:pos"]
+reason = "a signed integer literal is in any statement's literals, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names-identifier-clause.identifier.syntax"]
+constructs = ["fn:IDENTIFIER"]
+reason = "IDENTIFIER naming a column reads as the IDENTIFIER clause in any other position, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.identifier-3"]
+constructs = ["spelling:qualified_column"]
+reason = "a column named after its relation is a column name like any other, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.subscript"]
+constructs = ["spelling:alias_without_as"]
+reason = "a column alias is in nearly every statement, so only the form's own hand case, leaving out AS, shows it"
+
+[[cited_forms]]
+forms = ["db.expressions.names.subscript-dot-3"]
+constructs = ["spelling:alias_column_list"]
+reason = "an alias naming a column list belongs to the generator it names, so only the form's own hand case shows it"
+
+[[cited_forms]]
+forms = ["db.query.query"]
+constructs = ["clause:window"]
+reason = "the query shell is in every statement, so only the form's own hand case, naming a window, shows it"
 
 # A schema or view name is in every statement that reads a table or view; a case shows one only when its setup creates the schema or view the statement names.
 [[cited_forms]]
@@ -1054,6 +1130,10 @@ reason = "a field read by its name after a dot is in every struct field referenc
 forms = ["db.expressions.collation.order-by-lower-collate"]
 constructs = ["clause:order_by", "fn:LOWER", "node:collation"]
 reason = "ORDER BY LOWER(column) COLLATE UTF8_BINARY holds no key of its own beyond an ordering, LOWER and a collation, so only the form's own hand case shows it"
+
+[[no_form]]
+constructs = ["spelling:plain_identifier", "spelling:backquoted_identifier", "spelling:qualified_column", "spelling:alias_without_as", "spelling:alias_column_list", "spelling:block_comment"]
+reason = "How a statement writes names, aliases and comments is part of every form's grammar; these name forms only through [[cited_forms]]."
 
 [[no_form]]
 constructs = ["fn:F", "fn:F1"]
@@ -1100,15 +1180,15 @@ forms = ["db.ddl.partition.partition-spec"]
 
 [[link]]
 constructs = ["spelling:stmt_set_ansi_mode"]
-forms = ["db.transaction_session.ansi-mode"]
+forms = ["db.transaction_session.ansi-mode", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_legacy_time_parser_policy"]
-forms = ["db.transaction_session.legacy-time-parser-policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_max_file_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
+forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_max_partition_bytes"]
@@ -1120,7 +1200,7 @@ forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
 
 [[link]]
 constructs = ["spelling:stmt_set_use_cached_result"]
-forms = ["db.transaction_session.use-cached-result"]
+forms = ["db.transaction_session.use-cached-result", "db.transaction_session.conf-mgmt-set.set-2"]
 
 # A statement of an effect case the converter refuses as a whole names its statement's key as a
 # syntax key, so the refusal counts against that statement's form alone rather than every form the
@@ -1143,15 +1223,15 @@ forms = ["db.ddl.partition.partition-spec"]
 
 [[link]]
 constructs = ["syntax:stmt_set_ansi_mode"]
-forms = ["db.transaction_session.ansi-mode"]
+forms = ["db.transaction_session.ansi-mode", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_legacy_time_parser_policy"]
-forms = ["db.transaction_session.legacy-time-parser-policy"]
+forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_max_file_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
+forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_max_partition_bytes"]
@@ -1163,7 +1243,7 @@ forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
 
 [[link]]
 constructs = ["syntax:stmt_set_use_cached_result"]
-forms = ["db.transaction_session.use-cached-result"]
+forms = ["db.transaction_session.use-cached-result", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_time_zone"]
@@ -1171,7 +1251,7 @@ forms = ["db.transaction_session.conf-mgmt-set-timezone"]
 
 [[link]]
 constructs = ["syntax:stmt_set_timezone"]
-forms = ["db.transaction_session.timezone"]
+forms = ["db.transaction_session.timezone", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_alter_table_add_column"]
@@ -1471,7 +1551,7 @@ forms = ["db.transaction_session.conf-mgmt-reset"]
 
 [[no_form]]
 constructs = ["node:schema_comment_property"]
-reason = "COMMENT in CREATE SCHEMA or CREATE DATABASE is part of that statement's grammar, which links by node:create_schema."
+reason = "COMMENT in CREATE SCHEMA or CREATE DATABASE is part of that statement's grammar, which links by the reader's statement key for the keyword written."
 
 # Statements the parser keeps by their keywords, the schema statements by the keyword written, ALTER
 # TABLE's partition actions, and the SET spellings that list or set a setting of their own: each links by
@@ -1575,7 +1655,7 @@ forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.dd
 
 [[link]]
 constructs = ["spelling:stmt_set_statement_timeout"]
-forms = ["db.transaction_session.statement-timeout"]
+forms = ["db.transaction_session.statement-timeout", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["spelling:stmt_set_verbose"]
@@ -1687,7 +1767,7 @@ forms = ["db.ddl.alter-table-manage-partition.alter-table-add-partition", "db.dd
 
 [[link]]
 constructs = ["syntax:stmt_set_statement_timeout"]
-forms = ["db.transaction_session.statement-timeout"]
+forms = ["db.transaction_session.statement-timeout", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
 constructs = ["syntax:stmt_set_verbose"]

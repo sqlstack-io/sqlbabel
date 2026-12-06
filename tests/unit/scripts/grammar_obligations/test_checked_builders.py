@@ -17,16 +17,15 @@ from tests.unit.scripts.grammar_obligations.helpers import (
     (
         CheckedBuildersTestCase(
             description=(
-                "each builder, keyed by dialect, is in dialect-cases or has its own target; "
-                "SQLite and PostgreSQL are pending until their pins are checked"
+                "each builder, keyed by dialect, is in dialect-cases or has its own target"
             ),
             expected_routes={
                 "bigquery": (True, False),
                 "clickhouse": (True, False),
                 "databricks": (True, False),
                 "snowflake": (False, True),
-                "sqlite": (False, False),
-                "postgres": (False, False),
+                "sqlite": (True, False),
+                "postgres": (True, False),
                 "duckdb": (True, False),
             },
         ),

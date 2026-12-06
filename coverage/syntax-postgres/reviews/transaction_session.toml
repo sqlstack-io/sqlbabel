@@ -232,3 +232,20 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 "pg.transaction_session.set-transaction.session-characteristics-as-transaction" = "984448db2ccda5136767513c5a5987678dc94a0053fc63d7c84d857597bb49fe"
 "pg.transaction_session.set-transaction.transaction" = "bf808caeec2c7c3efcd751b77fc6acfe26ad9afb80dd795adf90e244261aa8e2"
 "pg.transaction_session.start-transaction" = "ac21fd095e038ae2d5e2b7f1811b31ba51780b31453724cc6202323b382076d8"
+
+[[review]]
+id = "pg-transaction_session-008"
+family = "transaction_session"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.transaction_session.lock",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.transaction_session.lock" = "fa241df071a517fb080f72f244ea9241a4d71ea5a60d9ce343727b880bef3c93"
+
+[review.definitions]
+"pg.transaction_session.lock" = "1f16aa0fb436cf82114c9e37de855a54f4cb4bb20d024c161ec2f935e7312648"

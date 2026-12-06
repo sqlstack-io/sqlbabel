@@ -98,7 +98,13 @@ python -m scripts.audit_syntax_catalogue_sqlite --cache <cache>
 python -m scripts.build_syntax_obligations_sqlite --root coverage/syntax-sqlite
 python -m scripts.run_sqlite_receipts run --cache <cache> \
   --cases coverage/syntax-sqlite/cases/*.jsonl --out <run>.jsonl --private <dir>
+python -m scripts.build_syntax_obligations_sqlite --check --evidence <pinned syntax/sqlite>
 ```
+
+`--check` writes nothing. It builds the root merged with the evidence's receipts and cases,
+and fails when an obligations file or an evidence case file is missing, differs from the
+build (line order included) or is not one the build writes. `make dialect-cases` runs it
+against the pin.
 
 A rebuild of an unchanged pin rewrites only the `retrieved_utc` of `sources.toml`. The
 catalogue builder reuses `scripts/syntax_catalogue` and the obligation builder reuses

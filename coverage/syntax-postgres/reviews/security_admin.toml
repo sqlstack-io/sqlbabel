@@ -578,3 +578,134 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 "pg.security_admin.revoke.on-schema-from" = "63fddaee4c82332f6ff53f1eddc77f69c5519e702e70857c08b3901a18d53f03"
 "pg.security_admin.revoke.on-tablespace-from" = "152d21f3454a7e06b13e81fce13a594763a2631562691005c63336cd79c16801"
 "pg.security_admin.revoke.on-type-from" = "5aa79b047294ebf821b92aa1795fcbe644a36c79d0390dbf2230890371cf7c85"
+
+[[review]]
+id = "pg-security_admin-011"
+family = "security_admin"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.security_admin.alter-default-privileges",
+  "pg.security_admin.alter-group.add-user",
+  "pg.security_admin.alter-group.drop-user",
+  "pg.security_admin.alter-role.role-specification-option",
+  "pg.security_admin.alter-role.set",
+  "pg.security_admin.alter-role.set-from-current",
+  "pg.security_admin.alter-user.role-specification-option",
+  "pg.security_admin.alter-user.set",
+  "pg.security_admin.alter-user.set-from-current",
+  "pg.security_admin.create-group",
+  "pg.security_admin.create-role",
+  "pg.security_admin.create-user",
+  "pg.security_admin.grant.on-database-to",
+  "pg.security_admin.grant.on-domain-to",
+  "pg.security_admin.grant.on-foreign-data-wrapper",
+  "pg.security_admin.grant.on-foreign-server-to",
+  "pg.security_admin.grant.on-large-object-to",
+  "pg.security_admin.grant.on-parameter-to",
+  "pg.security_admin.grant.on-schema-to",
+  "pg.security_admin.grant.on-tablespace-to",
+  "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema",
+  "pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema",
+  "pg.security_admin.grant.on-to-select-insert-update-references-table",
+  "pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema",
+  "pg.security_admin.grant.on-type-to",
+  "pg.security_admin.grant.to",
+  "pg.security_admin.revoke.from",
+  "pg.security_admin.revoke.on-database-from",
+  "pg.security_admin.revoke.on-domain-from",
+  "pg.security_admin.revoke.on-foreign-data-wrapper",
+  "pg.security_admin.revoke.on-foreign-server-from",
+  "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema",
+  "pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema",
+  "pg.security_admin.revoke.on-from-select-insert-update-references-table",
+  "pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema",
+  "pg.security_admin.revoke.on-large-object-from",
+  "pg.security_admin.revoke.on-schema-from",
+  "pg.security_admin.revoke.on-tablespace-from",
+  "pg.security_admin.revoke.on-type-from",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.security_admin.alter-default-privileges" = "9678020e59a2bdce110cbb25fffd42a40c4f7928ab80ccd190cb10eb816a1ace"
+"pg.security_admin.alter-group.add-user" = "059223fda13f15d236aef52328a344bd69bd3d0a695f9c6da69edaaf8d9885ea"
+"pg.security_admin.alter-group.drop-user" = "a3e83c045d1427293dba6aaa28a0d5188886c1e08b3d0a9f76a7b94b2a8b4c59"
+"pg.security_admin.alter-role.role-specification-option" = "b1495ebfbb82769eb9011e213bfc03832de673410cac613660c04c5ef6613603"
+"pg.security_admin.alter-role.set" = "622ddf435be01b05c9fb8ddae11fe6ae610492ca6843ec19aaead0459a0de78a"
+"pg.security_admin.alter-role.set-from-current" = "16a19f7a073ceb4847f2330cf9ca5cf78fe325f201a08c473a80030efb56c48a"
+"pg.security_admin.alter-user.role-specification-option" = "bb305a65e84f603ffe3fc445e0842d69215a123ec2776e7181cb569b432919ca"
+"pg.security_admin.alter-user.set" = "d46f618bdfb0a7389412452f13cd47176a58c90b058266390349d9aed7124559"
+"pg.security_admin.alter-user.set-from-current" = "4343b7cc81578811c6affe77457a8051eb53f411367b93e347e16c1b606b83a9"
+"pg.security_admin.create-group" = "cdc03c08c0750978c1fff04a308c28b232c277b1a10e89fbcc406275629c7448"
+"pg.security_admin.create-role" = "c74c617faab3cd1aee4384ac5fd0504d275730e1c09c129d893602604de3f983"
+"pg.security_admin.create-user" = "8786ad78526f035bdbefd61248816ca6da774c8a45ea0ad4d4b60d8ca17f702d"
+"pg.security_admin.grant.on-database-to" = "98b2ffbf8173f6fbc566ed4df4eb4152730f705abd44e6e64dbc2555a0aeba42"
+"pg.security_admin.grant.on-domain-to" = "40258802b4d9eac16c059540def2c5cf29b1cb84dec79e912ace7b15e12ef140"
+"pg.security_admin.grant.on-foreign-data-wrapper" = "5aef31282cd420d3b69f6283737866529ad133f36f4f955c3029089def92ee45"
+"pg.security_admin.grant.on-foreign-server-to" = "48238d67860314c7da42df5776e2fbf7752c831355bbab5a51350ee17c901de3"
+"pg.security_admin.grant.on-large-object-to" = "bb100e1c4fff7a9722fa46939c269cf06352198ebdd3f44befde9f8a22aeafc8"
+"pg.security_admin.grant.on-parameter-to" = "b4f95b9ba1fa809cd44dad438c20ccef4a9e612b854f26c0c0e3d0eb9db4e7b1"
+"pg.security_admin.grant.on-schema-to" = "0ed1e593b2277fb82b3aef9d909b34b37d98dc72378f6cd2646e6645d96b1033"
+"pg.security_admin.grant.on-tablespace-to" = "a4dcdb634335ead70108f1a157b18fef42cff70a999815cfd4337eae829cd1ce"
+"pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "f8edb18ab226a15d69f39ddf8246aa39d6c25e05d158acef12debbe85fe9ce1c"
+"pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema" = "b39af0b46031a4fb7fad7bc6ba6fde122f00a0099666c9570f0d5373b9eed334"
+"pg.security_admin.grant.on-to-select-insert-update-references-table" = "a53e20cf27c4b4664978113c487759fa53888271982119d3728956ec70feb68a"
+"pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema" = "191f993f7a9f77ffcdc62fc886a6c0269154be4e5eeccc5ffc0c0d992828721c"
+"pg.security_admin.grant.on-type-to" = "387e27d29f301e83969030eb21e4eb8559213ae6d085b2ed7aeba1df67bc795c"
+"pg.security_admin.grant.to" = "61c4ed0d96f8f08ff1a893a8c20c99ebe789d309d0e0c88316bf3926e7fe607c"
+"pg.security_admin.revoke.from" = "985d231e7e739ae6e54e5c0146abc81d791f6a5a3cc89fabd420076336aa4d03"
+"pg.security_admin.revoke.on-database-from" = "337fa1728c41fd85bd069fb63b18ed4b488cc82267be7065f98963a3a402052d"
+"pg.security_admin.revoke.on-domain-from" = "4ecaff066bcdd40d969058d76ddeb93eabd837cbb0593f146d80bdc17c758a5b"
+"pg.security_admin.revoke.on-foreign-data-wrapper" = "0abb0512a8f2adc24f66bb00a4a1eb354a7bcce9ea2ec9ec396756d3702b7f1a"
+"pg.security_admin.revoke.on-foreign-server-from" = "ff6e139f7051455338de297b879733ecceab32fe87d793c0194f4e6381f13060"
+"pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "95aa397b7c4e381b61fa14ffcd36d292ca5f72a77e02efe8fb46d60ad409ae87"
+"pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema" = "d1c53c0fcb0c5aa694bdc5cdaa6a7510bcaf52160665c11414a8e781697c27be"
+"pg.security_admin.revoke.on-from-select-insert-update-references-table" = "620cccc63e49e1b9ae9dd4b0525a6c559d5ddb750b0927a15c029d853bdf802a"
+"pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema" = "9d6d7de1ce10be5d6d5034716eb6ef477f66fa6996aff7254c3fb663d25a59c3"
+"pg.security_admin.revoke.on-large-object-from" = "fec959f161026113ae7cffefd4de5df18a96b1150fefc4833c892a04ed7c6f83"
+"pg.security_admin.revoke.on-schema-from" = "80036c48ef86eb9ac4bf371e1dde614e483e1f29273564fab701db59b8ddf1d1"
+"pg.security_admin.revoke.on-tablespace-from" = "a26ce7eb2c4b98ed3a2099c86227a8db44dfd87eaa93a7447d41eb1a14dbd28a"
+"pg.security_admin.revoke.on-type-from" = "bc56d7058f1b9d8a29430b5a1c5c9f7cd6200c14eb3492d7a042cb5d138516b3"
+
+[review.definitions]
+"pg.security_admin.alter-default-privileges" = "98fff6c1a39a82153bbfabd4c5824576498e1cc735631f8873a56dfc6447773f"
+"pg.security_admin.alter-group.add-user" = "2858f1911311453b54ddabe7ab86eb09a99851ab5a3b0f890faf5fe826324fe7"
+"pg.security_admin.alter-group.drop-user" = "dfc99df10d6b33abc9551691ef1822292269e31686ef8b0c87c87bad070e9c66"
+"pg.security_admin.alter-role.role-specification-option" = "4319ca32193d81bb5ec10988f4bb89eb84ec2d9a1f28a82831d08f1372633639"
+"pg.security_admin.alter-role.set" = "a88c4ac923ed4d9bd518eaea98ca2d6e3c7954bb5204f3b22e503bd9e7adb33e"
+"pg.security_admin.alter-role.set-from-current" = "5512f2ddfce0435a9e7777e310f7b08a562e04476a9b4c2d479b494ed4a18368"
+"pg.security_admin.alter-user.role-specification-option" = "51b5485e461e8a4a074d05af90458664ad94daf22451dd9a6940b20be647596e"
+"pg.security_admin.alter-user.set" = "700e566e6fc144e883138be25ef43e8193f52eb55b9be80850ad1213f26079cd"
+"pg.security_admin.alter-user.set-from-current" = "c0e49e46a648d52169ed15280d265fd4b072f31272a909f70cce4b4bbc2a4781"
+"pg.security_admin.create-group" = "b4c99284fe46ee40eff63e43659e6949c5e744a190db0734bd635fb6132dec0d"
+"pg.security_admin.create-role" = "f1022ecb3adad487c36682cd175cc2ca239f0953073cf3465a75db4d645046c6"
+"pg.security_admin.create-user" = "024255375b7b7bd2f3933d45c72bd326d185b2870da5f2d52fa257c473b34e80"
+"pg.security_admin.grant.on-database-to" = "fd1ab444f3a421ad23d0a80b11fda2a40fed4f0c0347b073085168629170e45d"
+"pg.security_admin.grant.on-domain-to" = "f7c64cbe1731c9772e13695f9d460b4c3d6728e4a0ad943a08f16f640b3fe089"
+"pg.security_admin.grant.on-foreign-data-wrapper" = "f47f4fe980f6e8a0d84235b130c213b9e58059641e7203f819859eef75f14150"
+"pg.security_admin.grant.on-foreign-server-to" = "365b8369e49e180897fb6fbe78314747e16cf1ff32cc909733e6d1fae35b227e"
+"pg.security_admin.grant.on-large-object-to" = "a9a072842bcf8c40f0a515d82e806c9abd47e8ac8b28d0533d61cf77729378ff"
+"pg.security_admin.grant.on-parameter-to" = "9e0140faa622dd0c4953fdce997bcb6a7ea8a9c234952668c5a274163f5205b9"
+"pg.security_admin.grant.on-schema-to" = "c860986cc5c70facb9943639120acbc04d46963eb9955175a430d27fde8a68a1"
+"pg.security_admin.grant.on-tablespace-to" = "7b0edb7bed5dc313b5e230c2572b4616d93aea83742da1017aab3ed7214cc5b6"
+"pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "1c4c57c0036bc8dc6111a8f508254e4bc4ca08fc325f658b5b1070d22b6059f4"
+"pg.security_admin.grant.on-to-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema" = "d8ad8710826cc3aaceaa67d37a1843d02d4c115a028f6931e52cc6014b78c930"
+"pg.security_admin.grant.on-to-select-insert-update-references-table" = "fb820ef3af246e7926588404fe98380852b5946bb1daa4516176e9e2c1eeda24"
+"pg.security_admin.grant.on-to-usage-select-update-sequence-sequences-in-schema" = "484ca8d8ff173c858ab5b1007853d3fb83ffb4dfa1eb8d2c1fa1de3fe53723c5"
+"pg.security_admin.grant.on-type-to" = "d88e355fc3ad0134044c937cf0ad5dbaaeffc2188e7393cae733335c2608a6b3"
+"pg.security_admin.grant.to" = "be1972c68d7dd5905f9782419b50151de0819de28e36c4523bbdd89ce5db5420"
+"pg.security_admin.revoke.from" = "481e55cc05fa09978c724a90fa0d2b29a5577e322f1e0454aefe4aa708adf9d0"
+"pg.security_admin.revoke.on-database-from" = "25c2bcb2de4e5a0cbc9637722e3ed7b573dbc9f9f6da0ccb74e680870b21918e"
+"pg.security_admin.revoke.on-domain-from" = "071d338c5ae2b4346795a563e3d8a31e6638d4712f462d6c25c690f332221a46"
+"pg.security_admin.revoke.on-foreign-data-wrapper" = "5eb7456a432a39621be6376035bfec008e7029a94d46d6644e1c8b9710f9ee3e"
+"pg.security_admin.revoke.on-foreign-server-from" = "12a6b76e59fec33a6de46468cdf3e855487c59e2f2916111eb97d4c2b90492ee"
+"pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "2c0c603b0b2e3f4806ec354c5f01cc1dc1fe7c79a91fe2edb8bed942630e8714"
+"pg.security_admin.revoke.on-from-select-insert-update-delete-truncate-references-trigger-maintain-table-tables-in-schema" = "3f63b5045d38508c831b52798259e7ebbe48c933ac96355061c32bcd3496114f"
+"pg.security_admin.revoke.on-from-select-insert-update-references-table" = "c5c7d48cf3d24ff4e2cedebaa36d20abe81aecf32e8902e83eab5ad69e15a8c2"
+"pg.security_admin.revoke.on-from-usage-select-update-sequence-sequences-in-schema" = "257a25e19b057e72a05c924c6befb1afe404b122a6cecc7a2d031c303e6a71fd"
+"pg.security_admin.revoke.on-large-object-from" = "c3237845a1fdd9bc3533d8f03b60963cd8f0939997f00fe3a6b13867ee7080ce"
+"pg.security_admin.revoke.on-schema-from" = "63fddaee4c82332f6ff53f1eddc77f69c5519e702e70857c08b3901a18d53f03"
+"pg.security_admin.revoke.on-tablespace-from" = "152d21f3454a7e06b13e81fce13a594763a2631562691005c63336cd79c16801"
+"pg.security_admin.revoke.on-type-from" = "5aa79b047294ebf821b92aa1795fcbe644a36c79d0390dbf2230890371cf7c85"

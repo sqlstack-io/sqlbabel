@@ -23,6 +23,7 @@ use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
+use crate::databricks::conversion::_helpers::functions::statistics::statistic;
 use crate::databricks::conversion::_helpers::functions::strings::search;
 use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
@@ -218,6 +219,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             "no rule converts UNIX_TIMESTAMP of the current time, which reads the clock".to_owned(),
         )),
         "REGR_COUNT" => pair_count(args, site),
+        _ if let Some(converted) = statistic(&name, args, site) => converted,
         PERCENTILE_NAME => percentile(args, site),
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
         "MODE" => mode(args, site),
@@ -542,8 +544,8 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
                 sum,
             ))
         }
-        ("AVG" | "MEAN", T::Decimal { .. }) if !distinct => decimal_average(&value, false),
-        ("TRY_AVG", T::Decimal { .. }) if !distinct => decimal_average(&value, true),
+        ("AVG" | "MEAN", _) if !distinct => mean(name, &value, false, site),
+        ("TRY_AVG", _) if !distinct => mean(name, &value, true, site),
         ("MEDIAN", T::Double | T::Float) if !distinct && over.is_none() => {
             Some(double_median(&as_type(&value, T::Double)))
         }
@@ -554,31 +556,6 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
                 format!(
                     "CAST(quantile_cont(CAST({} AS DOUBLE), 0.5) AS DOUBLE)",
                     value.sql
-                ),
-                T::Double,
-            ))
-        }
-        ("AVG" | "MEAN" | "TRY_AVG", T::Double | T::Float) if !distinct && over.is_none() => {
-            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
-            let x = as_type(&value, T::Double);
-            Some(typed(
-                format!(
-                    "({} / CAST(count({}) AS DOUBLE))",
-                    exact_float_sum(&x, "", "", site.log),
-                    value.sql
-                ),
-                T::Double,
-            ))
-        }
-        ("AVG" | "MEAN" | "TRY_AVG", data_type) if data_type.is_integral() && !distinct => {
-            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
-            let x = &value.sql;
-            Some(typed(
-                format!(
-                    "CASE WHEN count({x}) = 0 THEN NULL \
-                     WHEN sum(abs(CAST({x} AS HUGEINT))) >= {DOUBLE_EXACT_INTEGERS} \
-                     THEN CAST(error('{INEXACT_SUM_ERROR}') AS DOUBLE) \
-                     ELSE CAST(sum(CAST({x} AS BIGINT)) AS DOUBLE) / CAST(count({x}) AS DOUBLE) END"
                 ),
                 T::Double,
             ))
@@ -668,6 +645,40 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
         )
     })
+}
+
+/// AVG, MEAN or TRY_AVG of `value` as Databricks computes it, which also averages REGR_AVGX and REGR_AVGY: a DECIMAL's exact average, a float's exact sum over the count, or an integer sum exact in a DOUBLE over the count; `None` for other types.
+pub(crate) fn mean(name: &str, value: &Emitted, try_: bool, site: Site<'_>) -> Option<Emitted> {
+    use DatabricksType as T;
+    match value.data_type {
+        T::Decimal { .. } => decimal_average(value, try_),
+        T::Double | T::Float => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let x = as_type(value, T::Double);
+            Some(typed(
+                format!(
+                    "({} / CAST(count({}) AS DOUBLE))",
+                    exact_float_sum(&x, "", "", site.log),
+                    value.sql
+                ),
+                T::Double,
+            ))
+        }
+        data_type if data_type.is_integral() => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let x = &value.sql;
+            Some(typed(
+                format!(
+                    "CASE WHEN count({x}) = 0 THEN NULL \
+                     WHEN sum(abs(CAST({x} AS HUGEINT))) >= {DOUBLE_EXACT_INTEGERS} \
+                     THEN CAST(error('{INEXACT_SUM_ERROR}') AS DOUBLE) \
+                     ELSE CAST(sum(CAST({x} AS BIGINT)) AS DOUBLE) / CAST(count({x}) AS DOUBLE) END"
+                ),
+                T::Double,
+            ))
+        }
+        _ => None,
+    }
 }
 
 /// VAR_POP of the DOUBLE `x` as Spark's CentralMomentAgg computes it: the count, mean and second central moment updated row by row with Spark's own arithmetic, in the order DuckDB collects the rows; NULL over no rows.
@@ -1205,7 +1216,7 @@ fn mismatched(name: &str, types: &[DatabricksType]) -> Refusal {
 }
 
 /// Each argument converted at the call's own site.
-fn arguments(args: &[Value], site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
+pub(crate) fn arguments(args: &[Value], site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
     args.iter()
         .enumerate()
         .map(|(index, argument)| {

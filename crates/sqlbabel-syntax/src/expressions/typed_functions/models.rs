@@ -302,6 +302,9 @@ pub struct ExtractFunc {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ast(skip)]
     pub field_quoted: bool,
+    /// BigQuery: the time zone after `AT TIME ZONE`, as in ``EXTRACT ( HOUR FROM ts AT TIME ZONE 'UTC' )``
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_zone: Option<Expression>,
 }
 
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
