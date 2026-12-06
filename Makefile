@@ -475,7 +475,11 @@ SYNTAX_EVIDENCE = --evidence $(call syntax_evidence_dir,$(DIALECT))
 # Points the tests that read the recorded evidence at the pinned snapshot of each dialect they read.
 TEST_EVIDENCE = SQLBABEL_EVIDENCE_ROOT_SNOWFLAKE=$(call evidence_root,snowflake) \
   SQLBABEL_EVIDENCE_ROOT_DATABRICKS=$(call evidence_root,databricks) \
-  SQLBABEL_EVIDENCE_ROOT_SQLITE=$(call evidence_root,sqlite)
+  SQLBABEL_EVIDENCE_ROOT_SQLITE=$(call evidence_root,sqlite) \
+  SQLBABEL_EVIDENCE_ROOT_POSTGRES=$(call evidence_root,postgres) \
+  SQLBABEL_EVIDENCE_ROOT_DUCKDB=$(call evidence_root,duckdb) \
+  SQLBABEL_EVIDENCE_ROOT_CLICKHOUSE=$(call evidence_root,clickhouse) \
+  SQLBABEL_EVIDENCE_ROOT_BIGQUERY=$(call evidence_root,bigquery)
 CONVERT_CASES = $(call convert_dir,$(DIALECT),cases)
 # The referee that records each dialect's syntax receipts on its engine, with the arguments its
 # coverage README gives passed in RECORD_ARGS. Snowflake's capture tool is not in the repository
