@@ -108,3 +108,10 @@ class OneProcessTestCase:
     dialect: str
     unisolated: bool
     expected_outcomes: list[str]
+
+
+@dataclass(frozen=True)
+class DistinctListTestCase:
+    description: str
+    grammar: str
+    expected_sql: list[str]

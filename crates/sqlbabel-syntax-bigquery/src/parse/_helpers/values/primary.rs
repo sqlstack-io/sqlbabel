@@ -452,16 +452,12 @@ impl Parser<'_> {
             }
         }
         self.at += 1;
-        let first: Expression = self.named_expression()?;
+        let first: Expression = self.expression()?;
         if self.eat_char(',') {
             let mut items: Vec<Expression> = vec![first];
-            items.extend(self.comma_list(|parser| parser.named_expression())?);
+            items.extend(self.comma_list(|parser| parser.expression())?);
             self.expect_char(')')?;
             return Ok(tuple(items));
-        }
-        if matches!(first, Expression::Alias(_)) {
-            self.at -= 1;
-            return Err(self.error());
         }
         self.expect_char(')')?;
         Ok(paren(first))

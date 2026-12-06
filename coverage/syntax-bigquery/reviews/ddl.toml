@@ -796,3 +796,20 @@ note = "Review against evidence c364918f and the pinned pages: every source page
 
 [review.definitions]
 "bq.ddl.create-model-contribution-analysis" = "3f220137f621c95217b8854f34fd7918dd19517f1cb16a7a368a93bdbbdd6b41"
+
+[[review]]
+id = "bq-ddl-030"
+family = "ddl"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T10:02:23Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.create-model-contribution-analysis",
+]
+note = "Review against evidence f8bd7f74 and the pinned pages (every source page byte-identical to its pin). Each form was checked against its Syntax block, Arguments list and examples, and against the receipt of every case; every required obligation is met and every syntax_error receipt rejected. create-model-contribution-analysis: PRUNING_METHOD is one choice and MIN_APRIORI_SUPPORT and TOP_K_INSIGHTS_BY_APRIORI_SUPPORT exclude each other, as the page says; kd2222cce0388 (minimum support only), kfe0b344dad94 and kf79a6f02c95b (top k) and the nesting case k5516700b71e3 accepted."
+
+[review.fingerprints]
+"bq.ddl.create-model-contribution-analysis" = "fd8746e3c3908783d2d981bfeff78ff61dc7b100f2be7519669c0c072c43921a"
+
+[review.definitions]
+"bq.ddl.create-model-contribution-analysis" = "14ad2f7747d4201649b5f3b422f0e71b4b8df3260d5165c42fbd25e786e31902"

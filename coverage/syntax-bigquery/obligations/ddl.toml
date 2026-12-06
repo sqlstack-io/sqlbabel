@@ -10276,69 +10276,62 @@ target = "<dimension_column_array> in [ , DIMENSION_ID_COLS = <dimension_column_
 note = "omit <dimension_column_array>"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o009"
+id = "bq.ddl.create-model-contribution-analysis.o058"
 kind = "operand_type_class"
 required = true
 target = "<dimension_column_array> in [ , DIMENSION_ID_COLS = <dimension_column_array> ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o010"
-kind = "negative_neighbour"
-required = true
-target = "<dimension_column_array> in [ , DIMENSION_ID_COLS = <dimension_column_array> ]"
-note = "a string literal in place of <dimension_column_array>"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o011"
-kind = "option_present"
-required = true
-target = "[ , MIN_APRIORI_SUPPORT = <min_apriori_support> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o012"
-kind = "option_absent"
-required = true
-target = "[ , MIN_APRIORI_SUPPORT = <min_apriori_support> ]"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o013"
-kind = "required_operand_missing"
-required = true
-target = "<min_apriori_support> in [ , MIN_APRIORI_SUPPORT = <min_apriori_support> ]"
-note = "omit <min_apriori_support>"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o014"
-kind = "operand_type_class"
-required = true
-target = "<min_apriori_support> in [ , MIN_APRIORI_SUPPORT = <min_apriori_support> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o015"
+id = "bq.ddl.create-model-contribution-analysis.o059"
 kind = "option_present"
 required = true
-target = "[ , TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support> ]"
+target = "[ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o016"
+id = "bq.ddl.create-model-contribution-analysis.o060"
 kind = "option_absent"
 required = true
-target = "[ , TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support> ]"
+target = "[ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o017"
+id = "bq.ddl.create-model-contribution-analysis.o061"
+kind = "alternative"
+required = true
+target = "{ MIN_APRIORI_SUPPORT = <min_apriori_support> |… → MIN_APRIORI_SUPPORT = <min_apriori_support>"
+
+[[obligation]]
+id = "bq.ddl.create-model-contribution-analysis.o062"
+kind = "alternative"
+required = true
+target = "{ MIN_APRIORI_SUPPORT = <min_apriori_support> |… → TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support>"
+
+[[obligation]]
+id = "bq.ddl.create-model-contribution-analysis.o063"
 kind = "required_operand_missing"
 required = true
-target = "<top_k_insights_by_apriori_support> in [ , TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support> ]"
+target = "<min_apriori_support> in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
+note = "omit <min_apriori_support>"
+
+[[obligation]]
+id = "bq.ddl.create-model-contribution-analysis.o064"
+kind = "operand_type_class"
+required = true
+target = "<min_apriori_support> in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.ddl.create-model-contribution-analysis.o065"
+kind = "required_operand_missing"
+required = true
+target = "<top_k_insights_by_apriori_support> in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> |…"
 note = "omit <top_k_insights_by_apriori_support>"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o018"
+id = "bq.ddl.create-model-contribution-analysis.o066"
 kind = "operand_type_class"
 required = true
-target = "<top_k_insights_by_apriori_support> in [ , TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support> ]"
+target = "<top_k_insights_by_apriori_support> in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> |…"
 note = "a valid operand"
 
 [[obligation]]
@@ -10489,16 +10482,16 @@ required = true
 note = "the form without its required DIMENSION_ID_COLS in [ , DIMENSION_ID_COLS = <dimension_column_array> ]"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o042"
+id = "bq.ddl.create-model-contribution-analysis.o067"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required MIN_APRIORI_SUPPORT in [ , MIN_APRIORI_SUPPORT = <min_apriori_support> ]"
+note = "the form without its required MIN_APRIORI_SUPPORT after , in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o043"
+id = "bq.ddl.create-model-contribution-analysis.o068"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required TOP_K_INSIGHTS_BY_APRIORI_SUPPORT in [ , TOP_K_INSIGHTS_BY_APRIORI_SUPPORT = <top_k_insights_by_apriori_support> ]"
+note = "the form without its required TOP_K_INSIGHTS_BY_APRIORI_SUPPORT after , in [ , { MIN_APRIORI_SUPPORT = <min_apriori_support> | TOP_K_INSIGHTS_BY_APRIORI_SUPPORT =…"
 
 [[obligation]]
 id = "bq.ddl.create-model-contribution-analysis.o056"
@@ -10531,22 +10524,6 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o049"
-kind = "identifier_class"
-required = true
-target = "<dimension_column_array>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.ddl.create-model-contribution-analysis.o050"
-kind = "identifier_class"
-required = true
-target = "<dimension_column_array>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "bq.ddl.create-model-contribution-analysis.o051"
 kind = "nesting_depth"
 required = true
@@ -10554,6 +10531,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-create-contribution-analysis / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
