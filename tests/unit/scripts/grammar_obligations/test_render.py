@@ -376,7 +376,7 @@ def test_given_a_dialects_marked_keys_when_checked_against_its_catalogue_then_ea
     "test_case",
     (
         UnreviewedMarkerTestCase(
-            description="the Databricks markers not yet checked one by one", expected_count=24
+            description="the Databricks markers not yet checked one by one", expected_count=0
         ),
     ),
     ids=lambda case: case.description,
