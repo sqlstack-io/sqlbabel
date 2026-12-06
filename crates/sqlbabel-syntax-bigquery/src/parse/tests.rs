@@ -8,6 +8,8 @@ mod test_extract;
 mod test_grants;
 #[path = "tests/test_parse.rs"]
 mod test_parse;
+#[path = "tests/test_scripting.rs"]
+mod test_scripting;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_written_forms.rs"]

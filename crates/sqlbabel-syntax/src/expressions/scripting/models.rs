@@ -1,4 +1,4 @@
-//! Data models of Snowflake Scripting and Databricks SQL scripting blocks.
+//! Data models of Snowflake Scripting, Databricks SQL scripting and BigQuery procedural language blocks.
 
 use crate::expressions::names::models::Literal;
 use crate::tokens::models::SourceSpan;
@@ -20,7 +20,7 @@ pub struct ScriptingBlock {
     pub body: Vec<ScriptingStatement>,
     pub exception_handlers: Vec<ScriptingExceptionHandler>,
     pub label: Option<Identifier>,
-    /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
+    /// Databricks and BigQuery: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
     /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
@@ -242,7 +242,7 @@ pub struct ScriptingFor {
     pub keyword: ScriptingLoopKeyword,
     pub body: Vec<ScriptingStatement>,
     pub label: Option<Identifier>,
-    /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
+    /// Databricks and BigQuery: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
     /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
@@ -284,7 +284,7 @@ pub struct ScriptingWhile {
     pub keyword: ScriptingLoopKeyword,
     pub body: Vec<ScriptingStatement>,
     pub label: Option<Identifier>,
-    /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
+    /// Databricks and BigQuery: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
     /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
@@ -301,7 +301,7 @@ pub struct ScriptingRepeat {
     pub body: Vec<ScriptingStatement>,
     pub condition: Expression,
     pub label: Option<Identifier>,
-    /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
+    /// Databricks and BigQuery: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
     /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
@@ -316,7 +316,7 @@ pub struct ScriptingLoop {
     pub span: SourceSpan,
     pub body: Vec<ScriptingStatement>,
     pub label: Option<Identifier>,
-    /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
+    /// Databricks and BigQuery: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
     /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
@@ -428,6 +428,9 @@ pub struct ScriptingRaise {
     #[ast(skip)]
     pub span: SourceSpan,
     pub exception: Option<Identifier>,
+    /// BigQuery: the message `RAISE USING MESSAGE =` gives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<Expression>,
 }
 
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -464,6 +467,8 @@ pub struct ScriptingExceptionHandler {
 pub enum ScriptingHandledExceptions {
     Named(Vec<Identifier>),
     Other,
+    /// BigQuery: `WHEN ERROR`, any error the block raises.
+    Error,
 }
 
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

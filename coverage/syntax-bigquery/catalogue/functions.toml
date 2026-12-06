@@ -2516,9 +2516,9 @@ source = "doc.geography-functions"
 anchor = "`S2_CELLIDFROMPOINT`"
 kind = "call"
 grammar = [
-  "S2_CELLIDFROMPOINT ( <point_geography> [ , level => <cell_level> ] )",
+  "S2_CELLIDFROMPOINT ( <point_geography> [ , [ level => ] <cell_level> ] )",
 ]
-grammar_sha256 = "20a331a89d20695a16faa6bfedfef8d2e8973793b34c758903ecd48a56340797"
+grammar_sha256 = "23b58f81c65f8a2b5ebdfd3da34b7642775fb69038dbc90a4cc3b3bbdb73687a"
 uses = []
 status = "catalogued"
 
@@ -2646,9 +2646,9 @@ source = "doc.geography-functions"
 anchor = "`ST_BUFFER`"
 kind = "call"
 grammar = [
-  "ST_BUFFER ( <geography> , <buffer_radius> [ , num_seg_quarter_circle => <num_segments> ] [ , use_spheroid => <boolean_expression> ] [ , endcap => <endcap_style> ] [ , side => <line_side> ] )",
+  "ST_BUFFER ( <geography> , <buffer_radius> [ , [ num_seg_quarter_circle => ] <num_segments> ] [ , use_spheroid => <boolean_expression> ] [ , endcap => <endcap_style> ] [ , side => <line_side> ] )",
 ]
-grammar_sha256 = "3ff0e30c32ba7dcc36677f021e9686515b97839f713112d16c65308ea3216cb5"
+grammar_sha256 = "f8761044acaf4212c366be192390fdde59d8fbd7c3cf2daf752524573610ec5c"
 uses = []
 status = "catalogued"
 
@@ -2659,9 +2659,9 @@ source = "doc.geography-functions"
 anchor = "`ST_BUFFERWITHTOLERANCE`"
 kind = "call"
 grammar = [
-  "ST_BUFFERWITHTOLERANCE ( <geography> , <buffer_radius> , tolerance_meters => <tolerance> [ , use_spheroid => <boolean_expression> ] [ , endcap => <endcap_style> ] [ , side => <line_side> ] )",
+  "ST_BUFFERWITHTOLERANCE ( <geography> , <buffer_radius> , [ tolerance_meters => ] <tolerance> [ , use_spheroid => <boolean_expression> ] [ , endcap => <endcap_style> ] [ , side => <line_side> ] )",
 ]
-grammar_sha256 = "30d666de3ae227f41d7cad98142c5863bd01aaa3356ff92c70cce8957bcdc283"
+grammar_sha256 = "2603766016ac1f1e828c2b2d69d7b7f290de9f7d373b2bb1089faeeef70af445"
 uses = []
 status = "catalogued"
 

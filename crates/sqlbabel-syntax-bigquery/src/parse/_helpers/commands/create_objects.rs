@@ -77,7 +77,7 @@ impl Parser<'_> {
     }
 
     /// `OPTIONS (...)` as a clause, when written.
-    fn options_clause(&mut self) -> Parsing<Option<Expression>> {
+    pub(crate) fn options_clause(&mut self) -> Parsing<Option<Expression>> {
         if self.kw("OPTIONS") && self.char_at(1, '(') {
             self.at += 1;
             return Ok(Some(clause("OPTIONS", self.options_list()?)));

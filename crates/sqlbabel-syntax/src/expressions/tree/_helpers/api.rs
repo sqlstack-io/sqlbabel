@@ -448,6 +448,7 @@ impl Expression {
             Expression::Show(_) => "show",
             Expression::Command(_) => "command",
             Expression::ScriptingBlock(_) => "scripting_block",
+            Expression::ScriptingStatement(_) => "scripting_statement",
             Expression::TryCatch(_) => "try_catch",
             Expression::Kill(_) => "kill",
             Expression::Prepare(_) => "prepare",

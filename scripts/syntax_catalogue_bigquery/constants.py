@@ -296,6 +296,10 @@ KEYWORD_CLASSES: dict[str, str] = {
     "kConditionallyReserved": "conditional",
 }
 ARGUMENT_BULLET: re.Pattern[str] = re.compile(r"^\s*[-*]\s+`([A-Z][A-Z0-9_]*)`\s*:", re.M)
+OPTIONAL_NAME_BULLET: re.Pattern[str] = re.compile(
+    r"^\s*[-*]\s+(.*)Naming this argument is optional", re.M
+)
+LOWER_CODE_WORD: re.Pattern[str] = re.compile(r"`([a-z][a-z0-9_]*)`")
 CODE_SPAN: re.Pattern[str] = re.compile(r"`([^`]+)`")
 FENCED_BLOCK: re.Pattern[str] = re.compile(r"^ *(```|~~~)[^\n]*\n.*?^ *\1", re.M | re.S)
 ESCAPED_TICK: str = "\\`"
