@@ -171,6 +171,16 @@ fn given_an_order_dependent_aggregate_no_rule_orders_when_converted_then_it_is_r
             expected_reason: "CORR is no aggregate DISTINCT applies to",
         },
         RefuseTestCase {
+            description: "CORR as a window function, whose frame order no rule shows",
+            query: "SELECT corr(x1, x1) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_reason: "as a window function",
+        },
+        RefuseTestCase {
+            description: "AVG of DOUBLE as a window function, whose order of addition no rule shows",
+            query: "SELECT avg(CAST(x1 AS DOUBLE)) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_reason: "as a window function",
+        },
+        RefuseTestCase {
             description: "SKEWNESS of text Databricks reads as no number",
             query: "SELECT skewness(CAST(s AS BINARY)) AS r FROM input",
             expected_reason: "only SKEWNESS of integers, FLOAT, DOUBLE or DECIMAL",

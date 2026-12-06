@@ -20,7 +20,7 @@ enum Statistic {
     Covariance(&'static str),
     /// PearsonCorrelation's count, means, co-moment and both second moments.
     Correlation(&'static str),
-    /// CentralMomentAgg's count, mean and moments up to the order, of one value.
+    /// CentralMomentAgg's count, mean and moments up to the order, of one value; REGR_SXX and REGR_SYY read only that argument as a number and the other only for NULL, so a text the other holds is never cast.
     Moment(usize, &'static str),
     /// Covariance of `(x, y)` beside CentralMomentAgg of `x`, as RegrSlope and RegrIntercept keep them.
     Regression(&'static str),
@@ -97,7 +97,6 @@ fn converted(
         (Statistic::Moment(order, result), [value]) if matches!(name, "SKEWNESS" | "KURTOSIS") => {
             moments(*order, &double(value)?, None, result)
         }
-        // RegrSXX and RegrSYY read only one argument as a number and the other only for NULL, so a text the other holds is never cast.
         (Statistic::Moment(order, result), [y, x]) => {
             let (value, other) = match name {
                 "REGR_SXX" => (x, y),

@@ -544,7 +544,8 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
                 sum,
             ))
         }
-        ("AVG" | "MEAN" | "TRY_AVG", _) if !distinct => mean(name, &value, name == "TRY_AVG", site),
+        ("AVG" | "MEAN", _) if !distinct => mean(name, &value, false, site),
+        ("TRY_AVG", _) if !distinct => mean(name, &value, true, site),
         ("MEDIAN", T::Double | T::Float) if !distinct && over.is_none() => {
             Some(double_median(&as_type(&value, T::Double)))
         }
