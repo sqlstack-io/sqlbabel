@@ -147,3 +147,33 @@ class RepeatedItemTestCase:
     catalogue: str
     fills: dict[str, str]
     expected_message: str
+
+
+@dataclass(frozen=True)
+class NamesFormTestCase:
+    description: str
+    key: str
+    form: str
+    expected_named: bool
+
+
+@dataclass(frozen=True)
+class MarkerProblemTestCase:
+    description: str
+    keys: tuple[str, ...]
+    expected_problems: list[str]
+
+
+@dataclass(frozen=True)
+class DialectMarkerTestCase:
+    description: str
+    constants: str
+    root: str
+    prefix: str
+    expected_problems: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class UnreviewedMarkerTestCase:
+    description: str
+    expected_count: int

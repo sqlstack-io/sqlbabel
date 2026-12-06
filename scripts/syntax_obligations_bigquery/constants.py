@@ -343,7 +343,7 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "reservation_affinity_values": "[ 'a' ]",
         "endpoint_idle_ttl": "INTERVAL 1 HOUR",
     },
-    "bq.ddl.create-model": {"query_statement": "SELECT 1 AS c1 , 1 AS label"},
+    "bq.ddl.create-model*": {"query_statement": "SELECT 1 AS c1 , 1 AS label"},
     "bq.ddl.create-model-matrix-factorization": {
         "query_statement": "SELECT 1 AS user , 1 AS item , 1.0 AS rating",
         "range": "2 , 3",
@@ -445,9 +445,9 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.quantified-like-operator": {"search_value": "'a'"},
     "bq.expressions.operators.op-and": BOOL_OPERAND,
     "bq.expressions.operators.op-or": BOOL_OPERAND,
-    "bq.expressions.operators.op-not": BOOL_OPERAND,
+    "bq.expressions.operators.op-not*": BOOL_OPERAND,
     "bq.expressions.operators.op-not-between": NUMBER_OPERAND,
-    "bq.expressions.operators.op-not-equal": NUMBER_OPERAND,
+    "bq.expressions.operators.op-not-equal*": NUMBER_OPERAND,
     "bq.expressions.operators.op-not-in": NUMBER_OPERAND,
     "bq.expressions.operators.op-not-like": STRING_OPERAND,
     "bq.expressions.operators.op-is-not-true": BOOL_OPERAND,
@@ -1044,7 +1044,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.kll.kll-quantiles-init-int64": {"input": "1", "input_weight": "1"},
     "bq.functions.kll.kll-quantiles-init-float64": {"input": "1.5", "input_weight": "1"},
     "bq.functions.kll.": {"phi": "0.5"},
-    "bq.query.match-recognize": {
+    "bq.query.match-recognize*": {
         "pattern": "a",
         "symbol": "a",
         "partition_expr": "c1",
@@ -1080,7 +1080,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "raw_key_bytes": "b'0123456789012345'",
     },
     "bq.functions.hash.": {"input": "'a'"},
-    "bq.functions.string.normalize": {"normalization_mode": "NFKC"},
+    "bq.functions.string.normalize*": {"normalization_mode": "NFKC"},
     "bq.functions.string.regexp-extract-groups": {"regexp": "'(a)'"},
     "bq.functions.aead-encryption.keys-rewrap-keyset": {
         "source_kms_resource_name": DLP_KMS_KEY,
@@ -1088,8 +1088,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.functions.range.range-contains": {"value_to_find": "DATE '2020-01-15'"},
     "bq.functions.conversion.safe-cast": {"expression": "'2026'", "typename": "DATE"},
-    "bq.functions.date.date": {"year": "2026", "month": "1", "day": "1"},
-    "bq.functions.time.time": {
+    "bq.functions.date.date*": {"year": "2026", "month": "1", "day": "1"},
+    "bq.functions.time.time*": {
         "timestamp": "TIMESTAMP '2026-01-01 00:00:00+00'",
         "datetime": "DATETIME '2026-01-01 00:00:00'",
     },
@@ -1468,7 +1468,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("bq.query.differential-privacy", "bq.query.aggregation-threshold"),
         ("SELECT ", f" COUNT ( * ) FROM {TABLE_FILL}"),
     ),
-    "bq.query.with": ("", " SELECT 1"),
+    "bq.query.with*": ("", " SELECT 1"),
     "bq.query.graph-expand": ("SELECT * FROM ", ""),
     **dict.fromkeys(GRAPH_CLAUSE_FORMS, GRAPH_CLAUSE_CONTEXT),
     **dict.fromkeys(("bq.query.gql-match", "bq.query.gql-call"), (GRAPH_PREFIX, " RETURN 1")),
@@ -1530,7 +1530,7 @@ BQ_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
-    "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
+    "bq.query.match-recognize*": ((re.compile(r"^pattern$"), "subgrammar"),),
     "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
     "bq.functions.bqml.ai-rank": ((re.compile(r"^(?:query|column_to_rank)$"), "string_literal"),),
     **dict.fromkeys(

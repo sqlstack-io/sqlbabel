@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
 from scripts.grammar_obligations.classes.walk import Walk
 from scripts.grammar_obligations.constants import IDENTIFIER_CLASS
 from scripts.grammar_obligations.models import DialectConfig
@@ -34,8 +35,10 @@ class ClickHouseWalk(Walk):
             },
         )
         super().__init__(form, config=wrong, unpacked=unpacked, definitions=definitions)
-        owners: list[str] = [key for key in FORM_CLASSES if form.startswith(key)]
-        self.overrides: dict[str, str] = FORM_CLASSES[max(owners, key=len)] if owners else {}
+        owners: list[str] = [key for key in FORM_CLASSES if names_form(key=key, form=form)]
+        self.overrides: dict[str, str] = (
+            FORM_CLASSES[max(owners, key=stem_length)] if owners else {}
+        )
 
     def operand_class(self, name: str) -> str:
         """The class the form's page gives the operand, else the shared rules' class."""

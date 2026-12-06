@@ -288,6 +288,14 @@ STATEMENT_TERMINATOR: str = ";"
 
 RESERVED_WORD: str = "SELECT"
 
+FORM_ID_SEPARATOR: str = "."
+
+DECLARED_PREFIX_ENDS: tuple[str, ...] = (".", "-")
+
+SIBLING_MARKER: str = "*"
+
+CATALOGUE_GLOB: str = "*.toml"
+
 VALUE_LITERAL: re.Pattern[str] = re.compile(r"'[a-z][a-z0-9_]*'|\d+")
 
 LITERAL_FILL: re.Pattern[str] = re.compile(r"(?:[A-Za-z]+ ?)?'[^']*'|-?\d+(?:\.\d+)?")
