@@ -44204,30 +44204,37 @@ required = true
 target = "[ CASCADE | RESTRICT ] → RESTRICT"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o032"
+id = "pg.ddl.alter-type.add-attribute.o038"
 kind = "option_present"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o033"
+id = "pg.ddl.alter-type.add-attribute.o039"
 kind = "option_absent"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o034"
+id = "pg.ddl.alter-type.add-attribute.o040"
 kind = "required_operand_missing"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "omit a2"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "omit <attribute_name>"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o035"
+id = "pg.ddl.alter-type.add-attribute.o041"
 kind = "operand_type_class"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "a valid operand"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.ddl.alter-type.add-attribute.o042"
+kind = "negative_neighbour"
+required = true
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a string literal in place of <attribute_name>"
 
 [[obligation]]
 id = "pg.ddl.alter-type.add-attribute.o022"
@@ -44248,16 +44255,16 @@ required = true
 note = "the form without its required ATTRIBUTE"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o036"
+id = "pg.ddl.alter-type.add-attribute.o043"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required DROP in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required DROP in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.add-attribute.o037"
+id = "pg.ddl.alter-type.add-attribute.o044"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
 id = "pg.ddl.alter-type.add-attribute.o025"
@@ -44595,30 +44602,37 @@ required = true
 target = "[ CASCADE | RESTRICT ] → RESTRICT"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o036"
+id = "pg.ddl.alter-type.alter-attribute-type.o042"
 kind = "option_present"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o037"
+id = "pg.ddl.alter-type.alter-attribute-type.o043"
 kind = "option_absent"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o038"
+id = "pg.ddl.alter-type.alter-attribute-type.o044"
 kind = "required_operand_missing"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "omit a2"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "omit <attribute_name>"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o039"
+id = "pg.ddl.alter-type.alter-attribute-type.o045"
 kind = "operand_type_class"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "a valid operand"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.ddl.alter-type.alter-attribute-type.o046"
+kind = "negative_neighbour"
+required = true
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a string literal in place of <attribute_name>"
 
 [[obligation]]
 id = "pg.ddl.alter-type.alter-attribute-type.o024"
@@ -44651,16 +44665,16 @@ required = true
 note = "the form without its required TYPE #2"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o040"
+id = "pg.ddl.alter-type.alter-attribute-type.o047"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required DROP in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required DROP in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.alter-attribute-type.o041"
+id = "pg.ddl.alter-type.alter-attribute-type.o048"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
 id = "pg.ddl.alter-type.alter-attribute-type.o029"
@@ -44801,30 +44815,37 @@ required = true
 target = "[ CASCADE | RESTRICT ] → RESTRICT"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o025"
+id = "pg.ddl.alter-type.drop-attribute.o031"
 kind = "option_present"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o026"
+id = "pg.ddl.alter-type.drop-attribute.o032"
 kind = "option_absent"
 required = true
-target = "[ , DROP ATTRIBUTE a2 ]"
+target = "[ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o027"
+id = "pg.ddl.alter-type.drop-attribute.o033"
 kind = "required_operand_missing"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "omit a2"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "omit <attribute_name>"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o028"
+id = "pg.ddl.alter-type.drop-attribute.o034"
 kind = "operand_type_class"
 required = true
-target = "a2 in [ , DROP ATTRIBUTE a2 ]"
-note = "a valid operand"
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.ddl.alter-type.drop-attribute.o035"
+kind = "negative_neighbour"
+required = true
+target = "<attribute_name> in [ , DROP ATTRIBUTE <attribute_name> ]"
+note = "a string literal in place of <attribute_name>"
 
 [[obligation]]
 id = "pg.ddl.alter-type.drop-attribute.o016"
@@ -44851,16 +44872,16 @@ required = true
 note = "the form without its required EXISTS in [ IF EXISTS ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o029"
+id = "pg.ddl.alter-type.drop-attribute.o036"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required DROP in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required DROP in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
-id = "pg.ddl.alter-type.drop-attribute.o030"
+id = "pg.ddl.alter-type.drop-attribute.o037"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE a2 ]"
+note = "the form without its required ATTRIBUTE in [ , DROP ATTRIBUTE <attribute_name> ]"
 
 [[obligation]]
 id = "pg.ddl.alter-type.drop-attribute.o020"

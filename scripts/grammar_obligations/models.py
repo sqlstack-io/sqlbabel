@@ -83,6 +83,8 @@ class Rendered:
     documented: bool = False
     intent: str = ""
     """The expect an observed rendering replaced, which says whether the case is a positive."""
+    repeats: str = ""
+    """A list item naming an identifier that the rendering writes twice, under distinct items."""
 
 
 @dataclass(frozen=True)
