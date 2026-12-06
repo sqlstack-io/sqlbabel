@@ -2272,3 +2272,46 @@ note = "The second signature takes wkb_hex_string_expression, which the page typ
 
 [review.definitions]
 "bq.functions.geography.st-geogfromwkb" = "7daf8b237548acc27f8d65a39fd3b8f0209ba469a269296e502844c41647bdde"
+
+[[review]]
+id = "bq-functions-039"
+family = "functions"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.functions.geography.s2-cellidfrompoint",
+  "bq.functions.geography.st-buffer",
+  "bq.functions.geography.st-bufferwithtolerance",
+  "bq.functions.geography.st-geogfromwkb",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. Re-read after bq-functions-037 and -038. level, num_seg_quarter_circle and tolerance_meters are read as optionally named, as the page's argument bullets say, and S2_CELLIDFROMPOINT ( ST_GEOGPOINT ( 0 , 0 ) , 1 ), ST_BUFFER ( ST_GEOGPOINT ( 0 , 0 ) , 1.5 , 1.5 ) and ST_BUFFERWITHTOLERANCE ( ST_GEOGPOINT ( 0 , 0 ) , 1.5 , 1.5 ) pass them by position and are accepted, with a literal in the tree where the named form has a named_argument. ST_GEOGFROMWKB's hex signature is filled with '0101000000000000000000F03F000000000000F03F', a string literal in the tree, and its BYTES signature keeps b'a' as a byte string."
+
+[review.fingerprints]
+"bq.functions.geography.s2-cellidfrompoint" = "151678c5e08721dde93d66dfdbb71a6e7d8af1620d5ec06a0ca897b92a1a2a7e"
+"bq.functions.geography.st-buffer" = "7d7ba176ceba47bb1d959de9f828d7cf61cdd22dd0b104ddea83a8376b2c4271"
+"bq.functions.geography.st-bufferwithtolerance" = "7e7dc9fba0300b89e918f3c7547a7897cb03f4310f87627ca72a29ccad45e79f"
+"bq.functions.geography.st-geogfromwkb" = "518abb90bb5c36812081f2e084eed617ae6fb1cacffad0f7d42652c34f6fcc01"
+
+[review.definitions]
+"bq.functions.geography.s2-cellidfrompoint" = "2c02a88f4c46b7556556b3e88ffccfc110d11e287343b7c3890fae55c357e95f"
+"bq.functions.geography.st-buffer" = "8f38fed72b91bfb6a33f8004c2bb9d49e50b757786e8daed70e9e86d88e67700"
+"bq.functions.geography.st-bufferwithtolerance" = "5ffcf0ace8cc23d8c176d244470a33294625fdbb165282848e6b24a30452e354"
+"bq.functions.geography.st-geogfromwkb" = "7daf8b237548acc27f8d65a39fd3b8f0209ba469a269296e502844c41647bdde"
+
+[[review]]
+id = "bq-functions-040"
+family = "functions"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "Re-read after bq-functions-036. The reading's third production, positional arguments followed by named ones, answers the comma placement, and MAKE_INTERVAL ( v1 , second => 1 ) and its longer positional runs are accepted. But o090, o093, o094, o097, o098, o101, o102, o105 and o121 are met only by MAKE_INTERVAL ( v1 , v1 , v1 , v1 , v1 , second => 1 , second => 1 ), which BigQuery refuses (No matching signature: at most 6 arguments, found 7), and o081 only by MAKE_INTERVAL ( year => 1 , year => 1 ), refused as a duplicate named argument. So no accepted case passes two named arguments after a positional one, as the page's MAKE_INTERVAL(1, minute => 5, day => 2) does. Fill each continued named list with distinct names, within six arguments."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "bf649c2249f9b75272fae67097ac9e654a9d88e5cce4c324d827ec7dd1928ecf"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "7b502efcb5b35aa793d5936e3375dda01267e000234b64aa36cba97ead4da282"

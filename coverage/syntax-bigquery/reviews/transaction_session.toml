@@ -1,0 +1,62 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-transaction_session-001"
+family = "transaction_session"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.transaction_session.set.set",
+  "bq.transaction_session.set.set.set",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. The names and values of SET ( ... ) = ( ... ) are kept apart, and quoted names stay quoted."
+
+[review.fingerprints]
+"bq.transaction_session.set.set" = "93dc4a5d26ba0c937e960f724ccfa42a37afb3c2b33df6cc1936c5934567de62"
+"bq.transaction_session.set.set.set" = "8207d3cd765ffc0b55417799cd0064770e040730ca28d8077a34ceb1f9a745ba"
+
+[review.definitions]
+"bq.transaction_session.set.set" = "8087503aa313df23c452a44af2808ee6c218bcf6f458b35485f6b116f445dc00"
+"bq.transaction_session.set.set.set" = "29d5e4c08f26aa333e3ab3610016273d730113eee1fae48e80e881bddc72b39e"
+
+[[review]]
+id = "bq-transaction_session-002"
+family = "transaction_session"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.transaction_session.transactions.begin",
+  "bq.transaction_session.transactions.commit",
+  "bq.transaction_session.transactions.rollback",
+]
+note = "The page documents BEGIN, COMMIT and ROLLBACK TRANSACTION inside a multi-statement transaction, as its examples BEGIN TRANSACTION; ... COMMIT TRANSACTION; show, and every valid case runs the statement alone: BigQuery refuses each with Transaction control statements are supported only in scripts or sessions. The trees are sound (TRANSACTION written or not leaves a different tree). Give each form a valid case inside a script, such as BEGIN TRANSACTION ; SELECT 1 ; COMMIT TRANSACTION."
+
+[review.fingerprints]
+"bq.transaction_session.transactions.begin" = "85a3d999adb85f452f29ffdc2943b900a2eca0f2038357446fe2e9eb4229649d"
+"bq.transaction_session.transactions.commit" = "af212ecab609fc4505c177a824dc2df840399bba774d584198a31d28022bd245"
+"bq.transaction_session.transactions.rollback" = "952159fc302be2f99c13a08a42bdbb0b2a985c1156f37d908213eba459f0a12d"
+
+[review.definitions]
+"bq.transaction_session.transactions.begin" = "ab4c22e1b3ad7d21997e40b9226c0278125d59716a2fb677987bde86416052c5"
+"bq.transaction_session.transactions.commit" = "759a3b1b87c9d95690f6d808fca932567b12f4622ff70eec5efab55cf21c4ff1"
+"bq.transaction_session.transactions.rollback" = "9bb2713b7c6096b0253e65a5a3d7e3857f54c047f3939aab17207e5a5d658387"
+
+[[review]]
+id = "bq-transaction_session-003"
+family = "transaction_session"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.transaction_session.system-variables.set-system-variable",
+]
+note = "The only valid fill for o001, o003 and o006 is SET @@ time_zone = 1, which BigQuery refuses with Cannot coerce expression 1 to type STRING; the page types @@time_zone as STRING. Fill it with a string, such as 'UTC'."
+
+[review.fingerprints]
+"bq.transaction_session.system-variables.set-system-variable" = "40e905e5fd5cf8b4d8b58fb066370c2fa92e5811b367bac5fb80dfa7023c241a"
+
+[review.definitions]
+"bq.transaction_session.system-variables.set-system-variable" = "8d4bfc8f76e62338240ddd14a5d8d43dbb688995d56d4cb73ac75a92ba8052ce"

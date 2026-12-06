@@ -813,3 +813,20 @@ note = "Review against evidence f8bd7f74 and the pinned pages (every source page
 
 [review.definitions]
 "bq.ddl.create-model-contribution-analysis" = "14ad2f7747d4201649b5f3b422f0e71b4b8df3260d5165c42fbd25e786e31902"
+
+[[review]]
+id = "bq-ddl-031"
+family = "ddl"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.undrop-schema",
+]
+note = "The page writes OPTIONS (location=\"us\"), a string value, and the reading keeps location as the option's name with the value to fill. The only valid case that fills it, UNDROP SCHEMA IF NOT EXISTS `SQLQUACK_PROJECT` . SQLQUACK_DATASET2 OPTIONS ( LOCATION = `region-us` ), passes a quoted identifier, and BigQuery refuses it (Unrecognized name: `region-us`; failed to set 'location' in OPTIONS()). Fill location with a string literal, such as 'us'."
+
+[review.fingerprints]
+"bq.ddl.undrop-schema" = "5ad78d4964ecbf72edcfd00fcd1c7ff681ef6010f9099aa200dad2412f80cb92"
+
+[review.definitions]
+"bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"
