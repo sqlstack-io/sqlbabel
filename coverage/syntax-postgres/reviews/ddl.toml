@@ -2638,3 +2638,77 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 "pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
 "pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
 "pg.ddl.create-trigger" = "a14cde21dbed97e5fdb0e17196d12e758c6e4c93c0848ef698fab9692765378d"
+
+[[review]]
+id = "pg-ddl-037"
+family = "ddl"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-database.name",
+  "pg.ddl.alter-domain.add",
+  "pg.ddl.alter-extension.add",
+  "pg.ddl.alter-extension.drop",
+  "pg.ddl.alter-publication.add",
+  "pg.ddl.alter-publication.drop",
+  "pg.ddl.alter-publication.set-name-publication-object",
+  "pg.ddl.alter-table.add",
+  "pg.ddl.alter-table.add-column-not-collate",
+  "pg.ddl.alter-table.add-not-valid",
+  "pg.ddl.alter-table.attach-partition",
+  "pg.ddl.create-domain",
+  "pg.ddl.create-foreign-table.partition-of-server",
+  "pg.ddl.create-foreign-table.server",
+  "pg.ddl.create-publication",
+  "pg.ddl.create-rule",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.create-table.table-name",
+  "pg.ddl.create-trigger",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.ddl.alter-database.name" = "3a07a17aea5a4c1b82d656fdf5fef453eadecbd0af66235d9bb6d884eb3d6fd3"
+"pg.ddl.alter-domain.add" = "549cd55f49188e3f9e4d4dde4ac09966686cd930dbc4bc815ad4c2f22677ebd0"
+"pg.ddl.alter-extension.add" = "86134f042583c8ec373ac805b1201295b87d83a6bf86465c085085906b757d08"
+"pg.ddl.alter-extension.drop" = "0b6312fd57b042a160119e0e2ab9269cee09d26a1b6489d5a1a3d7c13ab10576"
+"pg.ddl.alter-publication.add" = "9a2d33a5214c0853e4735b075892b0be1fe35f4bf385cb729c1ef6c45654f869"
+"pg.ddl.alter-publication.drop" = "9b176956048747be1e2eca9afee6978f7ceef75818d11c4b4358830623f6fee1"
+"pg.ddl.alter-publication.set-name-publication-object" = "dffd880c2c967779f9356ef11693b87b53affd1c2a95f9fe8d092f0630b4d674"
+"pg.ddl.alter-table.add" = "7400e3deb91d6231afccd2b41f50b0ae1665893689e50586155eb695f13debf9"
+"pg.ddl.alter-table.add-column-not-collate" = "310fa3e4cf39d80d002e1e8775e1886c8536b9d13d850449c87d7d55e017a134"
+"pg.ddl.alter-table.add-not-valid" = "e04ef526e57038672272eb17025ac3e10eaae37c8f05a05483d60b319e1fb434"
+"pg.ddl.alter-table.attach-partition" = "b106c5ecf9b5a4b8d3ffc35d455b8bb7989a19e86abe92ed99fe6d8b8eb7966e"
+"pg.ddl.create-domain" = "733ee9e62c8a5f773afcae2001bdd0b779efcb25bd4437946109436ae317804c"
+"pg.ddl.create-foreign-table.partition-of-server" = "e75a52bdbd1234b974ac2eb7ed6062e440233ce5ebdbaec889bcee872c3d3d8b"
+"pg.ddl.create-foreign-table.server" = "a5320dc78af1027d450089cf024f4e8c09fc9ef583acdc6419dbda51aa371618"
+"pg.ddl.create-publication" = "9ae6a270e2e50c910560d6d5af02997eeeb53d8ed1bd1f4ab6ddf1b7e3b66f3e"
+"pg.ddl.create-rule" = "9525a4e431a1b406abae0a46fc1f2ce6c36d4229bdf6b9bab18e97c04a1d652d"
+"pg.ddl.create-table.of" = "4ec577ca1da942331ed4455471b581d7ae8a760f42f03bef11d43e5cf4319f0c"
+"pg.ddl.create-table.partition-of" = "ca81d22b63da424ec2776bc4041ed9d68425d7cd7b3b9bc0c9cab2b54a83def1"
+"pg.ddl.create-table.table-name" = "d11a7e28f8aa70201ae38a4a12297f9abb8104e328edecc00189176fc17a0d80"
+"pg.ddl.create-trigger" = "60c769c435bcc93f8ecea89398df561e2d97ca2d724076aeb467460a5bce001b"
+
+[review.definitions]
+"pg.ddl.alter-database.name" = "09c915ec21455875ac5aa3d09455bef9afffa6bf100a54129c42b7586fd85f7a"
+"pg.ddl.alter-domain.add" = "e7f3189b588f4e5d481c607bef30ef3b2ef4f3acc7e4d16ad5e312a71fc8af19"
+"pg.ddl.alter-extension.add" = "0a029f0f52f54bb7d3b5968a522389994d9632d0a560b30a7f20ba5dfbc670ea"
+"pg.ddl.alter-extension.drop" = "074426f28ceb57819da579e87009f5086ddae9d88ac2a1d56e2529e8e194206a"
+"pg.ddl.alter-publication.add" = "8469e7aa837bf9b85ce6e9d8710521e0c406da91dd8eab60773aced9a62cc0c1"
+"pg.ddl.alter-publication.drop" = "bf5d79cdef5682cd925b870b2cc9d1d24f1a5f9d66266baa08ece0454906319c"
+"pg.ddl.alter-publication.set-name-publication-object" = "19eb50576d83d71451f52718ad08683acf64ca84b042b5b4ec93db7667905e38"
+"pg.ddl.alter-table.add" = "5c6feeea32069030ed8095b9301a996709a7e94cedfbcc7a2c5267f4040d3eb6"
+"pg.ddl.alter-table.add-column-not-collate" = "4544cc15e99623f1d71da0a2e866b1e4f02f172bb996ad1528e93221c765640d"
+"pg.ddl.alter-table.add-not-valid" = "bd62bede964e382b3f5fa90245f7f2c39406c46bc822094518ac84ac6399bc0c"
+"pg.ddl.alter-table.attach-partition" = "85bbf642ba865dbc1a2e012dacefed8ad11bef6d77048bd29c73aec32ae782a3"
+"pg.ddl.create-domain" = "ddc2ed79c11cb01a40019742b2414c0fc7adf8d2f3a59a8a77db6948e3fb6287"
+"pg.ddl.create-foreign-table.partition-of-server" = "5878d635f8ada7a13a28353da48a25aa89b4be1a90f5417b5343862c6a041dc7"
+"pg.ddl.create-foreign-table.server" = "a35ffbb179759ca61de28e39b577aeb16e5232be037d83b1d7cffc8e48aea8e2"
+"pg.ddl.create-publication" = "c68100aa6df7e758733bc387be582741c914f8c3049e2d895463ed61a9aff96a"
+"pg.ddl.create-rule" = "11a1b76d18fdee3e1c27d7036a23c043e4ecc029c75a5ea3749bc53c59c29f2f"
+"pg.ddl.create-table.of" = "3f80cdac3f11f55045f0adbb50ad03424d6a3f708ca6bc51d3d587900542e383"
+"pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
+"pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
+"pg.ddl.create-trigger" = "a14cde21dbed97e5fdb0e17196d12e758c6e4c93c0848ef698fab9692765378d"
