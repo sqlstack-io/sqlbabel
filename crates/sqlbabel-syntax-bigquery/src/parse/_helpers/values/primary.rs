@@ -4,6 +4,7 @@ use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{MethodCall, ParameterStyle, Subscript};
+use sqlbabel_syntax::expressions::typed_functions::models::{DateTimeField, ExtractFunc};
 use sqlbabel_syntax::expressions::types::models::{
     Interval, IntervalSpan, IntervalUnit, IntervalUnitSpec,
 };
@@ -650,24 +651,28 @@ impl Parser<'_> {
             "EXTRACT" => self.attempt(|parser| {
                 parser.at += 2;
                 let field: Token = parser.expect_token(is_path_word)?;
-                let mut part: String = field.value.clone();
-                if parser.eat_char('(') {
-                    let weekday: Token = parser.expect_token(is_path_word)?;
-                    parser.expect_char(')')?;
-                    part = format!("{part}({})", weekday.value);
-                }
-                let part: Expression = match field.kind == TokenKind::Quoted && part.contains('(') {
-                    true => column_from(vec![identifier(&field)]),
-                    false => string(&part),
+                let part: DateTimeField = match parser.eat_char('(') {
+                    true => {
+                        let weekday: Token = parser.expect_token(is_path_word)?;
+                        parser.expect_char(')')?;
+                        DateTimeField::WeekWithModifier(weekday.value)
+                    }
+                    false => DateTimeField::Custom(field.value.clone()),
                 };
                 parser.expect_kw("FROM")?;
-                let mut args: Vec<Expression> = vec![part, parser.nested_value()?];
+                let source: Expression = parser.nested_value()?;
+                let mut time_zone: Option<Expression> = None;
                 if parser.kw("AT") && parser.kw_at(1, "TIME") && parser.kw_at(2, "ZONE") {
                     parser.at += 3;
-                    args.push(parser.nested_value()?);
+                    time_zone = Some(parser.nested_value()?);
                 }
                 parser.expect_char(')')?;
-                Ok(call("extract", args))
+                Ok(Expression::Extract(Box::new(ExtractFunc {
+                    this: source,
+                    field: part,
+                    field_quoted: false,
+                    time_zone,
+                })))
             }),
             "SUBSTR" | "SUBSTRING" => self.attempt(|parser| {
                 parser.at += 2;
