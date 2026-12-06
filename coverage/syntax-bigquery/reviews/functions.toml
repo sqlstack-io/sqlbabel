@@ -1591,3 +1591,684 @@ note = "First review against evidence 717196db and the pinned pages, checked aga
 "bq.functions.compression.zstd-compress" = "27f3c662442c771341214d09a88e7a5e69d6afeb7f9bb9178ebbc54e1331ffdf"
 "bq.functions.compression.zstd-decompress-to-bytes" = "4ebdf0c3b81c20b3049086738979b9de35dbf329602c811c691692dc4b6b3104"
 "bq.functions.compression.zstd-decompress-to-string" = "32ee619cbf209a194df02f06ba452e7fa2b5c90c5fef1d8da54e814feef609fa"
+
+[[review]]
+id = "bq-functions-033"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aead-encryption.keys-keyset-from-json",
+  "bq.functions.aead-encryption.keys-new-keyset",
+  "bq.functions.array.array",
+  "bq.functions.array.array-concat",
+  "bq.functions.array.array-first",
+  "bq.functions.array.array-last",
+  "bq.functions.array.array-length",
+  "bq.functions.array.array-reverse",
+  "bq.functions.array.array-slice",
+  "bq.functions.array.array-to-string",
+  "bq.functions.array.generate-array",
+  "bq.functions.array.generate-date-array",
+  "bq.functions.array.generate-timestamp-array",
+  "bq.functions.bit.bit-count",
+  "bq.functions.conditional-expressions.coalesce",
+  "bq.functions.conditional-expressions.if",
+  "bq.functions.conditional-expressions.ifnull",
+  "bq.functions.conditional-expressions.nullif",
+  "bq.functions.debugging.error",
+  "bq.functions.geography.s2-coveringcellids",
+  "bq.functions.geography.st-angle",
+  "bq.functions.geography.st-area",
+  "bq.functions.geography.st-asbinary",
+  "bq.functions.geography.st-asgeojson",
+  "bq.functions.geography.st-astext",
+  "bq.functions.geography.st-azimuth",
+  "bq.functions.geography.st-boundary",
+  "bq.functions.geography.st-boundingbox",
+  "bq.functions.geography.st-centroid",
+  "bq.functions.geography.st-centroid-agg",
+  "bq.functions.geography.st-closestpoint",
+  "bq.functions.geography.st-contains",
+  "bq.functions.geography.st-convexhull",
+  "bq.functions.geography.st-coveredby",
+  "bq.functions.geography.st-covers",
+  "bq.functions.geography.st-difference",
+  "bq.functions.geography.st-dimension",
+  "bq.functions.geography.st-disjoint",
+  "bq.functions.geography.st-distance",
+  "bq.functions.geography.st-dump",
+  "bq.functions.geography.st-dwithin",
+  "bq.functions.geography.st-endpoint",
+  "bq.functions.geography.st-equals",
+  "bq.functions.geography.st-extent",
+  "bq.functions.geography.st-exteriorring",
+  "bq.functions.geography.st-geogfrom",
+  "bq.functions.geography.st-geogfromgeojson",
+  "bq.functions.geography.st-geogfromtext",
+  "bq.functions.geography.st-geogpoint",
+  "bq.functions.geography.st-geogpointfromgeohash",
+  "bq.functions.geography.st-geohash",
+  "bq.functions.geography.st-geometrytype",
+  "bq.functions.geography.st-hausdorffdistance",
+  "bq.functions.geography.st-hausdorffdwithin",
+  "bq.functions.geography.st-interiorrings",
+  "bq.functions.geography.st-intersection",
+  "bq.functions.geography.st-intersects",
+  "bq.functions.geography.st-intersectsbox",
+  "bq.functions.geography.st-isclosed",
+  "bq.functions.geography.st-iscollection",
+  "bq.functions.geography.st-isempty",
+  "bq.functions.geography.st-isring",
+  "bq.functions.geography.st-length",
+  "bq.functions.geography.st-lineinterpolatepoint",
+  "bq.functions.geography.st-linelocatepoint",
+  "bq.functions.geography.st-linesubstring",
+  "bq.functions.geography.st-makeline",
+  "bq.functions.geography.st-makepolygon",
+  "bq.functions.geography.st-makepolygonoriented",
+  "bq.functions.geography.st-maxdistance",
+  "bq.functions.geography.st-npoints",
+  "bq.functions.geography.st-numgeometries",
+  "bq.functions.geography.st-numpoints",
+  "bq.functions.geography.st-perimeter",
+  "bq.functions.geography.st-pointn",
+  "bq.functions.geography.st-simplify",
+  "bq.functions.geography.st-snaptogrid",
+  "bq.functions.geography.st-startpoint",
+  "bq.functions.geography.st-touches",
+  "bq.functions.geography.st-union",
+  "bq.functions.geography.st-union-agg",
+  "bq.functions.geography.st-within",
+  "bq.functions.geography.st-x",
+  "bq.functions.geography.st-y",
+  "bq.functions.interval.extract",
+  "bq.functions.interval.justify-days",
+  "bq.functions.interval.justify-hours",
+  "bq.functions.interval.justify-interval",
+  "bq.functions.json.bool",
+  "bq.functions.json.float64",
+  "bq.functions.json.int64",
+  "bq.functions.json.json-array",
+  "bq.functions.json.json-array-append",
+  "bq.functions.json.json-array-insert",
+  "bq.functions.json.json-extract",
+  "bq.functions.json.json-extract-array",
+  "bq.functions.json.json-extract-scalar",
+  "bq.functions.json.json-extract-string-array",
+  "bq.functions.json.json-flatten",
+  "bq.functions.json.json-keys",
+  "bq.functions.json.json-object",
+  "bq.functions.json.json-query",
+  "bq.functions.json.json-query-array",
+  "bq.functions.json.json-remove",
+  "bq.functions.json.json-set",
+  "bq.functions.json.json-strip-nulls",
+  "bq.functions.json.json-type",
+  "bq.functions.json.json-value",
+  "bq.functions.json.json-value-array",
+  "bq.functions.json.lax-bool",
+  "bq.functions.json.lax-float64",
+  "bq.functions.json.lax-int64",
+  "bq.functions.json.lax-string",
+  "bq.functions.json.parse-json",
+  "bq.functions.json.string",
+  "bq.functions.json.to-json",
+  "bq.functions.json.to-json-string",
+  "bq.functions.mathematical.abs",
+  "bq.functions.mathematical.acos",
+  "bq.functions.mathematical.acosh",
+  "bq.functions.mathematical.asin",
+  "bq.functions.mathematical.asinh",
+  "bq.functions.mathematical.atan",
+  "bq.functions.mathematical.atan2",
+  "bq.functions.mathematical.atanh",
+  "bq.functions.mathematical.cbrt",
+  "bq.functions.mathematical.ceil",
+  "bq.functions.mathematical.ceiling",
+  "bq.functions.mathematical.cos",
+  "bq.functions.mathematical.cosh",
+  "bq.functions.mathematical.cosine-distance",
+  "bq.functions.mathematical.cot",
+  "bq.functions.mathematical.coth",
+  "bq.functions.mathematical.csc",
+  "bq.functions.mathematical.csch",
+  "bq.functions.mathematical.div",
+  "bq.functions.mathematical.euclidean-distance",
+  "bq.functions.mathematical.exp",
+  "bq.functions.mathematical.floor",
+  "bq.functions.mathematical.greatest",
+  "bq.functions.mathematical.ieee-divide",
+  "bq.functions.mathematical.is-inf",
+  "bq.functions.mathematical.is-nan",
+  "bq.functions.mathematical.least",
+  "bq.functions.mathematical.ln",
+  "bq.functions.mathematical.log",
+  "bq.functions.mathematical.log10",
+  "bq.functions.mathematical.mod",
+  "bq.functions.mathematical.pow",
+  "bq.functions.mathematical.power",
+  "bq.functions.mathematical.rand",
+  "bq.functions.mathematical.range-bucket",
+  "bq.functions.mathematical.safe-add",
+  "bq.functions.mathematical.safe-divide",
+  "bq.functions.mathematical.safe-multiply",
+  "bq.functions.mathematical.safe-negate",
+  "bq.functions.mathematical.safe-subtract",
+  "bq.functions.mathematical.sec",
+  "bq.functions.mathematical.sech",
+  "bq.functions.mathematical.sign",
+  "bq.functions.mathematical.sin",
+  "bq.functions.mathematical.sinh",
+  "bq.functions.mathematical.sqrt",
+  "bq.functions.mathematical.tan",
+  "bq.functions.mathematical.tanh",
+  "bq.functions.mathematical.trunc",
+  "bq.functions.net.net-host",
+  "bq.functions.net.net-ip-from-string",
+  "bq.functions.net.net-ip-net-mask",
+  "bq.functions.net.net-ip-to-string",
+  "bq.functions.net.net-ip-trunc",
+  "bq.functions.net.net-ipv4-from-int64",
+  "bq.functions.net.net-ipv4-to-int64",
+  "bq.functions.net.net-public-suffix",
+  "bq.functions.net.net-reg-domain",
+  "bq.functions.net.net-safe-ip-from-string",
+  "bq.functions.utility.generate-uuid",
+  "bq.functions.utility.typeof",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence b5cb1eda), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword and quoted name survives in the tree. The ; that ends st-linesubstring's code block terminates the docs' statement and is not part of the call."
+
+[review.fingerprints]
+"bq.functions.aead-encryption.keys-keyset-from-json" = "9451d627b356dea2057db05fbe4d740f1ae36d8fabd50f96227b81583eae844f"
+"bq.functions.aead-encryption.keys-new-keyset" = "23ff375f7257a875039487ef1cbc94781cd3a4a82cc5d502a386c3995a40eab6"
+"bq.functions.array.array" = "f158a42eedb37a49ebe65e8fdc93c855dcc8f21ea6313e0fe2784065b9366226"
+"bq.functions.array.array-concat" = "29425b10a7baf6de87a0a8e3356a4f28b521bdaca68e71cc3e3734423a1f7112"
+"bq.functions.array.array-first" = "50717eced71da4affe0648855bc731693916ac2ff66102fd073294a5a30abae5"
+"bq.functions.array.array-last" = "957f4ee67225f34c95eda20447d0f8a38d0fab2ccb2ef2bf2f9b6e108ab00045"
+"bq.functions.array.array-length" = "350268d35ac74c66575dd2e6fb2848a816ddee783c5f6eba5afc2e33cf99f8b1"
+"bq.functions.array.array-reverse" = "362cd957ebeb0421a95ec168c357b2080716e82d30e1d41452e8fcab51d234b8"
+"bq.functions.array.array-slice" = "4fe147639246da5d17c60acf2e2f71a61f03c6a01328ea7504d8b0246ee9704c"
+"bq.functions.array.array-to-string" = "34e0b4091dc723abfe94bee0ce931af32cd6293b403123e89b727ce0ad5bf8c4"
+"bq.functions.array.generate-array" = "5cac6451f2a2997888c3219668acecdb2843b30f9ab591a42527e263bd9c12e6"
+"bq.functions.array.generate-date-array" = "d5dfac8c6d164dfb56b317e6e0a8248a934f486110cd7a8960a4e366c01525dc"
+"bq.functions.array.generate-timestamp-array" = "8ad09c82326af0ef509916ab40ba56b7b6f99be8c3774bc669dfd9215973e5a3"
+"bq.functions.bit.bit-count" = "f744deea037f5bff66dbc5fae2a8dcec641ffe1e6a7d61b54224b3759ea5403d"
+"bq.functions.conditional-expressions.coalesce" = "a18d5c54df5cbfcfb804b5d0f98acb91ffe37b87b52c9f0ef67a9642288de8b9"
+"bq.functions.conditional-expressions.if" = "bb0a23de1e170571e5677e3a915760031fb2657d01a069adbbe65732db41e93a"
+"bq.functions.conditional-expressions.ifnull" = "0ff6a111f27c769dd675aaad824231083cc803eff7b95628897a0583ad902610"
+"bq.functions.conditional-expressions.nullif" = "8b9890b79ac5ee901a51ee86e336a4319ac932717af40a67105da8226bf78d0a"
+"bq.functions.debugging.error" = "c30c5af82b90419a75ded4c26cf431d08957e69fac287442cdeb8c85950c30c7"
+"bq.functions.geography.s2-coveringcellids" = "ffeac7e0d8ee5cff2fa21893ac7b4fef9510cfab1d4ae1a02da383b104b9a646"
+"bq.functions.geography.st-angle" = "78c86e01210e7b305bb19c53ab15143f388f5b4e97fd03095bdc6db110aa9d9c"
+"bq.functions.geography.st-area" = "86e5cc3e7de8e3c3de06c82bfac36e5316a6bb7fdb7b7720b971f582251a219a"
+"bq.functions.geography.st-asbinary" = "76f17e41509ac23461fce5137c8a018c6d9924adc10a48620a65e9a61a99f9da"
+"bq.functions.geography.st-asgeojson" = "d3d72e3994cbb7f4361f86d474f9ea59951d9cf51ded87c952c598e58397cc3a"
+"bq.functions.geography.st-astext" = "3e9022b2d4aa4d6d5faa361940182841560e8067fb8ccdf38a5da5e771390167"
+"bq.functions.geography.st-azimuth" = "2eb72bc124fc238e4f91a8763178b21a3f3504a70d3afbbe33950ddf8e6c469b"
+"bq.functions.geography.st-boundary" = "010923d5de61aa80f116760264bc3cb965e3321142335296fc8260e1786b1822"
+"bq.functions.geography.st-boundingbox" = "6fce8a0b14e53bc3833747c9cd270cb9b57dae44e0038778fc9f9bc1cbeeb2a0"
+"bq.functions.geography.st-centroid" = "a45e02ef8b86bfe23875e56d806d1cfdcbfa58bb90ba4a7bdb5f032a8ee413c6"
+"bq.functions.geography.st-centroid-agg" = "1deb42af26c85bbe52fe3eac27e74f40c1c238736d67efeb2def8972e2339968"
+"bq.functions.geography.st-closestpoint" = "2dc5e2e9d93d023949fc77000fa6a7e1fbf182bea19e802a96e9f5737db2a9e3"
+"bq.functions.geography.st-contains" = "6443851d3fc2d08c47a80b2c029b7bb2b1b51b578aa730e7e416c127794a611d"
+"bq.functions.geography.st-convexhull" = "e00bbc68042961fffe1342bfd0b68544ce5ba9150ba8ed0e7d4296cd5fb1760b"
+"bq.functions.geography.st-coveredby" = "10b979e485d3c78c2d41eceb96d97c4433a07dbf1bdebd6c3133fe6f881e006c"
+"bq.functions.geography.st-covers" = "b1ab83bf91b0aa3c5d2bd62296ddf9ac507c5159375d928f50f2ec20472c3a37"
+"bq.functions.geography.st-difference" = "efef44fb731aeb8146f09db5df9439ba2d91d59d635fdc8642a88bc20824d34a"
+"bq.functions.geography.st-dimension" = "e28cb8583c02e8ffa52c186b2db0f7a9e490a32d7c94f2056ef851015851db8a"
+"bq.functions.geography.st-disjoint" = "54857688222c34ce1e173a37180e55f2d0886b8a95a3a7a97c8e596e8641bf69"
+"bq.functions.geography.st-distance" = "2fa24dc9f33c6053fbf797b9b456c246cdd5746816bf1b24e69ddce9498f4688"
+"bq.functions.geography.st-dump" = "570d72fb9aedc4bbe8a5f319bf94bda5489752d53d6a2537f43b79b2f208f4d8"
+"bq.functions.geography.st-dwithin" = "f3ee68a85039c8b520123ee36a9955d17edd8440d1a4af71f5d3bb2b3551715f"
+"bq.functions.geography.st-endpoint" = "629c921e2f6387cd69b7bda445d85212f730c43756893864850495b82d0e9fa6"
+"bq.functions.geography.st-equals" = "3559cbc189fd4d44d20f167bd594cc6b35464ea58e3964332aa1271f688e44e2"
+"bq.functions.geography.st-extent" = "a2e4b1b94a5883580399f7ddcd648aa4a900478bc5431fc59672b4945db75f0d"
+"bq.functions.geography.st-exteriorring" = "fe98ce5cb03af64bfeb3b4375c782c7d1da638bda034bef7fd5a42838e95ee9a"
+"bq.functions.geography.st-geogfrom" = "2dcdbf61b6d0d5bf8ac8d5347335642e39e4c59fbf2cc416dcc3f8e6be45d93e"
+"bq.functions.geography.st-geogfromgeojson" = "ae0dcf29600c50bdf4bd980bf80fa999fe4b1c901cdd9eb740a75098e5ad8546"
+"bq.functions.geography.st-geogfromtext" = "58602c936b174dcc2b4d01ba463d20183f44305f32e3ee9bebe963121dffa0ed"
+"bq.functions.geography.st-geogpoint" = "22243b203794b028b0c185765dae1c73a6c204dad93aa2ad1741a27b1c809575"
+"bq.functions.geography.st-geogpointfromgeohash" = "725c10f0ee96d8951a9f23e6db72efd605c98178468e9361c548977ec58decc6"
+"bq.functions.geography.st-geohash" = "f65abc2244025eac57fc4b07c3598b82ac09925e0ba9fcb392c437b725be24a9"
+"bq.functions.geography.st-geometrytype" = "ef8746f4c336766aee2ae8e84074c52ab2713271cb4cb1aaf09ea4b08dd234af"
+"bq.functions.geography.st-hausdorffdistance" = "0848dd4f803a523d7ddac8ecfc61168989cbcda06581a1330d7cc35e03508861"
+"bq.functions.geography.st-hausdorffdwithin" = "6a2532868184997f0434f3a84ffeb25e87b9c8abb944a9d0c895b59bc5d02379"
+"bq.functions.geography.st-interiorrings" = "7cea2f3c1112d19b823dc4e57bc138098c6d0307a005e39554c402bbadde8beb"
+"bq.functions.geography.st-intersection" = "94e1c63b8e6ec463b1a9e577dd4f5939d3f15ad1a28c534e384810855adbd1e3"
+"bq.functions.geography.st-intersects" = "31b9ea7995bfaf1e5f14fe4ad8001914bec7b73fe00592cd9f7b838f0b114875"
+"bq.functions.geography.st-intersectsbox" = "192ed9d96fb0a3bd66d1cbd29e93c1bca48ada37ba66a60e618d9831b009a595"
+"bq.functions.geography.st-isclosed" = "13d04022bbe427b7370a17f02c63fcbb69690211e9cb19150bb2be32db13ef25"
+"bq.functions.geography.st-iscollection" = "7f5492c2ba761045c2bc851c5bfb9bcd8b260300b1ea7a9b3cc0a2bf94a7e7af"
+"bq.functions.geography.st-isempty" = "53f5903a0522c385eba63cf564e65a0e1ded7bbab019e2457cef124c1bb64f26"
+"bq.functions.geography.st-isring" = "6714b623f84959f2e18a7543b39ab648251d45ad74f26a77f9660535af74c71a"
+"bq.functions.geography.st-length" = "564fa3b672944981edf73c91bbf3c692838231d5028e61875d0b9c326162b9d5"
+"bq.functions.geography.st-lineinterpolatepoint" = "51ca3d1493f9dfbdbc39a281eab8f75343dcaac0238eaaeeaac49ba8389ecb34"
+"bq.functions.geography.st-linelocatepoint" = "ca18ccf6b04dde0350895dc4df2b87248ede72aba229acb3c4dd8e69211707cc"
+"bq.functions.geography.st-linesubstring" = "86a4fb733bec1f6ede76fa072317f009cc4762268514f1805359377275eae680"
+"bq.functions.geography.st-makeline" = "16b15613cd7e32541bf0d30ebb65d926d49fa612847bc50db6f70cd1b25e10e3"
+"bq.functions.geography.st-makepolygon" = "caca1532330ee0c1cf9d27e731376d9b150c127210c1a0d583f00ccbfe8a03da"
+"bq.functions.geography.st-makepolygonoriented" = "464fdde1ca6f4bf8559f7af5634f49b5a5e43597b593389856e3eae5ed976e5a"
+"bq.functions.geography.st-maxdistance" = "187ed12b7281c4c35598665828a570f2d1c83b86f146f0d7cc6686ceec1f6d53"
+"bq.functions.geography.st-npoints" = "f77617d9d469f0ab6aba96457d859667e645acc75166eaad819b12f523e58903"
+"bq.functions.geography.st-numgeometries" = "41c4403e4d2b0c7392ee4cf7a7f35c9d37d731159d102d9b2e35b29691c789b8"
+"bq.functions.geography.st-numpoints" = "0d10db5c1850cd9457066916f853a6e81afff3236a762aa34c81358ce7cfc7f2"
+"bq.functions.geography.st-perimeter" = "7eb0d2309ee705564e624480d8d17c677896775be0a38674e1cf7c239d98d281"
+"bq.functions.geography.st-pointn" = "6d74ac75c164d648b4a2844ec76e6e5ccbced90bf0a27caeaed07e228cdf8792"
+"bq.functions.geography.st-simplify" = "22f56210478bb021c857b0e6a49bec60fe33e5ac3e3f42f152b86852749106c6"
+"bq.functions.geography.st-snaptogrid" = "1c50283a869bfdc7b9b255114056d105fc295fd1f2d4a4bb81c69af94a95b001"
+"bq.functions.geography.st-startpoint" = "0811aa35b1ee54a8b4a06a50e7c1c99fe570937ad97ee25002b76f1ccf1ee71b"
+"bq.functions.geography.st-touches" = "e4952c7043ce8e115cb942c8da835437ff877525068d78970e11d85763cf2fb0"
+"bq.functions.geography.st-union" = "604387390fb41f9514a9e4e8776fa964f9172d44a0191561566d213bbc7937ff"
+"bq.functions.geography.st-union-agg" = "64a308570daf3a315bf620fe2414efbf906aae9ceac1462337ba1e91d7b615eb"
+"bq.functions.geography.st-within" = "6f847f45f09f171c3db795d248e23f20b78bbe316f9acd7faf22f25e6983f9ed"
+"bq.functions.geography.st-x" = "b0a536bfe4baaec0c952f3e4d113dccd35b9f18b6c4ef3a251e599b551287df0"
+"bq.functions.geography.st-y" = "98179a0f016f8d034ac97842afc2731d6d7b2bb6e15b058986fa53c464f290dd"
+"bq.functions.interval.extract" = "a60b4542743180ea77eed70cf1d4cfc3d5db9e196210892c622f35250b267efe"
+"bq.functions.interval.justify-days" = "3e5b7b0ebf8bc946062b04a493d0e66d913c02182ce9b7a84b60c678afa85fd8"
+"bq.functions.interval.justify-hours" = "95d89e5817e19ba74de8ec15c25a5041143568fbcf3ed6a588c433a42ca72498"
+"bq.functions.interval.justify-interval" = "7a4cdac1a715617986c315fa0e170ca0632f4d101c31f39555d7c7cc9c421e11"
+"bq.functions.json.bool" = "fb3507a0f103cc5e3202671149d1ff5b06e7b649babe7b21cfbe49411f251f93"
+"bq.functions.json.float64" = "a5319d4252f9e2c933362b49593b176b7b44bbfaf0d734f5c62951ba17483649"
+"bq.functions.json.int64" = "cb595f88eb50d3b52307f142b3fcc1e9e1364335c946e66ab25d3028992904a4"
+"bq.functions.json.json-array" = "739f39e5ec6755acd6e902bb8a01133cc89b7736a2a280a7582bf55846fdbad6"
+"bq.functions.json.json-array-append" = "33f6ee3dec994a70ef7c2da0ab51205968e312916038991b390de04bb72f0952"
+"bq.functions.json.json-array-insert" = "7eb7061d6eefab453ec109d498b74db91704c1885894d69e8fb95ba24dae3313"
+"bq.functions.json.json-extract" = "b7a1146845b5d83931775e6211a2b520722d7de9944e1405e5caccc1487a8de9"
+"bq.functions.json.json-extract-array" = "511754fd7dfe96492b15578853b8242d2dc41e9a809ec58fd7eaea56a42ce475"
+"bq.functions.json.json-extract-scalar" = "c9347376fd8129707b373c280658505de1b4b6590f4a4bba5da62826dca1153a"
+"bq.functions.json.json-extract-string-array" = "d66961c43922793f28b472ffb57157e08e7ab818dec49988dd15f8945a66adaf"
+"bq.functions.json.json-flatten" = "8ab390e5acdcbc23cf59fe2de8e19fd790fdd0d8723fd7e5725a445714e697c0"
+"bq.functions.json.json-keys" = "16133bbb3c2bf02130f476a1fe38f24aca90ef57def78404eb027ce9e38a37f9"
+"bq.functions.json.json-object" = "4d795d955a402a3c407e055b412189406ea3e247f79e7ed066a657eacd2616b9"
+"bq.functions.json.json-query" = "7b17b68ab1885ca92dd6da7a2b2462e9dc87f717cf864d686b2e3c19c33a0ac0"
+"bq.functions.json.json-query-array" = "0693cd4d092a337199ecff6d82652d6ea4979f44a83e0a21ef7811c26e456025"
+"bq.functions.json.json-remove" = "dcd44a8e5ffdfb8fc122ebf6b1aba79429c2b2ab7cb98b04d4e9da61b23ad538"
+"bq.functions.json.json-set" = "e442cdf4d77755a5c4b945f8f77fbebc690333d0f6edc1a59233d5bb13a7f9ae"
+"bq.functions.json.json-strip-nulls" = "93abee53502a008b26aaa449b9320795e7e8730026501e621c657369d1e749a7"
+"bq.functions.json.json-type" = "8c423370b1024a0cf7ab20df85d2a1e507d5d35ec7d110387fe65a42318cf6c2"
+"bq.functions.json.json-value" = "2d93ed4260316d996f3945fd9bd47d04bc6d8391d0814885d3dc8255539df4f9"
+"bq.functions.json.json-value-array" = "7bb3de31b377997a81e2043c6c2420da2620ef9eaedda5d91f84f3b1d78fd67b"
+"bq.functions.json.lax-bool" = "771212f240988714c186a4a0e628169381ec44689788528ec65b64e4c769247f"
+"bq.functions.json.lax-float64" = "217735eba478725891b488550466e6a25c09c21cfa88c2d2f84d21f3190b17e2"
+"bq.functions.json.lax-int64" = "7643655134f3d85e88b2f675de992ce89f685c755de008988ddad6cdbe7c011f"
+"bq.functions.json.lax-string" = "81f5158b1ebd691e61ffba6500e7fa37da85f0fa198f75f3a9ba42d6b9a89952"
+"bq.functions.json.parse-json" = "9cc1211334e8719b8a71e302cc4bd20f5bbaef798b6987d1b6d5d16252824e1f"
+"bq.functions.json.string" = "261d28da4d1532dc9379fc4fb3785505179033dbfa356e717b4c2d2f81778990"
+"bq.functions.json.to-json" = "7ddc8229277fd47353ebdb294c17b6b467e51c43ed2efa13458b98ffe0510e3c"
+"bq.functions.json.to-json-string" = "2569007f9072758cade53237cd23ebdbe07640c43ce4666b982b26bf47271067"
+"bq.functions.mathematical.abs" = "987a43d801141d499e9981b9b47504be06a7886ded2cf445358bc7bf958d021c"
+"bq.functions.mathematical.acos" = "1cc05b5c9a1b61c70c807acb0d3baa8286540288d41e76dbd44d0e376c27d3d4"
+"bq.functions.mathematical.acosh" = "5a0e30c559a53aa16b35f33b38682ace459189ec7e15cfb3aeb792256007c181"
+"bq.functions.mathematical.asin" = "9acb60a4f023c3edf48a60543fc1bd730ad6ee3db3e08b87b086a9e6034dee1f"
+"bq.functions.mathematical.asinh" = "f4e3de80346c281a4bc358073345b242caf2742bc57975890ec95b7b99093c62"
+"bq.functions.mathematical.atan" = "de3693990cd9c8531a71de03261d044b25aead40bac35f9925607ed4bedac5a3"
+"bq.functions.mathematical.atan2" = "f909fe17b86d531a5d83f1a288b25eec7575a64e64502c802963e1c76174ce51"
+"bq.functions.mathematical.atanh" = "aeae8f6486503510fe8408059196ff28c450803b9e652b9e206b164896e5a86a"
+"bq.functions.mathematical.cbrt" = "26527b67a7d0ff5818081c177a2c1b01bdaedf870d17cdcb1ce2e81c31c318c2"
+"bq.functions.mathematical.ceil" = "c8801d3cba99e4c4a561626cf440a773b80eba751fff42fd3de51d005d41e4bf"
+"bq.functions.mathematical.ceiling" = "95d51ef87076727c712ae693777932d1b8bf66026e7ea0913f0435df7a18cbc1"
+"bq.functions.mathematical.cos" = "579dbc4f0f5492885f1e5c31fb99a5a8ae65fcd0715d1ec08d36d0394e4cf4d6"
+"bq.functions.mathematical.cosh" = "5eb5571b2f7a394ac950ae477a0a6b1b457e88528af6d7df84d58b940b3a2e6d"
+"bq.functions.mathematical.cosine-distance" = "d8a288dbe0cb5cd795338f101693a2aeaeecba49926576d30355d1e60f125ce1"
+"bq.functions.mathematical.cot" = "9552cd8adb175993c8e39391663dd288838494f57ebc4b840e0e4aa8217bff76"
+"bq.functions.mathematical.coth" = "0365c8c673b6a73d58a6b9c61bb0bbdb57c85d3d93b2e0282abe5c91e74d4584"
+"bq.functions.mathematical.csc" = "5c192573f8486961fc15f66e2528163c2af3b8b8a4ecdc8e04316bc3dcf75c1d"
+"bq.functions.mathematical.csch" = "667ef262766b5515a5a2fe70cb898c4087a7aaefcf12bc7a37f79f30a506614b"
+"bq.functions.mathematical.div" = "aeac913d7c4f37ec871838b165edaa1d629b975056983cde40da90b4d121acae"
+"bq.functions.mathematical.euclidean-distance" = "e35beacbcaf7b52722101310cdd0ed4aa18426f9c5310fe53c89e621b6c91e03"
+"bq.functions.mathematical.exp" = "658e11c32dd837cc1cda10948cd47a0566ee5f800eee5a0eeed535ade154b042"
+"bq.functions.mathematical.floor" = "b100b4c74db81bdcadaaabb36e27ab16550d72dc9f571615b938f74d1c91b3c2"
+"bq.functions.mathematical.greatest" = "491f118dec8e9ed929e716c31befd1e508a4611f78d2fc74488f73048c41826a"
+"bq.functions.mathematical.ieee-divide" = "2f92d80270d55589d4ec111cf09f6a78f136215197cf580a304690a55a0353b9"
+"bq.functions.mathematical.is-inf" = "93acd7e479b7e980a0710e5a61c2de3935cdacdc3e9a69c7ea2c7fa9ea2e7830"
+"bq.functions.mathematical.is-nan" = "f93d91b6182425c8f267c6affaa58b4fe8f995452ef264bd2d58d2ec88ae3afa"
+"bq.functions.mathematical.least" = "a8e3ba46676f8d80a6abb13c83dd09d00f29f91672b515d66ec96ff7eb84aa29"
+"bq.functions.mathematical.ln" = "0ec55ceffd7f0b0e94eddf90e5c8e557719e60e8f3ddbfa68f1fddee6ba3f783"
+"bq.functions.mathematical.log" = "73c32ecc6cb6c751a980ead699ea8c1a73572ca83cf307594c7d2d0ffb05f48c"
+"bq.functions.mathematical.log10" = "9d1ad10b432452c826669bac531e3a9d11b462903632c3e017c9c38f3a275e2f"
+"bq.functions.mathematical.mod" = "280f951cd34752b8c1a62588bce5f3db53db37479b8e915f0117a420dab37883"
+"bq.functions.mathematical.pow" = "758f788e19217e919b050684724ea6721d82e075da8b87fc4b7821d7476a68ea"
+"bq.functions.mathematical.power" = "ed0880c87314748208b7ae45d0ed460474d19b19ba92b73871d11860445f3db2"
+"bq.functions.mathematical.rand" = "db7cfb84f8ff8b6e9292e3f124094a4ab1722d3856609bcabe3964ce56f8d031"
+"bq.functions.mathematical.range-bucket" = "19adf7a83616b2f0b497e8f08c071a8891af62b01df44579713f730235c15ede"
+"bq.functions.mathematical.safe-add" = "ca7b25c2d6ccc1061b9da4209299f5b6423790819afb648bdaf436cc264c610f"
+"bq.functions.mathematical.safe-divide" = "62468c27710c2e04fe3ec5123d27445894cdcfa9abbecc7c1c6d06a3d9600898"
+"bq.functions.mathematical.safe-multiply" = "2411a3bf0b951cbb994a7ae9208851b0912a02c111fcd4d41a120ba324ebacca"
+"bq.functions.mathematical.safe-negate" = "6a6e7652deea5571b5aaad1cb6777065324311df2428f7a10fdb97597237f0bc"
+"bq.functions.mathematical.safe-subtract" = "432ed4d2b921613a8e826e6364e2360fd46de31d554cc6062769584d00e3355d"
+"bq.functions.mathematical.sec" = "ca67149883d3b4c232ba9ea3df30a63552d17d7cb5828163ad4d83448ee1c687"
+"bq.functions.mathematical.sech" = "1912cfb4093e4d1a13bd369e477e8f885846419f5669ce5e67a5278bf67ef7b5"
+"bq.functions.mathematical.sign" = "ce730c5ada4918e7abaf69015c5bb81736ba08b604b63a85617ac7c38a3a7ab0"
+"bq.functions.mathematical.sin" = "8b8c6bf964475caed901bbaf45c5a580f7072f5b91e74b42084078aecec2e05a"
+"bq.functions.mathematical.sinh" = "178b3e71ede9953644d95c24cd1d7f5abf5788fb0c1e49709100a3897e8fcaba"
+"bq.functions.mathematical.sqrt" = "109e8e2dde291d3a5571b9a310aca7b3c2b1afbc882dfba603c7eacff9d4e482"
+"bq.functions.mathematical.tan" = "0a84e9e4067ddc5e3cd01b66cedf8e7426ed29b049a1f77748628a50bc2d76dc"
+"bq.functions.mathematical.tanh" = "abc805aeb596c63bea28f14f9d6918047ed2183d1aa2ea682b50c751bf86210a"
+"bq.functions.mathematical.trunc" = "23b4b4ef2e9fa1f2b33a582836aeae5fbad45e44264a1908ad1fd5f15a01e3bc"
+"bq.functions.net.net-host" = "9d28936d65bf8d2509c41b01f6cc5453ed4a60cad8c0f06e05344de803dac496"
+"bq.functions.net.net-ip-from-string" = "e6817b6912d8f6f7d789eee62b70d53e9bbb7cec7628daa08eb153845fb3b2e5"
+"bq.functions.net.net-ip-net-mask" = "aee35b709cd4043ba160d606b6b56033085f08114f06e15512950fa312715359"
+"bq.functions.net.net-ip-to-string" = "fa1c45cbced18d8e0acb33a2a7ec23aa6f3092fcd59e4f37fad40714ee58ea8d"
+"bq.functions.net.net-ip-trunc" = "d95b2f7e806a90ab7f47c5861df351cede2d806d48b0f50e269d4d382bb48f84"
+"bq.functions.net.net-ipv4-from-int64" = "97907b152ea6f8618463e29179bfe05fb8a2417a15efa5c72734b5eee400d1e5"
+"bq.functions.net.net-ipv4-to-int64" = "9d14beba5a13f27f1f2299cbe7383ed9cdcc89b6e9d25e8aeb9b44ea71e3fa2e"
+"bq.functions.net.net-public-suffix" = "09a2992fde8dd3e517ad02fad11156f7786a7c89c8fab53c7374db3b0e85468c"
+"bq.functions.net.net-reg-domain" = "47d44902a9db10543b2ed6289461bf034c10601e93e0b5b79ba6210de49da56b"
+"bq.functions.net.net-safe-ip-from-string" = "b6dd2a3a7c51ebb491c46ad3a8dc124210d994d4f4a9651adcd3f04f1e192fe9"
+"bq.functions.utility.generate-uuid" = "161944cc1b287fe32a4c654de8e03f246ec0879f07baf70dc7b34fc247802fbc"
+"bq.functions.utility.typeof" = "6e1a1197e8540922388d00658a6b469bde4b0c4d06669dc27f50f2d00f624173"
+
+[review.definitions]
+"bq.functions.aead-encryption.keys-keyset-from-json" = "b378852d4cec34c798289a3f51f7bd36b3644911f458f11170e6c2bab1e060ee"
+"bq.functions.aead-encryption.keys-new-keyset" = "7ebdc61ee93eae98fee9d0f11a6add3b46b309a8eb40c830e4d48b83fdf828ce"
+"bq.functions.array.array" = "c96b9e2149e938e293eeb235d4050c35d721bfb287920d74d0b8dab165e963f2"
+"bq.functions.array.array-concat" = "5268cbdf1c14ac422b4c914a474962c956ff223ec5e50d3e43f64c05704ed079"
+"bq.functions.array.array-first" = "d9ac1f00ab1142a4265748dcf40bf86650dc0b75d78e0d01aa7d531c8c394461"
+"bq.functions.array.array-last" = "12ca8e91d93b444464398d44bb6f857be913f09b17532e29f81278154bb68ab5"
+"bq.functions.array.array-length" = "05402f86dd63a644ff98ecb09a1360bc609661e2e7f27c7bf97f845857adf337"
+"bq.functions.array.array-reverse" = "edb4072ffa168fac8cdf3e000972ae68b28a0db0a5df8af6aeb0d965c8899cfa"
+"bq.functions.array.array-slice" = "7ccf74f80266237a8e7d99ea39d4a33e57147dabbd5898f290aa107454c6e112"
+"bq.functions.array.array-to-string" = "423b0c32596832cccf2ab361ccd730f6c158668622dcf77b6c1d2c5166dd015a"
+"bq.functions.array.generate-array" = "8baef0644b21812adb835e22c51a36c30e11a540a11ddd30c0e04b15abdf3ae7"
+"bq.functions.array.generate-date-array" = "fb9f77dd02116154db62116e33d8a7c99d6488e28dd43a54ae6179466e1a6779"
+"bq.functions.array.generate-timestamp-array" = "cea83537f826be35b7b253a453f801e0198ebaf834c0340d0f393c0868e47dac"
+"bq.functions.bit.bit-count" = "11bba78f5886e53e6c87cb9e5f5b2a1101785a3987c036e55c7d3c193ccb7919"
+"bq.functions.conditional-expressions.coalesce" = "7f569b82ccf041f1b890665b891c1d5ec8691f18b9dfaeeccda309b28f729d54"
+"bq.functions.conditional-expressions.if" = "4f731ed8f358e602cfb03ffb473b006a32a1f0939a3562c57dce299c10265e12"
+"bq.functions.conditional-expressions.ifnull" = "de9311a7144419a76db14e749764ffd8ab526db8c675eff3452a1121def56bf6"
+"bq.functions.conditional-expressions.nullif" = "73726ed8f6863ab4567314838943b077848494456b211bf4f979f72de264084c"
+"bq.functions.debugging.error" = "68a150151176f4a47bbc65bebde15fd2bc50b95318ba84958b1fb71989f578f0"
+"bq.functions.geography.s2-coveringcellids" = "7c79dc971b04cd23ad4e7248c16e4723d8f5b5301e8a0efc5678c04493ec1bf4"
+"bq.functions.geography.st-angle" = "4a2585e6c0cfc5a94c1e27de7b0c467f8889058451cd1776dbe3f67fc6438aad"
+"bq.functions.geography.st-area" = "c99af1715a0afc63184377092a5009406bc83f2b9f814e8b0ba85800491d11cb"
+"bq.functions.geography.st-asbinary" = "1340669233ed435b8c799b3dddead5f2a34d266af4233a94ef0ddf086c1841f0"
+"bq.functions.geography.st-asgeojson" = "fc862a7add1be9b89f9c2f9e8b73195123e1b49d2c6c32b355b8a5afc2a6e88e"
+"bq.functions.geography.st-astext" = "cb7e353cb122cb46ba564c6fd482f925e6356f92a76805105a65ae6da493d691"
+"bq.functions.geography.st-azimuth" = "2811eae36e13fa9b25952adbada69b981fd7f989eda7e39236fe59f2db7b10c9"
+"bq.functions.geography.st-boundary" = "ac202fc7751e1f212663bbf791a46badc86b83fdbf40135336c45dcfe217815b"
+"bq.functions.geography.st-boundingbox" = "f1c47481492bca95e1ef504a877396fc460d59cefe291f0b64abef5c6ed38b3c"
+"bq.functions.geography.st-centroid" = "c33bc99609ff80c61694736bf3181be5bba853425a89092f3f0e85c5857a640c"
+"bq.functions.geography.st-centroid-agg" = "a7f78dfb21019d8454c2fd82a0b2a61a8bd51e15095a0d4dbfd849795eb1eec8"
+"bq.functions.geography.st-closestpoint" = "4c8588bc51c54315d1ab65fadcce4cda9b80d35fdc55d5fe562be6342f99e237"
+"bq.functions.geography.st-contains" = "f9e9940f519ca72b42d70a9161d9bcd6d7b9d07ba5997971dc70f631c7bea4cd"
+"bq.functions.geography.st-convexhull" = "c9270ce9b52111f5cdacaf2bca93eaeebd9d1db8ea5fd8217531dbf6c93f92f2"
+"bq.functions.geography.st-coveredby" = "80a1da71f915cc34eb84b0dca3f461504606269496b564609ad193dacf1cbfa0"
+"bq.functions.geography.st-covers" = "da10598eb7b5e2d3b7d5f86a2dd2de7f3ccf4aeb59ec056a86f4c3d44134a57c"
+"bq.functions.geography.st-difference" = "ea4df9c6479604c4fbde4606a1c9ca48b1f00534240cb3c5eec95f3e23982943"
+"bq.functions.geography.st-dimension" = "0a463eca17da08869d23213b4482c94e90c7d8f46b61113538593573e71a910d"
+"bq.functions.geography.st-disjoint" = "87deea824ae363b5bea807b9103b56c401c08c8605ba61ef7c7d702f29679672"
+"bq.functions.geography.st-distance" = "33660a74adb38f5edee947823bef26b5dee25007bc066533bc9f604e0734f4e3"
+"bq.functions.geography.st-dump" = "38af5bea226c00fb649befb8ed5aabcacee0c6f2ff513d493bb6303d138d5bae"
+"bq.functions.geography.st-dwithin" = "634d020e60ec55b8688e481ce124a5a6b11cc81f37a49c525ebf9177e92deaa0"
+"bq.functions.geography.st-endpoint" = "35fe36c931f6f3b432c23d95d1bb0a13eae4c4cda51e484e9e75ce4573e65da2"
+"bq.functions.geography.st-equals" = "2d5c1f4e02b7e2806af8ae353a4e69036b5d570003a122a1df00270da9f4c687"
+"bq.functions.geography.st-extent" = "4ced267f109e51538c8eeaff52a33f36921c0f9ddd1f43aaf1706c03f171c582"
+"bq.functions.geography.st-exteriorring" = "c699ac801079aded7704f526061cfc0cfb97f46b3d3965dda73cfa5be37bf4fa"
+"bq.functions.geography.st-geogfrom" = "123b84be1302a1cca9469037f7f264f6ec6dd905b465e7108961368b0a1d05cf"
+"bq.functions.geography.st-geogfromgeojson" = "4d5d28fd3639ae51f4f0dc521edc6e6a0ae0829f92959025ec179f9e5e888f77"
+"bq.functions.geography.st-geogfromtext" = "b3fcf7861e24cc0946a2afd3c36ae3d465345515f5ebb5e953158dc2c3dbbf0a"
+"bq.functions.geography.st-geogpoint" = "93d102ffbcbbc7e1b80ce6fbf4a2b713953774668cad057dcfb042a1e3ba3bda"
+"bq.functions.geography.st-geogpointfromgeohash" = "95b7f927cd8c131f00290ca7f9117d875b676263c241513606f6306b3fcc18ab"
+"bq.functions.geography.st-geohash" = "2a40dc28a0b4f3f8a95dbb057343746c3af1ce5c5b19c6f3e11f54c6de73fa99"
+"bq.functions.geography.st-geometrytype" = "e148fe4122bd4e5298fe88e31504b23635d6c5b2ce0e162cebe5d61864cc4e92"
+"bq.functions.geography.st-hausdorffdistance" = "0439695a4ff736e382d3bd9ba5f446cfa3d6c5f3218cd1c5d20099a426bb2c81"
+"bq.functions.geography.st-hausdorffdwithin" = "93a569e498e6daffe09aa1ed65a5d7490b6aca871243d238cb3a127372037e5f"
+"bq.functions.geography.st-interiorrings" = "494ca266d9f4de4dbf6d0ee585c73552857013c47ee3427ea09d53cf80a13903"
+"bq.functions.geography.st-intersection" = "1cbc34d4cba5ef6c96f418ecab579346b0b4ee734930539ceb5e35eec2c682fe"
+"bq.functions.geography.st-intersects" = "137e2a8dcb1ef65a1c89242013ebb987a50836ae2d8743450339ac801a600a86"
+"bq.functions.geography.st-intersectsbox" = "3abb5d499d4459bee8451060dca27a17280dd866881a2d16d1c260789cecf7d0"
+"bq.functions.geography.st-isclosed" = "b8ddf7e676eff714280fd4552628dd931d294e2f349e6046ad859c01a7be8d72"
+"bq.functions.geography.st-iscollection" = "93e0e277ab58d25ef8610306420f6c0c134adfaf3ff90e498fc67f1a3c5d5fca"
+"bq.functions.geography.st-isempty" = "89968cf951946b035343274b485ccd0e331bffe2d4c5447d47e1c5ec425d3c80"
+"bq.functions.geography.st-isring" = "2853c28fa485136cafec7e90e860f24aa8f9f1f6519d96112e3e2254c013d1be"
+"bq.functions.geography.st-length" = "dc05cd96bcfdb5d847c4f1d0008cb87e5b62f8139b2967194edbc47fbf935965"
+"bq.functions.geography.st-lineinterpolatepoint" = "5618f8ba5a508cbb99e0cdc21b19823df59e41ad4494959d247aefb5cacfa6ae"
+"bq.functions.geography.st-linelocatepoint" = "c9787ef8dec78112262284b59ab1f592c4952308f0eee8cfa9608643c0961d41"
+"bq.functions.geography.st-linesubstring" = "0a1ab79484d3ed345a11a9c5c17a55548c2cdcc57402bf075bfbdbe3eed8a504"
+"bq.functions.geography.st-makeline" = "a11a53cbd9c5fbbecbf382292a300da33f4ad05bd5993a1a2333902292554067"
+"bq.functions.geography.st-makepolygon" = "86b1286337183cc82b20f32db3d924301de4d8c2570d522796ce082b2ec55fca"
+"bq.functions.geography.st-makepolygonoriented" = "f3c8020f381b48c0f81b23ec7c667618ef56deefb57f39430f3c09b94488a23e"
+"bq.functions.geography.st-maxdistance" = "0e50041a2858f3d8b95831aa25cd0914cad56b8e3d94f5322e99f650aa72eeba"
+"bq.functions.geography.st-npoints" = "787b434e43eaf9ecf17d201b621d2c7d2b1e34c3b81ce5e3fddd91396c7742b0"
+"bq.functions.geography.st-numgeometries" = "79a27d989fbece6bc8af73c958af68ab176a4d71623e96a1aaa6c05ae3254496"
+"bq.functions.geography.st-numpoints" = "594383f726e30a539670bac4702c4b2ae9459a88574dfa6cddb69065fa93e4bb"
+"bq.functions.geography.st-perimeter" = "3702220e561c38c4ffc9c57a29c2f9724af260e21dca8c0124328bf78471a398"
+"bq.functions.geography.st-pointn" = "49f85e03181041cc86c18427d3ada8c23cd261643cb8a20f47cd0fa36be64944"
+"bq.functions.geography.st-simplify" = "de542b9f220189b5da778fe5fd396d264d24a72154bfab9b12d80bd2a540c346"
+"bq.functions.geography.st-snaptogrid" = "9624114989b6bc133c417886bfab83aeb60e42bfbf50252893449e5b09121a6d"
+"bq.functions.geography.st-startpoint" = "06e2b5828febe3b26d9ec59dc9e041d16426533f0e5ea56ec25ca00d8bdd63fe"
+"bq.functions.geography.st-touches" = "38e9bdf20cadff19f423fb18ade9efb500470ff70f28a6afec5160429c7e48eb"
+"bq.functions.geography.st-union" = "5b78cf60074f04a388331694a698ed10adcda8a768cf43ac6152ffcc3118f9ad"
+"bq.functions.geography.st-union-agg" = "6974e345aa451c0473fabd76d1799e571efa385face8a5c96cc2f38be200275d"
+"bq.functions.geography.st-within" = "01505ebaf28b71b8c55e25c47e0071b3fa04601613c511285f507e93bfeb1168"
+"bq.functions.geography.st-x" = "7d049cbe83a1c65c82b4843c1d09000e331ba3adfaddb09827feb52fee387e97"
+"bq.functions.geography.st-y" = "f4c133ef80d37377960e44e98692c207735389804c3f5e4bd39d276616da42fc"
+"bq.functions.interval.extract" = "38ab3d5a33cc287278caa98764f08c913edafed90d196fee9ea39c405324eddb"
+"bq.functions.interval.justify-days" = "beb27c2a0397b54481e394b09ab8822956324e3c1f8ef81b9acdcf9e0002d8f6"
+"bq.functions.interval.justify-hours" = "4b19307388efda3082c0665c36953c321dcfbd5029b0a264b5f1fea6d47dce5f"
+"bq.functions.interval.justify-interval" = "21de070fee63f55508676ba01e520ed3e0f066788fe219ec075bd9759fdfaf0e"
+"bq.functions.json.bool" = "6f96a901ad41d56f9c765d9a9daf6dfa78e5775b042c5f73e1302fef31221fc9"
+"bq.functions.json.float64" = "0e793ab9af29e92a394f5f81aa4bd1e23cf2bf6d4904683f858c40d6a3467dce"
+"bq.functions.json.int64" = "1dde7e1a35af60f86db5e84b8007e47069dad6767a874a62871a3a5292f6c89a"
+"bq.functions.json.json-array" = "bb2667b4366f05f88f86a7678951ebe8f1bebc3c6cb3422410e569fd1766c9c3"
+"bq.functions.json.json-array-append" = "fa7a25de113028c7f318ec503c2879aa3a8a065abb4a99f8dd1f43d504c04a06"
+"bq.functions.json.json-array-insert" = "45ed42b5685da414f16b7148e275e9ac57490199a630a153df3748660f33c253"
+"bq.functions.json.json-extract" = "03fa4c5a547732bcb04a9fadbaed793b53302effd5e60de85c4ba9cde8bfc9b6"
+"bq.functions.json.json-extract-array" = "a57857f5175afe79a442a1293b1043cffb7b0b6ec32c54ad8518cbe3d1989ffd"
+"bq.functions.json.json-extract-scalar" = "c3780a12383b320d692a2969b5755b0701d98b49bbdf5727865572b0e15d0d81"
+"bq.functions.json.json-extract-string-array" = "47524aea37196578d2c9bd57eac961adb33ba87fb7526cb1f19fc845af8d4d64"
+"bq.functions.json.json-flatten" = "56ee6a062adeed457648bb4b28a2db3d4ce0ca05c919e88c47069ac599afd4dd"
+"bq.functions.json.json-keys" = "cf3f403f68bf87378670edc8b4d6bfda905919ac8506279fc6ee6fe768ce76e2"
+"bq.functions.json.json-object" = "0fbaddab463ce16064926908521c251646434af8f3280a3c7be1739f25da759a"
+"bq.functions.json.json-query" = "b81d61386812e4e70f0ebaf0b6f815ae526b41160c7eab710d541e8413ea5eea"
+"bq.functions.json.json-query-array" = "049e05addcef187bfe0ff076a0a394e9d009a9400aa642dfc06589dd0de496f7"
+"bq.functions.json.json-remove" = "9d7b93b18e55b9318ea62f00d12faf150d11ef52d5eb0be1cd05b46f8fd5c8d2"
+"bq.functions.json.json-set" = "1e5cb69a49c304d0ef42c2e66304818e005db74757481056106924ff2efdef6d"
+"bq.functions.json.json-strip-nulls" = "bed6d397ebce2dc9f3d7247f329cb352c454cb50a11ed82cf7ae149ce5ecb78c"
+"bq.functions.json.json-type" = "12ff500a006757252dbb9e7411b3fabf01c4f2ff4923c732f3231fea34609235"
+"bq.functions.json.json-value" = "d66dbba6e498445f6428d348681499b76cddeba148001b9801bf5a1d2b77d4e7"
+"bq.functions.json.json-value-array" = "54cce06936e6dd7a7feba49cb3ff8dc626b3f4339a50defedfdb3d7275ee9920"
+"bq.functions.json.lax-bool" = "3c389d4a0dc960b26e0d9972ac08e79b5e40d0066224d97fe710d28c15353a1c"
+"bq.functions.json.lax-float64" = "f604f7922bca0bf7d26643311670b99ef529600c2513c22792a0dfde4a3036f7"
+"bq.functions.json.lax-int64" = "d5d180c744eee9675bf21bf9568c735363e76c4bf4cc6a191141a334103925fd"
+"bq.functions.json.lax-string" = "33e5d84eb729d245ffaae62a2ee5595d8f3542145c5a0296371352ffa4a2a1b7"
+"bq.functions.json.parse-json" = "f381e25067aaa20366410500f0586ed7542465e94fe1739ba11d0e4962b787e5"
+"bq.functions.json.string" = "1203575158d41445945f8927d4b60cd13a1ee176b52ddd15863088904cdfba31"
+"bq.functions.json.to-json" = "2742050e5ae546c0d3ab8ee6994c0fee75b35936206ef340497277b80ede7f21"
+"bq.functions.json.to-json-string" = "a2a19d086cc40a9ded7806693394d604992b68eb67ca1dc1e26fb0afbbf05e47"
+"bq.functions.mathematical.abs" = "f4b8376318ef6f6a18cef542ae47b799f5014751ca97289ee4b5dc824f27817e"
+"bq.functions.mathematical.acos" = "391d8bddbc920bb107dabe780cc8572f9a990508280a7fa4c613360075124b6d"
+"bq.functions.mathematical.acosh" = "3229d954971eea92bbba7ed12fff65454c26c6f845c6c320aa4a8811e7e72eff"
+"bq.functions.mathematical.asin" = "31cdb4b8d1094c857361364dfa9b813b21408e14557ec9a3dba8437fb2f70fa2"
+"bq.functions.mathematical.asinh" = "d32c60b79e1f32713aeccea28970c8f84b9b94e67f889ced4b32c42aa7555b61"
+"bq.functions.mathematical.atan" = "8ec6a4647faf5d4dddc88a4bbac6903c4d0fd15328763f5e6f55fdd040aa0ccc"
+"bq.functions.mathematical.atan2" = "15185941f9ee1c60f290a5aa1f14afc5893c175b23c645415238b3a6ffbecd30"
+"bq.functions.mathematical.atanh" = "156a015771cb807f1173980cca50288205606adec59652931100d75354963777"
+"bq.functions.mathematical.cbrt" = "db1818ac5873df8061a51723cede79cd9a8fd7d8d506c4640189fea5f4f00261"
+"bq.functions.mathematical.ceil" = "f9fda491914bca159816d591e7c3153a68b605e1a750137b644e003dc0dc6114"
+"bq.functions.mathematical.ceiling" = "83fa7f54dfda2c98b91008c19f1591c691a3549034292b5573f2736e2c2d0a63"
+"bq.functions.mathematical.cos" = "d09d9ddac9492e4e56a98243c325e0cd8bdeefcabec673d5a5cf32cacbc8dca0"
+"bq.functions.mathematical.cosh" = "b85162b6695305d1b676a2d26caafecea182f2e5e7ae1be655608355d2fb8841"
+"bq.functions.mathematical.cosine-distance" = "9bce37ffa478d2f62767e83181dda55b1f26a2e0345b987ea3198acea83e0266"
+"bq.functions.mathematical.cot" = "035202644fb6c5d9557444e49ead26f1ca1f9f38175e395e270772928f1ac832"
+"bq.functions.mathematical.coth" = "9e1f356843c162a5eefd5b0c81142ded0a0d1138329934c00811b6d97286f9fc"
+"bq.functions.mathematical.csc" = "dee5e02598e67f8afbca7ed986a72c624e5e07c7285608266004a4cd9a6a27cf"
+"bq.functions.mathematical.csch" = "00e41f67124752fe669c4beeb1a6dd8e689107aa8d07f3d143b0329657317585"
+"bq.functions.mathematical.div" = "d4eaeb44bbe399e1b094009d14c56c6b6190f350e3b9e7cb38f44d905aa5df64"
+"bq.functions.mathematical.euclidean-distance" = "1b4c218b0da5397115a3236e55e5e90385b8f3bb391f4dc34b19d31f4b31584d"
+"bq.functions.mathematical.exp" = "a2ac384aaaa2e662806afa4be42a523101f0bb00b3e6292f528f2d50ccdccdd0"
+"bq.functions.mathematical.floor" = "ae3d519e13abb781198d5b8367d50afe7429527442732301534b56bea345ab68"
+"bq.functions.mathematical.greatest" = "5d9e5eaaeeea53bd37a6808c3871d8139cc0073ba01f759189649510ee5b814a"
+"bq.functions.mathematical.ieee-divide" = "2ee62cf3e22bd078658d6b50c869bb39515b41d03a4dafedb192c63837d8def2"
+"bq.functions.mathematical.is-inf" = "8906814eba5bcedc4d4f4430b7b8ffff424debbd2d9fe158f9ce6b0a6d16c7cd"
+"bq.functions.mathematical.is-nan" = "f2858b814577ffa64c412eccee76dad273d5ab7c2551fe7b052998c03cf58bd7"
+"bq.functions.mathematical.least" = "4bc1b21071c1b9a4451396b624c5f4466664e878177e21fc371adccb87625b79"
+"bq.functions.mathematical.ln" = "8957a5187961a5575a0d6ae5fa54250f3c40a7418e583714e84053fa36badf7b"
+"bq.functions.mathematical.log" = "583d7f1d15fc76ae7f7d641315ecff0687b351e97761b58004a8724f02fcdf51"
+"bq.functions.mathematical.log10" = "2ea342ba794d684a99675ddae8a73e27dec63b5e45b960ef330f260d4144339e"
+"bq.functions.mathematical.mod" = "b7f0a09d82b29335ac9fe6d5da4d7b4ec67f7ca36a403db8056776cc1617d30e"
+"bq.functions.mathematical.pow" = "04c50e0dc09cbb999ff7685f3bfc47abb3de8cb8d91849ae8115254e54622f05"
+"bq.functions.mathematical.power" = "de685af4738fa1132117afbccf8f7d0a3494c166b8c64195b68fad410eb61dcc"
+"bq.functions.mathematical.rand" = "ef28cd9f1a2e43aa80b9a5c86122f40133fa0a25812935a3b3a75dc06c89ea23"
+"bq.functions.mathematical.range-bucket" = "4cabdd97769fe445f457463c9cb9ba3e4bd1bb50da67604e4af3d26fc1841051"
+"bq.functions.mathematical.safe-add" = "0c7c82bc5e47fc6dd3ad01a9d560a461eb68447876bb337449253573b14c53a5"
+"bq.functions.mathematical.safe-divide" = "a02273e510d2a62b60b0659c74d909f6c18e524c0ec9b870b437e9c7f72bf975"
+"bq.functions.mathematical.safe-multiply" = "532864069e87c66d68f2ece92d98361e546222248e441f6a346ff1ef6cd9f7e4"
+"bq.functions.mathematical.safe-negate" = "a0dcc12437eb674d643aadec65df7e317462077e97f5dbf9b2a36a78d079976d"
+"bq.functions.mathematical.safe-subtract" = "bcf7716c2edfdd7a4490a2e648f9449479478df61182d072f224880c3407db32"
+"bq.functions.mathematical.sec" = "c0e89600cbcd4ab368e4d32718beb78e0dacdb4f628ccb0efebb5225c392ac5e"
+"bq.functions.mathematical.sech" = "c90a991e73e7533f17b784cd25f1ce5f003a0cfcd0f252704bd1ee0253831dd1"
+"bq.functions.mathematical.sign" = "947a4bacfda6e0c9118cfbd4adfb57619b76db7408c5644be722388d1deeea2b"
+"bq.functions.mathematical.sin" = "48e3101a5184a854a3bf3caa22638cac52614ae5e16d148bb2dce8bd90283ea3"
+"bq.functions.mathematical.sinh" = "f2f8db34ca9499b42bd20e70e81c40849d3eab921cb11db589b7bfbbe85fcc88"
+"bq.functions.mathematical.sqrt" = "29483a42a36ccce20d4c57e604dfd809121de3379a2f50428c755fa5610213ac"
+"bq.functions.mathematical.tan" = "7b555a2c53e315c5832c5946d3e15d7756f3715b64714247c7fcb94cb4fac148"
+"bq.functions.mathematical.tanh" = "a48dbe597bf4f7a0e54bdfdacb222a07914cac273a27016d25d95eadc3f61471"
+"bq.functions.mathematical.trunc" = "178785b6a8d6eb1a6a62c14593136617359ebb14383f24f2b10fcc4be5b7233f"
+"bq.functions.net.net-host" = "b6e806a770d762f1febf9da6e8ada16674e0bb7dd26a60577da80c96e9a95bc2"
+"bq.functions.net.net-ip-from-string" = "3e2f03e614a0218dad160b24b1043e84a41d66708a467c19a55e2882ca60c97d"
+"bq.functions.net.net-ip-net-mask" = "902396e6d6468c7d94c9e6164e72c6a7e0d3165a2e51704722cc37808ccc7e87"
+"bq.functions.net.net-ip-to-string" = "4e95b65b88c4318ee1a32a7099d8f159fe7e2fd9a4db3695a03cd1b20a3deda5"
+"bq.functions.net.net-ip-trunc" = "d67aebd8c3049bebf845c8b59bb4838c80a74cd91afb9a9232e5d34dc1b7144c"
+"bq.functions.net.net-ipv4-from-int64" = "00fab3045e4431797d0e931c043b112eb927b5be641fbe9dcb760b1917a47c5c"
+"bq.functions.net.net-ipv4-to-int64" = "43d5efdbfdf369efa1268e01ddca7df74ba3015a982ea672ac8c97eb30903172"
+"bq.functions.net.net-public-suffix" = "8712f6d0307daf41a8ea3c590084173a8ce9655ef7683deccae1d3cc682bd799"
+"bq.functions.net.net-reg-domain" = "b8f35be107ffc10f7cd26cfeb9df17cde7e7855a264ba7df216012ac36469c43"
+"bq.functions.net.net-safe-ip-from-string" = "13fc26bbec9415363d4b63e6fbc5468002b24418400acec0a602a4e0c81de11f"
+"bq.functions.utility.generate-uuid" = "6a5bd8a205168d772afc5175eea8b6f9735a1c99f4aa66c78be79c4913aa63dd"
+"bq.functions.utility.typeof" = "7b2c4c5dc4f3f07939ac216f0a471016f7a8ab78e7afece0cacdfaecc2d9122e"
+
+[[review]]
+id = "bq-functions-034"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.aggregate-dp.avg",
+  "bq.functions.aggregate-dp.count",
+  "bq.functions.aggregate-dp.percentile-cont",
+  "bq.functions.aggregate-dp.sum",
+]
+note = "The page documents these aggregates only inside SELECT WITH DIFFERENTIAL_PRIVACY, and no valid case is inside one: each form's o001 is a plain aggregate, such as SELECT AVG ( 1 ) FROM SQLQUACK_DATASET.t1. The cases with the contribution bounds are refused because a plain aggregate has no such named argument (Named argument contribution_bounds_per_group does not exist in signature; COUNT ( * , ... ) gets Argument * can only be used in COUNT(*)), and the page types lower_bound and upper_bound as numeric literals while the cases fill v1. Give each form a valid case inside SELECT WITH DIFFERENTIAL_PRIVACY over a table with a privacy unit column, with literal bounds."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.avg" = "bef321316533ab205af82e57a8d602d329d02b46b7de6b5704814152ce5b1e61"
+"bq.functions.aggregate-dp.count" = "ae5470df6b0f62fdcae86bf9b2d7c893a64bc1625294a582e53134924bddcfba"
+"bq.functions.aggregate-dp.percentile-cont" = "8da7b64c9ea0d56250f70284d247c660f297a4d1afc82d887dd6892e1c8ace30"
+"bq.functions.aggregate-dp.sum" = "c823acdbd1ee38f829c456a3a9653eb998cc3ad588aaf2fdaefe34edfcb3136a"
+
+[review.definitions]
+"bq.functions.aggregate-dp.avg" = "eb2fde82c909b5e3196f2832df12df0c42fede163ed1314e4e4fd16834deab3a"
+"bq.functions.aggregate-dp.count" = "6e8aae6940acb1eb611789536a1e166e5be3e67a07d48f8cf3863f95dbf651f0"
+"bq.functions.aggregate-dp.percentile-cont" = "eb9e5a91fef2a6b35b7a75983ed7b20d077e5ce7da3b892bcfec72f00d25f6c1"
+"bq.functions.aggregate-dp.sum" = "6d32f5d55fa8e1751c1c22ef60d30c1801be96ab1d89f1dc17a1cef4c3a71395"
+
+[[review]]
+id = "bq-functions-035"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.destination-node-id",
+  "bq.functions.graph-gql.edges",
+  "bq.functions.graph-gql.element-id",
+  "bq.functions.graph-gql.is-acyclic",
+  "bq.functions.graph-gql.is-simple",
+  "bq.functions.graph-gql.is-trail",
+  "bq.functions.graph-gql.labels",
+  "bq.functions.graph-gql.nodes",
+  "bq.functions.graph-gql.path-first",
+  "bq.functions.graph-gql.path-last",
+  "bq.functions.graph-gql.path-length",
+  "bq.functions.graph-gql.source-node-id",
+]
+note = "The page documents these as functions of graph elements and paths, used inside a GRAPH ... MATCH query, and each form's only valid case calls it in a plain SELECT over SQLQUACK_DATASET.t1. element-id and labels pass 1, and source-node-id and destination-node-id pass v1; BigQuery refuses each on its type (expected GRAPH_ELEMENT or GRAPH_EDGE, found INT64). The seven path functions pass ( n ), a parenthesised column rather than a GRAPH_PATH. Give each form a valid case inside GRAPH ... MATCH that binds the element or path it takes."
+
+[review.fingerprints]
+"bq.functions.graph-gql.destination-node-id" = "36c64c36057a0cd8af48d58c44e24f33627c407d6465c01369be667e02d5da3d"
+"bq.functions.graph-gql.edges" = "bc51f03de31a167994a3cf2ea09b51db347955929b56e7483d378e81c14b6fa2"
+"bq.functions.graph-gql.element-id" = "a2ba9f48925fe73afdf5156957d9ded3c8f48d1f91f8e0dbfae3c16337c9c164"
+"bq.functions.graph-gql.is-acyclic" = "87fca031fa2b010aaef57a5a4dd01aadf99dd2ba2ee23c27f4e9107d8a733e5a"
+"bq.functions.graph-gql.is-simple" = "851aa08dd5b11ff46c9946efbdad925ce06975c0b79530ce4d73ee4b50c9f5f0"
+"bq.functions.graph-gql.is-trail" = "1f66ed771d198bb08d2a123718beabcc483368f3d4fe1530ae0e86ee283ea169"
+"bq.functions.graph-gql.labels" = "6a071c569a6940f23aa84e1ae4d0365cdf61dfc2da5005029d30ce9cace27860"
+"bq.functions.graph-gql.nodes" = "5666bc03b4c7fc8416287c892a659fb65196611278e8aee07dc535d761c13b77"
+"bq.functions.graph-gql.path-first" = "d1bf2d3020502d99c1531860eb1565728ebcd845ae9eadd97b9c5e4ad7a020f7"
+"bq.functions.graph-gql.path-last" = "a304ae0ca166ca00bcaa0d82cee7ff9d180616216068b92796f6cf3c065585e7"
+"bq.functions.graph-gql.path-length" = "4c46649def73604447a607988b33dd544171109ae50e728daf5973f51f942955"
+"bq.functions.graph-gql.source-node-id" = "8f162c126502d52d71f9f15f48d74eea3353c265958ce918fcfa9effa8c031cd"
+
+[review.definitions]
+"bq.functions.graph-gql.destination-node-id" = "88b7bd9cc271b9e2d329b2760038fbdc6abe0819463025fa1827a8cc8190ac33"
+"bq.functions.graph-gql.edges" = "14d5cded8044cb6fb65182d48a4c57956e7e07e38fdfe49039a7c35623a5676c"
+"bq.functions.graph-gql.element-id" = "ff895403b5d734889ce6d7665748247d7f9279e6bc742ba993ddbe7a0e277fa0"
+"bq.functions.graph-gql.is-acyclic" = "0ece2b92ae9f4f433a1943489ab05390d741a6db81e8d34034c177e12cec5fce"
+"bq.functions.graph-gql.is-simple" = "cef3251038289b5c66cb94b5d49dcae20a3cd0dabe72df19492515cce8221dad"
+"bq.functions.graph-gql.is-trail" = "99ea07e159ffd751141db9ea6ad9b2347d522974a367e92b766e7a90718999c7"
+"bq.functions.graph-gql.labels" = "2a627f6ac4c9ed1b8f380d096c89bf3fafabeea273f5ce30747cb3be8a7863e7"
+"bq.functions.graph-gql.nodes" = "d9ac6847e718bd79f23f2fca4cab828085798c7f7e58f251eb99ccad7833fef1"
+"bq.functions.graph-gql.path-first" = "9d59b06b73ec96327900afd630b188d004e83244a1fed47181d4ad2d8beab934"
+"bq.functions.graph-gql.path-last" = "64369838c93257bd38a0f7f37f3bde290365f5b76308e9ffd93b33f32b2a9eeb"
+"bq.functions.graph-gql.path-length" = "5c6a900f4d4519993b52cad5371dbba0830030b45a50a09e45d1ebf746661714"
+"bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"
+
+[[review]]
+id = "bq-functions-036"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "The page's syntax is MAKE_INTERVAL( [ [ year => ] value ] [, [ month => ] value ] ... ): the comma comes before each later argument whether or not it is named. The catalogue writes [ [ , month => ] <value> ], and the same for day, hour, minute and second, which puts the comma inside the optional name: as written, MAKE_INTERVAL ( 1 2 ) matches, and a second positional argument cannot follow a comma. Correct the grammar to the page's comma placement, and add a case that mixes positional and named arguments, as the page's examples MAKE_INTERVAL(1, 6, 15) and MAKE_INTERVAL(1, minute => 5, day => 2) do."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "2b3f475f9324a3beeba2396d2d85093870d7f9d7552f2e7300b63140609f524e"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "82873ebe29d8ad1478795248f20a68f55c023837c8dc4e7bf26512137eba7768"
+
+[[review]]
+id = "bq-functions-037"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.geography.s2-cellidfrompoint",
+  "bq.functions.geography.st-buffer",
+  "bq.functions.geography.st-bufferwithtolerance",
+]
+note = "The page's argument list says of level, num_seg_quarter_circle and tolerance_meters: Naming this argument is optional. Its examples pass the last two by position, ST_BUFFER(ST_GEOGFROMTEXT('POINT(1 2)'), 50, 2) and ST_BUFFERWITHTOLERANCE(ST_GEOGFROMTEXT('POINT(1 2)'), 100, 25). Each grammar gives the argument only its named form, and st-bufferwithtolerance requires tolerance_meters =>, so the page's own examples do not match it. Give each argument a positional alternative, with a case that passes it by position."
+
+[review.fingerprints]
+"bq.functions.geography.s2-cellidfrompoint" = "c044d6d66103fa569c9165694491bd8db2219df1e7d210ecdabbc95154d86e55"
+"bq.functions.geography.st-buffer" = "a917d5919ea7b2d563072f3a08ea841d4cacde7d82612b3fe6e2af7c5bc8d729"
+"bq.functions.geography.st-bufferwithtolerance" = "afbbae50303009aaa5c81906010bfe0f7e093ee24e880928c022cef3a65ce05a"
+
+[review.definitions]
+"bq.functions.geography.s2-cellidfrompoint" = "7a7c64d3bd84bf5f6af2952c77fab7d66a4059e8a8fa9fbbad6c93feac4cb36d"
+"bq.functions.geography.st-buffer" = "2a08c2a26ca64f56f6dc8fef7782b74e7fbb2629c6c1669469b992f1761efb3e"
+"bq.functions.geography.st-bufferwithtolerance" = "901dec042663dfa0dcd10c7c624ca62f476d674e925de3fae583638beb82fa48"
+
+[[review]]
+id = "bq-functions-038"
+family = "functions"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T22:12:46Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.geography.st-geogfromwkb",
+]
+note = "The second signature takes wkb_hex_string_expression, which the page types as a STRING holding hex-encoded WKB. o015, the operand type of that argument, and the signature's obligations o016 to o027 are all met only by b'a', a BYTES literal, so the hex STRING signature is never exercised. Fill that signature's argument with a hex STRING literal."
+
+[review.fingerprints]
+"bq.functions.geography.st-geogfromwkb" = "0e46d28fe250283b6b70f561fb49cf21f6f005da9ac67706fd8d167d4e4ad84d"
+
+[review.definitions]
+"bq.functions.geography.st-geogfromwkb" = "7daf8b237548acc27f8d65a39fd3b8f0209ba469a269296e502844c41647bdde"
