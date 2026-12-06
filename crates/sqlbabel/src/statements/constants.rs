@@ -24,6 +24,8 @@ pub const CATEGORIES: [RefusalCategory; 9] = [
 ];
 /// The join hints Databricks's join-hint form names, each naming a relation of the join.
 pub const JOIN_HINTS: [&str; 4] = ["BROADCASTJOIN", "MAPJOIN", "SHUFFLE_MERGE", "MERGEJOIN"];
+/// What opens a block comment, which the Databricks scanner leaves between tokens.
+pub const BLOCK_COMMENT_OPEN: &str = "/*";
 /// The words before a Databricks type that make `OBJECT <` the OBJECT type: `AS` in a cast, or the `::` operator.
 pub const TYPE_INTRODUCERS: [&str; 2] = ["AS", "::"];
 /// The collation the Databricks ORDER BY ... COLLATE form names.

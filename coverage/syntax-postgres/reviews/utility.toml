@@ -163,3 +163,38 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 "pg.utility.reindex.database-system" = "73afd11d9b115db0bd42c24c5e9a39558ce5c5a89cde1801b2fe93f6e92b4c09"
 "pg.utility.reindex.index-table-schema" = "7cc2615677f4b1b42e4303aadd078a1b446bfb2f20c8684878baa6c9c8b57f81"
 "pg.utility.vacuum" = "6f06f4f7caa1a4cd6b4156f0fc8e2b3826f67330722a79d67e8a185b48176397"
+
+[[review]]
+id = "pg-utility-005"
+family = "utility"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.utility.analyze",
+  "pg.utility.explain",
+  "pg.utility.fetch",
+  "pg.utility.move",
+  "pg.utility.reindex.database-system",
+  "pg.utility.reindex.index-table-schema",
+  "pg.utility.vacuum",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.utility.analyze" = "240f9fafbecce7a439fe114552f4513150c77a596ee4d3730027e96f1015f71f"
+"pg.utility.explain" = "6b73ea55028e7eea02fdadcbd13603ac6ba69cdfeeb405f0e2808582ef1d147e"
+"pg.utility.fetch" = "b230dc860b1e5d02b1cbf2d632f3283a42d3e8614753181f9caf51f572882b8e"
+"pg.utility.move" = "7026791c6f6beb4189bdfb583d1442f70b281a9a621227f9f36a84b1c10bd60e"
+"pg.utility.reindex.database-system" = "30cb64b1b444f63b7b5344e41871e04ba0364c59274adb5c41221459ac50e3d0"
+"pg.utility.reindex.index-table-schema" = "fd880cef0c4be45cb59e5f63fd9e7ba2d96dd7b20680bb1d854007a0361a331c"
+"pg.utility.vacuum" = "e085eaacadc8a8aeca4a53716f974a1ad7c5ffbbff79cda0d81bb7252ba62a61"
+
+[review.definitions]
+"pg.utility.analyze" = "73fe35e7f48958cecb76eb67952a0bf4798a039f12ef1fa5d699b0c711c30b1d"
+"pg.utility.explain" = "10f0123e3f0a355f140599a3c85c101840b7bcd16f6b84066874f1d549a741e2"
+"pg.utility.fetch" = "4c269710a6839395e706fbab8e28aafa5080bfff7d1ba6308d3c6b38b64ebfe8"
+"pg.utility.move" = "865d3ce2abbfae3ae8568332dc5db1ba3d3dab7ec51603849af282829aa3c787"
+"pg.utility.reindex.database-system" = "73afd11d9b115db0bd42c24c5e9a39558ce5c5a89cde1801b2fe93f6e92b4c09"
+"pg.utility.reindex.index-table-schema" = "7cc2615677f4b1b42e4303aadd078a1b446bfb2f20c8684878baa6c9c8b57f81"
+"pg.utility.vacuum" = "6f06f4f7caa1a4cd6b4156f0fc8e2b3826f67330722a79d67e8a185b48176397"

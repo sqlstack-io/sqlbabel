@@ -107,7 +107,12 @@ to the server grammar, and DO and CREATE FUNCTION are catalogued as statements.
 
 ```sh
 python -m scripts.build_syntax_obligations_postgres [--root ROOT] [--focus coverage/syntax-postgres/focus.toml]
+python -m scripts.build_syntax_obligations_postgres --check --evidence <pinned syntax/postgres>
 ```
+
+`--check` writes nothing. It builds a copy of the root merged with the evidence's receipts and
+family case files, and fails when an obligations file or an evidence case file is missing, differs
+from the build or is not one the build writes. `make dialect-cases` runs it against the pin.
 
 Obligations are derived for every catalogued form by the shared builder
 (`scripts/syntax_obligations`, reused by import). `scripts/syntax_obligations_postgres` adds what is

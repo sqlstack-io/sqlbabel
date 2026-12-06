@@ -116,3 +116,20 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 
 [review.definitions]
 "pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
+
+[[review]]
+id = "pg-query-007"
+family = "query"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.query.select.select",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.query.select.select" = "4d324890a1235ad96bb8a15470cfdcc4b389e5e746cff572e01df1c039a887a5"
+
+[review.definitions]
+"pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"

@@ -10270,3 +10270,20 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 
 [review.definitions]
 "pg.functions.json.json-table-columns" = "55e2df6c2b1fbe25c7f920fca5bc98cde07a61628959e26912691a1a7d0b30b9"
+
+[[review]]
+id = "pg-functions-293"
+family = "functions"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.functions.json.json-table-columns",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.functions.json.json-table-columns" = "358f47ca42f9fe6a4f6dc1d83be561e6185fc0027e3d5c1490e812ea2ae7a633"
+
+[review.definitions]
+"pg.functions.json.json-table-columns" = "55e2df6c2b1fbe25c7f920fca5bc98cde07a61628959e26912691a1a7d0b30b9"
