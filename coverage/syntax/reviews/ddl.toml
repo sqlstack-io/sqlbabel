@@ -6532,3 +6532,20 @@ note = "All five all-options variants are refused (ka2692659b33f, k2b2a51e6a1b2,
 
 [review.definitions]
 "sf.ddl.show-services" = "313a89d171fd679fe7bea440ce9bd9a1fd35c86385e8c6b22d1c4acf93189748"
+
+[[review]]
+id = "ddl-130"
+family = "ddl"
+parser_tree = "1a1a995eed4869e0a5b3605ecb7731855c143ddb"
+reviewed_utc = "2026-12-06T09:38:53Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-external-function.function-returns-api-integration-as",
+]
+note = "Read in full under review brief version 1 against the documentation page, the 122 obligations, their cases and the parse trees. The grammar matches the Syntax block. COMPRESSION's valid case k5698e8780acb fills GZIP, one of the four values the page lists (NONE, GZIP, DEFLATE, AUTO), and lands as its own COMPRESSION property. The string-literal case kc74737cc49a6 keeps 'v1' as a literal. Every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "67c780e82e650d181ee309b9669cd9774e734bb8042b914ec0f4aeba2a3bc82b"
+
+[review.definitions]
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "e00395c24075e22be5b24a771d284b255a63c5e3bc4923e86e34f13bc7d4313b"

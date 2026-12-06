@@ -17,6 +17,7 @@ from scripts.grammar_obligations.models import Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_duckdb.constants import (
     CALL_NAME,
+    DD_CASED_KEYWORD,
     DD_CLASS_RULES,
     DD_REPEAT_FILLS,
     DD_TOKEN,
@@ -136,8 +137,9 @@ def dd_existing_ids(path: Path) -> dict[Key, str]:
 
 
 def install() -> None:
-    """Register the DuckDB styles, tokens, operand classes, grammar read and limit reader."""
+    """Register the DuckDB styles, tokens, true/false words, operand classes, reads and limits."""
     grammar.CLASS_RULES = (*DD_CLASS_RULES, *_shared_class_rules)
+    grammar.CASED_KEYWORD = DD_CASED_KEYWORD
     renderer.REPEAT_FILLS.update(DD_REPEAT_FILLS)
     setattr(obligations, "_grammar_read", dd_grammar_read)  # noqa: B010
     setattr(grammar, "TOKEN", DD_TOKEN)  # noqa: B010

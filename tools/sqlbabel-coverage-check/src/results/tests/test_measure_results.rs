@@ -272,7 +272,7 @@ fn given_constructs_the_files_do_not_account_for_when_measuring_then_it_fails_cl
             description: "a form linked only within a clause that its cited cases also credit",
             links: "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"sf.query.select\"]\n\
                     [[within]]\nconstructs = [\"node:select\"]\nforms = [\"sf.functions.iff\"]\n\
-                    [[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"r\"\n",
+                    [[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"r\"\nconstructs = [\"node:column\"]\n",
             constructs: &["node:select"],
             expected_problem: "within node:select: sf.functions.iff also links by construct or citation",
         },

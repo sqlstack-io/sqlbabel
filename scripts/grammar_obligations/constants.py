@@ -1441,6 +1441,7 @@ DDL_FILLS: dict[str, str] = {
     "java_jdk_version": "'11'",
     "python_version": "'3.10'",
     "scala_version": "'2.12'",
+    "compression_type": "GZIP",
     "log_event_level": "INFO",
     "log_level": "INFO",
     "list_of_properties": "ANOMALY_DETECTION = TRUE",
