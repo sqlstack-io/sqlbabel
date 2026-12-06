@@ -89,3 +89,13 @@ class NoOverTestCase:
     form: str
     grammar: list[str]
     expected_sql: list[list[str]]
+
+
+@dataclass(frozen=True)
+class CheckTestCase:
+    description: str
+    relative: str
+    old: str
+    new: str
+    expected_code: int
+    expected_stale: int

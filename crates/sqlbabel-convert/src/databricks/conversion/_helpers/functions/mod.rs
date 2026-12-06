@@ -14,6 +14,7 @@ pub(crate) mod maths;
 pub(crate) mod numbers;
 pub(crate) mod regexes;
 pub(crate) mod rewrites;
+pub(crate) mod statistics;
 pub(crate) mod strings;
 pub(crate) mod structs;
 pub(crate) mod units;

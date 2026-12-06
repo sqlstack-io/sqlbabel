@@ -86,3 +86,17 @@ class RefusedPairTestCase:
     description: str
     pair: tuple[str, str]
     expected_message: str
+
+
+@dataclass(frozen=True)
+class ClauseTestCase:
+    description: str
+    kind: str
+    target: str
+    expected_sql: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CheckedBuildersTestCase:
+    description: str
+    expected_routes: dict[str, tuple[bool, bool]]

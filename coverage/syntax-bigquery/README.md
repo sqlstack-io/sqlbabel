@@ -43,7 +43,15 @@ python -m scripts.build_syntax_catalogue_bigquery --cache /tmp/bq-cache
 python -m scripts.audit_syntax_catalogue_bigquery --cache /tmp/bq-cache
 python -m scripts.build_syntax_obligations_bigquery --root coverage/syntax-bigquery \
   --parser <dir>/execute_query_linux
+python -m scripts.build_syntax_obligations_bigquery --check --evidence <pinned syntax/bigquery>
 ```
+
+`--check` writes nothing. It builds the root merged with the evidence, without the parser
+gate, and fails when an obligations file or an evidence case file is missing, differs from
+the build or is not one the build writes. `make dialect-cases` runs it against the pin.
+Without the gate it cannot see what the parser settles: an observed case that the gate would
+settle to a reject after a parser change still passes `--check`, so the full build with
+`--parser` stays the step that writes and checks those.
 
 The scripts read the cache only as data. Run them from the repository root, never from
 inside the cache; to run them isolated, use `python -I -c "import runpy, sys;
@@ -286,11 +294,18 @@ A form's operand gets a value of its first documented type only when its placeho
 or has a fill of a type the operand neither takes nor is coerced to. An integer, for example,
 still fills a FLOAT64 operand. An array fill's type is its first element's, so `[1]` is
 ARRAY<INT64>. Template types (`ANY_1`, `ARRAY<ANY_1>`) stand for INT64 in every operand that names
-them, the type of the column `v1` an unfilled operand gets. Fills apply by id prefix, so a form
-whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
+them, the type of the column `v1` an unfilled operand gets, except where `TEMPLATE_TYPES` binds a
+form family to another type: range functions bind to DATE, since BigQuery has no `RANGE<INT64>`.
+Fills apply by id prefix, so a form whose id extends a typed form's id (IFNULL after IF) gets its own fills rather than that form's
 typed ones. A form's own fills in `constants.py` still win, and `FORM_CLAUSES` writes an optional part without placeholders whole, such as
-JSON_OBJECT's `[ , ... ]` as one more key and value. The types only choose fills: a form is
-verified by its receipts alone.
+JSON_OBJECT's `[ , ... ]` as one more key and value. A `FORM_CLAUSES` part is not written into a
+case whose branch leaves out a placeholder, so a named option is never added beside a choice that
+drops it. The types only choose fills: a form is verified by its receipts alone.
+
+The time-series functions (CHANGES, GAP_FILL, RANGE_SESSIONIZE) read the fixture table `h1`, which
+has a TIMESTAMP, a `RANGE<DATE>`, a partition column and a value column, with change history on.
+The DLP functions take a key chain of a placeholder KMS key and wrapped key. Their receipts are dry
+runs, which plan the query without decrypting anything.
 
 The 125 `[[unmatched]]` forms keep their name-based or hand-written fills. 123 name no GoogleSQL
 built-in (BigQuery-only functions and special syntax). One has only signatures over types BigQuery
@@ -411,7 +426,8 @@ The referee is `scripts/run_bigquery_receipts.py` (package
 ```sh
 uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts \
   run --cases coverage/syntax-bigquery/cases/*.jsonl \
-  --out coverage/syntax-bigquery/receipts/<run>.jsonl --private <private dir> [--reverse] [--workers 8]
+  --out coverage/syntax-bigquery/receipts/<run>.jsonl --private <private dir> [--reverse] [--workers 8] \
+  [--connection us.c1]
 python -m scripts.run_bigquery_receipts compare receipts/<run>.jsonl repeats/<run>.jsonl
 uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts \
   probe "SELECT 1 FROM SQLQUACK_DATASET.t1" [--family query]
@@ -453,7 +469,11 @@ function `f1(x INT64)`, the procedure `p1(x INT64)` and the property graph `g1` 
 `t2`. The build checks that every fixture's DDL parses. The referee creates the distinct setup
 statements of the cases it runs. It refuses a case whose `setup_sha256` does not bind its
 setup, a setup statement that is not a declared fixture, and a fixture that names more than
-the run dataset. Because every fixture is fixed DDL and no case that changes the datasets is
+the run dataset. The one external table it creates is an object table: `CREATE EXTERNAL TABLE`
+in `SQLQUACK_DATASET` `WITH CONNECTION` the connection the run declares with `--connection`,
+with exactly `object_metadata = 'SIMPLE'` and `gs://` `uris`. It refuses any other external
+table, any other option, another dataset and another connection, and drops the object table
+with the run dataset. Because every fixture is fixed DDL and no case that changes the datasets is
 executed (DDL is only dry-run, see Execution), a case resolves against the same objects
 whatever else is in the run, so receipts do not depend on which cases ran.
 

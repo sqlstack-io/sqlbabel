@@ -42,10 +42,6 @@ obligation = "sf.expressions.data-types-logical.t006"
 case = "cases/translation/expressions/data-types-logical.toml#t006_implicit_from_number"
 
 [[citation]]
-obligation = "sf.expressions.data-types-numeric.double.t003"
-case = "cases/translation/expressions/data-types-numeric.double.toml#t003_null"
-
-[[citation]]
 obligation = "sf.expressions.data-types-period.typed-literal.t001"
 case = "cases/translation/expressions/data-types-period.typed-literal.toml#t001_date"
 

@@ -30,7 +30,6 @@ from scripts.syntax_obligations_sqlite.constants import (
     CASES_DIR,
     CATALOGUE_DIR,
     DIGEST_WIDTH,
-    FAMILIES,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
     SESSION,
@@ -158,34 +157,27 @@ def write_family(*, root: Path, family: str, rows: list[Row], cases: list[Row]) 
     cases_path.write_text(jsonl_text(cases))
 
 
-def stale_files(*, root: Path, planned: dict[str, tuple[list[Row], list[Row]]]) -> list[Path]:
-    """Committed family files that are missing, differ from the build, or the build never writes."""
-    expected: list[Path] = _family_files()
+def stale_files(
+    *, root: Path, evidence: Path, planned: dict[str, tuple[list[Row], list[Row]]]
+) -> list[Path]:
+    """Committed obligations and evidence cases that are missing, differ or no build writes."""
     with tempfile.TemporaryDirectory() as directory:
         written: Path = Path(directory)
+        expected: dict[Path, Path] = {}
         for family, (rows, cases) in planned.items():
             write_family(root=written, family=family, rows=rows, cases=cases)
+            obligations: Path = Path(OBLIGATIONS_DIR) / f"{family}.toml"
+            family_cases: Path = Path(CASES_DIR) / f"{family}.jsonl"
+            expected[root / obligations] = written / obligations
+            expected[evidence / family_cases] = written / family_cases
         differing: list[Path] = [
-            root / relative
-            for relative in expected
-            if not (root / relative).exists()
-            or (root / relative).read_bytes() != (written / relative).read_bytes()
+            path
+            for path, built in expected.items()
+            if not path.exists() or path.read_bytes() != built.read_bytes()
         ]
-    return differing + _unexpected_files(root=root, expected=expected)
-
-
-def _family_files() -> list[Path]:
-    """The obligations and cases file of every family, relative to the root."""
-    files: list[Path] = []
-    for family in FAMILIES:
-        files.append(Path(OBLIGATIONS_DIR) / f"{family}.toml")
-        files.append(Path(CASES_DIR) / f"{family}.jsonl")
-    return files
-
-
-def _unexpected_files(*, root: Path, expected: list[Path]) -> list[Path]:
-    """Files under the obligations and cases directories that no family's build writes."""
-    committed: list[Path] = sorted(
-        [*(root / OBLIGATIONS_DIR).rglob("*"), *(root / CASES_DIR).rglob("*")]
-    )
-    return [path for path in committed if path.is_file() and path.relative_to(root) not in expected]
+    committed: list[Path] = [
+        *(root / OBLIGATIONS_DIR).rglob("*"),
+        *(evidence / CASES_DIR).rglob("*"),
+    ]
+    stray: list[Path] = [path for path in committed if path.is_file() and path not in expected]
+    return differing + sorted(stray)

@@ -45,6 +45,7 @@ from scripts.syntax_obligations_bigquery.constants import (
     SUPPRESS_DISPOSITIONS,
     TEMPLATE,
     TEMPLATE_TYPE,
+    TEMPLATE_TYPES,
     TYPE_FILLS,
 )
 
@@ -118,11 +119,13 @@ def signature_fills(*, root: Path, fills: dict[str, str]) -> dict[str, dict[str,
         return {}
     typed: dict[str, dict[str, str]] = {}
     for form in tomllib.loads(path.read_text()).get("form", []):
+        bound: str = next(
+            (kind for prefix, kind in TEMPLATE_TYPES.items() if form["id"].startswith(prefix)),
+            TEMPLATE_TYPE,
+        )
         for operand in form.get("operands", []):
             name, _, written = str(operand).partition(": ")
-            kinds: list[str] = [
-                TEMPLATE.sub(TEMPLATE_TYPE, kind.strip()) for kind in written.split("|")
-            ]
+            kinds: list[str] = [TEMPLATE.sub(bound, kind.strip()) for kind in written.split("|")]
             fill: str = fills.get(name.lower(), "")
             current: str = fill_type(fill) or (
                 TEMPLATE_TYPE if TEMPLATE.search(written) and not fill else ""

@@ -269,3 +269,20 @@ note = "Re-reviewed after the forms' definitions and cases changed, against the 
 
 [review.definitions]
 "dd.query.window" = "3189f49de7d3e5b718b9d5b2f9cd1c745f03cef625794782f53aeaabbd14003c"
+
+[[review]]
+id = "dd-query-014"
+family = "query"
+parser_tree = "67db5033144d3efc584a8bcdfc2b0c1015218591"
+reviewed_utc = "2026-12-06T05:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.select-clause",
+]
+note = "Re-reviewed after the form's definition gained the keyword options of its named distinct-clause definition (o057 DISTINCT, o058 ALL), against the pinned duckdb-web b68c2955 select pages, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt. SELECT DISTINCT 1 and SELECT ALL 1 are accepted by DuckDB 2.0.0 and parse apart: distinct true, and all true, so ALL is not lost to the default."
+
+[review.fingerprints]
+"dd.query.select-clause" = "7e00674a808b56aa5252a25f54a64ad3bc4cdd69a7484b2c9280686e4bd75bc3"
+
+[review.definitions]
+"dd.query.select-clause" = "d7cb8b5b046639b80b0399c03a001ef8ac7dd75e43bf0869302ef738372010e7"

@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use sqlbabel_syntax::expressions::names::models::Literal;
+use sqlbabel_syntax::expressions::typed_functions::models::DateTimeField;
 use sqlbabel_syntax::{DataType, Expression};
 
 use crate::bigquery::profile::constants::DATE_FROM_PARTS_ARGUMENTS;
@@ -192,6 +193,7 @@ pub(crate) fn bigquery_type(
             (kind.numeric_rank().is_some() || kind == Kind::Interval).then_some(kind)?
         }
         Expression::Interval(_) => Kind::Interval,
+        Expression::Extract(extract) => extract_kind(&extract.field),
         Expression::Add(operation) | Expression::Sub(operation) | Expression::Mul(operation) => {
             let (left, right) = (operand(&operation.left)?, operand(&operation.right)?);
             arithmetic_kind(expression, left, right)
@@ -495,7 +497,6 @@ fn function_kind(
         "DATETIME" => Kind::Datetime,
         "TIMESTAMP" => Kind::Timestamp,
         "TIME" => Kind::Time,
-        "EXTRACT" => extract_kind(arguments)?,
         "SUM" => match argument(0)? {
             kind if numeric(kind) || kind == Kind::Interval => kind,
             _ => return None,
@@ -558,17 +559,14 @@ fn function_kind(
 }
 
 /// EXTRACT's type: its DATE, TIME and DATETIME parts give those types, every other part INT64.
-fn extract_kind(arguments: &[&Expression]) -> Option<Kind> {
-    let Some(Expression::Literal(literal)) = arguments.first() else {
-        return None;
+fn extract_kind(field: &DateTimeField) -> Kind {
+    let DateTimeField::Custom(part) = field else {
+        return Kind::Int64;
     };
-    let Literal::String(part) = literal.as_ref() else {
-        return None;
-    };
-    Some(match part.to_ascii_uppercase().as_str() {
+    match part.to_ascii_uppercase().as_str() {
         "DATE" => Kind::Date,
         "TIME" => Kind::Time,
         "DATETIME" => Kind::Datetime,
         _ => Kind::Int64,
-    })
+    }
 }

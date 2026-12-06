@@ -4097,16 +4097,37 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-causal-effect.o002"
+id = "bq.functions.bqml.ai-causal-effect.o051"
 kind = "alternative"
 required = true
-target = "{ TABLE TABLE_NAME | ( <query_statement> ) } → TABLE TABLE_NAME"
+target = "{ TABLE <TABLE_NAME> | ( <query_statement> ) } → TABLE <TABLE_NAME>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-causal-effect.o003"
+id = "bq.functions.bqml.ai-causal-effect.o052"
 kind = "alternative"
 required = true
-target = "{ TABLE TABLE_NAME | ( <query_statement> ) } → ( <query_statement> )"
+target = "{ TABLE <TABLE_NAME> | ( <query_statement> ) } → ( <query_statement> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-causal-effect.o053"
+kind = "required_operand_missing"
+required = true
+target = "<TABLE_NAME>"
+note = "omit <TABLE_NAME>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-causal-effect.o054"
+kind = "operand_type_class"
+required = true
+target = "<TABLE_NAME>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-causal-effect.o055"
+kind = "negative_neighbour"
+required = true
+target = "<TABLE_NAME>"
+note = "a string literal in place of <TABLE_NAME>"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-causal-effect.o004"
@@ -4287,22 +4308,16 @@ required = true
 note = "the form without its required TABLE after ("
 
 [[obligation]]
-id = "bq.functions.bqml.ai-causal-effect.o050"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TABLE_NAME"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-causal-effect.o032"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-causal-effect.o033"
+id = "bq.functions.bqml.ai-causal-effect.o056"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { TABLE TABLE_NAME | ( <query_statement> ) }"
+note = "the form without its required { TABLE <TABLE_NAME> | ( <query_statement> ) }"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-causal-effect.o034"
@@ -4351,6 +4366,22 @@ id = "bq.functions.bqml.ai-causal-effect.o041"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-causal-effect.o057"
+kind = "identifier_class"
+required = true
+target = "<TABLE_NAME>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-causal-effect.o058"
+kind = "identifier_class"
+required = true
+target = "<TABLE_NAME>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-causal-effect.o042"
@@ -4408,6 +4439,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-causal-effect / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -4417,22 +4449,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o002"
+id = "bq.functions.bqml.ai-chunk-document.o024"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → 'STORAGE_URI'"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → 'STORAGE_URI'"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o003"
+id = "bq.functions.bqml.ai-chunk-document.o025"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → TABLE INPUT_TABLE"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → TABLE <INPUT_TABLE>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o004"
+id = "bq.functions.bqml.ai-chunk-document.o026"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-chunk-document.o027"
+kind = "required_operand_missing"
+required = true
+target = "<INPUT_TABLE>"
+note = "omit <INPUT_TABLE>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-chunk-document.o028"
+kind = "operand_type_class"
+required = true
+target = "<INPUT_TABLE>"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-chunk-document.o005"
@@ -4505,12 +4551,6 @@ required = true
 note = "the form without its required TABLE after ("
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o023"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required INPUT_TABLE"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-chunk-document.o017"
 kind = "negative_neighbour"
 required = true
@@ -4542,6 +4582,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-chunk-document / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -5203,6 +5244,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-detect-anomalies / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -5688,6 +5730,32 @@ target = "<PREDICTION_QUERY>"
 note = "a valid query"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o074"
+kind = "option_present"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o075"
+kind = "option_absent"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o076"
+kind = "required_operand_missing"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "omit <NUM_ENSEMBLES>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o077"
+kind = "operand_type_class"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "a valid integer_literal"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-evaluate.o040"
 kind = "negative_neighbour"
 required = true
@@ -5802,6 +5870,12 @@ required = true
 note = "the form without its required label_col"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-evaluate.o078"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required n_ensembles in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-evaluate.o059"
 kind = "interaction_all_options"
 required = true
@@ -5831,6 +5905,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-evaluate / Syntax / TimesFM"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -6545,6 +6620,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-forecast / Syntax / Univariate"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -10084,6 +10160,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-key-drivers / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -10192,28 +10269,84 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o002"
+id = "bq.functions.bqml.ai-predict.o029"
 kind = "alternative"
 required = true
-target = "{ TABLE TRAINING_TABLE | ( TRAINING_QUERY ) } → TABLE TRAINING_TABLE"
+target = "{ TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } → TABLE <TRAINING_TABLE>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o003"
+id = "bq.functions.bqml.ai-predict.o030"
 kind = "alternative"
 required = true
-target = "{ TABLE TRAINING_TABLE | ( TRAINING_QUERY ) } → ( TRAINING_QUERY )"
+target = "{ TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } → ( <TRAINING_QUERY> )"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o004"
-kind = "alternative"
+id = "bq.functions.bqml.ai-predict.o031"
+kind = "required_operand_missing"
 required = true
-target = "{ TABLE PREDICTION_TABLE | ( PREDICTION_QUERY ) } → TABLE PREDICTION_TABLE"
+target = "<TRAINING_TABLE>"
+note = "omit <TRAINING_TABLE>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o005"
+id = "bq.functions.bqml.ai-predict.o032"
+kind = "operand_type_class"
+required = true
+target = "<TRAINING_TABLE>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o033"
+kind = "required_operand_missing"
+required = true
+target = "<TRAINING_QUERY>"
+note = "omit <TRAINING_QUERY>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o034"
+kind = "operand_type_class"
+required = true
+target = "<TRAINING_QUERY>"
+note = "a valid query"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o035"
 kind = "alternative"
 required = true
-target = "{ TABLE PREDICTION_TABLE | ( PREDICTION_QUERY ) } → ( PREDICTION_QUERY )"
+target = "{ TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } → TABLE <PREDICTION_TABLE>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o036"
+kind = "alternative"
+required = true
+target = "{ TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } → ( <PREDICTION_QUERY> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o037"
+kind = "required_operand_missing"
+required = true
+target = "<PREDICTION_TABLE>"
+note = "omit <PREDICTION_TABLE>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o038"
+kind = "operand_type_class"
+required = true
+target = "<PREDICTION_TABLE>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o039"
+kind = "required_operand_missing"
+required = true
+target = "<PREDICTION_QUERY>"
+note = "omit <PREDICTION_QUERY>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o040"
+kind = "operand_type_class"
+required = true
+target = "<PREDICTION_QUERY>"
+note = "a valid query"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-predict.o006"
@@ -10226,6 +10359,32 @@ id = "bq.functions.bqml.ai-predict.o007"
 kind = "option_absent"
 required = true
 target = "[ , label_col => 'LABEL_COL' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o023"
+kind = "option_present"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o024"
+kind = "option_absent"
+required = true
+target = "[ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o025"
+kind = "required_operand_missing"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "omit <NUM_ENSEMBLES>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o026"
+kind = "operand_type_class"
+required = true
+target = "<NUM_ENSEMBLES> in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+note = "a valid integer_literal"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-predict.o008"
@@ -10246,28 +10405,16 @@ required = true
 note = "the form without its required TABLE after ("
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o020"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TRAINING_TABLE"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-predict.o012"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TRAINING_QUERY"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-predict.o013"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o014"
+id = "bq.functions.bqml.ai-predict.o041"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { TABLE TRAINING_TABLE | ( TRAINING_QUERY ) }"
+note = "the form without its required { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) }"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-predict.o021"
@@ -10276,22 +10423,220 @@ required = true
 note = "the form without its required TABLE after ,"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-predict.o022"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required PREDICTION_TABLE"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-predict.o017"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required PREDICTION_QUERY"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-predict.o018"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required label_col in [ , label_col => 'LABEL_COL' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required n_ensembles in [ , n_ensembles => <NUM_ENSEMBLES> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o028"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-predict.o042"
+kind = "nesting_depth"
+required = true
+depths = [
+  2,
+  8,
+]
+anchor = "doc.bigqueryml-syntax-ai-predict / Syntax"
+note = "query operands nested; no documented bound"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o002"
+kind = "alternative"
+required = true
+target = "{ TABLE <table_name> | ( <query_statement> ) } → TABLE <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o003"
+kind = "alternative"
+required = true
+target = "{ TABLE <table_name> | ( <query_statement> ) } → ( <query_statement> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o004"
+kind = "required_operand_missing"
+required = true
+target = "<table_name>"
+note = "omit <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o005"
+kind = "operand_type_class"
+required = true
+target = "<table_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o006"
+kind = "negative_neighbour"
+required = true
+target = "<table_name>"
+note = "a string literal in place of <table_name>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o007"
+kind = "required_operand_missing"
+required = true
+target = "<query_statement>"
+note = "omit <query_statement>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o008"
+kind = "operand_type_class"
+required = true
+target = "<query_statement>"
+note = "a valid query"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o009"
+kind = "required_operand_missing"
+required = true
+target = "<column_to_rank>"
+note = "omit <column_to_rank>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o031"
+kind = "operand_type_class"
+required = true
+target = "<column_to_rank>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o032"
+kind = "operand_type_class"
+required = true
+target = "<query>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o012"
+kind = "option_present"
+required = true
+target = "[ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o013"
+kind = "option_absent"
+required = true
+target = "[ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o014"
+kind = "option_present"
+required = true
+target = "[ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o015"
+kind = "option_absent"
+required = true
+target = "[ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o016"
+kind = "required_operand_missing"
+required = true
+target = "<top_n> in [ , top_n => <top_n> ]"
+note = "omit <top_n>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o017"
+kind = "operand_type_class"
+required = true
+target = "<top_n> in [ , top_n => <top_n> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o018"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required RANK"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o019"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o020"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE after ("
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { TABLE <table_name> | ( <query_statement> ) }"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o023"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required model in [ , model => 'model' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o024"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required top_n in [ , top_n => <top_n> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o025"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o026"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o027"
+kind = "identifier_class"
+required = true
+target = "<table_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-rank.o030"
+kind = "nesting_depth"
+required = true
+depths = [
+  2,
+  8,
+]
+anchor = "doc.bigqueryml-syntax-ai-rank / Syntax"
+note = "query operands nested; no documented bound"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-score.o001"
@@ -10551,6 +10896,32 @@ target = "<distance_type_value> in [ , distance_type => <distance_type_value> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-search.o044"
+kind = "option_present"
+required = true
+target = "[ , rerank => <rerank_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o045"
+kind = "option_absent"
+required = true
+target = "[ , rerank => <rerank_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o046"
+kind = "required_operand_missing"
+required = true
+target = "<rerank_value> in [ , rerank => <rerank_value> ]"
+note = "omit <rerank_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o047"
+kind = "operand_type_class"
+required = true
+target = "<rerank_value> in [ , rerank => <rerank_value> ]"
+note = "a valid expression"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-search.o021"
 kind = "option_present"
 required = true
@@ -10623,6 +10994,12 @@ id = "bq.functions.bqml.ai-search.o031"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required distance_type in [ , distance_type => <distance_type_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o048"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required rerank in [ , rerank => <rerank_value> ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-search.o032"
@@ -11704,12 +12081,6 @@ required = true
 target = "[ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ]"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-confusion-matrix.o036"
-kind = "alternative"
-required = true
-target = "{ <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } → <THRESHOLD> AS THRESHOLD"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-confusion-matrix.o037"
 kind = "alternative"
 required = true
@@ -11735,13 +12106,6 @@ kind = "required_operand_missing"
 required = true
 target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ]"
 note = "omit <TRIAL_ID>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-confusion-matrix.o041"
-kind = "operand_type_class"
-required = true
-target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ]"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-confusion-matrix.o042"
@@ -11841,6 +12205,21 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-confusion-matrix.o036"
+kind = "alternative"
+required = true
+target = "{ <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } → <THRESHOLD> AS THRESHOLD"
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-confusion-matrix.o041"
+kind = "operand_type_class"
+required = true
+target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-confusion-matrix.o031"
 kind = "nesting_depth"
 required = true
@@ -11848,6 +12227,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -12214,6 +12594,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-correlation / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -12366,13 +12747,6 @@ target = "<TOP_K> in [ { <NUM_QUANTILES> AS NUM_QUANTILES | <NUM_ARRAY_LENGTH_QU
 note = "omit <TOP_K>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-describe-data.o046"
-kind = "operand_type_class"
-required = true
-target = "<TOP_K> in [ { <NUM_QUANTILES> AS NUM_QUANTILES | <NUM_ARRAY_LENGTH_QUANTILES> AS NUM_ARRAY_LENGTH_QUANTILES | <TOP_K>…"
-note = "a valid operand"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-describe-data.o047"
 kind = "option_present"
 required = true
@@ -12470,6 +12844,14 @@ required = true
 note = "the form without its required ) #2"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-describe-data.o046"
+kind = "operand_type_class"
+required = true
+target = "<TOP_K> in [ { <NUM_QUANTILES> AS NUM_QUANTILES | <NUM_ARRAY_LENGTH_QUANTILES> AS NUM_ARRAY_LENGTH_QUANTILES | <TOP_K>…"
+anchor = "doc.bigqueryml-syntax-describe-data / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-describe-data.o035"
 kind = "nesting_depth"
 required = true
@@ -12477,6 +12859,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-describe-data / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -12531,18 +12914,6 @@ required = true
 target = "[ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o009"
-kind = "alternative"
-required = true
-target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o010"
-kind = "alternative"
-required = true
-target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-detect-anomalies.o057"
 kind = "required_operand_missing"
 required = true
@@ -12578,25 +12949,6 @@ target = "<CONTAMINATION>"
 note = "omit <CONTAMINATION>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o050"
-kind = "operand_type_class"
-required = true
-target = "<CONTAMINATION>"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o017"
-kind = "alternative"
-required = true
-target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`> #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o018"
-kind = "alternative"
-required = true
-target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> ) #2"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-detect-anomalies.o059"
 kind = "required_operand_missing"
 required = true
@@ -12609,13 +12961,6 @@ kind = "required_operand_missing"
 required = true
 target = "<QUERY_STATEMENT>"
 note = "omit <QUERY_STATEMENT>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-detect-anomalies.o021"
-kind = "operand_type_class"
-required = true
-target = "<QUERY_STATEMENT>"
-note = "a valid query"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-detect-anomalies.o022"
@@ -12750,6 +13095,50 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o009"
+kind = "alternative"
+required = true
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`>"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o010"
+kind = "alternative"
+required = true
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o050"
+kind = "operand_type_class"
+required = true
+target = "<CONTAMINATION>"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o017"
+kind = "alternative"
+required = true
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`> #2"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o018"
+kind = "alternative"
+required = true
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> ) #2"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-detect-anomalies.o021"
+kind = "operand_type_class"
+required = true
+target = "<QUERY_STATEMENT>"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+note = "a valid query"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-detect-anomalies.o044"
 kind = "nesting_depth"
 required = true
@@ -12757,6 +13146,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -12926,6 +13316,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-detect-change-points / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -13072,22 +13463,10 @@ target = "<ENTITY_TIME_QUERY_STATEMENT>"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-entity-features-at-time.o012"
-kind = "option_present"
-required = true
-target = "[ , NUM_ROWS => INT64 ]"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-entity-features-at-time.o013"
 kind = "option_absent"
 required = true
 target = "[ , NUM_ROWS => INT64 ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-entity-features-at-time.o014"
-kind = "option_present"
-required = true
-target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-entity-features-at-time.o015"
@@ -13156,9 +13535,24 @@ required = true
 note = "the form without its required BOOL in [ , IGNORE_FEATURE_NULLS => BOOL ]"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-entity-features-at-time.o012"
+kind = "option_present"
+required = true
+target = "[ , NUM_ROWS => INT64 ]"
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-entity-features-at-time.o014"
+kind = "option_present"
+required = true
+target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-entity-features-at-time.o026"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
 note = "every independent option of one production together"
 
 [[obligation]]
@@ -13169,6 +13563,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -14359,41 +14754,11 @@ depths = [
 note = "query operands nested; no documented bound"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o073"
 kind = "required_operand_missing"
 required = true
 target = "<`PROJECT_ID.DATASET.MODEL`>"
 note = "omit <`PROJECT_ID.DATASET.MODEL`>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o045"
-kind = "option_present"
-required = true
-target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o046"
-kind = "option_absent"
-required = true
-target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o047"
-kind = "alternative"
-required = true
-target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o048"
-kind = "alternative"
-required = true
-target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o049"
@@ -14403,38 +14768,11 @@ target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDEN
 note = "omit <HORIZON>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o050"
-kind = "operand_type_class"
-required = true
-target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o051"
 kind = "required_operand_missing"
 required = true
 target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
 note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o052"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o053"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o054"
-kind = "option_absent"
-required = true
-target = "[ , ... ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o074"
@@ -14487,13 +14825,6 @@ kind = "required_operand_missing"
 required = true
 target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
 note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-explain-forecast.o062"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o063"
@@ -14662,6 +14993,80 @@ required = true
 note = "the form without its required { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) }"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o001"
+kind = "positive"
+required = true
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o045"
+kind = "option_present"
+required = true
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o046"
+kind = "option_absent"
+required = true
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o047"
+kind = "alternative"
+required = true
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o048"
+kind = "alternative"
+required = true
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o050"
+kind = "operand_type_class"
+required = true
+target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o052"
+kind = "operand_type_class"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o053"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o054"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-explain-forecast.o062"
+kind = "operand_type_class"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-explain-forecast.o044"
 kind = "nesting_depth"
 required = true
@@ -14669,6 +15074,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -14932,6 +15338,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-explain-predict / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -15105,34 +15512,16 @@ target = "<QUERY_STATEMENT>"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-features-at-time.o007"
-kind = "option_present"
-required = true
-target = "[ , TIME => TIMESTAMP ]"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-features-at-time.o008"
 kind = "option_absent"
 required = true
 target = "[ , TIME => TIMESTAMP ]"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-features-at-time.o009"
-kind = "option_present"
-required = true
-target = "[ , NUM_ROWS => INT64 ]"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-features-at-time.o010"
 kind = "option_absent"
 required = true
 target = "[ , NUM_ROWS => INT64 ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-features-at-time.o011"
-kind = "option_present"
-required = true
-target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-features-at-time.o012"
@@ -15201,9 +15590,31 @@ required = true
 note = "the form without its required BOOL in [ , IGNORE_FEATURE_NULLS => BOOL ]"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-features-at-time.o007"
+kind = "option_present"
+required = true
+target = "[ , TIME => TIMESTAMP ]"
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-features-at-time.o009"
+kind = "option_present"
+required = true
+target = "[ , NUM_ROWS => INT64 ]"
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-features-at-time.o011"
+kind = "option_present"
+required = true
+target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-features-at-time.o023"
 kind = "interaction_all_options"
 required = true
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
 note = "every independent option of one production together"
 
 [[obligation]]
@@ -15214,13 +15625,8 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
 note = "query operands nested; no documented bound"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o001"
-kind = "positive"
-required = true
-note = "the documented form with every required part and no optional part"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-forecast.o074"
@@ -15230,30 +15636,6 @@ target = "<`PROJECT_ID.DATASET.MODEL_NAME`>"
 note = "omit <`PROJECT_ID.DATASET.MODEL_NAME`>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-forecast.o046"
-kind = "option_present"
-required = true
-target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o047"
-kind = "option_absent"
-required = true
-target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o048"
-kind = "alternative"
-required = true
-target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o049"
-kind = "alternative"
-required = true
-target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-forecast.o050"
 kind = "required_operand_missing"
 required = true
@@ -15261,38 +15643,11 @@ target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDEN
 note = "omit <HORIZON>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-forecast.o051"
-kind = "operand_type_class"
-required = true
-target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-forecast.o052"
 kind = "required_operand_missing"
 required = true
 target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
 note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o053"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o054"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o055"
-kind = "option_absent"
-required = true
-target = "[ , ... ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-forecast.o075"
@@ -15345,13 +15700,6 @@ kind = "required_operand_missing"
 required = true
 target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
 note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-forecast.o063"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-forecast.o064"
@@ -15520,6 +15868,80 @@ required = true
 note = "the form without its required { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) }"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-forecast.o001"
+kind = "positive"
+required = true
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o046"
+kind = "option_present"
+required = true
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o047"
+kind = "option_absent"
+required = true
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o048"
+kind = "alternative"
+required = true
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o049"
+kind = "alternative"
+required = true
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o051"
+kind = "operand_type_class"
+required = true
+target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o053"
+kind = "operand_type_class"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o054"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o055"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-forecast.o063"
+kind = "operand_type_class"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-forecast.o045"
 kind = "nesting_depth"
 required = true
@@ -15527,6 +15949,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -18690,6 +19113,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-metrics / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -19222,12 +19646,6 @@ required = true
 target = "{ <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID>… → <THRESHOLD> AS THRESHOLD"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-predict.o043"
-kind = "alternative"
-required = true
-target = "{ <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS… → <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-predict.o044"
 kind = "alternative"
 required = true
@@ -19255,25 +19673,11 @@ target = "<KEEP_ORIGINAL_COLUMNS> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGIN
 note = "omit <KEEP_ORIGINAL_COLUMNS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-predict.o048"
-kind = "operand_type_class"
-required = true
-target = "<KEEP_ORIGINAL_COLUMNS> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID>…"
-note = "a valid identifier"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-predict.o049"
 kind = "required_operand_missing"
 required = true
 target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID> AS TRIAL_ID…"
 note = "omit <TRIAL_ID>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-predict.o050"
-kind = "operand_type_class"
-required = true
-target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID> AS TRIAL_ID…"
-note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-predict.o051"
@@ -19389,6 +19793,29 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-predict.o043"
+kind = "alternative"
+required = true
+target = "{ <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS… → <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-predict.o048"
+kind = "operand_type_class"
+required = true
+target = "<KEEP_ORIGINAL_COLUMNS> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID>…"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-predict.o050"
+kind = "operand_type_class"
+required = true
+target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID> AS TRIAL_ID…"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-predict.o037"
 kind = "nesting_depth"
 required = true
@@ -19396,6 +19823,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -19939,6 +20367,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-reconstruction-loss / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -20323,6 +20752,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-roc / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -20569,6 +20999,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-seasonality / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -20845,13 +21276,6 @@ target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HIS
 note = "omit <NUM_RANK_HISTOGRAM_BUCKETS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-tfdv-describe.o057"
-kind = "operand_type_class"
-required = true
-target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-tfdv-describe.o058"
 kind = "option_present"
 required = true
@@ -20961,6 +21385,14 @@ required = true
 note = "the form without its required ) #2"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-tfdv-describe.o057"
+kind = "operand_type_class"
+required = true
+target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-tfdv-describe / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-tfdv-describe.o043"
 kind = "nesting_depth"
 required = true
@@ -20968,6 +21400,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-tfdv-describe / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -21355,6 +21788,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-transform / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -21779,6 +22213,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-trend / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -22108,12 +22543,6 @@ target = "<STUDY_QUERY_STATEMENT>"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o090"
-kind = "option_present"
-required = true
-target = "[ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o091"
 kind = "option_absent"
 required = true
@@ -22181,25 +22610,11 @@ target = "<NUM_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRA
 note = "omit <NUM_HISTOGRAM_BUCKETS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o102"
-kind = "operand_type_class"
-required = true
-target = "<NUM_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o103"
 kind = "required_operand_missing"
 required = true
 target = "<NUM_QUANTILES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
 note = "omit <NUM_QUANTILES_HISTOGRAM_BUCKETS>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o104"
-kind = "operand_type_class"
-required = true
-target = "<NUM_QUANTILES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o105"
@@ -22209,25 +22624,11 @@ target = "<NUM_VALUES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_H
 note = "omit <NUM_VALUES_HISTOGRAM_BUCKETS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o106"
-kind = "operand_type_class"
-required = true
-target = "<NUM_VALUES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o107"
 kind = "required_operand_missing"
 required = true
 target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
 note = "omit <NUM_RANK_HISTOGRAM_BUCKETS>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o108"
-kind = "operand_type_class"
-required = true
-target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o109"
@@ -22237,25 +22638,11 @@ target = "<CATEGORICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_
 note = "omit <CATEGORICAL_DEFAULT_THRESHOLD>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o110"
-kind = "operand_type_class"
-required = true
-target = "<CATEGORICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o111"
 kind = "required_operand_missing"
 required = true
 target = "<CATEGORICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS>…"
 note = "omit <CATEGORICAL_METRIC_TYPE>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o112"
-kind = "operand_type_class"
-required = true
-target = "<CATEGORICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS>…"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o113"
@@ -22265,13 +22652,6 @@ target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HI
 note = "omit <NUMERICAL_DEFAULT_THRESHOLD>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o114"
-kind = "operand_type_class"
-required = true
-target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
-note = "a valid integer_literal"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o115"
 kind = "required_operand_missing"
 required = true
@@ -22279,32 +22659,11 @@ target = "<NUMERICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRA
 note = "omit <NUMERICAL_METRIC_TYPE>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o116"
-kind = "operand_type_class"
-required = true
-target = "<NUMERICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
-note = "a valid data_type"
-
-[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o117"
 kind = "required_operand_missing"
 required = true
 target = "<THRESHOLDS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
 note = "omit <THRESHOLDS>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o118"
-kind = "operand_type_class"
-required = true
-target = "<THRESHOLDS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-drift.o119"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o120"
@@ -22512,6 +22871,93 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o108"
+kind = "operand_type_class"
+required = true
+target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o090"
+kind = "option_present"
+required = true
+target = "[ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o102"
+kind = "operand_type_class"
+required = true
+target = "<NUM_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o104"
+kind = "operand_type_class"
+required = true
+target = "<NUM_QUANTILES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o106"
+kind = "operand_type_class"
+required = true
+target = "<NUM_VALUES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o110"
+kind = "operand_type_class"
+required = true
+target = "<CATEGORICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o112"
+kind = "operand_type_class"
+required = true
+target = "<CATEGORICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS>…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o114"
+kind = "operand_type_class"
+required = true
+target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o116"
+kind = "operand_type_class"
+required = true
+target = "<NUMERICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o118"
+kind = "operand_type_class"
+required = true
+target = "<THRESHOLDS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-validate-data-drift.o119"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+note = "the list continued at least once"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-drift.o139"
 kind = "nesting_depth"
 required = true
@@ -22519,6 +22965,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -22649,13 +23096,6 @@ kind = "required_operand_missing"
 required = true
 target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <CATEGORICAL_DEFAULT_THRESHOLD> AS CATEGORICAL_DEFAULT_THRESHOLD |…"
 note = "omit <NUMERICAL_DEFAULT_THRESHOLD>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-validate-data-skew.o070"
-kind = "operand_type_class"
-required = true
-target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <CATEGORICAL_DEFAULT_THRESHOLD> AS CATEGORICAL_DEFAULT_THRESHOLD |…"
-note = "a valid integer_literal"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-validate-data-skew.o071"
@@ -22839,6 +23279,14 @@ required = true
 note = "the form without its required ) #2"
 
 [[obligation]]
+id = "bq.functions.bqml.ml-validate-data-skew.o070"
+kind = "operand_type_class"
+required = true
+target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <CATEGORICAL_DEFAULT_THRESHOLD> AS CATEGORICAL_DEFAULT_THRESHOLD |…"
+anchor = "doc.bigqueryml-syntax-validate-data-skew / Syntax"
+note = "a valid integer_literal"
+
+[[obligation]]
 id = "bq.functions.bqml.ml-validate-data-skew.o056"
 kind = "nesting_depth"
 required = true
@@ -22846,6 +23294,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-validate-data-skew / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -23173,12 +23622,6 @@ target = "<typename>"
 note = "a string literal in place of <typename>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o007"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ]"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o008"
 kind = "option_absent"
 required = true
@@ -23192,25 +23635,11 @@ target = "<expression> #2"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o010"
-kind = "operand_type_class"
-required = true
-target = "<expression> #2"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o011"
 kind = "required_operand_missing"
 required = true
 target = "<element_type>"
 note = "omit <element_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o012"
-kind = "operand_type_class"
-required = true
-target = "<element_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o013"
@@ -23255,25 +23684,6 @@ target = "<expression> #5"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o019"
-kind = "operand_type_class"
-required = true
-target = "<expression> #5"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o020"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o021"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #2"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o022"
 kind = "required_operand_missing"
 required = true
@@ -23281,49 +23691,11 @@ target = "<expression> #6"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o023"
-kind = "operand_type_class"
-required = true
-target = "<expression> #6"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o024"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #3"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o025"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #3"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o026"
 kind = "required_operand_missing"
 required = true
 target = "<expression> #7"
 note = "omit <expression>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o027"
-kind = "operand_type_class"
-required = true
-target = "<expression> #7"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o028"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #4"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o029"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #4"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o030"
@@ -23361,13 +23733,6 @@ target = "<expression> #10"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o035"
-kind = "operand_type_class"
-required = true
-target = "<expression> #10"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o036"
 kind = "required_operand_missing"
 required = true
@@ -23389,25 +23754,11 @@ target = "<expression> #12"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o039"
-kind = "operand_type_class"
-required = true
-target = "<expression> #12"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o101"
 kind = "required_operand_missing"
 required = true
 target = "<range_element_type>"
 note = "omit <range_element_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o102"
-kind = "operand_type_class"
-required = true
-target = "<range_element_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o103"
@@ -23431,28 +23782,10 @@ target = "<expression> #13"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o042"
-kind = "option_present"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o043"
 kind = "option_absent"
 required = true
 target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o044"
-kind = "option_present"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ]"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o045"
-kind = "option_absent"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ]"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o046"
@@ -23462,13 +23795,6 @@ target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
 note = "omit <timezone_expr>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o047"
-kind = "operand_type_class"
-required = true
-target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o048"
 kind = "required_operand_missing"
 required = true
@@ -23476,25 +23802,11 @@ target = "<expression> #14"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o049"
-kind = "operand_type_class"
-required = true
-target = "<expression> #14"
-note = "a valid expression"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o106"
 kind = "required_operand_missing"
 required = true
 target = "<field_type>"
 note = "omit <field_type>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o104"
-kind = "operand_type_class"
-required = true
-target = "<field_type>"
-note = "a valid data_type"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o105"
@@ -23511,25 +23823,6 @@ target = "<expression> #15"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o051"
-kind = "operand_type_class"
-required = true
-target = "<expression> #15"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o052"
-kind = "option_present"
-required = true
-target = "[ <format_clause> ] #5"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o053"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> ] #5"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o054"
 kind = "required_operand_missing"
 required = true
@@ -23537,49 +23830,11 @@ target = "<expression> #16"
 note = "omit <expression>"
 
 [[obligation]]
-id = "bq.functions.conversion.cast.o055"
-kind = "operand_type_class"
-required = true
-target = "<expression> #16"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o056"
-kind = "option_present"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o057"
-kind = "option_absent"
-required = true
-target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o058"
-kind = "option_present"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ] #2"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o059"
-kind = "option_absent"
-required = true
-target = "[ AT TIME ZONE <timezone_expr> ] #2"
-
-[[obligation]]
 id = "bq.functions.conversion.cast.o060"
 kind = "required_operand_missing"
 required = true
 target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
 note = "omit <timezone_expr>"
-
-[[obligation]]
-id = "bq.functions.conversion.cast.o061"
-kind = "operand_type_class"
-required = true
-target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
-note = "a valid expression"
 
 [[obligation]]
 id = "bq.functions.conversion.cast.o062"
@@ -23818,6 +24073,230 @@ required = true
 target = "<typename>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o007"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o010"
+kind = "operand_type_class"
+required = true
+target = "<expression> #2"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o012"
+kind = "operand_type_class"
+required = true
+target = "<element_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o019"
+kind = "operand_type_class"
+required = true
+target = "<expression> #5"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o020"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o021"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o023"
+kind = "operand_type_class"
+required = true
+target = "<expression> #6"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o024"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #3"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o025"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #3"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o027"
+kind = "operand_type_class"
+required = true
+target = "<expression> #7"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o028"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #4"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o029"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #4"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o035"
+kind = "operand_type_class"
+required = true
+target = "<expression> #10"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o039"
+kind = "operand_type_class"
+required = true
+target = "<expression> #12"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o102"
+kind = "operand_type_class"
+required = true
+target = "<range_element_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o042"
+kind = "option_present"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o044"
+kind = "option_present"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o045"
+kind = "option_absent"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o047"
+kind = "operand_type_class"
+required = true
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o049"
+kind = "operand_type_class"
+required = true
+target = "<expression> #14"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o104"
+kind = "operand_type_class"
+required = true
+target = "<field_type>"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid data_type"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o051"
+kind = "operand_type_class"
+required = true
+target = "<expression> #15"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o052"
+kind = "option_present"
+required = true
+target = "[ <format_clause> ] #5"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o053"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> ] #5"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o055"
+kind = "operand_type_class"
+required = true
+target = "<expression> #16"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o056"
+kind = "option_present"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o057"
+kind = "option_absent"
+required = true
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o058"
+kind = "option_present"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o059"
+kind = "option_absent"
+required = true
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+
+[[obligation]]
+id = "bq.functions.conversion.cast.o061"
+kind = "operand_type_class"
+required = true
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
+anchor = "doc.conversion-functions / `CAST`"
+note = "a valid expression"
 
 [[obligation]]
 id = "bq.functions.conversion.parse-bignumeric.o001"
@@ -25733,11 +26212,11 @@ target = "<kms_resource_name>"
 note = "omit <kms_resource_name>"
 
 [[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o003"
+id = "bq.functions.dlp.dlp-key-chain.o010"
 kind = "operand_type_class"
 required = true
 target = "<kms_resource_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.dlp.dlp-key-chain.o004"
@@ -25764,22 +26243,6 @@ id = "bq.functions.dlp.dlp-key-chain.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o008"
-kind = "identifier_class"
-required = true
-target = "<kms_resource_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.dlp.dlp-key-chain.o009"
-kind = "identifier_class"
-required = true
-target = "<kms_resource_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.functions.federated-query.external-query.o001"
@@ -36302,36 +36765,48 @@ target = "<version_value> in [ , version => <version_value> ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o010"
+id = "bq.functions.objectref.obj-make-ref.o024"
 kind = "option_present"
 required = true
-target = "[ , details => <gcs_metadata_json> ]"
+target = "[ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o011"
+id = "bq.functions.objectref.obj-make-ref.o025"
 kind = "option_absent"
 required = true
-target = "[ , details => <gcs_metadata_json> ]"
+target = "[ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o012"
-kind = "required_operand_missing"
+id = "bq.functions.objectref.obj-make-ref.o026"
+kind = "alternative"
 required = true
-target = "<gcs_metadata_json> in [ , details => <gcs_metadata_json> ]"
-note = "omit <gcs_metadata_json>"
+target = "{ <gcs_metadata> | <gdrive_metadata> } → <gcs_metadata>"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o013"
+id = "bq.functions.objectref.obj-make-ref.o027"
+kind = "alternative"
+required = true
+target = "{ <gcs_metadata> | <gdrive_metadata> } → <gdrive_metadata>"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o028"
 kind = "operand_type_class"
 required = true
-target = "<gcs_metadata_json> in [ , details => <gcs_metadata_json> ]"
+target = "<gcs_metadata> in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o014"
+id = "bq.functions.objectref.obj-make-ref.o029"
 kind = "operand_type_class"
 required = true
-target = "<objectref_json>"
+target = "<gdrive_metadata> in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o030"
+kind = "operand_type_class"
+required = true
+target = "<objectref>"
 note = "a valid operand"
 
 [[obligation]]
@@ -36353,10 +36828,16 @@ required = true
 note = "the form without its required version in [ , version => <version_value> ]"
 
 [[obligation]]
-id = "bq.functions.objectref.obj-make-ref.o018"
+id = "bq.functions.objectref.obj-make-ref.o031"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required details in [ , details => <gcs_metadata_json> ]"
+note = "the form without its required details in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o032"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <gcs_metadata> | <gdrive_metadata> } in [ , details => { <gcs_metadata> | <gdrive_metadata> } ]"
 
 [[obligation]]
 id = "bq.functions.objectref.obj-make-ref.o019"
@@ -36736,11 +37217,11 @@ target = "<range_column>"
 note = "omit <range_column>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o006"
+id = "bq.functions.range.range-sessionize.o032"
 kind = "operand_type_class"
 required = true
 target = "<range_column>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o007"
@@ -36750,11 +37231,11 @@ target = "<partitioning_columns>"
 note = "omit <partitioning_columns>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o008"
+id = "bq.functions.range.range-sessionize.o033"
 kind = "operand_type_class"
 required = true
 target = "<partitioning_columns>"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o029"
@@ -36785,11 +37266,11 @@ target = "<range_column> #2"
 note = "omit <range_column>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o013"
+id = "bq.functions.range.range-sessionize.o034"
 kind = "operand_type_class"
 required = true
 target = "<range_column> #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o014"
@@ -36799,11 +37280,11 @@ target = "<partitioning_columns> #2"
 note = "omit <partitioning_columns>"
 
 [[obligation]]
-id = "bq.functions.range.range-sessionize.o015"
+id = "bq.functions.range.range-sessionize.o035"
 kind = "operand_type_class"
 required = true
 target = "<partitioning_columns> #2"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.range.range-sessionize.o016"
@@ -36856,38 +37337,6 @@ id = "bq.functions.range.range-sessionize.o023"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o024"
-kind = "identifier_class"
-required = true
-target = "<range_column>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o025"
-kind = "identifier_class"
-required = true
-target = "<range_column>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o026"
-kind = "identifier_class"
-required = true
-target = "<partitioning_columns>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.functions.range.range-sessionize.o027"
-kind = "identifier_class"
-required = true
-target = "<partitioning_columns>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -37605,6 +38054,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.search-functions / `VECTOR_SEARCH`"
 note = "query operands nested; no documented bound"
 
 [[obligation]]
@@ -39067,13 +39517,6 @@ target = "<data_type_expression>"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.string.format.o005"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "bq.functions.string.format.o006"
 kind = "option_absent"
 required = true
@@ -39090,6 +39533,14 @@ id = "bq.functions.string.format.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.string.format.o005"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.string-functions / `FORMAT`"
+note = "the list continued at least once"
 
 [[obligation]]
 id = "bq.functions.string.from-base32.o001"
@@ -42083,6 +42534,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.time-series-functions / `GAP_FILL`"
 note = "query operands nested; no documented bound"
 
 [[obligation]]

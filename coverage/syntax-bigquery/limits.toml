@@ -337,8 +337,8 @@ reason = "the page brackets `, { TABLE ... } ,`, both commas included, which lea
 
 [[reading]]
 form = "bq.functions.bqml.ai-search"
-grammar_sha256 = "4696fd96c97394606b69684512643f74393995426e7a1406d14b1e7e29ecb27c"
-grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , options => <options_value> ] )"]
+grammar_sha256 = "b2529cec83294c4963a6fa311d1dbe75937c7548c884610f4b10a83f61922d92"
+grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )"]
 reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses')"
 
 [[reading]]
@@ -346,12 +346,6 @@ form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
 grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] )"]
 reason = "the page leaves out the comma before the optional STRUCT argument, and the STRUCT is optional (the page's examples call ML.CONFUSION_MATRIX without it)"
-
-[[reading]]
-form = "bq.functions.bqml.ml-correlation"
-grammar_sha256 = "14d70a88ff436bf1bd9c41613358e6f08368a7f491fda53088f3b83c6381eea3"
-grammar = ["ML.CORRELATION ( { TABLE <TABLE_NAME> | ( <QUERY_STATEMENT> ) } , target_col => <TARGET_COL> , target_correlation_cols => <TARGET_CORRELATION_COLS> [ , dimension_cols => <DIMENSION_COLS> ] [ , method => <METHOD> ] )"]
-reason = "the page brackets `, dimension_cols => DIMENSION_COLS ,` with a trailing comma inside, which doubles the comma before method; the trailing comma is dropped"
 
 [[reading]]
 form = "bq.functions.bqml.ml-predict"
@@ -2833,6 +2827,14 @@ kind = "negative_neighbour"
 note = "the form without its required TABLE after ("
 disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-chunk-document"
+kind = "required_operand_missing"
+target = "<INPUT_TABLE>"
+note = "omit <INPUT_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-key-drivers"
@@ -5776,6 +5778,8 @@ note = "a WEEK(<weekday>) part; parses, refused by analysis for a TIMESTAMP"
 anchor = "doc.timestamp-functions / `TIMESTAMP_DIFF`"
 sql = "SELECT TIMESTAMP_DIFF ( TIMESTAMP '2024-06-15 00:00:00+00' , TIMESTAMP '2024-01-01 00:00:00+00' , WEEK ( MONDAY ) )"
 context = "raw"
+expect = "accept"
+stage = "semantic"
 
 [[limit]]
 form = "bq.functions.timestamp.timestamp-diff"
@@ -6272,6 +6276,30 @@ disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and dropping UNNEST leaves IN ( array_expression ), the documented parenthesised-list branch of value_set with one expression (operators, IN operator); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[limit]]
+form = "bq.functions.string.format"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.string-functions / `FORMAT`"
+sql = "SELECT FORMAT ( '%d %d' , 1 , 1 ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case continues the argument list under the one-specifier pattern '%d', which BigQuery refuses (Expected 2; Got 3); this one gives the pattern one specifier per argument"
+
+[[limit]]
+form = "bq.functions.time-series.gap-fill"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.time-series-functions / `GAP_FILL`"
+depths = [2, 8]
+outer_open = "SELECT * FROM GAP_FILL ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") , 'ts' , INTERVAL 1 HOUR )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts column for GAP_FILL to fill (Unrecognized column ts); this one nests the time-series fixture h1"
+
+[[limit]]
 form = "bq.expressions.window-function-calls.window-function-syntax"
 kind = "positive"
 note = "the documented form with every required part and no optional part"
@@ -6529,3 +6557,1290 @@ anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
 sql = "FROM ( SQLQUACK_DATASET.t1 RIGHT JOIN ( SELECT 1 AS d1 ) ON TRUE ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
 context = "raw"
 reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-rank"
+kind = "negative_neighbour"
+note = "the form without its required TABLE after ("
+disposition = "observe"
+reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-rank"
+kind = "required_operand_missing"
+target = "<table_name>"
+note = "omit <table_name>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.conversion.cast"
+kind = "required_operand_missing"
+target = "<format_clause> in [ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = "omit <format_clause>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the format clause is optional: CAST ( expression AS TIMESTAMP ) without it is the documented form (conversion_functions, CAST AS TIMESTAMP), so the text without its format clause is another documented form; the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[reading]]
+form = "bq.functions.bqml.ai-chunk-document"
+grammar_sha256 = "07526760281aeeb99477f486dec49525429d83024a88c0468822b0884a94768c"
+grammar = ["AI.CHUNK_DOCUMENT ( { 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } [ , connection_id => 'CONNECTION_ID' ] [ , chunk_size => <CHUNK_SIZE> ] )"]
+reason = "the syntax block writes the table operand as a bare word, INPUT_TABLE, which the Arguments list names as the table of parsed documents or object references to chunk; it is a placeholder, not a keyword"
+
+[[reading]]
+form = "bq.functions.bqml.ai-causal-effect"
+grammar_sha256 = "29df800d50708252a44eacbd007a25769ad3a282df1a2861d8846ed88f3f7872"
+grammar = ["AI.CAUSAL_EFFECT ( { TABLE <TABLE_NAME> | ( <query_statement> ) } , data_col => <DATA_COL> , timestamp_col => <TIMESTAMP_COL> , intervention_timestamp => <INTERVENTION_TIMESTAMP> [ , id_cols => <ID_COLS> ] [ , confidence_level => <CONFIDENCE_LEVEL> ] [ , output_time_series => <OUTPUT_TIME_SERIES> ] [ , num_post_intervention_points => <NUM_POST_INTERVENTION_POINTS> ] )"]
+reason = "the syntax block writes the table operand as a bare word, TABLE_NAME, which the Arguments list names as the table that contains the time series data; it is a placeholder, not a keyword"
+
+[[reading]]
+form = "bq.functions.bqml.ai-predict"
+grammar_sha256 = "0f5cf02908ae127a50a4d575fde372214a79da067d424addbdbf388141343872"
+grammar = ["AI.PREDICT ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } [ , label_col => 'LABEL_COL' ] [ , n_ensembles => <NUM_ENSEMBLES> ] )"]
+reason = "the syntax block writes the training and prediction operands as bare words (TRAINING_TABLE, TRAINING_QUERY, PREDICTION_TABLE, PREDICTION_QUERY), which the Arguments list names as the table or query to read; they are placeholders, not keywords, as the corrected TabFM AI.EVALUATE block reads them"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-causal-effect"
+kind = "required_operand_missing"
+target = "<TABLE_NAME>"
+note = "omit <TABLE_NAME>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-predict"
+kind = "required_operand_missing"
+target = "<TRAINING_TABLE>"
+note = "omit <TRAINING_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-predict"
+kind = "required_operand_missing"
+target = "<PREDICTION_TABLE>"
+note = "omit <PREDICTION_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[limit]]
+form = "bq.functions.bqml.ml-predict"
+kind = "alternative"
+target = "{ <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS… → <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS"
+note = ""
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+sql = "SELECT * FROM ML . PREDICT ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m6` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( TRUE AS KEEP_ORIGINAL_COLUMNS ) )"
+context = "raw"
+reason = "KEEP_ORIGINAL_COLUMNS applies only to PCA models, so the case reads the PCA fixture m6"
+
+[[limit]]
+form = "bq.functions.bqml.ml-predict"
+kind = "operand_type_class"
+target = "<KEEP_ORIGINAL_COLUMNS> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID>…"
+note = "a valid identifier"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+sql = "SELECT * FROM ML . PREDICT ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m6` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( TRUE AS KEEP_ORIGINAL_COLUMNS ) )"
+context = "raw"
+reason = "KEEP_ORIGINAL_COLUMNS applies only to PCA models, so the case reads the PCA fixture m6"
+
+[[limit]]
+form = "bq.functions.bqml.ml-confusion-matrix"
+kind = "alternative"
+target = "{ <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } → <THRESHOLD> AS THRESHOLD"
+note = ""
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
+sql = "SELECT * FROM ML . CONFUSION_MATRIX ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.55 AS THRESHOLD ) )"
+context = "raw"
+reason = "a THRESHOLD is accepted only with input data (TABLE or a query), so the case passes t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "alternative"
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`>"
+note = ""
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS ANOMALY_PROB_THRESHOLD ) , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.h1` )"
+context = "raw"
+reason = "an ARIMA_PLUS model needs ANOMALY_PROB_THRESHOLD to detect anomalies in new data, so the case passes the STRUCT with the input"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "alternative"
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+note = ""
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS ANOMALY_PROB_THRESHOLD ) , ( SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1 ) )"
+context = "raw"
+reason = "an ARIMA_PLUS model needs ANOMALY_PROB_THRESHOLD to detect anomalies in new data, so the case passes the STRUCT with the input"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "operand_type_class"
+target = "<CONTAMINATION>"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , STRUCT ( 0.1 AS CONTAMINATION ) , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` )"
+context = "raw"
+reason = "CONTAMINATION applies to k-means, PCA and autoencoder models over input data, so the case reads the k-means fixture m5 over t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "alternative"
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → TABLE <`PROJECT_ID.DATASET.TABLE`> #2"
+note = ""
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , STRUCT ( 0.1 AS CONTAMINATION ) , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` )"
+context = "raw"
+reason = "CONTAMINATION applies to k-means, PCA and autoencoder models over input data, so the case reads the k-means fixture m5 over t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "alternative"
+target = "{ TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> ) #2"
+note = ""
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , STRUCT ( 0.1 AS CONTAMINATION ) , ( SELECT * FROM SQLQUACK_DATASET.t1 ) )"
+context = "raw"
+reason = "CONTAMINATION applies to k-means, PCA and autoencoder models over input data, so the case reads the k-means fixture m5 over t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "operand_type_class"
+target = "<QUERY_STATEMENT>"
+note = "a valid query"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+sql = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , STRUCT ( 0.1 AS CONTAMINATION ) , ( SELECT * FROM SQLQUACK_DATASET.t1 ) )"
+context = "raw"
+reason = "CONTAMINATION applies to k-means, PCA and autoencoder models over input data, so the case reads the k-means fixture m5 over t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "positive"
+note = "the documented form with every required part and no optional part"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "option_present"
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "option_absent"
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "alternative"
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
+note = ""
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "alternative"
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
+note = ""
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "operand_type_class"
+target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "operand_type_class"
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL , 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "option_absent"
+target = "[ , ... ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "positive"
+note = "the documented form with every required part and no optional part"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "option_present"
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "option_absent"
+target = "[ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "alternative"
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <HORIZON> AS HORIZON"
+note = ""
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "alternative"
+target = "{ <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
+note = ""
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "operand_type_class"
+target = "<HORIZON> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "operand_type_class"
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL , 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON , 0.9 AS CONFIDENCE_LEVEL ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "option_absent"
+target = "[ , ... ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m7` , STRUCT ( 5 AS HORIZON ) )"
+context = "raw"
+reason = "the forms without input data forecast from an ARIMA_PLUS model, so the case reads m7; the forms with a TABLE or query need ARIMA_PLUS_XREG (m8)"
+
+[[limit]]
+form = "bq.functions.bqml.ml-predict"
+kind = "operand_type_class"
+target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <KEEP_ORIGINAL_COLUMNS> AS KEEP_ORIGINAL_COLUMNS | <TRIAL_ID> AS TRIAL_ID…"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+sql = "SELECT * FROM ML . PREDICT ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 1 AS TRIAL_ID ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-confusion-matrix"
+kind = "operand_type_class"
+target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ]"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
+sql = "SELECT * FROM ML . CONFUSION_MATRIX ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 1 AS TRIAL_ID ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-skew"
+kind = "operand_type_class"
+target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <CATEGORICAL_DEFAULT_THRESHOLD> AS CATEGORICAL_DEFAULT_THRESHOLD |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-skew / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_SKEW ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m3` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.2 AS NUMERICAL_DEFAULT_THRESHOLD ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "operand_type_class"
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+sql = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m8` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL ) , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.h1` )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "operand_type_class"
+target = "<CONFIDENCE_LEVEL> in [ { <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ , ... ] ] #2"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+sql = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m8` , STRUCT ( 0.9 AS CONFIDENCE_LEVEL ) , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.h1` )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-describe-data"
+kind = "operand_type_class"
+target = "<TOP_K> in [ { <NUM_QUANTILES> AS NUM_QUANTILES | <NUM_ARRAY_LENGTH_QUANTILES> AS NUM_ARRAY_LENGTH_QUANTILES | <TOP_K>…"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-describe-data / Syntax"
+sql = "SELECT * FROM ML . DESCRIBE_DATA ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 3 AS TOP_K ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-tfdv-describe"
+kind = "operand_type_class"
+target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-tfdv-describe / Syntax"
+sql = "SELECT * FROM ML . TFDV_DESCRIBE ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 20 AS NUM_RANK_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-features-at-time"
+kind = "option_present"
+target = "[ , TIME => TIMESTAMP ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+sql = "SELECT * FROM ML . FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TIME => TIMESTAMP '2022-06-11 10:00:00+00' )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-features-at-time"
+kind = "option_present"
+target = "[ , NUM_ROWS => INT64 ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+sql = "SELECT * FROM ML . FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , NUM_ROWS => 1 )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-features-at-time"
+kind = "option_present"
+target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+sql = "SELECT * FROM ML . FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , IGNORE_FEATURE_NULLS => TRUE )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-features-at-time"
+kind = "interaction_all_options"
+note = "every independent option of one production together"
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+sql = "SELECT * FROM ML . FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TIME => TIMESTAMP '2022-06-11 10:00:00+00' , NUM_ROWS => 1 , IGNORE_FEATURE_NULLS => TRUE )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-entity-features-at-time"
+kind = "option_present"
+target = "[ , NUM_ROWS => INT64 ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+sql = "SELECT * FROM ML . ENTITY_FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` , NUM_ROWS => 1 )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-entity-features-at-time"
+kind = "option_present"
+target = "[ , IGNORE_FEATURE_NULLS => BOOL ]"
+note = ""
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+sql = "SELECT * FROM ML . ENTITY_FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` , IGNORE_FEATURE_NULLS => TRUE )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.bqml.ml-entity-features-at-time"
+kind = "interaction_all_options"
+note = "every independent option of one production together"
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+sql = "SELECT * FROM ML . ENTITY_FEATURES_AT_TIME ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.ft1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` , NUM_ROWS => 1 , IGNORE_FEATURE_NULLS => TRUE )"
+context = "raw"
+reason = "the grammar writes each named argument's type (TIMESTAMP, INT64, BOOL) where its value goes, so the generated case passes the type name; this one passes a value of that type"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 1 AS STRING FORMAT '9' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #2"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( [ 1 ] AS ARRAY < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<element_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( [ 1 ] AS ARRAY < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #5"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'a' AS BYTES ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'YQ==' AS BYTES FORMAT 'BASE64' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'a' AS BYTES ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #6"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #3"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE FORMAT 'YYYY-MM-DD' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #3"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15' AS DATE ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #7"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #4"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #4"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS DATETIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #10"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( 'P1D' AS INTERVAL ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #12"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '[2020-01-01, 2020-02-01)' AS RANGE < DATE > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<range_element_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '[2020-01-01, 2020-02-01)' AS RANGE < DATE > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ AT TIME ZONE <timezone_expr> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ AT TIME ZONE <timezone_expr> ]"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ]"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( TIMESTAMP '2020-01-15 10:00:00+00' AS STRING FORMAT 'YYYY-MM-DD' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #14"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( STRUCT ( 1 ) AS STRUCT < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<field_type>"
+note = "a valid data_type"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( STRUCT ( 1 ) AS STRUCT < INT64 > ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #15"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> ] #5"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME FORMAT 'HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> ] #5"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '10:00:00' AS TIME ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<expression> #16"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00+00' AS TIMESTAMP ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ <format_clause> [ AT TIME ZONE <timezone_expr> ] ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00+00' AS TIMESTAMP ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_present"
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "option_absent"
+target = "[ AT TIME ZONE <timezone_expr> ] #2"
+note = ""
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.conversion.cast"
+kind = "operand_type_class"
+target = "<timezone_expr> in [ AT TIME ZONE <timezone_expr> ] #2"
+note = "a valid expression"
+anchor = "doc.conversion-functions / `CAST`"
+sql = "SELECT CAST ( '2020-01-15 10:00:00' AS TIMESTAMP FORMAT 'YYYY-MM-DD HH24:MI:SS' AT TIME ZONE 'UTC' ) FROM SQLQUACK_DATASET.t1"
+context = "raw"
+reason = "the generated case casts the one fill 1 (INT64) to every target, and BigQuery has no INT64 cast to this target or no FORMAT for an INT64 source; this one casts a value the target's conversion rules and format elements accept"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_RANK_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 20 AS NUM_RANK_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case repeats this item in the list continuation, and BigQuery refuses a STRUCT that names a field twice; this one writes the item once"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "option_present"
+target = "[ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = ""
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_QUANTILES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_QUANTILES_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUM_VALUES_HISTOGRAM_BUCKETS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_VALUES_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<CATEGORICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid expression"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.2 AS CATEGORICAL_DEFAULT_THRESHOLD ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<CATEGORICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS>…"
+note = "a valid data_type"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 'L_INFTY' AS CATEGORICAL_METRIC_TYPE ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUMERICAL_DEFAULT_THRESHOLD> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS |…"
+note = "a valid integer_literal"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 0.2 AS NUMERICAL_DEFAULT_THRESHOLD ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<NUMERICAL_METRIC_TYPE> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid data_type"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 'JENSEN_SHANNON_DIVERGENCE' AS NUMERICAL_METRIC_TYPE ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "operand_type_class"
+target = "<THRESHOLDS> in [ { <NUM_HISTOGRAM_BUCKETS> AS NUM_HISTOGRAM_BUCKETS | <NUM_QUANTILES_HISTOGRAM_BUCKETS> AS…"
+note = "a valid operand"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( [ STRUCT ( 'c1' , 0.15 ) ] AS THRESHOLDS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+sql = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( 5 AS NUM_HISTOGRAM_BUCKETS , 20 AS NUM_RANK_HISTOGRAM_BUCKETS ) )"
+context = "raw"
+reason = "the generated case passes each setting together with the optional MODEL argument, which needs a model registered with the Vertex AI Model Registry (a named miss); this one passes the setting without MODEL"
+
+[[limit]]
+form = "bq.functions.bqml.ml-transform"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-transform / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . TRANSFORM ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-reconstruction-loss"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-reconstruction-loss / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . RECONSTRUCTION_LOSS ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m6` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-predict"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-predict / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . PREDICT ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-confusion-matrix"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-confusion / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . CONFUSION_MATRIX ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input or label columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-roc-curve"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-roc / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . ROC_CURVE ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m4` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input or label columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-predict"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-explain-predict / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . EXPLAIN_PREDICT ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m3` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-skew"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-validate-data-skew / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . VALIDATE_DATA_SKEW ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m3` , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-anomalies"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-detect-anomalies / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . DETECT_ANOMALIES ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m5` , STRUCT ( 0.1 AS CONTAMINATION ) , ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the model's input columns; this one nests t1 under the k-means fixture"
+
+[[limit]]
+form = "bq.functions.bqml.ml-forecast"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-forecast / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m8` , STRUCT ( ) , ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts or c1 column for the ARIMA_PLUS_XREG model; this one nests h1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-explain-forecast"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-explain-forecast / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . EXPLAIN_FORECAST ( MODEL `SQLQUACK_PROJECT.SQLQUACK_DATASET.m8` , STRUCT ( ) , ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts or c1 column for the ARIMA_PLUS_XREG model; this one nests h1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-correlation"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-correlation / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . CORRELATION ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , target_col => 'v1' , target_correlation_cols => [ 'c1' , 'c2' ] )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the columns the function names; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-metrics"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-metrics / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . METRICS ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , predicted_col => 'c1' , actual_col => 'v1' , task_type => 'regression' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the columns the function names; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-describe-data"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-describe-data / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . DESCRIBE_DATA ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which leaves no input column to describe; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-tfdv-describe"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-tfdv-describe / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . TFDV_DESCRIBE ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which leaves no input column to describe; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-detect-change-points"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-detect-change-points / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . DETECT_CHANGE_POINTS ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the columns the function names; this one nests h1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-seasonality"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-seasonality / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . SEASONALITY ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the columns the function names; this one nests h1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-trend"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-trend / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . TREND ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.h1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has none of the columns the function names; this one nests h1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-features-at-time"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-feature-time / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . FEATURES_AT_TIME ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.ft1"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no entity_id or feature_timestamp column; this one nests the feature table ft1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-entity-features-at-time"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-entity-feature-time / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . ENTITY_FEATURES_AT_TIME ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.ft1"
+close = ")"
+outer_close = ") , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no entity_id or feature_timestamp column; this one nests the feature table ft1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-rank"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-rank / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . RANK ( ("
+open = "SELECT * FROM ("
+core = "SELECT c1 FROM SQLQUACK_DATASET.s1"
+close = ")"
+outer_close = ") , 'c1' , 'apples' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no STRING column to rank; this one nests s1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-detect-anomalies"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-detect-anomalies / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . DETECT_ANOMALIES ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' , target_last_n_points => 10 )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-evaluate"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-evaluate / Syntax / TimesFM"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . EVALUATE ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , TABLE SQLQUACK_DATASET.ts1 , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-forecast"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-forecast / Syntax / Univariate"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . FORECAST ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-causal-effect"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-causal-effect / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . CAUSAL_EFFECT ( ("
+open = "SELECT * FROM ("
+core = "SELECT ts , c1 , v1 FROM SQLQUACK_DATASET.ts1"
+close = ")"
+outer_close = ") , data_col => 'v1' , timestamp_col => 'ts' , intervention_timestamp => TIMESTAMP '2024-02-01 00:00:00+00' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ts, c1 or v1 column for the time series; this one nests ts1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-key-drivers"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-key-drivers / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . KEY_DRIVERS ( ("
+open = "SELECT * FROM ("
+core = "SELECT c1 , s1 , v1 , b1 FROM SQLQUACK_DATASET.kd1"
+close = ")"
+outer_close = ") , metric_col => 'v1' , dimension_cols => [ 'c1' , 's1' ] , interest_label_col => 'b1' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no metric, dimension or interest-label column; this one nests kd1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-predict"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-predict / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . PREDICT ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , TABLE SQLQUACK_DATASET.t2 , label_col => 'v1' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no feature or label column; this one nests t1 and names its label"
+
+[[limit]]
+form = "bq.functions.search.vector-search"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.search-functions / `VECTOR_SEARCH`"
+depths = [2, 8]
+outer_open = "SELECT * FROM VECTOR_SEARCH ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.vs1"
+close = ")"
+outer_close = ") , 'emb' , TABLE SQLQUACK_DATASET.vs1 )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no emb column to search; this one nests vs1"
+
+[[limit]]
+form = "bq.functions.bqml.ml-validate-data-drift"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-validate-data-drift / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM ML . VALIDATE_DATA_DRIFT ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.t1"
+close = ")"
+outer_close = ") , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( ) )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, whose one unnamed column has no counterpart in the study table; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-chunk-document"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-chunk-document / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . CHUNK_DOCUMENT ( ("
+open = "SELECT * FROM ("
+core = "SELECT JSON '{}' AS parsed_document"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ref or parsed_document column to chunk; this one nests a parsed_document"

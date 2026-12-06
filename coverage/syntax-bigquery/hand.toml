@@ -526,7 +526,7 @@ reason = "an example call or expression under , with example names and values"
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-classify"
-block_sha256 = "8423fb58f032a9d535a103f972a25659d02462f91de5a4008f17c2ceda611290"
+block_sha256 = "103eefb9163c2d57096cbb8b779d89f1d04a61f7306e7105c446e6d11ebf6413"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -580,11 +580,11 @@ reason = "the TimesFM AI.EVALUATE signature, under a variant heading of the Synt
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-evaluate"
-block_sha256 = "16c5af43c952c063307911a809117df0edb172f2081786276dc38298aeb93323"
+block_sha256 = "3c9c8e0361309f898080e32c3c915436686157f7335462cc80efdf7376bc689e"
 status = "corrected"
 reason = "the TabFM AI.EVALUATE signature; TRAINING_TABLE, TRAINING_QUERY, PREDICTION_TABLE and PREDICTION_QUERY are placeholders the page lists in pairs ('TRAINING_TABLE | TRAINING_QUERY')"
 grammar = [
-  "SELECT * FROM AI.EVALUATE ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } , label_col => 'LABEL_COL' )",
+  "SELECT * FROM AI.EVALUATE ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } , label_col => 'LABEL_COL' [ , n_ensembles => <NUM_ENSEMBLES> ] )",
 ]
 family = ""
 
@@ -606,7 +606,7 @@ family = ""
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-generate"
-block_sha256 = "85a7b045a673185508ca150dcd6fbf64e131632de92070fb2697fcda0d2610f5"
+block_sha256 = "03523ace83d2e13499a1d33c008c870fc2a6f686d133bbc185bfe263d80adb89"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -636,7 +636,7 @@ reason = "argument detail under Syntax / Arguments (has a mixed-case word): a va
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-generate-bool"
-block_sha256 = "85a7b045a673185508ca150dcd6fbf64e131632de92070fb2697fcda0d2610f5"
+block_sha256 = "03523ace83d2e13499a1d33c008c870fc2a6f686d133bbc185bfe263d80adb89"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -654,7 +654,7 @@ reason = "argument detail under Syntax / Arguments (has a mixed-case word): a va
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-generate-double"
-block_sha256 = "85a7b045a673185508ca150dcd6fbf64e131632de92070fb2697fcda0d2610f5"
+block_sha256 = "03523ace83d2e13499a1d33c008c870fc2a6f686d133bbc185bfe263d80adb89"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -696,7 +696,7 @@ reason = "the AI.GENERATE_EMBEDDING signature for Multimodal embedding, a varian
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-generate-embedding"
-block_sha256 = "c16c7372f909ff11e3adb046fa36c2014f420f129f36746e85fdcba9584d8046"
+block_sha256 = "69ce347b2717f4b8f73b3730797fbd50f4e5af626d6f070446e565a0036a3644"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (has a mixed-case word): a value format, URL, result table or prose, not statement syntax"
 
@@ -720,7 +720,7 @@ reason = "the AI.GENERATE_EMBEDDING signature for Matrix factorization, a varian
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-generate-int"
-block_sha256 = "85a7b045a673185508ca150dcd6fbf64e131632de92070fb2697fcda0d2610f5"
+block_sha256 = "03523ace83d2e13499a1d33c008c870fc2a6f686d133bbc185bfe263d80adb89"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -774,7 +774,7 @@ reason = "the AI.GENERATE_TEXT signature for Open models, a variant the page doc
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-if"
-block_sha256 = "85a7b045a673185508ca150dcd6fbf64e131632de92070fb2697fcda0d2610f5"
+block_sha256 = "03523ace83d2e13499a1d33c008c870fc2a6f686d133bbc185bfe263d80adb89"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -804,13 +804,13 @@ reason = "argument detail under Syntax / Arguments (has a mixed-case word): a va
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-parse-document"
-block_sha256 = "ce22b5b297523213ebfff8a903298e40c9888e6bdef626485df6a5e418f60d61"
+block_sha256 = "7eb52df97b97f99601ee38c7dc645e9efc76a55927ed2689083c7d0c45176bac"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (has a mixed-case word): a value format, URL, result table or prose, not statement syntax"
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-score"
-block_sha256 = "51527b8f597561faf4d8c7b7fe692291904b02ec95c07f207d5c400c87fba364"
+block_sha256 = "0a9a5db5c49b1cc70fa740b5b7dc010f99c96a6d88ea6712449ec9e28bd49d78"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -822,7 +822,13 @@ reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted
 
 [[block]]
 source = "doc.bigqueryml-syntax-ai-search"
-block_sha256 = "09d8404c7003d96659954d9697005c2cb126e5dd3cbcf09a314208b3880169ee"
+block_sha256 = "5b5994f65b55e715df322aa1a008e3af194cefab1d872eca864551a1ea520e69"
+status = "not_syntax"
+reason = "argument detail under Syntax / Arguments (has a mixed-case word): a value format, URL, result table or prose, not statement syntax"
+
+[[block]]
+source = "doc.bigqueryml-syntax-ai-search"
+block_sha256 = "6d7d0af95d8d6df46e1098f13669ce4d82f42388326f3fe8f6cc7dfc406bca25"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (has a mixed-case word): a value format, URL, result table or prose, not statement syntax"
 
@@ -2349,9 +2355,9 @@ family = ""
 
 [[block]]
 source = "doc.bigqueryml-syntax-export-model"
-block_sha256 = "56896727788cdbc6fa5590b49b4842a26b328fdf920c47baaccbc7d06d174fb4"
-status = "example"
-reason = "an example TRIAL_ID option value"
+block_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+status = "not_syntax"
+reason = "an empty code block under Syntax, with nothing to read"
 
 [[block]]
 source = "doc.bigqueryml-syntax-feature-time"
@@ -2403,7 +2409,7 @@ reason = "the ML.GENERATE_EMBEDDING signature for Multimodal embedding, a varian
 
 [[block]]
 source = "doc.bigqueryml-syntax-generate-embedding"
-block_sha256 = "b47da343fefd53f34154189c99e87f975f2621b8cc6192e82b3f8bb9592c077b"
+block_sha256 = "2826bc8d9c566a9e56228ca77fb88dd86af02a8cc096f1c96dca1c921e7f146e"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (has a mixed-case word): a value format, URL, result table or prose, not statement syntax"
 
@@ -2427,7 +2433,7 @@ reason = "the ML.GENERATE_EMBEDDING signature for Matrix factorization, a varian
 
 [[block]]
 source = "doc.bigqueryml-syntax-generate-table"
-block_sha256 = "8f5337c1059873216cb27d8b826c012c0b744a87aa2bc24aaa980f39e1161ded"
+block_sha256 = "0e7ddda3667ba2a0466fd3546d2967225db3ffd07b1b239480ade262ad90fe98"
 status = "not_syntax"
 reason = "argument detail under Syntax / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -2451,7 +2457,7 @@ reason = "the ML.GENERATE_TEXT signature for Gemini, a variant the page document
 
 [[block]]
 source = "doc.bigqueryml-syntax-generate-text"
-block_sha256 = "c0a9e9e2d00588985652d97763bf8bfc123a2d114e47dde8ac9423dd2d66b8cb"
+block_sha256 = "7886bd7e9afdceb41ab0fcb44a3a35c4451abbf9104a8939bfe11a17e0b1ba85"
 status = "not_syntax"
 reason = "argument detail under Syntax for standard tables / Arguments (holds a URL, a triple-quoted string, a table or a comment block): a value format, URL, result table or prose, not statement syntax"
 
@@ -2857,13 +2863,7 @@ reason = "RANGE_BUCKET calls with their results"
 
 [[block]]
 source = "doc.objectref-functions"
-block_sha256 = "3fea67aaace8550ec85638229150d8545a58ef382e1e74e5e9934c2264c9a8b1"
-status = "notation"
-reason = "the OBJ.MAKE_REF signatures, written after prose"
-
-[[block]]
-source = "doc.objectref-functions"
-block_sha256 = "595c7b1b4c386dfafa97023fe1a5a047ed8c46e9516b3eb14b7690d9181dd622"
+block_sha256 = "b9f74e5da08a87abf6510fb6cfe162298f4f03f56566757edab49c3e0388e620"
 status = "not_syntax"
 reason = "the JSON shape of an ObjectRef value, not SQL"
 

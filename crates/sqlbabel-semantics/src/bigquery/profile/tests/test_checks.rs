@@ -167,6 +167,11 @@ fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
             )],
         },
         QueryFindingsTestCase {
+            description: "EXTRACT's DATE part compared with a DATE (analyzer: accepted)",
+            sql: "SELECT id FROM orders WHERE EXTRACT(DATE FROM ordered_at) = DATE '2020-01-01'",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
             description: "EXTRACT from an INT64 (analyzer: rejected)",
             sql: "SELECT EXTRACT(YEAR FROM id) AS v FROM orders",
             expected_findings: &[(
