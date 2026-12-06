@@ -43,7 +43,12 @@ python -m scripts.build_syntax_catalogue_bigquery --cache /tmp/bq-cache
 python -m scripts.audit_syntax_catalogue_bigquery --cache /tmp/bq-cache
 python -m scripts.build_syntax_obligations_bigquery --root coverage/syntax-bigquery \
   --parser <dir>/execute_query_linux
+python -m scripts.build_syntax_obligations_bigquery --check --evidence <pinned syntax/bigquery>
 ```
+
+`--check` writes nothing. It builds the root merged with the evidence, without the parser
+gate, and fails when an obligations file or an evidence case file is missing, differs from
+the build or is not one the build writes. `make dialect-cases` runs it against the pin.
 
 The scripts read the cache only as data. Run them from the repository root, never from
 inside the cache; to run them isolated, use `python -I -c "import runpy, sys;

@@ -94,3 +94,17 @@ class ClauseTestCase:
     kind: str
     target: str
     expected_sql: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CheckedBuilderTestCase:
+    description: str
+    dialect: str
+    expected_listed: bool
+    expected_own_target: bool
+
+
+@dataclass(frozen=True)
+class BuilderSetTestCase:
+    description: str
+    expected_dialects: frozenset[str]
