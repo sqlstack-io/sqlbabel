@@ -803,6 +803,43 @@ operands = [
 ]
 
 [[form]]
+id = "bq.functions.compression.zstd-compress"
+function = "zstd_compress"
+path = "googlesql/common/builtin_function_internal_3.cc"
+line = 4100
+signatures = [
+  "FN_ZSTD_COMPRESS_FROM_BYTES(BYTES, ?{int64_type, FunctionArgumentTypeOptions(FunctionArgumentType::OPTIONAL)\n                       .set_argument_name(\"level\", kPositionalOrNamed)\n                       .set_default(Value::Int64(3))})",
+  "FN_ZSTD_COMPRESS_FROM_STRING(STRING, ?{int64_type, FunctionArgumentTypeOptions(FunctionArgumentType::OPTIONAL)\n                       .set_argument_name(\"level\", kPositionalOrNamed)\n                       .set_default(Value::Int64(3))})",
+]
+operands = [
+  "string_or_bytes_value: BYTES | STRING",
+]
+
+[[form]]
+id = "bq.functions.compression.zstd-decompress-to-bytes"
+function = "zstd_decompress_to_bytes"
+path = "googlesql/common/builtin_function_internal_3.cc"
+line = 4105
+signatures = [
+  "FN_ZSTD_DECOMPRESS_TO_BYTES(BYTES, ?{int64_type, FunctionArgumentTypeOptions(FunctionArgumentType::OPTIONAL)\n                       .set_argument_name(\"size_limit\", kNamedOnly)\n                       .set_default(Value::Int64(1 << 30))})",
+]
+operands = [
+  "bytes_value: BYTES",
+]
+
+[[form]]
+id = "bq.functions.compression.zstd-decompress-to-string"
+function = "zstd_decompress_to_string"
+path = "googlesql/common/builtin_function_internal_3.cc"
+line = 4109
+signatures = [
+  "FN_ZSTD_DECOMPRESS_TO_STRING(BYTES, ?{int64_type, FunctionArgumentTypeOptions(FunctionArgumentType::OPTIONAL)\n                       .set_argument_name(\"size_limit\", kNamedOnly)\n                       .set_default(Value::Int64(1 << 30))})",
+]
+operands = [
+  "bytes_value: BYTES",
+]
+
+[[form]]
 id = "bq.functions.conditional-expressions.coalesce"
 function = "coalesce"
 path = "googlesql/common/builtin_function_internal_3.cc"

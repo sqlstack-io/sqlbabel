@@ -72,6 +72,7 @@ impl Parser<'_> {
                 "TRUNCATE" => parser.truncate_statement(),
                 "GRANT" => parser.grant_statement(),
                 "REVOKE" => parser.revoke_statement(),
+                "CALL" => parser.call_statement(),
                 _ => parser.opaque_statement(),
             }
         })

@@ -1990,6 +1990,45 @@ uses = []
 status = "absent_from_source"
 
 [[form]]
+id = "bq.functions.compression.zstd-compress"
+family = "functions"
+source = "doc.compression-functions"
+anchor = "`ZSTD_COMPRESS`"
+kind = "call"
+grammar = [
+  "ZSTD_COMPRESS ( <string_or_bytes_value> [ [ , level => ] 3 ] )",
+]
+grammar_sha256 = "2c5bcd0a3f84012f771d2038dfb2e6f4bab9acb295c8b263be79d204b98f8896"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "bq.functions.compression.zstd-decompress-to-bytes"
+family = "functions"
+source = "doc.compression-functions"
+anchor = "`ZSTD_DECOMPRESS_TO_BYTES`"
+kind = "call"
+grammar = [
+  "ZSTD_DECOMPRESS_TO_BYTES ( <bytes_value> [ , size_limit => 128 * 1024 * 1024 ] )",
+]
+grammar_sha256 = "aeae99cbabec89d2c9263f56d97b78e371b68c0707a086980b7cb046e3847cf4"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "bq.functions.compression.zstd-decompress-to-string"
+family = "functions"
+source = "doc.compression-functions"
+anchor = "`ZSTD_DECOMPRESS_TO_STRING`"
+kind = "call"
+grammar = [
+  "ZSTD_DECOMPRESS_TO_STRING ( <bytes_value> [ , size_limit => 128 * 1024 * 1024 ] )",
+]
+grammar_sha256 = "10adab5c8d1e24295cd150bb9619b0df29ee5cfb8ec1db3b86800155d95c6944"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "bq.functions.conditional-expressions.coalesce"
 family = "functions"
 source = "doc.conditional-expressions"
