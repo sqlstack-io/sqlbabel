@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
-import re
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.grammar_obligations import constants as shared
-from scripts.grammar_obligations._helpers import grammar, ids, obligations
-from scripts.grammar_obligations.classes import renderer
+from scripts.grammar_obligations._helpers import ids, obligations
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, FormStyle, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_duckdb.constants import (
     CALL_NAME,
@@ -37,7 +36,6 @@ from scripts.syntax_obligations_duckdb.constants import (
 
 _shared_grammar_read: Callable[..., list[str]] = obligations._grammar_read  # noqa: SLF001
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
-_shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
 
 
 def style(*, form: str, family: str) -> FormStyle:
@@ -136,25 +134,31 @@ def dd_existing_ids(path: Path) -> dict[Key, str]:
     return kept
 
 
-def install() -> None:
-    """Register the DuckDB styles, tokens, true/false words, operand classes, reads and limits."""
-    grammar.CLASS_RULES = (*DD_CLASS_RULES, *_shared_class_rules)
-    grammar.CASED_KEYWORD = DD_CASED_KEYWORD
-    renderer.REPEAT_FILLS.update(DD_REPEAT_FILLS)
-    setattr(obligations, "_grammar_read", dd_grammar_read)  # noqa: B010
-    setattr(grammar, "TOKEN", DD_TOKEN)  # noqa: B010
-    for family in FAMILIES:
-        styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family)
-        styles.update(
-            {
+def duckdb_config() -> DialectConfig:
+    """The shared config with the DuckDB styles, tokens, true/false words, reads and limits."""
+    shared: DialectConfig = shared_config()
+    styles: dict[str, dict[str, FormStyle]] = {
+        family: {
+            f"{FORM_PREFIX}.{family}.": style(form="", family=family),
+            **{
                 form: style(form=form, family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
-            }
-        )
-    setattr(obligations, "limit_drafts", dd_limit_drafts)  # noqa: B010
-    setattr(obligations, "existing_ids", dd_existing_ids)  # noqa: B010
+            },
+        }
+        for family in FAMILIES
+    }
+    return dataclasses.replace(
+        shared,
+        token=DD_TOKEN,
+        class_rules=(*DD_CLASS_RULES, *shared.class_rules),
+        cased_keyword=DD_CASED_KEYWORD,
+        repeat_fills={**shared.repeat_fills, **DD_REPEAT_FILLS},
+        family_styles=with_styles(config=shared, styles=styles),
+        grammar_read=dd_grammar_read,
+        limit_drafts=dd_limit_drafts,
+        existing_ids=dd_existing_ids,
+    )
 
 
 def issued_ids(root: Path) -> set[str]:
