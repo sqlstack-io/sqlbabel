@@ -175,12 +175,21 @@ fn sql_constructs(
             EvidenceDialect::Databricks => databricks_cast_type_name,
             _ => cast_type_name,
         };
+        let mut suffixed: Vec<String> = match case.source_dialect {
+            EvidenceDialect::Databricks => suffixed_number_keys(statement),
+            _ => Vec::new(),
+        };
         for occurrence in classify(statement, &lines, type_name) {
             let key = project_key(occurrence.construct.key(), own);
-            keys.insert(match case.source_dialect {
+            let key = match case.source_dialect {
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
-            });
+            };
+            if let Some(position) = suffixed.iter().position(|suffix| *suffix == key) {
+                suffixed.swap_remove(position);
+            } else {
+                keys.insert(key);
+            }
         }
     }
     if case.source_dialect == EvidenceDialect::Postgres {
@@ -198,6 +207,23 @@ fn sql_constructs(
         keys.remove(&format!("{SPELLING}except"));
     }
     Ok(keys.into_iter().collect())
+}
+
+/// The cast keys of each Databricks number with a type suffix under `statement`, such as `5L`: a literal of its type, which writes no cast.
+fn suffixed_number_keys(statement: &Expression) -> Vec<String> {
+    statement
+        .dfs()
+        .filter_map(|node| match node {
+            Expression::Cast(cast) if cast.typed_literal => Some((node, cast)),
+            _ => None,
+        })
+        .flat_map(|(node, cast)| {
+            [
+                Construct::new(ConstructFamily::Node, node.variant_name()).key(),
+                Construct::new(ConstructFamily::Cast, databricks_cast_type_name(&cast.to)).key(),
+            ]
+        })
+        .collect()
 }
 
 /// A Databricks cast's type key: a timestamp without a time zone, spelled `TIMESTAMP_NTZ` or `TIMESTAMP WITHOUT TIME ZONE`, is its own type, not the session-zone `TIMESTAMP`.

@@ -26,6 +26,12 @@ pub const CATEGORIES: [RefusalCategory; 9] = [
 pub const JOIN_HINTS: [&str; 4] = ["BROADCASTJOIN", "MAPJOIN", "SHUFFLE_MERGE", "MERGEJOIN"];
 /// What opens a block comment, which the Databricks scanner leaves between tokens.
 pub const BLOCK_COMMENT_OPEN: &str = "/*";
+/// The words before a Databricks type that make `OBJECT <` the OBJECT type: `AS` in a cast, or the `::` operator.
+pub const TYPE_INTRODUCERS: [&str; 2] = ["AS", "::"];
+/// The collation the Databricks ORDER BY ... COLLATE form names.
+pub const LCASE_COLLATION: &str = "UTF8_LCASE";
+/// The Databricks type word of the OBJECT type, which Databricks rejects as a cast's target.
+pub const OBJECT_TYPE_WORD: &str = "OBJECT";
 /// The cast type key of a Databricks timestamp without a time zone, as its typed literal reads.
 pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 /// The key prefix of a spelling the construct keys merge, such as `<>` beside `!=`.
