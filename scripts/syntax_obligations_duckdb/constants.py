@@ -285,6 +285,18 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "part": "'minute'",
         "timestamptz": "TIMESTAMPTZ '1992-09-20 20:38:40-07'",
     },
+    "dd.functions.utility.equi-width-bins": {
+        "min": "0",
+        "max": "10",
+        "bincount": "2",
+        "nice": "nice",
+    },
+    "dd.functions.pragmas.pragma-storage-info": {"include_segment_info": "include_segment_info"},
+    "dd.functions.unnest.unnest-options": {
+        "expr": "[ [ 1 , 2 ] , [ 3 ] ]",
+        "integer": "2",
+        **{name: name for name in ("recursive", "max_depth", "keep_parent_names")},
+    },
     "dd.functions.overview.write-log": {
         "level": "'debug'",
         "scope": "'connection'",
@@ -316,6 +328,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "dd.expressions.lambda.lambda-expression": ("SELECT LIST_TRANSFORM ( [ 1 ] , ", " )"),
     "dd.ddl.constraints": ("CREATE TABLE t1 ( c1 VARCHAR ", " )"),
     "dd.expressions.in": ("SELECT ( 1 ", " )"),
+    "dd.functions.pragmas.pragma-storage-info": ("SELECT * FROM ", ""),
     "dd.expressions.interval.": EXPRESSION_CONTEXT,
     **dict.fromkeys(
         (
