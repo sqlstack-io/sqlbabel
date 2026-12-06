@@ -170,6 +170,12 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             expected_sql=["SELECT v1 ( ) OVER ( ORDER BY 1 ) , 2 , 3"],
         ),
         DistinctListTestCase(
+            description="a call's arguments in a GROUP BY are values, not positions",
+            grammar="SELECT 1 GROUP BY CUBE ( 1 ) , f ( <expression> , <expression> )",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 GROUP BY CUBE ( 1 ) , v1 ( 1 , 2 )"],
+        ),
+        DistinctListTestCase(
             description="a DISTINCT ON position is copied as it is",
             grammar="SELECT DISTINCT ON ( <expression> [ , ... ] ) 1",
             fills={"expression": "1"},

@@ -25,6 +25,7 @@ from scripts.grammar_obligations.constants import (
     ACTION_REPLACE_NODE,
     ACTION_RESERVED_WORD,
     BUILTIN_NAMES,
+    CALL_PAREN,
     CLASS_FILL,
     CLOSE_PAREN,
     CLOSE_REPEAT_AFTER,
@@ -103,6 +104,7 @@ class Renderer:
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
         self._clause: list[str] = []
+        self._previous: str = ""
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
         self._choice_sequence: list[str] | None = None
@@ -176,6 +178,7 @@ class Renderer:
         self._used = {}
         self._keywords = []
         self._clause = []
+        self._previous = ""
         self._last_choice = None
         self._names = set()
         self._fixed = set()
@@ -276,6 +279,7 @@ class Renderer:
             self._used = {}
             self._keywords = []
             self._clause = []
+            self._previous = ""
             body: str = text or self.text(production=0, choices=Choices())
             if context == CONTEXT_RAW:
                 sql: str = body
@@ -293,6 +297,7 @@ class Renderer:
         self._used = {}
         self._keywords = []
         self._clause = []
+        self._previous = ""
         inner: int = depth - 1
         opens: list[str] = [
             fields.get("open", "").replace(REPEAT_SLOT, str(level)) for level in range(1, depth)
@@ -508,7 +513,7 @@ class Renderer:
             if not (distinct or _keywords_only(following)):
                 continue
             keywords: int = len(self._keywords)
-            clause: list[str] = list(self._clause)
+            clause: tuple[list[str], str] = (list(self._clause), self._previous)
             self._in_other_branch = distinct
             try:
                 other: list[str] = self._sequence(nodes=following, choices=choices)
@@ -517,7 +522,7 @@ class Renderer:
             if other != chosen:
                 return other
             del self._keywords[keywords:]
-            self._clause = clause
+            self._clause, self._previous = clause
         return []
 
     def _repeats_last_choice(self, clause: str) -> bool:
@@ -551,13 +556,16 @@ class Renderer:
         return distinct
 
     def _scope_clause(self, *, node: Node, token: str) -> None:
-        """Keep the clause words of the open parentheses: a `)` drops the words since its `(`."""
+        """Keep the clause words of the open parentheses; a `(` after a non-keyword opens a call."""
+        opens: str = self._clause[-1] if self._clause else ""
         if node.token_kind == TOKEN_KEYWORD:
             self._clause.append(node.text.upper())
         elif token == OPEN_PAREN:
-            self._clause.append(OPEN_PAREN)
-        elif token == CLOSE_PAREN and OPEN_PAREN in self._clause:
-            del self._clause[len(self._clause) - 1 - self._clause[::-1].index(OPEN_PAREN) :]
+            self._clause.append(OPEN_PAREN if self._previous.upper() == opens else CALL_PAREN)
+        elif token == CLOSE_PAREN and {OPEN_PAREN, CALL_PAREN} & set(self._clause):
+            marks: list[bool] = [word in (OPEN_PAREN, CALL_PAREN) for word in self._clause]
+            del self._clause[len(marks) - 1 - marks[::-1].index(True) :]
+        self._previous = token
 
     def _position(self) -> bool:
         """Whether a number written now is a position: the clause it follows orders or groups."""

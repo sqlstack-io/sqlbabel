@@ -313,6 +313,8 @@ POSITION_WORDS: frozenset[str] = frozenset(
     }
 )
 
+CALL_PAREN: str = "f("
+
 CLOSE_REPEAT_AFTER: frozenset[str] = frozenset({"(", ","})
 
 PROCEDURE_WRAPPER: str = (
