@@ -6,7 +6,14 @@ from __future__ import annotations
 import pytest
 
 from scripts.grammar_obligations._helpers.dialect import shared_writes, tree_writes
+from scripts.grammar_obligations.constants import (
+    FAMILY_STYLES,
+    LEXICAL_WRONG,
+    LEXICALLY_DISTINCT_WRONG_FILL,
+    REPEAT_FILLS,
+)
 from tests.unit.scripts.grammar_obligations._test_types import (
+    FrozenTableTestCase,
     OneProcessTestCase,
     SharedWriteTestCase,
     SharedWriteTreeTestCase,
@@ -95,6 +102,30 @@ def test_given_every_dialect_built_forward_then_in_reverse_in_one_process_when_c
             expected_writes=["2: Walk.operand_class = len"],
         ),
         SharedWriteTestCase(
+            description="an imported shared table changed by an augmented assignment",
+            source=(
+                "from scripts.grammar_obligations.constants import REPEAT_FILLS, CLASS_RULES\n"
+                "REPEAT_FILLS |= {('a', 'b'): 'c'}\nCLASS_RULES += ()\n"
+            ),
+            expected_writes=["2: REPEAT_FILLS |= {('a', 'b'): 'c'}", "3: CLASS_RULES += ()"],
+        ),
+        SharedWriteTestCase(
+            description="an imported shared table emptied or set through its dunder methods",
+            source=(
+                "from scripts.grammar_obligations.constants import LEXICAL_WRONG as wrong\n"
+                "wrong.popitem()\nwrong.__setitem__('a', 'b')\n"
+            ),
+            expected_writes=["2: wrong.popitem()", "3: wrong.__setitem__('a', 'b')"],
+        ),
+        SharedWriteTestCase(
+            description="a shared module's name set inside a tuple target",
+            source=(
+                "from scripts.grammar_obligations import constants\n"
+                "constants.TOKEN, other = 'x', 1\n"
+            ),
+            expected_writes=["2: constants.TOKEN, other = ('x', 1)"],
+        ),
+        SharedWriteTestCase(
             description="a global statement",
             source="def f():\n    global TOKEN\n",
             expected_writes=["2: global TOKEN"],
@@ -117,6 +148,34 @@ def test_given_a_module_when_scanned_then_each_write_to_a_shared_name_is_found(
     test_case: SharedWriteTestCase,
 ) -> None:
     assert shared_writes(test_case.source) == test_case.expected_writes, test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FrozenTableTestCase(description="the family styles", table=FAMILY_STYLES, key="sf"),
+        FrozenTableTestCase(
+            description="one family's styles reached through an alias",
+            table=FAMILY_STYLES["query"],
+            key="sf.query.",
+        ),
+        FrozenTableTestCase(description="the repeat fills", table=REPEAT_FILLS, key=("a", "b")),
+        FrozenTableTestCase(description="the lexical wrong fills", table=LEXICAL_WRONG, key="a"),
+        FrozenTableTestCase(
+            description="the lexically distinct wrong fills",
+            table=LEXICALLY_DISTINCT_WRONG_FILL,
+            key="a",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_shared_table_when_written_through_any_name_then_the_write_is_refused(
+    test_case: FrozenTableTestCase,
+) -> None:
+    with pytest.raises(TypeError) as raised:
+        test_case.table[test_case.key] = test_case.table
+
+    assert str(raised.value) == test_case.expected_error, test_case.description
 
 
 @pytest.mark.parametrize(

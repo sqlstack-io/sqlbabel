@@ -102,16 +102,31 @@ def _written_roots(node: ast.AST) -> set[str]:
 
 
 def _written(node: ast.AST) -> list[ast.expr]:
-    """Attribute and item targets, setattr's object, or the object a mutating call changes."""
+    """Attribute, item and in-place targets, setattr's object, or what a mutating call changes."""
     if isinstance(node, ast.Assign | ast.Delete):
-        return [target for target in node.targets if not isinstance(target, ast.Name)]
-    if isinstance(node, ast.AugAssign | ast.AnnAssign):
-        return [] if isinstance(node.target, ast.Name) else [node.target]
+        return [target for target in _unpacked(node.targets) if not isinstance(target, ast.Name)]
+    if isinstance(node, ast.AnnAssign | ast.For):
+        return [target for target in _unpacked([node.target]) if not isinstance(target, ast.Name)]
+    if isinstance(node, ast.AugAssign):
+        return [node.target]
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         return node.args[:1] if node.func.id == SETATTR else []
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
         return [node.func.value] if node.func.attr in MUTATORS else []
     return []
+
+
+def _unpacked(targets: list[ast.expr]) -> list[ast.expr]:
+    """Each target inside tuple, list and starred targets."""
+    found: list[ast.expr] = []
+    for target in targets:
+        if isinstance(target, ast.Tuple | ast.List):
+            found += _unpacked(target.elts)
+        elif isinstance(target, ast.Starred):
+            found += _unpacked([target.value])
+        else:
+            found.append(target)
+    return found
 
 
 def _root(node: ast.expr) -> str:
