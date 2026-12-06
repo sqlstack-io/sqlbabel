@@ -11,11 +11,12 @@ use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
-    DDL_RESULT, QUERY_TAGS_KEY, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE,
-    SESSION_START, TABLES_PROBE, UTILITY_KIND,
+    DDL_RESULT, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START,
+    TABLES_PROBE, UTILITY_KIND,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{ConvertedEffect, EffectProbe};
+use crate::databricks::statement_keys::constants::QUERY_TAGS_KEY;
 
 /// Converts the setup, then the statements under test, each knowing what the ones before it defined; the probes must read with no transaction open, as both engines then show committed state. A case probing the session starts DuckDB in the zone a Databricks session starts in. In a `returning` case each statement under test also returns what Databricks returns for it.
 pub(crate) fn convert_effect(

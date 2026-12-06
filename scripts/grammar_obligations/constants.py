@@ -159,6 +159,8 @@ STRING_CLASS: str = "string_literal"
 
 IDENTIFIER_CLASS: str = "identifier"
 
+NUMBERED_FILL: re.Pattern[str] = re.compile(r"\b([a-z]{1,2}|[a-z]+_[a-z_]+)(\d+)\b")
+
 QUERY_CLASS: str = "query"
 
 STATEMENT_CLASS: str = "statement"

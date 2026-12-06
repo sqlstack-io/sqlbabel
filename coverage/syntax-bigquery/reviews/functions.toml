@@ -1568,3 +1568,26 @@ note = "Fixes-only check of bq-functions-029 against evidence b668503e and the p
 
 [review.definitions]
 "bq.functions.bqml.ai-search" = "7aaebcf153cd87f426c668cacdd45442c2a1f5aab745b46e0b937bb92ee6d7b7"
+
+[[review]]
+id = "bq-functions-032"
+family = "functions"
+parser_tree = "01ead1abcf394bbdccf02627826fed599d64ffbd"
+reviewed_utc = "2026-12-06T15:43:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.compression.zstd-compress",
+  "bq.functions.compression.zstd-decompress-to-bytes",
+  "bq.functions.compression.zstd-decompress-to-string",
+]
+note = "First review against evidence 717196db and the pinned pages, checked against each form's Syntax block, argument descriptions and examples and against the receipt of every case; every required obligation is met and every reject case is a BigQuery syntax error at the expected token. zstd-compress: The reading keeps level optional and its name optional, as the Syntax block writes [ , [ level => ] 3 ] and the examples pass ZSTD_COMPRESS('string_value') and level => 1; ( b'a' ), ( b'a' , 1 ) and ( b'a' , level => 1 ) are accepted, and the empty argument, missing parenthesis and missing operand are refused. zstd-decompress-to-bytes: size_limit is named only, as the Syntax block and the example size_limit => 1 write it; ( b'a' ) and ( b'a' , size_limit => 1024 ) are accepted, and size_limit => with no value, => with no name, and the missing parentheses are refused. zstd-decompress-to-string: size_limit is named only, as the Syntax block and the example size_limit => 1 write it; ( b'a' ) and ( b'a' , size_limit => 1024 ) are accepted, and size_limit => with no value, => with no name, and the missing parentheses are refused."
+
+[review.fingerprints]
+"bq.functions.compression.zstd-compress" = "6baa27b4a24a0d836472fde11733ba06acd07d3bad21ce917d6d87ffcec81d8c"
+"bq.functions.compression.zstd-decompress-to-bytes" = "afbf795daaf733f468f56b9ce60461239274c2ec654ff7c62ddf3f7f79d5b42e"
+"bq.functions.compression.zstd-decompress-to-string" = "fa60716d01e4e01d41a37ff5e7a7da3309db2fc86ada73d069195f4def8671be"
+
+[review.definitions]
+"bq.functions.compression.zstd-compress" = "27f3c662442c771341214d09a88e7a5e69d6afeb7f9bb9178ebbc54e1331ffdf"
+"bq.functions.compression.zstd-decompress-to-bytes" = "4ebdf0c3b81c20b3049086738979b9de35dbf329602c811c691692dc4b6b3104"
+"bq.functions.compression.zstd-decompress-to-string" = "32ee619cbf209a194df02f06ba452e7fa2b5c90c5fef1d8da54e814feef609fa"

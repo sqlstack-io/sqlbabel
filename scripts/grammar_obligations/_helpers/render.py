@@ -21,6 +21,7 @@ from scripts.grammar_obligations.constants import (
     SCHEMA_QUALIFIER,
     SCHEMA_REFERENCES,
 )
+from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, FormStyle, Node, Rendered, Spec
 
 
@@ -35,12 +36,19 @@ def submissions(
     """A case spec's submissions; empty properties, clauses and `= ( )` lists observed if asked."""
     renderer: Renderer = config.renderer(trees=trees, style=style, config=config)
     rendered: list[Rendered] = renderer.submissions(spec=spec, depths=depths)
+    repeating: list[str] = [
+        f"{r.sql} repeats {r.repeats}" for r in rendered if r.expect == EXPECT_ACCEPT and r.repeats
+    ]
+    if repeating:
+        raise ObligationError(
+            "accept cases that repeat a named list item:\n" + "\n".join(repeating)
+        )
     if style.qualify_references:
         rendered = [replace(r, sql=qualified_references(r.sql)) for r in rendered]
     if spec.action == ACTION_HAND:
         return rendered
     return [
-        Rendered(r.sql, EXPECT_OBSERVE, r.stage, intent=r.expect)
+        Rendered(r.sql, EXPECT_OBSERVE, r.stage, intent=r.expect, repeats=r.repeats)
         if (
             style.observe_empty_properties
             and (

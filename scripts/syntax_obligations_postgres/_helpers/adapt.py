@@ -25,6 +25,7 @@ from scripts.syntax_obligations_postgres.constants import (
     FORM_PREFIX,
     GRAMMAR_REWRITES,
     PG_CLASS_RULES,
+    PG_REPEAT_FILLS,
     PG_TOKEN,
     PROTECTED_TEXT,
     RETIRED_FILE,
@@ -67,6 +68,7 @@ def style(*, form: str, family: str, typed: dict[str, str] | None = None) -> For
         fills={**(typed or {}), **FILLS, **FORM_FILLS.get(form, {})},
         elisions=FORM_ELISIONS.get(form, {}),
         terminate=False,
+        distinct_list_items=True,
     )
 
 
@@ -164,6 +166,7 @@ def postgres_config(*, root: Path = DEFAULT_ROOT) -> DialectConfig:
         shared,
         token=PG_TOKEN,
         class_rules=(*PG_CLASS_RULES, *shared.class_rules),
+        repeat_fills={**shared.repeat_fills, **PG_REPEAT_FILLS},
         family_styles=with_styles(config=shared, styles=styles),
         grammar_read=pg_grammar_read,
         limit_drafts=pg_limit_drafts,

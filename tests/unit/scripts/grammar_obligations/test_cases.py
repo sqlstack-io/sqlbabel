@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,7 @@ from scripts.grammar_obligations._helpers.cases import (
     run_database_setups,
     settled_cases,
 )
-from scripts.grammar_obligations._helpers.dialect import shared_config
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations._helpers.obligations import family_obligations
 from scripts.grammar_obligations.constants import (
     CASE_CAPTURE_RUN_DATABASE,
@@ -26,7 +27,8 @@ from scripts.grammar_obligations.constants import (
     KIND_INTERACTION_ALL,
     KIND_OPTION_PRESENT,
 )
-from scripts.grammar_obligations.models import Draft, ReceiptView
+from scripts.grammar_obligations.exceptions import ObligationError
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, ReceiptView
 from scripts.grammar_obligations.types import Row
 from tests.unit.scripts.grammar_obligations._test_types import (
     DefinitionAlternativeTestCase,
@@ -35,6 +37,7 @@ from tests.unit.scripts.grammar_obligations._test_types import (
     PackedRefusalTestCase,
     ProbeSettlementTestCase,
     RenderedCaseTestCase,
+    RepeatedItemTestCase,
     SetupBindingTestCase,
 )
 
@@ -692,3 +695,52 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
         {target: sql_of[target] for target in test_case.expected_sql},
         kinds.count(KIND_ALTERNATIVE),
     ) == (test_case.expected_sql, len(test_case.expected_sql)), test_case.description
+
+
+GRANT_GADGET_CATALOGUE: str = """
+[[form]]
+id = "sf.ddl.grant-gadget"
+family = "ddl"
+kind = "statement"
+grammar = ["GRANT GADGET TO <role_name> [ , ... ]"]
+uses = []
+status = "catalogued"
+"""
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RepeatedItemTestCase(
+            description="a role list whose fill has no number to move on repeats its role",
+            form="sf.ddl.grant-gadget",
+            catalogue=GRANT_GADGET_CATALOGUE,
+            fills={"role_name": "PUBLIC"},
+            expected_message="accept cases that repeat a named list item",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_distinct_list_items_when_an_accept_case_repeats_a_named_item_then_the_build_refuses(
+    tmp_path: Path, test_case: RepeatedItemTestCase
+) -> None:
+    (tmp_path / "catalogue").mkdir()
+    (tmp_path / "catalogue" / "ddl.toml").write_text(test_case.catalogue)
+    (tmp_path / "limits.toml").write_text("")
+    style: FormStyle = FormStyle(
+        prefix="", suffix="", fills=test_case.fills, terminate=False, distinct_list_items=True
+    )
+    shared: DialectConfig = shared_config()
+    config: DialectConfig = replace(
+        shared, family_styles=with_styles(config=shared, styles={"ddl": {test_case.form: style}})
+    )
+
+    with pytest.raises(ObligationError, match=test_case.expected_message):
+        family_cases(
+            config=config,
+            root=tmp_path,
+            evidence=tmp_path,
+            family="ddl",
+            setups={},
+            held=frozenset(),
+        )

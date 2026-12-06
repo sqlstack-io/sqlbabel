@@ -3691,3 +3691,27 @@ ids = [
   "pg.query.select.select.o287",
   "pg.query.select.select.o292",
 ]
+
+[[retired]]
+retired_in = "3d6314d508f772f67b9d9c1a181a76acac680311"
+reason = "the ALTER TYPE action list is now continued with the documented <attribute_name> rather than the bare word a2, which the grammar read as a placeholder of its own and filled with the first item's name; the obligations that targeted [ , DROP ATTRIBUTE a2 ] now target [ , DROP ATTRIBUTE <attribute_name> ] under new ids"
+ids = [
+  "pg.ddl.alter-type.add-attribute.o032",
+  "pg.ddl.alter-type.add-attribute.o033",
+  "pg.ddl.alter-type.add-attribute.o034",
+  "pg.ddl.alter-type.add-attribute.o035",
+  "pg.ddl.alter-type.add-attribute.o036",
+  "pg.ddl.alter-type.add-attribute.o037",
+  "pg.ddl.alter-type.alter-attribute-type.o036",
+  "pg.ddl.alter-type.alter-attribute-type.o037",
+  "pg.ddl.alter-type.alter-attribute-type.o038",
+  "pg.ddl.alter-type.alter-attribute-type.o039",
+  "pg.ddl.alter-type.alter-attribute-type.o040",
+  "pg.ddl.alter-type.alter-attribute-type.o041",
+  "pg.ddl.alter-type.drop-attribute.o025",
+  "pg.ddl.alter-type.drop-attribute.o026",
+  "pg.ddl.alter-type.drop-attribute.o027",
+  "pg.ddl.alter-type.drop-attribute.o028",
+  "pg.ddl.alter-type.drop-attribute.o029",
+  "pg.ddl.alter-type.drop-attribute.o030",
+]

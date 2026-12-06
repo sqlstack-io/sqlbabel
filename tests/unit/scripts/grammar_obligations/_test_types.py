@@ -137,3 +137,12 @@ class DistinctListTestCase:
     description: str
     grammar: str
     expected_sql: list[str]
+
+
+@dataclass(frozen=True)
+class RepeatedItemTestCase:
+    description: str
+    form: str
+    catalogue: str
+    fills: dict[str, str]
+    expected_message: str
