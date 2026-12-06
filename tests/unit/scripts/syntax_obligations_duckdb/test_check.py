@@ -100,3 +100,60 @@ def test_given_a_stray_committed_file_when_checking_then_the_check_names_it_and_
         f"stale: {stray} is missing, differs, or is not written by the build"
     ]
     assert stray.read_text() == ""
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        CheckTestCase(
+            description="evidence cases as the build writes them",
+            relative=f"cases/{FAMILY}.jsonl",
+            old="",
+            new="",
+            expected_code=0,
+            expected_stale=0,
+        ),
+        CheckTestCase(
+            description="one evidence case with its expectation edited",
+            relative=f"cases/{FAMILY}.jsonl",
+            old='"expect":"reject"',
+            new='"expect":"accept"',
+            expected_code=1,
+            expected_stale=1,
+        ),
+        CheckTestCase(
+            description="a cases file of no family in the evidence",
+            relative="cases/stray.jsonl",
+            old="",
+            new="{}",
+            expected_code=1,
+            expected_stale=1,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_evidence_published_apart_when_checking_then_only_a_stale_evidence_file_fails(
+    test_case: CheckTestCase,
+    built_root: Path,
+    tmp_path: Path,
+) -> None:
+    root: Path = tmp_path / "root"
+    shutil.copytree(built_root, root)
+    evidence: Path = tmp_path / "evidence"
+    evidence.mkdir()
+    shutil.move(root / "cases", evidence / "cases")
+    path: Path = evidence / test_case.relative
+    path.touch()
+    edited: str = path.read_text().replace(test_case.old, test_case.new, 1) or test_case.new
+    path.write_text(edited)
+
+    checked: subprocess.CompletedProcess[str] = build_process(
+        ["--root", str(root), "--evidence", str(evidence), "--check"]
+    )
+
+    assert (checked.returncode, checked.stderr.count("stale: ")) == (
+        test_case.expected_code,
+        test_case.expected_stale,
+    )
+    assert path.read_text() == edited
+    assert not (root / "cases").exists()

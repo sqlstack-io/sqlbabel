@@ -246,7 +246,7 @@ syntax-cases:
 # Dialect obligation builders whose --check rebuilds the committed obligations and cases into a
 # temporary directory and fails on a missing or differing file, or on any file under obligations/ or
 # cases/ that the build does not write. A dialect joins once its builder has --check.
-DIALECT_CASE_DIALECTS ?= databricks clickhouse bigquery sqlite postgres
+DIALECT_CASE_DIALECTS ?= databricks clickhouse bigquery sqlite postgres duckdb
 
 dialect-cases:
 	@set -e; $(foreach d,$(DIALECT_CASE_DIALECTS),uv run python -m scripts.build_syntax_obligations_$(d) --check --evidence $(call syntax_evidence_dir,$(d));)
