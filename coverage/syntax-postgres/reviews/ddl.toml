@@ -3107,3 +3107,26 @@ note = "Re-read after the distinct-list-items change, against evidence 1c686477 
 "pg.ddl.drop-type" = "d7c8d897d994cc167369414bd9269244dbad08a9f798b733901983b140fa3d19"
 "pg.ddl.drop-view" = "f59530e5e15194d7588b51a33fff9ec02aaf6dab28061a49ee412330054e5bbe"
 "pg.ddl.import-foreign-schema" = "035131f8e96d9d77de84af9bff9512ec92ae477dbc9c3866e3fc8863c3f3212c"
+
+[[review]]
+id = "pg-ddl-039"
+family = "ddl"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:36:00Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-type.add-attribute",
+  "pg.ddl.alter-type.alter-attribute-type",
+  "pg.ddl.alter-type.drop-attribute",
+]
+note = "Re-read after the ALTER TYPE action list was continued with <attribute_name>, against evidence 588251f2 and the pinned sql-altertype page, whose synopsis is ALTER TYPE name action [, ... ] with ADD ATTRIBUTE, DROP ATTRIBUTE and ALTER ATTRIBUTE among the actions. Each list now continues with a documented DROP ATTRIBUTE action naming v2 after the first action's v1, so no attribute is named twice; the accept cases stop at relation t1 does not exist. PostgreSQL refuses each neighbour as a syntax error: the action without DROP (, ATTRIBUTE v2), without ATTRIBUTE (, DROP v2), without its name (end of input) and with a string literal ('v1'). The 18 obligations that targeted the bare word a2 are retired in one group and reissued under new ids against <attribute_name>, with a string-literal neighbour added for each form; every required obligation is met. The earlier approval (pg-ddl-021) stands."
+
+[review.fingerprints]
+"pg.ddl.alter-type.add-attribute" = "4e7254654eb2b0502d274413e6f7546f40349e37db458cfe92345d898a788631"
+"pg.ddl.alter-type.alter-attribute-type" = "8d447e118dab5162ad078de98eddfc631e8b3abea01f5341e7cfde96c3c66f1e"
+"pg.ddl.alter-type.drop-attribute" = "4230550f45c430f02b1b7b587b384a0a1f103cf68a0a305c75ca2532696019b6"
+
+[review.definitions]
+"pg.ddl.alter-type.add-attribute" = "5c747a206b4298197ece09aa917016d445e76edefc02e9672efe3d713dd1be7c"
+"pg.ddl.alter-type.alter-attribute-type" = "d207be22b5c5188d8f0c718f55438dd7d2dbfb00a8902f8b923d8f9cc25d6850"
+"pg.ddl.alter-type.drop-attribute" = "7faea99a2fcc310efc06587afdc17b4a232c4729c36de8c41b02cf8321b667de"

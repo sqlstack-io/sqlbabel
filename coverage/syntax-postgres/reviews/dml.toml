@@ -346,3 +346,26 @@ note = "Re-read after the distinct-list-items change, against evidence 1c686477 
 [review.definitions]
 "pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
 "pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
+
+[[review]]
+id = "pg-dml-017"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:36:00Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.pre-9-0-from",
+  "pg.dml.insert",
+  "pg.dml.update",
+]
+note = "Re-read after copied list names were counted as written, against evidence 588251f2 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. insert and update: the multiple-column SET items assign c1 and c2 and the next item c3, as in SET ( c1 , c2 ) = ROW ( 1 , DEFAULT ) , c3 = 1 and SET ( c1 , c2 ) = ( SELECT 1 ) , c3 = 1, so no column is assigned twice; the receipts stop at relation t1 does not exist. This resolves the changes requested in pg-dml-016. copy.pre-9-0-from: FORCE NOT NULL now names c1 and c3, stepping past the column list's c2. c3 is outside the column list ( c1 , c2 ), which PostgreSQL would refuse on an existing table (FORCE_NOT_NULL column not referenced by COPY), but the same accept case already combines BINARY with CSV and DELIMITER, so it rests on the parse alone, as the earlier approval did; the receipt stops at relation t1 does not exist. The earlier approval (pg-dml-015) stands."
+
+[review.fingerprints]
+"pg.dml.copy.pre-9-0-from" = "98c767ab75e9b69b93038dfdca090fb2fb6d9d891caddd903df19447414f5f61"
+"pg.dml.insert" = "15c9f2052e2616644e5ca0b2b6463d31c38fe52349ca377f27e4c5830ab0d9b2"
+"pg.dml.update" = "9a5be3162dbf51b95bcbc414c432ce2e4c4e71c3c4e24e900d20d03cf38a7ae2"
+
+[review.definitions]
+"pg.dml.copy.pre-9-0-from" = "bcda80f9d1e52716c42d1dbafea4eb5ac39e2bd984367fb13afef1683c21cd89"
+"pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
+"pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
