@@ -20,59 +20,6 @@ other_receipts_contradicted = [
   "ke8222fe15165",
   "kf343994bbde5",
 ]
-"bq.dml.export-data" = [
-  "k0091dc58a5ce",
-  "k06b37f02adcc",
-  "k079884213432",
-  "k1d4cc4dceed1",
-  "k3849bd78bb89",
-  "k5ca4d17bdf18",
-  "k5e37c3742065",
-  "k63d7cb6597a9",
-  "k7c3fdca4b5d4",
-  "kcbd464af2848",
-  "kdf020ebb14c6",
-]
-"bq.dml.load-data" = [
-  "k00908c609858",
-  "k0687b7474958",
-  "k094ef5906df7",
-  "k1dfe2fb66f81",
-  "k2394bead32c6",
-  "k254570a47c1f",
-  "k3730037e09ae",
-  "k3a899197fbf8",
-  "k3b135cdeb96a",
-  "k3c3ceff12e7c",
-  "k3dd5cd94393b",
-  "k41f5e4b6ffb6",
-  "k539932d44cca",
-  "k5c903f4e98c7",
-  "k5cfe75fd81fd",
-  "k60dbbcd2e709",
-  "k62d07c955c58",
-  "k66a59bb7d14b",
-  "k67d9c67e6ff0",
-  "k6b832f6a4b12",
-  "k73a46cbbe586",
-  "k77ada5880b3b",
-  "k803a80c55ada",
-  "k8291fa66b189",
-  "k8744d85dc108",
-  "k8af55b2004f3",
-  "k925e8ae07d16",
-  "k97e65d02a327",
-  "k9892fd2bfb5c",
-  "ka87f63034292",
-  "kaaa8a0c605fe",
-  "kcb022cf1a653",
-  "kcf503b3a38bc",
-  "kdcb9ba7074ab",
-  "kddeaa693f2cb",
-  "ke1852f56b7c8",
-  "keccde8ce9a1e",
-  "kf42baa1045c4",
-]
 "bq.expressions.graph-operators.all-different-predicate" = [
   "k249d7496a3ef",
   "k348b39f3fb25",
@@ -240,149 +187,6 @@ other_receipts_contradicted = [
   "ka6f2d12f40f5",
   "kc5af70c7a822",
   "kfdad50630ea8",
-]
-"bq.transaction_session.set.set" = [
-  "k11bf274ab82f",
-  "k361f3f7dad7c",
-  "kb898033d432b",
-  "kfafc3897e075",
-]
-"bq.transaction_session.set.set.set" = [
-  "k0c5f0e9ef73a",
-  "k15ed76657b8c",
-  "k2775712c1ae8",
-  "k2dd310d7a561",
-  "k49625d49523e",
-  "k666b80e45c45",
-  "kf34f9ac474ad",
-  "kfa42a9f3f5e2",
-]
-"bq.transaction_session.system-variables.set-system-variable" = [
-  "k77b7562e7928",
-  "k87cd561657a9",
-  "kdb38a7953aaf",
-]
-"bq.utility.assert" = [
-  "k589e59c0ee63",
-  "k5d6e8d2336ae",
-]
-"bq.utility.begin-exception-end" = [
-  "k2b67b836eeae",
-  "k5b7c1e48cf9b",
-  "k71d378801be7",
-  "kdc45181fae91",
-]
-"bq.utility.case" = [
-  "k43c22d9b64de",
-  "k49699012aa7b",
-  "k5c7d3e6acd79",
-  "kaf4908d87e8d",
-]
-"bq.utility.case-search-expression" = [
-  "k45e0ef1422f1",
-  "k947ad1ab7711",
-  "kbd29d69c5f1b",
-  "kc8071761f400",
-]
-"bq.utility.declare" = [
-  "k081f73e44d24",
-  "k1e806cebdae6",
-  "k3112e4d8f996",
-  "k65d0ed78c324",
-  "ka40638936be9",
-  "kcab20c77229c",
-  "kf4414da6b8c8",
-  "kfa4dac3c25ed",
-]
-"bq.utility.execute-immediate" = [
-  "k2f917dd75b8c",
-  "k805da289ee35",
-  "k89f0612e0178",
-  "ka623c494db93",
-  "kb4e006d4993b",
-  "kcc2f6e0f9310",
-  "ke84dbd8f695a",
-]
-"bq.utility.export-model.model" = [
-  "k10042b3d25b2",
-  "k37495d7c96d5",
-  "k517785cbcf66",
-  "k5b7ce3f3dd5f",
-  "k6a3477feb067",
-  "k6d71803ce251",
-  "k803088fdf8ff",
-  "kb3ed5731dc1a",
-]
-"bq.utility.export-model.model.syntax" = [
-  "k1a37102450b1",
-  "kd3bcc3d76521",
-]
-"bq.utility.if" = [
-  "k43d30e63e147",
-  "k5fc499e9d99c",
-  "ka77b20a3cd93",
-  "kc55360a423ee",
-  "ke6617e960fa4",
-]
-"bq.utility.labels.begin-end" = [
-  "k11a82feaad90",
-]
-"bq.utility.labels.for-in-do-end" = [
-  "k182e862f16e8",
-  "k27f25437ca1e",
-  "k4561c9d38c12",
-  "k620a99996dbe",
-  "ka3240d519200",
-  "ka4841cec4771",
-  "kab9a721d7468",
-  "kb0ab2f5f988e",
-  "kcac4dd1635a9",
-  "kd3a1304ae541",
-  "kfdb2e55cad40",
-]
-"bq.utility.labels.loop-end-loop" = [
-  "kb2bd4a79fb62",
-  "kbd68ed68670f",
-]
-"bq.utility.labels.repeat-until-end-repeat" = [
-  "k4905f10ebea6",
-  "k7d504b511a68",
-  "k843464eae0a0",
-  "k9982470c057e",
-]
-"bq.utility.labels.while-do-end-while" = [
-  "ka5e7791f50a0",
-  "kc1860244b264",
-  "kc4ebb676f6ab",
-  "kcc69d6561426",
-]
-"bq.utility.loops.for-in-do-end" = [
-  "k0216412298e4",
-  "k3ccce9cc8c05",
-  "k80ea4832be6b",
-  "k92b32b98e616",
-  "k9c37c467043d",
-  "ka34c074a7bf2",
-  "kac55f9426521",
-  "ke863648bbd15",
-  "kfd449c8d37b2",
-]
-"bq.utility.loops.loop-end-loop" = [
-  "k4cbc3addb7cf",
-]
-"bq.utility.loops.repeat-until-end-repeat" = [
-  "k06255af6a967",
-  "k26d1e5190dca",
-  "k40d45e2b009e",
-]
-"bq.utility.loops.while-do-end-while" = [
-  "k405c8d3901e7",
-  "ka3065e0f7f84",
-  "kc06187690c0d",
-]
-"bq.utility.raise" = [
-  "k7b7400808645",
-  "ke99c31eb68bb",
 ]
 
 [parsed_cases_refused]
@@ -1634,7 +1438,9 @@ other_receipts_contradicted = [
 "bq.functions.dlp.dlp-key-chain.k9d387cd1fde7" = "superseded, not contradicted: the build now fills this function form with values its GoogleSQL signature or BigQuery reference takes, so the case's corrected text has a new id and its own receipt"
 "bq.functions.dlp.dlp-key-chain.kb1b0d0109b3f" = "superseded, not contradicted: the build now fills this function form with values its GoogleSQL signature or BigQuery reference takes, so the case's corrected text has a new id and its own receipt"
 "bq.functions.dlp.dlp-key-chain.kc80147520fda" = "superseded, not contradicted: the build now fills this function form with values its GoogleSQL signature or BigQuery reference takes, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.s2-cellidfrompoint.k018505ef2d0a" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.s2-cellidfrompoint.k755f71d7a2ff" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.s2-cellidfrompoint.kddfedd095e05" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.s2-coveringcellids.k69bc8ed02985" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-angle.k2ebde9d453c0" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-angle.k93288aacab64" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
@@ -1652,11 +1458,20 @@ other_receipts_contradicted = [
 "bq.functions.geography.st-buffer.k773453131c61" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-buffer.k9a353a0e2827" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-buffer.k9ca3ca397f64" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-buffer.k9fdf40534546" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-buffer.kacd9b091fff6" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-buffer.kb78c901fb3b5" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-buffer.kd6a966795608" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-buffer.kdd4a6e307536" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-bufferwithtolerance.k01f7443df418" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.k04b2345adbb3" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.k11a6d8caafb8" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.k1ccbd5b00371" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.k2e4e5e83de06" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-bufferwithtolerance.k36e324a2027d" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-bufferwithtolerance.k47a6259fec43" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-bufferwithtolerance.k48b7a52422d0" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.k49ce67b9dc2e" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-bufferwithtolerance.k58cea928d64b" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-bufferwithtolerance.k64f10afc0985" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-bufferwithtolerance.k745f88f53c8d" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
@@ -1665,7 +1480,11 @@ other_receipts_contradicted = [
 "bq.functions.geography.st-bufferwithtolerance.k84a4d39aeff0" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-bufferwithtolerance.ka4584c26e0e8" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-bufferwithtolerance.ka86a89b88e15" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-bufferwithtolerance.kae19981cb99d" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.kbc916d493f13" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-bufferwithtolerance.kccbe74e5c47c" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
+"bq.functions.geography.st-bufferwithtolerance.kcdd9aeb4bc2b" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
+"bq.functions.geography.st-bufferwithtolerance.kdec000e7de6a" = "superseded, not contradicted: the geography functions page says naming this argument is optional, so the build now reads its name as optional and the obligations of the named-only argument are retired; the case belonged to a retired obligation"
 "bq.functions.geography.st-bufferwithtolerance.kee8766e0ce72" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-dwithin.k29f6742104a3" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
 "bq.functions.geography.st-dwithin.k31cf7e7e4049" = "superseded, not contradicted: the build now fills this function form's operands with types its GoogleSQL signature accepts, so the case's corrected text has a new id and its own receipt"
