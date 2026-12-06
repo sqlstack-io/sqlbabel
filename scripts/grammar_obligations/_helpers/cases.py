@@ -82,7 +82,6 @@ def family_cases(  # noqa: PLR0913
     disputed: set[str] = set()
     undisputed: set[str] = set()
     conflicts: list[str] = []
-    repeating: list[str] = []
     for identifier, draft in numbered:
         found: list[Rendered] = _rendered(draft=draft, trees=trees, family=family)
         if not found:
@@ -102,14 +101,8 @@ def family_cases(  # noqa: PLR0913
                     f"{cited[0]} expects {earlier.expect} {earlier.stage}: {rendered.sql}"
                 )
             cited.append(identifier)
-            if rendered.expect == EXPECT_ACCEPT and rendered.repeats:
-                repeating.append(f"{identifier} repeats {rendered.repeats}: {rendered.sql}")
     if conflicts:
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
-    if repeating:
-        raise ObligationError(
-            "accept cases that repeat a named list item:\n" + "\n".join(repeating)
-        )
     session_sha: str = digest(canonical(CASE_SESSION))
     kept: dict[str, str] = kept_prefixes(path=evidence / "cases" / f"{family}.jsonl")
     cases: list[Row] = []

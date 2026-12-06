@@ -106,6 +106,21 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             grammar="G { OLD AS <alias> | NEW AS <alias> } [ , ... ]",
             expected_sql=["G OLD AS v1 , NEW AS v2"],
         ),
+        DistinctListTestCase(
+            description="an item the grammar writes out after its separator names the next identifier",
+            grammar="G <column_name> = 1 [ , <column_name> = 1 ]",
+            expected_sql=["G v1 = 1 , v2 = 1"],
+        ),
+        DistinctListTestCase(
+            description="a copied string-literal name takes a number",
+            grammar="G ( '<label>' [ , ... ] )",
+            expected_sql=["G ( 'm' , 'm2' )"],
+        ),
+        DistinctListTestCase(
+            description="a closing parenthesis ends the list its items are numbered in",
+            grammar="G ( <table_name> [ , ... ] ) <table_name>",
+            expected_sql=["G ( v1 , v2 ) v1"],
+        ),
     ),
     ids=lambda case: case.description,
 )

@@ -480,6 +480,8 @@ PG_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("window_name", "w1"): "w2",
     ("output_alias", "o1"): "o2",
     ("argname", "a1"): "a3",
+    ("name", "+"): "-",
+    ("lang_name", "plpgsql"): "sql",
 }
 
 PG_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
