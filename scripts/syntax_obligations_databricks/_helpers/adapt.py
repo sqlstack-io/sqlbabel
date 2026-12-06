@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import re
 import tomllib
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.grammar_obligations import constants as shared
 from scripts.grammar_obligations._helpers import derive, grammar, ids, obligations, render
-from scripts.grammar_obligations.classes import renderer, walk
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations.classes.renderer import Renderer
 from scripts.grammar_obligations.classes.walk import Walk
 from scripts.grammar_obligations.constants import (
@@ -31,7 +29,15 @@ from scripts.grammar_obligations.constants import (
     TOKEN_KEYWORD,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Choices, Draft, FormStyle, Node, Rendered, Spec
+from scripts.grammar_obligations.models import (
+    Choices,
+    DialectConfig,
+    Draft,
+    FormStyle,
+    Node,
+    Rendered,
+    Spec,
+)
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_databricks.constants import (
     ALIAS_RESERVED_NOTE,
@@ -59,17 +65,6 @@ from scripts.syntax_obligations_databricks.constants import (
 )
 
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
-_shared_token: Callable[..., str] = Renderer._token  # noqa: SLF001
-_shared_submissions: Callable[..., list[Rendered]] = Renderer.submissions
-_shared_spec: Callable[..., Spec] = Walk.spec
-_shared_walk_token: Callable[..., None] = Walk.token
-_shared_class_note: Callable[..., str] = derive._class_note  # noqa: SLF001
-_shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
-_shared_choices: Callable[..., Choices] = Renderer._choices  # noqa: SLF001
-_shared_style_of: Callable[..., FormStyle] = render.style_of
-_shared_derive_trees: Callable[..., tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]] = (
-    derive.derive_trees
-)
 
 
 def _longest(*, form: str, keys: set[str]) -> str:
@@ -96,9 +91,9 @@ def style(*, form: str, family: str) -> FormStyle:
     )
 
 
-def db_style_of(*, family: str, form: str) -> FormStyle:
+def db_style_of(*, config: DialectConfig, family: str, form: str) -> FormStyle:
     """The shared style of the form, with the typed fills of its own operands, by its id exactly."""
-    found: FormStyle = _shared_style_of(family=family, form=form)
+    found: FormStyle = render.style_of(config=config, family=family, form=form)
     typed: dict[str, str] | None = FORM_OPERAND_FILLS.get(form)
     return dataclasses.replace(found, fills={**found.fills, **typed}) if typed else found
 
@@ -165,62 +160,11 @@ def backticked(text: str) -> str:
     return text
 
 
-def db_token(self: object, *, node: Node, choices: object, dollar_quoted: bool = False) -> str:
-    """The shared token, with a quoted-identifier fill in backticks (double quotes are strings)."""
-    text: str = _shared_token(self, node=node, choices=choices, dollar_quoted=dollar_quoted)
-    quoted: str = str(getattr(choices, "quote", ""))
-    if quoted and quoted == grammar.placeholder_name(node):
-        return backticked(text)
-    return text
-
-
-def db_spec(self: object, *, action: str, node: Node | None = None, payload: str = "") -> Spec:
-    """The shared spec; a reserved-word spec carries its placeholder, which picks the word."""
-    if action == ACTION_RESERVED_WORD and node is not None and not payload:
-        payload = node.text
-    return _shared_spec(self, action=action, node=node, payload=payload)
-
-
-def db_walk_token(self: Walk, *, node: Node, where: str, omission_is_absence: bool) -> None:
-    """The shared operand drafts, with the classes the form's page gives its operands."""
-    overrides: dict[str, str] = FORM_CLASSES.get(
-        _longest(form=self.form, keys=set(FORM_CLASSES)), {}
-    )
-    shared: Callable[[str], str] = walk.operand_class
-    setattr(walk, "operand_class", lambda name: overrides.get(name) or shared(name))  # noqa: B010
-    try:
-        _shared_walk_token(self, node=node, where=where, omission_is_absence=omission_is_absence)
-    finally:
-        setattr(walk, "operand_class", shared)  # noqa: B010
-
-
 def db_class_note(*, label: str, description: str, placeholder: str) -> str:
     """The shared identifier class note; the reserved class read from the reserved-words page."""
     if label != IDENTIFIER_RESERVED:
-        return _shared_class_note(label=label, description=description, placeholder=placeholder)
+        return derive.class_note(label=label, description=description, placeholder=placeholder)
     return ALIAS_RESERVED_NOTE if placeholder in TABLE_ALIAS_PLACEHOLDERS else KEYWORD_NOTE
-
-
-def db_submissions(self: object, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
-    """The shared submissions, with the reserved word and its backticked twin (see the README)."""
-    if spec.action != ACTION_RESERVED_WORD:
-        return _shared_submissions(self, spec=spec, depths=depths)
-    alias: bool = spec.payload in TABLE_ALIAS_PLACEHOLDERS
-    word: str = ALIAS_RESERVED_WORD if alias else RESERVED_WORD
-    renderer.RESERVED_WORD = word
-    try:
-        found: list[Rendered] = _shared_submissions(self, spec=spec, depths=depths)
-    finally:
-        renderer.RESERVED_WORD = RESERVED_WORD
-    quoted: str = f'"{word}"'
-    return [
-        dataclasses.replace(
-            item,
-            sql=item.sql.replace(quoted, backticked(quoted)),
-            expect=item.expect if alias else EXPECT_ACCEPT,
-        )
-        for item in found
-    ]
 
 
 def _siblings(*, nodes: tuple[Node, ...], key: int) -> tuple[tuple[Node, ...], int] | None:
@@ -252,20 +196,6 @@ def _call_parts(*, trees: list[tuple[Node, ...]], spec: Spec) -> tuple[Node, ...
     return None
 
 
-def db_choices(self: Renderer, spec: Spec) -> Choices:
-    """The shared choices; a dropped `(` drops its `)`, and a marked call's operand is a number."""
-    choices: Choices = _shared_choices(self, spec)
-    parts: tuple[Node, ...] | None = _call_parts(trees=self.trees, spec=spec)
-    if not parts:
-        return choices
-    choices = dataclasses.replace(choices, drop=choices.drop | {id(parts[-1])})
-    if spec.payload != BARE_OPERAND_FILL:
-        return choices
-    if (operand := _first_operand(nodes=parts[:-1], choices=choices)) is not None:
-        choices.replace[id(operand)] = BARE_OPERAND_FILL
-    return choices
-
-
 def _first_operand(*, nodes: tuple[Node, ...], choices: Choices) -> Node | None:
     """The first operand the case writes; a required choice's lone keyword (a unit) counts too."""
     for node in nodes:
@@ -283,14 +213,15 @@ def _first_operand(*, nodes: tuple[Node, ...], choices: Choices) -> Node | None:
 
 def db_derive_trees(
     *,
+    config: DialectConfig,
     form: str,
     grammar: list[str],
     unpacked: bool = False,
     definitions: dict[str, str] | None = None,
 ) -> tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]:
     """Shared drafts less a missing `(` around no required part where a bare name is valid."""
-    drafts, trees, classes = _shared_derive_trees(
-        form=form, grammar=grammar, unpacked=unpacked, definitions=definitions
+    drafts, trees, classes = derive.derive_trees(
+        config=config, form=form, grammar=grammar, unpacked=unpacked, definitions=definitions
     )
     kept: list[Draft] = []
     for draft in drafts:
@@ -307,28 +238,91 @@ def db_derive_trees(
     return kept, trees, classes
 
 
-def install() -> None:
-    """Register the Databricks styles, tokens, operand classes and limit reader."""
-    grammar.CLASS_RULES = (*DB_CLASS_RULES, *_shared_class_rules)
-    renderer.REPEAT_FILLS.update(DB_REPEAT_FILLS)
-    setattr(grammar, "TOKEN", DB_TOKEN)  # noqa: B010
-    for family in FAMILIES:
-        styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family)
-        styles.update(
-            {
+class _DatabricksWalk(Walk):
+    """Collects one Databricks form's drafts, classing its operands as its page does."""
+
+    def spec(self, *, action: str, node: Node | None = None, payload: str = "") -> Spec:
+        """The shared spec; a reserved-word spec carries its placeholder, which picks the word."""
+        if action == ACTION_RESERVED_WORD and node is not None and not payload:
+            payload = node.text
+        return super().spec(action=action, node=node, payload=payload)
+
+    def operand_class(self, name: str) -> str:
+        """The class the form's page gives the operand, else the shared rules' class."""
+        overrides: dict[str, str] = FORM_CLASSES.get(
+            _longest(form=self.form, keys=set(FORM_CLASSES)), {}
+        )
+        return overrides.get(name) or super().operand_class(name)
+
+
+class _DatabricksRenderer(Renderer):
+    """Renders one Databricks form's cases, quoting identifiers in backticks."""
+
+    def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
+        """The shared submissions, with the reserved word and its backticked twin (see README)."""
+        if spec.action != ACTION_RESERVED_WORD:
+            return super().submissions(spec=spec, depths=depths)
+        alias: bool = spec.payload in TABLE_ALIAS_PLACEHOLDERS
+        word: str = ALIAS_RESERVED_WORD if alias else RESERVED_WORD
+        self.reserved_word = word
+        found: list[Rendered] = super().submissions(spec=spec, depths=depths)
+        quoted: str = f'"{word}"'
+        return [
+            dataclasses.replace(
+                item,
+                sql=item.sql.replace(quoted, backticked(quoted)),
+                expect=item.expect if alias else EXPECT_ACCEPT,
+            )
+            for item in found
+        ]
+
+    def _token(self, *, node: Node, choices: Choices, dollar_quoted: bool = False) -> str:
+        """The shared token; a quoted-identifier fill in backticks (double quotes are strings)."""
+        text: str = super()._token(node=node, choices=choices, dollar_quoted=dollar_quoted)
+        quoted: str = str(getattr(choices, "quote", ""))
+        if quoted and quoted == grammar.placeholder_name(node):
+            return backticked(text)
+        return text
+
+    def _choices(self, spec: Spec) -> Choices:
+        """The shared choices; a dropped `(` drops its `)`; a marked call's operand is a number."""
+        choices: Choices = super()._choices(spec)
+        parts: tuple[Node, ...] | None = _call_parts(trees=self.trees, spec=spec)
+        if not parts:
+            return choices
+        choices = dataclasses.replace(choices, drop=choices.drop | {id(parts[-1])})
+        if spec.payload != BARE_OPERAND_FILL:
+            return choices
+        if (operand := _first_operand(nodes=parts[:-1], choices=choices)) is not None:
+            choices.replace[id(operand)] = BARE_OPERAND_FILL
+        return choices
+
+
+def databricks_config() -> DialectConfig:
+    """The shared config with the Databricks styles, tokens, classes, readers and limits."""
+    shared: DialectConfig = shared_config()
+    styles: dict[str, dict[str, FormStyle]] = {
+        family: {
+            f"{FORM_PREFIX}.{family}.": style(form="", family=family),
+            **{
                 form: style(form=form, family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS, *FORM_QUALIFY}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
-            }
-        )
-    setattr(obligations, "limit_drafts", db_limit_drafts)  # noqa: B010
-    setattr(obligations, "existing_ids", db_existing_ids)  # noqa: B010
-    setattr(Renderer, "_token", db_token)  # noqa: B010
-    setattr(Renderer, "submissions", db_submissions)  # noqa: B010
-    setattr(Walk, "spec", db_spec)  # noqa: B010
-    setattr(Walk, "token", db_walk_token)  # noqa: B010
-    setattr(derive, "_class_note", db_class_note)  # noqa: B010
-    setattr(Renderer, "_choices", db_choices)  # noqa: B010
-    setattr(obligations, "derive_trees", db_derive_trees)  # noqa: B010
-    setattr(obligations, "style_of", db_style_of)  # noqa: B010
+            },
+        }
+        for family in FAMILIES
+    }
+    return dataclasses.replace(
+        shared,
+        token=DB_TOKEN,
+        class_rules=(*DB_CLASS_RULES, *shared.class_rules),
+        repeat_fills={**shared.repeat_fills, **DB_REPEAT_FILLS},
+        family_styles=with_styles(config=shared, styles=styles),
+        walk=_DatabricksWalk,
+        renderer=_DatabricksRenderer,
+        class_note=db_class_note,
+        derive_trees=db_derive_trees,
+        style_of=db_style_of,
+        limit_drafts=db_limit_drafts,
+        existing_ids=db_existing_ids,
+    )
