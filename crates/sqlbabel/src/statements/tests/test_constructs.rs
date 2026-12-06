@@ -75,11 +75,14 @@ const WRITTEN_PROBED: &[&str] = &[
     "spelling:timestamp_without_time_zone",
 ];
 
-/// Keys of an ARRAY cast's target and its element types, and of a SELECT without FROM.
+/// Keys of an ARRAY, MAP or STRUCT cast's target and the types it holds, and of a SELECT without FROM.
 const ELEMENT_PROBED: &[&str] = &[
     "cast:ARRAY",
     "cast:BIGINT",
     "cast:DOUBLE",
+    "cast:MAP",
+    "cast:OBJECT",
+    "cast:STRING",
     "spelling:select_without_from",
 ];
 
@@ -445,6 +448,24 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             query: "SELECT CAST ( array ( x1 ) AS ARRAY<BIGINT> ) AS a , CAST ( NULL AS ARRAY<ARRAY<DOUBLE>> ) AS b FROM input ORDER BY ordinal",
             probed: ELEMENT_PROBED,
             expected_keys: &["cast:ARRAY", "cast:BIGINT", "cast:DOUBLE"],
+        },
+        ProbedConstructsTestCase {
+            description: "a MAP cast keys its key and value types, and the types an ARRAY value holds",
+            query: "SELECT CAST ( NULL AS MAP<STRING, ARRAY<DOUBLE>> ) AS m FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &["cast:ARRAY", "cast:DOUBLE", "cast:MAP", "cast:STRING"],
+        },
+        ProbedConstructsTestCase {
+            description: "a STRUCT cast keys its fields' types, and a MAP or ARRAY field's own",
+            query: "SELECT CAST ( NULL AS STRUCT < a : BIGINT , b : MAP < STRING , DOUBLE > > ) AS s FROM input ORDER BY ordinal",
+            probed: ELEMENT_PROBED,
+            expected_keys: &[
+                "cast:BIGINT",
+                "cast:DOUBLE",
+                "cast:MAP",
+                "cast:OBJECT",
+                "cast:STRING",
+            ],
         },
         ProbedConstructsTestCase {
             description: "a SELECT of expressions without FROM keys it",
