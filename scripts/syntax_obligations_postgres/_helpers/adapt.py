@@ -68,6 +68,7 @@ def style(*, form: str, family: str, typed: dict[str, str] | None = None) -> For
         fills={**(typed or {}), **FILLS, **FORM_FILLS.get(form, {})},
         elisions=FORM_ELISIONS.get(form, {}),
         terminate=False,
+        distinct_list_items=True,
     )
 
 

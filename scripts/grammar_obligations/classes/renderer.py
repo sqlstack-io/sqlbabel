@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 
 from scripts.grammar_obligations._helpers.elisions import elision_key, is_pure_elision
@@ -48,6 +49,7 @@ from scripts.grammar_obligations.constants import (
     HAND_DOCUMENTED,
     HAND_SIZE,
     HAND_SQL,
+    IDENTIFIER_CLASS,
     LABEL_SLOT,
     LIST_ITEM_KEYWORDS,
     LIST_SEPARATOR,
@@ -55,6 +57,7 @@ from scripts.grammar_obligations.constants import (
     NODE_CHOICE,
     NODE_OPTIONAL,
     NODE_TOKEN,
+    NUMBERED_FILL,
     ONE_OF_OPTIONS,
     OPEN_PAREN,
     OPENED,
@@ -93,6 +96,8 @@ class Renderer:
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
+        self._names: set[str] = set()
+        self._repeated: list[str] = []
 
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The submissions of a case spec; most specs give one, some give several."""
@@ -128,7 +133,9 @@ class Renderer:
                 )
             ]
         text: str = self.text(production=spec.production, choices=self._choices(spec))
-        return [Rendered(self.wrap(text), spec.expect, spec.stage)]
+        return [
+            Rendered(self.wrap(text), spec.expect, spec.stage, repeats=" ; ".join(self._repeated))
+        ]
 
     def wrap(self, text: str) -> str:
         """Prefix, opened cursors, text and suffix (`{label}` filled), after the declarations."""
@@ -156,6 +163,8 @@ class Renderer:
         self._used = {}
         self._keywords = []
         self._last_choice = None
+        self._names = set()
+        self._repeated = []
         joined: str = DOUBLED_STAGE_SIGIL.sub(
             "", " ".join(self._sequence(nodes=self.trees[production], choices=choices))
         )
@@ -405,7 +414,7 @@ class Renderer:
             if _emptied(node=node, choices=choices):
                 return [LIST_SEPARATOR]
             other: list[str] = self._other_branch(item=item, choices=choices)
-            repeated: list[str] = [",", *(other or [self._repeat(text) for text in item])]
+            repeated: list[str] = [",", *(other or self._copy(item))]
             return _without_dropped(written=repeated, branch=branch, choices=choices)
         rendered: list[str] = self._sequence(
             nodes=branch, choices=self._one_option(nodes=branch, choices=choices)
@@ -416,7 +425,7 @@ class Renderer:
                 if self.style.distinct_list_items
                 else []
             )
-            copied: list[str] = other or [self._repeat(text) for text in rendered]
+            copied: list[str] = other or self._copy(rendered)
             return [*rendered, LIST_SEPARATOR, *copied]
         return rendered
 
@@ -484,6 +493,19 @@ class Renderer:
             return False
         return clause.removeprefix(LIST_SEPARATOR).split() == self._last_choice[2]
 
+    def _copy(self, item: list[str]) -> list[str]:
+        """A copied list item; under `distinct_list_items` its names take the next number."""
+        copied: list[str] = [self._repeat(text) for text in item]
+        if not self.style.distinct_list_items:
+            return copied
+        distinct: list[str] = [
+            _next_fill(text) if text == original and text in self._names else text
+            for text, original in zip(copied, item, strict=True)
+        ]
+        if distinct == item and self._names.intersection(item):
+            self._repeated.append(" ".join(item))
+        return distinct
+
     def _repeat(self, text: str) -> str:
         """A copied list item, continued with its REPEAT_FILLS value when one is declared."""
         for (name, first), second in REPEAT_FILLS.items():
@@ -509,6 +531,8 @@ class Renderer:
             fill = CLASS_FILL.get(STRING_CLASS if node.token_kind == TOKEN_LITERAL else label, "v1")
         if self._used.get(name):
             fill = REPEAT_FILLS.get((name, fill), fill)
+        if self._in_other_branch and label == IDENTIFIER_CLASS and fill in self._used.get(name, []):
+            fill = _next_fill(fill)
         if choices.quote == name and node.token_kind == TOKEN_PLACEHOLDER:
             if QUOTE_MIXED_CASE and not any(char.islower() for char in fill):
                 fill = fill.lower()
@@ -516,6 +540,8 @@ class Renderer:
         fill = qualified(prefix=self.style.qualify.get(name, ""), text=fill)
         if dollar_quoted:
             fill = _dollar_body(fill)
+        if label == IDENTIFIER_CLASS:
+            self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         return fill
 
@@ -528,6 +554,12 @@ def _stage_glued(text: str) -> str:
         for pattern in STAGE_GLUES:
             text = pattern.sub(r"\1", text)
     return text
+
+
+def _next_fill(fill: str) -> str:
+    """A numbered name with its number moved on by one, as `v1` to `v2`; other fills unchanged."""
+    numbered: re.Match[str] | None = NUMBERED_FILL.fullmatch(fill)
+    return f"{numbered[1]}{int(numbered[2]) + 1}" if numbered else fill
 
 
 def _dollar_body(fill: str) -> str:
