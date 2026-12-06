@@ -515,6 +515,57 @@ MODEL_OPERAND_NAMES: tuple[str, ...] = (
     "`project_id.dataset.model`",
     "`project_id.dataset.model_name`",
 )
+BQML_OPTION_FORMS: tuple[str, ...] = tuple(
+    f"bq.functions.bqml.{name}"
+    for name in (
+        "ai-generate-embedding",
+        "ai-generate-table",
+        "ai-generate-text",
+        "ml-generate-embedding",
+        "ml-generate-text",
+        "ml-annotate-image",
+        "ml-process-document",
+        "ml-transcribe",
+        "ml-translate",
+        "ml-understand-text",
+    )
+)
+MODEL_PARAMS_FILL: str = '\'{"generationConfig": {"temperature": 0.2}}\''
+BQML_OPTION_FILLS: dict[str, str] = {
+    "task_type": "'RETRIEVAL_DOCUMENT'",
+    "output_dimensionality": "256",
+    "start_second": "0",
+    "end_second": "120",
+    "interval_seconds": "10",
+    "flatten_json_output": "TRUE",
+    "trial_id": "1",
+    "request_type": "'SHARED'",
+    "prompt": "'What is the weather in Seattle today?'",
+    "model_params": MODEL_PARAMS_FILL,
+    "temperature": "0.2",
+    "top_k": "40",
+    "top_p": "0.95",
+    "max_output_tokens": "8192",
+    "stop_sequences": "[ 'football' ]",
+    "ground_with_google_search": "TRUE",
+    "use_chat_mode": "TRUE",
+    "safety_settings": (
+        "[ STRUCT ( 'HARM_CATEGORY_DANGEROUS_CONTENT' AS category , "
+        "'BLOCK_ONLY_HIGH' AS threshold ) ]"
+    ),
+    "output_schema": "'image_description STRING'",
+    "encoding_type": "'UTF8'",
+    "vision_features": "'label_detection'",
+}
+BQML_OPTION_LITERALS: dict[str, str] = {
+    "'OPTION_NAME'": "'ANALYZE_SYNTAX'",
+    "'MODE_NAME'": "'TRANSLATE_TEXT'",
+    "'TARGET_LANGUAGE_CODE'": "'zh-CN'",
+    "'PROCESS_OPTIONS'": ('\'{"layout_config": {"chunking_config": {"chunk_size": 250}}}\''),
+    "'RECOGNITION_CONFIG'": (
+        '\'{"language_codes": ["en-US"], "model": "chirp", "auto_decoding_config": {}}\''
+    ),
+}
 MODEL_OPERANDS: dict[str, dict[str, str]] = {
     model: dict.fromkeys(MODEL_OPERAND_NAMES, f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.{model}`")
     for model in ("m3", "m4", "m5", "m6", "m7", "m8", "m9")
@@ -850,6 +901,7 @@ SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.aggregate.agg": {"measure_expression": "L_total_population"},
 }
 BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_LITERALS),
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
@@ -932,6 +984,7 @@ BQML_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
+    **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
     },
