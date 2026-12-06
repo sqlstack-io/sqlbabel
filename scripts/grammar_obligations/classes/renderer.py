@@ -502,12 +502,10 @@ class Renderer:
 
     def _copy(self, item: list[str]) -> list[str]:
         """A copied list item; under `distinct_list_items` its names take the next number."""
-        copied: list[str] = [self._repeat(text) for text in item]
         if not self.style.distinct_list_items:
-            return copied
+            return [self._repeat(text) for text in item]
         distinct: list[str] = [
-            _next_fill(text) if text == original and text in self._names else text
-            for text, original in zip(copied, item, strict=True)
+            _next_fill(text) if text in self._names else self._repeat(text) for text in item
         ]
         if distinct == item and self._names.intersection(item):
             self._repeated.append(" ".join(item))
