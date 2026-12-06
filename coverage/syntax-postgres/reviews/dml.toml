@@ -265,3 +265,29 @@ note = "Re-read after 8cad5c6f8 derived the keyword options inside named grammar
 "pg.dml.copy.from" = "866e7e04fe0d77e8db7b4bbd26672eada3acc2f12e46f4125e276959f14b894a"
 "pg.dml.copy.to" = "cc287bce74ba98925b1790342bdd1fe72d49c6a4bb283134a4a174f9d322f2bb"
 "pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"
+
+[[review]]
+id = "pg-dml-014"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T04:40:00Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.from",
+  "pg.dml.copy.to",
+  "pg.dml.merge",
+  "pg.dml.update",
+]
+note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build settles from the published receipts and wrote the case files in case-id order. These forms' cases change only in that field: semantic over a semantic_error receipt, runtime over a runtime_error receipt. For pg.dml.update the evidence also drops the hand case kd741e757cd7d, which cited o184 with o185's statement; o184 and o185 keep their own cases. Definitions, SQL, expectations and receipts are unchanged, so the earlier approvals stand."
+
+[review.fingerprints]
+"pg.dml.copy.from" = "c03067290f3d33fe3baf04ba9dc071601f3248da55b638ffab2faf058585b92b"
+"pg.dml.copy.to" = "b4d1fcf3a942bf727d8ebb9a3631e3fe41e06025e39e68a1b881969db1a388b9"
+"pg.dml.merge" = "655cbc11844172babf6269b384d111837c164b178ef594292966143b3ce6f17f"
+"pg.dml.update" = "095d3089483d4dfdda8e546b8d1f3b457ef58d124e666e8a2fda0bcf0f6831bc"
+
+[review.definitions]
+"pg.dml.copy.from" = "866e7e04fe0d77e8db7b4bbd26672eada3acc2f12e46f4125e276959f14b894a"
+"pg.dml.copy.to" = "cc287bce74ba98925b1790342bdd1fe72d49c6a4bb283134a4a174f9d322f2bb"
+"pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"
+"pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
