@@ -58,10 +58,6 @@ obligation = "db.expressions.object-type.t001"
 case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
 
 [[citation]]
-obligation = "db.expressions.object-type.t002"
-case = "cases/translation/expressions/object-type.pa.hand.toml#p002"
-
-[[citation]]
 obligation = "db.expressions.time-type.time.syntax.t001"
 case = "cases/translation/expressions/time-type.precision.pa.hand.toml#p001"
 
@@ -101,13 +97,6 @@ case = "cases/translation/functions/bracketsign.toml#t004_null_1"
 obligation = "db.functions.bracketsign.t012"
 case = "cases/translation/functions/bracketsign.toml#t007_wrong_kind"
 
-[[citation]]
-obligation = "db.functions.collate.t001"
-case = "cases/translation/functions/collate.binary-equal.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.collate.t002"
-case = "cases/translation/functions/collate.binary.pa.hand.toml#p001"
 
 [[citation]]
 obligation = "db.functions.counter-diff.t006"
@@ -157,6 +146,3 @@ case = "cases/translation/query/star.all.pe.hand.toml#p001"
 obligation = "db.query.star.t002"
 case = "cases/translation/query/star.all.pe.hand.toml#p002"
 
-[[citation]]
-obligation = "db.transaction_session.conf-mgmt-set.set-2.t001"
-case = "cases/translation/transaction_session/conf-mgmt-set.set-2.toml#e001"
