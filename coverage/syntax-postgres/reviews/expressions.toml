@@ -1572,3 +1572,104 @@ note = "Re-read after the distinct-list-items change, against evidence 1c686477 
 "pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "972fc6c6673c08095b568ff1cfa9e65866068037f3af0d1dd988d3f92b4b3a4e"
 "pg.expressions.sql-syntax-calling-funcs.named-notation" = "d7e90654fca9cb5caebb19b478d8c34cef63ff9d0c445a8f5210003f964d946c"
 "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "d099c7108210a9288bb41384692864966ef512d65d3aed104a652e5839342f8e"
+
+[[review]]
+id = "pg-expressions-026"
+family = "expressions"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.comparisons.in-list",
+  "pg.expressions.comparisons.not-in-list",
+  "pg.expressions.datetime.op-minus",
+  "pg.expressions.geometry.op-gt-caret",
+  "pg.expressions.geometry.op-hash",
+  "pg.expressions.geometry.op-lt-caret",
+  "pg.expressions.geometry.op-qmark-bar",
+  "pg.expressions.geometry.op-qmark-minus",
+  "pg.expressions.math.op-caret",
+  "pg.expressions.net.op-amp",
+  "pg.expressions.net.op-amp-amp",
+  "pg.expressions.net.op-bar",
+  "pg.expressions.net.op-gt-gt",
+  "pg.expressions.net.op-gt-gt-eq",
+  "pg.expressions.net.op-lt-lt",
+  "pg.expressions.net.op-lt-lt-eq",
+  "pg.expressions.net.op-minus",
+  "pg.expressions.sql-expressions.aggregate",
+  "pg.expressions.sql-expressions.aggregate-all",
+  "pg.expressions.sql-expressions.aggregate-distinct",
+  "pg.expressions.sql-expressions.aggregate-within-group",
+  "pg.expressions.sql-expressions.array-constructor",
+  "pg.expressions.sql-expressions.function-call",
+  "pg.expressions.sql-expressions.row-constructor",
+  "pg.expressions.sql-expressions.window-call-definition",
+  "pg.expressions.sql-expressions.window-call-name",
+  "pg.expressions.sql-syntax-calling-funcs.mixed-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals",
+]
+note = "Re-read after a later list item's literal value takes the next value, against evidence b8bbebde (from 6d4a57ee, receipts appended on postgres:18.6) and the pinned pages. Each replaced case was paired with its replacement by form, expectation and obligations: every pair has the same obligations, every accept case keeps its receipt phase and refusal reason up to quoted names and numbers or now gets further, and every reject case is still a syntax error. Each stepped value is a value of the type the page gives its position (option values, parameter defaults, array and row elements, function arguments), and GROUP BY, ORDER BY and DISTINCT ON positions are kept. Every required obligation is met. The earlier approvals stand. comparisons.in-list: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). comparisons.not-in-list: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). datetime.op-minus: later items step '2026-01-01' to '2026-01-02'; 1 accept case keeps its outcome (accepted, same reason). geometry.op-gt-caret: later items step '((0,0),(1,1))' to '((0,0),(2,2))'; 1 accept case keeps its outcome (accepted, same reason). geometry.op-hash: o017 and o018 move from the unchanged case to a new ( BOX '((0,0),(1,1))' # BOX '((0,0),(2,2))' ), accepted. geometry.op-lt-caret: later items step '((0,0),(1,1))' to '((0,0),(2,2))'; 1 accept case keeps its outcome (accepted, same reason). geometry.op-qmark-bar: later items step '(0,0)' to '(1,1)'; 1 accept case keeps its outcome (accepted, same reason). geometry.op-qmark-minus: later items step '(0,0)' to '(1,1)'; 1 accept case keeps its outcome (accepted, same reason). math.op-caret: o014 and o015 move from the unchanged ( 1.5 ^ 1.5 ) case to a new ( 1.5 ^ 2.5 ), accepted. net.op-amp: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-amp-amp: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-bar: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-gt-gt: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-gt-gt-eq: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-lt-lt: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-lt-lt-eq: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). net.op-minus: later items step '10.0.0.1' to '10.0.0.2'; 1 accept case keeps its outcome (accepted, same reason). sql-expressions.aggregate: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.aggregate-all: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.aggregate-distinct: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.aggregate-within-group: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.array-constructor: later items step 1 to 2, 1 to 3, 1 to 4; 5 accept cases keep their outcome (accepted, same reason); 3 reject cases stay syntax errors. sql-expressions.function-call: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.row-constructor: later items step 1 to 2, 1 to 3; 3 accept cases keep their outcome (accepted, same reason). sql-expressions.window-call-definition: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-expressions.window-call-name: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-syntax-calling-funcs.mixed-notation: later items step 1 to 2, 1 to 3, 1 to 4; 6 accept cases keep their outcome (semantic_error, same reason); 8 reject cases stay syntax errors. sql-syntax-calling-funcs.named-notation: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). sql-syntax-calling-funcs.named-notation-colon-equals: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason)."
+
+[review.fingerprints]
+"pg.expressions.comparisons.in-list" = "26c0b42870c1b7b7c567cacc80a1378840852c9ac001de0f611ecf16be60aded"
+"pg.expressions.comparisons.not-in-list" = "e986282e85a464c193bee7bdcfe160fd64eb1bf5e1ab84c5b6dde8cf6f531fa2"
+"pg.expressions.datetime.op-minus" = "77e74ecd7f6882bb38b905a84c909f831769a0d6b940003171a1f2eaafc58b55"
+"pg.expressions.geometry.op-gt-caret" = "548cd22f415f23c37abd2aa127ff3f29096e810a25679e97c597b1952aa33fd5"
+"pg.expressions.geometry.op-hash" = "c8dd7b09eb52c85b1260172dac2eb7e2a5e04adea7e901acb47113d63afd668b"
+"pg.expressions.geometry.op-lt-caret" = "dc0f25a43fa04cef09bec54f4f5cf621606bc8349c75290a217ee93933d1dcd2"
+"pg.expressions.geometry.op-qmark-bar" = "d4605a816dfc8e514ba6129804428cd8b34c6627796a1d120004493c3aefe38b"
+"pg.expressions.geometry.op-qmark-minus" = "6b45bc87272f02684e605e9f41959e4c104740669d05ab7a644e24c91dc2e4f9"
+"pg.expressions.math.op-caret" = "5bb7c3ee718a4967a4e696ed1a4697c0975de8f1465535d0d2a8c6e5b4110a91"
+"pg.expressions.net.op-amp" = "2344b86cfdd6c383fd3c71cecc9c631a79582d87532ecb643feb800973950d97"
+"pg.expressions.net.op-amp-amp" = "cf75f6928958784fe6da19ed624d0dd41f413aae889627b8a2feee0007cb4372"
+"pg.expressions.net.op-bar" = "391da6f259b36077276005183804f5b28a0f94150fd51fad0e657968e7047b57"
+"pg.expressions.net.op-gt-gt" = "7059d735a65a6dd4062e41a1e9504b21e1dbc5905d420a3e19ff6e7db77c2af4"
+"pg.expressions.net.op-gt-gt-eq" = "6a0a44895af8cf0c6b53d029bb99aaa9881f61bf654a7d40f26ad7d1690fe404"
+"pg.expressions.net.op-lt-lt" = "e6e6eb62e056482fd56034414a132e5d8a907127b2e1d7e9c092e9cce06a688d"
+"pg.expressions.net.op-lt-lt-eq" = "73a3fc986d7cb323f4dc9b706c083e1cc701fbc50a38d549182b1532296b37fa"
+"pg.expressions.net.op-minus" = "ce169b89e3c57697afeac93e559e5e7355ab05e4874e6257bccf85f176e4d7cf"
+"pg.expressions.sql-expressions.aggregate" = "3b7f6686cbad4646facca48418fd3d6959648e00fb5b915028337e867df85fa8"
+"pg.expressions.sql-expressions.aggregate-all" = "1e51d7203af1effd0f681cf058bef675a27204665d5c157bc4777f54ff09d8d0"
+"pg.expressions.sql-expressions.aggregate-distinct" = "13ffd044eebf195dc8e96202c62f808280b6913708d11244825e60e046dfdf6e"
+"pg.expressions.sql-expressions.aggregate-within-group" = "6b0626d282fc79aed303da515eb4eab6464ccb9f9444cec2e4b5ffe7a7bfbe2a"
+"pg.expressions.sql-expressions.array-constructor" = "0137745514fbe37396cdccefdf95844f3c50107cae4beb48cc46a61bd59e2e84"
+"pg.expressions.sql-expressions.function-call" = "a273dbef7aaa06b2781785ef91ad308bf6c982dfd33daf202d2092bcfbcba4a4"
+"pg.expressions.sql-expressions.row-constructor" = "cbc187642d04a7778e55df32fde5487127eeb522be89278e81d87d93a01a679b"
+"pg.expressions.sql-expressions.window-call-definition" = "d5138693b63bd0bc89bc31063a380fe1cd6e6d3ac1a2e8ec68c66f069b92b5cf"
+"pg.expressions.sql-expressions.window-call-name" = "a07cb9f0db25cce1656cc329715264fe8dc835889f2f71b11fb9f7864c9f1b45"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "138041272d48366b46045d607561aad2fdcb38207e03a6baa4b599574391c80d"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "4ab7ec4ad1dfaabd18059f4a65f56a6a8ed55624a89080a85e755ebcb11265d3"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "1a22750e9eb0ae126818a282f0e9306e2b2cb8f520d352017f8bdd863ad95bce"
+
+[review.definitions]
+"pg.expressions.comparisons.in-list" = "f03ac0fda74cd373efa77dbce7101713b28823c27ade188b0262d83a19c728f1"
+"pg.expressions.comparisons.not-in-list" = "4d9ddaa040c5c325e83792ac21309402c33e81fcc9208a229de54b741979a45c"
+"pg.expressions.datetime.op-minus" = "8994d8c8c18bc792dbdf5717ce933acaed512186a8a150876c1d73b9edecbadd"
+"pg.expressions.geometry.op-gt-caret" = "db0d8f2c1b451735f53985d64d94d1f57e3831ff4da1c6c24ec81124ef2d871d"
+"pg.expressions.geometry.op-hash" = "f7961d1993b037238c91a19441e395327ffac1b143c7ef5b9a5d685561b9fb38"
+"pg.expressions.geometry.op-lt-caret" = "3b6882a7c268702b310b704387c4d779a4c263bd4a67c10809d50b1e1cac08ee"
+"pg.expressions.geometry.op-qmark-bar" = "f267a4ea27ceb40bdeae46f661858a94d9fe3a5d39eaf71e584538ed0c7e0a12"
+"pg.expressions.geometry.op-qmark-minus" = "632073ef35649764275b03ee0d7ad7ef1ba3f29d0612f803ebdf0fb113149c96"
+"pg.expressions.math.op-caret" = "1f14d1c0354046d5b728c7df24fe3fbeca9fe76ba4fccd9a53f9fd29e21dee6e"
+"pg.expressions.net.op-amp" = "268489d51e25e2ad3adbe23f484231a22c3650592dd0e0293ddd9428780a3e5c"
+"pg.expressions.net.op-amp-amp" = "c15e1dcc689e7ffbd7a90ba9ea2cc608adf57d00dd2b94f37e489164afb3906a"
+"pg.expressions.net.op-bar" = "6ed9ab3684b3a3c8b730e8a4700b080d2431061e86be66771f8faa74569cb5cd"
+"pg.expressions.net.op-gt-gt" = "84bb7c7412cbd841eb857060a8ac7fcb6b7c84cc55565174b5a53bee8ce08e54"
+"pg.expressions.net.op-gt-gt-eq" = "484aaf06a79037495bc40dfeb7f57de1eb69bcddde2398a9ef67d0c343c4b5bd"
+"pg.expressions.net.op-lt-lt" = "0480fe096430c31e89dc46363def1eaab723c06f02467edac3e771a3b624771c"
+"pg.expressions.net.op-lt-lt-eq" = "561b05d43df7e2fe5575195b093a07613e97e2cea98acf92487db650ef8df3f0"
+"pg.expressions.net.op-minus" = "eae624b0a145dbcf5115a036fb33c8a1f99b01523cc1a2f691ed5d18f794b65a"
+"pg.expressions.sql-expressions.aggregate" = "be025658a836a093fb85b8d266b05fbfd1b999b6bef49d3a10df716872a546ca"
+"pg.expressions.sql-expressions.aggregate-all" = "923109143d533fbb68c111691693aad16ebd1f27ceb7e2d6eb3acc0e09ad7b81"
+"pg.expressions.sql-expressions.aggregate-distinct" = "4e4784bcf9488a026ae356c2ec7b244df3d85bc2cd93488d094be681bf96d26a"
+"pg.expressions.sql-expressions.aggregate-within-group" = "4702b7a0ebb9f374f3d3e268e5012dcb251e70a02da2161c624d1ae23c7b0491"
+"pg.expressions.sql-expressions.array-constructor" = "522ceb74156d2b81b2f5dd674dcdd5ef43b4dea88274b2f3a140d065a82e18c8"
+"pg.expressions.sql-expressions.function-call" = "557ad7ad4ba1f2018d35fbbb39bc97b2484adbdbb47ff16d67e1378da30b6080"
+"pg.expressions.sql-expressions.row-constructor" = "38da5acbeb7c00fefc3dc00560d75d7ce22570a70bca23db86f028c64203a2c6"
+"pg.expressions.sql-expressions.window-call-definition" = "b4482bef7e3b907ffab4f0be56c8336a326d8d09d52a005454812af97c004b46"
+"pg.expressions.sql-expressions.window-call-name" = "0970360856cd0c9c0f31122db264c7329e75387b204954fb5a89c86d8762b3c3"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "972fc6c6673c08095b568ff1cfa9e65866068037f3af0d1dd988d3f92b4b3a4e"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "d7e90654fca9cb5caebb19b478d8c34cef63ff9d0c445a8f5210003f964d946c"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "d099c7108210a9288bb41384692864966ef512d65d3aed104a652e5839342f8e"
