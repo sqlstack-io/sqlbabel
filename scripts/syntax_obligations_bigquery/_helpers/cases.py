@@ -20,7 +20,7 @@ from scripts.grammar_obligations._helpers.obligations import family_obligations,
 from scripts.grammar_obligations._helpers.render import style_of, submissions
 from scripts.grammar_obligations.constants import CLOSE_PAREN, KIND_EXTREME, OPEN_PAREN
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_obligations_bigquery._helpers.adapt import is_suppressed, suppress_rows
 from scripts.syntax_obligations_bigquery._helpers.fixtures import case_setup
@@ -57,6 +57,7 @@ from scripts.syntax_obligations_bigquery.models import FamilyPlan
 
 def family_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
@@ -73,8 +74,9 @@ def family_cases(  # noqa: PLR0913
         if draft.form not in trees or draft.spec is None:
             continue
         found: list[Rendered] = submissions(
+            config=config,
             trees=trees[draft.form],
-            style=style_of(family=family, form=draft.form),
+            style=style_of(config=config, family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )
@@ -168,7 +170,11 @@ def observed_reject(rendered: Rendered) -> Rendered:
 
 
 def withdrawn_texts(
-    *, family: str, drafts: list[Draft], trees: dict[str, list[tuple[Node, ...]]]
+    *,
+    config: DialectConfig,
+    family: str,
+    drafts: list[Draft],
+    trees: dict[str, list[tuple[Node, ...]]],
 ) -> list[tuple[str, str]]:
     """(form, SQL) of each reject text a `documented` suppression withdrew from the family."""
     texts: list[tuple[str, str]] = []
@@ -176,8 +182,9 @@ def withdrawn_texts(
         if draft.form not in trees or draft.spec is None:
             continue
         for rendered in submissions(
+            config=config,
             trees=trees[draft.form],
-            style=style_of(family=family, form=draft.form),
+            style=style_of(config=config, family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         ):
@@ -220,14 +227,15 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
 
 
 def family_rows(
-    *, root: Path, family: str, receipts: ReceiptView, withdrawn: Withdrawals
+    *, config: DialectConfig, root: Path, family: str, receipts: ReceiptView, withdrawn: Withdrawals
 ) -> FamilyPlan:
     """One family's obligation rows and cases, as the build would write them."""
     start: int = len(withdrawn.drafts)
-    numbered, trees, _, _, _ = family_obligations(root=root, family=family)
+    numbered, trees, _, _, _ = family_obligations(config=config, root=root, family=family)
     _check_keys(numbered)
     observed: list[Row] = suppress_rows(path=root / LIMITS_FILE, disposition=DISPOSITION_OBSERVE)
     cases, settle = family_cases(
+        config=config,
         family=family,
         numbered=numbered,
         trees=trees,
@@ -240,7 +248,9 @@ def family_rows(
         cases=cases,
         settle=frozenset(settle),
         withdrawn=tuple(
-            withdrawn_texts(family=family, drafts=withdrawn.drafts[start:], trees=trees)
+            withdrawn_texts(
+                config=config, family=family, drafts=withdrawn.drafts[start:], trees=trees
+            )
         ),
     )
 

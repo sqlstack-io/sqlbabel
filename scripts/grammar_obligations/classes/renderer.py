@@ -57,16 +57,12 @@ from scripts.grammar_obligations.constants import (
     NODE_OPTIONAL,
     NODE_TOKEN,
     NUMBERED_FILL,
-    ONE_OF_OPTIONS,
     OPEN_PAREN,
     OPENED,
     PROCEDURE_WRAPPER,
     QUERY_CLASS,
-    QUOTE_MIXED_CASE,
     QUOTED_WITHOUT_BLANK_NAMES,
-    REPEAT_FILLS,
     REPEAT_SLOT,
-    RESERVED_WORD,
     SET_ANCHOR_PREFERENCE,
     SET_KEYWORDS,
     SINGLE_CHARACTER_LITERAL_LENGTH,
@@ -82,15 +78,26 @@ from scripts.grammar_obligations.constants import (
     TOKEN_PLACEHOLDER,
     TOKEN_PUNCT,
 )
-from scripts.grammar_obligations.models import Choices, FormStyle, Node, Rendered, Spec
+from scripts.grammar_obligations.models import (
+    Choices,
+    DialectConfig,
+    FormStyle,
+    Node,
+    Rendered,
+    Spec,
+)
 
 
 class Renderer:
     """Renders the cases of one form."""
 
-    def __init__(self, *, trees: list[tuple[Node, ...]], style: FormStyle) -> None:
+    def __init__(
+        self, *, trees: list[tuple[Node, ...]], style: FormStyle, config: DialectConfig
+    ) -> None:
         self.trees: list[tuple[Node, ...]] = trees
         self.style: FormStyle = style
+        self.config: DialectConfig = config
+        self.reserved_word: str = config.reserved_word
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
@@ -130,8 +137,8 @@ class Renderer:
                     expect,
                 )
                 for word, expect in (
-                    (RESERVED_WORD, EXPECT_REJECT),
-                    (f'"{RESERVED_WORD}"', EXPECT_ACCEPT),
+                    (self.reserved_word, EXPECT_REJECT),
+                    (f'"{self.reserved_word}"', EXPECT_ACCEPT),
                 )
             ]
         text: str = self.text(production=spec.production, choices=self._choices(spec))
@@ -148,7 +155,7 @@ class Renderer:
         opened: str = "".join(
             f"OPEN {name} ; "
             for name in dict.fromkeys(self._used.get(self.style.opens, []))
-            if name != RESERVED_WORD
+            if name != self.reserved_word
         )
         if self.style.embedded:
             text = text.rstrip().removesuffix(STATEMENT_TERMINATOR).rstrip()
@@ -175,7 +182,8 @@ class Renderer:
         staged: str = _stage_glued(GLUED_INFIX_LEFT.sub("!", glued))
         keywords: set[str] = set(self._keywords)
         return STAGE_KEYWORD.sub(
-            lambda m: f"{m[1]} {m[2]}" if m[2] in keywords - {RESERVED_WORD} else m[0], staged
+            lambda m: f"{m[1]} {m[2]}" if m[2] in keywords - {self.reserved_word} else m[0],
+            staged,
         )
 
     def _declarations(self) -> str:
@@ -184,7 +192,7 @@ class Renderer:
         seen: set[str] = set()
         for name, template in self.style.uses.items():
             for used in self._used.get(name, []):
-                if used in seen or used == RESERVED_WORD or used in BUILTIN_NAMES:
+                if used in seen or used == self.reserved_word or used in BUILTIN_NAMES:
                     continue
                 seen.add(used)
                 parts.append(f"{template.replace('{}', used)} ;")
@@ -363,10 +371,12 @@ class Renderer:
         """A replaced operand's text, or an expanded one's grammar rendered in its place."""
         key: int = id(node)
         if key in choices.expand:
-            return self._sequence(nodes=parse(choices.expand[key]), choices=Choices())
+            return self._sequence(
+                nodes=parse(production=choices.expand[key], config=self.config), choices=Choices()
+            )
         text: str = choices.replace[key]
         name: str = placeholder_name(node)
-        if text in (RESERVED_WORD, f'"{RESERVED_WORD}"'):
+        if text in (self.reserved_word, f'"{self.reserved_word}"'):
             self._used.setdefault(name, []).append(text)
         elif name:
             self._token(node=node, choices=Choices())
@@ -442,8 +452,7 @@ class Renderer:
             return [*rendered, LIST_SEPARATOR, *copied]
         return rendered
 
-    @staticmethod
-    def _one_option(*, nodes: tuple[Node, ...], choices: Choices) -> Choices:
+    def _one_option(self, *, nodes: tuple[Node, ...], choices: Choices) -> Choices:
         """Choices writing the first option when `nodes` hold only unwritten options."""
         options: list[Node] = [node for node in nodes if not is_pure_elision(node)]
         while len(options) == 1 and options[0].kind == NODE_CHOICE:
@@ -451,7 +460,7 @@ class Renderer:
                 break
             options = [node for node in options[0].branches[0] if not is_pure_elision(node)]
         if (
-            not ONE_OF_OPTIONS
+            not self.config.one_of_options
             or choices.full
             or not options
             or any(node.kind != NODE_OPTIONAL for node in options)
@@ -549,7 +558,7 @@ class Renderer:
 
     def _repeat(self, text: str) -> str:
         """A copied list item, continued with its REPEAT_FILLS value when one is declared."""
-        for (name, first), second in REPEAT_FILLS.items():
+        for (name, first), second in self.config.repeat_fills.items():
             if first == text and text in self._used.get(name, []):
                 return second
         return text
@@ -567,13 +576,13 @@ class Renderer:
         fill: str = self.style.fills.get(name) or NAME_FILL.get(name) or ""
         if node.token_kind == TOKEN_LITERAL and fill and not fill.startswith("'"):
             fill = ""
-        label: str = operand_class(name)
+        label: str = operand_class(name=name, config=self.config)
         if not fill:
             fill = CLASS_FILL.get(STRING_CLASS if node.token_kind == TOKEN_LITERAL else label, "v1")
         if self._used.get(name):
-            fill = REPEAT_FILLS.get((name, fill), fill)
+            fill = self.config.repeat_fills.get((name, fill), fill)
         if choices.quote == name and node.token_kind == TOKEN_PLACEHOLDER:
-            if QUOTE_MIXED_CASE and not any(char.islower() for char in fill):
+            if self.config.quote_mixed_case and not any(char.islower() for char in fill):
                 fill = fill.lower()
             fill = f'"{fill}Q"' if name in QUOTED_WITHOUT_BLANK_NAMES else f'"{fill} Q"'
         prefix: str = self.style.qualify.get(name, "")
