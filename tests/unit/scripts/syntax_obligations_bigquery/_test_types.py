@@ -99,3 +99,10 @@ class CheckTestCase:
     new: str
     expected_code: int
     expected_stale: int
+
+
+@dataclass(frozen=True)
+class OneProcessTestCase:
+    description: str
+    files: tuple[str, ...]
+    expected_code: int
