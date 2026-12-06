@@ -19,10 +19,12 @@ from scripts.grammar_obligations._helpers.cases import (
 )
 from scripts.grammar_obligations._helpers.obligations import family_obligations, obligation_rows
 from scripts.grammar_obligations._helpers.render import style_of, submissions
+from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.constants import KIND_EXTREME
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
+from scripts.syntax_obligations_clickhouse._helpers.adapt import install
 from scripts.syntax_obligations_clickhouse.constants import (
     CAPTURE,
     CASES_DIR,
@@ -31,6 +33,7 @@ from scripts.syntax_obligations_clickhouse.constants import (
     FAMILIES,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
+    RECEIPTS_DIR,
     SESSION,
     SETUP,
     STAGE_KEY,
@@ -200,3 +203,14 @@ def _unexpected_files(*, root: Path, evidence: Path, expected: list[Path]) -> li
         for base, path in committed
         if path.is_file() and path.relative_to(base) not in expected
     ]
+
+
+@isolated_shared_state()
+def planned_families(*, root: Path, evidence: Path) -> dict[str, tuple[list[Row], list[Row]]]:
+    """Every family's obligations and cases, as the build would write them."""
+    install()
+    receipts: ReceiptView = receipt_view(evidence / RECEIPTS_DIR)
+    return {
+        family: family_rows(root=root, evidence=evidence, family=family, receipts=receipts)
+        for family in FAMILIES
+    }
