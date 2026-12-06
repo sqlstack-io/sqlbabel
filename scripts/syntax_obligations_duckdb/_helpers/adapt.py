@@ -10,7 +10,13 @@ from pathlib import Path
 
 from scripts.grammar_obligations._helpers import ids, obligations
 from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
-from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
+from scripts.grammar_obligations.constants import (
+    ACTION_HAND,
+    HAND_CASE_KEYS,
+    PAIR_SIZE,
+    SIBLING_MARKER,
+)
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
@@ -40,9 +46,9 @@ _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
 
 def style(*, form: str, family: str) -> FormStyle:
     """The submission style of a family prefix or of one form, by its longest context prefix."""
-    owners: list[str] = [key for key in FORM_CONTEXTS if form.startswith(key)]
+    owners: list[str] = [key for key in FORM_CONTEXTS if names_form(key=key, form=form)]
     context: tuple[str, str] = (
-        FORM_CONTEXTS[max(owners, key=len)] if owners else FAMILY_CONTEXTS[family]
+        FORM_CONTEXTS[max(owners, key=stem_length)] if owners else FAMILY_CONTEXTS[family]
     )
     prefix, suffix = context
     return FormStyle(
@@ -142,7 +148,7 @@ def duckdb_config() -> DialectConfig:
         styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
-                form: style(form=form, family=family)
+                form: style(form=form.removesuffix(SIBLING_MARKER), family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },

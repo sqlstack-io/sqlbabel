@@ -220,7 +220,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
     "ch.utility.system.unfreeze": {"backup_name": "'b1'"},
     "ch.utility.show.settings-like-ilike": {"name": "'max%'"},
-    "ch.functions.table.generate": {"structure": "'c1 Int32'"},
+    "ch.functions.table.generate*": {"structure": "'c1 Int32'"},
     "ch.ddl.create.view.create-view-as-select.parameterized-view": {
         "view": "v3",
         "datatype1": "Int32",
@@ -237,7 +237,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "where_expression_to_select_from_system.processes_query": "query_id = '1'",
         "where_expression_to_select_from_system.mutations_query": "mutation_id = '1'",
     },
-    "ch.functions.other.formatquery": {"query": "'SELECT 1'"},
+    "ch.functions.other.formatquery*": {"query": "'SELECT 1'"},
     "ch.functions.table.fuzzquery": {"query": "'SELECT 1'"},
     "ch.query.select.with.as": {"subquery_expression": "( SELECT 1 )"},
     "ch.query.select.array-join": {"left_subquery": "t1"},
@@ -287,7 +287,7 @@ COLUMN_TYPE_CONTEXT: tuple[str, str] = ("CREATE TABLE t3 ( ", " ) ENGINE = Memor
 TABLE_FUNCTION_CONTEXT: tuple[str, str] = ("SELECT * FROM ", "")
 DICTIONARY_HEAD: str = "CREATE DICTIONARY d1 ( c1 UInt64 ) PRIMARY KEY c1 "
 FORM_CONTEXTS: dict[str, tuple[str, str]] = {
-    "ch.query.select.limit": CLAUSE_CONTEXT,
+    "ch.query.select.limit*": CLAUSE_CONTEXT,
     "ch.query.select.offset": CLAUSE_CONTEXT,
     "ch.query.select.order-by": CLAUSE_CONTEXT,
     "ch.query.select.columns": ("SELECT ", " FROM t1"),
@@ -303,15 +303,15 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.ddl.create.table.gcd": ("CREATE TABLE t3 ( c3 Int32 CODEC ( ", " ) ) ENGINE = Memory"),
     "ch.ddl.dictionaries.dictget": VALUE_CONTEXT,
     "ch.ddl.dictionaries.ip-trie": VALUE_CONTEXT,
-    "ch.ddl.dictionaries.layout": (
+    "ch.ddl.dictionaries.layout*": (
         DICTIONARY_HEAD + "SOURCE ( NULL ( ) ) ",
         " LIFETIME ( 0 )",
     ),
-    "ch.ddl.dictionaries.lifetime": (
+    "ch.ddl.dictionaries.lifetime*": (
         DICTIONARY_HEAD + "SOURCE ( NULL ( ) ) LAYOUT ( FLAT ( ) ) ",
         "",
     ),
-    "ch.ddl.dictionaries.source": (DICTIONARY_HEAD, " LAYOUT ( FLAT ( ) ) LIFETIME ( 0 )"),
+    "ch.ddl.dictionaries.source*": (DICTIONARY_HEAD, " LAYOUT ( FLAT ( ) ) LIFETIME ( 0 )"),
     "ch.functions.table.": TABLE_FUNCTION_CONTEXT,
     "ch.expressions.type.": TYPE_CONTEXT,
     "ch.expressions.type.dynamic": COLUMN_TYPE_CONTEXT,
@@ -398,7 +398,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
         "where_expression_to_select_from_system.processes_query": "expression",
         "where_expression_to_select_from_system.mutations_query": "expression",
     },
-    "ch.functions.other.formatquery": {"query": "string_literal"},
+    "ch.functions.other.formatquery*": {"query": "string_literal"},
     "ch.functions.table.fuzzquery": {"query": "string_literal"},
     "ch.query.select.with.as": {"subquery_expression": "operand"},
     "ch.query.select.array-join": {"left_subquery": "operand"},
@@ -406,7 +406,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.utility.check-table": {"part_name": "string_literal"},
     "ch.utility.system.unfreeze": {"backup_name": "string_literal"},
     "ch.utility.show.settings-like-ilike": {"name": "string_literal"},
-    "ch.functions.table.generate": {"structure": "string_literal"},
+    "ch.functions.table.generate*": {"structure": "string_literal"},
     "ch.functions.table.mysql": {"replace_query": "expression"},
     **dict.fromkeys(
         ("ch.query.select.except.from-except-select-from", "ch.query.select.intersect"),

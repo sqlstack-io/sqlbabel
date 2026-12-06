@@ -130,6 +130,8 @@ class DialectConfig:
     one_of_options: bool
     repeat_fills: Mapping[tuple[str, str], str]
     reserved_word: str
+    position_clauses: frozenset[tuple[str, ...]]
+    position_words: frozenset[str]
     lexical_wrong: Mapping[str, str]
     lexically_distinct_wrong_fill: Mapping[str, str]
     family_styles: Mapping[str, Mapping[str, FormStyle]]

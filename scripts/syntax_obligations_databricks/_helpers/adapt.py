@@ -11,6 +11,7 @@ from pathlib import Path
 
 from scripts.grammar_obligations._helpers import derive, grammar, ids, obligations, render
 from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
 from scripts.grammar_obligations.classes.renderer import Renderer
 from scripts.grammar_obligations.classes.walk import Walk
 from scripts.grammar_obligations.constants import (
@@ -26,6 +27,7 @@ from scripts.grammar_obligations.constants import (
     OPEN_PAREN,
     PAIR_SIZE,
     RESERVED_WORD,
+    SIBLING_MARKER,
     TOKEN_KEYWORD,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
@@ -69,8 +71,8 @@ _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
 
 def _longest(*, form: str, keys: set[str]) -> str:
     """The longest key that is a prefix of the form, or the empty string."""
-    owners: list[str] = [key for key in keys if form.startswith(key)]
-    return max(owners, key=len) if owners else ""
+    owners: list[str] = [key for key in keys if names_form(key=key, form=form)]
+    return max(owners, key=stem_length) if owners else ""
 
 
 def style(*, form: str, family: str) -> FormStyle:
@@ -306,7 +308,7 @@ def databricks_config() -> DialectConfig:
         styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
-                form: style(form=form, family=family)
+                form: style(form=form.removesuffix(SIBLING_MARKER), family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS, *FORM_QUALIFY}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },
