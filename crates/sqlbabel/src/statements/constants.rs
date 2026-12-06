@@ -36,6 +36,13 @@ pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 pub const SPELLING: &str = "spelling:";
 /// The prefix of a cast target's construct key, which an input column's type adds.
 pub const CAST_PREFIX: &str = "cast:";
+/// The Snowflake calls whose `AS` names a cast's target type.
+pub const CAST_CALLS: [&str; 2] = ["CAST", "TRY_CAST"];
+/// The keyword that names a cast's target type inside its call, and an alias outside it.
+pub const AS_KEYWORD: &str = "AS";
+/// The Snowflake cast types whose keys the written type name gives, in place of the tree's.
+pub const WRITTEN_CAST_TYPES: [&str; 6] =
+    ["NUMBER", "DECIMAL", "FLOAT", "DOUBLE", "VARCHAR", "STRING"];
 /// The key prefix of a plain function call.
 pub const CALL: &str = "call:";
 /// The key prefix of a function call over a window.

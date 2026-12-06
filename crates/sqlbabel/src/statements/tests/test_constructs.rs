@@ -7,6 +7,16 @@ use crate::statements::tests::test_types::{
     ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase,
 };
 
+/// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
+const SNOWFLAKE_CAST_PROBED: &[&str] = &[
+    "cast:DECIMAL",
+    "cast:DOUBLE",
+    "cast:FLOAT",
+    "cast:NUMBER",
+    "cast:STRING",
+    "cast:VARCHAR",
+];
+
 /// Keys of a Databricks query and of the input fixture around it: clauses, a Databricks-only operator, the fixture's WITH and VALUES.
 const PROBED: &[&str] = &[
     "clause:order_by",
@@ -391,7 +401,7 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
 }
 
 #[test]
-fn given_a_snowflake_case_when_reading_constructs_then_the_input_fixture_keys_nothing() {
+fn given_a_snowflake_case_when_reading_constructs_then_its_own_casts_key_the_types_they_write() {
     let test_cases = [
         ProbedConstructsTestCase {
             description: "the fixture's WITH, UNION ALL and CASTs key nothing when the query has none of its own",
@@ -410,6 +420,48 @@ fn given_a_snowflake_case_when_reading_constructs_then_the_input_fixture_keys_no
                 "node:cast",
                 "node:union",
             ],
+        },
+        ProbedConstructsTestCase {
+            description: "NUMBER with a precision and scale keys number, not the decimal it parses to",
+            query: "SELECT CAST ( k AS NUMBER ( 38 , 0 ) ) AS r FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:NUMBER"],
+        },
+        ProbedConstructsTestCase {
+            description: "DECIMAL, DEC and NUMERIC key decimal, through CAST, TRY_CAST and ::",
+            query: "SELECT k::DECIMAL ( 10 , 2 ) AS a , CAST ( k AS DEC ) AS b , TRY_CAST ( '1' AS NUMERIC ( 5 ) ) AS c FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:DECIMAL"],
+        },
+        ProbedConstructsTestCase {
+            description: "DOUBLE, DOUBLE PRECISION and REAL key double, not float",
+            query: "SELECT k::DOUBLE AS a , CAST ( k AS DOUBLE PRECISION ) AS b , CAST ( k AS REAL ) AS c FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:DOUBLE"],
+        },
+        ProbedConstructsTestCase {
+            description: "FLOAT, FLOAT4 and FLOAT8 key float",
+            query: "SELECT k::FLOAT AS a , CAST ( k AS FLOAT4 ) AS b , CAST ( k AS FLOAT8 ) AS c FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:FLOAT"],
+        },
+        ProbedConstructsTestCase {
+            description: "VARCHAR keys varchar",
+            query: "SELECT CAST ( k AS VARCHAR ( 10 ) ) AS r FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:VARCHAR"],
+        },
+        ProbedConstructsTestCase {
+            description: "STRING, TEXT, VARCHAR2, NVARCHAR and NVARCHAR2 key string, not varchar",
+            query: "SELECT k::STRING AS a , CAST ( k AS TEXT ) AS b , CAST ( k AS VARCHAR2 ( 5 ) ) AS c , CAST ( k AS NVARCHAR ) AS d , CAST ( k AS NVARCHAR2 ) AS e FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &["cast:STRING"],
+        },
+        ProbedConstructsTestCase {
+            description: "an alias named like a type, inside a cast's operand or beside it, keys no type",
+            query: "SELECT CAST ( ( SELECT 1 AS dec ) AS INT ) AS number , k AS text FROM input ORDER BY ordinal",
+            probed: SNOWFLAKE_CAST_PROBED,
+            expected_keys: &[],
         },
     ];
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
