@@ -91,3 +91,35 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
     ]
 
     assert sql == test_case.expected_sql, test_case.description
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DistinctListTestCase(
+            description="a copied list item names the next identifier",
+            grammar="G <table_name> [ , ... ]",
+            expected_sql=["G v1 , v2"],
+        ),
+        DistinctListTestCase(
+            description="the next branch of a list names the next identifier",
+            grammar="G { OLD AS <alias> | NEW AS <alias> } [ , ... ]",
+            expected_sql=["G OLD AS v1 , NEW AS v2"],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_distinct_list_items_when_a_list_continues_then_it_names_a_distinct_identifier(
+    test_case: DistinctListTestCase,
+) -> None:
+    _, trees, _ = derive_trees(form="sf.functions.g", grammar=[test_case.grammar])
+    style: FormStyle = FormStyle(prefix="", suffix="", terminate=False, distinct_list_items=True)
+
+    sql: list[str] = [
+        case.sql
+        for case in submissions(
+            trees=trees, style=style, spec=Spec(ACTION_ALL_OPTIONS, 0), depths=()
+        )
+    ]
+
+    assert sql == test_case.expected_sql, test_case.description
