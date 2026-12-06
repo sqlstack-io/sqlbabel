@@ -484,6 +484,34 @@ h3 {
 	white-space: pre;
 }
 
+/* On a narrow screen long lines wrap at words, each continuing at its hanging indent
+   (terminal-wrap.js), so nothing runs past the edge. */
+.terminal.wraps .ln {
+	display: block;
+}
+
+.terminal.wraps .nobreak {
+	white-space: nowrap;
+}
+
+@media (max-width: 880px) {
+	.terminal.wraps {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.terminal.wraps .ln {
+		padding-left: var(--hang);
+		text-indent: calc(-1 * var(--hang));
+	}
+
+	.terminal.wraps .ln.marked {
+		overflow: hidden;
+		white-space: pre;
+		text-overflow: ellipsis;
+	}
+}
+
 .terminal .cmd {
 	color: var(--foreground);
 	font-weight: 500;
