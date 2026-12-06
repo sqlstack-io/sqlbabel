@@ -7281,95 +7281,89 @@ target = "<QUERY_STATEMENT> #4"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o129"
+id = "bq.functions.bqml.ai-generate-embedding.o193"
 kind = "option_present"
 required = true
-target = "[ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+target = "[ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o130"
+id = "bq.functions.bqml.ai-generate-embedding.o194"
 kind = "option_absent"
 required = true
-target = "[ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+target = "[ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o131"
+id = "bq.functions.bqml.ai-generate-embedding.o195"
 kind = "alternative"
 required = true
-target = "{ <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS… → <START_SECOND> AS START_SECOND"
+target = "{ <START_SECOND> AS START_SECOND , <END_SECOND> AS… → <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o132"
+id = "bq.functions.bqml.ai-generate-embedding.o196"
 kind = "alternative"
 required = true
-target = "{ <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS… → <END_SECOND> AS END_SECOND"
+target = "{ <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |… → <INTERVAL_SECONDS> AS INTERVAL_SECONDS"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o133"
+id = "bq.functions.bqml.ai-generate-embedding.o197"
 kind = "alternative"
 required = true
-target = "{ <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |… → <INTERVAL_SECONDS> AS INTERVAL_SECONDS"
+target = "{ <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |… → <OUTPUT_DIMENSIONALITY> AS OUTPUT_DIMENSIONALITY"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o134"
-kind = "alternative"
-required = true
-target = "{ <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |… → <OUTPUT_DIMENSIONALITY> AS OUTPUT_DIMENSIONALITY"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o135"
+id = "bq.functions.bqml.ai-generate-embedding.o198"
 kind = "required_operand_missing"
 required = true
-target = "<START_SECOND> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<START_SECOND> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "omit <START_SECOND>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o136"
+id = "bq.functions.bqml.ai-generate-embedding.o199"
 kind = "operand_type_class"
 required = true
-target = "<START_SECOND> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<START_SECOND> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o137"
+id = "bq.functions.bqml.ai-generate-embedding.o200"
 kind = "required_operand_missing"
 required = true
-target = "<END_SECOND> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<END_SECOND> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "omit <END_SECOND>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o138"
+id = "bq.functions.bqml.ai-generate-embedding.o201"
 kind = "operand_type_class"
 required = true
-target = "<END_SECOND> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<END_SECOND> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o139"
+id = "bq.functions.bqml.ai-generate-embedding.o202"
 kind = "required_operand_missing"
 required = true
-target = "<INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "omit <INTERVAL_SECONDS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o140"
+id = "bq.functions.bqml.ai-generate-embedding.o203"
 kind = "operand_type_class"
 required = true
-target = "<INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o141"
+id = "bq.functions.bqml.ai-generate-embedding.o204"
 kind = "required_operand_missing"
 required = true
-target = "<OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "omit <OUTPUT_DIMENSIONALITY>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o142"
+id = "bq.functions.bqml.ai-generate-embedding.o205"
 kind = "operand_type_class"
 required = true
-target = "<OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
+target = "<OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS…"
 note = "a valid operand"
 
 [[obligation]]
@@ -7457,6 +7451,18 @@ kind = "required_operand_missing"
 required = true
 target = "<`PROJECT_ID.DATASET.MODEL_NAME`> #6"
 note = "omit <`PROJECT_ID.DATASET.MODEL_NAME`>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-generate-embedding.o206"
+kind = "option_present"
+required = true
+target = "[ , STRUCT ( [ <TRIAL_ID> AS TRIAL_ID ] ) ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-generate-embedding.o207"
+kind = "option_absent"
+required = true
+target = "[ , STRUCT ( [ <TRIAL_ID> AS TRIAL_ID ] ) ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-generate-embedding.o149"
@@ -7641,52 +7647,52 @@ required = true
 note = "the form without its required STRUCT after , #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o159"
+id = "bq.functions.bqml.ai-generate-embedding.o208"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required AS in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o160"
+id = "bq.functions.bqml.ai-generate-embedding.o209"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required START_SECOND in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required START_SECOND in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o161"
+id = "bq.functions.bqml.ai-generate-embedding.o210"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <END_SECOND> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required AS in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |… #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o162"
+id = "bq.functions.bqml.ai-generate-embedding.o211"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required END_SECOND in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required END_SECOND in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o163"
+id = "bq.functions.bqml.ai-generate-embedding.o212"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required AS after <INTERVAL_SECONDS> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o164"
+id = "bq.functions.bqml.ai-generate-embedding.o213"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required INTERVAL_SECONDS in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required INTERVAL_SECONDS in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o165"
+id = "bq.functions.bqml.ai-generate-embedding.o214"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required AS after <OUTPUT_DIMENSIONALITY> in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o166"
+id = "bq.functions.bqml.ai-generate-embedding.o215"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required OUTPUT_DIMENSIONALITY in [ { <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
+note = "the form without its required OUTPUT_DIMENSIONALITY in [ { <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND | <INTERVAL_SECONDS> AS INTERVAL_SECONDS |…"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-generate-embedding.o104"
@@ -7737,10 +7743,16 @@ required = true
 note = "the form without its required MODEL after ( #5"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-generate-embedding.o111"
+id = "bq.functions.bqml.ai-generate-embedding.o216"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required STRUCT after , #4"
+note = "the form without its required STRUCT in [ , STRUCT ( [ <TRIAL_ID> AS TRIAL_ID ] ) ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-generate-embedding.o217"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ( in [ , STRUCT ( [ <TRIAL_ID> AS TRIAL_ID ] ) ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-generate-embedding.o169"
@@ -7753,6 +7765,12 @@ id = "bq.functions.bqml.ai-generate-embedding.o170"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required TRIAL_ID in [ <TRIAL_ID> AS TRIAL_ID ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-generate-embedding.o218"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ , STRUCT ( [ <TRIAL_ID> AS TRIAL_ID ] ) ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-generate-embedding.o114"
@@ -10884,13 +10902,6 @@ target = "<column_to_search>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-search.o009"
-kind = "required_operand_missing"
-required = true
-target = "<query_value>"
-note = "omit <query_value>"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-search.o010"
 kind = "operand_type_class"
 required = true
@@ -10898,17 +10909,29 @@ target = "<query_value>"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-search.o011"
+id = "bq.functions.bqml.ai-search.o050"
+kind = "option_present"
+required = true
+target = "[ , mode => <mode_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o051"
+kind = "option_absent"
+required = true
+target = "[ , mode => <mode_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o052"
 kind = "required_operand_missing"
 required = true
-target = "<mode_value>"
+target = "<mode_value> in [ , mode => <mode_value> ]"
 note = "omit <mode_value>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-search.o012"
+id = "bq.functions.bqml.ai-search.o053"
 kind = "operand_type_class"
 required = true
-target = "<mode_value>"
+target = "<mode_value> in [ , mode => <mode_value> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -11046,10 +11069,10 @@ required = true
 note = "the form without its required { TABLE <base_table> | ( <base_table_query> ) }"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-search.o029"
+id = "bq.functions.bqml.ai-search.o054"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required mode"
+note = "the form without its required mode in [ , mode => <mode_value> ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-search.o030"
@@ -13717,154 +13740,89 @@ target = "<TIME_SERIES_QUERY_STATEMENT> in [ , { TABLE <`PROJECT_ID.DATASET.TIME
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o322"
+id = "bq.functions.bqml.ml-evaluate.o581"
 kind = "option_present"
 required = true
-target = "[ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
+target = "[ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o323"
+id = "bq.functions.bqml.ml-evaluate.o582"
 kind = "option_absent"
 required = true
-target = "[ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
+target = "[ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o324"
+id = "bq.functions.bqml.ml-evaluate.o583"
 kind = "alternative"
 required = true
-target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ ,… → <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
+target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON |… → <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o325"
+id = "bq.functions.bqml.ml-evaluate.o584"
 kind = "alternative"
 required = true
-target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ ,… → <HORIZON> AS HORIZON [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
+target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS… → <HORIZON> AS HORIZON"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o326"
+id = "bq.functions.bqml.ml-evaluate.o585"
 kind = "alternative"
 required = true
-target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ ,… → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
+target = "{ <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON |… → <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o327"
+id = "bq.functions.bqml.ml-evaluate.o586"
 kind = "required_operand_missing"
 required = true
-target = "<PERFORM_AGGREGATION> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ ,…"
+target = "<PERFORM_AGGREGATION> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL>…"
 note = "omit <PERFORM_AGGREGATION>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o328"
+id = "bq.functions.bqml.ml-evaluate.o587"
 kind = "operand_type_class"
 required = true
-target = "<PERFORM_AGGREGATION> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ ,…"
+target = "<PERFORM_AGGREGATION> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL>…"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o329"
-kind = "option_present"
-required = true
-target = "[ , <HORIZON> AS HORIZON ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o330"
-kind = "option_absent"
-required = true
-target = "[ , <HORIZON> AS HORIZON ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o331"
+id = "bq.functions.bqml.ml-evaluate.o588"
 kind = "required_operand_missing"
 required = true
-target = "<HORIZON> in [ , <HORIZON> AS HORIZON ]"
+target = "<HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS…"
 note = "omit <HORIZON>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o332"
+id = "bq.functions.bqml.ml-evaluate.o589"
 kind = "operand_type_class"
 required = true
-target = "<HORIZON> in [ , <HORIZON> AS HORIZON ]"
+target = "<HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS…"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o333"
+id = "bq.functions.bqml.ml-evaluate.o590"
+kind = "required_operand_missing"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS…"
+note = "omit <CONFIDENCE_LEVEL>"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-evaluate.o591"
+kind = "operand_type_class"
+required = true
+target = "<CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS…"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-evaluate.o195"
 kind = "option_present"
 required = true
-target = "[ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
+target = "[ , ... ]"
+note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o334"
+id = "bq.functions.bqml.ml-evaluate.o196"
 kind = "option_absent"
 required = true
-target = "[ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o335"
-kind = "required_operand_missing"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
-note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o336"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o337"
-kind = "required_operand_missing"
-required = true
-target = "<HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS…"
-note = "omit <HORIZON>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o338"
-kind = "operand_type_class"
-required = true
-target = "<HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS…"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o339"
-kind = "option_present"
-required = true
-target = "[ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o340"
-kind = "option_absent"
-required = true
-target = "[ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o341"
-kind = "required_operand_missing"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o342"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o343"
-kind = "required_operand_missing"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ ,…"
-note = "omit <CONFIDENCE_LEVEL>"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o344"
-kind = "operand_type_class"
-required = true
-target = "<CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ ,…"
-note = "a valid operand"
+target = "[ , ... ]"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-evaluate.o294"
@@ -13983,17 +13941,17 @@ target = "<TRIAL_ID> in [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } 
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o195"
+id = "bq.functions.bqml.ml-evaluate.o592"
 kind = "option_present"
 required = true
-target = "[ , ... ]"
+target = "[ , ... ] #2"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o196"
+id = "bq.functions.bqml.ml-evaluate.o593"
 kind = "option_absent"
 required = true
-target = "[ , ... ]"
+target = "[ , ... ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-evaluate.o352"
@@ -15068,76 +15026,40 @@ required = true
 note = "the form without its required ( in [ , { TABLE <`PROJECT_ID.DATASET.TIME_SERIES_TABLE`> | ( <TIME_SERIES_QUERY_STATEMENT> ) } , STRUCT ( [ {…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o493"
+id = "bq.functions.bqml.ml-evaluate.o594"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
+note = "the form without its required AS in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o494"
+id = "bq.functions.bqml.ml-evaluate.o595"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required PERFORM_AGGREGATION in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
+note = "the form without its required PERFORM_AGGREGATION in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o495"
+id = "bq.functions.bqml.ml-evaluate.o596"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ , <HORIZON> AS HORIZON ]"
+note = "the form without its required AS after <HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o496"
+id = "bq.functions.bqml.ml-evaluate.o597"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required HORIZON in [ , <HORIZON> AS HORIZON ]"
+note = "the form without its required HORIZON in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o497"
+id = "bq.functions.bqml.ml-evaluate.o598"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
+note = "the form without its required AS after <CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o498"
+id = "bq.functions.bqml.ml-evaluate.o599"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required CONFIDENCE_LEVEL in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o499"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required AS after <HORIZON> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o500"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required HORIZON in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o501"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required AS in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o502"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CONFIDENCE_LEVEL in [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o503"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required AS after <CONFIDENCE_LEVEL> in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-evaluate.o504"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CONFIDENCE_LEVEL in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION [ , <HORIZON> AS HORIZON ] [ , <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL…"
+note = "the form without its required CONFIDENCE_LEVEL in [ { <PERFORM_AGGREGATION> AS PERFORM_AGGREGATION | <HORIZON> AS HORIZON | <CONFIDENCE_LEVEL> AS CONFIDENCE_LEVEL } [ ,…"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-evaluate.o130"
@@ -17611,16 +17533,16 @@ target = "<QUERY_STATEMENT> #4"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o172"
+id = "bq.functions.bqml.ml-generate-embedding.o251"
 kind = "option_present"
 required = true
-target = "[ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+target = "[ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o173"
+id = "bq.functions.bqml.ml-generate-embedding.o252"
 kind = "option_absent"
 required = true
-target = "[ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+target = "[ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-generate-embedding.o174"
@@ -17629,16 +17551,10 @@ required = true
 target = "{ <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS… → <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o175"
+id = "bq.functions.bqml.ml-generate-embedding.o253"
 kind = "alternative"
 required = true
-target = "{ <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |… → <START_SECOND> AS START_SECOND"
-
-[[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o176"
-kind = "alternative"
-required = true
-target = "{ <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |… → <END_SECOND> AS END_SECOND"
+target = "{ <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT |… → <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-generate-embedding.o177"
@@ -17653,73 +17569,73 @@ required = true
 target = "{ <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS… → <OUTPUT_DIMENSIONALITY> AS OUTPUT_DIMENSIONALITY"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o179"
+id = "bq.functions.bqml.ml-generate-embedding.o254"
 kind = "required_operand_missing"
 required = true
-target = "<FLATTEN_JSON_OUTPUT> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |…"
+target = "<FLATTEN_JSON_OUTPUT> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND ,…"
 note = "omit <FLATTEN_JSON_OUTPUT>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o180"
+id = "bq.functions.bqml.ml-generate-embedding.o255"
 kind = "operand_type_class"
 required = true
-target = "<FLATTEN_JSON_OUTPUT> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |…"
+target = "<FLATTEN_JSON_OUTPUT> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND ,…"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o181"
+id = "bq.functions.bqml.ml-generate-embedding.o256"
 kind = "required_operand_missing"
 required = true
-target = "<START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS…"
+target = "<START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS…"
 note = "omit <START_SECOND>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o182"
+id = "bq.functions.bqml.ml-generate-embedding.o257"
 kind = "operand_type_class"
 required = true
-target = "<START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS…"
+target = "<START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS…"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o183"
+id = "bq.functions.bqml.ml-generate-embedding.o258"
 kind = "required_operand_missing"
 required = true
-target = "<END_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS…"
+target = "<END_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS…"
 note = "omit <END_SECOND>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o184"
+id = "bq.functions.bqml.ml-generate-embedding.o259"
 kind = "operand_type_class"
 required = true
-target = "<END_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS…"
+target = "<END_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS…"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o185"
+id = "bq.functions.bqml.ml-generate-embedding.o260"
 kind = "required_operand_missing"
 required = true
-target = "<INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND>…"
+target = "<INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND>…"
 note = "omit <INTERVAL_SECONDS>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o186"
+id = "bq.functions.bqml.ml-generate-embedding.o261"
 kind = "operand_type_class"
 required = true
-target = "<INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND>…"
+target = "<INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND>…"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o187"
+id = "bq.functions.bqml.ml-generate-embedding.o262"
 kind = "required_operand_missing"
 required = true
-target = "<OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |…"
+target = "<OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND ,…"
 note = "omit <OUTPUT_DIMENSIONALITY>"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o188"
+id = "bq.functions.bqml.ml-generate-embedding.o263"
 kind = "operand_type_class"
 required = true
-target = "<OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND |…"
+target = "<OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND ,…"
 note = "a valid operand"
 
 [[obligation]]
@@ -18073,64 +17989,64 @@ required = true
 note = "the form without its required STRUCT after , #3"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o211"
+id = "bq.functions.bqml.ml-generate-embedding.o264"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required AS in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o212"
+id = "bq.functions.bqml.ml-generate-embedding.o265"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required FLATTEN_JSON_OUTPUT in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required FLATTEN_JSON_OUTPUT in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o213"
+id = "bq.functions.bqml.ml-generate-embedding.o266"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required AS after <START_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o214"
+id = "bq.functions.bqml.ml-generate-embedding.o267"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required START_SECOND in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required START_SECOND in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o215"
+id = "bq.functions.bqml.ml-generate-embedding.o268"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <END_SECOND> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required AS in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |… #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o216"
+id = "bq.functions.bqml.ml-generate-embedding.o269"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required END_SECOND in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required END_SECOND in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o217"
+id = "bq.functions.bqml.ml-generate-embedding.o270"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required AS after <INTERVAL_SECONDS> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o218"
+id = "bq.functions.bqml.ml-generate-embedding.o271"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required INTERVAL_SECONDS in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required INTERVAL_SECONDS in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o219"
+id = "bq.functions.bqml.ml-generate-embedding.o272"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS after <OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required AS after <OUTPUT_DIMENSIONALITY> in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-generate-embedding.o220"
+id = "bq.functions.bqml.ml-generate-embedding.o273"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required OUTPUT_DIMENSIONALITY in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND | <END_SECOND> AS END_SECOND |…"
+note = "the form without its required OUTPUT_DIMENSIONALITY in [ { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <START_SECOND> AS START_SECOND , <END_SECOND> AS END_SECOND |…"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-generate-embedding.o131"
@@ -23509,16 +23425,16 @@ target = "<QUERY_STATEMENT>"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-translate.o026"
-kind = "option_present"
+id = "bq.functions.bqml.ml-translate.o035"
+kind = "alternative"
 required = true
-target = "[ , 'TARGET_LANGUAGE_CODE' AS TARGET_LANGUAGE_CODE ]"
+target = "{ 'TRANSLATE_TEXT' AS TRANSLATE_MODE ,… → 'TRANSLATE_TEXT' AS TRANSLATE_MODE , 'TARGET_LANGUAGE_CODE' AS TARGET_LANGUAGE_CODE"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-translate.o027"
-kind = "option_absent"
+id = "bq.functions.bqml.ml-translate.o036"
+kind = "alternative"
 required = true
-target = "[ , 'TARGET_LANGUAGE_CODE' AS TARGET_LANGUAGE_CODE ]"
+target = "{ 'TRANSLATE_TEXT' AS TRANSLATE_MODE , 'TARGET_LANGUAGE_CODE' AS… → 'DETECT_LANGUAGE' AS TRANSLATE_MODE"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-translate.o014"
@@ -23581,16 +23497,28 @@ required = true
 note = "the form without its required TRANSLATE_MODE"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-translate.o029"
+id = "bq.functions.bqml.ml-translate.o037"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required AS in [ , 'TARGET_LANGUAGE_CODE' AS TARGET_LANGUAGE_CODE ]"
+note = "the form without its required AS #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ml-translate.o030"
+id = "bq.functions.bqml.ml-translate.o038"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required TARGET_LANGUAGE_CODE in [ , 'TARGET_LANGUAGE_CODE' AS TARGET_LANGUAGE_CODE ]"
+note = "the form without its required TARGET_LANGUAGE_CODE"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-translate.o039"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required AS after 'DETECT_LANGUAGE'"
+
+[[obligation]]
+id = "bq.functions.bqml.ml-translate.o040"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TRANSLATE_MODE after AS"
 
 [[obligation]]
 id = "bq.functions.bqml.ml-translate.o024"

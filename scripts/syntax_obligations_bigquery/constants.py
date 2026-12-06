@@ -545,7 +545,7 @@ BQML_OPTION_FILLS: dict[str, str] = {
     "temperature": "0.2",
     "top_k": "40",
     "top_p": "0.95",
-    "max_output_tokens": "8192",
+    "max_output_tokens": "1024",
     "stop_sequences": "[ 'football' ]",
     "ground_with_google_search": "TRUE",
     "use_chat_mode": "TRUE",
@@ -559,7 +559,6 @@ BQML_OPTION_FILLS: dict[str, str] = {
 }
 BQML_OPTION_LITERALS: dict[str, str] = {
     "'OPTION_NAME'": "'ANALYZE_SYNTAX'",
-    "'MODE_NAME'": "'TRANSLATE_TEXT'",
     "'TARGET_LANGUAGE_CODE'": "'zh-CN'",
     "'PROCESS_OPTIONS'": ('\'{"layout_config": {"chunking_config": {"chunk_size": 250}}}\''),
     "'RECOGNITION_CONFIG'": (
@@ -1552,6 +1551,9 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     ),
 }
 
+STRUCT_KEYWORD: str = "STRUCT"
+SETTING_LIST_PREFIX: str = "bq.functions.bqml."
+"""Forms whose STRUCT setting lists continue with another field: BigQuery refuses a repeated one."""
 PARSER_TAG: str = "google/googlesql 2026.11.1"
 PARSER_ASSET: str = "execute_query_linux"
 PARSER_SHA256: str = "5e654aeec9c4bc41231991ab5b6a003ae51e08148ac4e64b30d438c6ae4218d9"

@@ -63,6 +63,8 @@ class FormStyle:
     observe_empty_properties: bool = False
     qualify: dict[str, str] = field(default_factory=dict)
     qualify_references: bool = False
+    distinct_list_items: bool = False
+    """A `[ , ... ]` continues its list with the next branch, even one that holds placeholders."""
 
 
 @dataclass(frozen=True)
