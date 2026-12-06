@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::check::models::FormState;
 use crate::report::_helpers::lost_cases::lost_cases;
+use crate::report::_helpers::lost_from_target::lost_from_target;
 use crate::report::_helpers::obligation_order::sorted_obligations;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 
@@ -34,6 +35,10 @@ pub fn diff_snapshots(
     let target: &Snapshot = target_baseline.unwrap_or(base);
     let (removed, unproven, missing): (Vec<String>, Vec<String>, Vec<String>) =
         lost_cases(base, target, head, disagreements);
+    let (forms_lost_from_target, obligations_lost_from_target): (Vec<String>, Vec<String>) =
+        target_baseline
+            .map(|target| lost_from_target(target, head, disagreements))
+            .unwrap_or_default();
     let accepted: BTreeSet<String> = listed(&disagreements.syntax_errors_accepted);
     let refused: BTreeSet<String> = listed(&disagreements.parsed_cases_refused);
     let other: &BTreeSet<String> = &disagreements.other_receipts_contradicted;
@@ -163,5 +168,7 @@ pub fn diff_snapshots(
         reject_cases_removed: removed,
         baseline_fields_missing: missing,
         former_orphans_unproven: unproven,
+        forms_lost_from_target,
+        obligations_lost_from_target,
     }
 }

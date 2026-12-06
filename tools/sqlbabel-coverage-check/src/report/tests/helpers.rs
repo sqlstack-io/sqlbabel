@@ -39,6 +39,7 @@ pub(crate) fn base() -> Snapshot {
         orphaned_refusals: Some(BTreeSet::new()),
         adopted_former_orphans: Some(BTreeSet::new()),
         adopted_rows: Some(BTreeSet::new()),
+        required_obligations: None,
     }
 }
 
