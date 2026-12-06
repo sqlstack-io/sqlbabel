@@ -242,9 +242,9 @@ fn suffixed_number_keys(statement: &Expression) -> Vec<String> {
         .collect()
 }
 
-/// The cast keys of the element types of each ARRAY a Databricks cast names as its target, such as BIGINT in `CAST ( x AS ARRAY<BIGINT> )`, which the cast's own key, ARRAY, does not name.
+/// The cast keys of the types each ARRAY, MAP or STRUCT a Databricks cast names as its target holds, such as BIGINT in `CAST ( x AS ARRAY<BIGINT> )`, STRING and DOUBLE in `MAP<STRING, DOUBLE>` or DOUBLE in `STRUCT<a: DOUBLE>`, which the cast's own key does not name.
 fn element_type_keys(statement: &Expression) -> Vec<String> {
-    statement
+    let mut elements: Vec<&DataType> = statement
         .dfs()
         .filter_map(|node| match node {
             Expression::Cast(cast) | Expression::TryCast(cast) | Expression::SafeCast(cast) => {
@@ -252,19 +252,31 @@ fn element_type_keys(statement: &Expression) -> Vec<String> {
             }
             _ => None,
         })
-        .flat_map(|target| {
-            std::iter::successors(Some(target), |data_type| match data_type {
-                DataType::Array { element_type, .. } => Some(element_type.as_ref()),
-                _ => None,
-            })
-            .skip(1)
-        })
-        .map(|element| {
+        .flat_map(nested_types)
+        .collect();
+    let mut keys: Vec<String> = Vec::new();
+    while let Some(element) = elements.pop() {
+        keys.push(
             Construct::new(ConstructFamily::Cast, databricks_cast_type_name(element))
                 .key()
-                .replace(' ', "_")
-        })
-        .collect()
+                .replace(' ', "_"),
+        );
+        elements.extend(nested_types(element));
+    }
+    keys
+}
+
+/// The types an ARRAY, MAP or STRUCT type holds directly: its element type, its key and value types, or its fields' types.
+fn nested_types(data_type: &DataType) -> Vec<&DataType> {
+    match data_type {
+        DataType::Array { element_type, .. } => vec![element_type.as_ref()],
+        DataType::Map {
+            key_type,
+            value_type,
+        } => vec![key_type.as_ref(), value_type.as_ref()],
+        DataType::Struct { fields, .. } => fields.iter().map(|field| &field.data_type).collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// A Databricks cast's type key: a timestamp without a time zone, spelled `TIMESTAMP_NTZ` or `TIMESTAMP WITHOUT TIME ZONE`, is its own type, not the session-zone `TIMESTAMP`.
