@@ -1080,70 +1080,70 @@ target = "'<escape_character>' in [ ESCAPE [ AS ] '<escape_character>' ]"
 note = "an unquoted identifier in place of '<escape_character>'"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o071"
+id = "pg.dml.copy.pre-9-0-from.o083"
 kind = "option_present"
 required = true
-target = "[ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+target = "[ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o072"
+id = "pg.dml.copy.pre-9-0-from.o084"
 kind = "option_absent"
 required = true
-target = "[ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+target = "[ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o073"
+id = "pg.dml.copy.pre-9-0-from.o085"
 kind = "required_operand_missing"
 required = true
-target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 note = "omit <column_name>"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o074"
+id = "pg.dml.copy.pre-9-0-from.o086"
 kind = "operand_type_class"
 required = true
-target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o075"
+id = "pg.dml.copy.pre-9-0-from.o087"
 kind = "negative_neighbour"
 required = true
-target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+target = "<column_name> in [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 note = "a string literal in place of <column_name>"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o076"
+id = "pg.dml.copy.pre-9-0-from.o088"
 kind = "option_present"
 required = true
-target = "[ , <column_name> ]"
+target = "[ , <copied_column_name> ]"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o077"
+id = "pg.dml.copy.pre-9-0-from.o089"
 kind = "option_absent"
 required = true
-target = "[ , <column_name> ]"
+target = "[ , <copied_column_name> ]"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o078"
+id = "pg.dml.copy.pre-9-0-from.o090"
 kind = "required_operand_missing"
 required = true
-target = "<column_name> in [ , <column_name> ]"
-note = "omit <column_name>"
+target = "<copied_column_name> in [ , <copied_column_name> ]"
+note = "omit <copied_column_name>"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o079"
+id = "pg.dml.copy.pre-9-0-from.o091"
 kind = "operand_type_class"
 required = true
-target = "<column_name> in [ , <column_name> ]"
+target = "<copied_column_name> in [ , <copied_column_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o080"
+id = "pg.dml.copy.pre-9-0-from.o092"
 kind = "negative_neighbour"
 required = true
-target = "<column_name> in [ , <column_name> ]"
-note = "a string literal in place of <column_name>"
+target = "<copied_column_name> in [ , <copied_column_name> ]"
+note = "a string literal in place of <copied_column_name>"
 
 [[obligation]]
 id = "pg.dml.copy.pre-9-0-from.o061"
@@ -1164,10 +1164,10 @@ required = true
 note = "the form without its required { '<filename>' | STDIN }"
 
 [[obligation]]
-id = "pg.dml.copy.pre-9-0-from.o082"
+id = "pg.dml.copy.pre-9-0-from.o093"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required NULL in [ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+note = "the form without its required NULL in [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 
 [[obligation]]
 id = "pg.dml.copy.pre-9-0-from.o066"
@@ -1204,6 +1204,22 @@ id = "pg.dml.copy.pre-9-0-from.o070"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "pg.dml.copy.pre-9-0-from.o094"
+kind = "identifier_class"
+required = true
+target = "<copied_column_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "pg.dml.copy.pre-9-0-from.o095"
+kind = "identifier_class"
+required = true
+target = "<copied_column_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

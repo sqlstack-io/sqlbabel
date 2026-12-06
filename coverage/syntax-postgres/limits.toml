@@ -552,8 +552,8 @@ reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y i
 [[reading]]
 form = "pg.dml.copy.pre-9-0-from"
 grammar_sha256 = "c8baca9f8e5e0bbf5d8a01095746e1cf206be5cbab9fb0d5256c1464eabf7c5d"
-grammar = ["COPY <table_name> [ ( <column_name> [, ...] ) ] FROM { '<filename>' | STDIN } [ [ WITH ] [ BINARY ] [ DELIMITER [ AS ] '<delimiter_character>' ] [ NULL [ AS ] '<null_string>' ] [ CSV [ HEADER ] [ QUOTE [ AS ] '<quote_character>' ] [ ESCAPE [ AS ] '<escape_character>' ] [ FORCE NOT NULL <column_name> [ , <column_name> ] ] ] ]"]
-reason = "the FORCE NOT NULL column list's second item written out, which the renderer otherwise copies with its keywords"
+grammar = ["COPY <table_name> [ ( <column_name> [, ...] ) ] FROM { '<filename>' | STDIN } [ [ WITH ] [ BINARY ] [ DELIMITER [ AS ] '<delimiter_character>' ] [ NULL [ AS ] '<null_string>' ] [ CSV [ HEADER ] [ QUOTE [ AS ] '<quote_character>' ] [ ESCAPE [ AS ] '<escape_character>' ] [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ] ] ]"]
+reason = "the FORCE NOT NULL column list's second item written out, which the renderer otherwise copies with its keywords, naming the copied list's second column, since FORCE NOT NULL takes only columns COPY copies"
 
 # Derived negatives that are valid PostgreSQL, across the query and dml families.
 
@@ -630,7 +630,7 @@ reason = "AS after NULL is optional in COPY's option list (gram.y copy_opt_item:
 form = "pg.dml.copy.pre-9-0-from"
 kind = "negative_neighbour"
 target = ""
-note = "the form without its required NOT in [ FORCE NOT NULL <column_name> [ , <column_name> ] ]"
+note = "the form without its required NOT in [ FORCE NOT NULL <column_name> [ , <copied_column_name> ] ]"
 reason = "without NOT, FORCE NULL column_list is the current COPY option of that name, which the legacy option list also parses (gram.y copy_opt_item)"
 
 

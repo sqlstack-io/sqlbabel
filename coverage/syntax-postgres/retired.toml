@@ -3715,3 +3715,20 @@ ids = [
   "pg.ddl.alter-type.drop-attribute.o029",
   "pg.ddl.alter-type.drop-attribute.o030",
 ]
+
+[[retired]]
+retired_in = "fix/postgres-copy-force-not-null"
+reason = "the FORCE NOT NULL list's written-out second item now names the copied list's second column, so every obligation whose target spells that item moved to a new id"
+ids = [
+  "pg.dml.copy.pre-9-0-from.o071",
+  "pg.dml.copy.pre-9-0-from.o072",
+  "pg.dml.copy.pre-9-0-from.o073",
+  "pg.dml.copy.pre-9-0-from.o074",
+  "pg.dml.copy.pre-9-0-from.o075",
+  "pg.dml.copy.pre-9-0-from.o076",
+  "pg.dml.copy.pre-9-0-from.o077",
+  "pg.dml.copy.pre-9-0-from.o078",
+  "pg.dml.copy.pre-9-0-from.o079",
+  "pg.dml.copy.pre-9-0-from.o080",
+  "pg.dml.copy.pre-9-0-from.o082",
+]
