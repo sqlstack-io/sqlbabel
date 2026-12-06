@@ -60,6 +60,16 @@ const SNOWFLAKE_FIXTURE_PROBED: &[&str] = &[
 /// Keys of the Databricks timestamp types a cast names: the session-zone TIMESTAMP, TIMESTAMP_LTZ and TIMESTAMP_NTZ.
 const TIMESTAMP_PROBED: &[&str] = &["cast:TIMESTAMP", "cast:TIMESTAMPNTZ", "cast:TIMESTAMPTZ"];
 
+/// Keys of how a Databricks statement writes names and comments.
+const NAME_PROBED: &[&str] = &[
+    "spelling:alias_column_list",
+    "spelling:alias_without_as",
+    "spelling:backquoted_identifier",
+    "spelling:block_comment",
+    "spelling:plain_identifier",
+    "spelling:qualified_column",
+];
+
 /// Keys a cast writes, and the spelling of a number with a type suffix.
 const CAST_PROBED: &[&str] = &[
     "cast:BIGINT",
@@ -224,6 +234,41 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:smallint_literal",
                 "spelling:tinyint_literal",
             ],
+        },
+        ProbedConstructsTestCase {
+            description: "unquoted column names and aliases with AS key only plain names",
+            query: "SELECT x1 AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "backquoted names, a qualified column and an alias without AS key their spellings",
+            query: "SELECT input.x1 a , `x1` AS `b c` FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &[
+                "spelling:alias_without_as",
+                "spelling:backquoted_identifier",
+                "spelling:plain_identifier",
+                "spelling:qualified_column",
+            ],
+        },
+        ProbedConstructsTestCase {
+            description: "a block comment keys its spelling, one inside a string does not",
+            query: "SELECT /* a /* nested */ note */ '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:block_comment", "spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "a string holding /* keys no comment",
+            query: "SELECT '/* text */' AS a FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:plain_identifier"],
+        },
+        ProbedConstructsTestCase {
+            description: "an alias naming a column list keys it",
+            query: "SELECT posexplode ( array ( x1 ) ) AS ( p , v ) FROM input ORDER BY ordinal",
+            probed: NAME_PROBED,
+            expected_keys: &["spelling:alias_column_list", "spelling:plain_identifier"],
         },
         ProbedConstructsTestCase {
             description: "a number with a type suffix keys its spelling, not a cast",
