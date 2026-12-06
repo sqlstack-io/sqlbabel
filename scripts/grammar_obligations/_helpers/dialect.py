@@ -91,7 +91,8 @@ def shared_writes(source: str) -> list[str]:
     return [
         f"{node.lineno}: {ast.unparse(node)}"
         for node in ast.walk(tree)
-        if isinstance(node, ast.Global) or not shared.isdisjoint(_written_roots(node))
+        if isinstance(node, ast.stmt | ast.expr)
+        and (isinstance(node, ast.Global) or not shared.isdisjoint(_written_roots(node)))
     ]
 
 
