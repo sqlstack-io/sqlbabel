@@ -928,3 +928,29 @@ note = "Changes requested (c), ruling 9: an argument the page calls a STRING lit
 [review.definitions]
 "bq.functions.dlp.dlp-key-chain" = "93cf9dc7b66fa418ae0c7e14afc088406deaf3de753789203a034d480d24b329"
 "bq.functions.range.range-sessionize" = "e5fe1598f3b3d2aba65c43334ccb1396454e47c436b032d18f5a8ce9e8640b8d"
+
+[[review]]
+id = "bq-functions-019"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.date.extract",
+  "bq.functions.datetime.extract",
+  "bq.functions.time.extract",
+  "bq.functions.timestamp.extract",
+]
+note = "Fixes-only check of bq-functions-015 at parser tree 7bae23f0, against evidence 9b90ee6b, the pinned date, datetime, time and timestamp function pages and the receipts. Every finding is fixed: each of the 11 accepted cases now parses to the shared Extract node with the part as its field, the source as its operand and AT TIME ZONE as its time_zone, so FROM is no longer lost and the part is no longer a string; WEEK ( THURSDAY ), WEEK ( MONDAY ) and WEEK ( SUNDAY ) are WeekWithModifier fields; all 21 negative cases are refused, as their syntax_error receipts record. The grammars, fills and receipts are unchanged."
+
+[review.fingerprints]
+"bq.functions.date.extract" = "51919b61de54781c3ec236f601dbe77095926d6e7f36da315fcc8a067c37c9c4"
+"bq.functions.datetime.extract" = "fc04a33c8c0d40537038cc803927bbc16c1b2a166d75d7205eb823c05c492810"
+"bq.functions.time.extract" = "355f3a333a7a870ff2bfc607e052341c58f686031327d2a0611f59c0e161a1a0"
+"bq.functions.timestamp.extract" = "afe86b5401685fe917aa0cb485fda6f7ace81e46579dc8057d7614f84be01c09"
+
+[review.definitions]
+"bq.functions.date.extract" = "f6267c754e36d68d754f02294e053bb0fb48e4595172091d45a0f7120b8ee429"
+"bq.functions.datetime.extract" = "b6ed5d030e4a21db200e5cceafc98d832a1137f8ee10922c3a7fd5dea57531d7"
+"bq.functions.time.extract" = "18505f4bbb0f8ef1d50181bf10d7ef01515031ff7da27fe1cbe89af88dc2d015"
+"bq.functions.timestamp.extract" = "d11287f61ed78a0bcd424d03aa876e5a38761542176d954396af8aaa2f8dc335"
