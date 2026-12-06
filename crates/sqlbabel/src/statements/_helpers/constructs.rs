@@ -22,14 +22,15 @@ use crate::statements::_helpers::postgres_spellings::{
     postgres_token_spellings, word_joined_calls,
 };
 use crate::statements::_helpers::spellings::{
-    databricks_token_spellings, token_spellings, tree_spellings,
+    databricks_token_spellings, snowflake_cast_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
 use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
-use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
-use crate::statements::main::measured_sql::measured_sql;
+use crate::statements::constants::{
+    CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -53,7 +54,30 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
 
 /// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_` and the EXCEPT spelling only for an EXCEPT set operation, not MINUS, as `* EXCEPT (...)` tokenizes the same; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
-    sql_constructs(case, measured_sql(case), own)
+    sql_constructs(case, &case.query_sql, own)
+}
+
+/// The keys the input fixture adds to the case's statement, when one of `refused` is among them and not among the statement's own `constructs`; empty otherwise.
+pub(crate) fn fixture_constructs(
+    case: &LoadedCase,
+    own: &BTreeSet<String>,
+    (refused, constructs): (&[String], &[String]),
+) -> Vec<String> {
+    let outside: Vec<&String> = refused
+        .iter()
+        .filter(|key| !constructs.contains(key))
+        .collect();
+    if outside.is_empty() || case.source_sql == case.query_sql {
+        return Vec::new();
+    }
+    let whole: Vec<String> = sql_constructs(case, &case.source_sql, own).unwrap_or_default();
+    if !outside.iter().any(|key| whole.contains(key)) {
+        return Vec::new();
+    }
+    whole
+        .into_iter()
+        .filter(|key| !constructs.contains(key))
+        .collect()
 }
 
 /// Every construct and spelling key of the case's setup statements, read as its statement is; a setup statement that does not parse keeps its token spellings.
@@ -68,7 +92,7 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
 
 /// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
-    let read: Vec<Expression> = std::iter::once(measured_sql(case))
+    let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
         .chain(case.setup.iter().map(String::as_str))
         .flat_map(|sql| parsed(sql, case.source_dialect).unwrap_or_default())
         .collect();
@@ -159,6 +183,17 @@ fn sql_constructs(
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
             });
+        }
+    }
+    if case.source_dialect == EvidenceDialect::Snowflake {
+        let written = snowflake_cast_spellings(sql);
+        if !written.is_empty() {
+            keys.retain(|key| {
+                !WRITTEN_CAST_TYPES
+                    .iter()
+                    .any(|name| key == &format!("{CAST_PREFIX}{name}"))
+            });
+            keys.extend(written);
         }
     }
     if case.source_dialect == EvidenceDialect::Postgres {

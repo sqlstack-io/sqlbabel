@@ -381,3 +381,573 @@ note = "Fixes-only check of bq-functions-008 against evidence 9b90ee6b (tree ide
 "bq.functions.kll.kll-quantiles-extract-point-int64" = "6e2becf39bfe231109e7e91998428044c0cd0cf5b01bb9b3f0eb938a02d6b2ee"
 "bq.functions.kll.kll-quantiles-merge-point-float64" = "16dad6842d2ebe852bafd072922ec3a8024fe152d725b549e288a569e1508806"
 "bq.functions.kll.kll-quantiles-merge-point-int64" = "46d4185cd51ccdaa8fe3428037bb26523a1017831dbd93db1e306eb70f7b98bd"
+
+[[review]]
+id = "bq-functions-010"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "approved"
+forms = [
+  "bq.functions.string.ascii",
+  "bq.functions.string.byte-length",
+  "bq.functions.string.char-length",
+  "bq.functions.string.character-length",
+  "bq.functions.string.chr",
+  "bq.functions.string.code-points-to-bytes",
+  "bq.functions.string.code-points-to-string",
+  "bq.functions.string.collate",
+  "bq.functions.string.concat",
+  "bq.functions.string.contains-substr",
+  "bq.functions.string.edit-distance",
+  "bq.functions.string.ends-with",
+  "bq.functions.string.format",
+  "bq.functions.string.from-base32",
+  "bq.functions.string.from-base64",
+  "bq.functions.string.from-hex",
+  "bq.functions.string.initcap",
+  "bq.functions.string.instr",
+  "bq.functions.string.left",
+  "bq.functions.string.length",
+  "bq.functions.string.lower",
+  "bq.functions.string.lpad",
+  "bq.functions.string.ltrim",
+  "bq.functions.string.octet-length",
+  "bq.functions.string.regexp-contains",
+  "bq.functions.string.regexp-extract",
+  "bq.functions.string.regexp-extract-all",
+  "bq.functions.string.regexp-instr",
+  "bq.functions.string.regexp-replace",
+  "bq.functions.string.regexp-substr",
+  "bq.functions.string.repeat",
+  "bq.functions.string.replace",
+  "bq.functions.string.reverse",
+  "bq.functions.string.right",
+  "bq.functions.string.rpad",
+  "bq.functions.string.rtrim",
+  "bq.functions.string.safe-convert-bytes-to-string",
+  "bq.functions.string.soundex",
+  "bq.functions.string.split",
+  "bq.functions.string.starts-with",
+  "bq.functions.string.strpos",
+  "bq.functions.string.substr",
+  "bq.functions.string.substring",
+  "bq.functions.string.to-base32",
+  "bq.functions.string.to-base64",
+  "bq.functions.string.to-code-points",
+  "bq.functions.string.to-hex",
+  "bq.functions.string.translate",
+  "bq.functions.string.trim",
+  "bq.functions.string.unicode",
+  "bq.functions.string.upper",
+]
+note = "Review against evidence 9b90ee6b and the pinned pages, each re-fetched today and equal to its page_sha256 except security-functions, whose two forms match the live block as written. Each grammar matches its page's syntax block under the source's recorded reading that a comma before an optional part is read inside it (so REGEXP_INSTR, EDIT_DISTANCE and TIME match), or a reviewed hand.toml or limits.toml reading. All obligations are met with no disagreement, every syntax_error receipt is rejected and every other phase accepted, and every positive case's tree sha256 equals the checker's. String functions: each documented minimum is accepted with typed fills ('a', 1, b'a'); FORMAT continues its list under '%d %d' (hand limit, accepted); CONTAINS_SUBSTR takes json_scope => 'JSON_VALUES'. Trees keep one literal per argument, bytes apart from strings, and EDIT_DISTANCE's max_distance as a named argument. SUBSTRING, CHARACTER_LENGTH, OCTET_LENGTH and REGEXP_SUBSTR are forms of their own."
+
+[review.fingerprints]
+"bq.functions.string.ascii" = "9593592975f24e9c9872a5bb68b5dade595bdeb65bd3f6ac20e19ba8d0820320"
+"bq.functions.string.byte-length" = "a57402506dc3133329b6bf2995097c5929904f157a40aec7fbefd4b144515f54"
+"bq.functions.string.char-length" = "6768da330f4bec76412adf7d1e8fc76f6481aac16d313a1b9bed1d02c6f444c6"
+"bq.functions.string.character-length" = "6f259afd70acdb3a30354ff563494280657db339c60185c92b9714d4371290f9"
+"bq.functions.string.chr" = "f254ef374e33532cb030688a094502081ba7cc6d4a2edc6834f9329701f437c5"
+"bq.functions.string.code-points-to-bytes" = "f56e57daeaaa9a7004c1f820719368b4ea722d9b9688577cee18a67c5f2ee284"
+"bq.functions.string.code-points-to-string" = "716c314cb4091a5945d00cdcfc2d4ce1a3e4d2b0cd6688a73a1dc60fcd831438"
+"bq.functions.string.collate" = "3b351912d9c7476fb6ee02168369bfdb08332f44a351117e4515b0c146c12ae8"
+"bq.functions.string.concat" = "946f08bd1eec9c00239508c4766b0c307f4e24e6845b3f0f77025baf6a7ad342"
+"bq.functions.string.contains-substr" = "9671a20943fd048d85e6b5b2fb038af1b7bc7d317bad4dde617891dc49bdad88"
+"bq.functions.string.edit-distance" = "1eb9c3b78bee27f1f00ab65d2c86fae6e4570498d9b1aee0eeca80f0a1fe20e3"
+"bq.functions.string.ends-with" = "ef0b9cb7f645b5384954cde4e2b5fc17183ab2992fc65faaeacd4867bb35ff75"
+"bq.functions.string.format" = "56fabc04424f80c950509767f62505adf0d9b39b44efcde4b4970a0c828573b1"
+"bq.functions.string.from-base32" = "83167040e38daa3c399147e55c56a2866c9ecca10be5b19370bb1135a711a8a8"
+"bq.functions.string.from-base64" = "5151e4f7f43fa2e3c251a24013aea1249303de75a3781be37b83318556bf93d2"
+"bq.functions.string.from-hex" = "cd8bb06633ef4dbc7e53530c187c58c640ce73e647c561aa91fcd8ae0baf332f"
+"bq.functions.string.initcap" = "326594566f5f288da949aab7ae34202b1e4350020926c69625b569d942cb2d4b"
+"bq.functions.string.instr" = "890719a0200631d9efab7505fd244189d983d1514499161c76f313427dd5c4e6"
+"bq.functions.string.left" = "07fb6f49f5ff2d991b70aef668ceb3d7d07a879efb1a721f67b94a55ed14fd5d"
+"bq.functions.string.length" = "633d02cb8e57bd186f5c953e1ed18fb43b2d28a67deed29fa42fc0022448db97"
+"bq.functions.string.lower" = "17bf355d354232051e7d15fe6acebae57539ad0f36971fa2ecf3e03a8918e45f"
+"bq.functions.string.lpad" = "85560b89f02a813329a292240227c53dfa335ec6ccecc34401f3d919e7ec0ee7"
+"bq.functions.string.ltrim" = "75f886a96c4af78b2c3e0dc66befb85c9a1912b0381dbff684035acef7d6b287"
+"bq.functions.string.octet-length" = "bc9d4efde9b0d0435602aad5cf20eb80196172e085bbee08b7b12fecc04f1575"
+"bq.functions.string.regexp-contains" = "dc2f15027042bd546faf2014b60cb685a6962b8221bcd0e22bf075f87163d7a9"
+"bq.functions.string.regexp-extract" = "ef9b3b5447f736459273da425d9d2e2f035fcff54509c71837e4fabc82c65a7e"
+"bq.functions.string.regexp-extract-all" = "11f7d547d7d8fe281820dace3a230e402b81f57003ca4993aa3506e052e41ce5"
+"bq.functions.string.regexp-instr" = "f1b384a2d52dfa6a564c3386a79bccbbb4d8f7cd68637dcc750cedb09da1118d"
+"bq.functions.string.regexp-replace" = "b61f0184910bb98f1849b93147a71d1edffc89f903410823cbac937d2ce40017"
+"bq.functions.string.regexp-substr" = "9c3923932ceb4998bf7aaa7a4c8fcd840e80a1d2c5663279a9cfa3530664d857"
+"bq.functions.string.repeat" = "b4b26452876740f396b3eb5408ae55a68c936f32ee077b88a0574382cda93a14"
+"bq.functions.string.replace" = "97238d4fbfaec2a394d87a97d519b6b948b1e1b52fc02a8f1641e48b4d014378"
+"bq.functions.string.reverse" = "4fdb30693fa1eed14efbbcd44e621f9d5bd5bc60c24b7c213fd8250fd6f94f8f"
+"bq.functions.string.right" = "2270e6168ca87e7b4e12e850d4b984bae613eb808b94c2b7e3d7d77e9ef714fb"
+"bq.functions.string.rpad" = "91ae69ee560a3bfe2024a780d302d17cc390a1611f7b6977d3ddc42fce2703e0"
+"bq.functions.string.rtrim" = "89914bc520753df7a2572ad4e0e170dde5be96d754c28fdf4741d4671d4ce00a"
+"bq.functions.string.safe-convert-bytes-to-string" = "e07c6c5d754d1ebefe5ef3995f55be755db23a05f4a7566cbbe544804d075f79"
+"bq.functions.string.soundex" = "1d49de6d19a9e3e53488e713ab8fc1b4e13544adc9ca5e7b67d25d9b11020a91"
+"bq.functions.string.split" = "096d1b16461cbc16cf2a84f5e637329dfe549209455dd93644eba24ac4dcffe6"
+"bq.functions.string.starts-with" = "745b4d9773f3ee859862a15371f8811ecb03bf18763bb70dc220b5df6816b609"
+"bq.functions.string.strpos" = "e4b59fd9a482c2a8d9580074ab20cf5b4b7b90c727100371ac1b2b743d699e6a"
+"bq.functions.string.substr" = "8ea17f4aaffa2976c821b81b9e9dabacedb20f0aa553dfd36190e96b88cb3c3d"
+"bq.functions.string.substring" = "aaad91386ef73e15732c56542148d5a11d8ae664b6e48c0e534d884a3ea0cae4"
+"bq.functions.string.to-base32" = "8fd3ccacd79d92adf4f0c431aa06f8ef783f83276e017d67ec4ebb9dc7a4b5a0"
+"bq.functions.string.to-base64" = "24bc1ae683fd1364950f557e4a746bcfc6c68d8a4aebfc21cc100fe21fe6feb6"
+"bq.functions.string.to-code-points" = "bf932e8ff125a7e2ebbb10cc71cee154165d747e40aec37e5b9a01ea6e05ba2e"
+"bq.functions.string.to-hex" = "2bc2c3532cb3bcca821549ef5c1dab3e7345ae52a6f2dab638e4330ce65bb413"
+"bq.functions.string.translate" = "3dec02f204c0c5a456231f29c775282eae026718ffe14ae98f0c113b3e3334ad"
+"bq.functions.string.trim" = "60ff86a581c2cc4582bd7aea474cd486d208d1f12c5327006bb49d06864ebbf0"
+"bq.functions.string.unicode" = "3156a6502b453f95547fc4c1b0be9ffe34c9b302d2f1381f0f7ad3f3fc94acd7"
+"bq.functions.string.upper" = "664b1a1e08a66028b212f42c3ad3ef91b6e2cad14077afd4451f4bc0574049e5"
+
+[review.definitions]
+"bq.functions.string.ascii" = "deba6020427d0ba992b6f7413ed2aa0e593f65b2f7fea4d19a5eaf32d1398f93"
+"bq.functions.string.byte-length" = "5bb158d52e0db8578bffbdfb7ac4fa9f9bae17b1088beb405f8157a2a24afb6f"
+"bq.functions.string.char-length" = "18608319148d22ff9ae69810573cc3b249714be3c8f637201e01fa1cba6f4385"
+"bq.functions.string.character-length" = "caaf1ff183121e93219b334a6c8eae97ced78a596ab22e6f72b976fce1c4b20d"
+"bq.functions.string.chr" = "5abe47192078a6db4bed6fc498b093b3e0053bf2a57999ee03cefd0cc3798d35"
+"bq.functions.string.code-points-to-bytes" = "2425477dd8ae44ac6d06c30e2b3e5cd5ea9213e7b737b895c4b434799d63a18e"
+"bq.functions.string.code-points-to-string" = "01ab56cf76ee5f7d10bc4e0efc1063459c334fefd3c78efb681a4f1eb48a8081"
+"bq.functions.string.collate" = "49a34014d9a5d9a7569bd8ac9a4e3eb67766dc9fe31715b698f1d5586a18abdb"
+"bq.functions.string.concat" = "071b903d388bfe70005f67c44faebd511ba85bf76670538caf4429bdc9db6f59"
+"bq.functions.string.contains-substr" = "e33975cd1c51fd725f15589820e23abc3e79b0898a6bdb30c38752a5ba33b773"
+"bq.functions.string.edit-distance" = "8fa7726b1147c9ec3ca4e8073aff4061dc9804337a1b64167da228e14162284d"
+"bq.functions.string.ends-with" = "3f3666e761bd1176ee9d6009b4b3b7cccbb0a51c1e7de4e5943b62fb740f4b65"
+"bq.functions.string.format" = "584e699aa1eb26085e38c032ec147b2c0e4be631e95195dd8c2392527a98953a"
+"bq.functions.string.from-base32" = "3c4a365f63ba2a7f56b53e38a5f0fb20e663ec71a7e178a4c2d4debb645afc41"
+"bq.functions.string.from-base64" = "01fc9131287266c8168285240bf03dc1506087fa761254f20bc1d355ff40c35c"
+"bq.functions.string.from-hex" = "7c14ad8c865515e11ab659ae34021b39bde94278ad80006fcbab43fbcd7b3cf4"
+"bq.functions.string.initcap" = "81e7a9e32ccd3e5ed5ba374c847d61daa0ce04ed5dd1e7f9861cc1d137e490eb"
+"bq.functions.string.instr" = "c744bc9c8c478caa3fbf4a9c4b50055903c3d090260d9e41517beb903af545bb"
+"bq.functions.string.left" = "51b33de20698780e734b07516071dd0f457a1e662d3025efa08fa48c50ce05b6"
+"bq.functions.string.length" = "c71e8c0147b1fc4ba2d1fc3c218f83c6cd3e1a12470b4604db1260d0f52b21d8"
+"bq.functions.string.lower" = "b9549154b5f182f9423a30abc6c739aa800de12f4ed085547e69541a70b1d420"
+"bq.functions.string.lpad" = "796c34f5abf79be595026f44ffd3dc4fddd82306b6f0c012ccf6783ae1d101c7"
+"bq.functions.string.ltrim" = "94dca890888a8309f49362ad5e918ef907d4dd67543088da494facb91ee58443"
+"bq.functions.string.octet-length" = "759e65dac58150f177b224f90656113142f7230cd5685dfb0b512bb279777e66"
+"bq.functions.string.regexp-contains" = "403d7cf056d24722fd4aa689d9d98f035384f530b6b854caf6d385676b6efca5"
+"bq.functions.string.regexp-extract" = "cda3b3da1f515534f4a9cd2485e2f1181c21ee024a3d5b8cba4997f5dc1f1cb9"
+"bq.functions.string.regexp-extract-all" = "4311cd7dbfa31364a38f7f0ee01a27b5ceb0076a6f5cf51a49e76e79a6fa5731"
+"bq.functions.string.regexp-instr" = "b7f2ceb87a29efbff2233daac186167b6ba744c00e5f3040837aa1187e158cb4"
+"bq.functions.string.regexp-replace" = "dfde91203514f8cd0c31349e25ce6e449098621e765d470c3d10dbc536b95b3f"
+"bq.functions.string.regexp-substr" = "a7481b3a285cdae0c30baddfc319a416891b5549e29ce246cc9bb456dd1ca65e"
+"bq.functions.string.repeat" = "f1f84827c395295df719c1a232ed97ca60516d0f241f41eee3c4fad036668700"
+"bq.functions.string.replace" = "65264f63b1542ba9263d5ee2d6a2bdb2428566e9e78f5dfa6ffab46709cc68d3"
+"bq.functions.string.reverse" = "d462b20b328ada73d6e46951c1a4e773a9efd1de5d4523cf5541f802d1f0268f"
+"bq.functions.string.right" = "72bfba76b910f8f39cd222fb651f920037fb906d502dc732989e14e5f067a2b7"
+"bq.functions.string.rpad" = "a815697233b2fa601bd36743a6b25509533b7cb8fa42c60cdd8ddf51ba692412"
+"bq.functions.string.rtrim" = "fdc9ba4d279349be0837bcf47c49b9fc9612308e6039a1be38703d4f9a5c3703"
+"bq.functions.string.safe-convert-bytes-to-string" = "8cf910e68c603ff0e6c6f5604a3f68c5a21f30e09304e5361deebdea84aecb5b"
+"bq.functions.string.soundex" = "8e81ab5f3c777b77340516c7fe5c8c7deaada6081794a5c05bd631395b291c60"
+"bq.functions.string.split" = "b797ba95c4da08c11824c5a16568d8662a07f9a1616702ad79567cd142f4fb69"
+"bq.functions.string.starts-with" = "34816ae25dfb6454b8e8fc95b32f272a7e8ba8f32935c735901128d49b84d839"
+"bq.functions.string.strpos" = "0f682d19d7e0e49f62a46545b08db0e1fd716fdee58b997838d28a2757322e07"
+"bq.functions.string.substr" = "bc8307275986a250e9654fa80d1e526443c9f62e8dc2bd54f407b52b34220bda"
+"bq.functions.string.substring" = "761ea59b8aaa8b851462fbea982c1a1ea5dda435ff5ab4448d46530723745101"
+"bq.functions.string.to-base32" = "3733bb39b611bf5b561d098b6e91a87d85c26f17658923570d559f8b6074c194"
+"bq.functions.string.to-base64" = "2b937873de6a66f32cc02536423789d44e8a64e3d232025c3072c3f469ec3a1f"
+"bq.functions.string.to-code-points" = "692646372c87ad4678c06cb6d27d50e1b86469fa8131c532b27038f411ca3c45"
+"bq.functions.string.to-hex" = "405cb8de91144d5e12fa88e04d0e97bcda11dd9f167daf86a04ba293ef589df7"
+"bq.functions.string.translate" = "0101123baa08926014ce24a88493afeb09d4b20493fcc3e4a80eb8f376e00196"
+"bq.functions.string.trim" = "92710e3f6ccd06760731d1cc11efc8d349432ea5bca867391873e6a3ed06d775"
+"bq.functions.string.unicode" = "63a359ba41a4c41a06ce9f37ba005af3f0006f1190bcde4d13774db8d5a35d6a"
+"bq.functions.string.upper" = "4d4ae91a0bc14c88d688a02d699fe6fea49bb250ef171d0ab10b8c978b6b98f1"
+
+[[review]]
+id = "bq-functions-011"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "approved"
+forms = [
+  "bq.functions.date.current-date",
+  "bq.functions.date.date",
+  "bq.functions.date.date-add",
+  "bq.functions.date.date-diff",
+  "bq.functions.date.date-from-unix-date",
+  "bq.functions.date.date-sub",
+  "bq.functions.date.date-trunc",
+  "bq.functions.date.format-date",
+  "bq.functions.date.last-day",
+  "bq.functions.date.parse-date",
+  "bq.functions.date.unix-date",
+  "bq.functions.datetime.current-datetime",
+  "bq.functions.datetime.datetime",
+  "bq.functions.datetime.datetime-add",
+  "bq.functions.datetime.datetime-diff",
+  "bq.functions.datetime.datetime-sub",
+  "bq.functions.datetime.datetime-trunc",
+  "bq.functions.datetime.format-datetime",
+  "bq.functions.datetime.last-day",
+  "bq.functions.datetime.parse-datetime",
+  "bq.functions.time.current-time",
+  "bq.functions.time.format-time",
+  "bq.functions.time.parse-time",
+  "bq.functions.time.time",
+  "bq.functions.time.time-add",
+  "bq.functions.time.time-diff",
+  "bq.functions.time.time-sub",
+  "bq.functions.time.time-trunc",
+  "bq.functions.timestamp.current-timestamp",
+  "bq.functions.timestamp.format-timestamp",
+  "bq.functions.timestamp.parse-timestamp",
+  "bq.functions.timestamp.string",
+  "bq.functions.timestamp.timestamp",
+  "bq.functions.timestamp.timestamp-add",
+  "bq.functions.timestamp.timestamp-diff",
+  "bq.functions.timestamp.timestamp-micros",
+  "bq.functions.timestamp.timestamp-millis",
+  "bq.functions.timestamp.timestamp-seconds",
+  "bq.functions.timestamp.timestamp-sub",
+  "bq.functions.timestamp.timestamp-trunc",
+  "bq.functions.timestamp.unix-micros",
+  "bq.functions.timestamp.unix-millis",
+  "bq.functions.timestamp.unix-seconds",
+]
+note = "Review against evidence 9b90ee6b and the pinned pages, each re-fetched today and equal to its page_sha256 except security-functions, whose two forms match the live block as written. Each grammar matches its page's syntax block under the source's recorded reading that a comma before an optional part is read inside it (so REGEXP_INSTR, EDIT_DISTANCE and TIME match), or a reviewed hand.toml or limits.toml reading. All obligations are met with no disagreement, every syntax_error receipt is rejected and every other phase accepted, and every positive case's tree sha256 equals the checker's. Date, datetime, time and timestamp functions: DATE, TIME and TIMESTAMP literals, HOUR and MONTH parts and INTERVAL units are accepted; a date part stays a name node (WEEK ( MONDAY ) a call), which keeps every word and gives different parts different trees. The bare CURRENT_DATE, CURRENT_DATETIME, CURRENT_TIME and CURRENT_TIMESTAMP spellings are their own verified expressions forms. TIMESTAMP_DIFF's WEEK ( MONDAY ) branch is accepted with DATE arguments, which the page's note sends to DATE_DIFF; with TIMESTAMP arguments it parses and is refused at analysis, as the page's TIMESTAMP granularity list (MICROSECOND to DAY) predicts, so that case counts under the root's semantic_only rule."
+
+[review.fingerprints]
+"bq.functions.date.current-date" = "ec2fcc6e5b30bb8a2bd71da82c4d54479e268dbb7230edadcd654678d0826bca"
+"bq.functions.date.date" = "6ff828e86b2997400b656fb48a8017dc89f782def2c41d7c219d85c3e25a937a"
+"bq.functions.date.date-add" = "44c4f7d4a9e61c32d5378986c77a14006d90916a426d7ed847d009383856f2d9"
+"bq.functions.date.date-diff" = "865b57ea9b146c690804c745c01c158c9e3de641ffb9502b096a0bba313d27ed"
+"bq.functions.date.date-from-unix-date" = "65ace507ac07a74a6b6dd63d33c304d8d2e5aa0f6e48ac02e23ecf163f8199e8"
+"bq.functions.date.date-sub" = "288e8660e988e783967db28d44c71f185277c856be6505eeb7c864943c3a455f"
+"bq.functions.date.date-trunc" = "8431387f408f2f993ad87ab3f0a0faa90abe43be10787a30be399140f225fa55"
+"bq.functions.date.format-date" = "0d86c22fdcabed3215e77a4058802a32b56113044141432d912c6474ac62c4f6"
+"bq.functions.date.last-day" = "d2bf91edbf941321876f3fe75167b98d71a7e8398353fd37b8e801508a83ade9"
+"bq.functions.date.parse-date" = "c5b23813ebc3b9e963d1eda700b0e57c1292ef4e2f56bbc0504006236c2f9da0"
+"bq.functions.date.unix-date" = "53b0601fa3036d08214a5ad0b93d250040b9dfde09ee766dacbee7ff43a67258"
+"bq.functions.datetime.current-datetime" = "6db96a0b348cd6fa6d34a527c6c9799dd523c1aaa06dcec30122e5859d459d6b"
+"bq.functions.datetime.datetime" = "052fae2fcddad9cf33f04216122bac93bc456ce5b9fe740208e7aff176553919"
+"bq.functions.datetime.datetime-add" = "2315a23ffee4b77470b74b13a2212cf68162b6e52ca5dfa6cfaf1498d9c28586"
+"bq.functions.datetime.datetime-diff" = "3c2b8e22b66751bcaaf994bb3679b7a053e75a18ee3d3b197dc05a1c51ffb682"
+"bq.functions.datetime.datetime-sub" = "c67dab47e740b3b2cef9939a8de131b9efedfe3f0ede7a7e7f31b3d9b470bc09"
+"bq.functions.datetime.datetime-trunc" = "b6bb494529e0c2051bfa6e24e9d7c0c7eef5f215b6e29892f1d062222d8c72d8"
+"bq.functions.datetime.format-datetime" = "e0239c9c77cace1c7e1869f2055e7ce5bbe5646c6fa95256ce25f80e1da13278"
+"bq.functions.datetime.last-day" = "e29ec245cd585932cb16355294aab05e018fb58086bcd5366de8508e708bd8cb"
+"bq.functions.datetime.parse-datetime" = "a19a4ed4613b66ca1da5b1f2d2e3a448b5c36a8612bdac273e068232fb93fcb6"
+"bq.functions.time.current-time" = "e22902a31ce08735e2ccabdfbf430935491904f7c7e45a5cc5b8a991e3b40b0d"
+"bq.functions.time.format-time" = "44d11b45162f80994dc9d003888be627c275a7c8f55432694f1fe729a2ac5a6c"
+"bq.functions.time.parse-time" = "505c705c487ce3209bb194ce5c5027c729a0fc9a4b16da9d3f1e38b80ed6a717"
+"bq.functions.time.time" = "63b9ff99aef93bb4d243dd53e2ddd69f49396796097da29c6f99b0b3d74e318a"
+"bq.functions.time.time-add" = "ab1c867d90b907ee9d6bb976cfe8de97218512aed03c1b8c5b70eb1b15c08927"
+"bq.functions.time.time-diff" = "a6b84e316c3c2296abb6cbafcbc83a78f7c8b2729f10db3db4a07b4c9e6eea2f"
+"bq.functions.time.time-sub" = "6e83120b295f69781c297170794699cbe1fc557fe6ee33c2c2fab53ca9b34c86"
+"bq.functions.time.time-trunc" = "cad789a7fe64d7e932b0d229364d26a037188577b841c30aaebc703e7a2addd4"
+"bq.functions.timestamp.current-timestamp" = "61f60dcb0d5560e1ea7b93340dfe403f23b16b4995783c27af14576a07b674ac"
+"bq.functions.timestamp.format-timestamp" = "04fff2dd1e49f0479c60c6092ee286da3525d57754fc233a2fbd1771f0010b94"
+"bq.functions.timestamp.parse-timestamp" = "e179ddb490e1d0c7c11dfb960e6f5463ab6f871beb6f1802c55654bc3c0ca6eb"
+"bq.functions.timestamp.string" = "16e64dc719c9ecfda26708108a0bef4827bd88314389a99a2b1277025da7ade5"
+"bq.functions.timestamp.timestamp" = "3360c1f1323c8e35263014db0897cc16ef825837004ccd25a9ab856f77ac0bf3"
+"bq.functions.timestamp.timestamp-add" = "0927e1088fd9d0568251d04f6ce4447c3ee7b4ad46d669de626277852073393d"
+"bq.functions.timestamp.timestamp-diff" = "b00d6e1814000f61ad09fa8e65e42067cb5302a31bce8430f09b8b5a923d9fd6"
+"bq.functions.timestamp.timestamp-micros" = "680b60298aa5c893e0eae19ec45bf5137414a2d342c2c4d4204e508e52d04013"
+"bq.functions.timestamp.timestamp-millis" = "60d216a00e1c522575cf0c9650f8357970ef6e89717199e10e0d5dae7f9244eb"
+"bq.functions.timestamp.timestamp-seconds" = "84e8bbb1467e3b39f6fc0b82cf963f26434b2e86bbd7744b03f6cf5db10d90a2"
+"bq.functions.timestamp.timestamp-sub" = "5c59bccb255ef2bbd11f8d9209567363c96895758d230f6d440583aed7b7f564"
+"bq.functions.timestamp.timestamp-trunc" = "7d0808f3c393270313ff0e15b44494efd6f5903e0cbf8badaef6fcba33cb007c"
+"bq.functions.timestamp.unix-micros" = "f16501aec0647847d37654cbec65d3c71043a4ecdb6b6aa99b6c95dbbfaf3915"
+"bq.functions.timestamp.unix-millis" = "009280f33401a633f15e7bc25f7cc3231a6934c2e20365215d7397c3f937d3ae"
+"bq.functions.timestamp.unix-seconds" = "dd849137fce29852185cc43716f7534dc8145b6dc6beedfbe6e2ff17ba371e9f"
+
+[review.definitions]
+"bq.functions.date.current-date" = "19f2a9543e201c9267727688aaeb6b7fc31d28e9c5fcb8d2ec29e5e10f1c6cca"
+"bq.functions.date.date" = "381f65ea45141667d4984b4c7df5dbd926585a2c6c63cfd67d44e9877fb0c472"
+"bq.functions.date.date-add" = "23d2b07f233100863595588a7cb5700af9af8157dc17b68c22717dcc88991cab"
+"bq.functions.date.date-diff" = "1bdb0df1041d8cc0d07db292a3fae430077fdc49936dbccc38681590092cdf9a"
+"bq.functions.date.date-from-unix-date" = "5abfa02ecfe7ab21e4159f5b0bbbe4fbb07085dca805e0d5e4e1bf18794c24dc"
+"bq.functions.date.date-sub" = "3092d690f5762c42aad120ea2e9f3b8990d4bbe506fe833b568ae2f8ebde1023"
+"bq.functions.date.date-trunc" = "2e640340c52f03c53dee526ff721d8485cf10cf56d72abf531f1c9c111fbb358"
+"bq.functions.date.format-date" = "6f3306e3cc6499af4f4543dc9c96c3189d76aeda1161d9e6bb09f623b269d01a"
+"bq.functions.date.last-day" = "26db76ff9cc74b7372eb463219e94bd72a74ea77a6a53e781793ae20b1cdf623"
+"bq.functions.date.parse-date" = "c9c511910d28cabaaebedf8fbf00dff0839f7334e2401ff40f0ee7274d5f3824"
+"bq.functions.date.unix-date" = "c5e4b374241ce51070f096a322a8ec8ed70bce25207b13a7cb7fefc14860e8cf"
+"bq.functions.datetime.current-datetime" = "cc1c272a0527c593f8833240d68851d71d99665fb406c1c6148482c22ba1489f"
+"bq.functions.datetime.datetime" = "ea8faae0e6b2935b62beb4a93618045139ef921a8f62213a72be3cc15ef6dcbe"
+"bq.functions.datetime.datetime-add" = "8b41a833ed544d7d7c0a827bdef1baedf531d9478b3db06f401d7a1ca279a0d9"
+"bq.functions.datetime.datetime-diff" = "93841a56f0e58c47da0c3a8d3f48094ed6150198bb2a76aa8f3e7f15a780552d"
+"bq.functions.datetime.datetime-sub" = "c851030be1a170b2b110165944f9109139fabdf2d31bbc6f6e0151ccb833316d"
+"bq.functions.datetime.datetime-trunc" = "34149b2128a839b415b2b1477c469508c8bcdac78ecdfba4a9c034938907b80e"
+"bq.functions.datetime.format-datetime" = "b52c88a840f8040ecf94ed577794286ed729428ca4882e6272f257dad290e91d"
+"bq.functions.datetime.last-day" = "47dbed251f0f53671209ad1905d7ab5fbedd781c4d6a603bf9f2fea0e386b6fa"
+"bq.functions.datetime.parse-datetime" = "04b9e5fa29b85dae94af393568676adec5a5574eaeaf8564e061c3b632ea855c"
+"bq.functions.time.current-time" = "3ed697f8b7644d3054e07eecf1d2490062c88f3f8a93c0d5e0ee41c5c5f81d15"
+"bq.functions.time.format-time" = "5ef58c73bcdb7df2217c309554c53b076ff59d719e132548aa1bfb4ced40bf2e"
+"bq.functions.time.parse-time" = "be22c8a8d6b5966c9aae328c7b601769345b9f43c0790911c76ef94024dd7269"
+"bq.functions.time.time" = "a304bb62fe80fe5bda85b94eb1595bb62279e495de88a0b26cb4257313b81630"
+"bq.functions.time.time-add" = "c227a4ae2f085db4b13f3e038512262d6fed702dd37a7c225a35f3ca5f94ff5a"
+"bq.functions.time.time-diff" = "e6e7c3609570ca05898635982b7840dc806899434116a6f7e80d7eb24ab49d64"
+"bq.functions.time.time-sub" = "f37e698f2aee5e31e5c3c6a900a13216756971f446ac4c0e7bfebebb135647c8"
+"bq.functions.time.time-trunc" = "65a1f0d3072f528be239a40e4f780cb59fbdc9a9496477de60e7bc18c6195037"
+"bq.functions.timestamp.current-timestamp" = "9293f41fe9b3dc279000af8ff5e3f9308f6a88a1c88a31b05de280df29802ba8"
+"bq.functions.timestamp.format-timestamp" = "adb4adbf12b9ab9ddf3791622977c4104a0509ce800c248bf7aafe70c54e9b8a"
+"bq.functions.timestamp.parse-timestamp" = "e24ea679417db40e0289cd2c85b4ec4d119c3cd3d2742ad4e2e9bdeac0d12677"
+"bq.functions.timestamp.string" = "91dcbf073a7cbef44fcdcbe67dc2e0d9d1c61cf9034544e45f561f0eff729692"
+"bq.functions.timestamp.timestamp" = "a768ae9bb1b449b36e5c99b35d9fb081d94e1bb1ea0a1e7850265454d5425d3a"
+"bq.functions.timestamp.timestamp-add" = "c10a898eeade454f93c8616aa0a535984f1b4af6c6181d11d106f84f262bb8b3"
+"bq.functions.timestamp.timestamp-diff" = "2b35e89bfe77cb5065fbe852d85aa6103a453afdad00cd322d21af4bcabd95ea"
+"bq.functions.timestamp.timestamp-micros" = "d0d3d5ac7170d73c3008915f76798a9811de7537803f0212cef4e331face9ed8"
+"bq.functions.timestamp.timestamp-millis" = "293cb5075995a372884664ea1bfbd868a1f5d46f3ebb918c5ca7badadb54046f"
+"bq.functions.timestamp.timestamp-seconds" = "0826d56c3b70d33176047f2edd0747565c323fc440d28cb14a418d472ce4de57"
+"bq.functions.timestamp.timestamp-sub" = "e683d1cd5827d0ac07840cf93f98e6681c856902dcb30ab1f6b7786523fad919"
+"bq.functions.timestamp.timestamp-trunc" = "a2424c3b3390bf39fb0099cf4e2ffe799f0b2c39444127459f48464ddcb92c01"
+"bq.functions.timestamp.unix-micros" = "24e5f32912c4457d5ff697804bc2484d53bd05156b2d889f22c170e8f6213a35"
+"bq.functions.timestamp.unix-millis" = "a5c4cbf44f6d93641c3e33f81f8612308acbdb6a9aaab81d25a6db0c690bb147"
+"bq.functions.timestamp.unix-seconds" = "fdb16c2bda26a80ed359326ccffc7efd2da929fff637eeae20869bb2ce974331"
+
+[[review]]
+id = "bq-functions-012"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "approved"
+forms = [
+  "bq.functions.range.generate-range-array",
+  "bq.functions.range.range",
+  "bq.functions.range.range-end",
+  "bq.functions.range.range-intersect",
+  "bq.functions.range.range-overlaps",
+  "bq.functions.range.range-start",
+  "bq.functions.time-series.appends",
+  "bq.functions.time-series.changes",
+  "bq.functions.time-series.date-bucket",
+  "bq.functions.time-series.datetime-bucket",
+  "bq.functions.time-series.gap-fill",
+  "bq.functions.time-series.timestamp-bucket",
+]
+note = "Review against evidence 9b90ee6b and the pinned pages, each re-fetched today and equal to its page_sha256 except security-functions, whose two forms match the live block as written. Each grammar matches its page's syntax block under the source's recorded reading that a comma before an optional part is read inside it (so REGEXP_INSTR, EDIT_DISTANCE and TIME match), or a reviewed hand.toml or limits.toml reading. All obligations are met with no disagreement, every syntax_error receipt is rejected and every other phase accepted, and every positive case's tree sha256 equals the checker's. Range functions bind their template type to DATE and take typed RANGE<DATE> literals, accepted. CHANGES, APPENDS and GAP_FILL are called in FROM over the h1 fixture with change history, accepted; their grammars are the reviewed hand.toml corrections of DEFAULT NULL, and GAP_FILL's printed stray comma before [ , partitioning_columns => ] is read inside the option. TABLE lands in table_argument.prefix, and partitioning_columns, value_columns, origin and ignore_null_values each keep their name; TRUE and FALSE give different trees; the hand nesting over h1 is accepted at depths 2 and 8."
+
+[review.fingerprints]
+"bq.functions.range.generate-range-array" = "6bda0ae539f624fc19597d934520162ec2e06009c12b63f8de86b721208ba6b2"
+"bq.functions.range.range" = "c52225e52f902e97dcae39df67a1525d99ce48838fcd551efe0ac14a4ed752a4"
+"bq.functions.range.range-end" = "61072dc7e83a8993a9840b44651b7471a1d16d0cb752bbd35cbe52c34588f269"
+"bq.functions.range.range-intersect" = "caed583a26ac33ee17257da25b2c3de4f0d61b4764ba36dba2296b30ce7394bf"
+"bq.functions.range.range-overlaps" = "d0d493461c98b9158c6972c1a3ada596a2d095b07940e868f7cc03906e77acc6"
+"bq.functions.range.range-start" = "c5403b509d63d66866be099a7ab51c0447075ec6b2b2ff841fe72bb542109ed5"
+"bq.functions.time-series.appends" = "c199be3d5ce2283f94d121e9a8d9bca68669d1f18ebe16e218fe19a96cf1c229"
+"bq.functions.time-series.changes" = "6a2470278609fe0e73b8477ea1b86da8e78982e02e725d8dc396c5a419bc80d5"
+"bq.functions.time-series.date-bucket" = "90636baaef3296a7963b3d01ffb074568b8f4b8dd6dedacfb33b60671a0fcf17"
+"bq.functions.time-series.datetime-bucket" = "e1a6ab2dff043f9fa391f2e92682698f0152acef42e8a84278cdeb9a2f59efda"
+"bq.functions.time-series.gap-fill" = "fc6068e34b071723ef343c31e8c95e31108d4011b14d24a511283ab3e300aaaa"
+"bq.functions.time-series.timestamp-bucket" = "9979a138b3d4a121e77a50d7bcd25429920a1ae07d35e6a70bab0f0966d38119"
+
+[review.definitions]
+"bq.functions.range.generate-range-array" = "a629f52a461c540ef3bed531c55c08a506a912f06955456ddffc338349fc6c12"
+"bq.functions.range.range" = "ebd620beace3016fd433b001f1b5ac96840af16485175c2abb4b0baec64397fc"
+"bq.functions.range.range-end" = "273fa8954c28becfb888b2c43b7421a49f94226e61104a0b2ae4da82561b85df"
+"bq.functions.range.range-intersect" = "6eb8e7dbd588b41f2233f8ad4df9c1205029f2bda2a7b28435ec50392ed60364"
+"bq.functions.range.range-overlaps" = "e5f99bc4ca445c1a077202ab5f9d32c7baa6b330ad9093ceb997f054e9ba2288"
+"bq.functions.range.range-start" = "60cf54e4d31ca66e9ac14771e990251dd604a3d4ef4c4e53096064f83d15c610"
+"bq.functions.time-series.appends" = "bdab25f4c8375cb58a376a387dcd97c4b6a154f8f73ffe46b7bf50e81d3bc3b7"
+"bq.functions.time-series.changes" = "8f8380624db5b3ba1d44be5b1f82c0eee26aad1f263f47261366868d9551cb7a"
+"bq.functions.time-series.date-bucket" = "e95bdb990edab67b0eccd6a40d69ba9941e20a90aaf8b26a1a7d74815cadadf3"
+"bq.functions.time-series.datetime-bucket" = "827bea26be5da640d745ed7110b64a9931cd2f4f1b6e3ae626dd395f4d89af51"
+"bq.functions.time-series.gap-fill" = "d845f6ee949b0039b8a05cf4d9b0339387c08ae1b9ca8bc81c75ce46c5ab74d8"
+"bq.functions.time-series.timestamp-bucket" = "8e748b5eac9e2b0a95e898a401293fb4236eeac544b131391d417e9d5933cf14"
+
+[[review]]
+id = "bq-functions-013"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aead-encryption.aead-decrypt-bytes",
+  "bq.functions.aead-encryption.aead-decrypt-string",
+  "bq.functions.aead-encryption.aead-encrypt",
+  "bq.functions.aead-encryption.deterministic-decrypt-bytes",
+  "bq.functions.aead-encryption.deterministic-decrypt-string",
+  "bq.functions.aead-encryption.deterministic-encrypt",
+  "bq.functions.aead-encryption.keys-add-key-from-raw-bytes",
+  "bq.functions.aead-encryption.keys-keyset-chain",
+  "bq.functions.aead-encryption.keys-keyset-length",
+  "bq.functions.aead-encryption.keys-keyset-to-json",
+  "bq.functions.aead-encryption.keys-new-wrapped-keyset",
+  "bq.functions.aead-encryption.keys-rotate-keyset",
+  "bq.functions.aead-encryption.keys-rotate-wrapped-keyset",
+  "bq.functions.dlp.dlp-deterministic-decrypt",
+  "bq.functions.dlp.dlp-deterministic-encrypt",
+  "bq.functions.hash.farm-fingerprint",
+  "bq.functions.hash.md5",
+  "bq.functions.hash.sha1",
+  "bq.functions.hash.sha256",
+  "bq.functions.hash.sha512",
+  "bq.functions.security.secure-context",
+  "bq.functions.security.session-user",
+]
+note = "Review against evidence 9b90ee6b and the pinned pages, each re-fetched today and equal to its page_sha256 except security-functions, whose two forms match the live block as written. Each grammar matches its page's syntax block under the source's recorded reading that a comma before an optional part is read inside it (so REGEXP_INSTR, EDIT_DISTANCE and TIME match), or a reviewed hand.toml or limits.toml reading. All obligations are met with no disagreement, every syntax_error receipt is rejected and every other phase accepted, and every positive case's tree sha256 equals the checker's. AEAD, KEYS, DLP, hash and security functions: minimum cases are accepted at the dry run (the DLP key chain is a placeholder KMS path and wrapped key, planned without decrypting). KEYS.KEYSET_CHAIN, NEW_WRAPPED_KEYSET and ROTATE_WRAPPED_KEYSET pass kms_resource_name as a name in their identifier cases, which the pages' own examples do with a DECLAREd variable; BigQuery parses them and refuses only the unknown name. SECURE_CONTEXT sits in a CREATE VIEW as its page requires."
+
+[review.fingerprints]
+"bq.functions.aead-encryption.aead-decrypt-bytes" = "83ddd934586762e5eb2151b5ef606766b7c99d18f621b721abfa542d78e88165"
+"bq.functions.aead-encryption.aead-decrypt-string" = "31cc8934a3a1f92a1be09b3a4ebb7673e95c3cb250704909744d31e971c41ade"
+"bq.functions.aead-encryption.aead-encrypt" = "9a8d94a51cd3d561bb7dc79cb2d92515bdea21608bac1fe2b2a980ffa0e5bfa0"
+"bq.functions.aead-encryption.deterministic-decrypt-bytes" = "1d73e742b3becae2b42a9bd4fe90e91cceb57393c0c6e12372d2cf02f06869bd"
+"bq.functions.aead-encryption.deterministic-decrypt-string" = "630cb89b483291553fbff8353a5a3336a3c4018afb1e018aa006c40d040b5348"
+"bq.functions.aead-encryption.deterministic-encrypt" = "738f279a16452170ea15a5ce5d355e10c4db834d98dd33a27fdc810dc4239404"
+"bq.functions.aead-encryption.keys-add-key-from-raw-bytes" = "5d84262227906f89c81a7bd9efcc36c19053678dc1c2be386d9b0679a9084184"
+"bq.functions.aead-encryption.keys-keyset-chain" = "9687a42853412b3b05bb7e168e9f945ccafbfce12f2acd36c3296de93162721f"
+"bq.functions.aead-encryption.keys-keyset-length" = "96f1d80dd7bb3a38f933a4833158717a281b576fed08f0abf4e00335af0dd100"
+"bq.functions.aead-encryption.keys-keyset-to-json" = "f4fa261a7a5be79e30c9f95c57ec7df91bfccb9502cbcb331c48c051d34d4c22"
+"bq.functions.aead-encryption.keys-new-wrapped-keyset" = "56d4508efeb9ab87ae3f39bf1c9b1664f65f8638677fe76141eba5b471e4c3da"
+"bq.functions.aead-encryption.keys-rotate-keyset" = "ac532ea6198ea84de178e93dc22d38577c6279363868491836fd8dc66682b934"
+"bq.functions.aead-encryption.keys-rotate-wrapped-keyset" = "89eafca0c992a017bce98f1cd37f763e3f35750985c39c42e6a769a0aa160553"
+"bq.functions.dlp.dlp-deterministic-decrypt" = "ecd0a881d52561fee132e36b34fab1b861ded2065380f7219e19d3bc552669ad"
+"bq.functions.dlp.dlp-deterministic-encrypt" = "7f0c556ddcd5c4f19233ea353ae18c18f6cec5477de9de1503c347d63c68c7b0"
+"bq.functions.hash.farm-fingerprint" = "13b39ac64c372e02e1f583e3dcd6017e2ab32c1be231bc81bfdbd3982e609922"
+"bq.functions.hash.md5" = "ecef599315215481d1d5667dd208fd8ba92a9c3ca1a4cd7781f069fb81a04d08"
+"bq.functions.hash.sha1" = "394bb0b9f518219cd9c279d8d992f93f1fc46b2cd701a26a6ec6b7448ecfc083"
+"bq.functions.hash.sha256" = "31f79b6b15fe83291250bda834f026ccaabf3b047c2dd68e109fe3fb4c77f08a"
+"bq.functions.hash.sha512" = "3cd0205838e3ad44d639606a4dd7a9380b5c6240883ed75d7a2a32c7dc7a3ee8"
+"bq.functions.security.secure-context" = "8700dd00cde9fed6294901ab59a8ef9919fe3b01285b433c504682add18a94a3"
+"bq.functions.security.session-user" = "fb78a47489bf161f062d19d2b4db0a5b1fb52c21c64a9dcdaa4e569cc1541126"
+
+[review.definitions]
+"bq.functions.aead-encryption.aead-decrypt-bytes" = "6879ac60481c835087b24161f2c1cb0089c969ca3a8accead59cd4aa2c26e207"
+"bq.functions.aead-encryption.aead-decrypt-string" = "8f1af6a07be9100d79b2daeca9c4e12d08a6070d25b8c83f5efc6247252ffafb"
+"bq.functions.aead-encryption.aead-encrypt" = "2ca3e338a86f4fa7915426b2d1f80e26b81b819cff5d4b341cd4eb992b3f60be"
+"bq.functions.aead-encryption.deterministic-decrypt-bytes" = "d8aaad7179ba936fe766f0b9fd9ffd451076682ce30ff79ab29d7d5931b05279"
+"bq.functions.aead-encryption.deterministic-decrypt-string" = "87035efaac829c703ae01bc47f4f5a89e0c6cfb2c4c7e93f1ffb9d750312c881"
+"bq.functions.aead-encryption.deterministic-encrypt" = "500e74ceeba756fb6464a417ac6c366fda849ff3a2c75d072287ff86a4a54ee3"
+"bq.functions.aead-encryption.keys-add-key-from-raw-bytes" = "095808770b21fb06f5ea46d02ecb5b43f8aa6fbe21da56ac00c781b3bf1bb2b5"
+"bq.functions.aead-encryption.keys-keyset-chain" = "54a11663078e80101357d175ea939e1d651a1d5a48445b355e0ba32670121aca"
+"bq.functions.aead-encryption.keys-keyset-length" = "a180460cc0d03d2aa7d7981b004b65045c4a4140b704e99fa955290a2e36e648"
+"bq.functions.aead-encryption.keys-keyset-to-json" = "78f5610aa4edd9dee863f645067d41245b2a7a09174c7c624bca021ca95fde1c"
+"bq.functions.aead-encryption.keys-new-wrapped-keyset" = "82147200908ef9636914e8a7a3233cf18d3a1a27ba85caf18d3539904dcb46b2"
+"bq.functions.aead-encryption.keys-rotate-keyset" = "17fe15ee28b6b120cffe0fe0def43bd74530cb3ddf7d2644c10382d3558c0bb7"
+"bq.functions.aead-encryption.keys-rotate-wrapped-keyset" = "f3d7a7554a0cfd7768aed67fda527b40206ea6c62b0bc6f1101803f6a686cf5b"
+"bq.functions.dlp.dlp-deterministic-decrypt" = "6fd8665d7569a47cf16f3a35fe06ef8a5ed96d6aa467177aa3db74e3088024fe"
+"bq.functions.dlp.dlp-deterministic-encrypt" = "dccfc7253983624592a042eeaeb4e4b76869b3772ea192f70b2e40d051c986ed"
+"bq.functions.hash.farm-fingerprint" = "dab947952a58daebfeb2b6ff7ee9692100403b28250d03abf215b318a581f407"
+"bq.functions.hash.md5" = "7995924f5370dd588d84a7b63e4785d40f9a718bcf9f40d09a2fb4895b3a3c02"
+"bq.functions.hash.sha1" = "4bc4fdbf16ea8abec65253bb867ccce1772d2ea6e3aaa594557cdac538324433"
+"bq.functions.hash.sha256" = "452879f8e083f2df62ec18f725e3e2262575a90153d8acf0cba7fa3bfbfca6d5"
+"bq.functions.hash.sha512" = "7cae3abde3c5659b60c6ac1a76b26b009e0f611e3f34c7819aaf03f80657f0ef"
+"bq.functions.security.secure-context" = "2853ffc027b8d6cbe8279b5314640486f79bebb85afb43cf597659b963d3e8e9"
+"bq.functions.security.session-user" = "8c170af185d3fed2451dc21d32a6cb96fe0560a0bf5b038cc30ec64c2538a62c"
+
+[[review]]
+id = "bq-functions-014"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "approved"
+forms = [
+  "bq.functions.conversion.parse-bignumeric",
+  "bq.functions.conversion.parse-numeric",
+  "bq.functions.conversion.safe-cast",
+  "bq.functions.geography.st-regionstats",
+  "bq.functions.mathematical.round",
+]
+note = "Review against evidence 9b90ee6b and the pinned pages, each re-fetched today and equal to its page_sha256 except security-functions, whose two forms match the live block as written. Each grammar matches its page's syntax block under the source's recorded reading that a comma before an optional part is read inside it (so REGEXP_INSTR, EDIT_DISTANCE and TIME match), or a reviewed hand.toml or limits.toml reading. All obligations are met with no disagreement, every syntax_error receipt is rejected and every other phase accepted, and every positive case's tree sha256 equals the checker's. ROUND takes NUMERIC '1' with rounding_mode 'ROUND_HALF_EVEN', accepted; ST_REGIONSTATS follows its limits.toml reading, which equals the page's [ , [band => ] value ] (the reading's reason misquotes the page; not blocking), and band, include and options each land in a named_argument with options a JSON literal; PARSE_NUMERIC and PARSE_BIGNUMERIC take 'a'; SAFE_CAST keeps FORMAT in its own field and keeps a quoted type name with its backticks, as the verified DDL forms do."
+
+[review.fingerprints]
+"bq.functions.conversion.parse-bignumeric" = "79b196bfe9e2f228fd963c997d595b58040329ffd80e1e879a8a1a920e3a0e77"
+"bq.functions.conversion.parse-numeric" = "812e6dfa460b10c657d3bf5c132ec11ab3b6a4cdde6cbcb94501f2450ea0fd2d"
+"bq.functions.conversion.safe-cast" = "3c67aa6b49f6d61c0b23a77e49bd41254d1c4b200467431a52e380d17db162fc"
+"bq.functions.geography.st-regionstats" = "0fa832e4cab6e94e77f752e1c70700b86612722bd4a52e15af4b26345d39fcfe"
+"bq.functions.mathematical.round" = "b0630b7165f9b4405f18f424928337b57b916d7b3fd1400dc2f36b216c0414c1"
+
+[review.definitions]
+"bq.functions.conversion.parse-bignumeric" = "cc3207c5026eff8e5692abb56d45e2a7e9237766bc544d255acc92936dfc09b7"
+"bq.functions.conversion.parse-numeric" = "e2862160e2d5249a7c011353b8d91e1c114f5abd4475d5c6c93eb1ce9e4e5217"
+"bq.functions.conversion.safe-cast" = "eda6d4797fbd1be3359f7cfc5265541625adcd807cc448bfb191c63a616ba01b"
+"bq.functions.geography.st-regionstats" = "97491126d81108d11b08f50dcb97127912cab5298149c08c611fc2ba6257331a"
+"bq.functions.mathematical.round" = "653335f968e6b2a9240a9ae16af59fd7e5ac4a5c9347e89da4ed53f6c3b964ce"
+
+[[review]]
+id = "bq-functions-015"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.date.extract",
+  "bq.functions.datetime.extract",
+  "bq.functions.time.extract",
+  "bq.functions.timestamp.extract",
+]
+note = "Changes requested (d), ruling 1: EXTRACT is lowered to a plain call. SELECT EXTRACT ( DAY FROM DATE '2026-01-01' ) gives function extract with args [literal string 'DAY', literal date], so FROM is lost and the part becomes a string; TIMESTAMP's AT TIME ZONE 'UTC' becomes a third plain argument; WEEK ( THURSDAY ) becomes the one string 'WEEK(THURSDAY)'. The grammars, fills and receipts are fine. The parser needs an EXTRACT node with its part and source apart, as the DuckDB and Snowflake rulings required."
+
+[review.fingerprints]
+"bq.functions.date.extract" = "dbcf314323721f1887bc7ace8289aa92f830e08f6ca3ebe872216d2743748d4e"
+"bq.functions.datetime.extract" = "7c5179fe8727b44d132bd69ddb854fc361a9c7c6b2ad6985aa9d052d44f34e19"
+"bq.functions.time.extract" = "8f8b7ee988988cce7bb87b71a21adb3b6f620bc3ce454b3ed8f5eb76f1f12943"
+"bq.functions.timestamp.extract" = "c49f6a672827516e4fe9fd0799e52dbf8254adb7fb1bc0e2057a5cd5baae1c41"
+
+[review.definitions]
+"bq.functions.date.extract" = "f6267c754e36d68d754f02294e053bb0fb48e4595172091d45a0f7120b8ee429"
+"bq.functions.datetime.extract" = "b6ed5d030e4a21db200e5cceafc98d832a1137f8ee10922c3a7fd5dea57531d7"
+"bq.functions.time.extract" = "18505f4bbb0f8ef1d50181bf10d7ef01515031ff7da27fe1cbe89af88dc2d015"
+"bq.functions.timestamp.extract" = "d11287f61ed78a0bcd424d03aa876e5a38761542176d954396af8aaa2f8dc335"
+
+[[review]]
+id = "bq-functions-016"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.aead-encryption.keys-rewrap-keyset",
+  "bq.functions.conversion.cast",
+  "bq.functions.range.range-contains",
+  "bq.functions.string.normalize",
+  "bq.functions.string.normalize-and-casefold",
+  "bq.functions.string.regexp-extract-groups",
+]
+note = "Changes requested (b): the only valid case for a documented use is refused at analysis on its value, as KLL phi was. CAST: the one fill 1 serves every target, refused as Invalid cast from INT64 to DATE, DATETIME, TIME, TIMESTAMP, BYTES, INTERVAL, ARRAY<INT64>, RANGE<DATE> and STRUCT<INT64>, FORMAT is not allowed for cast from INT64 to DATE, TIME, TIMESTAMP, BYTES and INT64, and AT TIME ZONE is not allowed for cast from INT64 to STRING; CAST ( 1 AS STRING FORMAT 'YYYY' ) is accepted; also CAST ( 1 AS STRUCT < INT64 > ) invents a field name \"\". NORMALIZE and NORMALIZE_AND_CASEFOLD fill the mode with v1 (Argument is not a valid NORMALIZE mode: v1); the page lists NFC, NFKC, NFD and NFKD. REGEXP_EXTRACT_GROUPS ( 'a' , 'a' ) is refused (Regular expression does not contain any capturing groups); use a group such as '(a)'. KEYS.REWRAP_KEYSET ( 'a' , 'a' , b'a' ) is refused (KMS Key should be in the following format); fill the KMS names with a gcp-kms:// path as DLP does. RANGE_CONTAINS: value_to_find (Signature 2, type T) is only filled with a RANGE<DATE>, which BigQuery resolves to Signature 1; no case passes a DATE."
+
+[review.fingerprints]
+"bq.functions.aead-encryption.keys-rewrap-keyset" = "732a0c5781917cc99ced803b3479c0b6b6a8cf173f6205ac166746ac9f906583"
+"bq.functions.conversion.cast" = "d8c0f64dcba1cc52c6aad8c1f8fcb15c7c9a984203ee63f8667bba5ec2de9ece"
+"bq.functions.range.range-contains" = "df07b3fd729af0f1a1b01515e65699b74f5693934af008bcfb01e8baf6277e19"
+"bq.functions.string.normalize" = "5ab14c38dc6bd987c2bb881246cdd56e7f8962f6f9d31d587ea8b10b0a17e239"
+"bq.functions.string.normalize-and-casefold" = "59209a369551096265734edc40ca0e89477becd3b5e70ee64be0af393f644e66"
+"bq.functions.string.regexp-extract-groups" = "74ea3cb6f5dc60df068abb0b5463781b41dbe2e4ceac2ae33c02ebdc08f8b8e5"
+
+[review.definitions]
+"bq.functions.aead-encryption.keys-rewrap-keyset" = "de46b142e28ed0b7832ec078ff267009f8c14cff2e0765f72a05404451a7b2c8"
+"bq.functions.conversion.cast" = "eb409430c14ca2b5e1b90a2025f615def6d298de3efea98f7643b74588dde761"
+"bq.functions.range.range-contains" = "1045114e974538a6005825e40cba26adfdc142f1003296e9732fcb0eeef26977"
+"bq.functions.string.normalize" = "5769fd95028ce04a58d855fd0f2269cf641a9809577b2a8a7fa9b51ae31967e2"
+"bq.functions.string.normalize-and-casefold" = "b3884ce10c3c48a9c442f3cecdb8b2aeef8180475822b5da54ec8f57d108c1e5"
+"bq.functions.string.regexp-extract-groups" = "c6ee5eb4f5fe9a14fc6dded99001f04146426e9c25aa57a7ba80416fddf25022"
+
+[[review]]
+id = "bq-functions-017"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T00:40:56Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.dlp.dlp-key-chain",
+  "bq.functions.range.range-sessionize",
+]
+note = "Changes requested (c), ruling 9: an argument the page calls a STRING literal gets identifier cases expected to parse. DLP_KEY_CHAIN ( `'gcp-kms://...' Q` , b'...' ) and DLP_KEY_CHAIN ( `SELECT` , ... ): kms_resource_name is 'A STRING literal' and every page example passes one. RANGE_SESSIONIZE ( TABLE ...h1 , `'r' Q` , [ 'c1' ] ) and the `SELECT` and `[ 'c1' ] Q` cases: range_column is 'A STRING literal' and partitioning_columns 'An ARRAY<STRING> literal'. Drop the identifier_class obligations for these operands, or make their names the wrong kind. Everything else passes, including the FROM context and the TABLE prefix."
+
+[review.fingerprints]
+"bq.functions.dlp.dlp-key-chain" = "1af8300904361680af3fc3dabe5303a9657eace3026672b13739866784753da0"
+"bq.functions.range.range-sessionize" = "4a95162a787774b66897629090d0defb0dec717047eab2db3f0bdfa4405f1e93"
+
+[review.definitions]
+"bq.functions.dlp.dlp-key-chain" = "93cf9dc7b66fa418ae0c7e14afc088406deaf3de753789203a034d480d24b329"
+"bq.functions.range.range-sessionize" = "e5fe1598f3b3d2aba65c43334ccb1396454e47c436b032d18f5a8ce9e8640b8d"
+
+[[review]]
+id = "bq-functions-018"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T02:05:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.array-agg",
+  "bq.functions.aggregate.array-concat-agg",
+  "bq.functions.aggregate.string-agg",
+]
+note = "Re-sign after evidence 054dcecf recorded the stage BigQuery's build settles from the published receipts. The only change to these forms' cases is the stage field: 114 cases gain stage semantic, each with a semantic_error receipt, and two alter-column-set-options-append cases lose it, each now with an accepted receipt. Definitions, SQL, expectations and receipts are unchanged, so the earlier approval at parser tree f896f09b stands."
+
+[review.fingerprints]
+"bq.functions.aggregate.array-agg" = "802bc89ea33e878317d29a70f73a07e9025865de5ea6a1ea92dddf11bb5965b6"
+"bq.functions.aggregate.array-concat-agg" = "2e9a37fd57433e6748110f666fb09285dba83d2c28d6c010c7bef1c67affb195"
+"bq.functions.aggregate.string-agg" = "e74de9c60d2fb88d831091f5222e3b343eacb61ff6f0f654244cea98c52a2b20"
+
+[review.definitions]
+"bq.functions.aggregate.array-agg" = "b19c8daa2ac1477a429365b615340d18d3e3057101b06825f39dcce72b9de9b1"
+"bq.functions.aggregate.array-concat-agg" = "6ad58eb82614556c1646c186f3295f7d213ec0fdf12204225c3639365dbd5582"
+"bq.functions.aggregate.string-agg" = "398904ca77788e0b0a72f9bb16dc182a54811619d6e8f629c2d2066f2c6412f5"

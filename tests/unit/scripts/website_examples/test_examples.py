@@ -72,6 +72,15 @@ PRINTED: str = "SELECT 1\nsqlbabel convert: done, converted\n"
             expected_fragment="passed",
         ),
         ExampleCheckTestCase(
+            description="a command continued with a backslash is one command",
+            page="{/* example: orders */}\n```console\n$ sqlbabel convert \\\n    query.sql\nSELECT 1\n"
+            "sqlbabel convert: done, converted\n```\n",
+            homepage="",
+            printed=PRINTED,
+            expected_return_code=0,
+            expected_fragment="passed",
+        ),
+        ExampleCheckTestCase(
             description="a value a Python block shows in its result comment passes",
             page="{/* example: no-inputs python */}\n```python\ntotal = 1 + 1\ntotal  # 2\n```\n",
             homepage="",

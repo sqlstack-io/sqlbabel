@@ -2,21 +2,5 @@
 # only shrink: adding an entry fails, and so does an entry whose case now reaches its form.
 
 [[citation]]
-obligation = "sl.expressions.aggregate-function-invocation.t001"
-case = "cases/translation/expressions/aggregate-function-invocation.toml#t001"
-
-[[citation]]
-obligation = "sl.expressions.function-arguments.t001"
-case = "cases/translation/expressions/function-arguments.toml#t001"
-
-[[citation]]
 obligation = "sl.query.join-constraint.t001"
 case = "cases/translation/query/join-constraint.toml#t001"
-
-[[citation]]
-obligation = "sl.query.select.join-keywords-any-order.t001"
-case = "cases/translation/query/select.join-keywords-any-order.toml#t001"
-
-[[citation]]
-obligation = "sl.query.select.join-keywords-any-order.t002"
-case = "cases/translation/query/select.join-keywords-any-order.toml#t002"
