@@ -3,11 +3,6 @@
 # subject reviews/results.toml signs off at its current SHA-256.
 
 [[unsigned]]
-subject = "form-links"
-reason = "never reviewed, and its [[cited_forms]] groups do not yet name the construct keys that tell their forms apart"
-removed_by = "the review of the Databricks links, signed once the cited_forms groups name their construct keys"
-
-[[unsigned]]
 subject = "function-links"
 reason = "never reviewed"
 removed_by = "the review of the Databricks links"

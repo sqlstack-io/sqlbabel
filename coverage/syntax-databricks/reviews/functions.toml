@@ -10381,3 +10381,20 @@ note = "Re-read after the session-1 receipts on Databricks SQL 2026.47 (evidence
 "db.functions.percent-rank" = "2fddbb7437b0eb1532084a2821f8d290e746eebf26972bd30748a984f585a11f"
 "db.functions.unix-nanos" = "ddfb9aa4c43161ffbc0db2c4deaea8f98dcce45cdb2b49aa8b634f85efed40c8"
 "db.functions.window" = "f49bb107cc4d66c1420fe97ebe5df71fd3e989e539caa4be1bc5e0713e83d926"
+
+[[review]]
+id = "db-functions-286"
+family = "functions"
+parser_tree = "372ae1133f9f3964dd2e44f0bef623b4022ac4d7"
+reviewed_utc = "2026-12-06T10:59:57Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.array-sort",
+]
+note = "Re-read after the reading makes func optional, against the pinned array_sort page and evidence f7ead4ccd. The reading holds: the page says 'If func is omitted, the array is sorted in ascending order', and its third example is array_sort(array('b','d',null,'c','a')). ARRAY_SORT ( v1 ) is refused only as an unresolved column, so it parses, and the three negatives are syntax errors. Changes requested: the only case that passes func, ARRAY_SORT ( v1 , v1 ), fills it with a column name, but the page defines func as a lambda function and every example passes one. The warehouse stops at the unresolved name, so no case shows the documented use. Fill func with a lambda, such as ( l , r ) -> 0."
+
+[review.fingerprints]
+"db.functions.array-sort" = "7bee50ac7670089be653a754b05927354733bdc802795acf2d013bce26e72807"
+
+[review.definitions]
+"db.functions.array-sort" = "b9900d45ec11bf7501e98bf43a130b1b4e9eb8ee920fc5257c57665b152abbd5"
