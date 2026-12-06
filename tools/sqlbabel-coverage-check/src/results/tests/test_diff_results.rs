@@ -640,16 +640,16 @@ fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_mov
 }
 
 #[test]
-fn given_a_matching_form_now_not_translatable_when_diffing_then_only_a_new_signed_listing_excuses_it()
+fn given_not_translatable_listings_when_diffing_then_only_a_new_one_excuses_a_drop_and_each_difference_is_a_change()
  {
     let test_cases = [
         NotTranslatableDiffTestCase {
-            description: "a group signed at the head newly lists it: one change",
+            description: "a group signed at the head newly lists it: its move and its listing",
             base_state: ResultState::Matching,
             base_group: None,
             head_state: ResultState::NotTranslatable,
             head_group: Some("hosted"),
-            expected_counts: (0, 1),
+            expected_counts: (0, 2),
         },
         NotTranslatableDiffTestCase {
             description: "no signed group lists it at the head, as when its group is unsigned",
@@ -673,7 +673,7 @@ fn given_a_matching_form_now_not_translatable_when_diffing_then_only_a_new_signe
             base_group: None,
             head_state: ResultState::Refused,
             head_group: Some("hosted"),
-            expected_counts: (1, 0),
+            expected_counts: (1, 1),
         },
         NotTranslatableDiffTestCase {
             description: "a newly listed form that matched only within a float tolerance",
@@ -681,7 +681,23 @@ fn given_a_matching_form_now_not_translatable_when_diffing_then_only_a_new_signe
             base_group: None,
             head_state: ResultState::NotTranslatable,
             head_group: Some("hosted"),
-            expected_counts: (1, 0),
+            expected_counts: (1, 1),
+        },
+        NotTranslatableDiffTestCase {
+            description: "a base that does not record the listing of an unchanged form",
+            base_state: ResultState::NotTranslatable,
+            base_group: None,
+            head_state: ResultState::NotTranslatable,
+            head_group: Some("hosted"),
+            expected_counts: (0, 1),
+        },
+        NotTranslatableDiffTestCase {
+            description: "an unchanged form whose listing moved to another group",
+            base_state: ResultState::NotTranslatable,
+            base_group: Some("hosted"),
+            head_state: ResultState::NotTranslatable,
+            head_group: Some("session"),
+            expected_counts: (0, 1),
         },
     ];
     let measured = |state: ResultState, group: Option<&str>| ResultsBaseline {
@@ -713,14 +729,14 @@ fn given_a_new_not_translatable_listing_and_a_signed_corrected_form_in_one_diff_
     use ResultState::{Matching, NotTranslatable, Refused};
     let test_cases = [
         BothRulesDiffTestCase {
-            description: "both rules hold: one change per form, the form under both once",
+            description: "both rules hold: one change per form, the form under both once, and one per new listing",
             listed_at_base: None,
-            expected_counts: (0, 3, 0),
+            expected_counts: (0, 5, 0),
         },
         BothRulesDiffTestCase {
             description: "the group already listed f.listed at the base: only it regresses",
             listed_at_base: Some("hosted"),
-            expected_counts: (1, 2, 0),
+            expected_counts: (1, 3, 0),
         },
     ];
     let corrected = |form: &str, head: ResultState| CorrectedForm {

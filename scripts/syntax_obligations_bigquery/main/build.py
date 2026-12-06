@@ -8,6 +8,7 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_obligations_bigquery._helpers.cases import receipt_view
 from scripts.syntax_obligations_bigquery._helpers.parser import (
@@ -26,6 +27,7 @@ from scripts.syntax_obligations_bigquery.constants import DEFAULT_ROOT, RECEIPTS
 from scripts.syntax_obligations_bigquery.models import EngineEvidence, FamilyPlan, Verdict
 
 
+@isolated_shared_state()
 def run_build(argv: list[str] | None = None) -> int:
     """Build the root from the catalogue and receipts, or with --check compare it."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
