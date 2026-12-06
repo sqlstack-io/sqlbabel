@@ -939,6 +939,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             pointer: "/0/create_view/query/select/from/expressions/0/table/schema/name",
             expected_json: "\"d\"",
         },
+        ValueTestCase {
+            description: "EXTRACT is the shared Extract node, its part a field",
+            sql: "SELECT EXTRACT(WEEK(SUNDAY) FROM d)",
+            pointer: "/0/select/expressions/0/extract/field",
+            expected_json: "{\"WeekWithModifier\":\"SUNDAY\"}",
+        },
+        ValueTestCase {
+            description: "EXTRACT keeps its source as the node's operand",
+            sql: "SELECT EXTRACT(HOUR FROM ts AT TIME ZONE 'UTC')",
+            pointer: "/0/select/expressions/0/extract/this/column/name/name",
+            expected_json: "\"ts\"",
+        },
+        ValueTestCase {
+            description: "EXTRACT keeps its AT TIME ZONE as the node's time zone",
+            sql: "SELECT EXTRACT(HOUR FROM ts AT TIME ZONE 'UTC')",
+            pointer: "/0/select/expressions/0/extract/time_zone/literal/value",
+            expected_json: "\"UTC\"",
+        },
     ];
     for test_case in test_cases {
         let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);

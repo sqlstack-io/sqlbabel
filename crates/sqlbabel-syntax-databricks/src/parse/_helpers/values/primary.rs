@@ -824,6 +824,7 @@ impl Parser<'_> {
                     this: source,
                     field_quoted: field.kind == TokenKind::Quoted,
                     field: DateTimeField::Custom(field.value),
+                    time_zone: None,
                 })))
             }),
             "SUBSTR" | "SUBSTRING" => self.attempt(|parser| {
