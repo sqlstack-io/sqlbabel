@@ -497,6 +497,16 @@ that is now gone, orphaned or adopted under any reason, unless the file's `remov
 the reason. A base snapshot without `orphaned_refusals`, `adopted_former_orphans` or
 `adopted_rows` fails, naming the missing field.
 
+A baseline re-recorded lower cannot hide a loss either. Given `--baseline-against`, `diff` also
+fails on a form the target branch's baseline verifies or excludes that the head does not, and on an
+obligation that baseline satisfies that the head still requires and does not satisfy, unless the
+file's `lost_forms` gives the form a reason (`"pg.dml.copy" = "its page moved; re-read pending"`).
+When the head is the working tree, an obligation retired from the head is not lost; a head read
+from a snapshot file counts every obligation the target satisfies as still required. An obligation
+a new suppression in `limits.toml` stops requiring is not lost either, so review suppressions there.
+A `lost_forms` entry for a form the head claims again, or that the head's catalogue does not have,
+fails too: the change that recovers a form deletes its reason, so a later loss needs a new one.
+
 The tracked baseline and receipts are a subset of the evidence, so a merge gate takes both snapshots
 on the full catalogue and evidence: `snapshot` with the target branch's binary, `snapshot` with the
 head's binary, then `diff BASE HEAD`.
