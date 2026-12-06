@@ -7236,3 +7236,17 @@ close = ")"
 outer_close = ") , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.et1` )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no entity_id or feature_timestamp column; this one nests the feature table ft1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-rank"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-rank / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . RANK ( ("
+open = "SELECT * FROM ("
+core = "SELECT c1 FROM SQLQUACK_DATASET.s1"
+close = ")"
+outer_close = ") , 'c1' , 'apples' )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no STRING column to rank; this one nests s1"

@@ -718,7 +718,13 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "id_cols": "[ 'c1' ]",
     },
     "bq.functions.bqml.ai-agg": {"input": "c1", "instruction": "'Summarize the values.'"},
-    "bq.functions.bqml.ai-rank": {"query": "'apples'"},
+    "bq.functions.bqml.ai-rank": {
+        "table_name": f"{DATASET_TOKEN}.s1",
+        "query_statement": f"SELECT c1 FROM {DATASET_TOKEN}.s1",
+        "column_to_rank": "'c1'",
+        "query": "'apples'",
+        "top_n": "5",
+    },
     "bq.functions.bqml.ai-classify": {
         "input": "'apples'",
         "categories": "[ 'fruit' , 'other' ]",
@@ -843,6 +849,7 @@ BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
         "'MODEL'": "'TimesFM 2.5'",
     },
     "bq.functions.bqml.ai-forecast": {"'MODEL'": "'TimesFM 3.0'"},
+    "bq.functions.bqml.ai-rank": {"'model'": "'semantic-ranker-default@latest'"},
     **dict.fromkeys(
         ("bq.functions.bqml.ai-embed", "bq.functions.bqml.ai-similarity"),
         {
