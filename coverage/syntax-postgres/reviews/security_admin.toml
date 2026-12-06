@@ -898,3 +898,20 @@ note = "Re-read against evidence b8bbebde and the pinned sql-createusermapping p
 
 [review.definitions]
 "pg.security_admin.create-user-mapping" = "7c19988b23bdba36a7ece030f4966ef48c081cf26b60cee3f179441ec8da3e47"
+
+[[review]]
+id = "pg-security_admin-015"
+family = "security_admin"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T20:15:03Z"
+verdict = "approved"
+forms = [
+  "pg.security_admin.create-user-mapping",
+]
+note = "Re-read after the form stopped taking CREATE USER's LOGIN fill, against evidence 48e82364 (receipts appended on postgres:18.6) and the pinned sql-createusermapping page, whose synopsis is OPTIONS ( option 'value' [ , ... ] ) and which says option names must be unique. The six cases that named LOGIN were each paired with a replacement by expectation and obligations, and the only change is the option name: the all-options accept case is now OPTIONS ( v1 'm' , v2 'm2' ), two distinct options as the page requires, and the single-option accept case OPTIONS ( v1 'm' ); both still stop at role v1 does not exist (semantic_error, 42704). The four reject cases, OPTIONS ( v1 ), OPTIONS ( v1 m1 ), OPTIONS v1 'm' ) and an unclosed OPTIONS ( v1 'm', are still syntax errors with the same refusal at the same token. No case names LOGIN any more, and receipt-disagreements gives the four replaced reject cases a reason. Every required obligation is met. This resolves pg-security_admin-014."
+
+[review.fingerprints]
+"pg.security_admin.create-user-mapping" = "1b96315554da9c35dd58f6ac7c7c5d6480386626647fde20c42d7ec52210fbb4"
+
+[review.definitions]
+"pg.security_admin.create-user-mapping" = "7c19988b23bdba36a7ece030f4966ef48c081cf26b60cee3f179441ec8da3e47"

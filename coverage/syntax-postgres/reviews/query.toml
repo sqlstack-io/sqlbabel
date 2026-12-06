@@ -176,3 +176,26 @@ note = "Re-read after a later list item's literal value takes the next value, ag
 "pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
 "pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
 "pg.query.values" = "5723e702074da772320e60753158f01c8280525e08436dbb89c9a7d367e96f87"
+
+[[review]]
+id = "pg-query-010"
+family = "query"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T20:15:03Z"
+verdict = "approved"
+forms = [
+  "pg.query.select-into",
+  "pg.query.select.select",
+  "pg.query.values",
+]
+note = "Re-read after an ORDER BY position is kept past USING, against evidence 48e82364 (receipts appended on postgres:18.6) and the pinned sql-select and sql-values pages, whose ORDER BY item is expression [ ASC | DESC | USING operator ] [ NULLS { FIRST | LAST } ] [, ...] and may be the ordinal number of an output column. Each form has one replaced case, paired with its replacement by expectation and obligations; the only change is the ORDER BY item after USING < going from 2 to 1, so the later item is again a position and names the first output column. Each replacement has its own receipt with the same outcome as the case it replaces: select-into and select.select stop at FOR UPDATE is not allowed with UNION/INTERSECT/EXCEPT (unsupported_feature, 0A000), and values at VALUES lists must all be the same length (semantic_error, 42601). Every required obligation is met. The earlier approvals stand."
+
+[review.fingerprints]
+"pg.query.select-into" = "85d608abde5fc2c442ee3e5377c9769bf532f8a0432128228f0afc747c6b6952"
+"pg.query.select.select" = "3d53bee71116eea7934b1bd9cac90530a55c436b3db877d0bc4ae3e82bf29bd3"
+"pg.query.values" = "a048d38b9a37d9fb01e7a299810b2f5eb6ef6c5f6e0cd9e1c0b3f9128eeaf2f4"
+
+[review.definitions]
+"pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
+"pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
+"pg.query.values" = "5723e702074da772320e60753158f01c8280525e08436dbb89c9a7d367e96f87"
