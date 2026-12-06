@@ -272,57 +272,6 @@ other_receipts_contradicted = [
   "k71d378801be7",
   "kdc45181fae91",
 ]
-"bq.utility.bq-abort-session" = [
-  "k0177894dd2a6",
-  "k6cda9fd80da5",
-  "kddd251abc9e4",
-  "kecec02edcf0d",
-]
-"bq.utility.bq-cancel-index-alteration" = [
-  "k0066efff0c3d",
-  "k2348ff501d1a",
-  "k24cb2a94da4a",
-  "k4a04e35bdc5c",
-  "k594cf31c75b7",
-  "k94cb5eab0d3b",
-  "k9c8f36db9c85",
-  "kfe0d8fe55baf",
-]
-"bq.utility.bq-jobs-cancel" = [
-  "k25394a9c118e",
-  "k258dd6568456",
-  "k585cae036c95",
-  "kbe214ee83eb3",
-  "kd1a7b0829c98",
-]
-"bq.utility.bq-refresh-external-metadata-cache" = [
-  "k0449471c02c7",
-  "k1cf90b820a87",
-  "k7bcf5c0d52f2",
-  "k937d05e4e6b2",
-  "kb05a363c306c",
-]
-"bq.utility.bq-refresh-materialized-view" = [
-  "k10dfbdaade0b",
-  "k2427f4ee7c3d",
-  "kaa13abb80427",
-  "kca1a2b4fcc98",
-]
-"bq.utility.bq-show-graph-expand-schema" = [
-  "k29751d5d674f",
-  "k53a43e546410",
-  "k5698b1e82b84",
-  "k76f72776019f",
-  "kece069854e11",
-  "kf9e303d9d591",
-]
-"bq.utility.call" = [
-  "k592c688c9d94",
-  "k6e3e93c9343c",
-  "k77fce055d2cc",
-  "k89c664338985",
-  "kfff03dcbc6a9",
-]
 "bq.utility.case" = [
   "k43c22d9b64de",
   "k49699012aa7b",
