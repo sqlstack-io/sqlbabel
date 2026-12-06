@@ -29,3 +29,37 @@ note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7)
 "bq.dml.merge" = "476cf2a4f7fc53fc7585a4961d419b037d5a9940af71af9c7394e9875e9270f2"
 "bq.dml.truncate-table" = "01ee058fc79d86cff2048341375e611bb364952eb5c0bc0e8b96e59941c8964d"
 "bq.dml.update" = "806a00fc907f44fe000ef4af22bed198c22af7e8d86e7653413f52fcc7e894b2"
+
+[[review]]
+id = "bq-dml-002"
+family = "dml"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.dml.export-data",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. uri and format are string options the page lists for Cloud Storage exports; the connection keeps its quoted path, and the options, connection and query each have their own field."
+
+[review.fingerprints]
+"bq.dml.export-data" = "ff9a3e11e626f5704dbf3a3129c53703f5f99a8bda89061a03f702e70d239ce8"
+
+[review.definitions]
+"bq.dml.export-data" = "270104fde31e8161ee924c4045e1e93def20e50807db453035e959f139ac80f4"
+
+[[review]]
+id = "bq-dml-003"
+family = "dml"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Every valid case passes FROM FILES ( description = 'a' ), and BigQuery refuses each with unsupported option description: description is a table option, not one of the page's load_option_list, which requires format and uris. So no valid case uses the statement as documented, including o001 and the alternatives. Fill FROM FILES with format and uris, such as FROM FILES ( format = 'CSV' , uris = [ 'gs://b/f.csv' ] ). o087's ( c1 STRUCT < f1 v1 > ) also fills a field type with v1, which is not a type."
+
+[review.fingerprints]
+"bq.dml.load-data" = "939298071b7ce708930eb9b34304c167bca90735166dad4e2f92c4d3df430672"
+
+[review.definitions]
+"bq.dml.load-data" = "9e75e104323a4886b78420e665ff98dbfd60c4e75dc7a95e13df4abd134e8c89"
