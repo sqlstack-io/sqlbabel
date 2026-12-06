@@ -153,3 +153,26 @@ note = "Re-read after the distinct-list-items change, against evidence 1c686477 
 [review.definitions]
 "pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
 "pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
+
+[[review]]
+id = "pg-query-009"
+family = "query"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "approved"
+forms = [
+  "pg.query.select-into",
+  "pg.query.select.select",
+  "pg.query.values",
+]
+note = "Re-read after a later list item's literal value takes the next value, against evidence b8bbebde (from 6d4a57ee, receipts appended on postgres:18.6) and the pinned pages. Each replaced case was paired with its replacement by form, expectation and obligations: every pair has the same obligations, every accept case keeps its receipt phase and refusal reason up to quoted names and numbers or now gets further, and every reject case is still a syntax error. Each stepped value is a value of the type the page gives its position (option values, parameter defaults, array and row elements, function arguments), and GROUP BY, ORDER BY and DISTINCT ON positions are kept. Every required obligation is met. The earlier approvals stand. select-into: later items step 1 to 2; 2 accept cases keep their outcome (unsupported_feature, same reason). select.select: later items step 1 to 2; 2 accept cases keep their outcome (unsupported_feature, same reason). values: later items step 1 to 2; 3 accept cases keep their outcome (semantic_error, same reason); 1 reject case stays a syntax error."
+
+[review.fingerprints]
+"pg.query.select-into" = "0a9f577f045ebc60e65be639df66978fb5f7067d14024fac64216f902e1c107c"
+"pg.query.select.select" = "4b304190f6ba1f38fb940b08983c87e3a057d4810a048741ce0e2391ccadb7a3"
+"pg.query.values" = "ccb862d50ddb9390dedffdb67bb5fec1c34ba2e80ea78f034a89396cbc637734"
+
+[review.definitions]
+"pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
+"pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
+"pg.query.values" = "5723e702074da772320e60753158f01c8280525e08436dbb89c9a7d367e96f87"

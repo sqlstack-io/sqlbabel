@@ -855,3 +855,46 @@ note = "Re-read after the distinct-list-items change, against evidence 1c686477 
 "pg.security_admin.revoke.on-tablespace-from" = "152d21f3454a7e06b13e81fce13a594763a2631562691005c63336cd79c16801"
 "pg.security_admin.revoke.on-type-from" = "5aa79b047294ebf821b92aa1795fcbe644a36c79d0390dbf2230890371cf7c85"
 "pg.security_admin.security-label" = "a8b23336fef0ed2ec681532016c8c63e85c6e258ed5c5b617364c9a5f49be297"
+
+[[review]]
+id = "pg-security_admin-013"
+family = "security_admin"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "approved"
+forms = [
+  "pg.security_admin.alter-system.set",
+  "pg.security_admin.alter-user-mapping",
+  "pg.security_admin.grant.on-large-object-to",
+  "pg.security_admin.revoke.on-large-object-from",
+]
+note = "Re-read after a later list item's literal value takes the next value, against evidence b8bbebde (from 6d4a57ee, receipts appended on postgres:18.6) and the pinned pages. Each replaced case was paired with its replacement by form, expectation and obligations: every pair has the same obligations, every accept case keeps its receipt phase and refusal reason up to quoted names and numbers or now gets further, and every reject case is still a syntax error. Each stepped value is a value of the type the page gives its position (option values, parameter defaults, array and row elements, function arguments), and GROUP BY, ORDER BY and DISTINCT ON positions are kept. Every required obligation is met. The earlier approvals stand. alter-system.set: later items step 1 to 2; 1 accept case keeps its outcome (runtime_error, same reason). alter-user-mapping: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason); 1 reject case stays a syntax error. grant.on-large-object-to: later items step 1 to 2; 2 accept cases keep their outcome (semantic_error, same reason). revoke.on-large-object-from: later items step 1 to 2; 2 accept cases keep their outcome (semantic_error, same reason)."
+
+[review.fingerprints]
+"pg.security_admin.alter-system.set" = "bee1063ae9aec4ee7f9b9f7afdc566f758690465fa02aeed62d8928040c575dc"
+"pg.security_admin.alter-user-mapping" = "3fc6ae537266dea7c252eba4c64047f9051126d24f531a46b328e82c34b5f308"
+"pg.security_admin.grant.on-large-object-to" = "c5ab19475a3622a1b13cde24c56c8f3e132c8e833e243bd5ad7de06a4acfdef0"
+"pg.security_admin.revoke.on-large-object-from" = "be3984180df17b1e03bfd1a550f539e2bd281c9e476e17d28076a2b21e6adf76"
+
+[review.definitions]
+"pg.security_admin.alter-system.set" = "abaff6436a33f1282643ba160f716fe7b51caa171466c3b065946473b83b1b91"
+"pg.security_admin.alter-user-mapping" = "088cb6269d83e1510f62cf3d9844d679a5e11948e2c091183952f0717ce7a8a4"
+"pg.security_admin.grant.on-large-object-to" = "a9a072842bcf8c40f0a515d82e806c9abd47e8ac8b28d0533d61cf77729378ff"
+"pg.security_admin.revoke.on-large-object-from" = "c3237845a1fdd9bc3533d8f03b60963cd8f0939997f00fe3a6b13867ee7080ce"
+
+[[review]]
+id = "pg-security_admin-014"
+family = "security_admin"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "changes_requested"
+forms = [
+  "pg.security_admin.create-user-mapping",
+]
+note = "Re-read against evidence b8bbebde and the pinned sql-createusermapping page, whose synopsis is OPTIONS ( option 'value' [ , ... ] ). Every required obligation is met and the receipts stop at role v1 does not exist, but the all-options accept case is OPTIONS ( LOGIN 'm' , LOGIN 'm2' ): it names the option LOGIN twice, which PostgreSQL refuses on an existing role and server (option provided more than once), so the documented list of distinct options is not tested. LOGIN comes from CREATE USER's fills: style_of takes the longest form-id prefix, and pg.security_admin.create-user is a prefix of pg.security_admin.create-user-mapping. Give the form its own fills, with an option name that steps as in alter-user-mapping ( ADD v1 'm' , v2 'm2' ), and record its cases again. The earlier approval missed the repeated name."
+
+[review.fingerprints]
+"pg.security_admin.create-user-mapping" = "c0ef5a53cb7f27f1275d231460d51eb3a88e7c5c89e52ece513e3a93091706a4"
+
+[review.definitions]
+"pg.security_admin.create-user-mapping" = "7c19988b23bdba36a7ece030f4966ef48c081cf26b60cee3f179441ec8da3e47"

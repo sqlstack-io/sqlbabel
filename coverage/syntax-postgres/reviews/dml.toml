@@ -386,3 +386,29 @@ note = "Re-read after FORCE NOT NULL's list was given its own second placeholder
 
 [review.definitions]
 "pg.dml.copy.pre-9-0-from" = "64cb82ab61f01144ddfceacf07d744f76d41ad6ee5a4f5203be9b5b342a7abe7"
+
+[[review]]
+id = "pg-dml-019"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "approved"
+forms = [
+  "pg.dml.delete",
+  "pg.dml.insert",
+  "pg.dml.merge",
+  "pg.dml.update",
+]
+note = "Re-read after a later list item's literal value takes the next value, against evidence b8bbebde (from 6d4a57ee, receipts appended on postgres:18.6) and the pinned pages. Each replaced case was paired with its replacement by form, expectation and obligations: every pair has the same obligations, every accept case keeps its receipt phase and refusal reason up to quoted names and numbers or now gets further, and every reject case is still a syntax error. Each stepped value is a value of the type the page gives its position (option values, parameter defaults, array and row elements, function arguments), and GROUP BY, ORDER BY and DISTINCT ON positions are kept. Every required obligation is met. The earlier approvals stand. delete: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). insert: later items step 1 to 2; 3 accept cases keep their outcome (semantic_error, same reason); 3 reject cases stay syntax errors. merge: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). update: later items step 1 to 2; 5 accept cases keep their outcome (semantic_error, same reason); 2 reject cases stay syntax errors."
+
+[review.fingerprints]
+"pg.dml.delete" = "4a195b37ed913066e18ef232d58d3eca876e3d5fecb7c538c487c086bfe2c0fc"
+"pg.dml.insert" = "93d677311189012a6e43780b715ba4251a8e586063d4b1e6f39662ff170356bc"
+"pg.dml.merge" = "8dc735609469cf74ea7b8bf8394386d075e0c2101c59650dea94f897dd625568"
+"pg.dml.update" = "8be8f3a79cfcdeaf026195e4e72f9545841fbf39b06ba4024b0cc2d5cad84f95"
+
+[review.definitions]
+"pg.dml.delete" = "1b68aaa7cfc85b9db2637d6086927271a9a6209d352d0cb14d8d73054821640c"
+"pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
+"pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"
+"pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"

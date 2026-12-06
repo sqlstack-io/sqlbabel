@@ -3130,3 +3130,146 @@ note = "Re-read after the ALTER TYPE action list was continued with <attribute_n
 "pg.ddl.alter-type.add-attribute" = "5c747a206b4298197ece09aa917016d445e76edefc02e9672efe3d713dd1be7c"
 "pg.ddl.alter-type.alter-attribute-type" = "d207be22b5c5188d8f0c718f55438dd7d2dbfb00a8902f8b923d8f9cc25d6850"
 "pg.ddl.alter-type.drop-attribute" = "7faea99a2fcc310efc06587afdc17b4a232c4729c36de8c41b02cf8321b667de"
+
+[[review]]
+id = "pg-ddl-040"
+family = "ddl"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T19:01:22Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-foreign-data-wrapper.name",
+  "pg.ddl.alter-foreign-table.alter-options",
+  "pg.ddl.alter-foreign-table.alter-set",
+  "pg.ddl.alter-foreign-table.options",
+  "pg.ddl.alter-index.set",
+  "pg.ddl.alter-materialized-view.alter-set",
+  "pg.ddl.alter-materialized-view.set",
+  "pg.ddl.alter-publication.set-name-publication-parameter",
+  "pg.ddl.alter-server.name",
+  "pg.ddl.alter-subscription.add-publication",
+  "pg.ddl.alter-subscription.drop-publication",
+  "pg.ddl.alter-subscription.refresh-publication",
+  "pg.ddl.alter-subscription.set",
+  "pg.ddl.alter-subscription.set-publication",
+  "pg.ddl.alter-table.alter-set",
+  "pg.ddl.alter-table.attach-partition",
+  "pg.ddl.alter-table.set",
+  "pg.ddl.alter-tablespace.set",
+  "pg.ddl.alter-text-search-dictionary.name-option",
+  "pg.ddl.alter-type.set",
+  "pg.ddl.alter-view.set",
+  "pg.ddl.create-event-trigger",
+  "pg.ddl.create-foreign-data-wrapper",
+  "pg.ddl.create-foreign-table.partition-of-server",
+  "pg.ddl.create-foreign-table.server",
+  "pg.ddl.create-function",
+  "pg.ddl.create-function.sql-body-atomic",
+  "pg.ddl.create-function.sql-body-return",
+  "pg.ddl.create-index",
+  "pg.ddl.create-materialized-view",
+  "pg.ddl.create-procedure",
+  "pg.ddl.create-procedure.sql-body-atomic",
+  "pg.ddl.create-publication",
+  "pg.ddl.create-server",
+  "pg.ddl.create-subscription",
+  "pg.ddl.create-table-as",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.create-table.table-name",
+  "pg.ddl.create-tablespace",
+  "pg.ddl.create-text-search-dictionary",
+  "pg.ddl.create-view",
+  "pg.ddl.import-foreign-schema",
+]
+note = "Re-read after a later list item's literal value takes the next value, against evidence b8bbebde (from 6d4a57ee, receipts appended on postgres:18.6) and the pinned pages. Each replaced case was paired with its replacement by form, expectation and obligations: every pair has the same obligations, every accept case keeps its receipt phase and refusal reason up to quoted names and numbers or now gets further, and every reject case is still a syntax error. Each stepped value is a value of the type the page gives its position (option values, parameter defaults, array and row elements, function arguments), and GROUP BY, ORDER BY and DISTINCT ON positions are kept. Every required obligation is met. The earlier approvals stand. alter-foreign-data-wrapper.name: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason); 1 reject case stays a syntax error. alter-foreign-table.alter-options: later items step 'm' to 'm2'; 2 accept cases keep their outcome (accepted, same reason); 1 reject case stays a syntax error. alter-foreign-table.alter-set: later items step 1 to 2; 2 accept cases keep their outcome (accepted, same reason). alter-foreign-table.options: later items step 'm' to 'm2'; 2 accept cases keep their outcome (accepted, same reason); 1 reject case stays a syntax error. alter-index.set: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). alter-materialized-view.alter-set: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). alter-materialized-view.set: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). alter-publication.set-name-publication-parameter: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-server.name: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason); 1 reject case stays a syntax error. alter-subscription.add-publication: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-subscription.drop-publication: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-subscription.refresh-publication: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-subscription.set: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-subscription.set-publication: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-table.alter-set: later items step 1 to 2; 2 accept cases keep their outcome (accepted, same reason). alter-table.attach-partition: REMAINDER steps to 2 under MODULUS 1, still not below the modulus as the CREATE TABLE page requires, as REMAINDER 1 was not; the receipt stops at the missing relation, so the case rests on the parse as before. alter-table.set: later items step 1 to 2; 2 accept cases keep their outcome (accepted, same reason). alter-tablespace.set: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-text-search-dictionary.name-option: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-type.set: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). alter-view.set: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). create-event-trigger: the filter values are now 'CREATE TABLE' and 'DROP TABLE'; the AND continuation still names the filter variable again, which the page's only variable, TAG, makes unavoidable, and the receipt stops at the unrecognized filter variable v1, so the case rests on the parse as before. create-foreign-data-wrapper: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason). create-foreign-table.partition-of-server: REMAINDER steps to 2 under MODULUS 1, still not below the modulus as the CREATE TABLE page requires, as REMAINDER 1 was not; the receipt stops at the missing relation, so the case rests on the parse as before. create-foreign-table.server: later items step 'm' to 'm2'; 2 accept cases keep their outcome (semantic_error, same reason). create-function: later items step 1 to 2; 6 accept cases keep their outcome (semantic_error, same reason). create-function.sql-body-atomic: later items step 1 to 2; 2 accept cases keep their outcome (accepted, semantic_error, same reason). create-function.sql-body-return: later items step 1 to 2; 2 accept cases keep their outcome (accepted, semantic_error, same reason). create-index: later items step 1 to 2, 1 to 3; 1 accept case keeps its outcome (semantic_error, same reason). create-materialized-view: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). create-procedure: later items step 1 to 2; 4 accept cases keep their outcome (semantic_error, same reason). create-procedure.sql-body-atomic: later items step 1 to 2; 1 accept case keeps its outcome (accepted, same reason). create-publication: later items step 1 to 2; 2 accept cases keep their outcome (semantic_error, same reason). create-server: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason). create-subscription: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). create-table-as: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). create-table.of: later items step 1 to 2; 2 accept cases keep their outcome (semantic_error, same reason). create-table.partition-of: REMAINDER steps to 2 under MODULUS 1, still not below the modulus as the CREATE TABLE page requires, as REMAINDER 1 was not; the receipt stops at the missing relation, so the case rests on the parse as before. create-table.table-name: later items step 1 to 2; 3 accept cases keep their outcome (semantic_error, same reason). create-tablespace: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). create-text-search-dictionary: later items step 1 to 2; 1 accept case keeps its outcome (semantic_error, same reason). create-view: later items step 1 to 2; 2 accept cases keep their outcome (semantic_error, unsupported_feature, same reason). import-foreign-schema: later items step 'm' to 'm2'; 1 accept case keeps its outcome (semantic_error, same reason)."
+
+[review.fingerprints]
+"pg.ddl.alter-foreign-data-wrapper.name" = "4ac709f748d37f2601ecd1c1399842e22dd8528c3e9bbea4a21100140cb4b1d6"
+"pg.ddl.alter-foreign-table.alter-options" = "a73a5f612ac98efe9252125d61265490c668642d39db3e202cd3a78b4fc83b31"
+"pg.ddl.alter-foreign-table.alter-set" = "d2179fe0c722cb40c49b111d5fca41f3926d0ecfdb84bed7d1bd5bee18c0812c"
+"pg.ddl.alter-foreign-table.options" = "e5bdd6693fe84d303ce917a10ac0091bae3d2f49fc4f6855ab1ce10a2b7d0612"
+"pg.ddl.alter-index.set" = "02ee0fb815540fbc0af2e076bebb3fbfabb6d59fb5cd6b6949e6d0b4bb7803e9"
+"pg.ddl.alter-materialized-view.alter-set" = "eafa568738d8aa190f5973d5c34018ecef4c0f39c7493e19ae3f2440e72aaaf7"
+"pg.ddl.alter-materialized-view.set" = "3ef1bbd3253622307f4f2c3a69f34addbb222d87a9dc8a9f71cf0e0824019d06"
+"pg.ddl.alter-publication.set-name-publication-parameter" = "7d0a66289c3868cd46b940da9d7d9fc4af9983e7c02d22997bf18a7ba027b70b"
+"pg.ddl.alter-server.name" = "ce9b6d3664e564a9cdf1177c58b559cf306efc2965a024082f83398bec493864"
+"pg.ddl.alter-subscription.add-publication" = "b63e046c0d6407e485608b022a8d85ea86d0c8b582b8201f7e19f32dc6818218"
+"pg.ddl.alter-subscription.drop-publication" = "ca26c99122cc8eb9536bfd7ef7a70753dcbe3b30bf276c595e0b5c9822e44892"
+"pg.ddl.alter-subscription.refresh-publication" = "dba91f146d8963bb1c8ff0ce7392623a17dd295bd6e28735cc545d53e1a0abe8"
+"pg.ddl.alter-subscription.set" = "b1f9995d47a5e951f326de2e8db0ee9e8e8baa05358ac26528be87361badbcd3"
+"pg.ddl.alter-subscription.set-publication" = "1bc84674ac5f3d332a2cce924bdc12fd9d0904b46364ad504e1163d2b9526c35"
+"pg.ddl.alter-table.alter-set" = "7d47f4f8c372d621ed566208976f2c52404d869074f0cb8077817e564f74b6d7"
+"pg.ddl.alter-table.attach-partition" = "da0117e435949a4ff4b0761d389967723bc5bfe6af961e84872adc19ec5c984e"
+"pg.ddl.alter-table.set" = "6d77a0d2144d25cb1ec66b5f7744397215faae73d5ddcfb632d07ac2ff0a279d"
+"pg.ddl.alter-tablespace.set" = "fbee31cfc08aae19dc7698f7cdbac4ace1953779de4a1dd669e4d06752edc83b"
+"pg.ddl.alter-text-search-dictionary.name-option" = "b76b9e6d7af734237ee7125798b1b16dd317bfd8e2748185bcbf98c5a273f1d6"
+"pg.ddl.alter-type.set" = "8a983f440992d8a6682f9253e7d68ea6c1398b9ccfa0b45147fe1631c63a4c73"
+"pg.ddl.alter-view.set" = "6e652fe63b5243014803ae9d60d76a51aebc523e4b7725371b6f7489323272e1"
+"pg.ddl.create-event-trigger" = "dffc3ec09b1e4ca3e9c8ca8c8c6f194be0dcc0ef268f66c463dc931bbcf44af0"
+"pg.ddl.create-foreign-data-wrapper" = "7b7ca70c69ff22aa0941bb382a993c131cecdd1f086e0b7e7cf94e7a2cf4fed1"
+"pg.ddl.create-foreign-table.partition-of-server" = "b8bad6baeeef75bba8722af795769811004bb311e7ec7469cf644b8cc192a68b"
+"pg.ddl.create-foreign-table.server" = "954bdae0d55c3eead338f6ac100c9e84ca8221743ae8b1361bd78f9e0f136cd2"
+"pg.ddl.create-function" = "b709f3f6afd878948f6957e8d176cb607be0cbb3d441a578a7a21c639a2501e8"
+"pg.ddl.create-function.sql-body-atomic" = "9b305dc4410e1f381a089f99a286cf1f86ebcd283d796abd3a7e4af9b67616f4"
+"pg.ddl.create-function.sql-body-return" = "7a8a661d0a3401dc97ddacf95895a7eafec85f31a43b5e7ca2b7dcaafab26f59"
+"pg.ddl.create-index" = "7cc9f43babf52c62b95d066985d4c5b3ec2dbd5db163f00ce80b7d2e2a09a2d7"
+"pg.ddl.create-materialized-view" = "5f45df0b8355f05cb732fa4152967e5d2c423fe238f1a317b233ea3cc85a7b81"
+"pg.ddl.create-procedure" = "241f1fb2c87b66957b2c170f9abcfdcb86807ea39751e0a82bee5984bee84897"
+"pg.ddl.create-procedure.sql-body-atomic" = "eedc0855a44913d809d3b4715aa4ebbcbf2ac22b48c8edf7de21eb84999d8274"
+"pg.ddl.create-publication" = "2ca389dfefa3b6f9560452cc97c94c4d6d7c9e92a17899a22792cebaedee1879"
+"pg.ddl.create-server" = "e268d4f53e42ff09070b9c8876ad82c895ad884259123ff227be9d9b8d41df63"
+"pg.ddl.create-subscription" = "8f0b21b2070a51cc83499166f9e0aa433557b5398d564ace23ae1b6b62f959d6"
+"pg.ddl.create-table-as" = "c5b2bdaf88644f3eee94b8b68ab0f89dd7addd189db6b25e854bdf474323aaca"
+"pg.ddl.create-table.of" = "19dbd25788efad555e0a52150759899c667c2583cdf894db127c3ef0af2d3c88"
+"pg.ddl.create-table.partition-of" = "5908a13eee3a36750e539b0a81bd076d80c88482bd60ffef8a10ff8c031a3347"
+"pg.ddl.create-table.table-name" = "d6bb159db52d164d4a2a4de13e246398ebde5cd98c7b661de80bc905fc7d31a4"
+"pg.ddl.create-tablespace" = "3336e9f90317e0c0ef94a75cad16cb4c401223cc4752541fc35ab02b8763eeb8"
+"pg.ddl.create-text-search-dictionary" = "6e631f132618af19eae9fc2aade78464009ce9beb8acaa500f1a15704fd70a37"
+"pg.ddl.create-view" = "fc563a47cdcd6c1d49155ded7db6dae5a7b1033f61aa5ab74e8cc714fbcfd4f3"
+"pg.ddl.import-foreign-schema" = "e8d88be40b80d9bed987a3c752b0cc6c5317e372a1b32261f74e3dc98aff69b2"
+
+[review.definitions]
+"pg.ddl.alter-foreign-data-wrapper.name" = "311f1b713f8083f609c90bc50d48a7f27c655ad3b1d3bcd6149361cf248e714f"
+"pg.ddl.alter-foreign-table.alter-options" = "993f679cc28ebbb71e387fdc97218fb8ff7922ce10212549d592cebd557e674c"
+"pg.ddl.alter-foreign-table.alter-set" = "146ddc2d19560956cd8c5e34f549f26ba01ce29ca1db194b7b97217645f48bb3"
+"pg.ddl.alter-foreign-table.options" = "ba986cd53d75c52491608e44d8236a56a71a63fff724fa8861adf4a94105eff3"
+"pg.ddl.alter-index.set" = "48213f42963b77d21e039a0c0a445853667c0d66f9cbe01d529cd4461698bfb4"
+"pg.ddl.alter-materialized-view.alter-set" = "924e93b91f7c525dcde0e96b4bb0ff98e7db5729e2996170a97ca4adfe9e5326"
+"pg.ddl.alter-materialized-view.set" = "aabf5b0165576ad10fb8adfec88503aa8419dc2b0ac3bf80259132a7cca03163"
+"pg.ddl.alter-publication.set-name-publication-parameter" = "74b8c7f22ac5b7a9bf709285db335165f9bc886ea1a2bf841d628f6a485f1134"
+"pg.ddl.alter-server.name" = "36734fb1ed0619cb5c600e23b3fa6c4c4b9c29254de6f93c82e41acaa1a5487e"
+"pg.ddl.alter-subscription.add-publication" = "dafe1f8539db9220b5d5652513c704443aa3a390b0d63794688365ad66849d03"
+"pg.ddl.alter-subscription.drop-publication" = "0b47ab5d54621d37b5aa046d76dd6ccdab18b2aaeddf2cc43d58bb9625256b29"
+"pg.ddl.alter-subscription.refresh-publication" = "9a612f3e14f6da490cce6c8f830b1d2a9048acd01431029139d2494f631b4ef3"
+"pg.ddl.alter-subscription.set" = "ca0ad5afbbbdb2355374f778e23b548d76db483a517cd3571477b2c16ff6e215"
+"pg.ddl.alter-subscription.set-publication" = "0cce08c829a33b78d6d8387dae9f2f46e15f80dfa636a1b8517f72d1a277c4c3"
+"pg.ddl.alter-table.alter-set" = "cf7e60f5515e30cdb72d1ca072d00fec25383b78d04096c1475a4ffc811732b6"
+"pg.ddl.alter-table.attach-partition" = "85bbf642ba865dbc1a2e012dacefed8ad11bef6d77048bd29c73aec32ae782a3"
+"pg.ddl.alter-table.set" = "4080b37a1a619d4e5c4438efa1e590d92b46b5084e0df1b7bce2374c2b63d57a"
+"pg.ddl.alter-tablespace.set" = "759b511755fe8b576b6194cdd44bd67516408e592f7dde7573cef48792cd1a75"
+"pg.ddl.alter-text-search-dictionary.name-option" = "800a63f78116fb71fcb5c59c6079f3cc40ca4f17b3be14ab48f4f45ff41651fa"
+"pg.ddl.alter-type.set" = "c58d3ab8f324dd20711366d1196ef4adf80d54e748e551763f5b296a81f87b43"
+"pg.ddl.alter-view.set" = "a98ba021e94e9dbe3738b387904cb7e90c4dcd11a7970cc814cdd8fba6294085"
+"pg.ddl.create-event-trigger" = "ec113fde8afb1d7c3dc10ce51603183f563e6e911d39e01db36a614494ab5537"
+"pg.ddl.create-foreign-data-wrapper" = "f23ea2178f0c2c2a61af93a561fd1958b999b9be829bd6db5350344b0ce954ae"
+"pg.ddl.create-foreign-table.partition-of-server" = "5878d635f8ada7a13a28353da48a25aa89b4be1a90f5417b5343862c6a041dc7"
+"pg.ddl.create-foreign-table.server" = "a35ffbb179759ca61de28e39b577aeb16e5232be037d83b1d7cffc8e48aea8e2"
+"pg.ddl.create-function" = "72fee22fac72527e98d85090f53770549ef89df013dec21e11084da5e567a1d4"
+"pg.ddl.create-function.sql-body-atomic" = "a8488ccec13c586a534947c79e49093e12d501a6a226864a812f0859dfc937ce"
+"pg.ddl.create-function.sql-body-return" = "aeca768d81797523291e2dd34a985c2599e280f1c149424da6f43b7cdcaa256a"
+"pg.ddl.create-index" = "56055b9cdc84e23caad507d0b76f3a01bf56e8bbc965e244a03e9fc3632fcfab"
+"pg.ddl.create-materialized-view" = "caae5c1735e2dfee0beb9b091af222c2535789a63b3c727ad79236363b086b59"
+"pg.ddl.create-procedure" = "731961bcdb3eed7b91817885ef74ae096b15356bc39ea9b437901afae9a234cd"
+"pg.ddl.create-procedure.sql-body-atomic" = "d04b54795b861bd8c88dbf44cd137474a05b188ede805ea43c3fe18375cd46b1"
+"pg.ddl.create-publication" = "c68100aa6df7e758733bc387be582741c914f8c3049e2d895463ed61a9aff96a"
+"pg.ddl.create-server" = "2e3eb75f9b4ad682e5dfaa35f8c6157a23613e48996a59eea9bfe8628828fa07"
+"pg.ddl.create-subscription" = "856c712c6190b960304af745b22d28d9312080cba8a858431ef6dbaebe90dd39"
+"pg.ddl.create-table-as" = "68c73b2c22dfe0192811a574f6b43816216de054e1ab1c60f94692192794c4e1"
+"pg.ddl.create-table.of" = "3f80cdac3f11f55045f0adbb50ad03424d6a3f708ca6bc51d3d587900542e383"
+"pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
+"pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
+"pg.ddl.create-tablespace" = "a5d94276a0441ba96f814fc88ab8a3fce614486993d39fcd912055116c4763cb"
+"pg.ddl.create-text-search-dictionary" = "0803d76ffaeabd0274dcab10ee6c202f804bf55874bc89b936fa00f02997e704"
+"pg.ddl.create-view" = "7e1e3e9f6123368100db2cfe151ca7a172730db726e83564afef94576a419ed3"
+"pg.ddl.import-foreign-schema" = "035131f8e96d9d77de84af9bff9512ec92ae477dbc9c3866e3fc8863c3f3212c"
