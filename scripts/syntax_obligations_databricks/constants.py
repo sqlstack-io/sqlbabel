@@ -468,6 +468,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "db.functions.date-part": {"field_str": "'YEAR'"},
     "db.functions.date-trunc": {"unit": "'MONTH'"},
     "db.functions.event-log": {"pipeline_id": "'00000000-0000-0000-0000-000000000000'"},
+    "db.functions.array-sort": {"func": "( l , r ) -> 0"},
     "db.functions.exists": {"func": "x -> x > 0"},
     "db.functions.extract": {"field": "YEAR"},
     "db.functions.map-filter": {"func": "( k , v ) -> k > v"},
