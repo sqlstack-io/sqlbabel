@@ -34,10 +34,10 @@ def makefile_text() -> str:
 
 def case_check_dialects() -> list[str]:
     """The dialects `make dialect-cases` runs each obligation builder's --check for."""
-    listed: re.Match[str] = re.search(
+    listed: list[str] = re.findall(
         r"^DIALECT_CASE_DIALECTS \?= (.+)$", makefile_text(), re.MULTILINE
     )
-    return listed.group(1).split()
+    return listed[0].split()
 
 
 def builder_dialects() -> frozenset[str]:
