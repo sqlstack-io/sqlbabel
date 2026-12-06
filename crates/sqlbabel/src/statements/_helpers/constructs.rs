@@ -22,7 +22,7 @@ use crate::statements::_helpers::postgres_spellings::{
     postgres_token_spellings, word_joined_calls,
 };
 use crate::statements::_helpers::spellings::{
-    databricks_token_spellings, token_spellings, tree_spellings,
+    databricks_token_spellings, snowflake_cast_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
 use crate::statements::_helpers::sqlite_spellings::{
@@ -181,6 +181,17 @@ fn sql_constructs(
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
             });
+        }
+    }
+    if case.source_dialect == EvidenceDialect::Snowflake {
+        let written = snowflake_cast_spellings(sql);
+        if !written.is_empty() {
+            keys.retain(|key| {
+                !["NUMBER", "DECIMAL", "FLOAT", "DOUBLE", "VARCHAR", "STRING"]
+                    .iter()
+                    .any(|name| key == &format!("{CAST_PREFIX}{name}"))
+            });
+            keys.extend(written);
         }
     }
     if case.source_dialect == EvidenceDialect::Postgres {
