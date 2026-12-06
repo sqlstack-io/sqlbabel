@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.56.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.55.0...v0.56.0) (2026-12-06)
+
+
+### Features
+
+* **bigquery:** re-pin the reference pages and parse CALL statements ([#531](https://github.com/sqlstack-io/sqlbabel/issues/531)) ([3b74999](https://github.com/sqlstack-io/sqlbabel/commit/3b749997b9a995878db7348d591a18ab988d622b))
+
+
+### Bug Fixes
+
+* **postgres:** give each repeated list item a distinct name and refuse an accept case that repeats one ([#530](https://github.com/sqlstack-io/sqlbabel/issues/530)) ([686a9f7](https://github.com/sqlstack-io/sqlbabel/commit/686a9f77ff82feb10e4ca91abae560fc6376a9e0))
+
 ## [0.55.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.54.0...v0.55.0) (2026-12-06)
 
 
