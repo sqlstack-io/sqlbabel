@@ -2550,3 +2550,13 @@ ids = [
   "bq.functions.bqml.ai-predict.o020",
   "bq.functions.bqml.ai-predict.o022",
 ]
+
+[[retired]]
+retired_in = "reading of AI.CHUNK_DOCUMENT's table operand"
+reason = "the syntax block writes the table operand as a bare word, INPUT_TABLE, which the build read as a keyword; limits.toml now reads it as a placeholder, so the alternatives and the negative neighbour keyed on the word are reissued keyed on the placeholder"
+ids = [
+  "bq.functions.bqml.ai-chunk-document.o002",
+  "bq.functions.bqml.ai-chunk-document.o003",
+  "bq.functions.bqml.ai-chunk-document.o004",
+  "bq.functions.bqml.ai-chunk-document.o023",
+]

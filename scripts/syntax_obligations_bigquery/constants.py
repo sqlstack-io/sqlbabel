@@ -493,6 +493,9 @@ ENTITY_TIME_TABLE: str = f"{DATASET_TOKEN}.et1"
 IMAGE_FILL: str = "( [ 1 , 1 , 3 ] , [ 0.1 , 0.2 , 0.3 ] )"
 AI_SERIES_TABLE: str = f"{DATASET_TOKEN}.ts1"
 AI_CONNECTION: str = "'us.c1'"
+SAMPLE_OBJECTS: str = "gs://cloud-samples-data/bigquery/tutorials/cymbal-pets"
+SAMPLE_PDF: str = f"{SAMPLE_OBJECTS}/documents/crittercuisine_5000_user_manual.pdf"
+SAMPLE_IMAGES: str = f"{SAMPLE_OBJECTS}/images/*.png"
 GEMINI_ENDPOINT: str = "gemini-3.5-flash-lite"
 EMBEDDING_ENDPOINT: str = "text-embedding-005"
 MEASURE_GRAPH: str = "g3"
@@ -508,7 +511,10 @@ TRAINING_COLUMNS: str = (
     "IF ( MOD ( i , 5 ) IN ( 0 , 3 ) , 1 , 0 ) AS v1"
 )
 TRAINING_ROWS: str = "FROM UNNEST ( GENERATE_ARRAY ( 1 , 60 ) ) AS i"
-MODEL_OPERAND_NAMES: tuple[str, ...] = ("`project_id.dataset.model`", "`project_id.dataset.model_name`")
+MODEL_OPERAND_NAMES: tuple[str, ...] = (
+    "`project_id.dataset.model`",
+    "`project_id.dataset.model_name`",
+)
 MODEL_OPERANDS: dict[str, dict[str, str]] = {
     model: dict.fromkeys(MODEL_OPERAND_NAMES, f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.{model}`")
     for model in ("m3", "m4", "m5", "m6", "m7", "m8", "m9")
@@ -594,10 +600,7 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     "bq.functions.bqml.ml-get-insights": MODEL_OPERANDS[CONTRIBUTION_MODEL],
     **dict.fromkeys(
-        tuple(
-            f"bq.functions.bqml.ml-{name}"
-            for name in ("trend", "seasonality")
-        ),
+        tuple(f"bq.functions.bqml.ml-{name}" for name in ("trend", "seasonality")),
         {
             "table_name": TIME_SERIES_TABLE,
             "query_statement": SERIES_QUERY,
@@ -664,7 +667,12 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     **dict.fromkeys(
         ("bq.functions.bqml.ml-label-encoder", "bq.functions.bqml.ml-one-hot-encoder"),
-        {"string_expression": "c1", "drop": "'most_frequent'", "top_k": "10", "frequency_threshold": "0"},
+        {
+            "string_expression": "c1",
+            "drop": "'most_frequent'",
+            "top_k": "10",
+            "frequency_threshold": "0",
+        },
     ),
     **dict.fromkeys(
         tuple(
@@ -868,6 +876,7 @@ BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.functions.bqml.ai-forecast": {"'MODEL'": "'TimesFM 3.0'"},
     "bq.functions.bqml.ai-rank": {"'model'": "'semantic-ranker-default@latest'"},
+    "bq.functions.bqml.ai-chunk-document": {"'STORAGE_URI'": f"'{SAMPLE_PDF}'"},
     **dict.fromkeys(
         ("bq.functions.bqml.ai-embed", "bq.functions.bqml.ai-similarity"),
         {
@@ -915,7 +924,10 @@ BQML_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("SELECT ", f" FROM {DATASET_TOKEN}.s1"),
     ),
     "bq.functions.bqml.ai-classify": ("SELECT ", f" FROM {DATASET_TOKEN}.e1"),
-    "bq.functions.aggregate.agg": ("SELECT ", f" FROM GRAPH_EXPAND ( '{DATASET_TOKEN}.{MEASURE_GRAPH}' )"),
+    "bq.functions.aggregate.agg": (
+        "SELECT ",
+        f" FROM GRAPH_EXPAND ( '{DATASET_TOKEN}.{MEASURE_GRAPH}' )",
+    ),
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
@@ -1024,6 +1036,21 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "time_series_column": "'ts'",
         "bucket_width": "INTERVAL 1 HOUR",
     },
+    "bq.functions.bqml.ai-chunk-document": {
+        "query_statement": "SELECT JSON '{}' AS parsed_document",
+        "input_table": f"{DATASET_TOKEN}.pd1",
+        "chunk_size": "250",
+    },
+    "bq.functions.objectref.obj-get-access-url": {
+        "objectref": f"OBJ.MAKE_REF ( '{SAMPLE_PDF}' )",
+        "mode": "'r'",
+        "duration": "INTERVAL 45 MINUTE",
+    },
+    "bq.functions.objectref.obj-list": {"uri": f"'{SAMPLE_IMAGES}'", "authorizer": AI_CONNECTION},
+    "bq.functions.table-functions-built-in.external-object-transform": {
+        "object_table_name": f"{DATASET_TOKEN}.ot1",
+        "transform_types_array": "[ 'SIGNED_URL' ]",
+    },
     "bq.functions.range.range-sessionize": {
         "table_name": TIME_SERIES_TABLE,
         "range_column": "'r'",
@@ -1039,8 +1066,7 @@ GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
     **dict.fromkeys(
         tuple(
-            f"bq.functions.bqml.ml-{name}"
-            for name in ("predict", "confusion-matrix", "evaluate")
+            f"bq.functions.bqml.ml-{name}" for name in ("predict", "confusion-matrix", "evaluate")
         ),
         {"[ , ... ]": ", 1 AS TRIAL_ID"},
     ),
@@ -1052,7 +1078,9 @@ FORM_CLAUSES: dict[str, dict[str, str]] = {
     "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
     "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-drift": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
-    "bq.functions.bqml.ml-validate-data-skew": {"[ , ... ]": ", 0.2 AS NUMERICAL_DEFAULT_THRESHOLD"},
+    "bq.functions.bqml.ml-validate-data-skew": {
+        "[ , ... ]": ", 0.2 AS NUMERICAL_DEFAULT_THRESHOLD"
+    },
     "bq.expressions.operators.op-concat": {"[ || ... ]": "|| 1"},
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
     "bq.functions.geography.st-regionstats": {
@@ -1602,13 +1630,21 @@ FIXTURES: tuple[Fixture, ...] = (
         ),
         needs=("gl1", "gs1"),
     ),
+    Fixture(name="pd1", ddl=f"CREATE TABLE {DATASET_TOKEN}.pd1 ( parsed_document JSON )"),
+    Fixture(
+        name="ot1",
+        ddl=(
+            f"CREATE EXTERNAL TABLE {DATASET_TOKEN}.ot1 WITH CONNECTION `us.c1` OPTIONS ( "
+            f"object_metadata = 'SIMPLE' , uris = [ '{SAMPLE_IMAGES}' ] )"
+        ),
+    ),
     Fixture(
         name=LOGISTIC_MODEL,
         ddl=(
-            f"CREATE MODEL {DATASET_TOKEN}.{LOGISTIC_MODEL} OPTIONS ( MODEL_TYPE = 'LOGISTIC_REG' , "
-            "INPUT_LABEL_COLS = [ 'v1' ] , CALCULATE_P_VALUES = TRUE , "
-            "CATEGORY_ENCODING_METHOD = 'DUMMY_ENCODING' , L1_REG = 0 , "
-            "ENABLE_GLOBAL_EXPLAIN = TRUE , DATA_SPLIT_METHOD = 'CUSTOM' , "
+            f"CREATE MODEL {DATASET_TOKEN}.{LOGISTIC_MODEL} OPTIONS ( "
+            "MODEL_TYPE = 'LOGISTIC_REG' , INPUT_LABEL_COLS = [ 'v1' ] , "
+            "CALCULATE_P_VALUES = TRUE , CATEGORY_ENCODING_METHOD = 'DUMMY_ENCODING' , "
+            "L1_REG = 0 , ENABLE_GLOBAL_EXPLAIN = TRUE , DATA_SPLIT_METHOD = 'CUSTOM' , "
             f"DATA_SPLIT_COL = 'is_eval' ) AS SELECT {TRAINING_COLUMNS} , "
             f"MOD ( i , 6 ) = 0 AS is_eval {TRAINING_ROWS}"
         ),

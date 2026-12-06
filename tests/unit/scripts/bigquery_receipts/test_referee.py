@@ -43,6 +43,7 @@ from scripts.bigquery_receipts.exceptions import RefereeError, StopRun
 from scripts.bigquery_receipts.models import (
     EngineMessage,
     ErrorClass,
+    Fixture,
     Observation,
     RunNames,
     RunPaths,
@@ -53,10 +54,12 @@ from tests.unit.scripts.bigquery_receipts._test_types import (
     CaseDatasetsTestCase,
     DatasetTestCase,
     FailedRunTestCase,
+    FixtureTestCase,
     HeldTestCase,
     LeakTestCase,
     MappingTestCase,
     NormaliseTestCase,
+    ObjectTableTestCase,
     PolicyTestCase,
     ProjectTestCase,
     RecordTestCase,
@@ -98,6 +101,13 @@ from tests.unit.scripts.bigquery_receipts.helpers import (
 )
 
 _NAMES: RunNames = run_names(run_id=RUN_ID, project=PROJECT)
+
+_OBJECTS: str = "'gs://cloud-samples-data/bigquery/tutorials/cymbal-pets/images/*.png'"
+_OBJECT_TABLE: str = (
+    "CREATE EXTERNAL TABLE SQLQUACK_DATASET.ot1 WITH CONNECTION `us.c1` "
+    f"OPTIONS ( object_metadata = 'SIMPLE' , uris = [ {_OBJECTS} ] )"
+)
+_NOT_DECLARED: str = "not a declared fixture"
 
 
 @pytest.mark.parametrize(
@@ -1018,3 +1028,110 @@ def test_given_an_endless_loop_when_executed_then_the_stop_is_its_receipt(
         field(value=fake.sent[0], path=("configuration", "jobTimeoutMs")),
         field(value=fake.sent[0], path=("configuration", "query", "maximumBytesBilled")),
     ) == ("runtime_error", test_case.expected_code, test_case.expected_cancels, "10000", "10485760")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        FixtureTestCase(
+            description="an object table through the declared connection",
+            statement=_OBJECT_TABLE,
+            connection="us.c1",
+            expected_name="ot1",
+        ),
+        FixtureTestCase(
+            description="a table when the run declares no connection",
+            statement="CREATE TABLE SQLQUACK_DATASET.t1 ( c1 INT64 )",
+            connection=None,
+            expected_name="t1",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_declared_fixture_when_read_then_it_is_created_under_its_name(
+    test_case: FixtureTestCase,
+) -> None:
+    case: Row = {**case_row(case_id="bq.query.a", sql="SELECT 1"), "setup": [test_case.statement]}
+    assert run_module.fixtures_for(cases=[case], connection=test_case.connection) == [
+        Fixture(name=test_case.expected_name, ddl=test_case.statement)
+    ]
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ObjectTableTestCase(
+            description="a plain external table",
+            statement=(
+                "CREATE EXTERNAL TABLE SQLQUACK_DATASET.x1 OPTIONS ( format = 'CSV' , "
+                "uris = [ 'gs://b/f.csv' ] )"
+            ),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="a plain external table through the declared connection",
+            statement=(
+                "CREATE EXTERNAL TABLE SQLQUACK_DATASET.x1 WITH CONNECTION `us.c1` "
+                "OPTIONS ( format = 'CSV' , uris = [ 'gs://b/f.csv' ] )"
+            ),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table with another option",
+            statement=_OBJECT_TABLE.replace(" ] )", " ] , max_staleness = INTERVAL 1 HOUR )"),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table with other metadata",
+            statement=_OBJECT_TABLE.replace("'SIMPLE'", "'DIRECTORY'"),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table in the second dataset",
+            statement=_OBJECT_TABLE.replace("SQLQUACK_DATASET.", "SQLQUACK_DATASET2."),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table in another dataset",
+            statement=_OBJECT_TABLE.replace("SQLQUACK_DATASET.", "analytics."),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table over a URI that is not gs://",
+            statement=_OBJECT_TABLE.replace("'gs://", "'https://"),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table through another project's connection",
+            statement=_OBJECT_TABLE.replace("`us.c1`", "`p1.us.c1`"),
+            connection="us.c1",
+            expected_match=_NOT_DECLARED,
+        ),
+        ObjectTableTestCase(
+            description="an object table through another connection",
+            statement=_OBJECT_TABLE.replace("`us.c1`", "`us.c2`"),
+            connection="us.c1",
+            expected_match="through us.c2, not the run's declared connection us.c1",
+        ),
+        ObjectTableTestCase(
+            description="an object table when the run declares no connection",
+            statement=_OBJECT_TABLE,
+            connection=None,
+            expected_match="through us.c1, not the run's declared connection None",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_an_external_table_the_exception_does_not_cover_when_read_then_it_is_refused(
+    test_case: ObjectTableTestCase,
+) -> None:
+    case: Row = {**case_row(case_id="bq.query.a", sql="SELECT 1"), "setup": [test_case.statement]}
+    with pytest.raises(RefereeError, match=test_case.expected_match):
+        run_module.fixtures_for(cases=[case], connection=test_case.connection)

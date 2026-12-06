@@ -2829,6 +2829,14 @@ disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
 [[suppress]]
+form = "bq.functions.bqml.ai-chunk-document"
+kind = "required_operand_missing"
+target = "<INPUT_TABLE>"
+note = "omit <INPUT_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
 form = "bq.functions.bqml.ai-key-drivers"
 kind = "required_operand_missing"
 target = "<TABLE_NAME>"
@@ -6574,6 +6582,12 @@ disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the format clause is optional: CAST ( expression AS TIMESTAMP ) without it is the documented form (conversion_functions, CAST AS TIMESTAMP), so the text without its format clause is another documented form; the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[reading]]
+form = "bq.functions.bqml.ai-chunk-document"
+grammar_sha256 = "07526760281aeeb99477f486dec49525429d83024a88c0468822b0884a94768c"
+grammar = ["AI.CHUNK_DOCUMENT ( { 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } [ , connection_id => 'CONNECTION_ID' ] [ , chunk_size => <CHUNK_SIZE> ] )"]
+reason = "the syntax block writes the table operand as a bare word, INPUT_TABLE, which the Arguments list names as the table of parsed documents or object references to chunk; it is a placeholder, not a keyword"
+
+[[reading]]
 form = "bq.functions.bqml.ai-causal-effect"
 grammar_sha256 = "29df800d50708252a44eacbd007a25769ad3a282df1a2861d8846ed88f3f7872"
 grammar = ["AI.CAUSAL_EFFECT ( { TABLE <TABLE_NAME> | ( <query_statement> ) } , data_col => <DATA_COL> , timestamp_col => <TIMESTAMP_COL> , intervention_timestamp => <INTERVENTION_TIMESTAMP> [ , id_cols => <ID_COLS> ] [ , confidence_level => <CONFIDENCE_LEVEL> ] [ , output_time_series => <OUTPUT_TIME_SERIES> ] [ , num_post_intervention_points => <NUM_POST_INTERVENTION_POINTS> ] )"]
@@ -7816,3 +7830,17 @@ close = ")"
 outer_close = ") , TABLE `SQLQUACK_PROJECT.SQLQUACK_DATASET.t1` , STRUCT ( ) )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, whose one unnamed column has no counterpart in the study table; this one nests t1"
+
+[[limit]]
+form = "bq.functions.bqml.ai-chunk-document"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-chunk-document / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . CHUNK_DOCUMENT ( ("
+open = "SELECT * FROM ("
+core = "SELECT JSON '{}' AS parsed_document"
+close = ")"
+outer_close = ") )"
+context = "raw"
+reason = "the generated nesting ends in SELECT 1, which has no ref or parsed_document column to chunk; this one nests a parsed_document"

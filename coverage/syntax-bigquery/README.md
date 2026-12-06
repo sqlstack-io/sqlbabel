@@ -418,7 +418,8 @@ The referee is `scripts/run_bigquery_receipts.py` (package
 ```sh
 uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts \
   run --cases coverage/syntax-bigquery/cases/*.jsonl \
-  --out coverage/syntax-bigquery/receipts/<run>.jsonl --private <private dir> [--reverse] [--workers 8]
+  --out coverage/syntax-bigquery/receipts/<run>.jsonl --private <private dir> [--reverse] [--workers 8] \
+  [--connection us.c1]
 python -m scripts.run_bigquery_receipts compare receipts/<run>.jsonl repeats/<run>.jsonl
 uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts \
   probe "SELECT 1 FROM SQLQUACK_DATASET.t1" [--family query]
@@ -460,7 +461,11 @@ function `f1(x INT64)`, the procedure `p1(x INT64)` and the property graph `g1` 
 `t2`. The build checks that every fixture's DDL parses. The referee creates the distinct setup
 statements of the cases it runs. It refuses a case whose `setup_sha256` does not bind its
 setup, a setup statement that is not a declared fixture, and a fixture that names more than
-the run dataset. Because every fixture is fixed DDL and no case that changes the datasets is
+the run dataset. The one external table it creates is an object table: `CREATE EXTERNAL TABLE`
+in `SQLQUACK_DATASET` `WITH CONNECTION` the connection the run declares with `--connection`,
+with exactly `object_metadata = 'SIMPLE'` and `gs://` `uris`. It refuses any other external
+table, any other option, another dataset and another connection, and drops the object table
+with the run dataset. Because every fixture is fixed DDL and no case that changes the datasets is
 executed (DDL is only dry-run, see Execution), a case resolves against the same objects
 whatever else is in the run, so receipts do not depend on which cases ran.
 

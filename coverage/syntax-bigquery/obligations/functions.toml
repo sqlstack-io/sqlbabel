@@ -4449,22 +4449,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o002"
+id = "bq.functions.bqml.ai-chunk-document.o024"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → 'STORAGE_URI'"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → 'STORAGE_URI'"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o003"
+id = "bq.functions.bqml.ai-chunk-document.o025"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → TABLE INPUT_TABLE"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → TABLE <INPUT_TABLE>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o004"
+id = "bq.functions.bqml.ai-chunk-document.o026"
 kind = "alternative"
 required = true
-target = "{ 'STORAGE_URI' | TABLE INPUT_TABLE | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+target = "{ 'STORAGE_URI' | TABLE <INPUT_TABLE> | ( <QUERY_STATEMENT> ) } → ( <QUERY_STATEMENT> )"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-chunk-document.o027"
+kind = "required_operand_missing"
+required = true
+target = "<INPUT_TABLE>"
+note = "omit <INPUT_TABLE>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-chunk-document.o028"
+kind = "operand_type_class"
+required = true
+target = "<INPUT_TABLE>"
+note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-chunk-document.o005"
@@ -4537,12 +4551,6 @@ required = true
 note = "the form without its required TABLE after ("
 
 [[obligation]]
-id = "bq.functions.bqml.ai-chunk-document.o023"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required INPUT_TABLE"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-chunk-document.o017"
 kind = "negative_neighbour"
 required = true
@@ -4574,6 +4582,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-chunk-document / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]

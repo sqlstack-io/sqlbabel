@@ -185,6 +185,16 @@ FIXTURE_STATEMENT: str = (
     r"^CREATE (?:TABLE|FUNCTION|PROCEDURE|PROPERTY GRAPH|MODEL) "
     r"(?:SQLQUACK_DATASET\.([a-z][a-z0-9_]*)|`SQLQUACK_DATASET\.([a-z][a-z0-9_]* Q)`) "
 )
+OBJECT_TABLE_URI: str = r"'gs://[a-z0-9][a-z0-9._-]*/[^'\s]+'"
+OBJECT_TABLE_FIXTURE: str = (
+    r"^CREATE EXTERNAL TABLE SQLQUACK_DATASET\.([a-z][a-z0-9_]*) "
+    r"WITH CONNECTION `([a-z][a-z0-9-]*\.[a-z][a-z0-9_]*)` "
+    r"OPTIONS \( object_metadata = 'SIMPLE' , uris = \[ "
+    + OBJECT_TABLE_URI
+    + r"(?: , "
+    + OBJECT_TABLE_URI
+    + r")* \] \)$"
+)
 
 STOP_REASONS: frozenset[str] = frozenset(
     {
