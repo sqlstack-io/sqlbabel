@@ -6756,9 +6756,9 @@
     "db.expressions.string-type": "matching",
     "db.expressions.string-type.subscript-dot": "matching",
     "db.expressions.struct-type": "refused",
-    "db.expressions.time-type.time": "refused",
+    "db.expressions.time-type.time": "matching",
     "db.expressions.time-type.time.literals": "matching",
-    "db.expressions.time-type.time.syntax": "unmeasured",
+    "db.expressions.time-type.time.syntax": "refused",
     "db.expressions.timestamp-ntz-type.timestamp-ntz": "matching",
     "db.expressions.timestamp-ntz-type.timestamp-ntz.literals": "matching",
     "db.expressions.timestamp-ntz-type.timestamp-without-time-zone": "matching",
@@ -7646,7 +7646,7 @@
     "db.query.select-table-reference": "matching",
     "db.query.select-tvf": "matching",
     "db.query.select-unpivot": "matching",
-    "db.query.select-values.select": "unmeasured",
+    "db.query.select-values.select": "matching",
     "db.query.select-values.values": "matching",
     "db.query.select-watermark": "not_translatable",
     "db.query.select-where": "matching",
@@ -12521,7 +12521,7 @@
     "db.query.select-unpivot.t002": "met",
     "db.query.select-unpivot.t003": "met",
     "db.query.select-unpivot.t004": "met",
-    "db.query.select-values.select.t001": "unmet",
+    "db.query.select-values.select.t001": "met",
     "db.query.select-values.values.t001": "met",
     "db.query.select-values.values.t002": "met",
     "db.query.select-values.values.t003": "met",
@@ -12672,8 +12672,6 @@
   ],
   "unreached_citations": [
     "db.expressions.object-type.t001 cases/translation/expressions/object-type.pa.hand.toml#p001",
-    "db.expressions.time-type.time.syntax.t001 cases/translation/expressions/time-type.precision.pa.hand.toml#p001",
-    "db.expressions.time-type.time.syntax.t002 cases/translation/expressions/time-type.time.syntax.pt.hand.toml#p001",
     "db.functions.bracketsign.t008 cases/translation/functions/bracketsign.toml#t001_types_1",
     "db.functions.bracketsign.t009 cases/translation/functions/bracketsign.toml#t002_types_2",
     "db.functions.bracketsign.t010 cases/translation/functions/bracketsign.toml#t003_types_3",
@@ -12687,12 +12685,8 @@
     "db.query.select-groupby.group-by-rollup-cube.t001 cases/translation/query/group-by-rollup-cube.cube.pe.hand.toml#p001",
     "db.query.select-hints.join-hint-alias.t001 cases/translation/query/select-hints.join.pe.hand.toml#p001",
     "db.query.select-join.t003 cases/translation/query/select-join.comma.pe.hand.toml#p001",
-    "db.query.select-values.select.t001 cases/translation/query/select-values.select.pa.hand.toml#p001",
     "db.query.star.t001 cases/translation/query/star.all.pe.hand.toml#p001",
     "db.query.star.t002 cases/translation/query/star.all.pe.hand.toml#p002"
   ],
-  "unsigned_signoffs": [
-    "form-links",
-    "function-links"
-  ]
+  "unsigned_signoffs": []
 }

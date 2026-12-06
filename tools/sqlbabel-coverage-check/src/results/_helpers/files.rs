@@ -54,7 +54,7 @@ fn is_slug(id: &str) -> bool {
         })
 }
 
-/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, a form in shell and other links, a cited form also linked by key, or an empty, unknown, key-linked or cited `[[within]]` form.
+/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, a form in shell and other links, a cited form also linked by key or in a group without constructs, or an empty, unknown, key-linked or cited `[[within]]` form.
 fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     let mut linked: BTreeSet<&str> = BTreeSet::new();
@@ -137,6 +137,12 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     for group in &links.cited_forms {
         if group.reason.trim().is_empty() || group.forms.is_empty() {
             problems.push("cited_forms: needs forms and a reason".to_owned());
+        }
+        if group.constructs.is_empty() {
+            problems.push(format!(
+                "cited_forms {}: needs constructs",
+                group.forms.join(", ")
+            ));
         }
         for construct in group.constructs.iter().filter(|key| !is_construct(key)) {
             problems.push(format!("cited_forms: {construct} is not a construct key"));

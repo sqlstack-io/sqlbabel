@@ -92,6 +92,7 @@ class Renderer:
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
+        self._in_other_branch: bool = False
 
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The submissions of a case spec; most specs give one, some give several."""
@@ -378,7 +379,11 @@ class Renderer:
             return []
         clause: str | None = self.style.clauses.get(render((node,)))
         branch: tuple[Node, ...] = node.branches[choices.branch.get(key, 0)]
-        if clause is not None and not _drops_placeholder(branch=branch, choices=choices):
+        if (
+            clause is not None
+            and not _drops_placeholder(branch=branch, choices=choices)
+            and not self._repeats_last_choice(clause)
+        ):
             return _without_dropped(written=[clause], branch=branch, choices=choices)
         if is_repetition(branch) and not any(placeholder_name(n) for n in _tokens(branch)):
             start: int = _repeat_start(before=before, keywords=set(self._keywords))
@@ -406,7 +411,13 @@ class Renderer:
             nodes=branch, choices=self._one_option(nodes=branch, choices=choices)
         )
         if is_repetition(branch) and _ends_in_continuation(branch) and rendered:
-            return [*rendered, LIST_SEPARATOR, *(self._repeat(text) for text in rendered)]
+            other: list[str] = (
+                self._other_branch(item=rendered, choices=choices)
+                if self.style.distinct_list_items
+                else []
+            )
+            copied: list[str] = other or [self._repeat(text) for text in rendered]
+            return [*rendered, LIST_SEPARATOR, *copied]
         return rendered
 
     @staticmethod
@@ -444,20 +455,34 @@ class Renderer:
         if self._last_choice is None:
             return []
         node, index, chosen = self._last_choice
-        if chosen != item or len(node.branches) == 1:
+        distinct: bool = self.style.distinct_list_items
+        if distinct and self._in_other_branch:
             return []
-        if not _keywords_only(node.branches[index]):
+        copies: bool = chosen == item or (distinct and bool(item) and chosen[-len(item) :] == item)
+        if not copies or len(node.branches) == 1:
+            return []
+        if not (distinct or _keywords_only(node.branches[index])):
             return []
         for step in range(1, len(node.branches)):
             following: tuple[Node, ...] = node.branches[(index + step) % len(node.branches)]
-            if not _keywords_only(following):
+            if not (distinct or _keywords_only(following)):
                 continue
             keywords: int = len(self._keywords)
-            other: list[str] = self._sequence(nodes=following, choices=choices)
+            self._in_other_branch = distinct
+            try:
+                other: list[str] = self._sequence(nodes=following, choices=choices)
+            finally:
+                self._in_other_branch = False
             if other != chosen:
                 return other
             del self._keywords[keywords:]
         return []
+
+    def _repeats_last_choice(self, clause: str) -> bool:
+        """Whether a list's clause, under `distinct_list_items`, writes the item just chosen."""
+        if not self.style.distinct_list_items or self._last_choice is None:
+            return False
+        return clause.removeprefix(LIST_SEPARATOR).split() == self._last_choice[2]
 
     def _repeat(self, text: str) -> str:
         """A copied list item, continued with its REPEAT_FILLS value when one is declared."""
