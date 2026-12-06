@@ -484,6 +484,413 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
 }
+
+
+TABLE_QUERY: str = f"SELECT * FROM {TABLE_FILL}"
+SERIES_QUERY: str = f"SELECT ts , c1 , v1 FROM {TIME_SERIES_TABLE}"
+FEATURE_TABLE: str = f"{DATASET_TOKEN}.ft1"
+ENTITY_TIME_TABLE: str = f"{DATASET_TOKEN}.et1"
+IMAGE_FILL: str = "( [ 1 , 1 , 3 ] , [ 0.1 , 0.2 , 0.3 ] )"
+AI_SERIES_TABLE: str = f"{DATASET_TOKEN}.ts1"
+AI_CONNECTION: str = "'us.c1'"
+GEMINI_ENDPOINT: str = "gemini-3.5-flash-lite"
+EMBEDDING_ENDPOINT: str = "text-embedding-005"
+MEASURE_GRAPH: str = "g3"
+LOGISTIC_MODEL: str = "m3"
+TUNED_MODEL: str = "m4"
+KMEANS_MODEL: str = "m5"
+PCA_MODEL: str = "m6"
+ARIMA_MODEL: str = "m7"
+XREG_MODEL: str = "m8"
+CONTRIBUTION_MODEL: str = "m9"
+TRAINING_COLUMNS: str = (
+    "i AS c1 , MOD ( i * 7 , 11 ) AS c2 , MOD ( i * i , 13 ) AS c3 , "
+    "IF ( MOD ( i , 5 ) IN ( 0 , 3 ) , 1 , 0 ) AS v1"
+)
+TRAINING_ROWS: str = "FROM UNNEST ( GENERATE_ARRAY ( 1 , 60 ) ) AS i"
+MODEL_OPERAND_NAMES: tuple[str, ...] = ("`project_id.dataset.model`", "`project_id.dataset.model_name`")
+MODEL_OPERANDS: dict[str, dict[str, str]] = {
+    model: dict.fromkeys(MODEL_OPERAND_NAMES, f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.{model}`")
+    for model in ("m3", "m4", "m5", "m6", "m7", "m8", "m9")
+}
+BQML_FORM_FILLS: dict[str, dict[str, str]] = {
+    "bq.functions.bqml.ml-": {
+        "query_statement": TABLE_QUERY,
+        "threshold": "0.55",
+        "trial_id": "1",
+        "standardize": "TRUE",
+        "keep_original_columns": "TRUE",
+        "top_k_features": "3",
+        "class_level_explain": "TRUE",
+        "perform_aggregation": "FALSE",
+        "horizon": "5",
+        "confidence_level": "0.9",
+        "anomaly_prob_threshold": "0.9",
+        "contamination": "0.1",
+        "show_all_candidate_models": "TRUE",
+        "approx_feature_contrib": "TRUE",
+        "max_output_tokens": "128",
+        "categorical_default_threshold": "0.2",
+        "categorical_metric_type": "'L_INFTY'",
+        "numerical_default_threshold": "0.2",
+        "numerical_metric_type": "'JENSEN_SHANNON_DIVERGENCE'",
+        "thresholds": "[ STRUCT ( 'c1' , 0.15 ) ]",
+        "enable_visualization_link": "FALSE",
+    },
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in (
+                "weights",
+                "advanced-weights",
+                "feature-info",
+                "training-info",
+                "explain-predict",
+                "global-explain",
+                "validate-data-skew",
+            )
+        ),
+        MODEL_OPERANDS[LOGISTIC_MODEL],
+    ),
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("evaluate", "predict", "confusion-matrix", "roc-curve", "trial-info")
+        ),
+        {**MODEL_OPERANDS[TUNED_MODEL], "thresholds": "0.4 , 0.6 , 0.01"},
+    ),
+    "bq.functions.bqml.ml-centroids": MODEL_OPERANDS[KMEANS_MODEL],
+    "bq.functions.bqml.ml-transform": MODEL_OPERANDS[KMEANS_MODEL],
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("principal-components", "principal-component-info", "reconstruction-loss")
+        ),
+        MODEL_OPERANDS[PCA_MODEL],
+    ),
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in (
+                "arima-coefficients",
+                "arima-evaluate",
+                "detect-anomalies",
+                "holiday-info",
+            )
+        ),
+        {
+            **MODEL_OPERANDS[ARIMA_MODEL],
+            "query_statement": SERIES_QUERY,
+            "`project_id.dataset.table`": f"`{PROJECT_TOKEN}.{TIME_SERIES_TABLE}`",
+        },
+    ),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ml-forecast", "bq.functions.bqml.ml-explain-forecast"),
+        {
+            **MODEL_OPERANDS[XREG_MODEL],
+            "query_statement": SERIES_QUERY,
+            "`project_id.dataset.table`": f"`{PROJECT_TOKEN}.{TIME_SERIES_TABLE}`",
+        },
+    ),
+    "bq.functions.bqml.ml-get-insights": MODEL_OPERANDS[CONTRIBUTION_MODEL],
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("trend", "seasonality")
+        ),
+        {
+            "table_name": TIME_SERIES_TABLE,
+            "query_statement": SERIES_QUERY,
+            "id_cols": "'c1'",
+            "seasonalities": "'WEEKLY'",
+            "smoothing_window_size": "3",
+            "adjust_step_changes": "TRUE",
+        },
+    ),
+    "bq.functions.bqml.ml-detect-change-points": {
+        "table_name": TIME_SERIES_TABLE,
+        "query_statement": SERIES_QUERY,
+        "id_cols": "[ 'c1' ]",
+    },
+    "bq.functions.bqml.ml-correlation": {
+        "target_col": "'v1'",
+        "target_correlation_cols": "[ 'c1' , 'c2' ]",
+        "dimension_cols": "'c3'",
+        "method": "'SPEARMAN'",
+    },
+    "bq.functions.bqml.ml-describe-data": {
+        "num_quantiles": "5",
+        "num_array_length_quantiles": "10",
+        "top_k": "3",
+    },
+    "bq.functions.bqml.ml-tfdv-describe": {
+        "num_histogram_buckets": "10",
+        "num_quantiles_histogram_buckets": "10",
+        "num_values_histogram_buckets": "10",
+        "num_rank_histogram_buckets": "20",
+    },
+    **dict.fromkeys(
+        ("bq.functions.bqml.ml-features-at-time", "bq.functions.bqml.ml-entity-features-at-time"),
+        {
+            "`project_id.dataset.table_name`": f"`{PROJECT_TOKEN}.{FEATURE_TABLE}`",
+            "`project_id.dataset.feature_table_name`": f"`{PROJECT_TOKEN}.{FEATURE_TABLE}`",
+            "`project_id.dataset.entity_time_table_name`": f"`{PROJECT_TOKEN}.{ENTITY_TIME_TABLE}`",
+            "query_statement": f"SELECT * FROM {FEATURE_TABLE}",
+            "feature_query_statement": f"SELECT * FROM {FEATURE_TABLE}",
+            "entity_time_query_statement": f"SELECT entity_id , time FROM {ENTITY_TIME_TABLE}",
+        },
+    ),
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("bag-of-words", "tf-idf", "multi-hot-encoder")
+        ),
+        {
+            "tokenized_document": "[ c1 , c2 ]",
+            "array_expression": "SPLIT ( c1 , ' ' )",
+            "top_k": "3",
+            "frequency_threshold": "1",
+        },
+    ),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ml-label-encoder", "bq.functions.bqml.ml-one-hot-encoder"),
+        {"string_expression": "c1", "drop": "'most_frequent'", "top_k": "10", "frequency_threshold": "0"},
+    ),
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in (
+                "imputer",
+                "max-abs-scaler",
+                "min-max-scaler",
+                "standard-scaler",
+                "quantile-bucketize",
+                "robust-scaler",
+                "bucketize",
+            )
+        ),
+        {
+            "expression": "c1",
+            "numerical_expression": "c1",
+            "strategy": "'mean'",
+            "num_buckets": "3",
+            "output_format": "'bucket_ranges'",
+            "quantile_range": "[ 25 , 75 ]",
+            "with_median": "TRUE",
+            "with_quantile_range": "FALSE",
+            "array_split_points": "[ 1 , 2 , 3 ]",
+            "exclude_boundaries": "TRUE",
+        },
+    ),
+    "bq.functions.bqml.ml-hash-bucketize": {"hash_bucket_size": "3"},
+    "bq.functions.bqml.ml-ngrams": {
+        "array_input": "[ 'a' , 'b' , 'c' ]",
+        "range": "[ 2 , 3 ]",
+        "separator": "'#'",
+    },
+    "bq.functions.bqml.ml-resize-image": {
+        "image": IMAGE_FILL,
+        "target_height": "2",
+        "target_width": "2",
+        "preserve_aspect_ratio": "FALSE",
+    },
+    "bq.functions.bqml.ml-convert-color-space": {
+        "image": IMAGE_FILL,
+        "target_color_space": "'GRAYSCALE'",
+    },
+    "bq.functions.bqml.ml-lp-norm": {"vector": "c1", "degree": "2.0"},
+    "bq.functions.bqml.ml-distance": {"vector1": "c1", "vector2": "c1", "type": "'COSINE'"},
+    "bq.functions.bqml.ml-tfdv-validate": {
+        "base_statistics": JSON_FILL,
+        "study_statistics": JSON_FILL,
+        "detection_type": "'SKEW'",
+    },
+}
+AI_FORMS: str = "bq.functions.bqml.ai-"
+AI_SERIES_QUERY: str = f"SELECT ts , c1 , v1 FROM {AI_SERIES_TABLE}"
+AI_FORM_FILLS: dict[str, dict[str, str]] = {
+    AI_FORMS: {
+        "max_error_ratio": "0.05",
+        "model_params": JSON_FILL,
+        "confidence_level": "0.9",
+        "context_window": "64",
+        "horizon": "10",
+        "id_cols": "[ 'c1' ]",
+    },
+    "bq.functions.bqml.ai-agg": {"input": "c1", "instruction": "'Summarize the values.'"},
+    "bq.functions.bqml.ai-classify": {
+        "input": "'apples'",
+        "categories": "[ 'fruit' , 'other' ]",
+        "examples": "[ ( 'pear' , 'fruit' ) ]",
+        "embeddings": "c1",
+    },
+    "bq.functions.bqml.ai-count-tokens": {"endpoint": f"'{GEMINI_ENDPOINT}'"},
+    "bq.functions.bqml.ai-translate": {
+        "content": "'Hello'",
+        "target_language": "'fr'",
+        "source_language": "'en'",
+        "model_name": "'nmt'",
+        "return_details": "TRUE",
+    },
+    "bq.functions.bqml.ai-causal-effect": {
+        "query_statement": AI_SERIES_QUERY,
+        "data_col": "'v1'",
+        "timestamp_col": "'ts'",
+        "intervention_timestamp": "TIMESTAMP '2024-02-01 00:00:00+00'",
+        "output_time_series": "TRUE",
+        "num_post_intervention_points": "10",
+    },
+    "bq.functions.bqml.ai-detect-anomalies": {
+        "history_table": AI_SERIES_TABLE,
+        "target_table": AI_SERIES_TABLE,
+        "history_query_statement": f"{AI_SERIES_QUERY} WHERE ts < TIMESTAMP '2024-03-01'",
+        "target_query_statement": f"{AI_SERIES_QUERY} WHERE ts >= TIMESTAMP '2024-03-01'",
+        "target_last_n_points": "10",
+        "target_start_timestamp": "TIMESTAMP '2024-03-01 00:00:00+00'",
+        "anomaly_prob_threshold": "0.8",
+    },
+    "bq.functions.bqml.ai-evaluate": {
+        "history_time_series_table": AI_SERIES_TABLE,
+        "actual_time_series_table": AI_SERIES_TABLE,
+        "history_time_series_query_statement": (
+            f"{AI_SERIES_QUERY} WHERE ts < TIMESTAMP '2024-03-01'"
+        ),
+        "actual_time_series_query_statement": (
+            f"{AI_SERIES_QUERY} WHERE ts >= TIMESTAMP '2024-03-01'"
+        ),
+        "training_table": TABLE_FILL,
+        "prediction_table": f"{DATASET_TOKEN}.t2",
+        "training_query": TABLE_QUERY,
+        "prediction_query": f"SELECT * FROM {DATASET_TOKEN}.t2",
+    },
+    "bq.functions.bqml.ai-forecast": {
+        "table": AI_SERIES_TABLE,
+        "query_statement": f"SELECT * FROM {AI_SERIES_TABLE}",
+        "id_cols": "'c1'",
+        "target_cols": "'v1' , 'f1'",
+        "past_covariate_cols": "'p1'",
+        "future_covariate_cols": "'x1'",
+        "forecast_end_timestamp": "TIMESTAMP '2024-05-01 00:00:00+00'",
+        "output_historical_time_series": "TRUE",
+    },
+    "bq.functions.bqml.ai-key-drivers": {
+        "table_name": f"{DATASET_TOKEN}.kd1",
+        "query_statement": f"SELECT c1 , s1 , v1 , b1 FROM {DATASET_TOKEN}.kd1",
+        "dimension_cols": "[ 'c1' , 's1' ]",
+        "min_apriori_support": "0.1",
+        "top_k": "10",
+        "enable_pruning": "TRUE",
+    },
+}
+SEARCH_ANALYZER_OPTIONS: str = """'{"token_filters": [{"normalizer": {"mode": "LOWER"}}]}'"""
+VECTOR_TABLE: str = f"{DATASET_TOKEN}.vs1"
+SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
+    "bq.functions.search.search": {
+        "data_to_search": "c1",
+        "search_query": "'foobar'",
+        "analyzer_options_values": SEARCH_ANALYZER_OPTIONS,
+    },
+    "bq.functions.search.vector-search": {
+        "base_table": VECTOR_TABLE,
+        "base_table_query": f"SELECT * FROM {VECTOR_TABLE}",
+        "column_to_search": "'emb'",
+        "query_table": VECTOR_TABLE,
+        "query_table_query": f"SELECT id AS qid , emb FROM {VECTOR_TABLE}",
+        "query_column_to_search_value": "'emb'",
+        "top_k_value": "2",
+        "distance_type_value": "'COSINE'",
+        "options_value": """'{"use_brute_force": true}'""",
+        "single_query_value": "[ 1.0 , -1.0 ]",
+        "lexical_search_columns_value": "[ 'description' ]",
+        "single_lexical_search_query_value": "'striped hunter'",
+    },
+    "bq.functions.text-analysis.bag-of-words": {"tokenized_document": "[ 'I' , 'like' , 'pie' ]"},
+    "bq.functions.text-analysis.text-analyze": {
+        "text": "'I like pie'",
+        "analyzer_options_values": SEARCH_ANALYZER_OPTIONS,
+    },
+    "bq.functions.text-analysis.tf-idf": {
+        "tokenized_document": "TEXT_ANALYZE ( c1 )",
+        "max_distinct_tokens": "10",
+        "frequency_threshold": "2",
+    },
+    "bq.functions.aggregate.agg": {"measure_expression": "L_total_population"},
+}
+BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("trend", "seasonality", "detect-change-points")
+        ),
+        {"'DATA_COL'": "'v1'", "'TIMESTAMP_COL'": "'ts'"},
+    ),
+    AI_FORMS: {
+        "'CONNECTION'": AI_CONNECTION,
+        "'CONNECTION_ID'": AI_CONNECTION,
+        "'connection'": AI_CONNECTION,
+        "'ENDPOINT'": f"'{GEMINI_ENDPOINT}'",
+        "'OUTPUT_SCHEMA'": "'x INT64'",
+        "'OUTPUT_MODE'": "'single'",
+        "'OPTIMIZATION_MODE'": "'MAXIMIZE_QUALITY'",
+        "'PROMPT'": "'What is the capital of Monaco?'",
+        "'REQUEST_TYPE'": "'SHARED'",
+        "'DATA_COL'": "'v1'",
+        "'TIMESTAMP_COL'": "'ts'",
+        "'LABEL_COL'": "'v1'",
+        "'METRIC_COL'": "'v1'",
+        "'INTEREST_LABEL_COL'": "'b1'",
+        "'MODEL'": "'TimesFM 2.5'",
+    },
+    "bq.functions.bqml.ai-forecast": {"'MODEL'": "'TimesFM 3.0'"},
+    **dict.fromkeys(
+        ("bq.functions.bqml.ai-embed", "bq.functions.bqml.ai-similarity"),
+        {
+            "'ENDPOINT'": f"'{EMBEDDING_ENDPOINT}'",
+            "'endpoint'": f"'{EMBEDDING_ENDPOINT}'",
+            "'MODEL'": "'embeddinggemma-300m'",
+            "'model'": "'embeddinggemma-300m'",
+            "'content'": "'A piece of text'",
+            "'task_type'": "'RETRIEVAL_DOCUMENT'",
+            "'title'": "'Doc title'",
+            "'CONTENT1'": "'happy'",
+            "'CONTENT2'": "'glad'",
+        },
+    ),
+    "bq.functions.bqml.ml-metrics": {
+        "'PREDICTED_COL'": "'c1'",
+        "'ACTUAL_COL'": "'v1'",
+        "'TASK_TYPE'": "'regression'",
+    },
+}
+BQML_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in (
+                "bag-of-words",
+                "tf-idf",
+                "multi-hot-encoder",
+                "label-encoder",
+                "one-hot-encoder",
+            )
+        ),
+        ("SELECT ", f" FROM {DATASET_TOKEN}.s1"),
+    ),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ml-lp-norm", "bq.functions.bqml.ml-distance"),
+        ("SELECT ", f" FROM {DATASET_TOKEN}.e1"),
+    ),
+    **dict.fromkeys(
+        (
+            "bq.functions.bqml.ai-agg",
+            "bq.functions.search.search",
+            "bq.functions.text-analysis.tf-idf",
+        ),
+        ("SELECT ", f" FROM {DATASET_TOKEN}.s1"),
+    ),
+    "bq.functions.bqml.ai-classify": ("SELECT ", f" FROM {DATASET_TOKEN}.e1"),
+    "bq.functions.aggregate.agg": ("SELECT ", f" FROM GRAPH_EXPAND ( '{DATASET_TOKEN}.{MEASURE_GRAPH}' )"),
+}
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
@@ -591,9 +998,27 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "sessionize_option": "'MEETS'",
     },
     **TYPED_FORM_FILLS,
+    **BQML_FORM_FILLS,
+    **AI_FORM_FILLS,
+    **SEARCH_FORM_FILLS,
 }
 GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
+    **dict.fromkeys(
+        tuple(
+            f"bq.functions.bqml.ml-{name}"
+            for name in ("predict", "confusion-matrix", "evaluate")
+        ),
+        {"[ , ... ]": ", 1 AS TRIAL_ID"},
+    ),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ml-forecast", "bq.functions.bqml.ml-explain-forecast"),
+        {"[ , ... ]": ", 0.9 AS CONFIDENCE_LEVEL"},
+    ),
+    "bq.functions.bqml.ml-explain-predict": {"[ , ... ]": ", 0.5 AS THRESHOLD"},
+    "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
+    "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
+    "bq.functions.bqml.ml-validate-data-skew": {"[ , ... ]": ", 0.2 AS NUMERICAL_DEFAULT_THRESHOLD"},
     "bq.expressions.operators.op-concat": {"[ || ... ]": "|| 1"},
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
     "bq.functions.geography.st-regionstats": {
@@ -640,6 +1065,7 @@ FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
         '"[DIGITS].DIGITS[e[+-]DIGITS]"': ".5e-3",
         '"DIGITSe[+-]DIGITS"': "15e3",
     },
+    **BQML_LITERAL_FILLS,
 }
 QUALIFIED_TABLE: re.Pattern[str] = re.compile(rf"(?<= \. ){DATASET_TOKEN}\.")
 HPARAM_SEARCH: re.Pattern[str] = re.compile(r"\bHPARAM_(?:RANGE|CANDIDATES) \(")
@@ -735,6 +1161,7 @@ ML_TABLE_FUNCTIONS: tuple[str, ...] = (
     "forecast",
     "generate-embedding",
     "generate-text",
+    "get-insights",
     "global-explain",
     "holiday-info",
     "metrics",
@@ -918,6 +1345,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         (f"{GRAPH_PREFIX}MATCH ", " ( n ) RETURN 1"),
     ),
     "bq.query.gql-quantified-path-pattern": (f"{GRAPH_PREFIX}MATCH ( a ) ", " ( b ) RETURN 1"),
+    **BQML_FORM_CONTEXTS,
 }
 FAMILY_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(STATEMENT_FAMILIES, ("", "")),
@@ -1057,6 +1485,150 @@ FIXTURES: tuple[Fixture, ...] = (
             "t1 ( c1 ) DESTINATION KEY ( v1 ) REFERENCES t1 ( c1 ) )"
         ),
         needs=("t1", "t2"),
+    ),
+    Fixture(
+        name="ft1",
+        ddl=(
+            f"CREATE TABLE {FEATURE_TABLE} AS SELECT * FROM UNNEST ( ARRAY < STRUCT < "
+            "entity_id STRING , f_1 FLOAT64 , f_2 FLOAT64 , feature_timestamp TIMESTAMP > > [ "
+            "( 'id1' , 1.0 , 1.0 , TIMESTAMP '2022-06-10 12:00:00+00' ) , "
+            "( 'id1' , 6.0 , NULL , TIMESTAMP '2022-06-11 10:00:00+00' ) , "
+            "( 'id2' , 2.0 , 4.0 , TIMESTAMP '2022-06-10 12:00:00+00' ) ] )"
+        ),
+    ),
+    Fixture(
+        name="et1",
+        ddl=(
+            f"CREATE TABLE {ENTITY_TIME_TABLE} AS SELECT * FROM UNNEST ( ARRAY < STRUCT < "
+            "entity_id STRING , time TIMESTAMP > > [ "
+            "( 'id1' , TIMESTAMP '2022-06-11 10:00:00+00' ) , "
+            "( 'id2' , TIMESTAMP '2022-06-12 10:00:00+00' ) ] )"
+        ),
+    ),
+    Fixture(
+        name="ts1",
+        ddl=(
+            f"CREATE TABLE {AI_SERIES_TABLE} AS SELECT TIMESTAMP_ADD ( "
+            "TIMESTAMP '2024-01-01 00:00:00+00' , INTERVAL n DAY ) AS ts , k AS c1 , "
+            "n + k AS v1 , CAST ( n AS FLOAT64 ) * 1.5 + k AS f1 , "
+            "CAST ( MOD ( n , 5 ) AS FLOAT64 ) AS p1 , "
+            "IF ( MOD ( n , 7 ) IN ( 5 , 6 ) , 1.0 , 0.0 ) AS x1 "
+            "FROM UNNEST ( GENERATE_ARRAY ( 0 , 99 ) ) AS n , UNNEST ( [ 1 , 2 ] ) AS k"
+        ),
+    ),
+    Fixture(
+        name="kd1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.kd1 AS SELECT * FROM UNNEST ( [ "
+            "STRUCT ( 1 AS c1 , 'a' AS s1 , 10 AS v1 , TRUE AS b1 ) , "
+            "( 1 , 'b' , 20 , FALSE ) , ( 2 , 'a' , 30 , TRUE ) , ( 2 , 'b' , 40 , FALSE ) ] )"
+        ),
+    ),
+    Fixture(
+        name="vs1",
+        ddl=(
+            f"CREATE TABLE {VECTOR_TABLE} AS SELECT * FROM UNNEST ( [ "
+            "STRUCT ( 'dog' AS id , 'Best friend' AS description , [ 1.0 , 2.0 ] AS emb ) , "
+            "( 'wolf' , 'The pack hunter' , [ 2.0 , 4.0 ] ) , "
+            "( 'tiger' , 'The striped stalker' , [ 3.0 , -2.0 ] ) ] )"
+        ),
+    ),
+    Fixture(
+        name="gl1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.gl1 ( id INT64 PRIMARY KEY NOT ENFORCED , "
+            "name STRING , population INT64 ) AS ( SELECT 101 AS id , 'Anytown' AS name , "
+            "1000 AS population )"
+        ),
+    ),
+    Fixture(
+        name="gs1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.gs1 ( name STRING PRIMARY KEY NOT ENFORCED , "
+            f"location_id INT64 REFERENCES {DATASET_TOKEN}.gl1 ( id ) NOT ENFORCED ) AS ( "
+            "SELECT 'Store 1' AS name , 101 AS location_id UNION ALL SELECT 'Store 2' , 101 )"
+        ),
+        needs=("gl1",),
+    ),
+    Fixture(
+        name=MEASURE_GRAPH,
+        ddl=(
+            f"CREATE PROPERTY GRAPH {DATASET_TOKEN}.{MEASURE_GRAPH} NODE TABLES ( "
+            f"{DATASET_TOKEN}.gs1 AS S , {DATASET_TOKEN}.gl1 AS L PROPERTIES ( id , name , "
+            "population , MEASURE ( SUM ( population ) ) AS total_population ) ) "
+            f"EDGE TABLES ( {DATASET_TOKEN}.gs1 AS SL SOURCE KEY ( location_id ) "
+            "REFERENCES L ( id ) DESTINATION KEY ( name ) REFERENCES S ( name ) )"
+        ),
+        needs=("gl1", "gs1"),
+    ),
+    Fixture(
+        name=LOGISTIC_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{LOGISTIC_MODEL} OPTIONS ( MODEL_TYPE = 'LOGISTIC_REG' , "
+            "INPUT_LABEL_COLS = [ 'v1' ] , CALCULATE_P_VALUES = TRUE , "
+            "CATEGORY_ENCODING_METHOD = 'DUMMY_ENCODING' , L1_REG = 0 , "
+            "ENABLE_GLOBAL_EXPLAIN = TRUE , DATA_SPLIT_METHOD = 'CUSTOM' , "
+            f"DATA_SPLIT_COL = 'is_eval' ) AS SELECT {TRAINING_COLUMNS} , "
+            f"MOD ( i , 6 ) = 0 AS is_eval {TRAINING_ROWS}"
+        ),
+    ),
+    Fixture(
+        name=TUNED_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{TUNED_MODEL} OPTIONS ( MODEL_TYPE = 'LOGISTIC_REG' , "
+            "INPUT_LABEL_COLS = [ 'v1' ] , NUM_TRIALS = 2 , "
+            "L2_REG = HPARAM_CANDIDATES ( [ 0.1 , 1.0 ] ) , DATA_SPLIT_METHOD = 'CUSTOM' , "
+            f"DATA_SPLIT_COL = 'split' ) AS SELECT {TRAINING_COLUMNS} , CASE MOD ( i , 6 ) "
+            f"WHEN 0 THEN 'TEST' WHEN 3 THEN 'EVAL' ELSE 'TRAIN' END AS split {TRAINING_ROWS}"
+        ),
+    ),
+    Fixture(
+        name=KMEANS_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{KMEANS_MODEL} TRANSFORM ( c1 , c2 , "
+            "ML.STANDARD_SCALER ( c3 ) OVER ( ) AS c3 , v1 ) OPTIONS ( MODEL_TYPE = 'KMEANS' , "
+            f"NUM_CLUSTERS = 2 ) AS SELECT {TRAINING_COLUMNS} {TRAINING_ROWS}"
+        ),
+    ),
+    Fixture(
+        name=PCA_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{PCA_MODEL} OPTIONS ( MODEL_TYPE = 'PCA' , "
+            f"NUM_PRINCIPAL_COMPONENTS = 2 ) AS SELECT {TRAINING_COLUMNS} {TRAINING_ROWS}"
+        ),
+    ),
+    Fixture(
+        name=ARIMA_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{ARIMA_MODEL} OPTIONS ( MODEL_TYPE = 'ARIMA_PLUS' , "
+            "TIME_SERIES_TIMESTAMP_COL = 'ts' , TIME_SERIES_DATA_COL = 'v1' , HORIZON = 30 , "
+            "HOLIDAY_REGION = 'US' , DATA_FREQUENCY = 'DAILY' , AUTO_ARIMA_MAX_ORDER = 1 ) AS "
+            "SELECT ts , 100 + 5 * MOD ( n , 7 ) + DIV ( n , 10 ) AS v1 FROM UNNEST ( "
+            "GENERATE_TIMESTAMP_ARRAY ( '2023-01-01' , '2024-02-04' , INTERVAL 1 DAY ) ) AS ts "
+            "WITH OFFSET n"
+        ),
+    ),
+    Fixture(
+        name=XREG_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{XREG_MODEL} OPTIONS ( MODEL_TYPE = 'ARIMA_PLUS_XREG' , "
+            "TIME_SERIES_TIMESTAMP_COL = 'ts' , TIME_SERIES_DATA_COL = 'v1' , HORIZON = 30 , "
+            "DATA_FREQUENCY = 'DAILY' , AUTO_ARIMA_MAX_ORDER = 1 ) AS SELECT ts , "
+            "MOD ( n * 3 , 10 ) AS c1 , 50 + 2 * MOD ( n * 3 , 10 ) + 3 * MOD ( n , 7 ) AS v1 "
+            "FROM UNNEST ( GENERATE_TIMESTAMP_ARRAY ( '2024-01-01' , '2024-03-30' , "
+            "INTERVAL 1 DAY ) ) AS ts WITH OFFSET n"
+        ),
+    ),
+    Fixture(
+        name=CONTRIBUTION_MODEL,
+        ddl=(
+            f"CREATE MODEL {DATASET_TOKEN}.{CONTRIBUTION_MODEL} OPTIONS ( "
+            "MODEL_TYPE = 'CONTRIBUTION_ANALYSIS' , CONTRIBUTION_METRIC = 'SUM(v1)' , "
+            "IS_TEST_COL = 'is_test' , DIMENSION_ID_COLS = [ 'd1' , 'd2' ] , "
+            "MIN_APRIORI_SUPPORT = 0.05 ) AS SELECT IF ( MOD ( i , 2 ) = 0 , 'a' , 'b' ) AS d1 , "
+            "IF ( MOD ( i , 3 ) = 0 , 'x' , 'y' ) AS d2 , 100 + i AS v1 , i > 4 AS is_test "
+            "FROM UNNEST ( GENERATE_ARRAY ( 1 , 8 ) ) AS i"
+        ),
     ),
 )
 ABSENT_OBJECTS: dict[str, str] = {
