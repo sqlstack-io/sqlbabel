@@ -492,13 +492,22 @@ fn given_a_grammar_form_no_key_tells_apart_when_measuring_then_only_its_listed_o
             expected_problem: "no statement of the case reaches its obligation's form",
         },
         CitedFormTestCase {
-            description: "listed without shared keys: no citation reaches the form",
+            description: "listed with an empty list of shared keys",
+            cited: "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"r\"\nconstructs = []\n",
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
+            refused: &[],
+            expected_state: None,
+            expected_problem: "cited_forms sf.functions.iff: needs constructs",
+        },
+        CitedFormTestCase {
+            description: "listed without the constructs field",
             cited: "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"r\"\n",
             obligations: iff_obligation(1, "t001"),
             outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
             refused: &[],
             expected_state: None,
-            expected_problem: "no statement of the case reaches its obligation's form",
+            expected_problem: "missing field `constructs`",
         },
         CitedFormTestCase {
             description: "listed with no required obligation citing a case",
@@ -511,7 +520,7 @@ fn given_a_grammar_form_no_key_tells_apart_when_measuring_then_only_its_listed_o
         },
         CitedFormTestCase {
             description: "listed and also linked by a construct key",
-            cited: "[[cited_forms]]\nforms = [\"sf.query.select\"]\nreason = \"r\"\n",
+            cited: "[[cited_forms]]\nforms = [\"sf.query.select\"]\nreason = \"r\"\nconstructs = [\"node:column\"]\n",
             obligations: iff_obligation(1, "t001"),
             outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
             refused: &[],
