@@ -853,6 +853,7 @@ impl Parser {
             this,
             field,
             field_quoted: false,
+            time_zone: None,
         }))))
     }
 
