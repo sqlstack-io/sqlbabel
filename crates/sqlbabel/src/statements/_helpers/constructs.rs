@@ -178,7 +178,10 @@ fn sql_constructs(
             _ => cast_type_name,
         };
         let mut suffixed: Vec<String> = match case.source_dialect {
-            EvidenceDialect::Databricks => suffixed_number_keys(statement),
+            EvidenceDialect::Databricks => {
+                keys.extend(element_type_keys(statement));
+                suffixed_number_keys(statement)
+            }
             _ => Vec::new(),
         };
         for occurrence in classify(statement, &lines, type_name) {
@@ -235,6 +238,31 @@ fn suffixed_number_keys(statement: &Expression) -> Vec<String> {
                 Construct::new(ConstructFamily::Node, node.variant_name()).key(),
                 Construct::new(ConstructFamily::Cast, databricks_cast_type_name(&cast.to)).key(),
             ]
+        })
+        .collect()
+}
+
+/// The cast keys of the element types of each ARRAY a Databricks cast names as its target, such as BIGINT in `CAST ( x AS ARRAY<BIGINT> )`, which the cast's own key, ARRAY, does not name.
+fn element_type_keys(statement: &Expression) -> Vec<String> {
+    statement
+        .dfs()
+        .filter_map(|node| match node {
+            Expression::Cast(cast) | Expression::TryCast(cast) | Expression::SafeCast(cast) => {
+                Some(&cast.to)
+            }
+            _ => None,
+        })
+        .flat_map(|target| {
+            std::iter::successors(Some(target), |data_type| match data_type {
+                DataType::Array { element_type, .. } => Some(element_type.as_ref()),
+                _ => None,
+            })
+            .skip(1)
+        })
+        .map(|element| {
+            Construct::new(ConstructFamily::Cast, databricks_cast_type_name(element))
+                .key()
+                .replace(' ', "_")
         })
         .collect()
 }
