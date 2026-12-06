@@ -30,7 +30,7 @@ from scripts.grammar_obligations.constants import (
     STAGE_BY_RECEIPT_PHASE,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_catalogue_databricks.constants import DECISION_RUNTIME_ONLY, SOURCES_FILE
 from scripts.syntax_obligations_databricks._helpers.adapt import db_style_of
@@ -81,6 +81,7 @@ def _on_warehouse(rendered: Rendered) -> Rendered:
 
 def family_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
@@ -99,8 +100,9 @@ def family_cases(  # noqa: PLR0913
         if draft.form not in forms or draft.spec is None:
             continue
         found: list[Rendered] = submissions(
+            config=config,
             trees=trees[draft.form],
-            style=db_style_of(family=family, form=draft.form),
+            style=db_style_of(config=config, family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )
@@ -260,8 +262,9 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
         owner[key] = identifier
 
 
-def family_rows(
+def family_rows(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     root: Path,
     evidence: Path,
     family: str,
@@ -271,9 +274,10 @@ def family_rows(
     """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
         return [], []
-    numbered, trees, _, _, _ = family_obligations(root=root, family=family)
+    numbered, trees, _, _, _ = family_obligations(config=config, root=root, family=family)
     _check_keys(numbered)
     cases: list[Row] = family_cases(
+        config=config,
         family=family,
         numbered=numbered,
         trees=trees,

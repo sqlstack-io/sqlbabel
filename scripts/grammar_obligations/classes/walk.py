@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import replace
 
 from scripts.grammar_obligations._helpers.definitions import definition_branches
@@ -27,10 +28,8 @@ from scripts.grammar_obligations.constants import (
     ACTION_RESERVED_WORD,
     ARGUMENT_STARTS,
     ARROWS,
-    BARE_VALUE_CLASS,
     CALL_SEPARATORS,
     CALLEE_STARTS,
-    CLAUSE_CALLEES,
     CLOSE_PAREN,
     COMMAND_FAMILIES,
     COMMAND_NON_CALL_KEYWORDS,
@@ -38,8 +37,6 @@ from scripts.grammar_obligations.constants import (
     EXPECT_OBSERVE,
     EXPECT_REJECT,
     EXPRESSION_ARGUMENT_FAMILIES,
-    FAMILY_STYLES,
-    FILL_CLASSES,
     IDENTIFIER_CLASS,
     KIND_ALTERNATIVE,
     KIND_NEGATIVE,
@@ -47,8 +44,6 @@ from scripts.grammar_obligations.constants import (
     KIND_OPERAND_MISSING,
     KIND_OPTION_ABSENT,
     KIND_OPTION_PRESENT,
-    LEXICAL_WRONG,
-    LEXICALLY_DISTINCT_WRONG_FILL,
     LIST_SEPARATOR,
     NAME_FILL,
     NESTED_CLASSES,
@@ -62,7 +57,6 @@ from scripts.grammar_obligations.constants import (
     OPTION_ASSIGNMENTS,
     PARENS,
     PATH_SEPARATORS,
-    REPEATED_ITEMS,
     SINGLE_QUOTE,
     STRING_CLASS,
     SUBGRAMMAR_CLASS,
@@ -77,16 +71,22 @@ from scripts.grammar_obligations.constants import (
     TOP_LEVEL_FAMILIES,
     UNPACKED_FORMS,
 )
-from scripts.grammar_obligations.models import Draft, FormStyle, Node, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Node, Spec
 
 
 class Walk:
     """Collects drafts for one form while walking its grammar trees."""
 
     def __init__(
-        self, form: str, *, unpacked: bool = False, definitions: dict[str, str] | None = None
+        self,
+        form: str,
+        *,
+        config: DialectConfig,
+        unpacked: bool = False,
+        definitions: dict[str, str] | None = None,
     ) -> None:
         self.form: str = form
+        self.config: DialectConfig = config
         self.definitions: dict[str, str] = definitions or {}
         self.definition_branches: set[tuple[str, str]] = set()
         self.unpacked: bool = unpacked or form in UNPACKED_FORMS
@@ -237,7 +237,7 @@ class Walk:
         return (
             self.expression_arguments
             and bool(self.callees)
-            and self.callees[-1] not in CLAUSE_CALLEES
+            and self.callees[-1] not in self.config.clause_callees
             and self.callees[-1][:1].isalpha()
             and self.previous in CALL_SEPARATORS
         )
@@ -263,14 +263,14 @@ class Walk:
 
     def token(self, *, node: Node, where: str, omission_is_absence: bool) -> None:
         """Operand drafts; a lone operand of an option or branch gets no missing-operand case."""
-        name: str = placeholder_name(node) or template_name(node)
+        name: str = placeholder_name(node) or template_name(node=node, config=self.config)
         if not name:
             return
-        label: str = STRING_CLASS if node.token_kind == TOKEN_LITERAL else operand_class(name)
-        if FILL_CLASSES and self._string_fill(name):
+        label: str = STRING_CLASS if node.token_kind == TOKEN_LITERAL else self.operand_class(name)
+        if self.config.fill_classes and self._string_fill(name):
             label = STRING_CLASS
-        if BARE_VALUE_CLASS and self._bare_value(node):
-            label = BARE_VALUE_CLASS
+        if self.config.bare_value_class and self._bare_value(node):
+            label = self.config.bare_value_class
         self.classes.add(label)
         suffix: str = f" in {where}" if where else ""
         if label == IDENTIFIER_CLASS:
@@ -303,31 +303,31 @@ class Walk:
             self.add(
                 kind=KIND_OPERAND_CLASS, target=target, note=f"a valid {label}", spec=self.valid()
             )
-        if label in LEXICAL_WRONG and self._whole_argument():
+        if label in self.config.lexical_wrong and self._whole_argument():
             self.argument_classes[label] += 1
-        elif label in LEXICAL_WRONG:
+        elif label in self.config.lexical_wrong:
             wrong: Spec = self._unsure(
                 spec=self.reject(
                     action=ACTION_REPLACE_NODE,
                     node=node,
-                    payload=LEXICALLY_DISTINCT_WRONG_FILL[label],
+                    payload=self.config.lexically_distinct_wrong_fill[label],
                 ),
                 after=OPTION_ASSIGNMENTS,
             )
             self.add(
                 kind=KIND_NEGATIVE,
                 target=target,
-                note=f"{LEXICAL_WRONG[label]} in place of {node.text}",
+                note=f"{self.config.lexical_wrong[label]} in place of {node.text}",
                 spec=replace(wrong, expect=EXPECT_OBSERVE) if label in OBSERVED_WRONG else wrong,
             )
-        if template_name(node):
+        if template_name(node=node, config=self.config):
             self._template_alternatives(node=node, suffix=suffix)
         if name in self.definitions:
             self._definition_alternatives(node=node, name=name, suffix=suffix)
 
     def _template_alternatives(self, *, node: Node, suffix: str) -> None:
         """One case per alternative written inside a quoted template, such as `'60 hours'`."""
-        for branch, text in template_alternatives(node.text):
+        for branch, text in template_alternatives(literal=node.text, config=self.config):
             self.add(
                 kind=KIND_ALTERNATIVE,
                 target=self.target(text=f"{node.text}{suffix}", tail=f" → {branch}"),
@@ -337,7 +337,9 @@ class Walk:
 
     def _definition_alternatives(self, *, node: Node, name: str, suffix: str) -> None:
         """One case per keyword branch inside the operand's definition, once per form."""
-        for key, label, text in definition_branches(name=name, definitions=self.definitions):
+        for key, label, text in definition_branches(
+            name=name, definitions=self.definitions, config=self.config
+        ):
             if key in self.definition_branches:
                 continue
             self.definition_branches.add(key)
@@ -359,10 +361,14 @@ class Walk:
     def _string_fill(self, name: str) -> bool:
         """Whether the family fills the operand `name` with a quoted string, whatever its name."""
         family: str = self.form.split(".")[1]
-        styles: dict[str, FormStyle] = FAMILY_STYLES.get(family, {})
+        styles: Mapping[str, FormStyle] = self.config.family_styles.get(family, {})
         prefixes: list[str] = [prefix for prefix in styles if self.form.startswith(prefix)]
         fills: dict[str, str] = styles[max(prefixes, key=len)].fills if prefixes else {}
         return (fills.get(name) or NAME_FILL.get(name) or "").startswith(SINGLE_QUOTE)
+
+    def operand_class(self, name: str) -> str:
+        """The operand class of the placeholder `name` in this form."""
+        return operand_class(name=name, config=self.config)
 
     def valid(self) -> Spec:
         """The packed positive case that contains the current position; a list item's own case."""
@@ -409,7 +415,7 @@ class Walk:
         )
         if len(node.branches) > 1:
             self._alternatives(node=node, text=text)
-        if repeated and not REPEATED_ITEMS:
+        if repeated and not self.config.repeated_items:
             return [present]
         outer: frozenset[int] = self.path
         self.path = outer | {id(node)} | continued

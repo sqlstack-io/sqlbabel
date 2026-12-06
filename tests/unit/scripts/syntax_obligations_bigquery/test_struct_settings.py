@@ -6,10 +6,9 @@ from itertools import chain
 
 import pytest
 
-from scripts.grammar_obligations._helpers import obligations
 from scripts.grammar_obligations._helpers.render import style_of, submissions
 from scripts.grammar_obligations.models import FormStyle, Rendered, Spec
-from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery._helpers.adapt import bigquery_config
 from scripts.syntax_obligations_bigquery._helpers.cases import repeated_settings
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import (
     RepeatedSettingTestCase,
@@ -74,12 +73,16 @@ def test_given_case_sql_when_reading_its_struct_then_only_a_field_named_twice_is
 def test_given_a_setting_list_when_rendering_every_case_then_no_case_repeats_a_field(
     test_case: SettingListTestCase,
 ) -> None:
-    install(ROOT)
-    drafts, trees, _ = obligations.derive_trees(form=test_case.form, grammar=test_case.grammar)
-    style: FormStyle = style_of(family="functions", form=test_case.form)
+    config, _ = bigquery_config(ROOT)
+    drafts, trees, _ = config.derive_trees(
+        config=config, form=test_case.form, grammar=test_case.grammar
+    )
+    style: FormStyle = style_of(config=config, family="functions", form=test_case.form)
     rendered: list[Rendered] = list(
         chain.from_iterable(
-            submissions(trees=trees, style=style, spec=draft.spec or Spec(""), depths=())
+            submissions(
+                config=config, trees=trees, style=style, spec=draft.spec or Spec(""), depths=()
+            )
             for draft in drafts
         )
     )

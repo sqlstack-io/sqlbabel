@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from scripts.grammar_obligations.types import Row
 
@@ -106,8 +107,29 @@ class CheckedBuildersTestCase:
 class OneProcessTestCase:
     description: str
     dialect: str
-    unisolated: bool
     expected_outcomes: list[str]
+
+
+@dataclass(frozen=True)
+class SharedWriteTestCase:
+    description: str
+    source: str
+    expected_writes: list[str]
+
+
+@dataclass(frozen=True)
+class FrozenTableTestCase:
+    description: str
+    table: Any
+    key: Any
+    expected_error: str = "'mappingproxy' object does not support item assignment"
+
+
+@dataclass(frozen=True)
+class SharedWriteTreeTestCase:
+    description: str
+    directory: str
+    expected_writes: dict[str, list[str]]
 
 
 @dataclass(frozen=True)

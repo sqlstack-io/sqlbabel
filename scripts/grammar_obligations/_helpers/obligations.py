@@ -9,9 +9,8 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
-from scripts.grammar_obligations._helpers.derive import derive_trees
-from scripts.grammar_obligations._helpers.ids import assign, existing_ids
-from scripts.grammar_obligations._helpers.render import style_of, submissions
+from scripts.grammar_obligations._helpers.ids import assign
+from scripts.grammar_obligations._helpers.render import submissions
 from scripts.grammar_obligations.constants import (
     ACTION_HAND,
     ARGUMENT_CLASS_REASON,
@@ -32,14 +31,13 @@ from scripts.grammar_obligations.constants import (
     KIND_OPTION_PRESENT,
     KIND_PROSE,
     LATER_ERROR_STAGES,
-    LEXICAL_WRONG,
     OBSERVED_NEIGHBOUR_REASON,
     PAIR_SIZE,
     REJECTING,
     STATUS_CATALOGUED,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, Rendered, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, Rendered, Spec
 from scripts.grammar_obligations.types import Row
 
 
@@ -146,7 +144,7 @@ def obligation_rows(numbered: list[tuple[str, Draft]]) -> list[Row]:
 
 
 def family_obligations(
-    *, root: Path, family: str, unpacked: frozenset[str] = frozenset()
+    *, config: DialectConfig, root: Path, family: str, unpacked: frozenset[str] = frozenset()
 ) -> tuple[
     list[tuple[str, Draft]], dict[str, list[tuple[Node, ...]]], list[Row], list[Row], list[Row]
 ]:
@@ -165,36 +163,41 @@ def family_obligations(
     trees: dict[str, list[tuple[Node, ...]]] = {}
     argument_classes: Counter[str] = Counter()
     for form in forms:
-        found, trees[str(form["id"])], skipped = derive_trees(
+        found, trees[str(form["id"])], skipped = config.derive_trees(
+            config=config,
             form=str(form["id"]),
-            grammar=_grammar_read(form=form, readings=readings),
+            grammar=config.grammar_read(form=form, readings=readings),
             unpacked=form["id"] in unpacked,
-            definitions=_definitions(
+            definitions=config.definitions(
                 rows=document.get("definition", []), form=form, readings=rereadings
             ),
         )
         drafts += found
         argument_classes.update(skipped)
-    suppressed: list[Row] = suppressions(path=root / "limits.toml")
-    limits: list[Draft] = limit_drafts(
+    suppressed: list[Row] = config.suppressions(path=root / "limits.toml")
+    limits: list[Draft] = config.limit_drafts(
         path=root / "limits.toml", family=family, forms={str(form["id"]) for form in forms}
     )
     written: set[tuple[str, str, str, str]] = {(d.form, d.kind, d.target, d.note) for d in limits}
     drafts = [
         d
         for d in drafts
-        if not _suppressed(draft=d, rows=suppressed)
+        if not config.suppressed(draft=d, rows=suppressed)
         and (d.form, d.kind, d.target, d.note) not in written
     ]
     drafts += limits
     drafts.sort(key=lambda draft: draft.form)
-    drafts, withdrawn = _without_coincident_negatives(drafts=drafts, trees=trees, family=family)
-    drafts, arity = _without_arity(drafts=drafts, trees=trees, family=family)
+    drafts, withdrawn = _without_coincident_negatives(
+        config=config, drafts=drafts, trees=trees, family=family
+    )
+    drafts, arity = _without_arity(config=config, drafts=drafts, trees=trees, family=family)
     path: Path = root / "obligations" / f"{family}.toml"
     classes: list[Row] = [
         {
             "class": label,
-            "derived_negative": f"{LEXICAL_WRONG[label]} in place of an operand of class {label}",
+            "derived_negative": (
+                f"{config.lexical_wrong[label]} in place of an operand of class {label}"
+            ),
             "count": count,
             "reason": ARGUMENT_CLASS_REASON,
         }
@@ -209,18 +212,24 @@ def family_obligations(
                 "reason": ARITY_REASON,
             }
         )
-    numbered: list[tuple[str, Draft]] = assign(drafts=drafts, kept=existing_ids(path))
+    numbered: list[tuple[str, Draft]] = assign(drafts=drafts, kept=config.existing_ids(path))
     return numbered, trees, withdrawn, classes, arity
 
 
 def _without_arity(
-    *, drafts: list[Draft], trees: dict[str, list[tuple[Node, ...]]], family: str
+    *,
+    config: DialectConfig,
+    drafts: list[Draft],
+    trees: dict[str, list[tuple[Node, ...]]],
+    family: str,
 ) -> tuple[list[Draft], list[Row]]:
     """Drafts minus omissions whose SQL is still a well-formed call, with each such case."""
     kept: list[Draft] = []
     arity: list[Row] = []
     for draft in drafts:
-        found: list[Rendered] = _draft_submissions(draft=draft, trees=trees, family=family)
+        found: list[Rendered] = _draft_submissions(
+            config=config, draft=draft, trees=trees, family=family
+        )
         if not draft.arity or any(DANGLING_CALL.search(case.sql) for case in found):
             kept.append(draft)
             continue
@@ -238,13 +247,20 @@ def _without_arity(
 
 
 def _without_coincident_negatives(
-    *, drafts: list[Draft], trees: dict[str, list[tuple[Node, ...]]], family: str
+    *,
+    config: DialectConfig,
+    drafts: list[Draft],
+    trees: dict[str, list[tuple[Node, ...]]],
+    family: str,
 ) -> tuple[list[Draft], list[Row]]:
     """Drafts minus rejections whose SQL a form also renders as valid, with each withdrawal."""
     accepted: dict[str, Draft] = {}
     observed: dict[str, Draft] = {}
     rendered: list[tuple[Draft, list[Rendered]]] = _refused_positives_observed(
-        [(d, _draft_submissions(draft=d, trees=trees, family=family)) for d in drafts]
+        [
+            (d, _draft_submissions(config=config, draft=d, trees=trees, family=family))
+            for d in drafts
+        ]
     )
     for draft, found in rendered:
         for case in found:
@@ -338,13 +354,18 @@ def _syntax_key(sql: str) -> str:
 
 
 def _draft_submissions(
-    *, draft: Draft, trees: dict[str, list[tuple[Node, ...]]], family: str
+    *,
+    config: DialectConfig,
+    draft: Draft,
+    trees: dict[str, list[tuple[Node, ...]]],
+    family: str,
 ) -> list[Rendered]:
     if draft.spec is None or draft.form not in trees:
         return []
     return submissions(
+        config=config,
         trees=trees[draft.form],
-        style=style_of(family=family, form=draft.form),
+        style=config.style_of(config=config, family=family, form=draft.form),
         spec=draft.spec,
         depths=draft.depths,
     )

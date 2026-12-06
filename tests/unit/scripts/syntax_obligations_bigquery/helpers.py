@@ -4,10 +4,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
-from types import ModuleType
 
-from scripts.grammar_obligations import constants as shared
-from scripts.grammar_obligations._helpers import grammar, obligations
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.syntax_obligations_bigquery.constants import FAMILIES
 from scripts.syntax_obligations_bigquery.main.build import run_build
@@ -51,15 +48,3 @@ def build_error(*, root: Path, parser: Path) -> str:
     except ObligationError as raised:
         return str(raised)
     return ""
-
-
-SHARED_MODULES: tuple[ModuleType, ...] = (shared, grammar, obligations)
-
-
-def shared_snapshot() -> dict[str, dict[str, object]]:
-    """Each shared module's names, and FAMILY_STYLES' styles, by name."""
-    names: dict[str, dict[str, object]] = {
-        module.__name__: dict(vars(module)) for module in SHARED_MODULES
-    }
-    names["FAMILY_STYLES"] = {family: dict(forms) for family, forms in shared.FAMILY_STYLES.items()}
-    return names

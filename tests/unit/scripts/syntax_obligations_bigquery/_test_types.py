@@ -102,12 +102,6 @@ class CheckTestCase:
 
 
 @dataclass(frozen=True)
-class RestoredStateTestCase:
-    description: str
-    expected_same: dict[str, bool]
-
-
-@dataclass(frozen=True)
 class RepeatedSettingTestCase:
     description: str
     sql: str

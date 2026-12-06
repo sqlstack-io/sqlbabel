@@ -19,7 +19,7 @@ from scripts.grammar_obligations._helpers.obligations import family_obligations,
 from scripts.grammar_obligations._helpers.render import style_of, submissions
 from scripts.grammar_obligations.constants import EXPECT_OBSERVE, KIND_EXTREME
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_obligations_duckdb.constants import (
     CAPTURE_FRESH,
@@ -37,6 +37,7 @@ from scripts.syntax_obligations_duckdb.constants import (
 
 def family_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
@@ -52,8 +53,9 @@ def family_cases(  # noqa: PLR0913
         if draft.form not in forms or draft.spec is None:
             continue
         found: list[Rendered] = submissions(
+            config=config,
             trees=trees[draft.form],
-            style=style_of(family=family, form=draft.form),
+            style=style_of(config=config, family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )
@@ -124,9 +126,11 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
         owner[key] = identifier
 
 
-def write_family(*, root: Path, family: str, receipts: ReceiptView) -> tuple[int, int]:
+def write_family(
+    *, config: DialectConfig, root: Path, family: str, receipts: ReceiptView
+) -> tuple[int, int]:
     """Write one family's obligations and cases; return their counts."""
-    numbered, trees, _, _, _ = family_obligations(root=root, family=family)
+    numbered, trees, _, _, _ = family_obligations(config=config, root=root, family=family)
     _check_keys(numbered)
     rows: list[Row] = obligation_rows(numbered)
     path: Path = root / OBLIGATIONS_DIR / f"{family}.toml"
@@ -135,6 +139,7 @@ def write_family(*, root: Path, family: str, receipts: ReceiptView) -> tuple[int
         path=path, header=OBLIGATIONS_HEADER.format(family=family), tables=[("obligation", rows)]
     )
     cases: list[Row] = family_cases(
+        config=config,
         family=family,
         numbered=numbered,
         trees=trees,
