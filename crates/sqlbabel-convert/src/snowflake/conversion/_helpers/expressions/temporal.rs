@@ -46,8 +46,7 @@ pub(crate) struct FarTimestamp {
     pub(crate) micros: Option<String>,
 }
 
-/// `text` cast to the TIMESTAMP_NTZ `to`, when `to` holds more than microseconds and the text's day lies
-/// wholly outside DuckDB's nanosecond range, past the days the range covers only in part.
+/// `text` as a TIMESTAMP_NTZ `to` above microseconds, on a day wholly outside DuckDB's nanosecond range.
 pub(crate) fn far_timestamp(text: &str, to: SnowflakeType) -> Option<FarTimestamp> {
     let SnowflakeType::TimestampNtz { precision } = to else {
         return None;

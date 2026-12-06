@@ -715,7 +715,6 @@ fn is_unsigned_integer(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-/// The digits of a number literal, with a leading minus when negated.
 /// A CAST of a string literal, possibly parenthesised: the literal's text and the cast's target type.
 pub(crate) fn literal_cast(node: &Value) -> Option<(String, SnowflakeType)> {
     let (kind, payload) = node_kind(node)?;
@@ -728,13 +727,16 @@ pub(crate) fn literal_cast(node: &Value) -> Option<(String, SnowflakeType)> {
                 _ => return None,
             };
             let name = data_type_name(payload.get("to")?)?;
-            let target = cast_target(&name, &ProvenanceLog::default()).ok()?;
-            Some((text.to_owned(), target.data_type))
+            match cast_target(&name, &ProvenanceLog::default()) {
+                Ok(target) => Some((text.to_owned(), target.data_type)),
+                Err(_) => None,
+            }
         }
         _ => None,
     }
 }
 
+/// The digits of a number literal, with a leading minus when negated.
 pub(crate) fn number_literal_text(node: &Value) -> Option<String> {
     let (kind, payload) = node_kind(node)?;
     match kind {

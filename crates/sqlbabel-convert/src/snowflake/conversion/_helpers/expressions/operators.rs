@@ -451,8 +451,7 @@ pub(crate) fn comparison_predicate(
     ))
 }
 
-/// A comparison with a string literal CAST to a TIMESTAMP_NTZ above microseconds on a day outside DuckDB's
-/// nanosecond range, such as a far-future sentinel; None for any other comparison.
+/// A comparison with a CAST string literal far outside DuckDB's nanosecond range; None otherwise.
 fn far_cast_comparison(
     kind: &str,
     payload: &Value,
@@ -499,9 +498,7 @@ fn far_text_comparison(
     }
 }
 
-/// `other` compared with a sentinel outside DuckDB's nanosecond range. Every value DuckDB holds as
-/// TIMESTAMP_NS lies inside that range, so against one the comparison is constant for each operator, NULL
-/// for a NULL operand; against a microsecond TIMESTAMP_NTZ the sentinel is that microsecond TIMESTAMP.
+/// `other` compared with a sentinel outside DuckDB's nanosecond range.
 fn far_compared(
     kind: &str,
     (sentinel, sentinel_left): (&FarTimestamp, bool),
@@ -512,8 +509,7 @@ fn far_compared(
         return Ok(None);
     };
     let _rule = context.log.rule(FAR_TIMESTAMP_COMPARISON);
-    // The operator as `other op sentinel` reads it.
-    let kind = match (sentinel_left, kind) {
+    let other_first_kind = match (sentinel_left, kind) {
         (true, "lt") => "gt",
         (true, "lte") => "gte",
         (true, "gt") => "lt",
@@ -521,7 +517,7 @@ fn far_compared(
         (_, kind) => kind,
     };
     if precision > MICROSECOND_DIGITS {
-        let holds = match kind {
+        let holds = match other_first_kind {
             "eq" => false,
             "neq" => true,
             "lt" | "lte" => sentinel.future,
@@ -555,7 +551,7 @@ fn far_compared(
         context.log,
     )
     .map_err(|reason| outside_conditions(construct.clone(), reason))?;
-    let symbol = match kind {
+    let symbol = match other_first_kind {
         "eq" => "=",
         "neq" => "<>",
         "lt" => "<",
