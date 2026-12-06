@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
-import re
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.grammar_obligations import constants as shared
-from scripts.grammar_obligations._helpers import grammar, ids, obligations
-from scripts.grammar_obligations.classes import renderer
+from scripts.grammar_obligations._helpers import ids, obligations
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, FormStyle, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_sqlite.constants import (
     FAMILIES,
@@ -31,7 +30,6 @@ from scripts.syntax_obligations_sqlite.constants import (
 )
 
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
-_shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
 
 
 def _longest(*, form: str, keys: set[str]) -> str:
@@ -111,20 +109,26 @@ def sl_existing_ids(path: Path) -> dict[Key, str]:
     return kept
 
 
-def install() -> None:
-    """Register the SQLite styles, tokens, operand classes and limit reader."""
-    grammar.CLASS_RULES = (*SL_CLASS_RULES, *_shared_class_rules)
-    renderer.REPEAT_FILLS.update(SL_REPEAT_FILLS)
-    setattr(grammar, "TOKEN", SL_TOKEN)  # noqa: B010
-    for family in FAMILIES:
-        styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family)
-        styles.update(
-            {
+def sqlite_config() -> DialectConfig:
+    """The shared config with the SQLite styles, tokens, operand classes and limit reader."""
+    shared: DialectConfig = shared_config()
+    styles: dict[str, dict[str, FormStyle]] = {
+        family: {
+            f"{FORM_PREFIX}.{family}.": style(form="", family=family),
+            **{
                 form: style(form=form, family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
-            }
-        )
-    setattr(obligations, "limit_drafts", sl_limit_drafts)  # noqa: B010
-    setattr(obligations, "existing_ids", sl_existing_ids)  # noqa: B010
+            },
+        }
+        for family in FAMILIES
+    }
+    return dataclasses.replace(
+        shared,
+        token=SL_TOKEN,
+        class_rules=(*SL_CLASS_RULES, *shared.class_rules),
+        repeat_fills={**shared.repeat_fills, **SL_REPEAT_FILLS},
+        family_styles=with_styles(config=shared, styles=styles),
+        limit_drafts=sl_limit_drafts,
+        existing_ids=sl_existing_ids,
+    )
