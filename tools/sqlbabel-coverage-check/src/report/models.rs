@@ -169,9 +169,10 @@ pub struct SnapshotDiff {
     pub former_orphans_unproven: Vec<String>,
     /// Forms the target baseline claims that the head does not, without a `lost_forms` reason.
     pub forms_lost_from_target: Vec<String>,
-    /// Obligations the target baseline satisfies that the head still requires and does not satisfy,
-    /// on a form without a `lost_forms` reason.
+    /// Obligations the target baseline satisfies that the head requires and lost, form unreasoned.
     pub obligations_lost_from_target: Vec<String>,
+    /// `lost_forms` entries for a form the head claims or its catalogue does not have.
+    pub lost_forms_stale: Vec<String>,
 }
 
 /// One focus form: its uses and how far it is.

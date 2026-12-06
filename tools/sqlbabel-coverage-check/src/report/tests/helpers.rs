@@ -194,3 +194,15 @@ pub(crate) fn adopting_k5(snapshot: Snapshot) -> Snapshot {
         ..snapshot
     }
 }
+
+/// `base()` with `sf.query.select` unverified and its obligation still required and unsatisfied.
+pub(crate) fn select_lost(head: Snapshot) -> Snapshot {
+    let mut head: Snapshot = Snapshot {
+        required_obligations: Some(BTreeSet::from(["sf.query.select.o001".to_owned()])),
+        ..head
+    };
+    head.forms
+        .insert("sf.query.select".to_owned(), FormState::Unverified);
+    head.satisfied_obligations.clear();
+    head
+}

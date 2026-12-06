@@ -6,7 +6,7 @@ use crate::report::main::diff_snapshots::diff_snapshots;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
 use crate::report::tests::helpers::{
     adopting_k3, adopting_k5, base, documented_false_accept, ids, k3_removal_listed, listed_today,
-    listing_k4, listing_retired, reject_case_removed, removal_listed,
+    listing_k4, listing_retired, reject_case_removed, removal_listed, select_lost,
 };
 use crate::report::tests::test_types::{
     BaseDiffTestCase, BaselineFieldTestCase, DiffTestCase, DisagreementTestCase,
@@ -441,18 +441,6 @@ fn given_a_reject_receipt_whose_case_was_removed_when_diffing_then_only_a_listed
     }
 }
 
-/// `base()` with `sf.query.select` unverified and its obligation still required and unsatisfied.
-fn select_lost(head: Snapshot) -> Snapshot {
-    let mut head: Snapshot = Snapshot {
-        required_obligations: Some(BTreeSet::from(["sf.query.select.o001".to_owned()])),
-        ..head
-    };
-    head.forms
-        .insert("sf.query.select".to_owned(), FormState::Unverified);
-    head.satisfied_obligations.clear();
-    head
-}
-
 #[test]
 fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_loss_needs_a_reason()
  {
@@ -463,6 +451,7 @@ fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_
             listed: listed_today,
             expected_forms: vec!["sf.query.select"],
             expected_obligations: vec!["sf.query.select.o001"],
+            expected_stale: vec![],
         },
         TargetLossTestCase {
             description: "the same loss with a lost_forms reason",
@@ -476,6 +465,7 @@ fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_
             },
             expected_forms: vec![],
             expected_obligations: vec![],
+            expected_stale: vec![],
         },
         TargetLossTestCase {
             description: "an obligation retired from the head while its form stays verified",
@@ -490,6 +480,57 @@ fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_
             listed: listed_today,
             expected_forms: vec![],
             expected_obligations: vec![],
+            expected_stale: vec![],
+        },
+        TargetLossTestCase {
+            description: "an excluded form the target claims, unverified on the head",
+            head: |mut head| {
+                head.forms
+                    .insert("sf.query.select.top".to_owned(), FormState::Unverified);
+                head
+            },
+            listed: listed_today,
+            expected_forms: vec!["sf.query.select.top"],
+            expected_obligations: vec![],
+            expected_stale: vec![],
+        },
+        TargetLossTestCase {
+            description: "a form the target claims, missing from the head's catalogue",
+            head: |mut head| {
+                head.forms.remove("sf.query.select");
+                head
+            },
+            listed: listed_today,
+            expected_forms: vec!["sf.query.select"],
+            expected_obligations: vec![],
+            expected_stale: vec![],
+        },
+        TargetLossTestCase {
+            description: "a form the target claims, absent from the head's documentation",
+            head: |mut head| {
+                head.forms
+                    .insert("sf.query.select".to_owned(), FormState::Absent);
+                head
+            },
+            listed: listed_today,
+            expected_forms: vec!["sf.query.select"],
+            expected_obligations: vec![],
+            expected_stale: vec![],
+        },
+        TargetLossTestCase {
+            description: "a lost_forms reason left for a form the head claims again, or has not",
+            head: |head| head,
+            listed: || ReceiptDisagreements {
+                lost_forms: BTreeMap::from([
+                    ("sf.query.select".to_owned(), "its page moved".to_owned()),
+                    ("sf.query.gone".to_owned(), "its page moved".to_owned()),
+                    ("sf.query.with".to_owned(), "its page moved".to_owned()),
+                ]),
+                ..listed_today()
+            },
+            expected_forms: vec![],
+            expected_obligations: vec![],
+            expected_stale: vec!["sf.query.gone", "sf.query.select"],
         },
         TargetLossTestCase {
             description: "a head read from a file, whose required obligations are unknown",
@@ -500,6 +541,7 @@ fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_
             listed: listed_today,
             expected_forms: vec![],
             expected_obligations: vec!["sf.query.select.o001"],
+            expected_stale: vec![],
         },
     ];
     for test_case in test_cases {
@@ -510,17 +552,20 @@ fn given_a_baseline_re_recorded_lower_when_diffing_against_the_target_then_each_
             &(test_case.listed)(),
             (Some(&listed_today()), Some(&base())),
         );
-        let lost: bool =
-            !test_case.expected_forms.is_empty() || !test_case.expected_obligations.is_empty();
+        let lost: bool = !test_case.expected_forms.is_empty()
+            || !test_case.expected_obligations.is_empty()
+            || !test_case.expected_stale.is_empty();
         assert_eq!(
             (
                 diff.forms_lost_from_target.clone(),
                 diff.obligations_lost_from_target.clone(),
+                diff.lost_forms_stale.clone(),
                 diff_fails(&diff)
             ),
             (
                 ids(&test_case.expected_forms),
                 ids(&test_case.expected_obligations),
+                ids(&test_case.expected_stale),
                 lost
             ),
             "{}",

@@ -15,6 +15,7 @@ pub fn diff_fails(diff: &SnapshotDiff) -> bool {
         &diff.former_orphans_unproven,
         &diff.forms_lost_from_target,
         &diff.obligations_lost_from_target,
+        &diff.lost_forms_stale,
         &diff.forms_lost,
         &diff.obligations_lost,
         &diff.forms_gained,

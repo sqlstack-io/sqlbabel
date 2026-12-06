@@ -1,28 +1,12 @@
 //! `diff_snapshots`: what changed between two snapshots, regressions apart from gains.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use crate::check::models::FormState;
+use crate::report::_helpers::listed::{added_disagreements, listed};
 use crate::report::_helpers::lost_cases::lost_cases;
-use crate::report::_helpers::lost_from_target::lost_from_target;
+use crate::report::_helpers::lost_from_target::{claimed, lost_from_target};
 use crate::report::_helpers::obligation_order::sorted_obligations;
 use crate::report::models::{ReceiptDisagreements, Snapshot, SnapshotDiff};
-
-/// A state the checker claims: verified, or excluded by a current review.
-fn claimed(state: Option<&FormState>) -> bool {
-    matches!(state, Some(FormState::Verified | FormState::Excluded))
-}
-
-/// Every case id one side of `disagreements` lists: each form's keys under the form.
-fn listed(by_form: &BTreeMap<String, BTreeSet<String>>) -> BTreeSet<String> {
-    let mut ids: BTreeSet<String> = BTreeSet::new();
-    for (form, keys) in by_form {
-        for key in keys {
-            ids.insert(format!("{form}.{key}"));
-        }
-    }
-    ids
-}
 
 /// `head` against `base`, and its receipt disagreements against those listed now and on the target.
 pub fn diff_snapshots(
@@ -35,24 +19,12 @@ pub fn diff_snapshots(
     let target: &Snapshot = target_baseline.unwrap_or(base);
     let (removed, unproven, missing): (Vec<String>, Vec<String>, Vec<String>) =
         lost_cases(base, target, head, disagreements);
-    let (forms_lost_from_target, obligations_lost_from_target): (Vec<String>, Vec<String>) =
-        target_baseline
-            .map(|target| lost_from_target(target, head, disagreements))
-            .unwrap_or_default();
+    let (forms_lost_from_target, obligations_lost_from_target, lost_forms_stale) =
+        lost_from_target(target_baseline, head, disagreements);
     let accepted: BTreeSet<String> = listed(&disagreements.syntax_errors_accepted);
     let refused: BTreeSet<String> = listed(&disagreements.parsed_cases_refused);
     let other: &BTreeSet<String> = &disagreements.other_receipts_contradicted;
-    let added: Vec<String> = match target_disagreements {
-        Some(target) => {
-            let mut target_ids: BTreeSet<String> = listed(&target.syntax_errors_accepted);
-            target_ids.extend(listed(&target.parsed_cases_refused));
-            target_ids.extend(target.other_receipts_contradicted.iter().cloned());
-            let mut ids: BTreeSet<String> = accepted.union(&refused).cloned().collect();
-            ids.extend(other.iter().cloned());
-            ids.difference(&target_ids).cloned().collect()
-        }
-        None => Vec::new(),
-    };
+    let added: Vec<String> = added_disagreements(disagreements, target_disagreements);
     let paths: BTreeSet<&String> = base
         .catalogue_files
         .keys()
@@ -170,5 +142,6 @@ pub fn diff_snapshots(
         former_orphans_unproven: unproven,
         forms_lost_from_target,
         obligations_lost_from_target,
+        lost_forms_stale,
     }
 }

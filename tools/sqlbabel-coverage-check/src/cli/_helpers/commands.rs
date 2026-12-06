@@ -517,7 +517,7 @@ fn read_disagreements(path: &Path) -> Result<ReceiptDisagreements, ExitCode> {
 
 /// Lines naming each non-empty list of the diff.
 fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
-    let lists: [(&str, &Vec<String>); 22] = [
+    let lists: [(&str, &Vec<String>); 23] = [
         (
             "REGRESSION Snowflake syntax errors the parser accepts, documented or not, that receipt-disagreements.toml does not list",
             &diff.unlisted_syntax_errors_accepted,
@@ -558,6 +558,10 @@ fn diff_lines(diff: &SnapshotDiff) -> Vec<String> {
         (
             "REGRESSION obligations the target branch's baseline satisfies that this branch still requires and lost, on a form lost_forms does not give a reason for",
             &diff.obligations_lost_from_target,
+        ),
+        (
+            "REGRESSION lost_forms entries for a form this branch claims or its catalogue lacks; delete them",
+            &diff.lost_forms_stale,
         ),
         (
             "REGRESSION receipts the parser now contradicts, cited by a form or not",
