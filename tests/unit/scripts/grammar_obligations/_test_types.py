@@ -103,6 +103,14 @@ class CheckedBuildersTestCase:
 
 
 @dataclass(frozen=True)
+class OneProcessTestCase:
+    description: str
+    dialect: str
+    unisolated: bool
+    expected_outcomes: list[str]
+
+
+@dataclass(frozen=True)
 class DistinctListTestCase:
     description: str
     grammar: str
