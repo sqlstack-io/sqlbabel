@@ -6044,6 +6044,39 @@ cases = ["cases/translation/functions/convert-timezone.toml#t010_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.corr.t008"
+form = "db.functions.corr"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "corr where the first argument never varies. Expected NULL, from Spark's Corr: its result is NULL when either accumulated second moment is exactly zero, where the coefficient's formula divides by zero. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/corr.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.corr.t009"
+form = "db.functions.corr"
+kind = "type_combination"
+target = "INT, INT"
+note = "corr where the second argument never varies. Expected NULL, from Spark's Corr: the same zero-moment branch, on the other argument. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/corr.constant.hand.toml#c002"]
+required = true
+
+[[obligation]]
+id = "db.functions.corr.t010"
+form = "db.functions.corr"
+kind = "type_combination"
+target = "INT, INT"
+note = "corr of a single pair. Expected NULL, from Spark's Corr: a count of one returns its divide-by-zero result, NULL unless spark.sql.legacy.statisticalAggregate is set. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/corr.constant.hand.toml#c003"]
+required = true
+
+[[obligation]]
 id = "db.functions.corr.t001"
 form = "db.functions.corr"
 kind = "type_combination"
@@ -8417,6 +8450,28 @@ note = "a struct field read with a dot. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/dotsign.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.dotsign.dot.syntax.t001"
+form = "db.functions.dotsign.dot.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a map value read with a dot by its key. Expected each row's x1: 3, -7 and NULL, from the dot sign page, where `map('three', 3).three` returns 3, the value of the key the identifier names. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dotsign.map.hand.toml#m001"]
+required = true
+
+[[obligation]]
+id = "db.functions.dotsign.dot.syntax.t002"
+form = "db.functions.dotsign.dot.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a map read with a dot by a key it does not hold. Expected NULL in every row, from the dot sign page, where `map('three', 3).four` returns NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dotsign.map.hand.toml#m002"]
 required = true
 
 [[obligation]]
@@ -18034,6 +18089,28 @@ cases = ["cases/translation/functions/kll-sketch-to-string-float.toml#t004_wrong
 required = true
 
 [[obligation]]
+id = "db.functions.kurtosis.t006"
+form = "db.functions.kurtosis"
+kind = "type_combination"
+target = "DOUBLE"
+note = "kurtosis of a value that never varies. Expected NULL, from Spark's Kurtosis: a second central moment of exactly zero returns its divide-by-zero result, NULL unless spark.sql.legacy.statisticalAggregate is set. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/kurtosis.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.kurtosis.t007"
+form = "db.functions.kurtosis"
+kind = "type_combination"
+target = "INT"
+note = "kurtosis of a single value. Expected NULL, from Spark's Kurtosis: one value leaves the second central moment at zero, the same branch. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/kurtosis.constant.hand.toml#c002"]
+required = true
+
+[[obligation]]
 id = "db.functions.kurtosis.t001"
 form = "db.functions.kurtosis"
 kind = "type_combination"
@@ -26141,6 +26218,28 @@ cases = ["cases/translation/functions/regr-count.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.regr-intercept.t008"
+form = "db.functions.regr-intercept"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_intercept where x never varies. Expected NULL, from Spark's RegrIntercept: a population variance of x of exactly zero returns NULL, where the formula divides by zero. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-intercept.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.regr-intercept.t009"
+form = "db.functions.regr-intercept"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_intercept where y never varies and x does. Expected 2.5, from the formula: the intercept is the mean of y less a zero slope times the mean of x. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-intercept.constant.hand.toml#c002"]
+required = true
+
+[[obligation]]
 id = "db.functions.regr-intercept.t001"
 form = "db.functions.regr-intercept"
 kind = "type_combination"
@@ -26218,6 +26317,28 @@ cases = ["cases/translation/functions/regr-intercept.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.regr-r2.t008"
+form = "db.functions.regr-r2"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_r2 where y never varies and x does. Expected 1.0, from Spark's RegrR2: with the dependent variable's second moment zero and the independent one's not, it returns 1.0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-r2.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.regr-r2.t009"
+form = "db.functions.regr-r2"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_r2 where x never varies. Expected NULL, from Spark's RegrR2: with the independent variable's second moment zero it returns NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-r2.constant.hand.toml#c002"]
+required = true
+
+[[obligation]]
 id = "db.functions.regr-r2.t001"
 form = "db.functions.regr-r2"
 kind = "type_combination"
@@ -26292,6 +26413,28 @@ note = "regr-r2 with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/regr-r2.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.regr-slope.t008"
+form = "db.functions.regr-slope"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_slope where x never varies. Expected NULL, from Spark's RegrSlope: a population variance of x of exactly zero returns NULL, where the formula divides by zero. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-slope.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.regr-slope.t009"
+form = "db.functions.regr-slope"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "regr_slope where y never varies and x does. Expected 0.0, from the formula: the co-moment of x with a constant y is zero, so the slope is zero over x's nonzero second moment. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regr-slope.constant.hand.toml#c002"]
 required = true
 
 [[obligation]]
@@ -28668,6 +28811,28 @@ note = "size with a STRING value where the page documents ARRAY<INT>."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/size.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.skewness.t006"
+form = "db.functions.skewness"
+kind = "type_combination"
+target = "DOUBLE"
+note = "skewness of a value that never varies. Expected NULL, from Spark's Skewness: a second central moment of exactly zero returns its divide-by-zero result, NULL unless spark.sql.legacy.statisticalAggregate is set. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/skewness.constant.hand.toml#c001"]
+required = true
+
+[[obligation]]
+id = "db.functions.skewness.t007"
+form = "db.functions.skewness"
+kind = "type_combination"
+target = "INT"
+note = "skewness of a single value. Expected NULL, from Spark's Skewness: one value leaves the second central moment at zero, the same branch. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/skewness.constant.hand.toml#c002"]
 required = true
 
 [[obligation]]
