@@ -42,6 +42,9 @@ STAGE_KEY: str = "stage"
 
 TABLE_FILL: str = f"{DATASET_TOKEN}.t1"
 PATH_TABLE_FILL: str = f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.t1`"
+TIME_SERIES_TABLE: str = f"{DATASET_TOKEN}.h1"
+DLP_KMS_KEY: str = "'gcp-kms://projects/p1/locations/us/keyRings/r1/cryptoKeys/k1'"
+DLP_WRAPPED_KEY: str = "b'0123456789abcdef'"
 MODEL_FILL: str = f"{DATASET_TOKEN}.m1"
 PATH_MODEL_FILL: str = f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.m1`"
 CONNECTION_FILL: str = f"`{PROJECT_TOKEN}.us.c1`"
@@ -537,11 +540,72 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "raster_id": "'ee://USGS/SRTMGL1_003'",
         "value": "'elevation'",
     },
+    "bq.functions.mathematical.round": {"x": "NUMERIC '1'"},
+    "bq.functions.aead-encryption.keys-": {"key_type": "'AEAD_AES_GCM_256'"},
+    "bq.functions.aead-encryption.keys-add-key-from-raw-bytes": {
+        "key_type": "'AES_CBC_PKCS'",
+        "raw_key_bytes": "b'0123456789012345'",
+    },
+    "bq.functions.hash.": {"input": "'a'"},
+    "bq.functions.conversion.safe-cast": {"expression": "'2026'", "typename": "DATE"},
+    "bq.functions.date.date": {"year": "2026", "month": "1", "day": "1"},
+    "bq.functions.time.time": {
+        "timestamp": "TIMESTAMP '2026-01-01 00:00:00+00'",
+        "datetime": "DATETIME '2026-01-01 00:00:00'",
+    },
+    "bq.functions.time.": {
+        "part": "HOUR",
+        "granularity": "HOUR",
+        "time_granularity": "HOUR",
+        "step_unit": "HOUR",
+    },
+    "bq.functions.string.contains-substr": {
+        "expression": "'a'",
+        "search_value_literal": "'a'",
+        "json_scope_value": "'JSON_VALUES'",
+    },
+    "bq.functions.string.format": {"format_string_expression": "'%d'"},
+    "bq.functions.dlp.": {
+        "key": f"DLP_KEY_CHAIN ( {DLP_KMS_KEY} , {DLP_WRAPPED_KEY} )",
+        "kms_resource_name": DLP_KMS_KEY,
+        "wrapped_key": DLP_WRAPPED_KEY,
+        "ciphertext": "'a'",
+        "surrogate": "''",
+        "context": "'aad'",
+    },
+    "bq.functions.time-series.changes": {
+        "table": TIME_SERIES_TABLE,
+        "start_timestamp": "TIMESTAMP_SUB ( CURRENT_TIMESTAMP ( ) , INTERVAL 1 HOUR )",
+        "end_timestamp": "CURRENT_TIMESTAMP ( )",
+    },
+    "bq.functions.time-series.gap-fill": {
+        "time_series_table": TIME_SERIES_TABLE,
+        "time_series_subquery": f"SELECT * FROM {TIME_SERIES_TABLE}",
+        "time_series_column": "'ts'",
+        "bucket_width": "INTERVAL 1 HOUR",
+    },
+    "bq.functions.range.range-sessionize": {
+        "table_name": TIME_SERIES_TABLE,
+        "range_column": "'r'",
+        "partitioning_columns": "[ 'c1' ]",
+        "sessionize_option": "'MEETS'",
+    },
     **TYPED_FORM_FILLS,
 }
+GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
     "bq.expressions.operators.op-concat": {"[ || ... ]": "|| 1"},
     "bq.functions.json.json-object": {"[ , ... ]": ", 'b' , 2"},
+    "bq.functions.geography.st-regionstats": {
+        "[ , include => <value> ]": ", include => 'elevation > 0'",
+        "[ , options => <value> ]": ", options => JSON '{\"scale\": 1000}'",
+    },
+    "bq.functions.time-series.gap-fill": {
+        "[ , partitioning_columns => <value> ]": GAP_FILL_PARTITIONS,
+        "[ , partitioning_columns => <values> ]": GAP_FILL_PARTITIONS,
+        "[ , value_columns => <value> ]": ", value_columns => [ ( 'v1' , 'null' ) ]",
+        "[ , origin => <value> ]": ", origin => TIMESTAMP '2026-01-01 00:00:00+00'",
+    },
 }
 FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.create-aggregate-function-statement-javascript": LANGUAGE_FILLS,
@@ -761,6 +825,10 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("SELECT ANY_VALUE ( c1 ", f" ) FROM {TABLE_FILL}"),
     ),
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
+    "bq.functions.security.secure-context": (
+        f"CREATE VIEW {DATASET_TOKEN}.v2 AS SELECT ",
+        f" AS c1 FROM {TABLE_FILL}",
+    ),
     **dict.fromkeys(
         GRAPH_PREDICATE_FORMS, (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1")
     ),
@@ -943,6 +1011,13 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
     Fixture(
+        name="h1",
+        ddl=(
+            f"CREATE TABLE {TIME_SERIES_TABLE} ( ts TIMESTAMP , r RANGE<DATE> , c1 INT64 , "
+            "v1 INT64 ) OPTIONS ( enable_change_history = TRUE )"
+        ),
+    ),
+    Fixture(
         name="s1",
         ddl=f"CREATE TABLE {DATASET_TOKEN}.s1 ( c1 STRING , `c1 Q` STRING , c2 STRING , v1 INT64 )",
     ),
@@ -988,6 +1063,7 @@ ABSENT_OBJECTS: dict[str, str] = {
     "t3": "the table a parameterized column type's case creates, which must not exist yet",
     "f2": "the function a CREATE FUNCTION case creates, which must not exist yet",
     "p2": "the procedure a CREATE PROCEDURE case creates, which must not exist yet",
+    "v2": "the view a SECURE_CONTEXT case defines, which must not exist yet",
     "m1": "a model needs paid training, a remote connection or model files in a bucket",
     DATASET_TOKEN: "a dataset token where the object name goes, to test the path reading",
     "SELECT": "a reserved keyword where the object name goes, to test identifier quoting",
@@ -1024,6 +1100,10 @@ TYPE_FILLS: dict[str, str] = {
     "ARRAY<STRING>": "['a']",
     "ARRAY<GEOGRAPHY>": f"[{GEOGRAPHY_FILL}]",
     "COLUMN": "c1",
+    "DATE_PART": "MONTH",
+    "RANGE<DATE>": "RANGE<DATE> '[2020-01-01, 2020-02-01)'",
+    "RANGE<DATETIME>": "RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-02-01 00:00:00)'",
+    "RANGE<TIMESTAMP>": "RANGE<TIMESTAMP> '[2020-01-01 00:00:00+00, 2020-02-01 00:00:00+00)'",
 }
 COERCIONS: dict[str, tuple[str, ...]] = {
     "INT64": ("NUMERIC", "BIGNUMERIC", "FLOAT64"),
@@ -1031,6 +1111,7 @@ COERCIONS: dict[str, tuple[str, ...]] = {
     "BIGNUMERIC": ("FLOAT64",),
 }
 TEMPLATE_TYPE: str = "INT64"
+TEMPLATE_TYPES: dict[str, str] = {"bq.functions.range.": "DATE"}
 TEMPLATE: re.Pattern[str] = re.compile(r"\bANY_\d+\b")
 FILL_TYPES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^[bB]'"), "BYTES"),
