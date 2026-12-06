@@ -85,3 +85,11 @@ pub(crate) struct ZoneTestCase {
     pub(crate) statements: &'static [&'static str],
     pub(crate) expected_refusal: Option<&'static str>,
 }
+
+/// Form-links text, a statement key a refusal names, and whether the links account for it exactly once.
+pub(crate) struct StatementKeyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) links: &'static str,
+    pub(crate) key: &'static str,
+    pub(crate) expected_accounted: bool,
+}

@@ -2,17 +2,13 @@
 
 use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::EffectProbe;
+use crate::databricks::conversion::tests::helpers::{FORM_LINKS, accounts_once};
 use crate::databricks::conversion::tests::test_types::{
     EffectConstructTestCase, EffectTestCase, ProbeTestCase, ZoneTestCase,
 };
 
 /// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
 const SCRIPT_ZONE: &str = "after the script sets the session time zone to";
-/// The Databricks form links, where each key a whole-statement refusal names needs a link of its own.
-const FORM_LINKS: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../coverage/translation-databricks/form-links.toml"
-);
 
 #[test]
 fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
@@ -1991,8 +1987,8 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
         );
         assert!(
             !test_case.expected_key.starts_with("syntax:")
-                || links.contains(&format!("constructs = [\"{}\"]", test_case.expected_key)),
-            "{}: no form link names {}, so the refusal would name no form",
+                || accounts_once(&links, test_case.expected_key),
+            "{}: {} needs either a form link of its own or a no_form entry, so its refusal names a form or says why none",
             test_case.description,
             test_case.expected_key
         );
