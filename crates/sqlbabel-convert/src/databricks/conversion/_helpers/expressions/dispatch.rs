@@ -26,9 +26,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND,
-    LOWER_CASE_READ, NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FIRST_RECORDED,
-    NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON, OWN_OPERATOR_KINDS,
-    STRUCT_RULE,
+    LOWER_CASE_READ, MAP_DOT_KIND, NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED,
+    NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON,
+    OWN_OPERATOR_KINDS, STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -283,15 +283,19 @@ fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     })
 }
 
-/// `value.field` of a struct: the one field whose name matches in any case, as Databricks resolves it.
+/// `value.field` of a struct: the one field whose name matches in any case, as Databricks resolves it. A dot on a MAP, which reads the value for a key, is refused as the map dot.
 fn field_access(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let dot = understood(payload, "dot", &["this", "field"])?;
     let value = expression(field(dot, "this"), site)?;
     let name = identifier(field(dot, "field"))?;
     let _rule = site.log.rule(STRUCT_RULE);
     let DatabricksType::Struct(fields) = value.data_type else {
+        let kind = match value.data_type {
+            DatabricksType::Map(..) => MAP_DOT_KIND,
+            _ => "dot",
+        };
         return Err(refused(
-            "dot",
+            kind,
             format!("no rule reads a field of a {}", value.data_type.name()),
         ));
     };

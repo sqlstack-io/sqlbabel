@@ -226,6 +226,16 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
                     GROUP BY window(CAST(s AS TIMESTAMP), '5 minutes'))",
             expected_key: "fn:WINDOW",
         },
+        RefusedConstructTestCase {
+            description: "a dot on a MAP reads a key's value: node:map_dot, the key the reader gives it, not the struct dot",
+            query: "SELECT map('three', x1).three AS r FROM input",
+            expected_key: "node:map_dot",
+        },
+        RefusedConstructTestCase {
+            description: "a dot on a STRUCT naming no field stays node:dot",
+            query: "SELECT named_struct('a', x1).b AS r FROM input",
+            expected_key: "node:dot",
+        },
     ];
     for test_case in test_cases {
         let refusal =

@@ -617,6 +617,8 @@ pub const SUBSTRING_MODE: &str = "substring";
 pub const BIGINT_WHOLE_DIGITS: u8 = 18;
 /// The node kind of `x COLLATE name`.
 pub const COLLATION_KIND: &str = "collation";
+/// The node kind a refusal of a dot on a MAP names: it reads the value for a key, the dot sign's map form, not a STRUCT field (the reader keys it `node:map_dot`).
+pub const MAP_DOT_KIND: &str = "map_dot";
 /// The collation comparing strings byte by byte, the default.
 pub const BINARY_COLLATION: &str = "UTF8_BINARY";
 /// The collation comparing strings by their lower case, one code point at a time.

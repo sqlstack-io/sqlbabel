@@ -8453,6 +8453,28 @@ cases = ["cases/translation/functions/dotsign.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.dotsign.dot.syntax.t001"
+form = "db.functions.dotsign.dot.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a map value read with a dot by its key. Expected each row's x1: 3, -7 and NULL, from the dot sign page, where `map('three', 3).three` returns 3, the value of the key the identifier names. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dotsign.map.hand.toml#m001"]
+required = true
+
+[[obligation]]
+id = "db.functions.dotsign.dot.syntax.t002"
+form = "db.functions.dotsign.dot.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a map read with a dot by a key it does not hold. Expected NULL in every row, from the dot sign page, where `map('three', 3).four` returns NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dotsign.map.hand.toml#m002"]
+required = true
+
+[[obligation]]
 id = "db.functions.double.t001"
 form = "db.functions.double"
 kind = "type_combination"

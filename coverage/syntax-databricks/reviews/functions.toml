@@ -10398,3 +10398,20 @@ note = "Re-read after the reading makes func optional, against the pinned array_
 
 [review.definitions]
 "db.functions.array-sort" = "b9900d45ec11bf7501e98bf43a130b1b4e9eb8ee920fc5257c57665b152abbd5"
+
+[[review]]
+id = "db-functions-287"
+family = "functions"
+parser_tree = "372ae1133f9f3964dd2e44f0bef623b4022ac4d7"
+reviewed_utc = "2026-12-06T16:55:00Z"
+verdict = "approved"
+forms = [
+  "db.functions.array-sort",
+]
+note = "Re-read after func is filled with a lambda, against the pinned array_sort page and evidence 717196db. This resolves db-functions-286: the page defines func as a lambda function and every example passes one, and ARRAY_SORT ( v1 , ( l , r ) -> 0 ) (k568ec36d785b) now passes one; Databricks parses it and stops only at the unresolved column v1. func stays optional, as 'If func is omitted, the array is sorted in ascending order' reads: ARRAY_SORT ( v1 ) (k0aaac235a7d4) parses the same way. The negatives are syntax errors: the omitted func after its comma ( v1 , ) and the missing parentheses. Every required obligation is met (8 of 8)."
+
+[review.fingerprints]
+"db.functions.array-sort" = "7d21ba61f473279d13795b29d17fda3aa00a52ea6493dd537681937c84605980"
+
+[review.definitions]
+"db.functions.array-sort" = "b9900d45ec11bf7501e98bf43a130b1b4e9eb8ee920fc5257c57665b152abbd5"
