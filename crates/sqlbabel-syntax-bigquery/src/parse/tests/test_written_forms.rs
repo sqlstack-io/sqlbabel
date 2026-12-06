@@ -458,3 +458,37 @@ fn given_written_forms_when_parsing_then_the_tree_keeps_what_was_written() {
         );
     }
 }
+
+#[test]
+fn given_a_parenthesized_tuple_when_its_items_are_named_then_only_struct_takes_the_names() {
+    let test_cases = [
+        VerdictTestCase {
+            description: "a parenthesized tuple's items take no alias, as BigQuery refuses this ML.TRANSLATE settings argument",
+            sql: "SELECT * FROM ML.TRANSLATE(MODEL m, TABLE t, ('TRANSLATE_TEXT' AS translate_mode, 'zh-CN' AS target_language_code))",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a later tuple item takes no alias either",
+            sql: "SELECT ('a', 'b' AS y)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "nor a bare alias",
+            sql: "SELECT ('a' x, 'b' y)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "STRUCT names its items",
+            sql: "SELECT STRUCT('a' AS x, 'b' AS y), (1, 2)",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            verdict(test_case.sql),
+            test_case.expected_verdict,
+            "{}",
+            test_case.description
+        );
+    }
+}

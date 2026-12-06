@@ -100,3 +100,10 @@ class ClauseTestCase:
 class CheckedBuildersTestCase:
     description: str
     expected_routes: dict[str, tuple[bool, bool]]
+
+
+@dataclass(frozen=True)
+class DistinctListTestCase:
+    description: str
+    grammar: str
+    expected_sql: list[str]

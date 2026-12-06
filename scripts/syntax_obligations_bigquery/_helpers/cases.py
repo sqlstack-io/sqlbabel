@@ -18,7 +18,7 @@ from scripts.grammar_obligations._helpers.cases import (
 )
 from scripts.grammar_obligations._helpers.obligations import family_obligations, obligation_rows
 from scripts.grammar_obligations._helpers.render import style_of, submissions
-from scripts.grammar_obligations.constants import KIND_EXTREME
+from scripts.grammar_obligations.constants import CLOSE_PAREN, KIND_EXTREME, OPEN_PAREN
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
@@ -26,6 +26,7 @@ from scripts.syntax_obligations_bigquery._helpers.adapt import is_suppressed, su
 from scripts.syntax_obligations_bigquery._helpers.fixtures import case_setup
 from scripts.syntax_obligations_bigquery.classes.withdrawals import Withdrawals
 from scripts.syntax_obligations_bigquery.constants import (
+    ALIAS_KEYWORD,
     CAPTURE,
     CASES_DIR,
     DIGEST_WIDTH,
@@ -45,7 +46,9 @@ from scripts.syntax_obligations_bigquery.constants import (
     RESERVED_BACKQUOTED,
     RESERVED_QUOTED,
     SESSION,
+    SIGNATURE_FAMILY,
     STAGE_KEY,
+    STRUCT_KEYWORD,
     TUNED_MODEL_TYPE,
     TUNING_OPTION,
 )
@@ -95,6 +98,16 @@ def family_cases(  # noqa: PLR0913
                 extremes.add(rendered.sql)
     if conflicts:
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
+    repeating: list[str] = [
+        f"{cited[0]}: {', '.join(names)}: {sql}"
+        for sql, (_, _, cited) in by_sql.items()
+        if family == SIGNATURE_FAMILY and (names := repeated_settings(sql))
+    ]
+    if repeating:
+        raise ObligationError(
+            "cases that write one STRUCT setting field twice, which BigQuery refuses "
+            "('Found duplicated setting field'):\n" + "\n".join(repeating)
+        )
     session_sha: str = digest(canonical(SESSION))
     cases: list[Row] = []
     for sql, (first, rendered, obligations) in by_sql.items():
@@ -126,6 +139,25 @@ def family_cases(  # noqa: PLR0913
             )
         )
     return sorted(cases, key=lambda case: str(case["case_id"])), settle
+
+
+def repeated_settings(sql: str) -> list[str]:
+    """The setting fields a STRUCT ( ... ) of a function call in `sql` names twice."""
+    tokens: list[str] = sql.split()
+    repeated: list[str] = []
+    for start, (token, following) in enumerate(zip(tokens, tokens[1:], strict=False)):
+        if token.upper() != STRUCT_KEYWORD or following != OPEN_PAREN:
+            continue
+        depth: int = 0
+        names: list[str] = []
+        for index in range(start + 1, len(tokens)):
+            depth += {OPEN_PAREN: 1, CLOSE_PAREN: -1}.get(tokens[index], 0)
+            if depth == 0:
+                break
+            if depth == 1 and tokens[index].upper() == ALIAS_KEYWORD and index + 1 < len(tokens):
+                names.append(tokens[index + 1].upper())
+        repeated += sorted({name for name in names if names.count(name) > 1})
+    return repeated
 
 
 def observed_reject(rendered: Rendered) -> Rendered:

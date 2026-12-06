@@ -1,5 +1,5 @@
 # Sign-offs of the result-matching measure's link map, not-translatable groups and declared-refusal
-# groups. The link map in form-links.toml and the function links are unreviewed.
+# groups, and of the link map in form-links.toml and the function links.
 
 [[signoff]]
 subject = "not-translatable:account-context-functions"
@@ -168,3 +168,15 @@ subject = "declared-convert-refusal:alter-schema-dbproperties"
 sha256 = "0eec05ffa09af4a55f249b21a8423ef599fc62d3b041a0290245f4a5c1696593"
 scope = "full"
 reviewed_utc = "2026-12-04T11:29:15Z"
+
+[[signoff]]
+subject = "form-links"
+sha256 = "e8b7d67e149047d480cb9256e3b6d01dbde43d84d557e44b33bf0594785953a2"
+scope = "full"
+reviewed_utc = "2026-12-06T10:28:27Z"
+
+[[signoff]]
+subject = "function-links"
+sha256 = "620ece4162ffe80b0b23cc1e96947ad6a21bd8dc8304003fa4289325df2aaecb"
+scope = "full"
+reviewed_utc = "2026-12-06T10:28:27Z"
