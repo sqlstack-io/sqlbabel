@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import tomllib
@@ -10,11 +11,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from scripts.grammar_obligations import constants as shared
+from scripts.grammar_obligations._helpers import derive, ids, obligations
 from scripts.grammar_obligations._helpers import grammar as shared_grammar
-from scripts.grammar_obligations._helpers import ids, obligations
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, FormStyle, Node, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Node, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_bigquery.classes.withdrawals import Withdrawals
 from scripts.syntax_obligations_bigquery.constants import (
@@ -51,10 +53,6 @@ from scripts.syntax_obligations_bigquery.constants import (
 )
 
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
-_shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = shared_grammar.CLASS_RULES
-_shared_derive_trees: Callable[..., tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]] = (
-    obligations.derive_trees
-)
 _shared_suppressions: Callable[..., list[Row]] = obligations.suppressions
 _shared_suppressed: Callable[..., bool] = obligations._suppressed  # noqa: SLF001
 _shared_definitions: Callable[..., dict[str, str]] = obligations._definitions  # noqa: SLF001
@@ -231,27 +229,34 @@ def _scoped_class_rules(*, form: str) -> tuple[tuple[re.Pattern[str], str], ...]
 
 def bq_derive_trees(
     *,
+    config: DialectConfig,
     form: str,
     grammar: list[str],
     unpacked: bool = False,
     definitions: dict[str, str] | None = None,
 ) -> tuple[list[Draft], list[tuple[Node, ...]], Counter[str]]:
     """The shared derivation, with the class rules of the form's FORM_CLASS_RULES entries first."""
-    general: tuple[tuple[re.Pattern[str], str], ...] = shared_grammar.CLASS_RULES
     scoped: tuple[tuple[re.Pattern[str], str], ...] = _scoped_class_rules(form=form)
-    shared_grammar.CLASS_RULES = (*scoped, *general)
-    try:
-        drafts, trees, skipped = _shared_derive_trees(
-            form=form, grammar=grammar, unpacked=unpacked, definitions=definitions
-        )
-    finally:
-        shared_grammar.CLASS_RULES = general
-    drafts, trees = _with_no_over_draft(form=form, grammar=grammar, drafts=drafts, trees=trees)
+    drafts, trees, skipped = derive.derive_trees(
+        config=dataclasses.replace(config, class_rules=(*scoped, *config.class_rules)),
+        form=form,
+        grammar=grammar,
+        unpacked=unpacked,
+        definitions=definitions,
+    )
+    drafts, trees = _with_no_over_draft(
+        config=config, form=form, grammar=grammar, drafts=drafts, trees=trees
+    )
     return drafts, trees, skipped
 
 
 def _with_no_over_draft(
-    *, form: str, grammar: list[str], drafts: list[Draft], trees: list[tuple[Node, ...]]
+    *,
+    config: DialectConfig,
+    form: str,
+    grammar: list[str],
+    drafts: list[Draft],
+    trees: list[tuple[Node, ...]],
 ) -> tuple[list[Draft], list[tuple[Node, ...]]]:
     """A function form's every option together without its OVER clause, as one more production."""
     if not form.startswith(NO_OVER_PREFIX) or not any(
@@ -269,7 +274,7 @@ def _with_no_over_draft(
     draft: Draft = Draft(
         form=form, kind=shared.KIND_INTERACTION_ALL, target="", note=NO_OVER_NOTE, spec=spec
     )
-    return [*drafts, draft], [*trees, shared_grammar.parse(production)]
+    return [*drafts, draft], [*trees, shared_grammar.parse(production, config=config)]
 
 
 def bq_definitions(
@@ -289,21 +294,20 @@ def documented_rows(*, path: Path) -> list[Row]:
     return suppress_rows(path=path, disposition=DISPOSITION_DOCUMENTED)
 
 
-def install(root: Path) -> Withdrawals:
-    """Register the BigQuery styles, classes and readers; the result collects withdrawn drafts."""
+def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
+    """The shared config with the BigQuery styles, classes and readers, and what it withdraws."""
+    base: DialectConfig = shared_config()
     withdrawn: Withdrawals = Withdrawals()
-    shared_grammar.CLASS_RULES = (*BQ_CLASS_RULES, *_shared_class_rules)
     fills: dict[str, str] = catalogue_fills(root)
     typed: dict[str, dict[str, str]] = signature_fills(root=root, fills=fills)
     forms: set[str] = catalogue_forms(root)
     shadowed: set[str] = set()
     for key in typed:
         shadowed.update(form for form in forms if form != key and form.startswith(key))
-    for family in FAMILIES:
-        styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, fills=fills)
-        styles.update(
-            {
+    styles: dict[str, dict[str, FormStyle]] = {
+        family: {
+            f"{FORM_PREFIX}.{family}.": style(form="", family=family, fills=fills),
+            **{
                 form: style(form=form, family=family, fills={**fills, **typed.get(form, {})})
                 for form in {
                     *FORM_CONTEXTS,
@@ -314,13 +318,20 @@ def install(root: Path) -> Withdrawals:
                     *shadowed,
                 }
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
-            }
-        )
-    setattr(shared_grammar, "TOKEN", BQ_TOKEN)  # noqa: B010
-    setattr(obligations, "derive_trees", bq_derive_trees)  # noqa: B010
-    setattr(obligations, "_definitions", bq_definitions)  # noqa: B010
-    setattr(obligations, "limit_drafts", bq_limit_drafts)  # noqa: B010
-    setattr(obligations, "existing_ids", bq_existing_ids)  # noqa: B010
-    setattr(obligations, "suppressions", documented_rows)  # noqa: B010
-    setattr(obligations, "_suppressed", withdrawn.suppressed)  # noqa: B010
-    return withdrawn
+            },
+        }
+        for family in FAMILIES
+    }
+    config: DialectConfig = dataclasses.replace(
+        base,
+        token=BQ_TOKEN,
+        class_rules=(*BQ_CLASS_RULES, *base.class_rules),
+        family_styles=with_styles(config=base, styles=styles),
+        derive_trees=bq_derive_trees,
+        definitions=bq_definitions,
+        limit_drafts=bq_limit_drafts,
+        existing_ids=bq_existing_ids,
+        suppressions=documented_rows,
+        suppressed=withdrawn.suppressed,
+    )
+    return config, withdrawn
