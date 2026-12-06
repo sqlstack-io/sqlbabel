@@ -18,6 +18,7 @@ from scripts.grammar_obligations._helpers.cases import (
     run_database_setups,
     settled_cases,
 )
+from scripts.grammar_obligations._helpers.dialect import shared_config
 from scripts.grammar_obligations._helpers.obligations import family_obligations
 from scripts.grammar_obligations.constants import (
     CASE_CAPTURE_RUN_DATABASE,
@@ -197,7 +198,12 @@ def test_given_a_form_snowflake_refuses_when_marking_then_only_its_positives_are
     (tmp_path / "catalogue" / "ddl.toml").write_text(DISPUTED_CATALOGUE)
     (tmp_path / "limits.toml").write_text(DISPUTED_LIMITS)
     generated: list[Row] = family_cases(
-        root=tmp_path, evidence=tmp_path, family="ddl", setups={}, held=frozenset()
+        config=shared_config(),
+        root=tmp_path,
+        evidence=tmp_path,
+        family="ddl",
+        setups={},
+        held=frozenset(),
     )[0]
     positive: Row = {case["sql"]: case for case in generated}["ALTER SEQUENCE v1 ;"]
     mapped: Row = {
@@ -223,6 +229,7 @@ def test_given_a_form_snowflake_refuses_when_marking_then_only_its_positives_are
     )
 
     settled, _, marked = settled_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -293,7 +300,12 @@ def test_given_receipts_against_a_generated_expectation_when_settling_then_recei
     (tmp_path / "catalogue" / "ddl.toml").write_text(DROP_TAG_CATALOGUE)
     (tmp_path / "limits.toml").write_text("")
     generated: list[Row] = family_cases(
-        root=tmp_path, evidence=tmp_path, family="ddl", setups={}, held=frozenset()
+        config=shared_config(),
+        root=tmp_path,
+        evidence=tmp_path,
+        family="ddl",
+        setups={},
+        held=frozenset(),
     )[0]
     case: Row = {case["sql"]: case for case in generated}[test_case.sql]
     receipts: ReceiptView = ReceiptView(
@@ -309,6 +321,7 @@ def test_given_receipts_against_a_generated_expectation_when_settling_then_recei
     )
 
     settled, _, marked = settled_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -364,7 +377,12 @@ def test_given_probe_role_receipts_when_settling_then_they_bind_any_setup(
     (tmp_path / "catalogue" / "ddl.toml").write_text(DROP_TAG_CATALOGUE)
     (tmp_path / "limits.toml").write_text("")
     generated: list[Row] = family_cases(
-        root=tmp_path, evidence=tmp_path, family="ddl", setups={}, held=frozenset()
+        config=shared_config(),
+        root=tmp_path,
+        evidence=tmp_path,
+        family="ddl",
+        setups={},
+        held=frozenset(),
     )[0]
     case: Row = {case["sql"]: case for case in generated}["DROP TAG ;"]
     assert case["setup_sha256"] != PROBE_SETUP
@@ -387,6 +405,7 @@ def test_given_probe_role_receipts_when_settling_then_they_bind_any_setup(
     )
 
     settled, _, marked = settled_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -451,11 +470,17 @@ def test_given_a_refused_case_with_every_option_when_building_cases_then_each_op
     (tmp_path / "catalogue" / "ddl.toml").write_text(ALTER_WIDGET_CATALOGUE)
     (tmp_path / "limits.toml").write_text("")
     packed: list[Row] = family_cases(
-        root=tmp_path, evidence=tmp_path, family="ddl", setups={}, held=frozenset()
+        config=shared_config(),
+        root=tmp_path,
+        evidence=tmp_path,
+        family="ddl",
+        setups={},
+        held=frozenset(),
     )[0]
     refused: Row = {case["sql"]: case for case in packed}[test_case.refused_sql]
 
     cases: list[Row] = family_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -468,7 +493,9 @@ def test_given_a_refused_case_with_every_option_when_building_cases_then_each_op
     for case in cases:
         by_obligation |= dict.fromkeys(case["obligations"], str(case["sql"]))
     all_options: Row = {case["sql"]: case for case in cases}[ALL_OPTIONS_SQL]
-    numbered: list[tuple[str, Draft]] = family_obligations(root=tmp_path, family="ddl")[0]
+    numbered: list[tuple[str, Draft]] = family_obligations(
+        config=shared_config(), root=tmp_path, family="ddl"
+    )[0]
     by_kind: dict[str, list[str]] = {}
     for found, draft in numbered:
         by_kind.setdefault(draft.kind, []).append(found)
@@ -531,6 +558,7 @@ def test_given_a_catalogued_form_when_building_cases_then_the_case_renders_as_ex
     (tmp_path / "limits.toml").write_text("")
 
     cases: list[Row] = family_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -539,7 +567,7 @@ def test_given_a_catalogued_form_when_building_cases_then_the_case_renders_as_ex
         unpacked=test_case.unpacked,
     )[0]
     numbered: list[tuple[str, Draft]] = family_obligations(
-        root=tmp_path, family="ddl", unpacked=test_case.unpacked
+        config=shared_config(), root=tmp_path, family="ddl", unpacked=test_case.unpacked
     )[0]
 
     notes: dict[str, str] = {identifier: draft.note for identifier, draft in numbered}
@@ -642,6 +670,7 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
     (tmp_path / "limits.toml").write_text(test_case.limits)
 
     cases: list[Row] = family_cases(
+        config=shared_config(),
         root=tmp_path,
         evidence=tmp_path,
         family="ddl",
@@ -649,7 +678,9 @@ def test_given_an_operand_named_by_a_definition_when_building_cases_then_each_ke
         held=frozenset(),
         unpacked=frozenset(),
     )[0]
-    numbered: list[tuple[str, Draft]] = family_obligations(root=tmp_path, family="ddl")[0]
+    numbered: list[tuple[str, Draft]] = family_obligations(
+        config=shared_config(), root=tmp_path, family="ddl"
+    )[0]
 
     target_of: dict[str, str] = {identifier: draft.target for identifier, draft in numbered}
     sql_of: dict[str, str] = {}

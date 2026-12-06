@@ -9,8 +9,8 @@ from pathlib import Path
 
 from scripts.grammar_obligations._helpers.obligations import family_obligations
 from scripts.grammar_obligations._helpers.render import style_of, submissions
-from scripts.grammar_obligations.models import Draft
-from scripts.syntax_obligations_snowflake._helpers.rules import install
+from scripts.grammar_obligations.models import DialectConfig, Draft
+from scripts.syntax_obligations_snowflake._helpers.rules import snowflake_config
 from scripts.syntax_obligations_snowflake.main.build import run_build
 from tests.unit.scripts.syntax_obligations_snowflake._test_types import ListItemTestCase
 
@@ -152,8 +152,10 @@ def rendered_sql(*, directory: Path, test_case: ListItemTestCase) -> tuple[str, 
         'status = "catalogued"\n'
     )
     (directory / "limits.toml").write_text("")
-    install()
-    numbered, trees, _, _, _ = family_obligations(root=directory, family=test_case.family)
+    config: DialectConfig = snowflake_config()
+    numbered, trees, _, _, _ = family_obligations(
+        config=config, root=directory, family=test_case.family
+    )
     drafts: dict[tuple[str, str | None], Draft] = {
         **{(draft.kind, draft.note): draft for _, draft in numbered},
         **{(draft.kind, draft.target): draft for _, draft in numbered},
@@ -163,8 +165,9 @@ def rendered_sql(*, directory: Path, test_case: ListItemTestCase) -> tuple[str, 
     return tuple(
         case.sql
         for case in submissions(
+            config=config,
             trees=trees[draft.form],
-            style=style_of(family=test_case.family, form=draft.form),
+            style=style_of(config=config, family=test_case.family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )

@@ -11,8 +11,8 @@ from pathlib import Path
 
 from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import ReceiptView
-from scripts.syntax_obligations_duckdb._helpers.adapt import install, issued_ids, retired_ids
+from scripts.grammar_obligations.models import DialectConfig, ReceiptView
+from scripts.syntax_obligations_duckdb._helpers.adapt import duckdb_config, issued_ids, retired_ids
 from scripts.syntax_obligations_duckdb._helpers.cases import (
     receipt_view,
     stale_files,
@@ -42,7 +42,6 @@ def run_build(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = parser.parse_args(argv)
     if arguments.evidence is not None and not arguments.check:
         parser.error("--evidence is for --check")
-    install()
     if arguments.check:
         return _check(root=arguments.root, evidence=arguments.evidence or arguments.root)
     _build(arguments.root)
@@ -52,9 +51,12 @@ def run_build(argv: list[str] | None = None) -> int:
 def _build(root: Path) -> None:
     """Write every family's obligations and cases into the root; fail if an id vanished."""
     previous: set[str] = issued_ids(root)
+    config: DialectConfig = duckdb_config()
     receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
     for family in FAMILIES:
-        obligations, cases = write_family(root=root, family=family, receipts=receipts)
+        obligations, cases = write_family(
+            config=config, root=root, family=family, receipts=receipts
+        )
         print(json.dumps({"family": family, "obligations": obligations, "cases": cases}))
     retired: set[str] = retired_ids(root)
     issued: set[str] = issued_ids(root)
