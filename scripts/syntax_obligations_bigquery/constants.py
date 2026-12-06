@@ -572,6 +572,8 @@ MODEL_OPERANDS: dict[str, dict[str, str]] = {
 }
 BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.bqml.ml-": {
+        "`project_id.dataset.remote_model`": PATH_MODEL_FILL,
+        "`project_id.dataset.tree_model`": PATH_MODEL_FILL,
         "query_statement": TABLE_QUERY,
         "threshold": "0.55",
         "trial_id": "1",
@@ -612,16 +614,28 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
-            for name in ("evaluate", "predict", "confusion-matrix", "roc-curve", "trial-info")
+            for name in ("predict", "confusion-matrix", "roc-curve", "trial-info")
         ),
         {**MODEL_OPERANDS[TUNED_MODEL], "thresholds": "0.4 , 0.6 , 0.01"},
     ),
+    "bq.functions.bqml.ml-evaluate": {
+        **MODEL_OPERANDS[TUNED_MODEL],
+        "`project_id.dataset.time_series_model`": MODEL_OPERANDS[ARIMA_MODEL][
+            MODEL_OPERAND_NAMES[0]
+        ],
+        "`project_id.dataset.time_series_table`": f"`{PROJECT_TOKEN}.{AI_SERIES_TABLE}`",
+        "time_series_query_statement": f"SELECT ts , v1 FROM {AI_SERIES_TABLE}",
+        "task_type": "'TEXT_GENERATION'",
+        "temperature": "0.2",
+        "top_k": "40",
+        "top_p": "0.95",
+    },
     "bq.functions.bqml.ml-centroids": MODEL_OPERANDS[KMEANS_MODEL],
     "bq.functions.bqml.ml-transform": MODEL_OPERANDS[KMEANS_MODEL],
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
-            for name in ("principal-components", "principal-component-info", "reconstruction-loss")
+            for name in ("principal-components", "principal-component-info")
         ),
         MODEL_OPERANDS[PCA_MODEL],
     ),
@@ -854,9 +868,9 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "output_historical_time_series": "TRUE",
     },
     "bq.functions.bqml.ai-predict": {
-        "training_table": TABLE_FILL,
+        "training_table": f"{DATASET_TOKEN}.tl1",
         "prediction_table": f"{DATASET_TOKEN}.t2",
-        "training_query": TABLE_QUERY,
+        "training_query": f"SELECT c1 , c2 , c3 , label FROM {DATASET_TOKEN}.tl1",
         "prediction_query": f"SELECT * FROM {DATASET_TOKEN}.t2",
         "num_ensembles": "8",
     },
@@ -923,6 +937,7 @@ BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
         ),
         {"'DATA_COL'": "'v1'", "'TIMESTAMP_COL'": "'ts'"},
     ),
+    "bq.functions.bqml.ai-predict": {"'LABEL_COL'": "'label'"},
     AI_FORMS: {
         "'CONNECTION'": AI_CONNECTION,
         "'CONNECTION_ID'": AI_CONNECTION,
@@ -1142,7 +1157,6 @@ FORM_CLAUSES: dict[str, dict[str, str]] = {
         ("bq.functions.bqml.ml-forecast", "bq.functions.bqml.ml-explain-forecast"),
         {"[ , ... ]": ", 0.9 AS CONFIDENCE_LEVEL"},
     ),
-    "bq.functions.bqml.ml-explain-predict": {"[ , ... ]": ", 0.5 AS THRESHOLD"},
     "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
     "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-drift": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
@@ -1520,6 +1534,9 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
         ("bq.functions.bqml.ai-search", "bq.functions.search.vector-search"),
         ((re.compile(r"^column_to_search$"), "string_literal"),),
     ),
+    "bq.ddl.create-model-contribution-analysis": (
+        (re.compile(r"^dimension_column_array$"), "operand"),
+    ),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
@@ -1703,6 +1720,10 @@ FIXTURES: tuple[Fixture, ...] = (
         needs=("gl1", "gs1"),
     ),
     Fixture(name="pd1", ddl=f"CREATE TABLE {DATASET_TOKEN}.pd1 ( parsed_document JSON )"),
+    Fixture(
+        name="tl1",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.tl1 ( c1 INT64 , c2 INT64 , c3 INT64 , label INT64 )",
+    ),
     Fixture(
         name="ot1",
         ddl=(
