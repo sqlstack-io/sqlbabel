@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -15,7 +17,12 @@ from scripts.syntax_obligations_bigquery._helpers.cases import (
     write_family,
 )
 from scripts.syntax_obligations_bigquery.classes.withdrawals import Withdrawals
-from scripts.syntax_obligations_bigquery.constants import FAMILIES, OBLIGATIONS_DIR, RECEIPTS_DIR
+from scripts.syntax_obligations_bigquery.constants import (
+    CASES_DIR,
+    FAMILIES,
+    OBLIGATIONS_DIR,
+    RECEIPTS_DIR,
+)
 from scripts.syntax_obligations_bigquery.models import FamilyPlan
 
 
@@ -55,6 +62,42 @@ def refuse_vanished(*, root: Path, planned: dict[str, FamilyPlan]) -> None:
         raise ObligationError(
             f"obligation ids would leave the root without a tombstone: {sorted(vanished)}"
         )
+
+
+def stale_files(*, root: Path, evidence: Path) -> list[Path]:
+    """Committed obligations and evidence cases differing from the build without its parser gate."""
+    with tempfile.TemporaryDirectory() as directory:
+        merged: Path = Path(directory) / "root"
+        shutil.copytree(root, merged)
+        for entry in evidence.iterdir():
+            target: Path = merged / entry.name
+            shutil.rmtree(target, ignore_errors=True)
+            if entry.is_dir():
+                shutil.copytree(entry, target)
+            else:
+                shutil.copyfile(entry, target)
+        planned: dict[str, FamilyPlan] = plan(merged)
+        refuse_vanished(root=merged, planned=planned)
+        written: Path = Path(directory) / "written"
+        for family, found in planned.items():
+            write_family(root=written, family=family, rows=found.rows, cases=found.cases)
+        expected: dict[Path, Path] = {}
+        for family in FAMILIES:
+            obligations: Path = Path(OBLIGATIONS_DIR) / f"{family}.toml"
+            cases: Path = Path(CASES_DIR) / f"{family}.jsonl"
+            expected[root / obligations] = written / obligations
+            expected[evidence / cases] = written / cases
+        differing: list[Path] = [
+            path
+            for path, built in expected.items()
+            if not path.exists() or path.read_bytes() != built.read_bytes()
+        ]
+    committed: list[Path] = [
+        *(root / OBLIGATIONS_DIR).rglob("*"),
+        *(evidence / CASES_DIR).rglob("*"),
+    ]
+    stray: list[Path] = [path for path in committed if path.is_file() and path not in expected]
+    return sorted(differing + stray)
 
 
 def write_root(*, root: Path, planned: dict[str, FamilyPlan]) -> None:

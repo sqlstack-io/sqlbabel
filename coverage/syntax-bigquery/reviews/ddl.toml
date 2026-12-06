@@ -729,3 +729,53 @@ note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, che
 "bq.ddl.create-vector-index" = "239a4ce9653a908811a738145106be16a1d25c1c25861422c35de8efe6b7da34"
 "bq.ddl.data-definition-language.alter-column-set-generated-default-mode" = "afcdc0cf4635cf0b9c7b0731c50c4f6e795ab2a9d5e7892886a490831ede40ac"
 "bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"
+
+[[review]]
+id = "bq-ddl-028"
+family = "ddl"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T02:05:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.create-aggregate-function-statement-javascript",
+  "bq.ddl.create-aggregate-function-statement-sql",
+  "bq.ddl.create-function.as",
+  "bq.ddl.create-function.returns-language-as",
+  "bq.ddl.create-function.returns-language-options-as",
+  "bq.ddl.create-model-remote-model-service",
+  "bq.ddl.create-model-remote-model-tuned",
+  "bq.ddl.create-procedure.begin-end",
+  "bq.ddl.create-procedure.with-connection-language",
+  "bq.ddl.create-table-clone",
+  "bq.ddl.create-table-function",
+  "bq.ddl.data-definition-language.alter-column-set-options-append",
+]
+note = "Re-sign after evidence 054dcecf recorded the stage BigQuery's build settles from the published receipts. The only change to these forms' cases is the stage field: 114 cases gain stage semantic, each with a semantic_error receipt, and two alter-column-set-options-append cases lose it, each now with an accepted receipt. Definitions, SQL, expectations and receipts are unchanged, so the earlier approval at parser tree f896f09b stands."
+
+[review.fingerprints]
+"bq.ddl.create-aggregate-function-statement-javascript" = "e450a5345b0e73fcc2be03f204543cf2a2148bc8ac26f1db1b67392900f15021"
+"bq.ddl.create-aggregate-function-statement-sql" = "4303b1580fdc6ec0f2cd2da79012822aa513317ad48c179903e26566062e0cdc"
+"bq.ddl.create-function.as" = "03f01f00efa7c1860d83de6f25a446672f55975756aa88dda1f7c9362bc00bfe"
+"bq.ddl.create-function.returns-language-as" = "f9c590a354e1d42a31b870aed300c4e0a1e49ebba9ac4239e44dee829fd55471"
+"bq.ddl.create-function.returns-language-options-as" = "84bc907747be63d44334cc3d2b83c956cd3b4127597736bc34dd95c888e5dd3e"
+"bq.ddl.create-model-remote-model-service" = "3e8473c77ea95377fb9dcd920a85be9ddb8f283581b225aad955d5c68307f951"
+"bq.ddl.create-model-remote-model-tuned" = "9dbcce79b10ac7dbbf4a58f2826b82f92a78c0a81b7493c0ae3119d9a89d705d"
+"bq.ddl.create-procedure.begin-end" = "2527797e3070dae14393537c792bcc9bf5e92911fdc39f95589df0f131713c6a"
+"bq.ddl.create-procedure.with-connection-language" = "96a5fcee173a5a1239ac3785ae85af658ef89fdf027559dc8e477b345b638e50"
+"bq.ddl.create-table-clone" = "49b72cf4a2b3de8f7d007d82dd33cdc9847b5753bc7638f8b216153e44d82cf6"
+"bq.ddl.create-table-function" = "1534f2e6489b625d301b0e0fbcb0f74e8901d9648526445ee6744297bac2df81"
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "7266c9b0ba88fcdbfc2eedac0cab1a6e710728c4afbd0dbcb3c2ee4a89b4605d"
+
+[review.definitions]
+"bq.ddl.create-aggregate-function-statement-javascript" = "f3c098f089a5ad0ea71204ed53930ec6a61f2e159544eccb1eb100225bd9598f"
+"bq.ddl.create-aggregate-function-statement-sql" = "6a9a9b0d125d11e925002da258b3bbb67f6f3bbbf139a689eef05355d48a7fee"
+"bq.ddl.create-function.as" = "cb1b172a7831823e4f9837526df91d145157b8dba11042e2be6e602ddfac78ab"
+"bq.ddl.create-function.returns-language-as" = "af9f14c116695f0e5e8aaa8905d475c3181c626100db235a6d62a0d35b3b0635"
+"bq.ddl.create-function.returns-language-options-as" = "651d18edb6aa2847c2a65a6f59d07fbd98f20e3a259597cbf88050af09d04cb3"
+"bq.ddl.create-model-remote-model-service" = "90bce30e44095ae96f331c8e4af2c5af747d69d43a83d85e9321d7585d37443d"
+"bq.ddl.create-model-remote-model-tuned" = "20c35e052269d5fac826c94237f2d311b6da20e42834e6746de1c8c15987c9c1"
+"bq.ddl.create-procedure.begin-end" = "fdf830205ce7ba277f23c90e461cae96aa3ae53c181bb84ce76dca354069ec3d"
+"bq.ddl.create-procedure.with-connection-language" = "63230b3d45bcbb027963210733afd4472632a350c46a9f78a76a2b9d541bd342"
+"bq.ddl.create-table-clone" = "f4db9ce9489ff06d3a3da42607ac8a58ff7050823a727be26e7493acd18c9443"
+"bq.ddl.create-table-function" = "04c356126fa64f6ac55b68c7db546aa3e7d43ae9e30929f13e874b6076b469d8"
+"bq.ddl.data-definition-language.alter-column-set-options-append" = "59b84e154bf6eabbbb666151db1e38588ca18ae58d9abc414af7f365ba5e1782"
