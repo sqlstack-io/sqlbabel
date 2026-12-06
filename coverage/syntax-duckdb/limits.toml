@@ -515,9 +515,9 @@ reason = "the page documents the named parameters debug, deprecated and include_
 
 [[reading]]
 form = "dd.functions.overview.write-log"
-grammar_sha256 = "61de52182669314a663fcfd594c6e47eb6e67d131ca508f9018c95fde0531f66"
+grammar_sha256 = "b18d1c91c764821ed2e356e2aa777d6264fcc3af6480f41d68cdee9f15454efb"
 grammar = ["WRITE_LOG ( <message> [ , LEVEL := <level> ] [ , SCOPE := <scope> ] [ , LOG_TYPE := <log-type> ] )"]
-reason = "the page's examples also pass a custom log type after the scope (write_log(..., level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack')), so the parameter is the last optional group; the parameter names are written as keywords so that only their values are placeholders, filled with the page's values 'debug', 'connection' and 'duckdb.docs.example.quack'"
+reason = "the parameter names are fixed, so they are written as keywords and only their values are placeholders, filled with the page's values 'debug', 'connection' and 'duckdb.docs.example.quack' (write_log(..., level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack'))"
 
 [[reading]]
 form = "dd.utility.export.export-database"
