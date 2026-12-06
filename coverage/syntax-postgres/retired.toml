@@ -3717,7 +3717,7 @@ ids = [
 ]
 
 [[retired]]
-retired_in = "fix/postgres-copy-force-not-null"
+retired_in = "15bd5341d2355ad2d94f2938e7c6d13f85370904"
 reason = "the FORCE NOT NULL list's written-out second item now names the copied list's second column, so every obligation whose target spells that item moved to a new id"
 ids = [
   "pg.dml.copy.pre-9-0-from.o071",
