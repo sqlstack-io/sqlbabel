@@ -6,10 +6,9 @@ from operator import attrgetter
 
 import pytest
 
-from scripts.grammar_obligations._helpers import obligations
 from scripts.grammar_obligations._helpers.render import style_of, submissions
 from scripts.grammar_obligations.models import Draft, FormStyle, Rendered, Spec
-from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery._helpers.adapt import bigquery_config
 from scripts.syntax_obligations_bigquery.constants import NO_OVER_NOTE
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import NoOverTestCase
 from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
@@ -55,13 +54,15 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
 def test_given_a_form_with_options_when_deriving_then_only_function_forms_with_over_add_a_case_without_it(
     test_case: NoOverTestCase,
 ) -> None:
-    install(ROOT)
+    config, _ = bigquery_config(ROOT)
     family: str = test_case.form.split(".")[1]
-    drafts, trees, _ = obligations.derive_trees(form=test_case.form, grammar=test_case.grammar)
+    drafts, trees, _ = config.derive_trees(
+        config=config, form=test_case.form, grammar=test_case.grammar
+    )
     found: list[Draft] = list(filter(lambda draft: draft.note == NO_OVER_NOTE, drafts))
-    style: FormStyle = style_of(family=family, form=test_case.form)
+    style: FormStyle = style_of(config=config, family=family, form=test_case.form)
     rendered: list[list[Rendered]] = [
-        submissions(trees=trees, style=style, spec=draft.spec or Spec(""), depths=())
+        submissions(config=config, trees=trees, style=style, spec=draft.spec or Spec(""), depths=())
         for draft in found
     ]
 

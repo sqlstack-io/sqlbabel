@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from types import MappingProxyType
 
 from scripts.grammar_obligations.models import FormStyle
 
@@ -163,27 +165,31 @@ QUERY_CLASS: str = "query"
 
 STATEMENT_CLASS: str = "statement"
 
-LEXICALLY_DISTINCT_WRONG_FILL: dict[str, str] = {
-    "identifier": "'v1'",
-    "integer_literal": "'x'",
-    "string_literal": "m1",
-    "data_type": "'INT'",
-    "object_kind": "'TABLE'",
-    "word": "'v1'",
-    "statement": "1",
-    "query": "1",
-}
+LEXICALLY_DISTINCT_WRONG_FILL: Mapping[str, str] = MappingProxyType(
+    {
+        "identifier": "'v1'",
+        "integer_literal": "'x'",
+        "string_literal": "m1",
+        "data_type": "'INT'",
+        "object_kind": "'TABLE'",
+        "word": "'v1'",
+        "statement": "1",
+        "query": "1",
+    }
+)
 
-LEXICAL_WRONG: dict[str, str] = {
-    "identifier": "a string literal",
-    "integer_literal": "a string literal",
-    "string_literal": "an unquoted identifier",
-    "data_type": "a string literal",
-    "object_kind": "a string literal",
-    "word": "a string literal",
-    "statement": "a bare literal",
-    "query": "a bare literal",
-}
+LEXICAL_WRONG: Mapping[str, str] = MappingProxyType(
+    {
+        "identifier": "a string literal",
+        "integer_literal": "a string literal",
+        "string_literal": "an unquoted identifier",
+        "data_type": "a string literal",
+        "object_kind": "a string literal",
+        "word": "a string literal",
+        "statement": "a bare literal",
+        "query": "a bare literal",
+    }
+)
 
 OBSERVED_WRONG: frozenset[str] = frozenset({"string_literal"})
 
@@ -1475,13 +1481,15 @@ DDL_FILLS: dict[str, str] = {
     "end_column": "v1",
 }
 
-REPEAT_FILLS: dict[tuple[str, str], str] = {
-    ("integration_type_name", "SECURITY INTEGRATIONS"): "API INTEGRATIONS",
-    ("object_type", "DATABASES"): "SHARES",
-    ("type", "DATABASES"): "DYNAMIC_TABLES",
-    ("session_parameter", "LOCK_TIMEOUT"): "STATEMENT_TIMEOUT_IN_SECONDS",
-    ("task_name", "p1"): "p2",
-}
+REPEAT_FILLS: Mapping[tuple[str, str], str] = MappingProxyType(
+    {
+        ("integration_type_name", "SECURITY INTEGRATIONS"): "API INTEGRATIONS",
+        ("object_type", "DATABASES"): "SHARES",
+        ("type", "DATABASES"): "DYNAMIC_TABLES",
+        ("session_parameter", "LOCK_TIMEOUT"): "STATEMENT_TIMEOUT_IN_SECONDS",
+        ("task_name", "p1"): "p2",
+    }
+)
 
 ALERT_PAGES: tuple[str, ...] = ("sf.ddl.create-alert", "sf.ddl.alter-alert")
 
@@ -1731,7 +1739,7 @@ EVENT_ROUTING_PAGES: tuple[str, ...] = (
     "sf.ddl.create-event-routing-table",
 )
 
-FAMILY_STYLES: dict[str, dict[str, FormStyle]] = {
+FAMILY_STYLE_TABLES: dict[str, dict[str, FormStyle]] = {
     "scripting": SCRIPTING_SELF_DECLARING_BLOCKS,
     "query": QUERY_STYLES,
     "expressions": EXPRESSIONS_STYLES,
@@ -1862,6 +1870,10 @@ FAMILY_STYLES: dict[str, dict[str, FormStyle]] = {
     },
 }
 
+FAMILY_STYLES: Mapping[str, Mapping[str, FormStyle]] = MappingProxyType(
+    {family: MappingProxyType(dict(styles)) for family, styles in FAMILY_STYLE_TABLES.items()}
+)
+
 SCHEMA_QUALIFIER: str = "d1.s1."
 
 DATABASE_QUALIFIER: str = "d1."
@@ -1939,3 +1951,14 @@ OBSERVED_NEIGHBOUR_REASON: str = (
 EQUALS_TOKEN: str = "="
 
 DOT_TOKEN: str = "."
+
+SHARED_PACKAGE: str = "scripts.grammar_obligations"
+SETATTR: str = "setattr"
+MUTATORS: frozenset[str] = frozenset(
+    {
+        *("update", "setdefault", "append", "extend", "add", "insert", "sort", "reverse"),
+        *("pop", "popitem", "clear", "remove", "discard"),
+        *("difference_update", "intersection_update", "symmetric_difference_update"),
+        *("__setitem__", "__delitem__", "__ior__", "__iadd__", "__isub__", "__iand__"),
+    }
+)

@@ -9,9 +9,9 @@ import tomllib
 from pathlib import Path
 
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import ReceiptView
+from scripts.grammar_obligations.models import DialectConfig, ReceiptView
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_databricks._helpers.adapt import install, retired_ids
+from scripts.syntax_obligations_databricks._helpers.adapt import databricks_config, retired_ids
 from scripts.syntax_obligations_databricks._helpers.cases import (
     family_rows,
     receipt_view,
@@ -53,12 +53,13 @@ def run_build(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = parser.parse_args(argv)
     evidence: Path = arguments.evidence or arguments.root
     previous: set[str] = _issued_ids(arguments.root)
-    install()
+    config: DialectConfig = databricks_config()
     receipts: ReceiptView
     runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]]
     receipts, runtime_settled = receipt_view(evidence / RECEIPTS_DIR)
     planned: dict[str, tuple[list[Row], list[Row]]] = {
         family: family_rows(
+            config=config,
             root=arguments.root,
             evidence=evidence,
             family=family,

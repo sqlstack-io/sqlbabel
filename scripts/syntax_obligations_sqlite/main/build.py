@@ -8,14 +8,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.types import Row
 from scripts.syntax_obligations_sqlite._helpers.cases import stale_files, write_family
 from scripts.syntax_obligations_sqlite._helpers.root import merged_root, planned_families
 from scripts.syntax_obligations_sqlite.constants import DEFAULT_ROOT
 
 
-@isolated_shared_state()
 def run_build(argv: list[str] | None = None) -> int:
     """Regenerate every family's obligations and cases, or write nothing if an id would vanish."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)

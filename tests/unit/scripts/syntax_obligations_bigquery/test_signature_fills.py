@@ -6,7 +6,7 @@ import pytest
 
 from scripts.grammar_obligations._helpers.render import style_of
 from scripts.grammar_obligations.models import FormStyle
-from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery._helpers.adapt import bigquery_config
 from scripts.syntax_obligations_bigquery.constants import JSON_FILL, JSON_STRING_FILL
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import SignatureFillTestCase
 from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
@@ -166,8 +166,8 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
 def test_given_a_typed_function_form_when_its_operands_are_filled_then_each_fill_has_a_documented_type(
     test_case: SignatureFillTestCase,
 ) -> None:
-    install(ROOT)
-    found: FormStyle = style_of(family=test_case.family, form=test_case.form)
+    config, _ = bigquery_config(ROOT)
+    found: FormStyle = style_of(config=config, family=test_case.family, form=test_case.form)
 
     assert (
         {name: found.fills.get(name) for name in test_case.expected_fills},

@@ -7,9 +7,9 @@ import tomllib
 from pathlib import Path
 
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import ReceiptView
+from scripts.grammar_obligations.models import DialectConfig, ReceiptView
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_sqlite._helpers.adapt import install, retired_ids
+from scripts.syntax_obligations_sqlite._helpers.adapt import retired_ids, sqlite_config
 from scripts.syntax_obligations_sqlite._helpers.cases import family_rows, receipt_view
 from scripts.syntax_obligations_sqlite.constants import (
     CASES_DIR,
@@ -47,10 +47,11 @@ def merged_root(*, root: Path, evidence: Path, into: Path) -> Path:
 def planned_families(root: Path) -> dict[str, tuple[list[Row], list[Row]]]:
     """Every family's obligations and cases, refusing an id retired and issued, or lost."""
     previous: set[str] = _issued_ids(root)
-    install()
+    config: DialectConfig = sqlite_config()
     receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
     planned: dict[str, tuple[list[Row], list[Row]]] = {
-        family: family_rows(root=root, family=family, receipts=receipts) for family in FAMILIES
+        family: family_rows(config=config, root=root, family=family, receipts=receipts)
+        for family in FAMILIES
     }
     issued: set[str] = set()
     for rows, _ in planned.values():
