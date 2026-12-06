@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
-import re
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.grammar_obligations import constants as shared
-from scripts.grammar_obligations._helpers import grammar, ids, obligations
-from scripts.grammar_obligations.classes import renderer
+from scripts.grammar_obligations._helpers import ids, obligations
+from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
 from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, FormStyle, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Spec
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_postgres.constants import (
     DEFAULT_ROOT,
@@ -38,7 +37,6 @@ from scripts.syntax_obligations_postgres.constants import (
 
 _shared_grammar_read: Callable[..., list[str]] = obligations._grammar_read  # noqa: SLF001
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
-_shared_class_rules: tuple[tuple[re.Pattern[str], str], ...] = grammar.CLASS_RULES
 
 
 def typed_fills(*, root: Path) -> dict[str, str]:
@@ -149,23 +147,28 @@ def pg_existing_ids(path: Path) -> dict[Key, str]:
     return kept
 
 
-def install(*, root: Path = DEFAULT_ROOT) -> None:
-    """Register the Postgres styles, class rules, tokens, grammar read and limit reader."""
+def postgres_config(*, root: Path = DEFAULT_ROOT) -> DialectConfig:
+    """The shared config with the Postgres styles, class rules, tokens, grammar read and limits."""
+    shared: DialectConfig = shared_config()
     typed: dict[str, str] = typed_fills(root=root)
-    grammar.CLASS_RULES = (*PG_CLASS_RULES, *_shared_class_rules)
-    setattr(obligations, "_grammar_read", pg_grammar_read)  # noqa: B010
-    setattr(grammar, "TOKEN", PG_TOKEN)  # noqa: B010
-    renderer.REPEAT_FILLS.update(PG_REPEAT_FILLS)
+    styles: dict[str, dict[str, FormStyle]] = {}
     for family in FAMILIES:
-        styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
         own: dict[str, str] = typed if family == TYPED_FAMILY else {}
-        styles[f"{FORM_PREFIX}.{family}."] = style(form="", family=family, typed=own)
-        styles.update(
-            {
+        styles[family] = {
+            f"{FORM_PREFIX}.{family}.": style(form="", family=family, typed=own),
+            **{
                 form: style(form=form, family=family, typed=own)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
-            }
-        )
-    setattr(obligations, "limit_drafts", pg_limit_drafts)  # noqa: B010
-    setattr(obligations, "existing_ids", pg_existing_ids)  # noqa: B010
+            },
+        }
+    return dataclasses.replace(
+        shared,
+        token=PG_TOKEN,
+        class_rules=(*PG_CLASS_RULES, *shared.class_rules),
+        repeat_fills={**shared.repeat_fills, **PG_REPEAT_FILLS},
+        family_styles=with_styles(config=shared, styles=styles),
+        grammar_read=pg_grammar_read,
+        limit_drafts=pg_limit_drafts,
+        existing_ids=pg_existing_ids,
+    )

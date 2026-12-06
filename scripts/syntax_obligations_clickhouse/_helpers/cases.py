@@ -19,12 +19,11 @@ from scripts.grammar_obligations._helpers.cases import (
 )
 from scripts.grammar_obligations._helpers.obligations import family_obligations, obligation_rows
 from scripts.grammar_obligations._helpers.render import style_of, submissions
-from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.constants import KIND_EXTREME
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_clickhouse._helpers.adapt import install
+from scripts.syntax_obligations_clickhouse._helpers.adapt import clickhouse_config
 from scripts.syntax_obligations_clickhouse.constants import (
     CAPTURE,
     CASES_DIR,
@@ -42,6 +41,7 @@ from scripts.syntax_obligations_clickhouse.constants import (
 
 def family_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     family: str,
     numbered: list[tuple[str, Draft]],
     trees: dict[str, list[tuple[Node, ...]]],
@@ -57,8 +57,9 @@ def family_cases(  # noqa: PLR0913
         if draft.form not in forms or draft.spec is None:
             continue
         found: list[Rendered] = submissions(
+            config=config,
             trees=trees[draft.form],
-            style=style_of(family=family, form=draft.form),
+            style=style_of(config=config, family=family, form=draft.form),
             spec=draft.spec,
             depths=draft.depths,
         )
@@ -125,14 +126,15 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
 
 
 def family_rows(
-    *, root: Path, evidence: Path, family: str, receipts: ReceiptView
+    *, config: DialectConfig, root: Path, evidence: Path, family: str, receipts: ReceiptView
 ) -> tuple[list[Row], list[Row]]:
     """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
         return [], []
-    numbered, trees, _, _, _ = family_obligations(root=root, family=family)
+    numbered, trees, _, _, _ = family_obligations(config=config, root=root, family=family)
     _check_keys(numbered)
     cases: list[Row] = family_cases(
+        config=config,
         family=family,
         numbered=numbered,
         trees=trees,
@@ -205,12 +207,13 @@ def _unexpected_files(*, root: Path, evidence: Path, expected: list[Path]) -> li
     ]
 
 
-@isolated_shared_state()
 def planned_families(*, root: Path, evidence: Path) -> dict[str, tuple[list[Row], list[Row]]]:
     """Every family's obligations and cases, as the build would write them."""
-    install()
+    config: DialectConfig = clickhouse_config()
     receipts: ReceiptView = receipt_view(evidence / RECEIPTS_DIR)
     return {
-        family: family_rows(root=root, evidence=evidence, family=family, receipts=receipts)
+        family: family_rows(
+            config=config, root=root, evidence=evidence, family=family, receipts=receipts
+        )
         for family in FAMILIES
     }

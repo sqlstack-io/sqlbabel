@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.grammar_obligations._helpers import obligations
 from scripts.grammar_obligations.constants import KIND_OPERAND_CLASS
 from scripts.grammar_obligations.models import Draft
-from scripts.syntax_obligations_bigquery._helpers.adapt import install
+from scripts.syntax_obligations_bigquery._helpers.adapt import bigquery_config
 from tests.unit.scripts.syntax_obligations_bigquery._test_types import ClassTestCase
 from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
 
@@ -58,9 +57,9 @@ NO_CLASS: str = ""
 def test_given_a_placeholder_when_deriving_then_it_takes_its_documented_class(
     test_case: ClassTestCase,
 ) -> None:
-    install(ROOT)
-    drafts: list[Draft] = obligations.derive_trees(
-        form=test_case.form, grammar=[test_case.grammar]
+    config, _ = bigquery_config(ROOT)
+    drafts: list[Draft] = config.derive_trees(
+        config=config, form=test_case.form, grammar=[test_case.grammar]
     )[0]
     notes: dict[tuple[str, str], str] = {(draft.kind, draft.target): draft.note for draft in drafts}
     assert notes.get((KIND_OPERAND_CLASS, test_case.placeholder), NO_CLASS) == (

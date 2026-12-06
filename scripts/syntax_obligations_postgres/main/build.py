@@ -9,10 +9,9 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from scripts.grammar_obligations._helpers.shared_state import isolated_shared_state
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import ReceiptView
-from scripts.syntax_obligations_postgres._helpers.adapt import install, retired_ids
+from scripts.grammar_obligations.models import DialectConfig, ReceiptView
+from scripts.syntax_obligations_postgres._helpers.adapt import postgres_config, retired_ids
 from scripts.syntax_obligations_postgres._helpers.cases import (
     focus_forms,
     receipt_view,
@@ -45,7 +44,6 @@ def _issued_ids(root: Path) -> set[str]:
     return issued
 
 
-@isolated_shared_state()
 def run_build(argv: list[str] | None = None) -> int:
     """Regenerate every family's obligations and the focus forms' cases, or with --check compare."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
@@ -90,11 +88,13 @@ def run_build(argv: list[str] | None = None) -> int:
 
 def _build(*, root: Path, focus_file: Path, previous: set[str]) -> None:
     """Write every family, then refuse a reissued id or one that left without a tombstone."""
-    install(root=root)
+    config: DialectConfig = postgres_config(root=root)
     receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
     focus: set[str] = set(focus_forms(focus_file))
     for family in FAMILIES:
-        obligations, cases = write_family(root=root, family=family, focus=focus, receipts=receipts)
+        obligations, cases = write_family(
+            config=config, root=root, family=family, focus=focus, receipts=receipts
+        )
         print(json.dumps({"family": family, "obligations": obligations, "cases": cases}))
     retired: set[str] = retired_ids(root)
     issued: set[str] = _issued_ids(root)

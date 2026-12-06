@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
 from scripts.grammar_obligations._helpers.qualify import qualified_references
@@ -17,21 +18,24 @@ from scripts.grammar_obligations.constants import (
     EXPECT_ACCEPT,
     EXPECT_OBSERVE,
     EXPECT_REJECT,
-    FAMILY_STYLES,
     SCHEMA_QUALIFIER,
     SCHEMA_REFERENCES,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import FormStyle, Node, Rendered, Spec
+from scripts.grammar_obligations.models import DialectConfig, FormStyle, Node, Rendered, Spec
 
 
 def submissions(
-    *, trees: list[tuple[Node, ...]], style: FormStyle, spec: Spec, depths: tuple[int, ...]
+    *,
+    config: DialectConfig,
+    trees: list[tuple[Node, ...]],
+    style: FormStyle,
+    spec: Spec,
+    depths: tuple[int, ...],
 ) -> list[Rendered]:
     """A case spec's submissions; empty properties, clauses and `= ( )` lists observed if asked."""
-    rendered: list[Rendered] = Renderer(trees=trees, style=style).submissions(
-        spec=spec, depths=depths
-    )
+    renderer: Renderer = config.renderer(trees=trees, style=style, config=config)
+    rendered: list[Rendered] = renderer.submissions(spec=spec, depths=depths)
     repeating: list[str] = [
         f"{r.sql} repeats {r.repeats}" for r in rendered if r.expect == EXPECT_ACCEPT and r.repeats
     ]
@@ -62,9 +66,9 @@ def submissions(
     ]
 
 
-def style_of(*, family: str, form: str) -> FormStyle:
+def style_of(*, config: DialectConfig, family: str, form: str) -> FormStyle:
     """The longest matching form-id prefix style of the family."""
-    styles: dict[str, FormStyle] = FAMILY_STYLES[family]
+    styles: Mapping[str, FormStyle] = config.family_styles[family]
     best: str = max((prefix for prefix in styles if form.startswith(prefix)), key=len)
     if form not in DEFINE_QUALIFIED_NAMES:
         return styles[best]
