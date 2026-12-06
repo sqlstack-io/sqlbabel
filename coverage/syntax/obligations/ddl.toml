@@ -144915,11 +144915,11 @@ target = "<compression_type> in [ COMPRESSION = <compression_type> ]"
 note = "omit <compression_type>"
 
 [[obligation]]
-id = "sf.ddl.create-external-function.function-returns-api-integration-as.o067"
+id = "sf.ddl.create-external-function.function-returns-api-integration-as.o127"
 kind = "operand_type_class"
 required = true
 target = "<compression_type> in [ COMPRESSION = <compression_type> ]"
-note = "a valid data_type"
+note = "a valid word"
 
 [[obligation]]
 id = "sf.ddl.create-external-function.function-returns-api-integration-as.o068"

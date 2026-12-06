@@ -509,6 +509,18 @@ required = true
 target = "<copy-to-options> → WRITE_PARTITION_COLUMNS"
 
 [[obligation]]
+id = "dd.dml.copy.to.o055"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → true"
+
+[[obligation]]
+id = "dd.dml.copy.to.o056"
+kind = "alternative"
+required = true
+target = "<copy-to-options> → false"
+
+[[obligation]]
 id = "dd.dml.copy.to.o051"
 kind = "alternative"
 required = true

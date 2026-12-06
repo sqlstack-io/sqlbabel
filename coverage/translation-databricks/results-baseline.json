@@ -12715,9 +12715,7 @@
     "db.query.star.t001 cases/translation/query/star.all.pe.hand.toml#p001",
     "db.query.star.t002 cases/translation/query/star.all.pe.hand.toml#p002"
   ],
-  "unsigned_signoffs": [
-    "function-links"
-  ],
+  "unsigned_signoffs": [],
   "not_translatable": {
     "db.ddl.alter-catalog": "unity-catalog-objects",
     "db.ddl.alter-catalog-drop-connection": "unity-catalog-objects",

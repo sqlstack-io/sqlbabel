@@ -1,8 +1,3 @@
 # Link sign-offs left unsigned for now, each with its reason and the work whose sign-off removes it.
 # The list may only shrink: an entry the target branch does not list fails, and so does an entry whose
 # subject reviews/results.toml signs off at its current SHA-256.
-
-[[unsigned]]
-subject = "function-links"
-reason = "never reviewed"
-removed_by = "the review of the Databricks links"
