@@ -20,3 +20,10 @@ other_receipts_contradicted = [
 ]
 "dd.transaction_session.set.reset" = ["k57b1dfd6657a"]
 "dd.transaction_session.set.set-to" = ["k773cc02e3ae7"]
+
+[removed_cases]
+"dd.functions.utility.equi-width-bins.k742598556bc8" = "superseded, not contradicted: DuckDB's grammar now reads the documented lowercase false as the literal word, so this negative neighbour's corrected text ends in := false and has a new id and its own receipt"
+"dd.functions.utility.equi-width-bins.ke14a22e530db" = "superseded, not contradicted: DuckDB's grammar now reads the documented lowercase false as the literal word, so this negative neighbour's corrected text ends in := false and has a new id and its own receipt"
+"dd.functions.utility.equi-width-bins.ke4881a982448" = "superseded, not contradicted: DuckDB's grammar now reads the documented lowercase false as the literal word, so this negative neighbour's corrected text ends in := false and has a new id and its own receipt"
+"dd.functions.utility.equi-width-bins.kf1e148c81b8b" = "superseded, not contradicted: DuckDB's grammar now reads the documented lowercase false as the literal word, so this negative neighbour's corrected text ends in := false and has a new id and its own receipt"
+"dd.functions.utility.equi-width-bins.kf24f81d9ef04" = "superseded, not contradicted: DuckDB's grammar now reads the documented lowercase false as the literal word, so this negative neighbour's corrected text ends in := false and has a new id and its own receipt"

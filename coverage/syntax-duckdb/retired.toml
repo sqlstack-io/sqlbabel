@@ -208,3 +208,11 @@ ids = [
   "dd.query.select.o016",
   "dd.query.select.o017",
 ]
+
+[[retired]]
+retired_in = "fa62d2a857ef92f79b0c8eead5852a5379b0c49f"
+reason = "equi_width_bins's documented `nice := false` read the lowercase `false` as an operand named false; DuckDB's grammar now reads lowercase true and false as the literal words, so the default is fixed text and its omission is the negative neighbour dd.functions.utility.equi-width-bins.o013"
+ids = [
+  "dd.functions.utility.equi-width-bins.o009",
+  "dd.functions.utility.equi-width-bins.o010",
+]

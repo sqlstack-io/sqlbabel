@@ -25628,24 +25628,16 @@ target = "nice"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o009"
-kind = "required_operand_missing"
-required = true
-target = "false"
-note = "omit false"
-
-[[obligation]]
-id = "dd.functions.utility.equi-width-bins.o010"
-kind = "operand_type_class"
-required = true
-target = "false"
-note = "a valid operand"
-
-[[obligation]]
 id = "dd.functions.utility.equi-width-bins.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
+
+[[obligation]]
+id = "dd.functions.utility.equi-width-bins.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required false"
 
 [[obligation]]
 id = "dd.functions.utility.equi-width-bins.o012"
