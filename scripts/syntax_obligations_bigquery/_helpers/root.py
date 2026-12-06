@@ -8,6 +8,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+from scripts.grammar_obligations._helpers.shared_state import restored_shared_state
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import ReceiptView
 from scripts.syntax_obligations_bigquery._helpers.adapt import install, retired_ids
@@ -40,12 +41,13 @@ def _issued_ids(root: Path) -> set[str]:
 
 def plan(root: Path) -> dict[str, FamilyPlan]:
     """Every family's obligation rows and cases, as the build would write them."""
-    withdrawn: Withdrawals = install(root)
-    receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
-    return {
-        family: family_rows(root=root, family=family, receipts=receipts, withdrawn=withdrawn)
-        for family in FAMILIES
-    }
+    with restored_shared_state():
+        withdrawn: Withdrawals = install(root)
+        receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
+        return {
+            family: family_rows(root=root, family=family, receipts=receipts, withdrawn=withdrawn)
+            for family in FAMILIES
+        }
 
 
 def refuse_vanished(*, root: Path, planned: dict[str, FamilyPlan]) -> None:

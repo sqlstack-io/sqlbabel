@@ -106,3 +106,9 @@ class OneProcessTestCase:
     description: str
     files: tuple[str, ...]
     expected_code: int
+
+
+@dataclass(frozen=True)
+class RestoredStateTestCase:
+    description: str
+    expected_same: dict[str, bool]
