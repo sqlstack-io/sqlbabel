@@ -49,7 +49,7 @@ from scripts.grammar_obligations.constants import (
     WITHDRAWN_FILE,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
 
 
@@ -65,6 +65,7 @@ def canonical(value: object) -> str:
 
 def family_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     root: Path,
     evidence: Path,
     family: str,
@@ -74,7 +75,9 @@ def family_cases(  # noqa: PLR0913
     unpacked: frozenset[str] = frozenset(),
 ) -> tuple[list[Row], dict[str, set[str]], list[Row], set[str], set[str], set[str]]:
     """Cases, outcomes, arity cases, extremes, documented SQL, disputed positive obligations."""
-    numbered, trees, _, _, arity = family_obligations(root=root, family=family, unpacked=unpacked)
+    numbered, trees, _, _, arity = family_obligations(
+        config=config, root=root, family=family, unpacked=unpacked
+    )
     by_sql: dict[str, tuple[str, Rendered, list[str]]] = {}
     expected: dict[str, set[str]] = {}
     documented: set[str] = set()
@@ -83,7 +86,7 @@ def family_cases(  # noqa: PLR0913
     undisputed: set[str] = set()
     conflicts: list[str] = []
     for identifier, draft in numbered:
-        found: list[Rendered] = _rendered(draft=draft, trees=trees, family=family)
+        found: list[Rendered] = _rendered(config=config, draft=draft, trees=trees, family=family)
         if not found:
             raise ObligationError(f"{identifier}: no case could be rendered")
         for rendered in found:
@@ -127,6 +130,7 @@ def family_cases(  # noqa: PLR0913
     )
     if to_derive_one_option_per_case:
         return family_cases(
+            config=config,
             root=root,
             evidence=evidence,
             family=family,
@@ -316,13 +320,18 @@ def _arity_cases(
 
 
 def _rendered(
-    *, draft: Draft, trees: dict[str, list[tuple[Node, ...]]], family: str
+    *,
+    config: DialectConfig,
+    draft: Draft,
+    trees: dict[str, list[tuple[Node, ...]]],
+    family: str,
 ) -> list[Rendered]:
     if draft.spec is None:
         return []
     return submissions(
+        config=config,
         trees=trees[draft.form],
-        style=style_of(family=family, form=draft.form),
+        style=style_of(config=config, family=family, form=draft.form),
         spec=draft.spec,
         depths=draft.depths,
     )
@@ -527,6 +536,7 @@ def _observed_outcome(
 
 def settled_cases(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     root: Path,
     evidence: Path,
     family: str,
@@ -536,6 +546,7 @@ def settled_cases(  # noqa: PLR0913
 ) -> tuple[list[Row], list[Row], list[Row]]:
     """The merged cases with their receipts' stages, unscored arity cases, case marks."""
     generated, expected, arity, extremes, documented, disputed_positives = family_cases(
+        config=config,
         root=root,
         evidence=evidence,
         family=family,
@@ -623,6 +634,7 @@ def packet_text(cases: list[Row]) -> str:
 
 def family_outputs(  # noqa: PLR0913
     *,
+    config: DialectConfig,
     root: Path,
     evidence: Path,
     family: str,
@@ -632,6 +644,7 @@ def family_outputs(  # noqa: PLR0913
 ) -> tuple[list[Row], list[Row], list[tuple[Path, str | None]]]:
     """One family's cases and arity cases, and each of its files' text (None: no file)."""
     cases, arity, marked = settled_cases(
+        config=config,
         root=root,
         evidence=evidence,
         family=family,

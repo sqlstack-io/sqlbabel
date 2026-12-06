@@ -16,14 +16,14 @@ from scripts.grammar_obligations._helpers.cases import (
     run_database_setups,
     sync_outputs,
 )
-from scripts.grammar_obligations.models import ReceiptView
+from scripts.grammar_obligations.models import DialectConfig, ReceiptView
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_snowflake._helpers.rules import install
+from scripts.syntax_obligations_snowflake._helpers.rules import snowflake_config
 
 
 def run_cases(argv: list[str] | None = None) -> int:
     """Regenerate the cases of the named families and list those that need a capture."""
-    install()
+    config: DialectConfig = snowflake_config()
     arguments: argparse.Namespace = _parse_args(argv)
     receipts: ReceiptView = ReceiptView(
         phases=receipt_phases(arguments.receipts),
@@ -37,6 +37,7 @@ def run_cases(argv: list[str] | None = None) -> int:
     differing: list[Path] = []
     for family in arguments.families:
         cases, arity, outputs = family_outputs(
+            config=config,
             root=arguments.root,
             evidence=arguments.evidence or arguments.root,
             family=family,

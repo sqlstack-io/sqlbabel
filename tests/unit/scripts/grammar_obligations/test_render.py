@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from scripts.grammar_obligations._helpers.derive import derive_trees
+from scripts.grammar_obligations._helpers.dialect import shared_config
 from scripts.grammar_obligations._helpers.render import submissions
 from scripts.grammar_obligations.constants import ACTION_ALL_OPTIONS
 from scripts.grammar_obligations.models import Draft, FormStyle, Spec
@@ -47,14 +48,18 @@ STYLE: FormStyle = FormStyle(
 def test_given_a_written_clause_when_rendering_then_only_a_dropped_value_bypasses_it(
     test_case: ClauseTestCase,
 ) -> None:
-    drafts, trees, _ = derive_trees(form="sf.functions.f", grammar=[GRAMMAR])
+    drafts, trees, _ = derive_trees(
+        config=shared_config(), form="sf.functions.f", grammar=[GRAMMAR]
+    )
     found: dict[tuple[str, str], Draft] = {(draft.kind, draft.target): draft for draft in drafts}
     draft: Draft = found[(test_case.kind, test_case.target)]
     assert draft.spec is not None
 
     sql: tuple[str, ...] = tuple(
         case.sql
-        for case in submissions(trees=trees, style=STYLE, spec=draft.spec, depths=draft.depths)
+        for case in submissions(
+            config=shared_config(), trees=trees, style=STYLE, spec=draft.spec, depths=draft.depths
+        )
     )
 
     assert sql == test_case.expected_sql, test_case.description
@@ -74,7 +79,9 @@ def test_given_a_written_clause_when_rendering_then_only_a_dropped_value_bypasse
 def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_list_copies_its_item(
     test_case: DistinctListTestCase,
 ) -> None:
-    _, trees, _ = derive_trees(form="sf.functions.g", grammar=[test_case.grammar])
+    _, trees, _ = derive_trees(
+        config=shared_config(), form="sf.functions.g", grammar=[test_case.grammar]
+    )
     style: FormStyle = FormStyle(
         prefix="",
         suffix="",
@@ -86,7 +93,11 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
     sql: list[str] = [
         case.sql
         for case in submissions(
-            trees=trees, style=style, spec=Spec(ACTION_ALL_OPTIONS, 0), depths=()
+            config=shared_config(),
+            trees=trees,
+            style=style,
+            spec=Spec(ACTION_ALL_OPTIONS, 0),
+            depths=(),
         )
     ]
 
@@ -127,13 +138,19 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
 def test_given_distinct_list_items_when_a_list_continues_then_it_names_a_distinct_identifier(
     test_case: DistinctListTestCase,
 ) -> None:
-    _, trees, _ = derive_trees(form="sf.functions.g", grammar=[test_case.grammar])
+    _, trees, _ = derive_trees(
+        config=shared_config(), form="sf.functions.g", grammar=[test_case.grammar]
+    )
     style: FormStyle = FormStyle(prefix="", suffix="", terminate=False, distinct_list_items=True)
 
     sql: list[str] = [
         case.sql
         for case in submissions(
-            trees=trees, style=style, spec=Spec(ACTION_ALL_OPTIONS, 0), depths=()
+            config=shared_config(),
+            trees=trees,
+            style=style,
+            spec=Spec(ACTION_ALL_OPTIONS, 0),
+            depths=(),
         )
     ]
 
