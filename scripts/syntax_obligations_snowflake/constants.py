@@ -70,8 +70,8 @@ IDENTIFIER_NAMES: str = (
 )
 WORD_CLASS: str = "word"
 WORD_NAMES: str = (
-    r"^(interface|log_event_level|log_level|mfa_method|object_privilege|object_type_plural"
-    r"|operation_mode|partner_application|property|purpose|session_parameter)$"
+    r"^(compression_type|interface|log_event_level|log_level|mfa_method|object_privilege"
+    r"|object_type_plural|operation_mode|partner_application|property|purpose|session_parameter)$"
 )
 
 CASED_KEYWORD: re.Pattern[str] = re.compile(r"[A-Z][A-Z0-9]*_[A-Za-z0-9_]*")
