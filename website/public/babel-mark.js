@@ -251,7 +251,7 @@
 		kicks.sort((a, b) => a.at - b.at);
 	}
 	// A click on the empty background over the mark knocks it. The canvas itself takes no pointer
-	// events, so text selection still starts there; the terminal and text keep their clicks.
+	// events, so text selection still starts there; the playground and text keep their clicks.
 	document.querySelector('main').addEventListener('click', (e) => {
 		if (reduced.matches || !e.target.matches('main, .hero, .hero-text, .hero-visual')) return;
 		const box = canvas.getBoundingClientRect();
