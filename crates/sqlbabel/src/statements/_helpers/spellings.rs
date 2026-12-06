@@ -15,8 +15,8 @@ use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
 use crate::statements::constants::{
-    CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP, CAST_PREFIX,
-    JOIN_HINTS, SPELLING,
+    AS_KEYWORD, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER, CALL_WITHIN_GROUP,
+    CAST_CALLS, CAST_PREFIX, JOIN_HINTS, SPELLING,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -74,7 +74,7 @@ pub(crate) fn snowflake_cast_spellings(sql: &str) -> BTreeSet<String> {
                 let opener = position
                     .checked_sub(1)
                     .and_then(|previous| significant.get(previous));
-                if opener.is_some_and(|(_, name)| name == "CAST" || name == "TRY_CAST") {
+                if opener.is_some_and(|(_, name)| CAST_CALLS.contains(&name.as_str())) {
                     open.push(depth);
                 }
                 continue;
@@ -87,7 +87,7 @@ pub(crate) fn snowflake_cast_spellings(sql: &str) -> BTreeSet<String> {
                 continue;
             }
             TokenType::DColon => true,
-            _ => text == "AS" && open.last() == Some(&depth),
+            _ => text == AS_KEYWORD && open.last() == Some(&depth),
         };
         if !target {
             continue;

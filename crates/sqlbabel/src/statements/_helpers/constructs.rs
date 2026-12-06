@@ -28,7 +28,9 @@ use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spelling
 use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
-use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
+use crate::statements::constants::{
+    CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -187,7 +189,7 @@ fn sql_constructs(
         let written = snowflake_cast_spellings(sql);
         if !written.is_empty() {
             keys.retain(|key| {
-                !["NUMBER", "DECIMAL", "FLOAT", "DOUBLE", "VARCHAR", "STRING"]
+                !WRITTEN_CAST_TYPES
                     .iter()
                     .any(|name| key == &format!("{CAST_PREFIX}{name}"))
             });
