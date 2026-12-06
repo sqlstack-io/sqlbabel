@@ -135,11 +135,18 @@ required = true
 target = "[ <session_id> ]"
 
 [[obligation]]
-id = "bq.utility.bq-abort-session.o004"
+id = "bq.utility.bq-abort-session.o009"
 kind = "operand_type_class"
 required = true
 target = "<session_id> in [ <session_id> ]"
-note = "a valid operand"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.utility.bq-abort-session.o010"
+kind = "negative_neighbour"
+required = true
+target = "<session_id> in [ <session_id> ]"
+note = "an unquoted identifier in place of <session_id>"
 
 [[obligation]]
 id = "bq.utility.bq-abort-session.o005"
@@ -179,18 +186,18 @@ target = "<table_name>"
 note = "omit <table_name>"
 
 [[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o003"
+id = "bq.utility.bq-cancel-index-alteration.o018"
 kind = "operand_type_class"
 required = true
 target = "<table_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o016"
+id = "bq.utility.bq-cancel-index-alteration.o019"
 kind = "negative_neighbour"
 required = true
 target = "<table_name>"
-note = "a string literal in place of <table_name>"
+note = "an unquoted identifier in place of <table_name>"
 
 [[obligation]]
 id = "bq.utility.bq-cancel-index-alteration.o005"
@@ -200,18 +207,18 @@ target = "<index_name>"
 note = "omit <index_name>"
 
 [[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o006"
+id = "bq.utility.bq-cancel-index-alteration.o020"
 kind = "operand_type_class"
 required = true
 target = "<index_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o017"
+id = "bq.utility.bq-cancel-index-alteration.o021"
 kind = "negative_neighbour"
 required = true
 target = "<index_name>"
-note = "a string literal in place of <index_name>"
+note = "an unquoted identifier in place of <index_name>"
 
 [[obligation]]
 id = "bq.utility.bq-cancel-index-alteration.o008"
@@ -238,38 +245,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o012"
-kind = "identifier_class"
-required = true
-target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o013"
-kind = "identifier_class"
-required = true
-target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o014"
-kind = "identifier_class"
-required = true
-target = "<index_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.utility.bq-cancel-index-alteration.o015"
-kind = "identifier_class"
-required = true
-target = "<index_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "bq.utility.bq-jobs-cancel.o001"
 kind = "positive"
 required = true
@@ -283,11 +258,18 @@ target = "<job>"
 note = "omit <job>"
 
 [[obligation]]
-id = "bq.utility.bq-jobs-cancel.o003"
+id = "bq.utility.bq-jobs-cancel.o010"
 kind = "operand_type_class"
 required = true
 target = "<job>"
-note = "a valid operand"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.utility.bq-jobs-cancel.o011"
+kind = "negative_neighbour"
+required = true
+target = "<job>"
+note = "an unquoted identifier in place of <job>"
 
 [[obligation]]
 id = "bq.utility.bq-jobs-cancel.o004"
@@ -333,43 +315,70 @@ target = "<table_name>"
 note = "omit <table_name>"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o003"
+id = "bq.utility.bq-refresh-external-metadata-cache.o017"
 kind = "operand_type_class"
 required = true
 target = "<table_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o016"
+id = "bq.utility.bq-refresh-external-metadata-cache.o018"
 kind = "negative_neighbour"
 required = true
 target = "<table_name>"
-note = "a string literal in place of <table_name>"
+note = "an unquoted identifier in place of <table_name>"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o005"
+id = "bq.utility.bq-refresh-external-metadata-cache.o019"
 kind = "option_present"
 required = true
-target = "[ [ , <subdirectory_uri> , ... ] ]"
+target = "[ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o006"
+id = "bq.utility.bq-refresh-external-metadata-cache.o020"
 kind = "option_absent"
 required = true
-target = "[ [ , <subdirectory_uri> , ... ] ]"
+target = "[ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o007"
+id = "bq.utility.bq-refresh-external-metadata-cache.o021"
+kind = "alternative"
+required = true
+target = "{ <subdirectory_uri> [ , ... ] } → <subdirectory_uri> [ , ... ]"
+
+[[obligation]]
+id = "bq.utility.bq-refresh-external-metadata-cache.o022"
+kind = "required_operand_missing"
+required = true
+target = "<subdirectory_uri> in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+note = "omit <subdirectory_uri>"
+
+[[obligation]]
+id = "bq.utility.bq-refresh-external-metadata-cache.o023"
+kind = "operand_type_class"
+required = true
+target = "<subdirectory_uri> in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.utility.bq-refresh-external-metadata-cache.o024"
+kind = "negative_neighbour"
+required = true
+target = "<subdirectory_uri> in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+note = "an unquoted identifier in place of <subdirectory_uri>"
+
+[[obligation]]
+id = "bq.utility.bq-refresh-external-metadata-cache.o025"
 kind = "option_present"
 required = true
-target = "[ , <subdirectory_uri> , ... ]"
+target = "[ , ... ]"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o008"
+id = "bq.utility.bq-refresh-external-metadata-cache.o026"
 kind = "option_absent"
 required = true
-target = "[ , <subdirectory_uri> , ... ]"
+target = "[ , ... ]"
 
 [[obligation]]
 id = "bq.utility.bq-refresh-external-metadata-cache.o009"
@@ -390,26 +399,16 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "bq.utility.bq-refresh-external-metadata-cache.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <subdirectory_uri> [ , ... ] } in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+
+[[obligation]]
 id = "bq.utility.bq-refresh-external-metadata-cache.o012"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o013"
-kind = "identifier_class"
-required = true
-target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.utility.bq-refresh-external-metadata-cache.o014"
-kind = "identifier_class"
-required = true
-target = "<table_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.utility.bq-refresh-materialized-view.o001"
@@ -425,18 +424,18 @@ target = "<view_name>"
 note = "omit <view_name>"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-materialized-view.o003"
+id = "bq.utility.bq-refresh-materialized-view.o013"
 kind = "operand_type_class"
 required = true
 target = "<view_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.utility.bq-refresh-materialized-view.o012"
+id = "bq.utility.bq-refresh-materialized-view.o014"
 kind = "negative_neighbour"
 required = true
 target = "<view_name>"
-note = "a string literal in place of <view_name>"
+note = "an unquoted identifier in place of <view_name>"
 
 [[obligation]]
 id = "bq.utility.bq-refresh-materialized-view.o005"
@@ -461,22 +460,6 @@ id = "bq.utility.bq-refresh-materialized-view.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "bq.utility.bq-refresh-materialized-view.o009"
-kind = "identifier_class"
-required = true
-target = "<view_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "bq.utility.bq-refresh-materialized-view.o010"
-kind = "identifier_class"
-required = true
-target = "<view_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.utility.bq-show-graph-expand-schema.o001"

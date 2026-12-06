@@ -97,6 +97,9 @@ pub struct Snapshot {
     /// Every adopted row's case id, whatever its reason; none before all adopted rows were tracked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopted_rows: Option<BTreeSet<String>>,
+    /// Every required obligation the checker found, satisfied or not; held in memory, never written.
+    #[serde(skip)]
+    pub required_obligations: Option<BTreeSet<String>>,
 }
 
 /// `receipt-disagreements.toml`: receipted cases the parser contradicts today, case keys by form.
@@ -115,6 +118,9 @@ pub struct ReceiptDisagreements {
     /// Receipt case ids refused as syntax whose case was removed on purpose, each with its reason.
     #[serde(default)]
     pub removed_cases: BTreeMap<String, String>,
+    /// Forms the target branch's baseline claims that this branch does not, each with its reason.
+    #[serde(default)]
+    pub lost_forms: BTreeMap<String, String>,
 }
 
 /// One snapshot against a later one; coverage and catalogue changes kept apart.
@@ -161,6 +167,12 @@ pub struct SnapshotDiff {
     pub baseline_fields_missing: Vec<String>,
     /// Adopted rows marked former_orphan that the target branch neither lists as orphans nor adopted.
     pub former_orphans_unproven: Vec<String>,
+    /// Forms the target baseline claims that the head does not, without a `lost_forms` reason.
+    pub forms_lost_from_target: Vec<String>,
+    /// Obligations the target baseline satisfies that the head requires and lost, form unreasoned.
+    pub obligations_lost_from_target: Vec<String>,
+    /// `lost_forms` entries for a form the head claims or its catalogue does not have.
+    pub lost_forms_stale: Vec<String>,
 }
 
 /// One focus form: its uses and how far it is.

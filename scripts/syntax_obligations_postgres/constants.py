@@ -239,6 +239,7 @@ TYPE_FILLS: dict[str, str] = {
     '"char"[]': "'{a}'",
 }
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "pg.dml.copy.pre-9-0-from": {"copied_column_name": "c2"},
     "pg.functions.aggregate.grouping": {"group_by_expression(s)": "c"},
     "pg.functions.json.json-to-record": {"json": "JSON '{\"a\":1}'"},
     "pg.functions.json.json-to-recordset": {"json": "JSON '[{\"a\":1}]'"},

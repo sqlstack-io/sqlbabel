@@ -76,5 +76,14 @@ pub fn snapshot(
                 .map(|row| row.case_id.clone())
                 .collect(),
         ),
+        required_obligations: Some(
+            check
+                .forms
+                .iter()
+                .flat_map(|form| &form.obligations)
+                .filter(|obligation| obligation.required)
+                .map(|obligation| obligation.id.clone())
+                .collect(),
+        ),
     }
 }
