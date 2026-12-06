@@ -977,3 +977,427 @@ note = "Fixes-only check of bq-functions-015 at parser tree 7bae23f0, against ev
 "bq.functions.datetime.extract" = "b6ed5d030e4a21db200e5cceafc98d832a1137f8ee10922c3a7fd5dea57531d7"
 "bq.functions.time.extract" = "18505f4bbb0f8ef1d50181bf10d7ef01515031ff7da27fe1cbe89af88dc2d015"
 "bq.functions.timestamp.extract" = "d11287f61ed78a0bcd424d03aa876e5a38761542176d954396af8aaa2f8dc335"
+
+[[review]]
+id = "bq-functions-020"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aead-encryption.keys-rewrap-keyset",
+  "bq.functions.conversion.cast",
+  "bq.functions.dlp.dlp-key-chain",
+  "bq.functions.range.range-contains",
+  "bq.functions.range.range-sessionize",
+  "bq.functions.string.normalize",
+  "bq.functions.string.normalize-and-casefold",
+  "bq.functions.string.regexp-extract-groups",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Fixes-only check of the #508 changes requested (bq-functions-016 and -017), plus a full re-read. CAST: every target has an accepted case with a value its conversion rules take (o023 '2020-01-15' AS DATE, o024 DATE FORMAT 'YYYY-MM-DD', o042 TIMESTAMP AS STRING FORMAT ... AT TIME ZONE 'UTC', o056 AS TIMESTAMP FORMAT ... AT TIME ZONE 'UTC'); format and at_time_zone keep their own fields; the STRUCT \"\" field stands; the suppressed omit-format obligation on the TIMESTAMP branch withdraws the documented CAST ( 1 AS TIMESTAMP ). NORMALIZE and NORMALIZE_AND_CASEFOLD take NFKC, REGEXP_EXTRACT_GROUPS '(a)', RANGE_CONTAINS a DATE for value_to_find, all accepted. DLP_KEY_CHAIN's kms_resource_name and RANGE_SESSIONIZE's range_column and partitioning_columns are string literals with no identifier_class obligation. KEYS.REWRAP_KEYSET takes gcp-kms:// paths (o001 accepted); its identifier cases pass the KMS names as names, as the page's example does with DECLAREd variables and as the approved KEYS.KEYSET_CHAIN, NEW_WRAPPED_KEYSET and ROTATE_WRAPPED_KEYSET do; BigQuery refuses only the unknown name."
+
+[review.fingerprints]
+"bq.functions.aead-encryption.keys-rewrap-keyset" = "a193be74f08c44f80b30cf39b17e137f1e99dc04c2b333fb7cb28522809d14f5"
+"bq.functions.conversion.cast" = "9f143542d44a3874b3534bb2e93717abdc4111e08ec87e42c893565cc7764137"
+"bq.functions.dlp.dlp-key-chain" = "7c775937ab2b3cfcef4e5f5a84fe7f72532bb6cbbbcaf08a3616a7685dc8fecf"
+"bq.functions.range.range-contains" = "d132a85b2ceddb241db4ba67db9a388f123ce8cd223330715c750c5a5fe5fd48"
+"bq.functions.range.range-sessionize" = "9cb51e46ebb4ddf0ac892368b51bcd556b27adaa49250b9c8acaaf2c1b0f9bbb"
+"bq.functions.string.normalize" = "8eeac50521d85295ed0fa9203ac49b44621348c4ede86a1157f765f80a15cdf6"
+"bq.functions.string.normalize-and-casefold" = "75cf8080b8d853220048c2f73b9a0148ddad9558ebca7f8b82720f6f76e29a6c"
+"bq.functions.string.regexp-extract-groups" = "6643a0366ffa8d8979876388aa48b0e7f1586107972b08425d87c4aab580334e"
+
+[review.definitions]
+"bq.functions.aead-encryption.keys-rewrap-keyset" = "de46b142e28ed0b7832ec078ff267009f8c14cff2e0765f72a05404451a7b2c8"
+"bq.functions.conversion.cast" = "c95759ee790d649888cbf95d80589df1c4652f4ced35f443b80c138796d32601"
+"bq.functions.dlp.dlp-key-chain" = "71e7319156541cddec3c21237415d4774f33200d2951fe32a81e66d448336142"
+"bq.functions.range.range-contains" = "1045114e974538a6005825e40cba26adfdc142f1003296e9732fcb0eeef26977"
+"bq.functions.range.range-sessionize" = "b76b5c2a79c8ce41bdd1ecd1843a6cfc43f9de853e555de6fe97ef9601710fa6"
+"bq.functions.string.normalize" = "5769fd95028ce04a58d855fd0f2269cf641a9809577b2a8a7fa9b51ae31967e2"
+"bq.functions.string.normalize-and-casefold" = "b3884ce10c3c48a9c442f3cecdb8b2aeef8180475822b5da54ec8f57d108c1e5"
+"bq.functions.string.regexp-extract-groups" = "c6ee5eb4f5fe9a14fc6dded99001f04146426e9c25aa57a7ba80416fddf25022"
+
+[[review]]
+id = "bq-functions-021"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-advanced-weights",
+  "bq.functions.bqml.ml-arima-coefficients",
+  "bq.functions.bqml.ml-arima-evaluate",
+  "bq.functions.bqml.ml-detect-anomalies",
+  "bq.functions.bqml.ml-explain-forecast",
+  "bq.functions.bqml.ml-feature-importance",
+  "bq.functions.bqml.ml-feature-info",
+  "bq.functions.bqml.ml-forecast",
+  "bq.functions.bqml.ml-get-insights",
+  "bq.functions.bqml.ml-holiday-info",
+  "bq.functions.bqml.ml-predict",
+  "bq.functions.bqml.ml-principal-component-info",
+  "bq.functions.bqml.ml-principal-components",
+  "bq.functions.bqml.ml-recommend",
+  "bq.functions.bqml.ml-training-info",
+  "bq.functions.bqml.ml-transform",
+  "bq.functions.bqml.ml-trial-info",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Model functions on the session's fixture models, each called in FROM on a model of a kind its page names: ARIMA_PLUS m7 and ARIMA_PLUS_XREG m8 (ML.FORECAST, EXPLAIN_FORECAST, ARIMA_COEFFICIENTS, ARIMA_EVALUATE, HOLIDAY_INFO, DETECT_ANOMALIES with k-means m5), logistic m3 and tuned m4 (PREDICT, FEATURE_INFO, TRAINING_INFO, TRIAL_INFO, ADVANCED_WEIGHTS), PCA m6 (PRINCIPAL_COMPONENTS, PRINCIPAL_COMPONENT_INFO, KEEP_ORIGINAL_COLUMNS), TRANSFORM-trained m5 (ML.TRANSFORM) and contribution analysis m9 (GET_INSIGHTS); accepted. ML.PREDICT's reading (STRUCT optional, as the page's examples call it) matches the page. ML.FEATURE_IMPORTANCE and ML.RECOMMEND are refused only on Not found: Model, which ruling 8 accepts; their STRUCT option values have the documented types. Trees keep the MODEL and TABLE prefixes in table_argument.prefix, the backtick quoting of each name part, the subquery, and each STRUCT field under its name."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-advanced-weights" = "b273b188135f561d9381c12888d9a3f4c9955d1be11ad4220cedd2b6dcd59d2b"
+"bq.functions.bqml.ml-arima-coefficients" = "9dc28f3e5825b84bba29639e3b2984f90cc3bfddd1fbcffaaebf51947372e4a1"
+"bq.functions.bqml.ml-arima-evaluate" = "83b26c516717aa5330dc7e52369ea47841b903ed0149ca0cf6423c7476fa5944"
+"bq.functions.bqml.ml-detect-anomalies" = "0fab670600062a7a452215ce48de71eb8d3767c684fa6f7e3e7eb852b53a47e9"
+"bq.functions.bqml.ml-explain-forecast" = "2a93ebb19a4641097ad75ca73d49c969191cd74fc1ff6c7e970f869fc74ed3ba"
+"bq.functions.bqml.ml-feature-importance" = "ace563fd08b771e2badfab9d5d895509833f0d440bad477fff6ab52a6942b03e"
+"bq.functions.bqml.ml-feature-info" = "55865021cbdf34626a2b04ddefe36117ebb1ffc8a154f62216b4537e972741ec"
+"bq.functions.bqml.ml-forecast" = "eb08f8162d9f37e9f678141bebbaeff740d8055e98b9aff0b78baefb24dffc40"
+"bq.functions.bqml.ml-get-insights" = "b479b73c40dd107a28a47fd7f4b6018b287e8d1a8789867846169f19028e6a2f"
+"bq.functions.bqml.ml-holiday-info" = "e9f7c948298baa3656c2a82451bd58c0276b7e825a0c47ab859faffcedfb89fa"
+"bq.functions.bqml.ml-predict" = "bbe3572f4340c30c4c7e9ce5e8594ef85748c06d6b2975560511b10a11177fa6"
+"bq.functions.bqml.ml-principal-component-info" = "6d817b23fc891f951e19553c89515d0c4e7dd2e156a9f7cfaa350674a062a416"
+"bq.functions.bqml.ml-principal-components" = "17cc0d5cb6186cce67d60c32e4d138ba058df673837de96f39d32baa98bfa5b7"
+"bq.functions.bqml.ml-recommend" = "4b1a931902a36cae92eaa3471778c021f571f2b0b3c4a3f1aaf0946d49162970"
+"bq.functions.bqml.ml-training-info" = "c45877bd61a9cdbfcae011c12db9145255dadbe8e45080771fcc8b72b99726bb"
+"bq.functions.bqml.ml-transform" = "52258c864ab3f0e98dea0a7534a1fb2aaabe58737c2a9ef5b2c5cdc45f934f14"
+"bq.functions.bqml.ml-trial-info" = "4584cf452e6ab3dc34564e57373ee0ae7017909f916c14e93d828718deae55bd"
+
+[review.definitions]
+"bq.functions.bqml.ml-advanced-weights" = "050395db6acba6d3aa027564ca5b5dab6f9332a24654af68e6bd22f51fef8a36"
+"bq.functions.bqml.ml-arima-coefficients" = "93e138f48bf74f0a24012df5dbc72001864018dd8e3907dac360f8de1b0b8615"
+"bq.functions.bqml.ml-arima-evaluate" = "93d969625bfc631f5b71b24b9ed78b94f4963ddc190b679fbf226bcef7d27d65"
+"bq.functions.bqml.ml-detect-anomalies" = "67e3cc47c1720fb6c7c77835e478922e377d15ceaf9d614569023bd7ca8b7c79"
+"bq.functions.bqml.ml-explain-forecast" = "21b3cae255e3bd88df73517afe19c8f66b091c11251280ceec927aa306901624"
+"bq.functions.bqml.ml-feature-importance" = "bfa3345f36b51f142fa605c3f1a63fef8292db56f590d06c3ac98a0878111a41"
+"bq.functions.bqml.ml-feature-info" = "cee6809aaa33c101b00cab4906b0dadf50bd964b13fb18534184efe03bf49a35"
+"bq.functions.bqml.ml-forecast" = "b092b8d5430b5f1ca5de46e6b1023f2ebe49d9b86bb032676e737ae3e5e36c3f"
+"bq.functions.bqml.ml-get-insights" = "df7aea5b9dbbf10fe696cef85f8c42ca5ab23948e4d2d5f6d16ac1b58f26b484"
+"bq.functions.bqml.ml-holiday-info" = "41229ced1afb8fa06a55f6b784a2337560d0fae955921b19a557fdb5c4172bc8"
+"bq.functions.bqml.ml-predict" = "02c35b769666d7c17ca01530ec831bee14a4f15457329ad35afe5e2098bfec5b"
+"bq.functions.bqml.ml-principal-component-info" = "15b38666964b34575147de340f2677e527890d49040008c456f6067a6b6af9dc"
+"bq.functions.bqml.ml-principal-components" = "a6d4ec1ca52d55c532b365e9a7cb6daa2c3f8095d21a29981fdff2c4dabd6eae"
+"bq.functions.bqml.ml-recommend" = "4300c44dd36070e9ea3ee14626309f3daefe095c0407ae8e32c6fdf42dc2073b"
+"bq.functions.bqml.ml-training-info" = "9e251e591ea8dfa278aff7c508939c5257c332b322ed7bb7fc1017f90413d8f9"
+"bq.functions.bqml.ml-transform" = "4ed24004a7d61fb3148f22248754c9ac17fdc2972c984862bbdd7f3a5a25c44d"
+"bq.functions.bqml.ml-trial-info" = "733f3d6aed9adaba01c935e57cf7c2cf3e53eab21b46288581f5725b3b1231d8"
+
+[[review]]
+id = "bq-functions-022"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-bag-of-words",
+  "bq.functions.bqml.ml-bucketize",
+  "bq.functions.bqml.ml-convert-color-space",
+  "bq.functions.bqml.ml-correlation",
+  "bq.functions.bqml.ml-describe-data",
+  "bq.functions.bqml.ml-detect-change-points",
+  "bq.functions.bqml.ml-distance",
+  "bq.functions.bqml.ml-hash-bucketize",
+  "bq.functions.bqml.ml-imputer",
+  "bq.functions.bqml.ml-label-encoder",
+  "bq.functions.bqml.ml-lp-norm",
+  "bq.functions.bqml.ml-max-abs-scaler",
+  "bq.functions.bqml.ml-metrics",
+  "bq.functions.bqml.ml-min-max-scaler",
+  "bq.functions.bqml.ml-multi-hot-encoder",
+  "bq.functions.bqml.ml-ngrams",
+  "bq.functions.bqml.ml-normalizer",
+  "bq.functions.bqml.ml-one-hot-encoder",
+  "bq.functions.bqml.ml-quantile-bucketize",
+  "bq.functions.bqml.ml-resize-image",
+  "bq.functions.bqml.ml-robust-scaler",
+  "bq.functions.bqml.ml-seasonality",
+  "bq.functions.bqml.ml-standard-scaler",
+  "bq.functions.bqml.ml-tf-idf",
+  "bq.functions.bqml.ml-tfdv-describe",
+  "bq.functions.bqml.ml-tfdv-validate",
+  "bq.functions.bqml.ml-trend",
+  "bq.functions.bqml.ml-validate-data-drift",
+  "bq.functions.bqml.ml-validate-data-skew",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Preprocessing and analysis functions. Scalar and window forms (BUCKETIZE, HASH_BUCKETIZE, DISTANCE, LP_NORM, NGRAMS, NORMALIZER, RESIZE_IMAGE, CONVERT_COLOR_SPACE; IMPUTER, LABEL_ENCODER, the scalers, ONE_HOT and MULTI_HOT_ENCODER, QUANTILE_BUCKETIZE, BAG_OF_WORDS, TF_IDF with their OVER ( )) are accepted with documented values ('mean', 'most_frequent', 'bucket_ranges', 'GRAYSCALE', 'COSINE'); trees put OVER in a window_function. Table-valued analysis forms (CORRELATION, DETECT_CHANGE_POINTS, SEASONALITY, TREND, DESCRIBE_DATA, TFDV_DESCRIBE, TFDV_VALIDATE, VALIDATE_DATA_DRIFT and _SKEW, METRICS) are accepted in FROM over the time-series, key-driver and h1 fixtures with STRING and ARRAY<STRING> literals. Their identifier_class cases pass a quoted name where the page asks for a STRING or ARRAY<STRING> value, not a literal, so a name may stand there; BigQuery refuses only the unknown name, as with the KEYS functions."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-bag-of-words" = "863af292067961135b794fb502e30ce3bd2659e87b7bfb0c5a05988f06e352c4"
+"bq.functions.bqml.ml-bucketize" = "b0e410aa43749d7483b9b1ba7c012b906f8479db9183758abc542529dc643576"
+"bq.functions.bqml.ml-convert-color-space" = "e8a87167428cb65dec978613e55d92012b41d92bb9b854c2f2504c454b551fc9"
+"bq.functions.bqml.ml-correlation" = "b31a3cf9ff8aca9c7b126106ecb63f9b9451ab383d15314ca23b6b5ecaab15c8"
+"bq.functions.bqml.ml-describe-data" = "06cc705333cc1355b492da41ab84f5fccf14e0eb9801c515887bc7b6cd4104b3"
+"bq.functions.bqml.ml-detect-change-points" = "817544754b8dc59bfe8e7a595b53b6b845bf6583b4382364549800cf5b5ac325"
+"bq.functions.bqml.ml-distance" = "0c89e196e3da6707c4e3df5bb1746d7c34f27e3aed4e828084edb132195f451a"
+"bq.functions.bqml.ml-hash-bucketize" = "b0c6c78f57d4b5ece882368f96feda975c8c2dc1a5479da2c7df22f0724c43c6"
+"bq.functions.bqml.ml-imputer" = "fa5749fe3ed913a95d47312d04f3791224f67fd557b3443639da7e727bfb8813"
+"bq.functions.bqml.ml-label-encoder" = "5bdd6c1784e2a7c75596154d0377812ff0cd476040e4f895dab4c1e692ca3771"
+"bq.functions.bqml.ml-lp-norm" = "d603b68ebcaf7a42128d1511e625843e903524c39bd685775c45e60b42949815"
+"bq.functions.bqml.ml-max-abs-scaler" = "262b99a37c7d69fd4d81578d5b77c8bd1790ceae9d6ed36a3591d19aaef214f5"
+"bq.functions.bqml.ml-metrics" = "f0d8ae74c6a5b469c4dc771157b4731a880c03720c4c33e737c74eb74686b340"
+"bq.functions.bqml.ml-min-max-scaler" = "779a3c51a8790d7985f63cac49f02043710b9e1337c96c7690ab82be0d69b9e7"
+"bq.functions.bqml.ml-multi-hot-encoder" = "74cb7e27f13dcab3c9c082b973f03bb36716430a53b4b4b3f935a0393173daea"
+"bq.functions.bqml.ml-ngrams" = "ea43347abb19b26811a162970d5869b45e5f635bf120f38be9435cd4f3b9ec8d"
+"bq.functions.bqml.ml-normalizer" = "783b054eed59aaebe0361f6ee6a74b67eb24fc33508a1523455368a10110341f"
+"bq.functions.bqml.ml-one-hot-encoder" = "8599f271f8762bf27f282744a26dc4fda6da1aab879715f47368ee067ef4e5a6"
+"bq.functions.bqml.ml-quantile-bucketize" = "390e48739d255459a760640f6b25b07fc74822d93eefb425eca6e55666513ad2"
+"bq.functions.bqml.ml-resize-image" = "6a722601801585885e1f89267eb7683089a6986713c916fd95cb39719b404fb2"
+"bq.functions.bqml.ml-robust-scaler" = "0e54c18da3fbffdf0404e7bf2f743b1a1095995f350c200d6bfa76e58fce4052"
+"bq.functions.bqml.ml-seasonality" = "407d8b3a15bec7735c253114de87cd752bb9fbf5ede05cf4fa51ff416781b453"
+"bq.functions.bqml.ml-standard-scaler" = "cdb99d617343c159fa16ca316b5a67c108e359e4fb424ac197fabac431c53d18"
+"bq.functions.bqml.ml-tf-idf" = "da9b729c47344a746c41dd45e28c6f8ddbbcedfbe636aab136ba8f2bf7bdd73d"
+"bq.functions.bqml.ml-tfdv-describe" = "c7685c8ac6c61ed436824d263183e938d04c1f8a94963b4dd6b3b0bc9d5b299a"
+"bq.functions.bqml.ml-tfdv-validate" = "bc2a1a9e017052e58bec618494a4057e597f700bceba06c46092aea84c8b216c"
+"bq.functions.bqml.ml-trend" = "544dca879155910b2b26f2b182754143b9d5a020b6c213c898fb317987e91139"
+"bq.functions.bqml.ml-validate-data-drift" = "3eb20fb110affbd3d5a3d023265b5b41b61b825938323fd8475fa65d7f7dc1dc"
+"bq.functions.bqml.ml-validate-data-skew" = "d38270074a8e5051ceea578553e9239b1d7836d005e59a73f615559407be3d20"
+
+[review.definitions]
+"bq.functions.bqml.ml-bag-of-words" = "877135ce3e117d61eb001314761439c7c830d4902d5edb764575b41db33530ad"
+"bq.functions.bqml.ml-bucketize" = "34f1642a7d564e6c3723935fb251888857c9be7edbc73a87da23e14d2639893c"
+"bq.functions.bqml.ml-convert-color-space" = "d3498fc3d4bc7b3cfdda09351585e80bfaa35342062bfe1da1071dde2cc69c30"
+"bq.functions.bqml.ml-correlation" = "7633edb975876d4a73d044a13f4f4c4a796a10c31789e74e4e5d12eedb3e90b2"
+"bq.functions.bqml.ml-describe-data" = "8647a37bb65b4aaff1227bd703c902bc283ffbc77be4971e512848abe275b8ec"
+"bq.functions.bqml.ml-detect-change-points" = "116c7dad1872fe76bebfd1fb4b0ef66f16cdd7f289fba20bac81bb30243f3473"
+"bq.functions.bqml.ml-distance" = "b4ce5bee9521d79ea0fa638a39a697e139462c55b917acb5edeecd8432707313"
+"bq.functions.bqml.ml-hash-bucketize" = "cc0b7c00c38938ca3eca4bae6b7efcb72488f10fa4c3487147da13c774f1e4ce"
+"bq.functions.bqml.ml-imputer" = "1ba35bbe07161748f45c7351df4bd7d43fda3b763fb6befc8246b3ae082fcec7"
+"bq.functions.bqml.ml-label-encoder" = "6c1e3224664d72f962525684cb2e1fd3165f08edb2522e837bdadb54aacac18d"
+"bq.functions.bqml.ml-lp-norm" = "8a04d9f7b1c3ca4920591108bfb39dd18e0165bbc545d3c617d3097160430f73"
+"bq.functions.bqml.ml-max-abs-scaler" = "b55636de3858fc2beab183db33e24e64315201a73501715c87c39ee86f868f92"
+"bq.functions.bqml.ml-metrics" = "2ecc05c8d8cc1eb1ea9ee7a0650946abbc79a2a96f2ed77c071d2ad6d6cd944f"
+"bq.functions.bqml.ml-min-max-scaler" = "1bad4ad0ace159536d670b14b456f9c4087863389625d079fe349376a5610f40"
+"bq.functions.bqml.ml-multi-hot-encoder" = "cd6a62a46db90515748851e1cc91fc755d17c45801b42a0d77ad509e0126d7fc"
+"bq.functions.bqml.ml-ngrams" = "b7826132ca8f2fc987c8eae0d643671fa4e4373aca751a43c03bc8936461a917"
+"bq.functions.bqml.ml-normalizer" = "718e5cb68c33dd3051251f48662e5ff7ee07f1c317b186c4be59e28b9ec550eb"
+"bq.functions.bqml.ml-one-hot-encoder" = "b2a172b7cdf71c16ae7940072521a549ee748af3b2dd638ac981db5433b63d33"
+"bq.functions.bqml.ml-quantile-bucketize" = "2ce05c9ef7b3cdf83310e71839e012833416188d6275776581f829481f549356"
+"bq.functions.bqml.ml-resize-image" = "bf1072f4ad2d4452d9fc8155fdf04d36434b0aabc996ada08a2f3c4510807c55"
+"bq.functions.bqml.ml-robust-scaler" = "8e8f91d51a9792e276b9dd78343ce9657f68426501616dc3974a89fcd13b048a"
+"bq.functions.bqml.ml-seasonality" = "8e002765905ab61a597a172fdc2a7db73bb7be91b2082087b4cb81a7637d90fc"
+"bq.functions.bqml.ml-standard-scaler" = "5919d67076e563d532501582811dbac8b63df66ecaf94351095792446ee788db"
+"bq.functions.bqml.ml-tf-idf" = "623ab7ddf1e7699c732c2d43fbde8740284375c3422df7aba4b5306caf5f25c1"
+"bq.functions.bqml.ml-tfdv-describe" = "6fe65e4bc363b4e95d1f6f5b9c80efda9a209b82dac137faeb32744bd783ff85"
+"bq.functions.bqml.ml-tfdv-validate" = "1e17690e1c43e12a95eaf537be31abeb0f89b77c3449d989d4c9f695866965b8"
+"bq.functions.bqml.ml-trend" = "171402d42dfc2d5e188592d645f151f48ddc584336f6bc3e6db235c614696697"
+"bq.functions.bqml.ml-validate-data-drift" = "3e5475188e6ff4b39252a1eae3c8a0f138a1e6b1663115a735cae03adf85fdd1"
+"bq.functions.bqml.ml-validate-data-skew" = "f9b84c38ecaf7fdfecb6016e9968eeb027b106fc5c205335e55833dceafdf516"
+
+[[review]]
+id = "bq-functions-023"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-agg",
+  "bq.functions.bqml.ai-causal-effect",
+  "bq.functions.bqml.ai-chunk-document",
+  "bq.functions.bqml.ai-count-tokens",
+  "bq.functions.bqml.ai-embed",
+  "bq.functions.bqml.ai-evaluate",
+  "bq.functions.bqml.ai-generate",
+  "bq.functions.bqml.ai-generate-bool",
+  "bq.functions.bqml.ai-generate-double",
+  "bq.functions.bqml.ai-generate-int",
+  "bq.functions.bqml.ai-rank",
+  "bq.functions.bqml.ai-similarity",
+  "bq.functions.bqml.ai-translate",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. AI functions over connections and tables. AI.AGG sits in an aggregate position with DISTINCT kept. AI.EMBED, AI.GENERATE and its BOOL, DOUBLE and INT forms, AI.SIMILARITY and AI.TRANSLATE reach analysis and are refused only for the missing connection or an AI API that is not enabled; ruling 8 accepts that. AI.TRANSLATE's model_name is a STRING value ('nmt' accepted), so its identifier cases may pass a name. AI.CAUSAL_EFFECT (all options accepted, o041), AI.COUNT_TOKENS, AI.EVALUATE and AI.CHUNK_DOCUMENT (URI, TABLE and query branches, INPUT_TABLE read as a placeholder as its argument list says) are accepted in FROM. AI.RANK, the re-pin's new form, is accepted in FROM with TABLE and query inputs, its column and query as STRINGs and model => 'semantic-ranker-default@latest' (the printed 'model' copied as printed). Trees keep named arguments by name and TABLE prefixes."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-agg" = "f5e16972418ed27a80b215457688de2cec646aab347ececa60f0f6cf13e9e365"
+"bq.functions.bqml.ai-causal-effect" = "95fd5976dfdd832f0ad625d96eb7c560be7723bc654055abc4b5fd5d5eaa90c6"
+"bq.functions.bqml.ai-chunk-document" = "407a1516d4509a8876c26db91856bfaf380e5e130ef85768291ab206ff7d299b"
+"bq.functions.bqml.ai-count-tokens" = "a3c442e556faf31abaf5cae05f69b5d1402585182d459265517bb2ddb97cb7f6"
+"bq.functions.bqml.ai-embed" = "5e50e8ac7b0d98433c6c752a4011c72faedcbc0e18e89a62ed057bfc1a7d9c4b"
+"bq.functions.bqml.ai-evaluate" = "06f998f55d760dd56b90758d3f2131019f42a96e8dec1d19f213b7b567ca6c15"
+"bq.functions.bqml.ai-generate" = "9bf22f6436dbb09544de5314337c4417f015b24adc9efeb626d55438ca906a2e"
+"bq.functions.bqml.ai-generate-bool" = "8ed8796ebada3c37129613d839464cd24ce77673b7adf44272883f63b1df20ac"
+"bq.functions.bqml.ai-generate-double" = "8b59c46d81e0b8317c223c669a30c03803be1d4cad20e2d3f5e0723f7207e676"
+"bq.functions.bqml.ai-generate-int" = "7e86ddc204184b77c5671836380271b7fc6880a7506a0afb3b1a04ea90879c39"
+"bq.functions.bqml.ai-rank" = "3b3ed8625ab920c7edc3c9d93d9ce9b8ebfe70820c80157b3934b537675e1a88"
+"bq.functions.bqml.ai-similarity" = "98df7e42a344aa293db0775daa0581536af58bd3f439402250a088a4794c7ec2"
+"bq.functions.bqml.ai-translate" = "527fb0590819deec117925654e067d8f816ae797fb76e74fa99346532d15203d"
+
+[review.definitions]
+"bq.functions.bqml.ai-agg" = "7612648bca80bfa860f36ae346f8edc92c50a93c3ab7cf3bd1b970e10121ad80"
+"bq.functions.bqml.ai-causal-effect" = "68264f8737412b0575f47990500c8e18047d99271b633ad1d13058bbf43226c5"
+"bq.functions.bqml.ai-chunk-document" = "a102a8e39d0121b40a08f2fe4be870240ae296506318a6b1990446f27fe2f54a"
+"bq.functions.bqml.ai-count-tokens" = "b65e36bc4590ad5bc38302c28c414739cbc5068a6dae85e444f1ff1f9a5b284b"
+"bq.functions.bqml.ai-embed" = "2a3dc5de54b8feeea4a694c5a9302be17cb6c526a5ed73e27ff53d8db2a2491e"
+"bq.functions.bqml.ai-evaluate" = "d141e5e36d27cb56418f3e2546404e0abc5397f95a0e413100e312028698cf52"
+"bq.functions.bqml.ai-generate" = "67c7f052e1a4ee0ee7ce8b49b567d7dadc4798d1b640758050ffcc6f234e65ff"
+"bq.functions.bqml.ai-generate-bool" = "c55383eff7c722182e62d25be18099c3b54526a0c1b3d341eb1f4d473d5aab80"
+"bq.functions.bqml.ai-generate-double" = "9a93c6a0fa915a3814c6525ca1e87f2d72460d080e1261853f677138c085b6cb"
+"bq.functions.bqml.ai-generate-int" = "2294bdefee3c0156c8ca148df552cf6b944b1015a4040640f3cf26be21913b98"
+"bq.functions.bqml.ai-rank" = "8be4c10e9ba50d071fb4a205a5b1bcad56721f085cf4bdba7a7a00f6697d066f"
+"bq.functions.bqml.ai-similarity" = "65c9ae5d6927667713e5190c47f52146191542c7fc718add0ab29ba9ec42a59a"
+"bq.functions.bqml.ai-translate" = "efaaaae9b719e7fcc6b5a7114aad8b544de7ccf6f1c1618485a22ae15bf3ccad"
+
+[[review]]
+id = "bq-functions-024"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.agg",
+  "bq.functions.objectref.obj-get-access-url",
+  "bq.functions.objectref.obj-list",
+  "bq.functions.search.search",
+  "bq.functions.table-functions-built-in.external-object-transform",
+  "bq.functions.text-analysis.bag-of-words",
+  "bq.functions.text-analysis.text-analyze",
+  "bq.functions.text-analysis.tf-idf",
+  "bq.functions.vectorindex.vector-index-statistics",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. SEARCH (every json_scope and analyzer alternative, analyzer_options JSON), TEXT_ANALYZE, BAG_OF_WORDS and TF_IDF (with OVER ( )), VECTOR_INDEX.STATISTICS in FROM, AGG over GRAPH_EXPAND in an aggregate position, OBJ.GET_ACCESS_URL (INTERVAL 45 MINUTE kept as value and unit), OBJ.LIST with and without its authorizer, and EXTERNAL_OBJECT_TRANSFORM over the object table ot1 with ['SIGNED_URL']: all accepted; identifier cases on table names are refused only as Not found or must be qualified. The receipts tool's object-table fixture admits only CREATE EXTERNAL TABLE in the run dataset WITH CONNECTION the declared connection, object_metadata 'SIMPLE' and gs:// uris; ten tests refuse every other shape."
+
+[review.fingerprints]
+"bq.functions.aggregate.agg" = "6577789cd7162c073fdeba98b1348902968b2000f7b951cf27c934fcef6403dc"
+"bq.functions.objectref.obj-get-access-url" = "655cf1c2a70c815ab1c081f19d1670d9f493bf346b85730397f61c553ec9eb97"
+"bq.functions.objectref.obj-list" = "55e73b90066b47997dd7d2d07ef3347466077dd11f457c470979860c5aac9fba"
+"bq.functions.search.search" = "b5b78bf3c23799be458ce0078f2930ae5afb3a7188c607da3af7c728ac89e722"
+"bq.functions.table-functions-built-in.external-object-transform" = "d89034f331a22f148e01caa1ad00bd97103305442995a9504bf5647c5165b27e"
+"bq.functions.text-analysis.bag-of-words" = "203d8c0c35fc24573d1bfa0b6236f456323a942460d9d70648212164871ecfec"
+"bq.functions.text-analysis.text-analyze" = "7aa8a36b936aac001b9e9628e984af04308abaee62be007dae0d98ed361b3e92"
+"bq.functions.text-analysis.tf-idf" = "32c420c7a427aa14e28fbe9ca9f37d7ca58d7f6fd074bb0d5d84d3e1eb0cadd7"
+"bq.functions.vectorindex.vector-index-statistics" = "609f888f43666ab5e0d79d2a7c593cf8b634739244fbd55868ff79327733a034"
+
+[review.definitions]
+"bq.functions.aggregate.agg" = "ea849156aa8deb497220d6ace7964d1d13028c98534f28661af5077c0fe7e8d0"
+"bq.functions.objectref.obj-get-access-url" = "8481f28d091ba0d6fb97a15cf7354b977c3ad3684899c511059dc6de3f4b534a"
+"bq.functions.objectref.obj-list" = "cae14a81247843fed672d7d1f7d93ba9f01175fa217ac1b5eb7b2b2bc35e779e"
+"bq.functions.search.search" = "ac07f7a581ab23a421e5347d1c725fa45d5b55710a704ce9bf47d271df87ba4a"
+"bq.functions.table-functions-built-in.external-object-transform" = "dc75759dff2447b5da63d9cc494b799c70abc37d1ba0cff620ea21bdca1096c2"
+"bq.functions.text-analysis.bag-of-words" = "2b75bad8841ef342c434737bc0c9041783fe2c8f8820e46a213e948b9ebef5c7"
+"bq.functions.text-analysis.text-analyze" = "ced028652637ba50eb430d2fc9f3f019e4bbae19a1b985f6c3d6c175e5fa046a"
+"bq.functions.text-analysis.tf-idf" = "0deb04de0c76018985c5d5ad7626c2666c0f39c4eba25a2963296364a6b0e029"
+"bq.functions.vectorindex.vector-index-statistics" = "f04b3b17356db1fa3b8e27401a39e4c4bf1c39945db4d6ee3b4b255ad7303054"
+
+[[review]]
+id = "bq-functions-025"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-classify",
+  "bq.functions.bqml.ai-detect-anomalies",
+  "bq.functions.bqml.ai-forecast",
+  "bq.functions.bqml.ai-key-drivers",
+  "bq.functions.bqml.ai-predict",
+  "bq.functions.bqml.ml-confusion-matrix",
+  "bq.functions.bqml.ml-evaluate",
+  "bq.functions.bqml.ml-explain-predict",
+  "bq.functions.bqml.ml-reconstruction-loss",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (b): an option or use is shown only in a case BigQuery refuses, or on a fixture of a kind the function does not take. bqml.ai-detect-anomalies: o020-o037 (model, id_cols, anomaly_prob_threshold, context_window, target_start_timestamp) have only the all-options case k26f55b843297, refused: 'does not accept the arguments target_start_timestamp or target_last_n_points when two tables are provided'. Each option needs an accepted case of its own. bqml.ai-forecast: Univariate o008-o033 and o100 rest only on k964ab22bd43e, which passes id_cols => 'c1' where the page wants ARRAY<STRING> and sets horizon with forecast_end_timestamp, which the page forbids; refused 'No matching signature for AI.FORECAST'. bqml.ai-key-drivers: o011, o014, o015, o018, o019, o022 and o034 have only k679001eee8e6 (min_apriori_support => 0.1 , top_k => 10), refused 'Only one of min_apriori_support and top_k can be set'. bqml.ai-predict: The fixture t1 has no label column, so o001 TABLE t1 , TABLE t2 and every ( PREDICTION_QUERY ) case (o036, o040) are refused 'Label column \"label\" not found in training table'; no prediction-query case is accepted. bqml.ml-explain-predict: APPROX_FEATURE_CONTRIB applies to boosted tree and random forest models only, yet o047 and o055 run on logistic m3 and are refused 'Invalid table-valued function ML.EXPLAIN_PREDICT'; o053's only case writes THRESHOLD twice. bqml.ml-reconstruction-loss: The page takes an autoencoder model; every valid case (o001, o003, o004, o007, o014) uses PCA m6 and is refused 'Invalid table-valued function ML.RECONSTRUCTION_LOSS'. bqml.ml-evaluate: o214 and o230 fill TASK_TYPE (a STRING) with INT, refused 'Unrecognized name: INT'; o218 and o220 fill TEMPERATURE and TOP_P with v1, refused 'Unrecognized name: v1'; PERFORM_AGGREGATION, HORIZON and CONFIDENCE_LEVEL (o190, o192, o194) run only on logistic m4, never on the ARIMA_PLUS m7 they are documented for. The page's example ML.EVALUATE(MODEL `mydataset.mymodel`) omits the STRUCT the grammar requires. bqml.ml-confusion-matrix: o035's only case ML.CONFUSION_MATRIX ( MODEL ...m4 , STRUCT ( ) ) is refused 'argument 2 must be a relation'; a STRUCT without a TABLE or query first is never accepted, and o037 and o043 rest on the same shape. bqml.ai-classify: o012, and o002, o009, o013-o028 and o040, rest only on ka01a61f348e8 with examples => [ ( 'pear' , 'fruit' ) ], refused 'The examples argument to ai.classify must be an array of struct with two fields'."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-classify" = "6b1aeceb38bcc105a2443b793ed516c07842277f4f5b704d76c89f8513988358"
+"bq.functions.bqml.ai-detect-anomalies" = "cf6778a65572011aebdaeff5c933ad052030ce7b3d9f8efa2e9c3519f2b28fda"
+"bq.functions.bqml.ai-forecast" = "1aa21ce5a2912499f655108a3a7d3c01be533f723834f824ae7e8ce9fc061a2e"
+"bq.functions.bqml.ai-key-drivers" = "e53d5427194c9ec7ffe464ad5ad9391cac7a62a5e2612cd39797077935642df7"
+"bq.functions.bqml.ai-predict" = "32c3944243b21e788953b24f7fbf4ef53602d4288752ae472d568b0e7f6b7284"
+"bq.functions.bqml.ml-confusion-matrix" = "2f34086cc6d31d0adff51c8c65cc8f30e962f3aed3299abe855ae8b4acceeb24"
+"bq.functions.bqml.ml-evaluate" = "12e4b8269d3ea8a2a1ba9f59885d38eaf14769e84e2292abf9ab533a9b6063c1"
+"bq.functions.bqml.ml-explain-predict" = "cbf6ed312a33b2d134f4d3a93008280f8d8d7c31b1a82727aff93707e67d1adc"
+"bq.functions.bqml.ml-reconstruction-loss" = "f8dfde646a27180b8658367a4aed3d03122841e6bb9770d4bf1a18dde2259bb6"
+
+[review.definitions]
+"bq.functions.bqml.ai-classify" = "c0a3fa1dcdef6e2c083ffcb8eb06f26eb89ec87418a8f731da8ba21cce5b6775"
+"bq.functions.bqml.ai-detect-anomalies" = "17dce13ef6182aa382d48a3e722a3330b00e9b39026b486220368f5e784e87ae"
+"bq.functions.bqml.ai-forecast" = "8ae321c13e46a2f2083f0f259d68da05ef8873a4ec9258562e1cf38ce8986197"
+"bq.functions.bqml.ai-key-drivers" = "278b5de649e2d700297133bd6c29d9abac014da41ac8d3940c45e681310f7321"
+"bq.functions.bqml.ai-predict" = "654ad32fcfcf54aa79dce714e2e2c6ef2e297719847c29e4fd75423ba775c743"
+"bq.functions.bqml.ml-confusion-matrix" = "67fb01b4d09fe7bb3b503f4ec24d14747fb0c63064f10e945219f0d57b54ecdf"
+"bq.functions.bqml.ml-evaluate" = "c0dc5bd0e15f520bda9d86100f40f16cd1f33e54ed5e2f7e52b187745ba12b0c"
+"bq.functions.bqml.ml-explain-predict" = "da2ae1a6c583228cc69dad11439e3970ace8803436c7207997d6eebd7c9af65a"
+"bq.functions.bqml.ml-reconstruction-loss" = "661b860325013b691b9fe340bbb05dd6c0acc0dfd2df6cf68c68ff40cf54411d"
+
+[[review]]
+id = "bq-functions-026"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ml-centroids",
+  "bq.functions.bqml.ml-entity-features-at-time",
+  "bq.functions.bqml.ml-features-at-time",
+  "bq.functions.bqml.ml-global-explain",
+  "bq.functions.bqml.ml-roc-curve",
+  "bq.functions.bqml.ml-weights",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (a): the grammar requires a part the page shows can be left out, or reads a typed value as keywords. bqml.ml-centroids: The page's example ML.CENTROIDS(MODEL `mydataset.my_kmeans_model`) omits the STRUCT the grammar requires, and no reading makes it optional, as ML.PREDICT's does. bqml.ml-global-explain: The page's example ML.GLOBAL_EXPLAIN(MODEL `mydataset.mymodel`) omits the STRUCT the grammar requires, and no reading makes it optional, as ML.PREDICT's does. bqml.ml-weights: The page's example ML.WEIGHTS(MODEL `mydataset.mymodel`) omits the STRUCT the grammar requires, and no reading makes it optional, as ML.PREDICT's does. bqml.ml-roc-curve: The argument list says 'If you don't specify either TABLE or QUERY_STATEMENT, ML.ROC_CURVE computes ...', but the grammar requires { TABLE <..> | ( <QUERY_STATEMENT> ) }. bqml.ml-features-at-time: TIME => TIMESTAMP, NUM_ROWS => INT64 and IGNORE_FEATURE_NULLS => BOOL keep the value types as keywords (o018, o020, o022: 'the form without its required TIMESTAMP/INT64/BOOL'); the page says 'a TIMESTAMP value' and so on, so they are placeholders, as AI.PREDICT's reading makes its words. bqml.ml-entity-features-at-time: NUM_ROWS => INT64 and IGNORE_FEATURE_NULLS => BOOL keep the value types as keywords (o023, o025); the page types values there."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-centroids" = "77214cfe83409123e9d1abcddd89efebe902590345b0f3f91694a9f3c5259f0f"
+"bq.functions.bqml.ml-entity-features-at-time" = "6dd1cd4697f4891f7689a34dce50e173b3b4232372437e73a38838569f54fe65"
+"bq.functions.bqml.ml-features-at-time" = "3ec465bf33bf61fdf60b40090721a0cac1a8dbe8a378a0b6b50d7a04bafc044f"
+"bq.functions.bqml.ml-global-explain" = "5fe4bd146ba94188e7f675da4768b512fd317448641a66591ca0e753c92b2906"
+"bq.functions.bqml.ml-roc-curve" = "380440508488c63645295b38da680d8899e7bb04e8531634e71ca4dc2536c2b6"
+"bq.functions.bqml.ml-weights" = "6c6dc09e68dbfaa177c3e54291f52f59bfe4672c95aa78773dbf3f06b3fb62dc"
+
+[review.definitions]
+"bq.functions.bqml.ml-centroids" = "1fe104017ae15cfa011706cb7fd393dfa66a2ec45c226ec319d35acfef7ca715"
+"bq.functions.bqml.ml-entity-features-at-time" = "b85ec04a2ca3a24e422e3cbac4eb1b55c6ef6f0421eb4e816de88c382ceef48e"
+"bq.functions.bqml.ml-features-at-time" = "c778b42ee13a82a06bc936b9f4f4c7bea99ea7d378ba939b9cd4be729f8caec3"
+"bq.functions.bqml.ml-global-explain" = "c0f1061a1555b36ba5fdbc0375612980f64c16a56ed17378e0fc40f3a8b59f28"
+"bq.functions.bqml.ml-roc-curve" = "0e4ed81478777f4ea42969dc5ce8899e269907ff0722c0e162a2ff33105a6dc9"
+"bq.functions.bqml.ml-weights" = "6b92916752fc20f6e5f4ca683e239acdf868eda580ba7c81b57cf6ac8679fb66"
+
+[[review]]
+id = "bq-functions-027"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T06:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-generate-embedding",
+  "bq.functions.bqml.ai-generate-table",
+  "bq.functions.bqml.ai-generate-text",
+  "bq.functions.bqml.ai-search",
+  "bq.functions.bqml.ml-annotate-image",
+  "bq.functions.bqml.ml-generate-embedding",
+  "bq.functions.bqml.ml-generate-text",
+  "bq.functions.bqml.ml-process-document",
+  "bq.functions.bqml.ml-transcribe",
+  "bq.functions.bqml.ml-translate",
+  "bq.functions.bqml.ml-understand-text",
+  "bq.functions.federated-query.external-query",
+  "bq.functions.search.vector-search",
+]
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (c): a documented option value is filled with a name, a type name or a placeholder word, so no valid case shows a documented value; Not found: Model hides most of these from BigQuery. bqml.ai-generate-embedding: TASK_TYPE is 'a STRING literal' but its type obligation is filled with INT as 'a valid data_type' (o117, o124: STRUCT ( INT AS TASK_TYPE )); Not found: Model hides it from BigQuery. bqml.ai-generate-table: REQUEST_TYPE is a STRING value (DEDICATED, SHARED, UNSPECIFIED) but is filled with INT as 'a valid data_type' (o069, o081). bqml.ai-generate-text: REQUEST_TYPE is filled with INT (o258, o274); the Gemini block's { params | MODEL_PARAMS } exclusion ('you can't also specify any model parameters') is flattened into one list; and the page's example calls it without the STRUCT the grammar requires. bqml.ml-generate-embedding: TASK_TYPE is 'a STRING literal' (RETRIEVAL_QUERY, ...) but is filled with INT (o148, o153). bqml.ml-generate-text: REQUEST_TYPE is filled with INT (o288, o306) and MODEL_PARAMS, 'a JSON-formatted string literal', with v1 (o286, o302); the page's example calls it without the STRUCT the grammar requires. bqml.ml-annotate-image: VISION_FEATURES is an ARRAY<STRING> of feature names (['label_detection']); its only valid fill is [ v1 ] (o001, o018). bqml.ml-process-document: PROCESS_OPTIONS must be a ProcessOptions resource in JSON; the only case writes JSON 'PROCESS_OPTIONS' (o008), which is not JSON. bqml.ml-transcribe: RECOGNITION_CONFIG must be a RecognitionConfig resource in JSON; the only case writes JSON 'RECOGNITION_CONFIG' (o004). bqml.ml-translate: Every valid case writes 'MODE_NAME' AS TRANSLATE_MODE (o001), and o026 'TARGET_LANGUAGE_CODE'; the page allows TRANSLATE_TEXT or DETECT_LANGUAGE and a language code. bqml.ml-understand-text: ENCODING_TYPE (NONE, UTF8, UTF16, UTF32) is filled with INT as 'a valid data_type' (o038, o042), and every case writes 'OPTION_NAME' AS NLU_OPTION, which is no listed feature. bqml.ai-search: Every valid case is refused 'Unrecognized name: v1' (o001 AI.SEARCH ( TABLE t1 , v1 , 1 , mode => 1 )); column_to_search is 'A STRING literal' yet has identifier_class o035 and o036; mode => 1 is not VECTOR, HYBRID or AUTO. federated-query.external-query: options, 'a string of a JSON format map', is filled with v1 (o005, o008). search.vector-search: o079 fills column_to_search with `'emb' Q`, refused 'Unrecognized name'; the page gives a column name and every example passes it as a string literal, so the stricter reading (ruling 11) applies."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-generate-embedding" = "f2bbe05b90d0041998517c53b85ccb7684adec970ce025fd661d8b01ccedfa8c"
+"bq.functions.bqml.ai-generate-table" = "7f10cf63a7b86ff2722df2b75918a059c1a8c5e994bfe68918fe7616af6ec118"
+"bq.functions.bqml.ai-generate-text" = "36afdf489f98d304b9bc9eff4dd6c2bb5da160c4d1d642baa59360f1262a642f"
+"bq.functions.bqml.ai-search" = "4bade0d7b31b011ecb310cc180879614061beac21fa1dc32446beffca6837f03"
+"bq.functions.bqml.ml-annotate-image" = "432044c6edb961b8c313fbdd573798825eee455e61fa386331ecc50ad7f00dbc"
+"bq.functions.bqml.ml-generate-embedding" = "5087f54a11e2b9358a3ea6ad8be0b3d9899151a6c883ce523ca1eb235ffd05fb"
+"bq.functions.bqml.ml-generate-text" = "56e8744f8273680f7aeecb310b845fe12eb6705acc54cb9ad8ea3dfda21f4bc4"
+"bq.functions.bqml.ml-process-document" = "9c42e3cd01dab9c0c96f383fc66c47a85c8e887cf2cd7e5aa4594ae862d311e2"
+"bq.functions.bqml.ml-transcribe" = "56abeee07740464c3ecd61fae70cff8c352d24b959eb5c7f9900b491132b48cf"
+"bq.functions.bqml.ml-translate" = "51c85695e7d1442173cfa68734614d81b9f89c31c66fced05d3dfab76189aba0"
+"bq.functions.bqml.ml-understand-text" = "780bb3f65cdbe61c0b3f02149b41cd759a4814e94bdea79b60520b21b91503c8"
+"bq.functions.federated-query.external-query" = "379e8281a0f649e490bdaf412ccd065632ab14ac09d2740f8e8de086a831951d"
+"bq.functions.search.vector-search" = "87452cf489f1053a7e2a723cb90b73564715fa157cde3c4236478bbf0b8aea21"
+
+[review.definitions]
+"bq.functions.bqml.ai-generate-embedding" = "6df7b6e2419395a96e08d34a7ab81ff041e480e9392b466d8ea440878a42d81f"
+"bq.functions.bqml.ai-generate-table" = "110c41e2d9c292ddbe67fbc3892a9d672ef7ee2e0819849e7c9c1d1a64e7d769"
+"bq.functions.bqml.ai-generate-text" = "27bd5551f0ef5457b137aae8a21094887e8d954f891ad83bf1ec5323d53c58a2"
+"bq.functions.bqml.ai-search" = "f1e449fde7dad628dab1aa6162223fd19f641c16cd2a3835df58cd72a2b824b7"
+"bq.functions.bqml.ml-annotate-image" = "16019fae8fe660909be08bef1b1cbcecef07f9260b237509b77d148ed54e8a51"
+"bq.functions.bqml.ml-generate-embedding" = "c98cb2f934424097a4c333bc554a215f39e0fc46087bd7cd53e134e7c73a7c81"
+"bq.functions.bqml.ml-generate-text" = "5d32f604dce3e46b2791f144949f1421eca0d0798931576c61de67f55b8bbe1f"
+"bq.functions.bqml.ml-process-document" = "eb4df44ed746fdd6174217b9303926957456c8988bb97154efa26cc7e86b3e51"
+"bq.functions.bqml.ml-transcribe" = "63f772f2e582a7942de47c00c789aedbd5bf4925b7478248c0d301cc6beaf222"
+"bq.functions.bqml.ml-translate" = "7fda267b71790ac1a607bfafc0f46070ea687870f7bdbc41660bddc243ff960f"
+"bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
+"bq.functions.federated-query.external-query" = "880b170ed2b44b62253660106089204247244e43ae032799d22ac75f25f16f7b"
+"bq.functions.search.vector-search" = "22448c8ae611fdcab62b151076e034ec35a3dd574d7e1dae747228cfeb9d82c8"

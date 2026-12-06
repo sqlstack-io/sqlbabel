@@ -33,6 +33,9 @@ def run_referee(argv: list[str] | None = None) -> int:
     run.add_argument("--private", type=Path, required=True)
     run.add_argument("--reverse", action="store_true", help="judge the cases in reverse order")
     run.add_argument("--workers", type=int, default=WORKERS, help="parallel dry runs")
+    run.add_argument(
+        "--connection", help="the run's connection, LOCATION.ID, that an object table may use"
+    )
     pair: argparse.ArgumentParser = commands.add_parser(COMMAND_COMPARE)
     pair.add_argument("first", type=Path)
     pair.add_argument("second", type=Path)
@@ -65,6 +68,7 @@ def run_referee(argv: list[str] | None = None) -> int:
         transport=environment_transport(),
         project=run_project(),
         workers=arguments.workers,
+        connection=arguments.connection,
     )
     print(json.dumps(report, sort_keys=True))
     return 0

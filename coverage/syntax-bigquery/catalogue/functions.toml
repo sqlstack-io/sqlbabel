@@ -847,9 +847,9 @@ anchor = "Syntax / TimesFM"
 kind = "call"
 grammar = [
   "AI.EVALUATE ( { TABLE <HISTORY_TIME_SERIES_TABLE> | ( <HISTORY_TIME_SERIES_QUERY_STATEMENT> ) } , { TABLE <ACTUAL_TIME_SERIES_TABLE> | ( <ACTUAL_TIME_SERIES_QUERY_STATEMENT> ) } , data_col => 'DATA_COL' , timestamp_col => 'TIMESTAMP_COL' [ , model => 'MODEL' ] [ , id_cols => <ID_COLS> ] [ , horizon => <HORIZON> ] [ , context_window => <CONTEXT_WINDOW> ] )",
-  "AI.EVALUATE ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } , label_col => 'LABEL_COL' )",
+  "AI.EVALUATE ( { TABLE <TRAINING_TABLE> | ( <TRAINING_QUERY> ) } , { TABLE <PREDICTION_TABLE> | ( <PREDICTION_QUERY> ) } , label_col => 'LABEL_COL' [ , n_ensembles => <NUM_ENSEMBLES> ] )",
 ]
-grammar_sha256 = "49f30964d7aa7b67aaf5bb5ec16c7371546a644da33f88357c12cd08c80c7a21"
+grammar_sha256 = "aff2e093e1b8b8c253751d74eef36531fc41cdffa7d82312f402b1a75ba244af"
 uses = []
 status = "catalogued"
 
@@ -1013,9 +1013,22 @@ source = "doc.bigqueryml-syntax-ai-predict"
 anchor = "Syntax"
 kind = "call"
 grammar = [
-  "AI.PREDICT ( { TABLE TRAINING_TABLE | ( TRAINING_QUERY ) } , { TABLE PREDICTION_TABLE | ( PREDICTION_QUERY ) } [ , label_col => 'LABEL_COL' ] )",
+  "AI.PREDICT ( { TABLE TRAINING_TABLE | ( TRAINING_QUERY ) } , { TABLE PREDICTION_TABLE | ( PREDICTION_QUERY ) } [ , label_col => 'LABEL_COL' ] [ , n_ensembles => <NUM_ENSEMBLES> ] )",
 ]
-grammar_sha256 = "8d431b25f8e379862936e3302c37e8a1ba9a52f2cda7127ce6a8253bec0d240d"
+grammar_sha256 = "0f5cf02908ae127a50a4d575fde372214a79da067d424addbdbf388141343872"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "bq.functions.bqml.ai-rank"
+family = "functions"
+source = "doc.bigqueryml-syntax-ai-rank"
+anchor = "Syntax"
+kind = "call"
+grammar = [
+  "AI.RANK ( { TABLE <table_name> | ( <query_statement> ) } , <column_to_rank> , <query> [ , model => 'model' ] [ , top_n => <top_n> ] )",
+]
+grammar_sha256 = "b6317663bf49c25d1b5fc4baa1b83693687eeb7ab08ead2a58d094807c2f9266"
 uses = []
 status = "catalogued"
 
@@ -1039,9 +1052,9 @@ source = "doc.bigqueryml-syntax-ai-search"
 anchor = "Syntax"
 kind = "call"
 grammar = [
-  "AI.SEARCH ( { TABLE <base_table> | <base_table_query> } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , options => <options_value> ] )",
+  "AI.SEARCH ( { TABLE <base_table> | <base_table_query> } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )",
 ]
-grammar_sha256 = "4696fd96c97394606b69684512643f74393995426e7a1406d14b1e7e29ecb27c"
+grammar_sha256 = "b2529cec83294c4963a6fa311d1dbe75937c7548c884610f4b10a83f61922d92"
 uses = []
 status = "catalogued"
 
@@ -1209,9 +1222,9 @@ source = "doc.bigqueryml-syntax-correlation"
 anchor = "Syntax"
 kind = "call"
 grammar = [
-  "ML.CORRELATION ( { TABLE <TABLE_NAME> | ( <QUERY_STATEMENT> ) } , target_col => <TARGET_COL> , target_correlation_cols => <TARGET_CORRELATION_COLS> [ , dimension_cols => <DIMENSION_COLS> , ] [ , method => <METHOD> ] )",
+  "ML.CORRELATION ( { TABLE <TABLE_NAME> | ( <QUERY_STATEMENT> ) } , target_col => <TARGET_COL> , target_correlation_cols => <TARGET_CORRELATION_COLS> [ , dimension_cols => <DIMENSION_COLS> ] [ , method => <METHOD> ] )",
 ]
-grammar_sha256 = "14d70a88ff436bf1bd9c41613358e6f08368a7f491fda53088f3b83c6381eea3"
+grammar_sha256 = "79fd4b71b7982852714ad66992f2edce8d7498f9ead8c5d0bf46d2b4d602d9bb"
 uses = []
 status = "catalogued"
 
@@ -5344,10 +5357,10 @@ source = "doc.objectref-functions"
 anchor = "`OBJ.MAKE_REF`"
 kind = "call"
 grammar = [
-  "OBJ.MAKE_REF ( <uri> [ , <authorizer> ] [ , version => <version_value> ] [ , details => <gcs_metadata_json> ] )",
-  "OBJ.MAKE_REF ( <objectref_json> )",
+  "OBJ.MAKE_REF ( <uri> [ , <authorizer> ] [ , version => <version_value> ] [ , details => { <gcs_metadata> | <gdrive_metadata> } ] )",
+  "OBJ.MAKE_REF ( <objectref> )",
 ]
-grammar_sha256 = "b5824574f8f746c6ef7106bc995f37a8daa52f7806dbdfb18cda131373f12e52"
+grammar_sha256 = "3b5df85e1d2c2ba7d67fdef314ecfd9909227d65f7e414eb85c56b6c990589a8"
 uses = []
 status = "catalogued"
 

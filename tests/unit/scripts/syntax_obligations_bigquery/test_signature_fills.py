@@ -138,6 +138,23 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             },
         ),
         SignatureFillTestCase(
+            description="EXTERNAL_OBJECT_TRANSFORM reads the object table fixture, not a standard table",
+            form="bq.functions.table-functions-built-in.external-object-transform",
+            family="functions",
+            expected_fills={
+                "object_table_name": "SQLQUACK_DATASET.ot1",
+                "transform_types_array": "[ 'SIGNED_URL' ]",
+            },
+        ),
+        SignatureFillTestCase(
+            description="OBJ.LIST lists public objects that exist, since the dry run lists the path",
+            form="bq.functions.objectref.obj-list",
+            family="functions",
+            expected_fills={
+                "uri": "'gs://cloud-samples-data/bigquery/tutorials/cymbal-pets/images/*.png'",
+            },
+        ),
+        SignatureFillTestCase(
             description="a KLL point quantile takes phi between 0 and 1, not any FLOAT64",
             form="bq.functions.kll.kll-quantiles-extract-point-float64",
             family="functions",

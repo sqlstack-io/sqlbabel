@@ -54,6 +54,7 @@ from scripts.bigquery_receipts.constants import (
     MODE_HELD,
     MODE_TIMED,
     MODEL_FIXTURE,
+    OBJECT_TABLE_FIXTURE,
     REFEREE_COMMIT_KEY,
     REFEREE_DIRTY,
     REFEREE_PATHS,
@@ -91,7 +92,7 @@ def read_cases(paths: list[Path]) -> list[Row]:
     return cases
 
 
-def fixtures_for(cases: list[Row]) -> list[Fixture]:
+def fixtures_for(*, cases: list[Row], connection: str | None = None) -> list[Fixture]:
     """The distinct setup statements of the cases, in first-use order, each a declared fixture."""
     statements: list[str] = []
     for case in cases:
@@ -99,9 +100,18 @@ def fixtures_for(cases: list[Row]) -> list[Fixture]:
     fixtures: list[Fixture] = []
     for statement in statements:
         shaped: re.Match[str] | None = re.match(FIXTURE_STATEMENT, statement)
-        if shaped is None:
+        objects: re.Match[str] | None = re.match(OBJECT_TABLE_FIXTURE, statement)
+        if shaped is not None:
+            fixtures.append(Fixture(name=shaped.group(1) or shaped.group(2), ddl=statement))
+        elif objects is not None and objects.group(2) == connection:
+            fixtures.append(Fixture(name=objects.group(1), ddl=statement))
+        elif objects is not None:
+            raise RefereeError(
+                f"an object table through {objects.group(2)}, not the run's declared connection "
+                f"{connection}: {statement}"
+            )
+        else:
             raise RefereeError(f"a setup statement that is not a declared fixture: {statement}")
-        fixtures.append(Fixture(name=shaped.group(1) or shaped.group(2), ddl=statement))
     return fixtures
 
 
@@ -206,7 +216,7 @@ def observe_in_case_datasets(
     """Execute a case in two datasets of its own, with only its fixtures, dropped after it."""
     own: RunNames = case_names(names=names, index=index)
     with run_datasets(transport=transport, names=own):
-        build_fixtures(transport=transport, fixtures=fixtures_for([case]), names=own)
+        build_fixtures(transport=transport, fixtures=fixtures_for(cases=[case]), names=own)
         return observe_execution(case=case, pending=pending, transport=transport, names=own)
 
 
@@ -271,19 +281,20 @@ def run_id_now() -> str:
     return RUN_PREFIX + now().replace(":", "").replace("-", "").replace("+0000", "Z")
 
 
-def record(
+def record(  # noqa: PLR0913
     *,
     cases: list[Row],
     paths: RunPaths,
     transport: Transport,
     project: str,
     workers: int = WORKERS,
+    connection: str | None = None,
 ) -> Row:
     """Judge every case in its own run datasets, then write receipts, raw records, audit, report."""
     referee: str = referee_commit(list(paths.cases))
     run_id: str = run_id_now()
     names: RunNames = run_names(run_id=run_id, project=project)
-    fixtures: list[Fixture] = fixtures_for(cases)
+    fixtures: list[Fixture] = fixtures_for(cases=cases, connection=connection)
     with run_datasets(transport=transport, names=names):
         build_fixtures(transport=transport, fixtures=fixtures, names=names)
         start: Row = run_state(transport=transport, names=names)
@@ -370,7 +381,7 @@ def probe(*, sql: str, family: str, transport: Transport, project: str) -> Row:
     case: Row = {"case_id": f"bq.{family}.probe", "sql": sql, "setup": case_setup(sql)}
     names: RunNames = run_names(run_id=run_id_now(), project=project)
     with run_datasets(transport=transport, names=names):
-        build_fixtures(transport=transport, fixtures=fixtures_for([case]), names=names)
+        build_fixtures(transport=transport, fixtures=fixtures_for(cases=[case]), names=names)
         start: Row = run_state(transport=transport, names=names)
         ((_, observation, _),) = observe_all(
             cases=[case], transport=transport, names=names, start=start, workers=1
