@@ -52,6 +52,7 @@ from scripts.grammar_obligations.constants import (
     LABEL_SLOT,
     LIST_ITEM_KEYWORDS,
     LIST_SEPARATOR,
+    LITERAL_FILL,
     NAME_FILL,
     NODE_CHOICE,
     NODE_OPTIONAL,
@@ -77,6 +78,7 @@ from scripts.grammar_obligations.constants import (
     TOKEN_LITERAL,
     TOKEN_PLACEHOLDER,
     TOKEN_PUNCT,
+    VALUE_LITERAL,
 )
 from scripts.grammar_obligations.models import (
     Choices,
@@ -104,6 +106,7 @@ class Renderer:
         self._in_other_branch: bool = False
         self._choice_sequence: list[str] | None = None
         self._names: set[str] = set()
+        self._fixed: set[str] = set()
         self._repeated: list[str] = []
         self._later_item: bool = False
         self._placeholder_of: dict[str, str] = {}
@@ -173,6 +176,7 @@ class Renderer:
         self._keywords = []
         self._last_choice = None
         self._names = set()
+        self._fixed = set()
         self._repeated = []
         self._placeholder_of = {}
         joined: str = DOUBLED_STAGE_SIGIL.sub(
@@ -519,11 +523,18 @@ class Renderer:
         """A copied list item; under `distinct_list_items` its names take the next number."""
         if not self.style.distinct_list_items:
             return [self._repeat(text) for text in item]
+        position: bool = self._position()
+        named: set[str] = {
+            text for text in item if text in self._names and not (position and text.isdigit())
+        }
         distinct: list[str] = [
-            self._repeat(text) if text not in self._names else self._next_copy(text)
+            self._next_copy(text) if text in named - self._fixed else self._repeat(text)
             for text in item
         ]
-        if distinct == item and self._names.intersection(item):
+        kept: set[str] = {
+            text for text, copied in zip(item, distinct, strict=True) if text == copied
+        }
+        if (distinct == item and named) or kept & named & self._fixed:
             self._repeated.append(" ".join(item))
         self._names.update(set(distinct) - set(item))
         for text, copied in zip(item, distinct, strict=True):
@@ -531,6 +542,15 @@ class Renderer:
                 self._placeholder_of[copied] = self._placeholder_of[text]
                 self._used[self._placeholder_of[text]].append(copied)
         return distinct
+
+    def _position(self) -> bool:
+        """Whether a number written now is a position: the clause it follows orders or groups."""
+        words: list[str] = list(self._keywords)
+        while words and words[-1] in self.config.position_words:
+            words.pop()
+        return any(
+            tuple(words[-len(clause) :]) == clause for clause in self.config.position_clauses
+        )
 
     def _list_scope(self, *, token: str, opened: list[bool]) -> bool:
         """Whether the tokens after `token` belong to a later item of the list they continue."""
@@ -587,16 +607,27 @@ class Renderer:
             fill = f'"{fill}Q"' if name in QUOTED_WITHOUT_BLANK_NAMES else f'"{fill} Q"'
         prefix: str = self.style.qualify.get(name, "")
         later: bool = self._later_item and self.style.distinct_list_items
+        value: bool = label != IDENTIFIER_CLASS and VALUE_LITERAL.fullmatch(fill) is not None
+        position: bool = fill.isdigit() and self._position()
+        if position:
+            value = False
+            later = False
         if self._in_other_branch or later:
             fill = self._unused(
-                name=name, fill=fill, prefix=prefix, named=label == IDENTIFIER_CLASS
+                name=name,
+                fill=fill,
+                prefix=prefix,
+                named=label == IDENTIFIER_CLASS or later and value,
             )
         fill = qualified(prefix=prefix, text=fill)
         if dollar_quoted:
             fill = _dollar_body(fill)
         if later and fill in self._names and fill in self._used.get(name, []):
             self._repeated.append(fill)
-        if label == IDENTIFIER_CLASS or _next_fill(fill) != fill:
+        fixed: bool = label != IDENTIFIER_CLASS and not (value or position)
+        if fixed and LITERAL_FILL.fullmatch(fill):
+            self._fixed.add(fill)
+        if label == IDENTIFIER_CLASS or value or fill in self._fixed or _next_fill(fill) != fill:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         self._placeholder_of[fill] = name
@@ -623,6 +654,8 @@ def _next_name(fill: str) -> str:
     step: str = _next_fill(fill)
     if step == fill and fill.startswith(SINGLE_QUOTE):
         return f"{fill[:-1]}2{SINGLE_QUOTE}"
+    if step == fill and fill.isdigit():
+        return str(int(fill) + 1)
     return step
 
 

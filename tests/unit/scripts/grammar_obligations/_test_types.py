@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from scripts.grammar_obligations.types import Row
@@ -137,6 +137,7 @@ class DistinctListTestCase:
     description: str
     grammar: str
     expected_sql: list[str]
+    fills: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

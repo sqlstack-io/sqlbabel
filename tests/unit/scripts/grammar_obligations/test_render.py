@@ -128,6 +128,42 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             expected_sql=["G ( 'm' , 'm2' )"],
         ),
         DistinctListTestCase(
+            description="a later item's string value takes the next value",
+            grammar="G ( <value> [ , ... ] )",
+            fills={"value": "'m'"},
+            expected_sql=["G ( 'm' , 'm2' )"],
+        ),
+        DistinctListTestCase(
+            description="a later item's integer value takes the next value",
+            grammar="G <value> [ , ... ]",
+            fills={"value": "2"},
+            expected_sql=["G 2 , 3"],
+        ),
+        DistinctListTestCase(
+            description="an expression outside the position clauses takes the next value",
+            grammar="SELECT <expression> [ , ... ]",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 , 2"],
+        ),
+        DistinctListTestCase(
+            description="a GROUP BY position is copied as it is",
+            grammar="SELECT 1 GROUP BY <expression> [ , ... ]",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 GROUP BY 1 , 1"],
+        ),
+        DistinctListTestCase(
+            description="an ORDER BY position is copied as it is past its direction",
+            grammar="SELECT 1 ORDER BY <expression> [ ASC ] [ , ... ]",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 ORDER BY 1 ASC , 1 ASC"],
+        ),
+        DistinctListTestCase(
+            description="a DISTINCT ON position is copied as it is",
+            grammar="SELECT DISTINCT ON ( <expression> [ , ... ] ) 1",
+            fills={"expression": "1"},
+            expected_sql=["SELECT DISTINCT ON ( 1 , 1 ) 1"],
+        ),
+        DistinctListTestCase(
             description="a closing parenthesis ends the list its items are numbered in",
             grammar="G ( <table_name> [ , ... ] ) <table_name>",
             expected_sql=["G ( v1 , v2 ) v1"],
@@ -141,7 +177,9 @@ def test_given_distinct_list_items_when_a_list_continues_then_it_names_a_distinc
     _, trees, _ = derive_trees(
         config=shared_config(), form="sf.functions.g", grammar=[test_case.grammar]
     )
-    style: FormStyle = FormStyle(prefix="", suffix="", terminate=False, distinct_list_items=True)
+    style: FormStyle = FormStyle(
+        prefix="", suffix="", fills=test_case.fills, terminate=False, distinct_list_items=True
+    )
 
     sql: list[str] = [
         case.sql
