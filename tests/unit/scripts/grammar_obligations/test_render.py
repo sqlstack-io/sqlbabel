@@ -8,8 +8,13 @@ import pytest
 
 from scripts.grammar_obligations._helpers.derive import derive_trees
 from scripts.grammar_obligations._helpers.dialect import shared_config
-from scripts.grammar_obligations._helpers.form_keys import catalogue_ids, form_key_tables
-from scripts.grammar_obligations._helpers.render import marker_problems, names_form, submissions
+from scripts.grammar_obligations._helpers.render import (
+    catalogue_ids,
+    form_key_tables,
+    marker_problems,
+    names_form,
+    submissions,
+)
 from scripts.grammar_obligations.constants import ACTION_ALL_OPTIONS
 from scripts.grammar_obligations.models import Draft, FormStyle, Spec
 from scripts.syntax_obligations_databricks import constants as databricks_constants
@@ -307,23 +312,43 @@ def test_given_marked_keys_when_checked_then_each_marker_must_cover_a_sibling(
 
 @pytest.mark.parametrize(
     "test_case",
-    tuple(
+    (
         DialectMarkerTestCase(
-            description=dialect,
-            constants=f"scripts.syntax_obligations_{dialect}.constants",
-            root=f"coverage/syntax-{dialect}",
-            prefix=prefix,
-        )
-        for dialect, prefix in (
-            ("bigquery", "bq."),
-            ("clickhouse", "ch."),
-            ("databricks", "db."),
-            ("duckdb", "dd."),
-            ("postgres", "pg."),
-            ("sqlite", "sl."),
-        )
-    )
-    + (
+            description="bigquery",
+            constants="scripts.syntax_obligations_bigquery.constants",
+            root="coverage/syntax-bigquery",
+            prefix="bq.",
+        ),
+        DialectMarkerTestCase(
+            description="clickhouse",
+            constants="scripts.syntax_obligations_clickhouse.constants",
+            root="coverage/syntax-clickhouse",
+            prefix="ch.",
+        ),
+        DialectMarkerTestCase(
+            description="databricks",
+            constants="scripts.syntax_obligations_databricks.constants",
+            root="coverage/syntax-databricks",
+            prefix="db.",
+        ),
+        DialectMarkerTestCase(
+            description="duckdb",
+            constants="scripts.syntax_obligations_duckdb.constants",
+            root="coverage/syntax-duckdb",
+            prefix="dd.",
+        ),
+        DialectMarkerTestCase(
+            description="postgres",
+            constants="scripts.syntax_obligations_postgres.constants",
+            root="coverage/syntax-postgres",
+            prefix="pg.",
+        ),
+        DialectMarkerTestCase(
+            description="sqlite",
+            constants="scripts.syntax_obligations_sqlite.constants",
+            root="coverage/syntax-sqlite",
+            prefix="sl.",
+        ),
         DialectMarkerTestCase(
             description="snowflake",
             constants="scripts.grammar_obligations.constants",
@@ -359,11 +384,9 @@ def test_given_a_dialects_marked_keys_when_checked_against_its_catalogue_then_ea
 def test_given_the_unreviewed_databricks_markers_when_counted_then_they_only_fall(
     test_case: UnreviewedMarkerTestCase,
 ) -> None:
-    marked: set[str] = {
-        key
-        for keys in form_key_tables(module=databricks_constants, prefix="db.").values()
-        for key in keys
-    }
+    marked: set[str] = set().union(
+        *form_key_tables(module=databricks_constants, prefix="db.").values()
+    )
 
     assert (len(UNREVIEWED_SIBLING_KEYS), UNREVIEWED_SIBLING_KEYS - marked) == (
         test_case.expected_count,

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
+from pathlib import Path
+from types import ModuleType
 
 from scripts.grammar_obligations._helpers.qualify import qualified_references
 from scripts.grammar_obligations.classes.renderer import Renderer
 from scripts.grammar_obligations.constants import (
     ACTION_DROP_NODE,
     ACTION_HAND,
+    CATALOGUE_GLOB,
     DECLARED_PREFIX_ENDS,
     DEFINE_FORM_FILLS,
     DEFINE_QUALIFIED_NAMES,
@@ -99,6 +103,26 @@ def marker_problems(*, tables: Mapping[str, Iterable[str]], forms: set[str]) -> 
             ):
                 problems.append(f"{table}: {key} heads no sibling form")
     return problems
+
+
+def form_key_tables(*, module: ModuleType, prefix: str) -> dict[str, list[str]]:
+    """Every table of `module` keyed by form ids under `prefix`, with those keys as written."""
+    tables: dict[str, list[str]] = {}
+    for name, table in vars(module).items():
+        if not isinstance(table, Mapping):
+            continue
+        keys: list[str] = [key for key in table if isinstance(key, str) and key.startswith(prefix)]
+        if keys:
+            tables[name] = keys
+    return tables
+
+
+def catalogue_ids(root: Path) -> set[str]:
+    """Every form id the catalogue under `root` lists."""
+    ids: set[str] = set()
+    for path in sorted((root / "catalogue").glob(CATALOGUE_GLOB)):
+        ids.update(row["id"] for row in tomllib.loads(path.read_text()).get("form", []))
+    return ids
 
 
 def stem_length(key: str) -> int:
