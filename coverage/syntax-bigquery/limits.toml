@@ -332,8 +332,8 @@ reason = "the page brackets `, categories =>`, comma included, which would make 
 [[reading]]
 form = "bq.functions.bqml.ai-detect-anomalies"
 grammar_sha256 = "3fd6910ff054f63bcc4cdfd776997f4490315e802c357198bbe08134f8c0535a"
-grammar = ["AI.DETECT_ANOMALIES ( { TABLE <HISTORY_TABLE> | ( <HISTORY_QUERY_STATEMENT> ) } [ , { TABLE <TARGET_TABLE> | ( <TARGET_QUERY_STATEMENT> ) } ] , data_col => 'DATA_COL' , timestamp_col => 'TIMESTAMP_COL' [ , target_last_n_points => <TARGET_LAST_N_POINTS> ] [ , target_start_timestamp => <TARGET_START_TIMESTAMP> ] [ , model => 'MODEL' ] [ , id_cols => <ID_COLS> ] [ , anomaly_prob_threshold => <ANOMALY_PROB_THRESHOLD> ] [ , context_window => <CONTEXT_WINDOW> ] )"]
-reason = "the page brackets `, { TABLE ... } ,`, both commas included, which leaves no comma before data_col when the target is absent; the target is an optional argument with one leading comma"
+grammar = ["AI.DETECT_ANOMALIES ( { TABLE <HISTORY_TABLE> | ( <HISTORY_QUERY_STATEMENT> ) } , { TABLE <TARGET_TABLE> | ( <TARGET_QUERY_STATEMENT> ) } , data_col => 'DATA_COL' , timestamp_col => 'TIMESTAMP_COL' [ , model => 'MODEL' ] [ , id_cols => <ID_COLS> ] [ , anomaly_prob_threshold => <ANOMALY_PROB_THRESHOLD> ] [ , context_window => <CONTEXT_WINDOW> ] )", "AI.DETECT_ANOMALIES ( { TABLE <HISTORY_TABLE> | ( <HISTORY_QUERY_STATEMENT> ) } , data_col => 'DATA_COL' , timestamp_col => 'TIMESTAMP_COL' , { target_last_n_points => <TARGET_LAST_N_POINTS> | target_start_timestamp => <TARGET_START_TIMESTAMP> } [ , model => 'MODEL' ] [ , id_cols => <ID_COLS> ] [ , anomaly_prob_threshold => <ANOMALY_PROB_THRESHOLD> ] [ , context_window => <CONTEXT_WINDOW> ] )"]
+reason = "the page brackets `, { TABLE ... } ,`, both commas included, which leaves no comma before data_col when the target is absent; and the target table or query, target_last_n_points and target_start_timestamp exclude each other ('If you use this argument, then you can't specify the TARGET_TABLE, TARGET_QUERY_STATEMENT, or TARGET_START_TIMESTAMP arguments'), while one history input needs one of the two ('you must use either the TARGET_LAST_N_POINTS or TARGET_START_TIMESTAMP argument to split the data'): two productions, with a target input or with one split argument"
 
 [[reading]]
 form = "bq.functions.bqml.ai-search"
@@ -344,8 +344,8 @@ reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a qu
 [[reading]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
-grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] )"]
-reason = "the page leaves out the comma before the optional STRUCT argument, and the STRUCT is optional (the page's examples call ML.CONFUSION_MATRIX without it)"
+grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] ] )"]
+reason = "the page leaves out the comma before the optional STRUCT argument, and the STRUCT is optional (the page's examples call ML.CONFUSION_MATRIX without it); the STRUCT follows a table or query, as the page's example passes it after a query, and BigQuery refuses it as the second argument ('argument 2 must be a relation')"
 
 [[reading]]
 form = "bq.functions.bqml.ml-predict"
@@ -2295,7 +2295,14 @@ reason = "observe: the BigQuery reference documents this table-valued function o
 [[suppress]]
 form = "bq.functions.bqml.ai-detect-anomalies"
 kind = "negative_neighbour"
-note = "the form without its required TABLE after , in [ , { TABLE <TARGET_TABLE> | ( <TARGET_QUERY_STATEMENT> ) } ]"
+note = "the form without its required TABLE after ( #2"
+disposition = "observe"
+reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-detect-anomalies"
+kind = "negative_neighbour"
+note = "the form without its required TABLE after ,"
 disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
@@ -2310,7 +2317,15 @@ reason = "observe: MODEL or TABLE with no name is no documented argument of this
 [[suppress]]
 form = "bq.functions.bqml.ai-detect-anomalies"
 kind = "required_operand_missing"
-target = "<TARGET_TABLE> in [ , { TABLE <TARGET_TABLE> | ( <TARGET_QUERY_STATEMENT> ) } ]"
+target = "<HISTORY_TABLE> #2"
+note = "omit <HISTORY_TABLE>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-detect-anomalies"
+kind = "required_operand_missing"
+target = "<TARGET_TABLE>"
 note = "omit <TARGET_TABLE>"
 disposition = "observe"
 reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
@@ -2408,6 +2423,14 @@ reason = "observe: the position takes an expression or a path to the pinned pars
 [[suppress]]
 form = "bq.functions.bqml.ai-forecast"
 kind = "negative_neighbour"
+target = "<ID_COLS> in [ , id_cols => \"[\" <ID_COLS> \"]\" ] #2"
+note = "a string literal in place of <ID_COLS>"
+disposition = "observe"
+reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-forecast"
+kind = "negative_neighbour"
 target = "<PAST_COVARIATE_COLS> in [ , past_covariate_cols => \"[\" <PAST_COVARIATE_COLS> \"]\" ]"
 note = "a string literal in place of <PAST_COVARIATE_COLS>"
 disposition = "observe"
@@ -2433,6 +2456,14 @@ reason = "observe: omitting the operand leaves a unary operator, a call with few
 form = "bq.functions.bqml.ai-forecast"
 kind = "required_operand_missing"
 target = "<ID_COLS> in [ , id_cols => \"[\" <ID_COLS> \"]\" ]"
+note = "omit <ID_COLS>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-forecast"
+kind = "required_operand_missing"
+target = "<ID_COLS> in [ , id_cols => \"[\" <ID_COLS> \"]\" ] #2"
 note = "omit <ID_COLS>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
@@ -3016,7 +3047,7 @@ reason = "observe: the BigQuery reference documents this table-valued function o
 [[suppress]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 kind = "negative_neighbour"
-note = "the form without its required TABLE after , in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
+note = "the form without its required TABLE after , in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD |…"
 disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
@@ -3031,7 +3062,7 @@ reason = "observe: MODEL or TABLE with no name is no documented argument of this
 [[suppress]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 kind = "required_operand_missing"
-target = "<`PROJECT_ID.DATASET.TABLE`> in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
+target = "<`PROJECT_ID.DATASET.TABLE`> in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ {…"
 note = "omit <`PROJECT_ID.DATASET.TABLE`>"
 disposition = "observe"
 reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
@@ -4100,7 +4131,7 @@ reason = "observe: the BigQuery reference documents this table-valued function o
 [[suppress]]
 form = "bq.functions.bqml.ml-roc-curve"
 kind = "negative_neighbour"
-note = "the form without its required TABLE after , in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
+note = "the form without its required TABLE after , in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , GENERATE_ARRAY ( <THRESHOLDS> ) ] [ , STRUCT (…"
 disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
@@ -4115,7 +4146,7 @@ reason = "observe: MODEL or TABLE with no name is no documented argument of this
 [[suppress]]
 form = "bq.functions.bqml.ml-roc-curve"
 kind = "required_operand_missing"
-target = "<`PROJECT_ID.DATASET.TABLE`> in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
+target = "<`PROJECT_ID.DATASET.TABLE`> in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , GENERATE_ARRAY (…"
 note = "omit <`PROJECT_ID.DATASET.TABLE`>"
 disposition = "observe"
 reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
@@ -6632,8 +6663,8 @@ reason = "the STRUCT argument is optional: the page's examples call ML.WEIGHTS w
 [[reading]]
 form = "bq.functions.bqml.ml-roc-curve"
 grammar_sha256 = "02e41018b0896ec2dbcd2a7cc2f6f71843c1f7ff4266533182f56598bef90ab3"
-grammar = ["ML.ROC_CURVE ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , GENERATE_ARRAY ( <THRESHOLDS> ) ] [ , STRUCT ( <TRIAL_ID> AS TRIAL_ID ) ] )"]
-reason = "the table or query argument is optional: 'If you don't specify either TABLE or QUERY_STATEMENT, ML.ROC_CURVE computes the curve results' from the evaluation data, as ML.CONFUSION_MATRIX's reading makes its table optional"
+grammar = ["ML.ROC_CURVE ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , GENERATE_ARRAY ( <THRESHOLDS> ) ] [ , STRUCT ( <TRIAL_ID> AS TRIAL_ID ) ] ] )"]
+reason = "the table or query argument is optional: 'If you don't specify either TABLE or QUERY_STATEMENT, ML.ROC_CURVE computes the curve results' from the evaluation data, as ML.CONFUSION_MATRIX's reading makes its table optional; the thresholds and the STRUCT follow a table or query, as in the page's examples and ML.CONFUSION_MATRIX's reading"
 
 [[reading]]
 form = "bq.functions.bqml.ml-features-at-time"
@@ -6646,6 +6677,18 @@ form = "bq.functions.bqml.ml-entity-features-at-time"
 grammar_sha256 = "bf4b790b0d51660ad9991fc0129051edb6ba2e74ff702635f0c52f908f4577c1"
 grammar = ["ML.ENTITY_FEATURES_AT_TIME ( { TABLE <`PROJECT_ID.DATASET.FEATURE_TABLE_NAME`> | ( <FEATURE_QUERY_STATEMENT> ) } , { TABLE <`PROJECT_ID.DATASET.ENTITY_TIME_TABLE_NAME`> | ( <ENTITY_TIME_QUERY_STATEMENT> ) } [ , NUM_ROWS => <NUM_ROWS> ] [ , IGNORE_FEATURE_NULLS => <IGNORE_FEATURE_NULLS> ] )"]
 reason = "the syntax block writes each value as its type name (NUM_ROWS => INT64, IGNORE_FEATURE_NULLS => BOOL), which the Arguments list names as 'an INT64 value' and 'a BOOL value'; the type names are placeholders, not keywords, and the examples pass literals (num_rows => 1, ignore_feature_nulls => TRUE)"
+
+[[reading]]
+form = "bq.functions.bqml.ai-key-drivers"
+grammar_sha256 = "5b058c6d120e13cec2049a6d5ae3644079039d62135b03ed2e54ad2bc0560e2f"
+grammar = ["AI.KEY_DRIVERS ( { TABLE <TABLE_NAME> | ( <QUERY_STATEMENT> ) } , metric_col => 'METRIC_COL' , dimension_cols => <DIMENSION_COLS> , interest_label_col => 'INTEREST_LABEL_COL' [ , { min_apriori_support => <MIN_APRIORI_SUPPORT> | top_k => <TOP_K> } ] [ , enable_pruning => <ENABLE_PRUNING> ] )"]
+reason = "min_apriori_support and top_k exclude each other ('You can't use the MIN_APRIORI_SUPPORT option with TOP_K'; 'The TOP_K option can't be used together with MIN_APRIORI_SUPPORT'), so the call takes one of the two"
+
+[[reading]]
+form = "bq.functions.bqml.ai-forecast"
+grammar_sha256 = "3e58effa5cbc791432872a0f8a383ee3d8b0314453d69dcd2b59c8af4cb428de"
+grammar = ["AI.FORECAST ( { TABLE <TABLE> | ( <QUERY_STATEMENT> ) } , data_col => 'DATA_COL' , timestamp_col => 'TIMESTAMP_COL' [ , model => 'MODEL' ] [ , id_cols => \"[\" <ID_COLS> \"]\" ] [ , { horizon => <HORIZON> | forecast_end_timestamp => <FORECAST_END_TIMESTAMP> } ] [ , confidence_level => <CONFIDENCE_LEVEL> ] [ , output_historical_time_series => <OUTPUT_HISTORICAL_TIME_SERIES> ] [ , context_window => <CONTEXT_WINDOW> ] )", "AI.FORECAST ( { TABLE <TABLE> | ( <QUERY_STATEMENT> ) } , target_cols => \"[\" <TARGET_COLS> \"]\" , timestamp_col => 'TIMESTAMP_COL' , model => 'MODEL' [ , id_cols => \"[\" <ID_COLS> \"]\" ] [ , horizon => <HORIZON> ] [ , confidence_level => <CONFIDENCE_LEVEL> ] [ , context_window => <CONTEXT_WINDOW> ] [ , past_covariate_cols => \"[\" <PAST_COVARIATE_COLS> \"]\" ] [ , future_covariate_cols => \"[\" <FUTURE_COVARIATE_COLS> \"]\" ] [ , output_historical_time_series => <OUTPUT_HISTORICAL_TIME_SERIES> ] )"]
+reason = "horizon and forecast_end_timestamp exclude each other ('This argument can't be used with the forecast_end_timestamp argument'; 'This argument can't be used with the horizon argument'), so the univariate production takes one of the two; and its id_cols is an ARRAY<STRING> (the example passes id_cols => ['usertype']), written as the multivariate production writes it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-causal-effect"
