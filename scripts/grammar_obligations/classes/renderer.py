@@ -102,6 +102,7 @@ class Renderer:
         self.reserved_word: str = config.reserved_word
         self._used: dict[str, list[str]] = {}
         self._keywords: list[str] = []
+        self._clause: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
         self._choice_sequence: list[str] | None = None
@@ -174,6 +175,7 @@ class Renderer:
         """The rendered form text of one production; records the names it fills in."""
         self._used = {}
         self._keywords = []
+        self._clause = []
         self._last_choice = None
         self._names = set()
         self._fixed = set()
@@ -273,6 +275,7 @@ class Renderer:
         for text, want, later, documented in texts or [("", expect, stage, False)]:
             self._used = {}
             self._keywords = []
+            self._clause = []
             body: str = text or self.text(production=0, choices=Choices())
             if context == CONTEXT_RAW:
                 sql: str = body
@@ -289,6 +292,7 @@ class Renderer:
         """A hand limit `depth` deep: outer_open, open*(depth-1), core, closes; {n} counts."""
         self._used = {}
         self._keywords = []
+        self._clause = []
         inner: int = depth - 1
         opens: list[str] = [
             fields.get("open", "").replace(REPEAT_SLOT, str(level)) for level in range(1, depth)
@@ -362,6 +366,7 @@ class Renderer:
                     self._keywords.append(node.text.upper())
                 quoted: bool = "".join(out[-2:]).endswith(DOLLAR_QUOTE)
                 out.append(self._token(node=node, choices=choices, dollar_quoted=quoted))
+                self._scope_clause(node=node, token=out[-1])
                 self._later_item = self._list_scope(token=out[-1], opened=opened)
             dangling = _dangling_separator(out=out, emitted=emitted, dangling=dangling, node=node)
             if _emptied(node=node, choices=choices):
@@ -503,6 +508,7 @@ class Renderer:
             if not (distinct or _keywords_only(following)):
                 continue
             keywords: int = len(self._keywords)
+            clause: list[str] = list(self._clause)
             self._in_other_branch = distinct
             try:
                 other: list[str] = self._sequence(nodes=following, choices=choices)
@@ -511,6 +517,7 @@ class Renderer:
             if other != chosen:
                 return other
             del self._keywords[keywords:]
+            self._clause = clause
         return []
 
     def _repeats_last_choice(self, clause: str) -> bool:
@@ -543,10 +550,19 @@ class Renderer:
                 self._used[self._placeholder_of[text]].append(copied)
         return distinct
 
+    def _scope_clause(self, *, node: Node, token: str) -> None:
+        """Keep the clause words of the open parentheses: a `)` drops the words since its `(`."""
+        if node.token_kind == TOKEN_KEYWORD:
+            self._clause.append(node.text.upper())
+        elif token == OPEN_PAREN:
+            self._clause.append(OPEN_PAREN)
+        elif token == CLOSE_PAREN and OPEN_PAREN in self._clause:
+            del self._clause[len(self._clause) - 1 - self._clause[::-1].index(OPEN_PAREN) :]
+
     def _position(self) -> bool:
         """Whether a number written now is a position: the clause it follows orders or groups."""
-        words: list[str] = list(self._keywords)
-        while words and words[-1] in self.config.position_words:
+        words: list[str] = list(self._clause)
+        while words and (words[-1] in self.config.position_words or words[-1] == OPEN_PAREN):
             words.pop()
         return any(
             tuple(words[-len(clause) :]) == clause for clause in self.config.position_clauses

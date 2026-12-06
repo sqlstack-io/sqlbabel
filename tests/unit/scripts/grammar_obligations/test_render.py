@@ -158,6 +158,18 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             expected_sql=["SELECT 1 ORDER BY 1 ASC , 1 ASC"],
         ),
         DistinctListTestCase(
+            description="an ORDER BY position is copied as it is past its USING operator",
+            grammar="SELECT 1 ORDER BY <expression> USING < , <expression>",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 ORDER BY 1 USING < , 1"],
+        ),
+        DistinctListTestCase(
+            description="a value after a closed window ORDER BY takes the next value",
+            grammar="SELECT f ( ) OVER ( ORDER BY 1 ) , <value> [ , ... ]",
+            fills={"value": "2"},
+            expected_sql=["SELECT v1 ( ) OVER ( ORDER BY 1 ) , 2 , 3"],
+        ),
+        DistinctListTestCase(
             description="a DISTINCT ON position is copied as it is",
             grammar="SELECT DISTINCT ON ( <expression> [ , ... ] ) 1",
             fills={"expression": "1"},

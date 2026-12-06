@@ -309,6 +309,7 @@ POSITION_WORDS: frozenset[str] = frozenset(
         "NULLS",
         "FIRST",
         "LAST",
+        "USING",
     }
 )
 
