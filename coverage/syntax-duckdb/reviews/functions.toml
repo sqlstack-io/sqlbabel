@@ -4777,3 +4777,20 @@ note = "A documented use is not tested — the page and the engine disagree, and
 
 [review.definitions]
 "dd.functions.utility.force-checkpoint" = "715f469edfeac05dec112b5ba1ae2105b66fe72a05ddad0358785c6d6f288c1c"
+
+[[review]]
+id = "dd-functions-198"
+family = "functions"
+parser_tree = "67db5033144d3efc584a8bcdfc2b0c1015218591"
+reviewed_utc = "2026-12-06T06:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.equi-width-bins",
+]
+note = "Re-signed after the builder reads lowercase false as a word: nice := false is now fixed text, o009 and o010 are retired, and o013 is its negative neighbour (EQUI_WIDTH_BINS ( v1 , v1 , v1 , v1 := ) rejected). The finding of dd-functions-167 stands: the page names the parameter nice (nice := false), but every case names it v1 (o001 EQUI_WIDTH_BINS ( v1 , v1 , v1 , v1 := false )), so nice is never tested by name. The := follow-up (D2959) is expected to fix it."
+
+[review.fingerprints]
+"dd.functions.utility.equi-width-bins" = "39db0febf33abf49c407910d69700b7b6c932c7b27a8db95cb295fd087ea3e60"
+
+[review.definitions]
+"dd.functions.utility.equi-width-bins" = "243ac5327babae8587f36789557b63d0b182c70c18490bbf27e1489e5b3ecf01"

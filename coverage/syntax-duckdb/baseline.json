@@ -53,7 +53,7 @@
     "dd.dml.copy.from": "unverified",
     "dd.dml.copy.from-database-to-schema": "verified",
     "dd.dml.copy.legacy-options": "unverified",
-    "dd.dml.copy.to": "unverified",
+    "dd.dml.copy.to": "verified",
     "dd.dml.delete.delete-from": "verified",
     "dd.dml.delete.truncate": "verified",
     "dd.dml.insert": "unverified",
