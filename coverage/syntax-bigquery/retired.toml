@@ -3269,3 +3269,31 @@ ids = [
   "bq.utility.bq-show-graph-expand-schema.o016",
   "bq.utility.bq-show-graph-expand-schema.o017",
 ]
+
+[[retired]]
+retired_in = "892b4539b2307f0d839bd3c9fb1b4ffa528ddd9a"
+reason = "the system procedures page specifies job, table_name, index_name and view_name as strings and passes the subdirectories as an array literal, and BigQuery takes ABORT_SESSION's session_id as a string (observed: ( 's1' ) is accepted, an unquoted name is an unrecognized name), so these arguments are filled with string literals and the subdirectory list is read as an optional ARRAY argument; the obligations that treated them as names, or the inner brackets as a second optional group, are checked under new ids"
+ids = [
+  "bq.utility.bq-abort-session.o004",
+  "bq.utility.bq-cancel-index-alteration.o003",
+  "bq.utility.bq-cancel-index-alteration.o006",
+  "bq.utility.bq-cancel-index-alteration.o012",
+  "bq.utility.bq-cancel-index-alteration.o013",
+  "bq.utility.bq-cancel-index-alteration.o014",
+  "bq.utility.bq-cancel-index-alteration.o015",
+  "bq.utility.bq-cancel-index-alteration.o016",
+  "bq.utility.bq-cancel-index-alteration.o017",
+  "bq.utility.bq-jobs-cancel.o003",
+  "bq.utility.bq-refresh-external-metadata-cache.o003",
+  "bq.utility.bq-refresh-external-metadata-cache.o005",
+  "bq.utility.bq-refresh-external-metadata-cache.o006",
+  "bq.utility.bq-refresh-external-metadata-cache.o007",
+  "bq.utility.bq-refresh-external-metadata-cache.o008",
+  "bq.utility.bq-refresh-external-metadata-cache.o013",
+  "bq.utility.bq-refresh-external-metadata-cache.o014",
+  "bq.utility.bq-refresh-external-metadata-cache.o016",
+  "bq.utility.bq-refresh-materialized-view.o003",
+  "bq.utility.bq-refresh-materialized-view.o009",
+  "bq.utility.bq-refresh-materialized-view.o010",
+  "bq.utility.bq-refresh-materialized-view.o012",
+]

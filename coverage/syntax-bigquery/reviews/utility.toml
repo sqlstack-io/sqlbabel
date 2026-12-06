@@ -46,3 +46,32 @@ note = "First review against evidence 717196db and the pinned system-procedures 
 "bq.utility.bq-jobs-cancel" = "482ec80f310b24df91d512a502cfbf2cbcb8861a89ad48b9609c595881707807"
 "bq.utility.bq-refresh-external-metadata-cache" = "65a02a43df6b003a343edcfb47e25b5f1dc6857eb0e290885658eb187164c994"
 "bq.utility.bq-refresh-materialized-view" = "6d055c852b25876767b4910ab9df9d5310594ff260b6e517fe0fe7aaef802975"
+
+[[review]]
+id = "bq-utility-003"
+family = "utility"
+parser_tree = "87604aad58cc52f4cdafc839d183e2156a74ec9d"
+reviewed_utc = "2026-12-06T18:43:28Z"
+verdict = "approved"
+forms = [
+  "bq.utility.bq-abort-session",
+  "bq.utility.bq-cancel-index-alteration",
+  "bq.utility.bq-jobs-cancel",
+  "bq.utility.bq-refresh-external-metadata-cache",
+  "bq.utility.bq-refresh-materialized-view",
+]
+note = "Re-read after the system procedures' arguments were filled with the types the page declares, against evidence ebb4e3b2 (from 717196db, cases and receipts of utility only) and the pinned system-procedures page, checked against each Syntax block, argument description and example and against the receipt of every case; every required obligation is met and every reject case is a BigQuery syntax error at the expected token. bq-abort-session: session_id is filled 's1': the section does not type it, but BigQuery accepts ( 's1' ) and ( ) on a dry run and refuses the unquoted m1 only as 'Unrecognized name', after parsing, so the string reading matches the engine; this also closes the missing receipt. bq-cancel-index-alteration: table_name and index_name are string literals, as the page specifies ('[project_id.]dataset.table' and the index name as a string) and its example passes ( 'my_project.my_dataset.indexed_table' , 'my_index' ); ( 'SQLQUACK_DATASET.t1' , 'i1' ) gets past parsing and analysis to a run-time error, an unquoted m1 in either place is refused only as 'Unrecognized name', and the missing operand, comma-only, missing parentheses and missing BQ or procedure name are syntax errors. This resolves the changes requested in bq-utility-002. bq-jobs-cancel: job is a string literal, as the page specifies '[project_id.]job_id'; ( 'j1' ) is accepted on a dry run, an unquoted m1 is refused only as 'Unrecognized name', and the missing parentheses and path parts are syntax errors. This resolves the changes requested in bq-utility-002. bq-refresh-external-metadata-cache: table_name is a string literal and the second argument an optional array of URI strings, as both page examples write ( 'myproject.test_db.test_table' ) and ( ... , [ 'gs://source/uri/sub/path/d1/*' , 'gs://source/uri/sub/path/d2/*' ] ); the braces keep the list continuation inside the brackets. The calls with no array, one URI and two URIs all reach BigQuery's run-time refusal for a table that is not a BigLake table, so they parse and analyse. The empty array [ ] is observed and reaches 'selective_uris array must be non-empty' at run time, and [ m1 ] and an unquoted table are refused only as 'Unrecognized name'. The two-URI case repeats one URI, which the page does not forbid and BigQuery accepts. This resolves the changes requested in bq-utility-002, including the array read as an optional marker. bq-refresh-materialized-view: view_name is a string literal, as the page specifies '[project_id.]dataset.table'; ( 'SQLQUACK_DATASET.t1' ) reaches the run-time refusal that t1 is a TABLE, not a materialized view, an unquoted m1 is refused only as 'Unrecognized name', and the missing parentheses and path parts are syntax errors. This resolves the changes requested in bq-utility-002."
+
+[review.fingerprints]
+"bq.utility.bq-abort-session" = "9cec14a5529bb5ccc65edf898c4f20109261eb4b4d3dc35fc0cead38828e4607"
+"bq.utility.bq-cancel-index-alteration" = "5410b06f5aa2050569a0834e79d2cb4f0ca92e518ae7f4b37e68060984531be6"
+"bq.utility.bq-jobs-cancel" = "90c4c57b80f402729953df1d5ed8be41234c98ff0b794042a4ac1d4b439aaf6f"
+"bq.utility.bq-refresh-external-metadata-cache" = "c6ce1f95c8385f75b6c0df5366097672ca127ac12a31dff6e8bacf5e7cafd65c"
+"bq.utility.bq-refresh-materialized-view" = "2579e8ca06cff4a9047eb03d0882c8466c337855a3672321d3a2699d94c1bef8"
+
+[review.definitions]
+"bq.utility.bq-abort-session" = "79b5baa0d5e1b4ec1b1406eec6d09c55d639ecb6c1e166f8f0c8c801b1c88688"
+"bq.utility.bq-cancel-index-alteration" = "10eda4ac5abc5e7065aa62cfcae459dc1a5af742497f5cdedc8ffb84f9e9486c"
+"bq.utility.bq-jobs-cancel" = "aa2cda6e0ddab4aff3f86b2258c00e44911d161ac5aaf7e7b74f851e2fdbf8cc"
+"bq.utility.bq-refresh-external-metadata-cache" = "21b3cd268f23d1f07ad6a99f76dcc09a5240c3d1c42179e6a0585e64cae002d9"
+"bq.utility.bq-refresh-materialized-view" = "6623e3d04d1bffc30e4cbb74957bb885fa20cd0965bb9126573bcc9f096d0266"

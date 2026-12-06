@@ -484,6 +484,14 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "start_node": "'t1'",
         "flatten_results": "TRUE",
     },
+    "bq.utility.bq-": {
+        "session_id": "'s1'",
+        "job": "'j1'",
+        "table_name": f"'{DATASET_TOKEN}.t1'",
+        "index_name": "'i1'",
+        "subdirectory_uri": "'gs://b1/d1/*'",
+        "view_name": f"'{DATASET_TOKEN}.t1'",
+    },
     "bq.query.query-syntax.for-system-time-as-of": {
         "timestamp_expression": "CURRENT_TIMESTAMP ( )"
     },
@@ -1549,8 +1557,9 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     ),
     "bq.functions.bqml.ai-key-drivers": ((re.compile(r"^dimension_cols$"), "operand"),),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
-    "bq.utility.bq-show-graph-expand-schema": (
-        (re.compile(r"^(?:graph_name|start_node)$"), "string_literal"),
+    "bq.utility.bq-": (
+        (re.compile(r"^(?:graph_name|start_node|session_id|job)$"), "string_literal"),
+        (re.compile(r"^(?:table_name|index_name|subdirectory_uri|view_name)$"), "string_literal"),
     ),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
