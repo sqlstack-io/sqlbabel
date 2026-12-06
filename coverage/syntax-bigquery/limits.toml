@@ -384,6 +384,12 @@ grammar = ["CALL BQ.SHOW_GRAPH_EXPAND_SCHEMA ( <graph_name> , <output_schema> )"
 reason = "the optional start_node and flatten_results sit between graph_name and output_schema, so the call without them still writes the comma after graph_name and a call that omits graph_name keeps it, as ( , output_schema ); read as the two productions with and without start_node, the same calls the page's nested optional writes"
 
 [[reading]]
+form = "bq.utility.bq-refresh-external-metadata-cache"
+grammar_sha256 = "90c30fcd371da8bd467669664ec5824f87aa033499ec428d80f15e22df629a44"
+grammar = ["CALL BQ.REFRESH_EXTERNAL_METADATA_CACHE ( <table_name> [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ] )"]
+reason = "the inner brackets around the subdirectory list are an array literal, not a second optional group: the page's selective refresh example passes [ 'gs://source/uri/sub/path/d1/*' , 'gs://source/uri/sub/path/d2/*' ] as the second argument; read as an optional second argument that is an array of one or more subdirectory strings"
+
+[[reading]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
 grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] ] )"]
@@ -5077,36 +5083,12 @@ disposition = "observe"
 reason = "observe: the pinned parser takes an empty statement list (statement_list is zero or more statements), but the reference writes this block, loop or branch with its statements and does not document an empty one, so BigQuery's verdict is not documented. The case stays observed and its receipts settle it"
 
 [[suppress]]
-form = "bq.utility.bq-cancel-index-alteration"
-kind = "negative_neighbour"
-target = "<index_name>"
-note = "a string literal in place of <index_name>"
-disposition = "observe"
-reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.utility.bq-cancel-index-alteration"
-kind = "negative_neighbour"
-target = "<table_name>"
-note = "a string literal in place of <table_name>"
-disposition = "observe"
-reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
 form = "bq.utility.bq-jobs-cancel"
 kind = "required_operand_missing"
 target = "<job>"
 note = "omit <job>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.utility.bq-refresh-external-metadata-cache"
-kind = "negative_neighbour"
-target = "<table_name>"
-note = "a string literal in place of <table_name>"
-disposition = "observe"
-reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.utility.bq-refresh-external-metadata-cache"
@@ -5117,12 +5099,20 @@ disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
-form = "bq.utility.bq-refresh-materialized-view"
-kind = "negative_neighbour"
-target = "<view_name>"
-note = "a string literal in place of <view_name>"
+form = "bq.utility.bq-refresh-external-metadata-cache"
+kind = "required_operand_missing"
+target = "<subdirectory_uri> in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+note = "omit <subdirectory_uri>"
 disposition = "observe"
-reason = "observe: the position takes an expression or a path to the pinned parser, so a string literal there parses, but the reference documents a name or a column there, so BigQuery refuses the literal after parsing if at all. The case stays observed and its receipts settle it"
+reason = "observe: omitting the only subdirectory leaves an empty array literal, [ ], which the pinned parser takes as an expression, but the page documents one or more subdirectories in the array and not an empty one, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.utility.bq-refresh-external-metadata-cache"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { <subdirectory_uri> [ , ... ] } in [ , \"[\" { <subdirectory_uri> [ , ... ] } \"]\" ]"
+disposition = "observe"
+reason = "observe: without the subdirectory list the second argument is an empty array literal, [ ], which the pinned parser takes as an expression, but the page documents one or more subdirectories in the array and not an empty one, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.utility.bq-refresh-materialized-view"

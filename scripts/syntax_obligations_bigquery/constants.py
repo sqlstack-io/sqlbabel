@@ -484,6 +484,17 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "start_node": "'t1'",
         "flatten_results": "TRUE",
     },
+    "bq.utility.bq-abort-session": {"session_id": "'s1'"},
+    "bq.utility.bq-jobs-cancel": {"job": "'j1'"},
+    "bq.utility.bq-cancel-index-alteration": {
+        "table_name": f"'{DATASET_TOKEN}.t1'",
+        "index_name": "'i1'",
+    },
+    "bq.utility.bq-refresh-external-metadata-cache": {
+        "table_name": f"'{DATASET_TOKEN}.t1'",
+        "subdirectory_uri": "'gs://b1/d1/*'",
+    },
+    "bq.utility.bq-refresh-materialized-view": {"view_name": f"'{DATASET_TOKEN}.t1'"},
     "bq.query.query-syntax.for-system-time-as-of": {
         "timestamp_expression": "CURRENT_TIMESTAMP ( )"
     },
@@ -1552,6 +1563,15 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.utility.bq-show-graph-expand-schema": (
         (re.compile(r"^(?:graph_name|start_node)$"), "string_literal"),
     ),
+    "bq.utility.bq-abort-session": ((re.compile(r"^session_id$"), "string_literal"),),
+    "bq.utility.bq-jobs-cancel": ((re.compile(r"^job$"), "string_literal"),),
+    "bq.utility.bq-cancel-index-alteration": (
+        (re.compile(r"^(?:table_name|index_name)$"), "string_literal"),
+    ),
+    "bq.utility.bq-refresh-external-metadata-cache": (
+        (re.compile(r"^(?:table_name|subdirectory_uri)$"), "string_literal"),
+    ),
+    "bq.utility.bq-refresh-materialized-view": ((re.compile(r"^view_name$"), "string_literal"),),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
         (re.compile(r"^partitioning_columns$"), "operand"),
