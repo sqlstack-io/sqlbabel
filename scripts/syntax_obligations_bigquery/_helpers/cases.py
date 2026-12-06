@@ -18,7 +18,7 @@ from scripts.grammar_obligations._helpers.cases import (
 )
 from scripts.grammar_obligations._helpers.obligations import family_obligations, obligation_rows
 from scripts.grammar_obligations._helpers.render import style_of, submissions
-from scripts.grammar_obligations.constants import KIND_EXTREME
+from scripts.grammar_obligations.constants import CLOSE_PAREN, KIND_EXTREME, OPEN_PAREN
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
 from scripts.grammar_obligations.types import Row
@@ -26,6 +26,7 @@ from scripts.syntax_obligations_bigquery._helpers.adapt import is_suppressed, su
 from scripts.syntax_obligations_bigquery._helpers.fixtures import case_setup
 from scripts.syntax_obligations_bigquery.classes.withdrawals import Withdrawals
 from scripts.syntax_obligations_bigquery.constants import (
+    ALIAS_KEYWORD,
     CAPTURE,
     CASES_DIR,
     DIGEST_WIDTH,
@@ -145,15 +146,15 @@ def repeated_settings(sql: str) -> list[str]:
     tokens: list[str] = sql.split()
     repeated: list[str] = []
     for start, (token, following) in enumerate(zip(tokens, tokens[1:], strict=False)):
-        if token.upper() != STRUCT_KEYWORD or following != "(":
+        if token.upper() != STRUCT_KEYWORD or following != OPEN_PAREN:
             continue
         depth: int = 0
         names: list[str] = []
         for index in range(start + 1, len(tokens)):
-            depth += {"(": 1, ")": -1}.get(tokens[index], 0)
+            depth += {OPEN_PAREN: 1, CLOSE_PAREN: -1}.get(tokens[index], 0)
             if depth == 0:
                 break
-            if depth == 1 and tokens[index].upper() == "AS" and index + 1 < len(tokens):
+            if depth == 1 and tokens[index].upper() == ALIAS_KEYWORD and index + 1 < len(tokens):
                 names.append(tokens[index + 1].upper())
         repeated += sorted({name for name in names if names.count(name) > 1})
     return repeated

@@ -8,7 +8,7 @@ from scripts.grammar_obligations._helpers.derive import derive_trees
 from scripts.grammar_obligations._helpers.render import submissions
 from scripts.grammar_obligations.constants import ACTION_ALL_OPTIONS
 from scripts.grammar_obligations.models import Draft, FormStyle, Spec
-from tests.unit.scripts.grammar_obligations._test_types import ClauseTestCase
+from tests.unit.scripts.grammar_obligations._test_types import ClauseTestCase, DistinctListTestCase
 
 GRAMMAR: str = "F ( <x> [ , opt => <value> ] )"
 STYLE: FormStyle = FormStyle(
@@ -60,12 +60,21 @@ def test_given_a_written_clause_when_rendering_then_only_a_dropped_value_bypasse
     assert sql == test_case.expected_sql, test_case.description
 
 
-def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_list_copies_its_item() -> (
-    None
-):
-    _, trees, _ = derive_trees(
-        form="sf.functions.g", grammar=["G { A <a> [ , ... ] | B <b> [ , ... ] } [ , ... ]"]
-    )
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DistinctListTestCase(
+            description="a list inside the branch that continues the outer list copies its own item",
+            grammar="G { A <a> [ , ... ] | B <b> [ , ... ] } [ , ... ]",
+            expected_sql=["G A v1 , v1 , B v1 , v1"],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_list_copies_its_item(
+    test_case: DistinctListTestCase,
+) -> None:
+    _, trees, _ = derive_trees(form="sf.functions.g", grammar=[test_case.grammar])
     style: FormStyle = FormStyle(
         prefix="",
         suffix="",
@@ -81,4 +90,4 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
         )
     ]
 
-    assert sql == ["G A v1 , v1 , B v1 , v1"]
+    assert sql == test_case.expected_sql, test_case.description

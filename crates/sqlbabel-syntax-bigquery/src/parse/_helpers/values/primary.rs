@@ -451,7 +451,6 @@ impl Parser<'_> {
                 return Ok(subquery(query, None, false));
             }
         }
-        // Neither form names its items: `(1 AS a, 2)` is a syntax error, as `STRUCT(1 AS a, 2)` is not.
         self.at += 1;
         let first: Expression = self.expression()?;
         if self.eat_char(',') {

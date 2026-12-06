@@ -457,8 +457,6 @@ class Renderer:
         node, index, chosen = self._last_choice
         distinct: bool = self.style.distinct_list_items
         if distinct and self._in_other_branch:
-            # A list inside the branch written in place of a copy copies its own item, so writing
-            # distinct items never recurses without end.
             return []
         copies: bool = chosen == item or (distinct and bool(item) and chosen[-len(item) :] == item)
         if not copies or len(node.branches) == 1:

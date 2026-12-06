@@ -105,7 +105,7 @@ class CheckTestCase:
 class RepeatedSettingTestCase:
     description: str
     sql: str
-    expected: list[str]
+    expected_fields: list[str]
 
 
 @dataclass(frozen=True)
@@ -113,3 +113,4 @@ class SettingListTestCase:
     description: str
     form: str
     grammar: list[str]
+    expected_repeated: list[str]

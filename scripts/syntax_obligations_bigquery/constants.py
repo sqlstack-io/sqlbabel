@@ -1551,7 +1551,7 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
 
 STRUCT_KEYWORD: str = "STRUCT"
 SETTING_LIST_PREFIX: str = "bq.functions.bqml."
-"""Forms whose STRUCT setting lists continue with another field: BigQuery refuses a repeated one."""
+ALIAS_KEYWORD: str = "AS"
 PARSER_TAG: str = "google/googlesql 2026.11.1"
 PARSER_ASSET: str = "execute_query_linux"
 PARSER_SHA256: str = "5e654aeec9c4bc41231991ab5b6a003ae51e08148ac4e64b30d438c6ae4218d9"
