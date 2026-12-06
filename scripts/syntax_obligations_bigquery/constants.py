@@ -888,6 +888,17 @@ SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
         "lexical_search_columns_value": "[ 'description' ]",
         "single_lexical_search_query_value": "'striped hunter'",
     },
+    "bq.functions.bqml.ai-search": {
+        "base_table": VECTOR_TABLE,
+        "base_table_query": f"SELECT * FROM {VECTOR_TABLE}",
+        "column_to_search": "'description'",
+        "query_value": "'A really fun toy'",
+        "mode_value": "'HYBRID'",
+        "top_k_value": "2",
+        "distance_type_value": "'COSINE'",
+        "rerank_value": "TRUE",
+        "options_value": """'{"fraction_lists_to_search":0.15}'""",
+    },
     "bq.functions.text-analysis.bag-of-words": {"tokenized_document": "[ 'I' , 'like' , 'pie' ]"},
     "bq.functions.text-analysis.text-analyze": {
         "text": "'I like pie'",
@@ -987,6 +998,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
+        "options": """'{"default_type_for_decimal_columns":"numeric"}'""",
     },
     "bq.ddl.alter-search-index": {"alter_action": "ADD COLUMN c1"},
     "bq.ddl.create-ai-index": {"table_name": f"{DATASET_TOKEN}.s1"},
@@ -1501,6 +1513,10 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
     "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
     "bq.functions.bqml.ai-rank": ((re.compile(r"^(?:query|column_to_rank)$"), "string_literal"),),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ai-search", "bq.functions.search.vector-search"),
+        ((re.compile(r"^column_to_search$"), "string_literal"),),
+    ),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),

@@ -2560,3 +2560,16 @@ ids = [
   "bq.functions.bqml.ai-chunk-document.o004",
   "bq.functions.bqml.ai-chunk-document.o023",
 ]
+
+[[retired]]
+retired_in = "reading of AI.SEARCH's and VECTOR_SEARCH's column_to_search as a STRING literal"
+reason = "both pages make column_to_search a STRING literal naming the column, and every example passes one ('description', 'embedding'); the build read it as an identifier, so its identifier-class and valid-identifier obligations are reissued as a valid string_literal operand: ai-search.o049, vector-search.o088 and vector-search.o089"
+ids = [
+  "bq.functions.bqml.ai-search.o008",
+  "bq.functions.bqml.ai-search.o035",
+  "bq.functions.bqml.ai-search.o036",
+  "bq.functions.search.vector-search.o009",
+  "bq.functions.search.vector-search.o039",
+  "bq.functions.search.vector-search.o079",
+  "bq.functions.search.vector-search.o080",
+]
