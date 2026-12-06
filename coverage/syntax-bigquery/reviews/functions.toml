@@ -930,6 +930,29 @@ note = "Changes requested (c), ruling 9: an argument the page calls a STRING lit
 "bq.functions.range.range-sessionize" = "e5fe1598f3b3d2aba65c43334ccb1396454e47c436b032d18f5a8ce9e8640b8d"
 
 [[review]]
+id = "bq-functions-018"
+family = "functions"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-06T02:05:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.array-agg",
+  "bq.functions.aggregate.array-concat-agg",
+  "bq.functions.aggregate.string-agg",
+]
+note = "Re-sign after evidence 054dcecf recorded the stage BigQuery's build settles from the published receipts. The only change to these forms' cases is the stage field: 114 cases gain stage semantic, each with a semantic_error receipt, and two alter-column-set-options-append cases lose it, each now with an accepted receipt. Definitions, SQL, expectations and receipts are unchanged, so the earlier approval at parser tree f896f09b stands."
+
+[review.fingerprints]
+"bq.functions.aggregate.array-agg" = "802bc89ea33e878317d29a70f73a07e9025865de5ea6a1ea92dddf11bb5965b6"
+"bq.functions.aggregate.array-concat-agg" = "2e9a37fd57433e6748110f666fb09285dba83d2c28d6c010c7bef1c67affb195"
+"bq.functions.aggregate.string-agg" = "e74de9c60d2fb88d831091f5222e3b343eacb61ff6f0f654244cea98c52a2b20"
+
+[review.definitions]
+"bq.functions.aggregate.array-agg" = "b19c8daa2ac1477a429365b615340d18d3e3057101b06825f39dcce72b9de9b1"
+"bq.functions.aggregate.array-concat-agg" = "6ad58eb82614556c1646c186f3295f7d213ec0fdf12204225c3639365dbd5582"
+"bq.functions.aggregate.string-agg" = "398904ca77788e0b0a72f9bb16dc182a54811619d6e8f629c2d2066f2c6412f5"
+
+[[review]]
 id = "bq-functions-019"
 family = "functions"
 parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"

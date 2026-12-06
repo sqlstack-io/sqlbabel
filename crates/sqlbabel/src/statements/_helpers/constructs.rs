@@ -22,13 +22,15 @@ use crate::statements::_helpers::postgres_spellings::{
     postgres_token_spellings, word_joined_calls,
 };
 use crate::statements::_helpers::spellings::{
-    databricks_token_spellings, token_spellings, tree_spellings,
+    databricks_token_spellings, snowflake_cast_spellings, token_spellings, tree_spellings,
 };
 use crate::statements::_helpers::sqlite_effect_spellings::sqlite_effect_spellings;
 use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
-use crate::statements::constants::{CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING};
+use crate::statements::constants::{
+    CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -181,6 +183,17 @@ fn sql_constructs(
                 EvidenceDialect::Databricks => key.replace(' ', "_"),
                 _ => key,
             });
+        }
+    }
+    if case.source_dialect == EvidenceDialect::Snowflake {
+        let written = snowflake_cast_spellings(sql);
+        if !written.is_empty() {
+            keys.retain(|key| {
+                !WRITTEN_CAST_TYPES
+                    .iter()
+                    .any(|name| key == &format!("{CAST_PREFIX}{name}"))
+            });
+            keys.extend(written);
         }
     }
     if case.source_dialect == EvidenceDialect::Postgres {
