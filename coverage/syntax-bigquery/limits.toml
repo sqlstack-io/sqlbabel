@@ -4100,7 +4100,7 @@ reason = "observe: the BigQuery reference documents this table-valued function o
 [[suppress]]
 form = "bq.functions.bqml.ml-roc-curve"
 kind = "negative_neighbour"
-note = "the form without its required TABLE after ,"
+note = "the form without its required TABLE after , in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
 disposition = "observe"
 reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
@@ -4115,7 +4115,7 @@ reason = "observe: MODEL or TABLE with no name is no documented argument of this
 [[suppress]]
 form = "bq.functions.bqml.ml-roc-curve"
 kind = "required_operand_missing"
-target = "<`PROJECT_ID.DATASET.TABLE`>"
+target = "<`PROJECT_ID.DATASET.TABLE`> in [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ]"
 note = "omit <`PROJECT_ID.DATASET.TABLE`>"
 disposition = "observe"
 reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
@@ -6610,6 +6610,42 @@ form = "bq.functions.bqml.ml-generate-text"
 grammar_sha256 = "0e9594bc2ebf498c042a2f8298a247e20e4ebce7ac908c8c16f0dae49d4222bc"
 grammar = ["ML.GENERATE_TEXT ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { { <MAX_OUTPUT_TOKENS> AS MAX_OUTPUT_TOKENS | <TOP_P> AS TOP_P | <TEMPERATURE> AS TEMPERATURE | <STOP_SEQUENCES> AS STOP_SEQUENCES | <GROUND_WITH_GOOGLE_SEARCH> AS GROUND_WITH_GOOGLE_SEARCH | <SAFETY_SETTINGS> AS SAFETY_SETTINGS | <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <REQUEST_TYPE> AS REQUEST_TYPE } [ , ... ] | <MODEL_PARAMS> AS MODEL_PARAMS [ , { <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT | <REQUEST_TYPE> AS REQUEST_TYPE } [ , ... ] ] } ] ) ] )", "ML.GENERATE_TEXT ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { { <MAX_OUTPUT_TOKENS> AS MAX_OUTPUT_TOKENS | <TOP_K> AS TOP_K | <TOP_P> AS TOP_P | <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT } [ , ... ] | <MODEL_PARAMS> AS MODEL_PARAMS [ , <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT ] } ] ) ] )", "ML.GENERATE_TEXT ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } , STRUCT ( [ { { <MAX_OUTPUT_TOKENS> AS MAX_OUTPUT_TOKENS | <TOP_P> AS TOP_P | <TEMPERATURE> AS TEMPERATURE | <STOP_SEQUENCES> AS STOP_SEQUENCES | <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT } [ , ... ] | <MODEL_PARAMS> AS MODEL_PARAMS [ , <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT ] } ] ) )", "ML.GENERATE_TEXT ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } , STRUCT ( [ { { <MAX_OUTPUT_TOKENS> AS MAX_OUTPUT_TOKENS | <TOP_K> AS TOP_K | <TOP_P> AS TOP_P | <TEMPERATURE> AS TEMPERATURE | <USE_CHAT_MODE> AS USE_CHAT_MODE | <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT } [ , ... ] | <MODEL_PARAMS> AS MODEL_PARAMS [ , <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT ] } ] ) )", "ML.GENERATE_TEXT ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } , STRUCT ( <PROMPT> AS PROMPT [ , { { <MAX_OUTPUT_TOKENS> AS MAX_OUTPUT_TOKENS | <TOP_P> AS TOP_P | <TEMPERATURE> AS TEMPERATURE | <STOP_SEQUENCES> AS STOP_SEQUENCES | <SAFETY_SETTINGS> AS SAFETY_SETTINGS | <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT } [ , ... ] | <MODEL_PARAMS> AS MODEL_PARAMS [ , <FLATTEN_JSON_OUTPUT> AS FLATTEN_JSON_OUTPUT ] } ] ) )"]
 reason = "each syntax block groups the model parameters as one choice against MODEL_PARAMS ('If you set this field, then you can't also specify any model parameters in the top-level struct argument'), with FLATTEN_JSON_OUTPUT and, for Gemini, REQUEST_TYPE after the group, so the model parameters and MODEL_PARAMS are exclusive branches of the STRUCT; and the STRUCT is optional for Gemini and Claude models, as Examples 1 and 2 call ML.GENERATE_TEXT with a model and a query only"
+
+[[reading]]
+form = "bq.functions.bqml.ml-centroids"
+grammar_sha256 = "779c1abc2e05cff2cf45dd7ffb82c1280e0c7fc5a8a7648fc57c156c80a97d28"
+grammar = ["ML.CENTROIDS ( MODEL <`PROJECT_ID.DATASET.MODEL`> [ , STRUCT ( [ <STANDARDIZE> AS STANDARDIZE ] ) ] )"]
+reason = "the STRUCT argument is optional: the page's examples call ML.CENTROIDS with the model only, as ML.PREDICT's reading makes its STRUCT optional"
+
+[[reading]]
+form = "bq.functions.bqml.ml-global-explain"
+grammar_sha256 = "1e36cdfa3f9b6f4bba1b345ef6dd2d12cc6ace328f36eb660ea3b1e94d6cea07"
+grammar = ["ML.GLOBAL_EXPLAIN ( MODEL <`PROJECT_ID.DATASET.MODEL`> [ , STRUCT ( [ <CLASS_LEVEL_EXPLAIN> AS CLASS_LEVEL_EXPLAIN ] ) ] )"]
+reason = "the STRUCT argument is optional: the page's examples call ML.GLOBAL_EXPLAIN with the model only, as ML.PREDICT's reading makes its STRUCT optional"
+
+[[reading]]
+form = "bq.functions.bqml.ml-weights"
+grammar_sha256 = "70c8d538c4336bca3297f040caa4b2ff548f13b480d7ef940742766d33cebb47"
+grammar = ["ML.WEIGHTS ( MODEL <`PROJECT_ID.DATASET.MODEL`> [ , STRUCT ( [ <STANDARDIZE> AS STANDARDIZE ] ) ] )"]
+reason = "the STRUCT argument is optional: the page's examples call ML.WEIGHTS with the model only, as ML.PREDICT's reading makes its STRUCT optional"
+
+[[reading]]
+form = "bq.functions.bqml.ml-roc-curve"
+grammar_sha256 = "02e41018b0896ec2dbcd2a7cc2f6f71843c1f7ff4266533182f56598bef90ab3"
+grammar = ["ML.ROC_CURVE ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , GENERATE_ARRAY ( <THRESHOLDS> ) ] [ , STRUCT ( <TRIAL_ID> AS TRIAL_ID ) ] )"]
+reason = "the table or query argument is optional: 'If you don't specify either TABLE or QUERY_STATEMENT, ML.ROC_CURVE computes the curve results' from the evaluation data, as ML.CONFUSION_MATRIX's reading makes its table optional"
+
+[[reading]]
+form = "bq.functions.bqml.ml-features-at-time"
+grammar_sha256 = "6b1de59f79b4bf9e19f53f695be98c0999f258321d6f81fe2f54f5a9c6976cbb"
+grammar = ["ML.FEATURES_AT_TIME ( { TABLE <`PROJECT_ID.DATASET.TABLE_NAME`> | ( <QUERY_STATEMENT> ) } [ , TIME => <TIME> ] [ , NUM_ROWS => <NUM_ROWS> ] [ , IGNORE_FEATURE_NULLS => <IGNORE_FEATURE_NULLS> ] )"]
+reason = "the syntax block writes each value as its type name (TIME => TIMESTAMP, NUM_ROWS => INT64, IGNORE_FEATURE_NULLS => BOOL), which the Arguments list names as 'a TIMESTAMP value', 'an INT64 value' and 'a BOOL value'; the type names are placeholders, not keywords, and the examples pass literals (time => '2022-06-11 10:00:00+00', num_rows => 1, ignore_feature_nulls => TRUE)"
+
+[[reading]]
+form = "bq.functions.bqml.ml-entity-features-at-time"
+grammar_sha256 = "bf4b790b0d51660ad9991fc0129051edb6ba2e74ff702635f0c52f908f4577c1"
+grammar = ["ML.ENTITY_FEATURES_AT_TIME ( { TABLE <`PROJECT_ID.DATASET.FEATURE_TABLE_NAME`> | ( <FEATURE_QUERY_STATEMENT> ) } , { TABLE <`PROJECT_ID.DATASET.ENTITY_TIME_TABLE_NAME`> | ( <ENTITY_TIME_QUERY_STATEMENT> ) } [ , NUM_ROWS => <NUM_ROWS> ] [ , IGNORE_FEATURE_NULLS => <IGNORE_FEATURE_NULLS> ] )"]
+reason = "the syntax block writes each value as its type name (NUM_ROWS => INT64, IGNORE_FEATURE_NULLS => BOOL), which the Arguments list names as 'an INT64 value' and 'a BOOL value'; the type names are placeholders, not keywords, and the examples pass literals (num_rows => 1, ignore_feature_nulls => TRUE)"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-causal-effect"

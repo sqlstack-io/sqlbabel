@@ -702,6 +702,9 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
             "query_statement": f"SELECT * FROM {FEATURE_TABLE}",
             "feature_query_statement": f"SELECT * FROM {FEATURE_TABLE}",
             "entity_time_query_statement": f"SELECT entity_id , time FROM {ENTITY_TIME_TABLE}",
+            "time": "'2022-06-11 10:00:00+00'",
+            "num_rows": "1",
+            "ignore_feature_nulls": "TRUE",
         },
     ),
     **dict.fromkeys(

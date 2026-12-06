@@ -2872,3 +2872,37 @@ ids = [
   "bq.functions.bqml.ml-generate-text.o469",
   "bq.functions.bqml.ml-generate-text.o470",
 ]
+
+[[retired]]
+retired_in = "readings of the ML.CENTROIDS, ML.GLOBAL_EXPLAIN, ML.WEIGHTS, ML.ROC_CURVE, ML.FEATURES_AT_TIME and ML.ENTITY_FEATURES_AT_TIME grammars"
+reason = "the pages make the STRUCT of ML.CENTROIDS, ML.GLOBAL_EXPLAIN and ML.WEIGHTS and the table or query of ML.ROC_CURVE optional, and type the TIME, NUM_ROWS and IGNORE_FEATURE_NULLS values that the syntax blocks write as type names; the build read them as required parts and keywords, so the obligations that quoted them are reissued against the readings"
+ids = [
+  "bq.functions.bqml.ml-centroids.o010",
+  "bq.functions.bqml.ml-centroids.o011",
+  "bq.functions.bqml.ml-centroids.o015",
+  "bq.functions.bqml.ml-entity-features-at-time.o013",
+  "bq.functions.bqml.ml-entity-features-at-time.o015",
+  "bq.functions.bqml.ml-entity-features-at-time.o022",
+  "bq.functions.bqml.ml-entity-features-at-time.o023",
+  "bq.functions.bqml.ml-entity-features-at-time.o024",
+  "bq.functions.bqml.ml-entity-features-at-time.o025",
+  "bq.functions.bqml.ml-features-at-time.o008",
+  "bq.functions.bqml.ml-features-at-time.o010",
+  "bq.functions.bqml.ml-features-at-time.o012",
+  "bq.functions.bqml.ml-features-at-time.o017",
+  "bq.functions.bqml.ml-features-at-time.o018",
+  "bq.functions.bqml.ml-features-at-time.o019",
+  "bq.functions.bqml.ml-features-at-time.o020",
+  "bq.functions.bqml.ml-features-at-time.o021",
+  "bq.functions.bqml.ml-features-at-time.o022",
+  "bq.functions.bqml.ml-global-explain.o010",
+  "bq.functions.bqml.ml-global-explain.o011",
+  "bq.functions.bqml.ml-global-explain.o014",
+  "bq.functions.bqml.ml-roc-curve.o006",
+  "bq.functions.bqml.ml-roc-curve.o007",
+  "bq.functions.bqml.ml-roc-curve.o040",
+  "bq.functions.bqml.ml-roc-curve.o042",
+  "bq.functions.bqml.ml-weights.o010",
+  "bq.functions.bqml.ml-weights.o011",
+  "bq.functions.bqml.ml-weights.o015",
+]
