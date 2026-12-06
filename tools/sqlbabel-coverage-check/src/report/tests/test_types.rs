@@ -73,6 +73,16 @@ pub(crate) struct RemovedCaseTestCase {
     pub(crate) expected_removed: Vec<&'static str>,
 }
 
+/// A head with its baseline re-recorded to match, its reasons, and what it lost against the target.
+pub(crate) struct TargetLossTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: fn(Snapshot) -> Snapshot,
+    pub(crate) listed: fn() -> ReceiptDisagreements,
+    pub(crate) expected_forms: Vec<&'static str>,
+    pub(crate) expected_obligations: Vec<&'static str>,
+    pub(crate) expected_stale: Vec<&'static str>,
+}
+
 /// A committed baseline, and the fields the diff must then name as missing.
 pub(crate) struct BaselineFieldTestCase {
     pub(crate) description: &'static str,
