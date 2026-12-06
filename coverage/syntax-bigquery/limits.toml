@@ -337,8 +337,8 @@ reason = "the page brackets `, { TABLE ... } ,`, both commas included, which lea
 
 [[reading]]
 form = "bq.functions.bqml.ai-search"
-grammar_sha256 = "4696fd96c97394606b69684512643f74393995426e7a1406d14b1e7e29ecb27c"
-grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , options => <options_value> ] )"]
+grammar_sha256 = "b2529cec83294c4963a6fa311d1dbe75937c7548c884610f4b10a83f61922d92"
+grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> , mode => <mode_value> [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )"]
 reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses')"
 
 [[reading]]
@@ -346,12 +346,6 @@ form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
 grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } ] [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] )"]
 reason = "the page leaves out the comma before the optional STRUCT argument, and the STRUCT is optional (the page's examples call ML.CONFUSION_MATRIX without it)"
-
-[[reading]]
-form = "bq.functions.bqml.ml-correlation"
-grammar_sha256 = "14d70a88ff436bf1bd9c41613358e6f08368a7f491fda53088f3b83c6381eea3"
-grammar = ["ML.CORRELATION ( { TABLE <TABLE_NAME> | ( <QUERY_STATEMENT> ) } , target_col => <TARGET_COL> , target_correlation_cols => <TARGET_CORRELATION_COLS> [ , dimension_cols => <DIMENSION_COLS> ] [ , method => <METHOD> ] )"]
-reason = "the page brackets `, dimension_cols => DIMENSION_COLS ,` with a trailing comma inside, which doubles the comma before method; the trailing comma is dropped"
 
 [[reading]]
 form = "bq.functions.bqml.ml-predict"
@@ -6555,6 +6549,21 @@ anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
 sql = "FROM ( SQLQUACK_DATASET.t1 RIGHT JOIN ( SELECT 1 AS d1 ) ON TRUE ) MATCH_RECOGNIZE ( ORDER BY c1 MEASURES 1 AS a1 PATTERN ( a ) DEFINE a AS TRUE )"
 context = "raw"
 reason = "the generated case joins t1 to itself, which repeats the alias t1 or makes ORDER BY c1 ambiguous; this one joins t1 to a one-column subquery"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-rank"
+kind = "negative_neighbour"
+note = "the form without its required TABLE after ("
+disposition = "observe"
+reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-rank"
+kind = "required_operand_missing"
+target = "<table_name>"
+note = "omit <table_name>"
+disposition = "observe"
+reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[limit]]
 form = "bq.functions.bqml.ml-predict"
