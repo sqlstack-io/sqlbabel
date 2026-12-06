@@ -80,7 +80,8 @@
 					<div class="babel-mark" data-babel-mark aria-hidden="true"><canvas></canvas></div>
 					<div class="hero-term" data-hero-term>
 						<div class="hero-term-bar" aria-hidden="true"><i></i><i></i><i></i><span>~/shop</span></div>
-<pre class="terminal" data-example="hero"><span class="cmd">sqlbabel run revenue.sql --fixture orders=./orders.csv</span>
+<pre class="terminal" data-example="hero"><span class="cmd">sqlbabel run revenue.sql \</span>
+<span class="cmd-cont">  --fixture orders=./orders.csv</span>
 CUSTOMER_ID  REVENUE  SEGMENT
 12           310.00   new
 10           200.50   repeat
@@ -94,7 +95,7 @@ CUSTOMER_ID  REVENUE  SEGMENT
   |        <span class="bad">^^^^^^^^^^^^^^^^^</span> DuckDB computes its own hash, never Snowflake's
   |
 <span class="dim">  …</span>
-  <span class="dim">= help:</span> allow it with hash = true under [allow] in a sqlbabel.toml …
+  <span class="dim">= help:</span> allow it with hash = true …
 <span class="bad">sqlbabel convert: refused, 1 refusal</span></pre>
 					</div>
 				</div>
