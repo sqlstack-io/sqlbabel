@@ -1,4 +1,4 @@
-//! Databricks aggregates whose result depends on how rows are ordered: LISTAGG and STRING_AGG within a group, and FIRST and LAST.
+//! Databricks aggregates whose result depends on how rows are ordered: LISTAGG and STRING_AGG within a group, FIRST and LAST, and the moments and regression statistics Spark updates row by row.
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::DatabricksType;
@@ -75,6 +75,42 @@ fn given_an_order_dependent_aggregate_when_converted_then_duckdb_orders_or_raise
             ],
             expected_types: &[DatabricksType::Double],
         },
+        ConvertTestCase {
+            description: "CORR updates Spark's count, means, co-moment and both second moments pair by pair, NULL for one pair or no spread",
+            query: "SELECT corr(x1, x1) AS r FROM input",
+            expected_sql: &[
+                "list({'l': CAST(\"x1\" AS DOUBLE), 'r': CAST(\"x1\" AS DOUBLE)}) FILTER (WHERE CAST(\"x1\" AS DOUBLE) IS NOT NULL AND CAST(\"x1\" AS DOUBLE) IS NOT NULL)",
+                "CASE WHEN slot[1] = 0 THEN NULL WHEN slot[1] = 1 THEN NULL WHEN slot[5] = 0 OR slot[6] = 0 THEN NULL ELSE slot[4] / sqrt(slot[5] * slot[6]) END",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "KURTOSIS keeps the fourth moment Spark updates from the new third and second, NULL with no spread",
+            query: "SELECT kurtosis(x1) AS k FROM input",
+            expected_sql: &[
+                "((total[5] - ((4.0 * ((element - total[2]) / (total[1] + 1.0))) * ",
+                "CASE WHEN slot[1] = 0 THEN NULL WHEN slot[3] = 0 THEN NULL ELSE ((slot[1] * slot[5]) / (slot[3] * slot[3])) - 3.0 END",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "REGR_SLOPE keeps the covariance of (x, y) beside x's own second moment, as RegrSlope does",
+            query: "SELECT regr_slope(x1, ordinal) AS r, regr_intercept(x1, ordinal) AS i FROM input",
+            expected_sql: &[
+                "CASE WHEN slot[7] = 0 THEN NULL ELSE slot[4] / slot[7] END",
+                "CASE WHEN slot[7] = 0 THEN NULL ELSE slot[3] - ((slot[4] / slot[7]) * slot[2]) END",
+                "(total[5] + 1.0)",
+            ],
+            expected_types: &[DatabricksType::Double, DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "REGR_AVGX averages x over the rows where both arguments are present, as AVG does",
+            query: "SELECT regr_avgx(x1, ordinal) AS a FROM input",
+            expected_sql: &[
+                "(CASE WHEN \"x1\" IS NOT NULL AND \"ordinal\" IS NOT NULL THEN \"ordinal\" END)",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -128,6 +164,16 @@ fn given_an_order_dependent_aggregate_no_rule_orders_when_converted_then_it_is_r
             description: "VARIANCE over a window, which no rule converts",
             query: "SELECT variance(x1) OVER (ORDER BY ordinal) AS r FROM input",
             expected_reason: "as a window function",
+        },
+        RefuseTestCase {
+            description: "CORR with DISTINCT, whose order of distinct pairs no recording shows",
+            query: "SELECT corr(DISTINCT x1, x1) AS r FROM input",
+            expected_reason: "CORR is no aggregate DISTINCT applies to",
+        },
+        RefuseTestCase {
+            description: "SKEWNESS of text Databricks reads as no number",
+            query: "SELECT skewness(CAST(s AS BINARY)) AS r FROM input",
+            expected_reason: "only SKEWNESS of integers, FLOAT, DOUBLE or DECIMAL",
         },
     ];
     for test_case in test_cases {

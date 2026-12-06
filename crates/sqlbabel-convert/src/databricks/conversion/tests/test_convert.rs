@@ -1783,6 +1783,16 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             expected_divergences: &["central_moment_order"],
         },
         DivergenceTestCase {
+            description: "CORR, KURTOSIS and REGR_SLOPE rely on the divergence on row order, as VAR_POP does",
+            query: "SELECT corr(x1, x1) AS a, kurtosis(x1) AS b, regr_slope(x1, x1) AS c FROM input",
+            expected_divergences: &["central_moment_order"],
+        },
+        DivergenceTestCase {
+            description: "REGR_AVGY of integers averages them as AVG does",
+            query: "SELECT regr_avgy(x1, x1) AS a FROM input",
+            expected_divergences: &["float_sum_order"],
+        },
+        DivergenceTestCase {
             description: "VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases share the divergence on Databricks's spread",
             query: "SELECT var_samp(x1) AS a, variance(x1) AS b, stddev_samp(x1) AS c, stddev(x1) AS d, std(x1) AS e, stddev_pop(x1) AS f FROM input",
             expected_divergences: &["moment_spread"],

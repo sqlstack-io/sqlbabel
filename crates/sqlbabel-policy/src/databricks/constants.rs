@@ -82,15 +82,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "central_moment_order",
-        title: "VAR_POP varies with row order, as it does in Databricks",
+        title: "VAR_POP and the moment and regression statistics vary with row order, as they do in Databricks",
         differs: "Databricks updates a running mean and second moment row by row in the order rows \
                   arrive, so the same rows in another order can give another result. The converted \
                   SQL repeats that arithmetic exactly in the order DuckDB reads the rows: its result \
                   is one Databricks returns for some order of the same rows, not necessarily the \
                   order a given Databricks run used.",
         details: Some(
-            "VAR_POP of integers, DECIMAL of up to 15 digits, FLOAT, DOUBLE and text read as \
-             DOUBLE is affected, without DISTINCT or OVER.",
+            "VAR_POP, SKEWNESS and KURTOSIS, COVAR_POP, COVAR_SAMP and CORR, and REGR_SLOPE, \
+             REGR_INTERCEPT, REGR_R2, REGR_SXX, REGR_SYY and REGR_SXY, of integers, DECIMAL of up \
+             to 15 digits, FLOAT, DOUBLE and text read as DOUBLE, are affected, without DISTINCT \
+             or OVER.",
         ),
         fine_when: "Any result Databricks itself could return for the same rows is acceptable, or the values vary widely next to their mean and the result is compared or shown to fewer than 15 significant digits.",
         wrong_when: "The result must equal one particular Databricks run exactly: the last digits can differ, and where the values share a large mean and vary little, so can digits well before the last, with no error.",
@@ -124,8 +126,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
              converted SQL sums only where every order gives the exact total: values that are \
              whole multiples of one power of two, with a small enough total. AVG of integers \
              adds them as DOUBLE, so it converts where their absolute values total less than \
-             2^53. SUM and TRY_SUM of DOUBLE, FLOAT and text read as DOUBLE, and AVG, MEAN and \
-             TRY_AVG of integers, are affected.",
+             2^53. SUM and TRY_SUM of DOUBLE, FLOAT and text read as DOUBLE, and AVG, MEAN, \
+             TRY_AVG, REGR_AVGX and REGR_AVGY of integers, are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",
         wrong_when: "Any other DOUBLE values: DuckDB raises an error where Databricks returns a \
