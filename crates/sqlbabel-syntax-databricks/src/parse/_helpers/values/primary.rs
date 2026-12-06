@@ -7,7 +7,7 @@ use sqlbabel_syntax::expressions::functions::models::{
 };
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{
-    CollationExpr, MethodCall, OperatorSpelling, Subscript, UnaryOp,
+    Cast, CollationExpr, MethodCall, OperatorSpelling, Subscript, UnaryOp,
 };
 use sqlbabel_syntax::expressions::typed_functions::models::{
     DateTimeField, ExtractFunc, TrimFunc, TrimPosition,
@@ -50,7 +50,7 @@ fn big_decimal_type(digits: &str) -> (u32, u32) {
     )
 }
 
-/// A numeric literal; a suffixed one is its digits cast to the type its suffix names.
+/// A numeric literal; a suffixed one is its digits cast to the type its suffix names, marked as a typed literal.
 fn number_literal(token: &Token, kind: NumberKind) -> Expression {
     let suffix: usize = match kind {
         NumberKind::BigInt
@@ -95,7 +95,9 @@ fn number_literal(token: &Token, kind: NumberKind) -> Expression {
         }
         NumberKind::Integer | NumberKind::Decimal | NumberKind::Exponent => return number,
     };
-    Expression::Cast(Box::new(cast(number, to, false)))
+    let mut typed: Cast = cast(number, to, false);
+    typed.typed_literal = true;
+    Expression::Cast(Box::new(typed))
 }
 
 /// A path name as a key: its name as written, and whether it was backquoted.
@@ -824,6 +826,7 @@ impl Parser<'_> {
                     this: source,
                     field_quoted: field.kind == TokenKind::Quoted,
                     field: DateTimeField::Custom(field.value),
+                    time_zone: None,
                 })))
             }),
             "SUBSTR" | "SUBSTRING" => self.attempt(|parser| {

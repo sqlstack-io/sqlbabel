@@ -86,7 +86,7 @@ pub struct Cast {
     /// Whether PostgreSQL `::` syntax was used (true) vs CAST() function (false)
     #[serde(default)]
     pub double_colon_syntax: bool,
-    /// SQLBabel: written as a typed literal, `TYPE '...'`; read by the Snowflake refusals only.
+    /// SQLBabel: written as a typed literal, Snowflake's `TYPE '...'` or a Databricks number with a type suffix such as `5L`; read by the Snowflake refusals and the Databricks statement keys.
     #[serde(skip)]
     #[ast(skip)]
     pub typed_literal: bool,
