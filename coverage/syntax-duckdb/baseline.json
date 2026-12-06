@@ -12,7 +12,7 @@
     "catalogue/utility.toml": "65e41037a8ec039baf88c8601075f64209b955aa69576fb8c95fa4ebe6012c3e",
     "sources.toml": "df1754c50ed653cb91385853a45906aa2a56b3daf70bb3741f3b214373cbf3d6"
   },
-  "parser_tree": "01d8c03fb401b093cc4ce2058b78dd47af87de27",
+  "parser_tree": "67db5033144d3efc584a8bcdfc2b0c1015218591",
   "forms": {
     "dd.ddl.alter-database": "unverified",
     "dd.ddl.alter-table.add-check": "unverified",
@@ -61,7 +61,7 @@
     "dd.dml.merge-into.using-columns": "unverified",
     "dd.dml.update": "verified",
     "dd.dml.update.returning": "verified",
-    "dd.expressions.aggregates.subscript-dot": "unverified",
+    "dd.expressions.aggregates.subscript-dot": "verified",
     "dd.expressions.aggregates.within-group": "verified",
     "dd.expressions.array.array-type": "verified",
     "dd.expressions.bitstring.op-amp": "verified",
@@ -948,7 +948,7 @@
     "dd.query.qualify": "verified",
     "dd.query.sample": "unverified",
     "dd.query.select": "verified",
-    "dd.query.select-clause": "unverified",
+    "dd.query.select-clause": "verified",
     "dd.query.setops": "verified",
     "dd.query.unpivot.from-unpivot-for-in": "verified",
     "dd.query.unpivot.order-by-limit": "verified",

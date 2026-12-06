@@ -1449,3 +1449,20 @@ note = "Re-reviewed after the forms' definitions and cases changed, against the 
 
 [review.definitions]
 "dd.expressions.window-functions.over" = "0b7e3981d4193415aca83c7cd1415b87fb20cc4981a9a19ee4e8600b7004b7f1"
+
+[[review]]
+id = "dd-expressions-061"
+family = "expressions"
+parser_tree = "67db5033144d3efc584a8bcdfc2b0c1015218591"
+reviewed_utc = "2026-12-06T05:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.aggregates.subscript-dot",
+]
+note = "Re-reviewed after the form's definition gained the keyword options of its named order-by definition (o025 to o028), against the pinned duckdb-web b68c2955 aggregates page, the obligations, and the cases with their DuckDB 2.0.0 receipts. Every required obligation is satisfied and every scored case agrees with its receipt. Each added case parses to the aggregate's ordering with its own direction or NULLS order: ASC sets explicit_asc, DESC sets desc, NULLS FIRST and NULLS LAST set nulls_first true and false; DuckDB refuses each only for the placeholder function f1, as the form's other accepted cases."
+
+[review.fingerprints]
+"dd.expressions.aggregates.subscript-dot" = "1ca08261e86790fc99916960bcec8150be3b05d603728f903125c3e3791cb6ce"
+
+[review.definitions]
+"dd.expressions.aggregates.subscript-dot" = "22d0d7b17acbc31a193381a27f860c49ecc306f4b9714764da1d7569ceb4340b"

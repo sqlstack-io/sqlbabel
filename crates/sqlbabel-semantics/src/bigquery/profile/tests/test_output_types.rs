@@ -106,6 +106,16 @@ fn given_bigquery_queries_when_typing_outputs_then_each_has_the_analyzer_type() 
             expected_type: Some("INT64"),
         },
         BigqueryTypeTestCase {
+            description: "EXTRACT of a week counted from a weekday is INT64",
+            sql: "SELECT EXTRACT(WEEK(SUNDAY) FROM ordered_on) AS v FROM orders",
+            expected_type: Some("INT64"),
+        },
+        BigqueryTypeTestCase {
+            description: "EXTRACT of the DATE part is DATE",
+            sql: "SELECT EXTRACT(DATE FROM ordered_at) AS v FROM orders",
+            expected_type: Some("DATE"),
+        },
+        BigqueryTypeTestCase {
             description: "string concatenation is STRING",
             sql: "SELECT status || 'x' AS v FROM orders",
             expected_type: Some("STRING"),
