@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_call.rs"]
+mod test_call;
 #[path = "tests/test_extract.rs"]
 mod test_extract;
 #[path = "tests/test_grants.rs"]

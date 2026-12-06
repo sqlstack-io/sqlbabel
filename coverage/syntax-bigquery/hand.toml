@@ -303,7 +303,7 @@ grammar = [
   "{ TRUE | FALSE }",
 ]
 basis = "table"
-page_sha256 = "bcd38fbd72941ecc90c374365256d4f40f7d8f4760a19580dd051cbd4ec7ddcc"
+page_sha256 = "48e3fcc460bead0f908e0fb764aeeb3e66af9446e279f2094d7230afc31d6865"
 
 [[form]]
 source = "doc.data-types"
@@ -315,7 +315,7 @@ grammar = [
   "NULL",
 ]
 basis = "prose"
-page_sha256 = "bcd38fbd72941ecc90c374365256d4f40f7d8f4760a19580dd051cbd4ec7ddcc"
+page_sha256 = "48e3fcc460bead0f908e0fb764aeeb3e66af9446e279f2094d7230afc31d6865"
 
 [[form]]
 source = "doc.reference.system-variables"
@@ -357,13 +357,13 @@ page_sha256 = "c3733cb1af965eb45ad6abb4bb9ff2e5fb1b1ed0966fd51a71c34ca987f8f606"
 source = "doc.conversion-rules"
 status = "no_syntax_block"
 reason = "conversion and coercion rules in tables; CAST and SAFE_CAST are catalogued from the conversion functions page"
-page_sha256 = "6563b7e974054e6c83d19b7901e21e9e0724914ffe98e02b64d0b0b9d67bfffb"
+page_sha256 = "b2edd8adee6929ed411927f5624299f0f7eaca73afc801f4ea14a40d1c7d6623"
 
 [[page]]
 source = "doc.functions-all"
 status = "no_syntax_block"
 reason = "an index table of every function, linking each to its page; the audit checks its names against the catalogued calls"
-page_sha256 = "a283640033a4df7adb2a4c47b51e8989f0e0827e801d03fb0c23cae847e94721"
+page_sha256 = "1bda8451a084c9920108a285ff7a17e2588306c3c200e471fd415c0dfa4c8dea"
 
 [[page]]
 source = "doc.window-functions"
@@ -381,7 +381,7 @@ page_sha256 = "bf2f7f59a20d5d2b8e1b7a94cbd0a56aa396e261c079019707c7f903aed41f98"
 source = "doc.graph-data-types"
 status = "no_syntax_block"
 reason = "GRAPH_ELEMENT and GRAPH_PATH are types a graph query produces; the page gives no syntax for writing them"
-page_sha256 = "0ea48960d75da46e40511908dbfb7a76737a281704bcfd0535df427ab6a1b56f"
+page_sha256 = "50bd36952b9584bd1d467c37c19774fe93b4f638b2f21252862114ceb89c53e0"
 
 [[page]]
 source = "doc.graph-intro"

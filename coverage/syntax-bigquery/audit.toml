@@ -520,11 +520,10 @@ kind = "googlesql_only"
 sequences = [
   "APPROX VIEW",
   "EXTERNAL TABLE FUNCTION",
-  "AI INDEX",
   "LIVE TABLE",
   "PROPERTY GRAPH TYPE",
 ]
-reason = "GoogleSQL grammar, not a BigQuery feature: object kinds the reference has no statements for (APPROX VIEW, EXTERNAL TABLE FUNCTION, AI INDEX, LIVE TABLE, PROPERTY GRAPH TYPE). No code line or code span of the pinned reference spells these sequences."
+reason = "GoogleSQL grammar, not a BigQuery feature: object kinds the reference has no statements for (APPROX VIEW, EXTERNAL TABLE FUNCTION, LIVE TABLE, PROPERTY GRAPH TYPE). No code line or code span of the pinned reference spells these sequences."
 
 [[gap]]
 rule = "privilege_restriction_alter_action"
@@ -553,14 +552,6 @@ sequences = [
   "ISOLATION LEVEL",
 ]
 reason = "GoogleSQL grammar, not a BigQuery feature: transaction modes (READ ONLY, READ WRITE, ISOLATION LEVEL), not in the reference. No code line or code span of the pinned reference spells these sequences."
-
-[[gap]]
-rule = "index_order_by_and_options"
-kind = "googlesql_only"
-sequences = [
-  "AUTO COLUMNS",
-]
-reason = "GoogleSQL grammar, not a BigQuery feature: AUTO COLUMNS on indexes, not in the reference. No code line or code span of the pinned reference spells these sequences."
 
 [[gap]]
 rule = "restrict_to_clause"
@@ -640,14 +631,6 @@ sequences = [
   "DROP STORED COLUMN",
 ]
 reason = "GoogleSQL grammar, not a BigQuery feature: ALTER TABLE actions the reference gives no statement for (SET AS, ALTER CONSTRAINT, ADD COLUMN ... FILL USING, ADD/DROP STORED COLUMN). No code line or code span of the pinned reference spells these sequences."
-
-[[gap]]
-rule = "index_auto_columns"
-kind = "googlesql_only"
-sequences = [
-  "AUTO COLUMNS",
-]
-reason = "GoogleSQL grammar, not a BigQuery feature: AUTO COLUMNS on indexes, not in the reference. No code line or code span of the pinned reference spells these sequences."
 
 [[gap]]
 rule = "spanner_index_interleave_clause"
@@ -1154,12 +1137,11 @@ reason = "GoogleSQL grammar, not a BigQuery feature: ALL SHORTEST and ALL CHEAPE
 kind = "spelled_otherwise"
 keywords = [
   "APPROX",
-  "AUTO",
   "CONSTANT",
   "SIMPLE",
   "SQL",
 ]
-reason = "the reference spells these words only as quoted option values of BigQuery ML pages ('APPROX', 'AUTO', 'CONSTANT', 'SIMPLE') or inside prose code spans (SQL); no documented statement uses them as keywords, and the grammar's uses of them are reviewed in the [[gap]] rows"
+reason = "the reference spells these words only as quoted option values of BigQuery ML pages ('APPROX', 'CONSTANT', 'SIMPLE') or inside prose code spans (SQL); no documented statement uses them as keywords, and the grammar's uses of them are reviewed in the [[gap]] rows"
 
 [[keyword]]
 kind = "undocumented"

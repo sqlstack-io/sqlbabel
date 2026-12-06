@@ -48,6 +48,7 @@ from scripts.grammar_obligations.constants import (
     HAND_DOCUMENTED,
     HAND_SIZE,
     HAND_SQL,
+    IDENTIFIER_CLASS,
     LABEL_SLOT,
     LIST_ITEM_KEYWORDS,
     LIST_SEPARATOR,
@@ -55,6 +56,7 @@ from scripts.grammar_obligations.constants import (
     NODE_CHOICE,
     NODE_OPTIONAL,
     NODE_TOKEN,
+    NUMBERED_FILL,
     ONE_OF_OPTIONS,
     OPEN_PAREN,
     OPENED,
@@ -93,6 +95,11 @@ class Renderer:
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
+        self._choice_sequence: list[str] | None = None
+        self._names: set[str] = set()
+        self._repeated: list[str] = []
+        self._later_item: bool = False
+        self._placeholder_of: dict[str, str] = {}
 
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The submissions of a case spec; most specs give one, some give several."""
@@ -128,7 +135,9 @@ class Renderer:
                 )
             ]
         text: str = self.text(production=spec.production, choices=self._choices(spec))
-        return [Rendered(self.wrap(text), spec.expect, spec.stage)]
+        return [
+            Rendered(self.wrap(text), spec.expect, spec.stage, repeats=" ; ".join(self._repeated))
+        ]
 
     def wrap(self, text: str) -> str:
         """Prefix, opened cursors, text and suffix (`{label}` filled), after the declarations."""
@@ -156,6 +165,9 @@ class Renderer:
         self._used = {}
         self._keywords = []
         self._last_choice = None
+        self._names = set()
+        self._repeated = []
+        self._placeholder_of = {}
         joined: str = DOUBLED_STAGE_SIGIL.sub(
             "", " ".join(self._sequence(nodes=self.trees[production], choices=choices))
         )
@@ -292,6 +304,8 @@ class Renderer:
         dangling: int = -1
         kept: int = -1
         dropped: bool = False
+        outer_item: bool = self._later_item
+        opened: list[bool] = []
         for position, node in enumerate(nodes):
             key: int = id(node)
             if node.token_kind == TOKEN_KEYWORD and node.text.upper() in SET_KEYWORDS:
@@ -321,6 +335,7 @@ class Renderer:
                 )
                 chosen: list[str] = self._sequence(nodes=node.branches[index], choices=written)
                 self._last_choice = (node, index, chosen)
+                self._choice_sequence = out
                 out += chosen
             elif node.token_kind == TOKEN_ELISION and out and out[-1] == LIST_SEPARATOR:
                 if not after_drop:
@@ -335,11 +350,13 @@ class Renderer:
                     self._keywords.append(node.text.upper())
                 quoted: bool = "".join(out[-2:]).endswith(DOLLAR_QUOTE)
                 out.append(self._token(node=node, choices=choices, dollar_quoted=quoted))
+                self._later_item = self._list_scope(token=out[-1], opened=opened)
             dangling = _dangling_separator(out=out, emitted=emitted, dangling=dangling, node=node)
             if _emptied(node=node, choices=choices):
                 kept = len(out) - 1
             if dangling == kept:
                 dangling = -1
+        self._later_item = outer_item
         return out
 
     def _replaced(self, *, node: Node, choices: Choices) -> list[str]:
@@ -404,8 +421,13 @@ class Renderer:
                 item = self._whole_choice(item=item, before=before)
             if _emptied(node=node, choices=choices):
                 return [LIST_SEPARATOR]
-            other: list[str] = self._other_branch(item=item, choices=choices)
-            repeated: list[str] = [",", *(other or [self._repeat(text) for text in item])]
+            sibling: bool = self._choice_sequence is before
+            other: list[str] = (
+                self._other_branch(item=item, choices=choices)
+                if sibling or not self.style.distinct_list_items
+                else []
+            )
+            repeated: list[str] = [",", *(other or self._copy(item))]
             return _without_dropped(written=repeated, branch=branch, choices=choices)
         rendered: list[str] = self._sequence(
             nodes=branch, choices=self._one_option(nodes=branch, choices=choices)
@@ -416,7 +438,7 @@ class Renderer:
                 if self.style.distinct_list_items
                 else []
             )
-            copied: list[str] = other or [self._repeat(text) for text in rendered]
+            copied: list[str] = other or self._copy(rendered)
             return [*rendered, LIST_SEPARATOR, *copied]
         return rendered
 
@@ -484,6 +506,47 @@ class Renderer:
             return False
         return clause.removeprefix(LIST_SEPARATOR).split() == self._last_choice[2]
 
+    def _copy(self, item: list[str]) -> list[str]:
+        """A copied list item; under `distinct_list_items` its names take the next number."""
+        if not self.style.distinct_list_items:
+            return [self._repeat(text) for text in item]
+        distinct: list[str] = [
+            self._repeat(text) if text not in self._names else self._next_copy(text)
+            for text in item
+        ]
+        if distinct == item and self._names.intersection(item):
+            self._repeated.append(" ".join(item))
+        self._names.update(set(distinct) - set(item))
+        for text, copied in zip(item, distinct, strict=True):
+            if text in self._placeholder_of:
+                self._placeholder_of[copied] = self._placeholder_of[text]
+                self._used[self._placeholder_of[text]].append(copied)
+        return distinct
+
+    def _list_scope(self, *, token: str, opened: list[bool]) -> bool:
+        """Whether the tokens after `token` belong to a later item of the list they continue."""
+        if token == OPEN_PAREN:
+            opened.append(self._later_item)
+            return False
+        if token == CLOSE_PAREN and opened:
+            return opened.pop()
+        return self._later_item or token == LIST_SEPARATOR
+
+    def _unused(self, *, name: str, fill: str, prefix: str, named: bool) -> str:
+        """The fill, numbered on past every name this placeholder already wrote: `'m'` to `'m2'`."""
+        used: list[str] = self._used.get(name, [])
+        while qualified(prefix=prefix, text=fill) in used:
+            step: str = _next_name(fill) if named else _next_fill(fill)
+            if step == fill:
+                break
+            fill = step
+        return fill
+
+    def _next_copy(self, text: str) -> str:
+        """A copied name with its next number, else its REPEAT_FILLS value: `+` to `-`."""
+        numbered: str = _next_name(text)
+        return numbered if numbered != text else self._repeat(text)
+
     def _repeat(self, text: str) -> str:
         """A copied list item, continued with its REPEAT_FILLS value when one is declared."""
         for (name, first), second in REPEAT_FILLS.items():
@@ -513,10 +576,21 @@ class Renderer:
             if QUOTE_MIXED_CASE and not any(char.islower() for char in fill):
                 fill = fill.lower()
             fill = f'"{fill}Q"' if name in QUOTED_WITHOUT_BLANK_NAMES else f'"{fill} Q"'
-        fill = qualified(prefix=self.style.qualify.get(name, ""), text=fill)
+        prefix: str = self.style.qualify.get(name, "")
+        later: bool = self._later_item and self.style.distinct_list_items
+        if self._in_other_branch or later:
+            fill = self._unused(
+                name=name, fill=fill, prefix=prefix, named=label == IDENTIFIER_CLASS
+            )
+        fill = qualified(prefix=prefix, text=fill)
         if dollar_quoted:
             fill = _dollar_body(fill)
+        if later and fill in self._names and fill in self._used.get(name, []):
+            self._repeated.append(fill)
+        if label == IDENTIFIER_CLASS or _next_fill(fill) != fill:
+            self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
+        self._placeholder_of[fill] = name
         return fill
 
 
@@ -528,6 +602,19 @@ def _stage_glued(text: str) -> str:
         for pattern in STAGE_GLUES:
             text = pattern.sub(r"\1", text)
     return text
+
+
+def _next_fill(fill: str) -> str:
+    """The fill with its first numbered name moved on: `w1 AS` to `w2 AS`, `TABLE t1` to `t2`."""
+    return NUMBERED_FILL.sub(lambda name: f"{name[1]}{int(name[2]) + 1}", fill, count=1)
+
+
+def _next_name(fill: str) -> str:
+    """The fill with its first numbered name moved on, or a string literal name numbered `'m2'`."""
+    step: str = _next_fill(fill)
+    if step == fill and fill.startswith(SINGLE_QUOTE):
+        return f"{fill[:-1]}2{SINGLE_QUOTE}"
+    return step
 
 
 def _dollar_body(fill: str) -> str:

@@ -3255,3 +3255,17 @@ ids = [
   "bq.functions.bqml.ml-translate.o029",
   "bq.functions.bqml.ml-translate.o030",
 ]
+
+[[retired]]
+retired_in = "readings and fills of the re-pinned SHOW_GRAPH_EXPAND_SCHEMA page"
+reason = "the page types BQ.SHOW_GRAPH_EXPAND_SCHEMA's graph_name and start_node as STRING and its example passes the graph as a string literal, so both operands are string literals and flatten_results a BOOL; the identifier-class, quoted, reserved and string-neighbour obligations of graph_name and the expression class of start_node no longer apply. The form is read as two productions with and without start_node, so the outer optional group and the omission inside it are no longer obligations"
+ids = [
+  "bq.utility.bq-show-graph-expand-schema.o003",
+  "bq.utility.bq-show-graph-expand-schema.o011",
+  "bq.utility.bq-show-graph-expand-schema.o012",
+  "bq.utility.bq-show-graph-expand-schema.o013",
+  "bq.utility.bq-show-graph-expand-schema.o014",
+  "bq.utility.bq-show-graph-expand-schema.o015",
+  "bq.utility.bq-show-graph-expand-schema.o016",
+  "bq.utility.bq-show-graph-expand-schema.o017",
+]
