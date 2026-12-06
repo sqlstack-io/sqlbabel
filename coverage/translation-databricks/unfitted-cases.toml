@@ -3,10 +3,6 @@
 # list. A generator gives these cases no citation.
 
 [[case]]
-form = "db.functions.array-sort"
-case = "cases/translation/functions/array-sort.hand.toml#t005_default"
-
-[[case]]
 form = "db.functions.max-by.max-by.syntax"
 case = "cases/translation/functions/max-by.max-by.syntax.hand.toml#t001_pairs"
 
