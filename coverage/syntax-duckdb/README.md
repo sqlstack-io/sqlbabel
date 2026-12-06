@@ -105,7 +105,13 @@ python -m scripts.audit_syntax_catalogue_duckdb --cache /tmp/dd-cache
 python -m scripts.build_syntax_obligations_duckdb --root coverage/syntax-duckdb
 python -m scripts.run_duckdb_receipts run --cases coverage/syntax-duckdb/cases/*.jsonl \
     --out /tmp/run.jsonl --private /tmp/private
+python -m scripts.build_syntax_obligations_duckdb --check --evidence <pinned syntax/duckdb>
 ```
+
+`--check` writes nothing. It builds a copy of the root with the evidence's receipts and cases,
+and fails when an obligations file or an evidence case file is missing, differs from the build
+(line order included) or is not one the build writes. `make dialect-cases` runs it against the
+pin.
 
 The catalogue scripts reuse the shared grammar normaliser in `scripts/syntax_catalogue`, and
 the obligation builder reuses `scripts/syntax_obligations`, by import.
