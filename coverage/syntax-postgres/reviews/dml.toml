@@ -291,3 +291,58 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 "pg.dml.copy.to" = "cc287bce74ba98925b1790342bdd1fe72d49c6a4bb283134a4a174f9d322f2bb"
 "pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"
 "pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"
+
+[[review]]
+id = "pg-dml-015"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.from",
+  "pg.dml.copy.pre-9-0-from",
+  "pg.dml.copy.pre-9-0-to",
+  "pg.dml.copy.to",
+  "pg.dml.delete",
+  "pg.dml.merge",
+  "pg.dml.truncate",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. truncate: TRUNCATE names t1 and t2, each with its own ONLY or *. The earlier approvals (pg-dml-002, pg-dml-005, pg-dml-011, pg-dml-014) stand."
+
+[review.fingerprints]
+"pg.dml.copy.from" = "16002ce767fe037a591c4731969cb04d75227dc18ac8a1471049e43554e05db6"
+"pg.dml.copy.pre-9-0-from" = "ebe6b1c16ab7dafb330750ec540b61e5b3019c56b3ff1a955c5aa0d8df00fa4e"
+"pg.dml.copy.pre-9-0-to" = "385bb7e3d57adaf1fc13821424140859f39fb7b2db8fff7b8e00ae0bd92c7bf0"
+"pg.dml.copy.to" = "583e0cb6ccecf63c5d25a6eea5fb7c8a1396e66e73025d9b6e6af8b6e0b8cfc7"
+"pg.dml.delete" = "a78d7e05d95bd9ac2fdda715798e651bed1382b7ac8d1ca332b853283b457b48"
+"pg.dml.merge" = "6f84a6d776ae85aa95dca19b872180df33b2804fe299eff491f40fdd6456c22d"
+"pg.dml.truncate" = "88a992e6faccb25de41af0f704602605bdf08f050b99f62dc6673196a8c33770"
+
+[review.definitions]
+"pg.dml.copy.from" = "866e7e04fe0d77e8db7b4bbd26672eada3acc2f12e46f4125e276959f14b894a"
+"pg.dml.copy.pre-9-0-from" = "bcda80f9d1e52716c42d1dbafea4eb5ac39e2bd984367fb13afef1683c21cd89"
+"pg.dml.copy.pre-9-0-to" = "75754882ccc1f4e448419f07ee7a3ca0be5efc0722e6877d13586098bf834a09"
+"pg.dml.copy.to" = "cc287bce74ba98925b1790342bdd1fe72d49c6a4bb283134a4a174f9d322f2bb"
+"pg.dml.delete" = "1b68aaa7cfc85b9db2637d6086927271a9a6209d352d0cb14d8d73054821640c"
+"pg.dml.merge" = "63cd6d3cbc64d20bbe13dd40d7cd10cf869b6e5dcde0f077db14f9aeb57797f9"
+"pg.dml.truncate" = "f42221b5a8e4fde5336f454914f7057bdadfdf85af8333706fb137d2d48dc54b"
+
+[[review]]
+id = "pg-dml-016"
+family = "dml"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "changes_requested"
+forms = [
+  "pg.dml.insert",
+  "pg.dml.update",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. insert: kfabd1f8f9d69 `DO UPDATE SET ( c1 , c2 ) = ROW ( 1 , DEFAULT ) , c2 = 1` and kdd701bbe29be `SET ( c1 , c2 ) = ( SELECT 1 ) , c2 = 1` assign c2 twice, which PostgreSQL refuses (multiple assignments to the same column); both are credited only because relation t1 does not exist. update: k70555f2e0d93 `SET ( c1 , c2 ) = ROW ( 1 , DEFAULT ) , c2 = 1` and k13ab39ccb13c `SET ( c1 , c2 ) = ( SELECT 1 ) , c2 = 1` assign c2 twice, which PostgreSQL refuses (multiple assignments to the same column); both are credited only because relation t1 does not exist. A later SET item must name a column the earlier items do not."
+
+[review.fingerprints]
+"pg.dml.insert" = "d10d69e90063085e5b072a24a1c36c744d6db3ea02d405ca6aadddfe48e59fe5"
+"pg.dml.update" = "60ff5f1db48888cecf0a89023e307a4a74acb53aa06494073774da92e2ef2a06"
+
+[review.definitions]
+"pg.dml.insert" = "952e8ecca0bb4eedbc3262f6391accd4427ffb81c8e055fe3fff7b1255611820"
+"pg.dml.update" = "a4f255013191486714d6cb557241f5a93ed78ba8725bc044cdad85d6fd930534"

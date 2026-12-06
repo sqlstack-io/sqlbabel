@@ -1546,3 +1546,29 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 [review.definitions]
 "pg.expressions.sql-expressions.window-call-definition" = "b4482bef7e3b907ffab4f0be56c8336a326d8d09d52a005454812af97c004b46"
 "pg.expressions.sql-expressions.window-star-definition" = "420776c379ccf512628d57f70852b0d9217ddc82bce6575d23d8c38afb921cf0"
+
+[[review]]
+id = "pg-expressions-025"
+family = "expressions"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.sql-expressions.row-constructor",
+  "pg.expressions.sql-syntax-calling-funcs.mixed-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. The earlier approvals (pg-expressions-007) stand."
+
+[review.fingerprints]
+"pg.expressions.sql-expressions.row-constructor" = "3027a4a74b1375a444214e42bc162f96ea38733d9f61abda62571d2de2b2bdc1"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "78adda6b651976a91074ab6f2b8c465a4cc169dee7c7bf88e541444a2070b099"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "efe4b9892619cbc38dca81ec1ecdffbbff6c21d1e8ff0cf4952539ca49857de7"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "c9a234c11e9ce6d9e08310e84c030c30b6f2745a396b0af229f873ae25c15413"
+
+[review.definitions]
+"pg.expressions.sql-expressions.row-constructor" = "38da5acbeb7c00fefc3dc00560d75d7ce22570a70bca23db86f028c64203a2c6"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "972fc6c6673c08095b568ff1cfa9e65866068037f3af0d1dd988d3f92b4b3a4e"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "d7e90654fca9cb5caebb19b478d8c34cef63ff9d0c445a8f5210003f964d946c"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "d099c7108210a9288bb41384692864966ef512d65d3aed104a652e5839342f8e"

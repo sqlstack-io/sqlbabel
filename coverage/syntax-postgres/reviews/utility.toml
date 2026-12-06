@@ -198,3 +198,47 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 "pg.utility.reindex.database-system" = "73afd11d9b115db0bd42c24c5e9a39558ce5c5a89cde1801b2fe93f6e92b4c09"
 "pg.utility.reindex.index-table-schema" = "7cc2615677f4b1b42e4303aadd078a1b446bfb2f20c8684878baa6c9c8b57f81"
 "pg.utility.vacuum" = "6f06f4f7caa1a4cd6b4156f0fc8e2b3826f67330722a79d67e8a185b48176397"
+
+[[review]]
+id = "pg-utility-006"
+family = "utility"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.utility.analyze",
+  "pg.utility.analyze.pre-11",
+  "pg.utility.call",
+  "pg.utility.cluster",
+  "pg.utility.execute",
+  "pg.utility.explain",
+  "pg.utility.reindex.database-system",
+  "pg.utility.reindex.index-table-schema",
+  "pg.utility.vacuum",
+  "pg.utility.vacuum.pre-9-0",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. The earlier approvals (pg-utility-001, pg-utility-003, pg-utility-005) stand."
+
+[review.fingerprints]
+"pg.utility.analyze" = "dd1c70fd7e8e56045422fe80d562a10a49f7a5a40efa226e12a8e7a9f67eb0fd"
+"pg.utility.analyze.pre-11" = "4a575b712c26d8674811936d52a85c05b9e7bb7c2180a101cbc1bca990609d9a"
+"pg.utility.call" = "5aea18af513c73eff68034f0b576e36dd77244827657c6bdcf89624422ac0866"
+"pg.utility.cluster" = "b6282e5edacdd2eef2a1677a0acdbcc704942cb2c571cc06813766a8ffd978d2"
+"pg.utility.execute" = "1c77a0c797b6a38f5c7ba3435cf09cafc3fda9ef9212d09a7691f966f30713d1"
+"pg.utility.explain" = "efdcbf86e09f6a049ccc8425b00cf4b2e60543ca8adefe280df4025177eb248b"
+"pg.utility.reindex.database-system" = "6ef97b8818487c2e87ffd89ed05655e9ee71e7d29f5471a8b0b6c9ed5a046967"
+"pg.utility.reindex.index-table-schema" = "7a6d0ea2d2df3b9e034f150c5c9c6fab1ae1f7ba70543105dd3c6ea4ae75e224"
+"pg.utility.vacuum" = "423257841cc9e356718b9d2cf58e7071103c2db8836df6289cb92974ef27c06d"
+"pg.utility.vacuum.pre-9-0" = "94e26afc17b46823772d812f133f863aac77ffb06de595d02d306134f1fa00c0"
+
+[review.definitions]
+"pg.utility.analyze" = "73fe35e7f48958cecb76eb67952a0bf4798a039f12ef1fa5d699b0c711c30b1d"
+"pg.utility.analyze.pre-11" = "95da73bb21f440eb3828591bd2adc9e1b0b8e80b84ef1104b9aa42803d38dc02"
+"pg.utility.call" = "5a58a8b7dbf93abe7372219c7318cae9c3812289fd7b2d82886556bf1ebb4af2"
+"pg.utility.cluster" = "d2b81b837518bcd7ab15c94ce0973e1b5ae0c109d2aad19468bfff49c9701c07"
+"pg.utility.execute" = "e4439ce009273041bf41210321a33e4a76deeb40e18aa348a9b133a4dc05dc8c"
+"pg.utility.explain" = "10f0123e3f0a355f140599a3c85c101840b7bcd16f6b84066874f1d549a741e2"
+"pg.utility.reindex.database-system" = "73afd11d9b115db0bd42c24c5e9a39558ce5c5a89cde1801b2fe93f6e92b4c09"
+"pg.utility.reindex.index-table-schema" = "7cc2615677f4b1b42e4303aadd078a1b446bfb2f20c8684878baa6c9c8b57f81"
+"pg.utility.vacuum" = "6f06f4f7caa1a4cd6b4156f0fc8e2b3826f67330722a79d67e8a185b48176397"
+"pg.utility.vacuum.pre-9-0" = "a24b6e574b194a4a4abb6ba035bab6bb99d5689bd6fc2a1ef7542f8a7228531e"
