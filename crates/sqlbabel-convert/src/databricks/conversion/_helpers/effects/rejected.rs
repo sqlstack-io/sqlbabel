@@ -17,9 +17,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     Payload, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, COMMON_TABLES_FIELD, HIVE_FORMAT_KEY,
-    INSERT_KIND, REJECTED_RULE,
+    ATOMIC_STATEMENTS, BLOOM_FILTER_INDEX_PREFIX, COMMON_TABLES_FIELD, INSERT_KIND, REJECTED_RULE,
 };
+use crate::databricks::statement_keys::constants::HIVE_FORMAT_KEY;
 
 /// DuckDB SQL raising the error `marker` starts, followed by `reason`.
 fn raised(marker: &str, reason: &str) -> String {

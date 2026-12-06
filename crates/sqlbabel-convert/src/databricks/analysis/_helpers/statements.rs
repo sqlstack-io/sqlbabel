@@ -10,7 +10,8 @@ use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
-use crate::databricks::conversion::constants::{EXECUTE_IMMEDIATE, EXECUTE_IMMEDIATE_KEY};
+use crate::databricks::conversion::constants::EXECUTE_IMMEDIATE;
+use crate::databricks::statement_keys::constants::EXECUTE_IMMEDIATE_KEY;
 
 /// The one statement `sql` holds, read whole by the parser; for `EXECUTE IMMEDIATE 'statement'`, the statement it runs.
 pub(crate) fn one_statement(sql: &str) -> Result<Expression, Refusal> {

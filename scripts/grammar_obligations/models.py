@@ -63,6 +63,14 @@ class FormStyle:
     observe_empty_properties: bool = False
     qualify: dict[str, str] = field(default_factory=dict)
     qualify_references: bool = False
+    distinct_list_items: bool = False
+    """A `[ , ... ]` continues its list with the next branch, even one that holds placeholders.
+
+    The list's item is matched to the choice rendered last, also when that choice's text only ends
+    with the item. Where an earlier choice ends with the same fill as the item, the list continues
+    with that choice's other branch instead: forced on for Postgres, `GRANT ... ON SEQUENCE v1 TO
+    v1 [ , ... ]` continued the role list with `ALL SEQUENCES IN SCHEMA v1`. Measure a dialect's
+    cases with the flag on before setting it there."""
 
 
 @dataclass(frozen=True)
@@ -75,6 +83,8 @@ class Rendered:
     documented: bool = False
     intent: str = ""
     """The expect an observed rendering replaced, which says whether the case is a positive."""
+    repeats: str = ""
+    """A list item naming an identifier that the rendering writes twice, under distinct items."""
 
 
 @dataclass(frozen=True)

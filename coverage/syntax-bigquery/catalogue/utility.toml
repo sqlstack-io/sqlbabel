@@ -111,9 +111,9 @@ source = "doc.reference.system-procedures"
 anchor = "BQ.SHOW_GRAPH_EXPAND_SCHEMA"
 kind = "statement"
 grammar = [
-  "CALL BQ.SHOW_GRAPH_EXPAND_SCHEMA ( <graph_name> , <output_schema> )",
+  "CALL BQ.SHOW_GRAPH_EXPAND_SCHEMA ( <graph_name> [ , <start_node> [ , <flatten_results> ] ] , <output_schema> )",
 ]
-grammar_sha256 = "e8817d04b5affaf9e2253156294cc30ff3ea88fdeeacfca2a0bb39aea3ba9a8e"
+grammar_sha256 = "7b2782f9dd6645be53b8f7493f5ff24332a44cd7552d58ba7610e3a0e5b6074d"
 uses = []
 status = "catalogued"
 

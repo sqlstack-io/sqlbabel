@@ -479,6 +479,11 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "groupable_item": "c1",
     },
     "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g2'", "start_node_name": "'t1'"},
+    "bq.utility.bq-show-graph-expand-schema": {
+        "graph_name": f"'{DATASET_TOKEN}.g1'",
+        "start_node": "'t1'",
+        "flatten_results": "TRUE",
+    },
     "bq.query.query-syntax.for-system-time-as-of": {
         "timestamp_expression": "CURRENT_TIMESTAMP ( )"
     },
@@ -515,12 +520,64 @@ MODEL_OPERAND_NAMES: tuple[str, ...] = (
     "`project_id.dataset.model`",
     "`project_id.dataset.model_name`",
 )
+BQML_OPTION_FORMS: tuple[str, ...] = tuple(
+    f"bq.functions.bqml.{name}"
+    for name in (
+        "ai-generate-embedding",
+        "ai-generate-table",
+        "ai-generate-text",
+        "ml-generate-embedding",
+        "ml-generate-text",
+        "ml-annotate-image",
+        "ml-process-document",
+        "ml-transcribe",
+        "ml-translate",
+        "ml-understand-text",
+    )
+)
+MODEL_PARAMS_FILL: str = '\'{"generationConfig": {"temperature": 0.2}}\''
+BQML_OPTION_FILLS: dict[str, str] = {
+    "task_type": "'RETRIEVAL_DOCUMENT'",
+    "output_dimensionality": "256",
+    "start_second": "0",
+    "end_second": "120",
+    "interval_seconds": "10",
+    "flatten_json_output": "TRUE",
+    "trial_id": "1",
+    "request_type": "'SHARED'",
+    "prompt": "'What is the weather in Seattle today?'",
+    "model_params": MODEL_PARAMS_FILL,
+    "temperature": "0.2",
+    "top_k": "40",
+    "top_p": "0.95",
+    "max_output_tokens": "1024",
+    "stop_sequences": "[ 'football' ]",
+    "ground_with_google_search": "TRUE",
+    "use_chat_mode": "TRUE",
+    "safety_settings": (
+        "[ STRUCT ( 'HARM_CATEGORY_DANGEROUS_CONTENT' AS category , "
+        "'BLOCK_ONLY_HIGH' AS threshold ) ]"
+    ),
+    "output_schema": "'image_description STRING'",
+    "encoding_type": "'UTF8'",
+    "vision_features": "'label_detection'",
+}
+BQML_OPTION_LITERALS: dict[str, str] = {
+    "'OPTION_NAME'": "'ANALYZE_SYNTAX'",
+    "'TARGET_LANGUAGE_CODE'": "'zh-CN'",
+    "'PROCESS_OPTIONS'": ('\'{"layout_config": {"chunking_config": {"chunk_size": 250}}}\''),
+    "'RECOGNITION_CONFIG'": (
+        '\'{"language_codes": ["en-US"], "model": "chirp", "auto_decoding_config": {}}\''
+    ),
+}
 MODEL_OPERANDS: dict[str, dict[str, str]] = {
     model: dict.fromkeys(MODEL_OPERAND_NAMES, f"`{PROJECT_TOKEN}.{DATASET_TOKEN}.{model}`")
     for model in ("m3", "m4", "m5", "m6", "m7", "m8", "m9")
 }
 BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.bqml.ml-": {
+        "`project_id.dataset.remote_model`": PATH_MODEL_FILL,
+        "`project_id.dataset.tree_model`": PATH_MODEL_FILL,
         "query_statement": TABLE_QUERY,
         "threshold": "0.55",
         "trial_id": "1",
@@ -561,16 +618,28 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
-            for name in ("evaluate", "predict", "confusion-matrix", "roc-curve", "trial-info")
+            for name in ("predict", "confusion-matrix", "roc-curve", "trial-info")
         ),
         {**MODEL_OPERANDS[TUNED_MODEL], "thresholds": "0.4 , 0.6 , 0.01"},
     ),
+    "bq.functions.bqml.ml-evaluate": {
+        **MODEL_OPERANDS[TUNED_MODEL],
+        "`project_id.dataset.time_series_model`": MODEL_OPERANDS[ARIMA_MODEL][
+            MODEL_OPERAND_NAMES[0]
+        ],
+        "`project_id.dataset.time_series_table`": f"`{PROJECT_TOKEN}.{AI_SERIES_TABLE}`",
+        "time_series_query_statement": f"SELECT ts , v1 FROM {AI_SERIES_TABLE}",
+        "task_type": "'TEXT_GENERATION'",
+        "temperature": "0.2",
+        "top_k": "40",
+        "top_p": "0.95",
+    },
     "bq.functions.bqml.ml-centroids": MODEL_OPERANDS[KMEANS_MODEL],
     "bq.functions.bqml.ml-transform": MODEL_OPERANDS[KMEANS_MODEL],
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
-            for name in ("principal-components", "principal-component-info", "reconstruction-loss")
+            for name in ("principal-components", "principal-component-info")
         ),
         MODEL_OPERANDS[PCA_MODEL],
     ),
@@ -651,6 +720,9 @@ BQML_FORM_FILLS: dict[str, dict[str, str]] = {
             "query_statement": f"SELECT * FROM {FEATURE_TABLE}",
             "feature_query_statement": f"SELECT * FROM {FEATURE_TABLE}",
             "entity_time_query_statement": f"SELECT entity_id , time FROM {ENTITY_TIME_TABLE}",
+            "time": "'2022-06-11 10:00:00+00'",
+            "num_rows": "1",
+            "ignore_feature_nulls": "TRUE",
         },
     ),
     **dict.fromkeys(
@@ -800,9 +872,9 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "output_historical_time_series": "TRUE",
     },
     "bq.functions.bqml.ai-predict": {
-        "training_table": TABLE_FILL,
+        "training_table": f"{DATASET_TOKEN}.tl1",
         "prediction_table": f"{DATASET_TOKEN}.t2",
-        "training_query": TABLE_QUERY,
+        "training_query": f"SELECT c1 , c2 , c3 , label FROM {DATASET_TOKEN}.tl1",
         "prediction_query": f"SELECT * FROM {DATASET_TOKEN}.t2",
         "num_ensembles": "8",
     },
@@ -837,6 +909,17 @@ SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
         "lexical_search_columns_value": "[ 'description' ]",
         "single_lexical_search_query_value": "'striped hunter'",
     },
+    "bq.functions.bqml.ai-search": {
+        "base_table": VECTOR_TABLE,
+        "base_table_query": f"SELECT * FROM {VECTOR_TABLE}",
+        "column_to_search": "'description'",
+        "query_value": "'A really fun toy'",
+        "mode_value": "'HYBRID'",
+        "top_k_value": "2",
+        "distance_type_value": "'COSINE'",
+        "rerank_value": "TRUE",
+        "options_value": """'{"fraction_lists_to_search":0.15}'""",
+    },
     "bq.functions.text-analysis.bag-of-words": {"tokenized_document": "[ 'I' , 'like' , 'pie' ]"},
     "bq.functions.text-analysis.text-analyze": {
         "text": "'I like pie'",
@@ -850,6 +933,7 @@ SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.aggregate.agg": {"measure_expression": "L_total_population"},
 }
 BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_LITERALS),
     **dict.fromkeys(
         tuple(
             f"bq.functions.bqml.ml-{name}"
@@ -857,6 +941,7 @@ BQML_LITERAL_FILLS: dict[str, dict[str, str]] = {
         ),
         {"'DATA_COL'": "'v1'", "'TIMESTAMP_COL'": "'ts'"},
     ),
+    "bq.functions.bqml.ai-predict": {"'LABEL_COL'": "'label'"},
     AI_FORMS: {
         "'CONNECTION'": AI_CONNECTION,
         "'CONNECTION_ID'": AI_CONNECTION,
@@ -932,8 +1017,11 @@ BQML_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
 FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
+    **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
+    "bq.functions.compression.": {"level": "1", "size_limit": "1024"},
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
+        "options": """'{"default_type_for_decimal_columns":"numeric"}'""",
     },
     "bq.ddl.alter-search-index": {"alter_action": "ADD COLUMN c1"},
     "bq.ddl.create-ai-index": {"table_name": f"{DATASET_TOKEN}.s1"},
@@ -1065,16 +1153,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
 GAP_FILL_PARTITIONS: str = ", partitioning_columns => [ 'c1' ]"
 FORM_CLAUSES: dict[str, dict[str, str]] = {
     **dict.fromkeys(
-        tuple(
-            f"bq.functions.bqml.ml-{name}" for name in ("predict", "confusion-matrix", "evaluate")
-        ),
+        tuple(f"bq.functions.bqml.ml-{name}" for name in ("predict", "confusion-matrix")),
         {"[ , ... ]": ", 1 AS TRIAL_ID"},
     ),
     **dict.fromkeys(
         ("bq.functions.bqml.ml-forecast", "bq.functions.bqml.ml-explain-forecast"),
         {"[ , ... ]": ", 0.9 AS CONFIDENCE_LEVEL"},
     ),
-    "bq.functions.bqml.ml-explain-predict": {"[ , ... ]": ", 0.5 AS THRESHOLD"},
     "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
     "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-drift": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
@@ -1448,13 +1533,34 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     "bq.query.match-recognize": ((re.compile(r"^pattern$"), "subgrammar"),),
     "bq.ddl.create-model-remote-model-tuned": ((re.compile(r"^input_label_cols$"), "subgrammar"),),
     "bq.functions.bqml.ai-rank": ((re.compile(r"^(?:query|column_to_rank)$"), "string_literal"),),
+    **dict.fromkeys(
+        ("bq.functions.bqml.ai-search", "bq.functions.search.vector-search"),
+        ((re.compile(r"^column_to_search$"), "string_literal"),),
+    ),
+    "bq.ddl.create-model-contribution-analysis": (
+        (re.compile(r"^dimension_column_array$"), "operand"),
+    ),
+    "bq.functions.bqml.ai-causal-effect": (
+        (re.compile(r"^(?:data|timestamp|id)_cols?$"), "operand"),
+    ),
+    "bq.functions.bqml.ai-detect-anomalies": ((re.compile(r"^id_cols$"), "operand"),),
+    "bq.functions.bqml.ai-forecast": (
+        (re.compile(r"^(?:id|target|past_covariate|future_covariate)_cols$"), "operand"),
+    ),
+    "bq.functions.bqml.ai-key-drivers": ((re.compile(r"^dimension_cols$"), "operand"),),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
+    "bq.utility.bq-show-graph-expand-schema": (
+        (re.compile(r"^(?:graph_name|start_node)$"), "string_literal"),
+    ),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
         (re.compile(r"^partitioning_columns$"), "operand"),
     ),
 }
 
+STRUCT_KEYWORD: str = "STRUCT"
+SETTING_LIST_PREFIX: str = "bq.functions.bqml."
+ALIAS_KEYWORD: str = "AS"
 PARSER_TAG: str = "google/googlesql 2026.11.1"
 PARSER_ASSET: str = "execute_query_linux"
 PARSER_SHA256: str = "5e654aeec9c4bc41231991ab5b6a003ae51e08148ac4e64b30d438c6ae4218d9"
@@ -1631,6 +1737,10 @@ FIXTURES: tuple[Fixture, ...] = (
         needs=("gl1", "gs1"),
     ),
     Fixture(name="pd1", ddl=f"CREATE TABLE {DATASET_TOKEN}.pd1 ( parsed_document JSON )"),
+    Fixture(
+        name="tl1",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.tl1 ( c1 INT64 , c2 INT64 , c3 INT64 , label INT64 )",
+    ),
     Fixture(
         name="ot1",
         ddl=(

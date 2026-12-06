@@ -28,3 +28,10 @@ class EvidenceCheckTestCase:
     new: str
     stray: str
     expected_code: int
+
+
+@dataclass(frozen=True)
+class RepeatedItemTestCase:
+    description: str
+    catalogue: str
+    expected_message: str

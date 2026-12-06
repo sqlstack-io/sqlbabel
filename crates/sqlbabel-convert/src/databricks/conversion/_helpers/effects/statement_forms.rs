@@ -3,14 +3,20 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::constants::{
-    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
-    ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_KEYWORD, COLUMN_CONSTRAINT_KEY,
-    COMPOUND_STATEMENT_KEY, CREATE_TABLE_KEY, DEFAULT_KEYWORD_NODE, HIVE_FORMAT_KEY,
-    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_PROPERTY_KEYS,
-    PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_POLICY_OPTION, SET_LIST_KEY,
-    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+    CHANGE_KEYWORD, DEFAULT_KEYWORD_NODE, REFRESH_POLICY_OPTION,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
+use crate::databricks::statement_keys::constants::{
+    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
+    ALTER_COLUMN_KEY, ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_COLUMN_KEY, COLUMN_CONSTRAINT_KEY,
+    COMPOUND_STATEMENT_KEY, CREATE_TABLE_CLONE_KEY, CREATE_TABLE_KEY, CREATE_TABLE_LIKE_KEY,
+    DROP_COLUMN_KEY, DROP_COLUMNS_KEY, HIVE_FORMAT_KEY, INSERT_BY_NAME_KEY, INSERT_INTO_KEY,
+    INSERT_OVERWRITE_KEY, INSERT_REPLACE_ON_KEY, INSERT_REPLACE_USING_KEY,
+    INSERT_VALUES_DEFAULT_KEY, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY,
+    PARTITION_PROPERTY_KEYS, PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
+    REPLACE_TABLE_CLONE_KEY, SET_LIST_KEY, SET_VARIABLE_KEY, SET_VARIABLE_QUERY_KEY,
+    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+};
 
 /// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, a Hive storage format, and each property that is a form of its own.
 pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
@@ -23,9 +29,9 @@ pub(crate) fn create_table_keys(payload: &Value) -> Vec<&'static str> {
         .iter()
         .any(|constraint| constraint.get("Like").is_some());
     let mut keys: Vec<&'static str> = vec![match (cloned, replaced, liked) {
-        (true, true, _) => "stmt_replace_table_clone",
-        (true, false, _) => "stmt_create_table_clone",
-        (false, _, true) => "stmt_create_table_like",
+        (true, true, _) => REPLACE_TABLE_CLONE_KEY,
+        (true, false, _) => CREATE_TABLE_CLONE_KEY,
+        (false, _, true) => CREATE_TABLE_LIKE_KEY,
         (false, _, false) => CREATE_TABLE_KEY,
     }];
     for constraint in constraints {
@@ -76,10 +82,10 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
         let key = match (name.as_str(), listed) {
             ("AddColumn", true) => Some(ADD_COLUMNS_KEY),
             ("AddColumn", false) => Some(ADD_COLUMN_KEY),
-            ("DropColumn", true) => Some("stmt_alter_table_drop_columns"),
-            ("DropColumn", false) => Some("stmt_alter_table_drop_column"),
-            ("AlterColumn", _) if changed => Some("stmt_alter_table_change_column"),
-            ("AlterColumn", _) => Some("stmt_alter_table_alter_column"),
+            ("DropColumn", true) => Some(DROP_COLUMNS_KEY),
+            ("DropColumn", false) => Some(DROP_COLUMN_KEY),
+            ("AlterColumn", _) if changed => Some(CHANGE_COLUMN_KEY),
+            ("AlterColumn", _) => Some(ALTER_COLUMN_KEY),
             ("AddConstraint", _) => Some(constraint_key(
                 body,
                 (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY),
@@ -113,8 +119,8 @@ pub(crate) fn insert_keys(payload: &Value) -> Vec<&'static str> {
         present("replace_on"),
         !items(payload, "replace_using").is_empty(),
     ) {
-        (true, _) => "stmt_insert_replace_on",
-        (false, true) => "stmt_insert_replace_using",
+        (true, _) => INSERT_REPLACE_ON_KEY,
+        (false, true) => INSERT_REPLACE_USING_KEY,
         (false, false) => insert_key(payload),
     }];
     if !items(payload, "partition").is_empty() {
@@ -132,10 +138,10 @@ pub(crate) fn insert_key(payload: &Value) -> &'static str {
         .flatten()
         .any(|cell| cell.get(DEFAULT_KEYWORD_NODE).is_some());
     match (set("overwrite"), set("by_name"), defaulted) {
-        (true, _, _) => "stmt_insert_overwrite",
-        (false, true, _) => "stmt_insert_by_name",
-        (false, false, true) => "stmt_insert_values_default",
-        (false, false, false) => "stmt_insert_into",
+        (true, _, _) => INSERT_OVERWRITE_KEY,
+        (false, true, _) => INSERT_BY_NAME_KEY,
+        (false, false, true) => INSERT_VALUES_DEFAULT_KEY,
+        (false, false, false) => INSERT_INTO_KEY,
     }
 }
 
@@ -194,8 +200,8 @@ pub(crate) fn set_keys(payload: &Value) -> Vec<&'static str> {
                 .get("value")
                 .is_none_or(|value| value.get("null").is_some());
         let key = match (variable, listed) {
-            (true, true) => Some("stmt_set_variable_query"),
-            (true, false) => Some("stmt_set_variable"),
+            (true, true) => Some(SET_VARIABLE_QUERY_KEY),
+            (true, false) => Some(SET_VARIABLE_KEY),
             (false, _) => match item.get("name").and_then(setting_key) {
                 Some(QUERY_TAGS_KEY) if listing => Some(QUERY_TAGS_LIST_KEY),
                 key => key,

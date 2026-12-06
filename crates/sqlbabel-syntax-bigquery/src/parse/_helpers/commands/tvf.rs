@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::operators::models::{
     NamedArgSeparator, NamedArgument, TableArgument,
 };
 
-use crate::parse::_helpers::commands::alters::named;
+use crate::parse::_helpers::commands::alters::{clause, named};
 use crate::parse::_helpers::commands::from::aliased;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_path_word, is_word};
 use crate::parse::_helpers::tree::nodes::{
@@ -41,6 +41,14 @@ impl Parser<'_> {
         };
         self.expect_char(')')?;
         Ok(Expression::Function(Box::new(function(name, args))))
+    }
+
+    /// `call_statement`: `CALL path ( tvf_argument, ... )`.
+    pub(crate) fn call_statement(&mut self) -> Parsing<Expression> {
+        self.at += 1;
+        let name: Vec<Identifier> = self.multipart_identifier()?;
+        let call: Expression = self.tvf(name)?;
+        Ok(clause("CALL", vec![call]))
     }
 
     /// `pipe_call`'s target: `tvf [as_alias]`.

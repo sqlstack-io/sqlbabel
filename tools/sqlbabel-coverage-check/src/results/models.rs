@@ -238,8 +238,7 @@ pub struct FormLink {
 pub struct CitedForms {
     pub forms: Vec<String>,
     pub reason: String,
-    /// The shared keys every form of the group uses: a cited case reaches one of its forms only when a statement of the case, its setup or a referenced column's type holds them all. Without them, no citation of the group reaches its form.
-    #[serde(default)]
+    /// The shared keys every form of the group uses, at least one: a cited case reaches one of its forms only when a statement of the case, its setup or a referenced column's type holds them all.
     pub constructs: Vec<String>,
 }
 

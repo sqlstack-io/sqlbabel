@@ -249,3 +249,23 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 
 [review.definitions]
 "pg.transaction_session.lock" = "1f16aa0fb436cf82114c9e37de855a54f4cb4bb20d024c161ec2f935e7312648"
+
+[[review]]
+id = "pg-transaction_session-009"
+family = "transaction_session"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.transaction_session.lock",
+  "pg.transaction_session.set-constraints",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. lock: LOCK names t1 and t2, each with its own ONLY or *. The earlier approvals (pg-transaction_session-001, pg-transaction_session-008) stand."
+
+[review.fingerprints]
+"pg.transaction_session.lock" = "a9ed754e4bcb561d4b56263973751c315d4d34d6533f99ae5f6451b4307c4299"
+"pg.transaction_session.set-constraints" = "186e384dc008dc5784103dabd9237c6e8a432484c8b8928fcaec71b876ad395e"
+
+[review.definitions]
+"pg.transaction_session.lock" = "1f16aa0fb436cf82114c9e37de855a54f4cb4bb20d024c161ec2f935e7312648"
+"pg.transaction_session.set-constraints" = "f2ec711dfd655eb3eeb9b41a251d2637d49a8baa84f15189bb492d3c889480c8"

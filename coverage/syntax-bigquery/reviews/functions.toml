@@ -1401,3 +1401,193 @@ note = "Review against evidence c364918f and the pinned pages: every source page
 "bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
 "bq.functions.federated-query.external-query" = "880b170ed2b44b62253660106089204247244e43ae032799d22ac75f25f16f7b"
 "bq.functions.search.vector-search" = "22448c8ae611fdcab62b151076e034ec35a3dd574d7e1dae747228cfeb9d82c8"
+
+[[review]]
+id = "bq-functions-028"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T10:02:23Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-causal-effect",
+  "bq.functions.bqml.ai-detect-anomalies",
+  "bq.functions.bqml.ai-forecast",
+  "bq.functions.bqml.ai-key-drivers",
+  "bq.functions.bqml.ai-predict",
+  "bq.functions.bqml.ml-annotate-image",
+  "bq.functions.bqml.ml-centroids",
+  "bq.functions.bqml.ml-confusion-matrix",
+  "bq.functions.bqml.ml-entity-features-at-time",
+  "bq.functions.bqml.ml-explain-predict",
+  "bq.functions.bqml.ml-features-at-time",
+  "bq.functions.bqml.ml-global-explain",
+  "bq.functions.bqml.ml-process-document",
+  "bq.functions.bqml.ml-reconstruction-loss",
+  "bq.functions.bqml.ml-roc-curve",
+  "bq.functions.bqml.ml-transcribe",
+  "bq.functions.bqml.ml-weights",
+  "bq.functions.federated-query.external-query",
+  "bq.functions.search.vector-search",
+]
+note = "Review against evidence f8bd7f74 and the pinned pages (every source page byte-identical to its pin). Each form was checked against its Syntax block, Arguments list and examples, and against the receipt of every case; every required obligation is met and every syntax_error receipt rejected. ai-causal-effect: DATA_COL and TIMESTAMP_COL are STRING values and ID_COLS an ARRAY<STRING>, as the example quotes them; k8a7763fe6ac8 (minimum) and k0afbd9d3e199 (every option) accepted; BigQuery refuses the same names written as identifiers, so the identifier obligations are rightly retired. ai-detect-anomalies: Target input and split arguments exclude each other, as the page says; k3d05e543bc9c and the split cases k23a6b8950f4c, k880afa3ac1f5 and k39e480e81fa3 accepted. ai-forecast: Both productions match the page; horizon and forecast_end_timestamp exclude each other and univariate id_cols is an ARRAY<STRING>; k56af2edc5b43 (id_cols ['c1'], horizon only) accepted; column arguments are STRING literals, as the page passes them. ai-key-drivers: min_apriori_support and top_k exclude each other; k35c16db21fb9, k9fd29f62be08 and k1cc5732f5bff accepted; dimension_cols is an ARRAY<STRING> as the example. ai-predict: The training table tl1 has a label column; kadf6e27c01ee and the query alternatives k9f6c12f6c436 and k9157aadeb40f are accepted. ml-annotate-image: VISION_FEATURES filled ['label_detection'] as the examples; valid cases refused only 'Not found: Model', after parsing. ml-centroids: STRUCT optional, as the example ML.CENTROIDS(MODEL `mydataset.my_kmeans_model`) calls it; k7f9c3b53cae7 and STRUCT(TRUE AS STANDARDIZE) ke1e9f68df9bd accepted on the k-means m5. ml-confusion-matrix: The STRUCT now follows a TABLE or query, as the page requires a table before a threshold; kb054f2cf5793, kd0b5256e7a2f and k8be7b07e5c02 accepted. ml-entity-features-at-time: NUM_ROWS and IGNORE_FEATURE_NULLS take an INT64 and a BOOL value (the example passes num_rows => 1); k734f06a669d0 accepted with both the TABLE and query input. ml-explain-predict: The reading drops MAX_OUTPUT_TOKENS, which the Syntax block prints but the Arguments list omits; BigQuery refuses it (ka5110830d35e: 'Found unsupported setting field `max_output_tokens`'), so the receipt decides. The APPROX_FEATURE_CONTRIB tree production: Its valid cases run on the absent model m1 and are refused only 'Not found: Model', while k6e9adcbb705d on the same absent model is refused as a syntax error; this shows BigQuery accepts the syntax up to looking up the model, and does not check those options against a model of that kind. No valid case repeats a setting field. ml-features-at-time: TIME, NUM_ROWS and IGNORE_FEATURE_NULLS take a TIMESTAMP, INT64 and BOOL value, as the Arguments list says and the example passes literals; ke2526dbe3999 accepted. ml-global-explain: STRUCT optional, as the example ML.GLOBAL_EXPLAIN(MODEL `mydataset.mymodel`) calls it; k4fb5cb1eec62 and STRUCT(TRUE AS CLASS_LEVEL_EXPLAIN) k6c84457a9ffb accepted in FROM. ml-process-document: PROCESS_OPTIONS filled with a JSON ProcessOptions literal as the example; valid cases refused only 'Not found: Model', after parsing. ml-reconstruction-loss: Its valid cases run on the absent model m1 and are refused only 'Not found: Model', while k80aa666ede76 on the same absent model is refused as a syntax error; this shows BigQuery accepts the syntax up to looking up the model, and does not check those options against a model of that kind. Grammar matches the page. ml-roc-curve: Table or query optional, per 'If you don't specify either TABLE or QUERY_STATEMENT, ML.ROC_CURVE computes ...'; k6575aa1ba66c and the full form kb6a04333d96e accepted. ml-transcribe: RECOGNITION_CONFIG filled with a JSON RecognitionConfig literal as the example; valid cases refused only 'Not found: Model', after parsing. ml-weights: STRUCT optional, as the example ML.WEIGHTS(MODEL `mydataset.mymodel`) calls it; k42af8b666405 and STRUCT(TRUE AS STANDARDIZE) k6f72149f8fd7 accepted on m3. external-query: The page prints the arguments as quoted strings and every valid case passes string literals ('SQLQUACK_PROJECT.us.c1', 'm', and a JSON options map); the catalogue's unquoted placeholders change no case. Valid cases are refused only for the missing connection (kb08d3d160efc 'Not found: Connection c1'; k92be0afe801c reports the connection's missing credentials), both after parsing. vector-search: column_to_search is read as a STRING literal, as every example passes it; kac2788022e9c and k6b3f3ae8ee2a accepted."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-causal-effect" = "e5f4896d3445928fb45bcc28cec7b727b0b00e63669e12af0c02fe63c31ed75e"
+"bq.functions.bqml.ai-detect-anomalies" = "27f900b8072c41dc0760e74e975747538be1d22656e47f9884b130c7b84da82a"
+"bq.functions.bqml.ai-forecast" = "ad453a57dab8cc1205a551668f14b38bbe4fb2179bb0c2a19389d0b8cb4f7213"
+"bq.functions.bqml.ai-key-drivers" = "a08a24681e2274560cf62da252a2447653b099db4313b29790f1b3de6a8d6dd1"
+"bq.functions.bqml.ai-predict" = "610352208bb72a2059887ea33050a19e115a71b9a53445991274ab29438d190c"
+"bq.functions.bqml.ml-annotate-image" = "46b84d58bd79901c2cca76079a1f0df18ac83284a375ec2a4e4c348d1dab8eb0"
+"bq.functions.bqml.ml-centroids" = "90b5c2da0cca9132e26cff05960a62adc7a71838e6122d90b601e1505f4e3e49"
+"bq.functions.bqml.ml-confusion-matrix" = "f6eaddeec6bef017fa09a1b0ab76e9d88200a5dd46d85d10a2afae841cad5069"
+"bq.functions.bqml.ml-entity-features-at-time" = "5474cf4c452e4eb24ee26571a48ee5370c0f23d4b4ff0a463d8cfba65fb592a5"
+"bq.functions.bqml.ml-explain-predict" = "eb7e67b7b79de7de1ae3b0e72398afcb622e32b9d2ad637b29390d03be923163"
+"bq.functions.bqml.ml-features-at-time" = "c9e6d022ac09bdf028a057767063c303c3e3cbd51bf43122a9ee12f75237eaaf"
+"bq.functions.bqml.ml-global-explain" = "170fad8d2e137f092304b0bf89e2f29da9b0fc94dc37ed1501627b1c0ad21226"
+"bq.functions.bqml.ml-process-document" = "8e1d3f15b71bc4d23ceabcb1cf67fd13d83f522fd082441fe704c9ed674ad300"
+"bq.functions.bqml.ml-reconstruction-loss" = "415bdaa3019953f63fc96299ebc7a161ff40e4a29a641b563f24a9c3873ea3b4"
+"bq.functions.bqml.ml-roc-curve" = "ba1f29ffaf480882374a5bdae3f92c8b9e55a439be404d0f6d4afc82430bca97"
+"bq.functions.bqml.ml-transcribe" = "bcb3843d59919293f25a2516f336afa361fb82b49c3c0a0e6c098c11e4a84b69"
+"bq.functions.bqml.ml-weights" = "c9729da80b42096f07330472baf32543e8c88a43c40518b70020dd53e840845c"
+"bq.functions.federated-query.external-query" = "10c6b40e64ab4e2f97697ce3a8a790682f9a962340e1beee561c99ba9f1abb69"
+"bq.functions.search.vector-search" = "17b40fe4dbd283a1890e656d7349e130052416e6161edd79e690dd1ee4b41fdc"
+
+[review.definitions]
+"bq.functions.bqml.ai-causal-effect" = "d8e9aee9a73236afa685b13bd528a14e220369f6c0c5d41e7069faebf69f8f5e"
+"bq.functions.bqml.ai-detect-anomalies" = "9747e0792337cd53effe160b637bb0fb71fe307c19fa41c120b7a0843a50a983"
+"bq.functions.bqml.ai-forecast" = "b9a61d2798f35033aab1317acd61d406a551adad4e0d11827de580017661effa"
+"bq.functions.bqml.ai-key-drivers" = "3e00a71cf86372b3b3b173db91860247b3392bb681106b4d20e6065a708ddf8b"
+"bq.functions.bqml.ai-predict" = "654ad32fcfcf54aa79dce714e2e2c6ef2e297719847c29e4fd75423ba775c743"
+"bq.functions.bqml.ml-annotate-image" = "16019fae8fe660909be08bef1b1cbcecef07f9260b237509b77d148ed54e8a51"
+"bq.functions.bqml.ml-centroids" = "830d20e8535eb542e210230508aa02a71dcc259da0b5588a2229a9faa17bf399"
+"bq.functions.bqml.ml-confusion-matrix" = "c260f164d817b4c28016a49c6d7ea2ae96507550915c5ee1977d38770d6f986a"
+"bq.functions.bqml.ml-entity-features-at-time" = "28172a77b285ae30addc0978283f8eec8e9c822e95d2af5b14172fe16737898b"
+"bq.functions.bqml.ml-explain-predict" = "003028c1b5173230de146e28ce303728cd2e856289fa013c843ef389e32cfa8c"
+"bq.functions.bqml.ml-features-at-time" = "fd44bad21977f5ae1623afd04ed89f255646182c934c35c25c0e4fdbb184f9e7"
+"bq.functions.bqml.ml-global-explain" = "9d38815387796e8cdfea0f16cdc8d64785bbd4e36969ec7f8ca41fd6b3ea6fea"
+"bq.functions.bqml.ml-process-document" = "eb4df44ed746fdd6174217b9303926957456c8988bb97154efa26cc7e86b3e51"
+"bq.functions.bqml.ml-reconstruction-loss" = "661b860325013b691b9fe340bbb05dd6c0acc0dfd2df6cf68c68ff40cf54411d"
+"bq.functions.bqml.ml-roc-curve" = "09752bcf69bff99ffbdc178284c5621025a5ebe940f5254085ab0f7ada54f695"
+"bq.functions.bqml.ml-transcribe" = "63f772f2e582a7942de47c00c789aedbd5bf4925b7478248c0d301cc6beaf222"
+"bq.functions.bqml.ml-weights" = "5360964962e1660d3c3236c23e0431776d5bf15498270eccd7ddc624143d2f27"
+"bq.functions.federated-query.external-query" = "880b170ed2b44b62253660106089204247244e43ae032799d22ac75f25f16f7b"
+"bq.functions.search.vector-search" = "4992a36e193d653a4bf475d47715afb69e008bcb49b060c8ed2a41f09a71c994"
+
+[[review]]
+id = "bq-functions-029"
+family = "functions"
+parser_tree = "7bae23f07cd05c44a675f2758ed8f43401e66af2"
+reviewed_utc = "2026-12-06T10:02:23Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-generate-embedding",
+  "bq.functions.bqml.ai-generate-table",
+  "bq.functions.bqml.ai-generate-text",
+  "bq.functions.bqml.ai-search",
+  "bq.functions.bqml.ml-evaluate",
+  "bq.functions.bqml.ml-generate-embedding",
+  "bq.functions.bqml.ml-generate-text",
+  "bq.functions.bqml.ml-translate",
+  "bq.functions.bqml.ml-understand-text",
+]
+note = "Review against evidence f8bd7f74 and the pinned pages (every source page byte-identical to its pin). Each form was checked against its Syntax block, Arguments list and examples, and against the receipt of every case; every required obligation is met and every syntax_error receipt rejected. Changes requested. ai-generate-embedding: Repeated setting field: 10 required obligations are met only by valid cases that write one STRUCT field twice (k59ebaf80e540: 'RETRIEVAL_DOCUMENT' AS TASK_TYPE twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once. START_SECOND is filled alone (k87d9b1b6fe7a STRUCT ( 0 AS START_SECOND )), though the page requires END_SECOND with it. The matrix factorization block requires its STRUCT, but the page's example calls AI.GENERATE_EMBEDDING(MODEL `mydataset.my_mf_model`) and TRIAL_ID is to be specified 'only if you ran hyperparameter tuning', so the STRUCT is optional. ai-generate-table: Repeated setting field: 8 required obligations are met only by valid cases that write one STRUCT field twice (k7d60523bdc0b: 8192 AS MAX_OUTPUT_TOKENS twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once.  ai-generate-text: Repeated setting field: 35 required obligations are met only by valid cases that write one STRUCT field twice (kedae78468e68: 8192 AS MAX_OUTPUT_TOKENS twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once. MAX_OUTPUT_TOKENS: the blocks whose range is [1,4096] (Claude, Llama and Mistral, open models) are filled only with 8192, outside the documented range; 1024, the documented default, fits every block.  ai-search: Every valid case is refused at analysis: the table input with 'No generation expression found for the column_to_search: description.' (k818e51c5bc01) and the query input with 'Unsupported query pattern in the 1st argument query for AI.SEARCH.'; the fixture needs a column with an embedding generation expression. The grammar also requires mode, which the page's signature marks optional (default AUTO). ml-evaluate: The time-series reading orders the STRUCT fields as PERFORM_AGGREGATION [, HORIZON] [, CONFIDENCE_LEVEL], but the page's examples write STRUCT(FALSE AS perform_aggregation, 0.9 AS confidence_level, 30 AS horizon); the obligations retired for that reading (o184-o194, o258-o263) read the fields as one list in any order, which the examples support, so the replacement must accept any order. o204's only valid case kf87106072c13 writes TRIAL_ID twice and is refused 'Found duplicated setting field `trial_id`'. ml-generate-embedding: Repeated setting field: 16 required obligations are met only by valid cases that write one STRUCT field twice (k1224fb48e9a9: TRUE AS FLATTEN_JSON_OUTPUT twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once. START_SECOND and END_SECOND are filled only alone (STRUCT ( 0 AS START_SECOND ), STRUCT ( 120 AS END_SECOND )); the page says 'If you specify this argument, you must also specify the END_SECOND argument'. ml-generate-text: Repeated setting field: 46 required obligations are met only by valid cases that write one STRUCT field twice (kdfbbb41daf82: 8192 AS MAX_OUTPUT_TOKENS twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once. MAX_OUTPUT_TOKENS: the blocks whose range is [1,4096] (Claude, Llama and Mistral, open models) are filled only with 8192, outside the documented range; 1024, the documented default, fits every block.  ml-translate: Every TRANSLATE_TEXT case omits TARGET_LANGUAGE_CODE, which the page says is required in that mode, and no case uses DETECT_LANGUAGE, which needs none; only o026's 'zh-CN' case is a documented call. ml-understand-text: Repeated setting field: 4 required obligations are met only by valid cases that write one STRUCT field twice (k7c27d5e99a20: TRUE AS FLATTEN_JSON_OUTPUT twice). BigQuery refuses a repeated setting field in every ML function whose receipts reach that check ('Found duplicated setting field', on ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.EVALUATE and ML.EXPLAIN_PREDICT), and the build already replaced ML.EXPLAIN_PREDICT's repeated cases for that reason; here 'Not found: Model' stops BigQuery before the check. Fill a list continued with two different fields, and each field's own obligation with that field once. "
+
+[review.fingerprints]
+"bq.functions.bqml.ai-generate-embedding" = "e9375f4178f93e8bd13426dd8d9eee5de4b2220b8a5b5098685a6ba2f096751b"
+"bq.functions.bqml.ai-generate-table" = "9a996bace247997a3bc8289f49ca07dab4aef3599e58cfabecd9798f4f634c88"
+"bq.functions.bqml.ai-generate-text" = "1da82081d517fae9e2e2dc615c6c6993dea0a09805b1907579b9a07e7a04ec6e"
+"bq.functions.bqml.ai-search" = "515500018b8e964918c564ddfdd927c31b56a7342cf3c08dc62b611c0b1a6692"
+"bq.functions.bqml.ml-evaluate" = "be38d648a2b09bf3c374b221ab4cdfb2b31d04ca632676838d35e61568b9af7c"
+"bq.functions.bqml.ml-generate-embedding" = "05f2417822d4f7fadc3ca502850aabcd13bbba0ee74d19319fb01239b110c150"
+"bq.functions.bqml.ml-generate-text" = "a9a46806caef23a3a2e5023a1d9e3958f9a5e492901ebebbd1660f8cbe946be2"
+"bq.functions.bqml.ml-translate" = "3891c27a1c0503388649bb2172b30ce535c38daae56b8a63d86521b3b9e1ed13"
+"bq.functions.bqml.ml-understand-text" = "5f86212bd64473900b990e8aac22dcb85686a65ff28df0fc56c65fec9c81dce6"
+
+[review.definitions]
+"bq.functions.bqml.ai-generate-embedding" = "6df7b6e2419395a96e08d34a7ab81ff041e480e9392b466d8ea440878a42d81f"
+"bq.functions.bqml.ai-generate-table" = "110c41e2d9c292ddbe67fbc3892a9d672ef7ee2e0819849e7c9c1d1a64e7d769"
+"bq.functions.bqml.ai-generate-text" = "28fa52a140357d7e0fad78ea434a26c1ffc7e8efcbeddc211589a1c3f92192cd"
+"bq.functions.bqml.ai-search" = "c45e6fd5af8dca47a3158c96a3ee95d65403ca28e8c08ba25d793f2de1c7fbdc"
+"bq.functions.bqml.ml-evaluate" = "5aa35129bde4ce0794a51e9744ffc97b3a1bb2b6283d6414d3f16ced19aec1c5"
+"bq.functions.bqml.ml-generate-embedding" = "c98cb2f934424097a4c333bc554a215f39e0fc46087bd7cd53e134e7c73a7c81"
+"bq.functions.bqml.ml-generate-text" = "5400ea6f4356fe7ecbd34f799d1ad3da406b5b865f57257b921098ed5dbb4c3b"
+"bq.functions.bqml.ml-translate" = "7fda267b71790ac1a607bfafc0f46070ea687870f7bdbc41660bddc243ff960f"
+"bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
+
+[[review]]
+id = "bq-functions-030"
+family = "functions"
+parser_tree = "22c6d5c7cf5c0ccc45ed924e44c15a7f5c77c186"
+reviewed_utc = "2026-12-06T11:18:44Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-generate-embedding",
+  "bq.functions.bqml.ai-generate-table",
+  "bq.functions.bqml.ai-generate-text",
+  "bq.functions.bqml.ml-evaluate",
+  "bq.functions.bqml.ml-generate-embedding",
+  "bq.functions.bqml.ml-generate-text",
+  "bq.functions.bqml.ml-translate",
+  "bq.functions.bqml.ml-understand-text",
+]
+note = "Fixes-only check of bq-functions-029 against evidence b668503e and the pinned pages; every required obligation is met and every syntax_error receipt rejected. The build now refuses a case that writes one STRUCT setting field twice, and no accept case of these forms does. ai-generate-embedding: Each setting list continues with a different field; START_SECOND and END_SECOND are written together; the matrix factorization STRUCT is optional, as the page's example AI.GENERATE_EMBEDDING(MODEL `mydataset.my_mf_model`) calls it. ai-generate-table: Each setting list continues with a different field. ai-generate-text: Each setting list continues with a different field; MAX_OUTPUT_TOKENS is filled with 1024, inside every block's range. ml-evaluate: The time-series fields are one list in any order: STRUCT ( 0.9 AS CONFIDENCE_LEVEL , FALSE AS PERFORM_AGGREGATION ) runs on the ARIMA_PLUS m7 and is accepted, and no time-series case carries TRIAL_ID; TRIAL_ID with THRESHOLD on the logistic m4 is accepted. ml-generate-embedding: Each setting list continues with a different field; START_SECOND and END_SECOND are one list item, written together, as each requires the other. ml-generate-text: Each setting list continues with a different field; MAX_OUTPUT_TOKENS is filled with 1024, inside every block's range. ml-translate: TRANSLATE_TEXT is always written with a TARGET_LANGUAGE_CODE ('zh-CN') and DETECT_LANGUAGE alone, as the page's Arguments say. The parser now refuses an alias on a parenthesized tuple's items, as GoogleSQL does, so the no-STRUCT negative ( 'TRANSLATE_TEXT' AS TRANSLATE_MODE , 'zh-CN' AS TARGET_LANGUAGE_CODE ) is rejected, matching its syntax_error receipt. ml-understand-text: Each setting list continues with a different field."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-generate-embedding" = "873a71c6ec67772c328821a71d262dd36981b6717abb636f22ac8fc24dee47e6"
+"bq.functions.bqml.ai-generate-table" = "c6fd368e32bc57e4109b7ee9713b735193e736a915585f86ace8f80b62aefce8"
+"bq.functions.bqml.ai-generate-text" = "517a31f7e5a7c65f7d19c8ecc59710fa6ea760e04cf02ae52ffcd98c4672de3a"
+"bq.functions.bqml.ml-evaluate" = "29b5b3d8ff5e14a3e1007c3d841559cb9b2326c5091f7c765bace220d567da59"
+"bq.functions.bqml.ml-generate-embedding" = "24fb39c574ca44549d7cc740953608e90be4afbed9b738d02df4cef21979e296"
+"bq.functions.bqml.ml-generate-text" = "41bef4c0802d5c4f073bbdbe003514b8c56ffd6b9e37be9f6b5f757e9ebcc1f5"
+"bq.functions.bqml.ml-translate" = "a10ff37d0521c09f531796b10a348bd2edd0a3f083bf63945c29ad3e4f1ee4e0"
+"bq.functions.bqml.ml-understand-text" = "17f182bae49016084520edf183ad182a7db39c2c0a53f4e4d9f89519f4f798b4"
+
+[review.definitions]
+"bq.functions.bqml.ai-generate-embedding" = "519b94ef13eb6678b0261dce747102054642044954304a2f43fe19afd9ad8e98"
+"bq.functions.bqml.ai-generate-table" = "110c41e2d9c292ddbe67fbc3892a9d672ef7ee2e0819849e7c9c1d1a64e7d769"
+"bq.functions.bqml.ai-generate-text" = "28fa52a140357d7e0fad78ea434a26c1ffc7e8efcbeddc211589a1c3f92192cd"
+"bq.functions.bqml.ml-evaluate" = "82cbef7a438a74189973f2f585846466c71e028283f664ec5601f34dc62e4789"
+"bq.functions.bqml.ml-generate-embedding" = "89bf7fe69e0fb054666cec42ac16175230c2b344eca37fba7d58818e7de05dc7"
+"bq.functions.bqml.ml-generate-text" = "5400ea6f4356fe7ecbd34f799d1ad3da406b5b865f57257b921098ed5dbb4c3b"
+"bq.functions.bqml.ml-translate" = "0c66211b4429aad76934195dab8c237f18edbcbbb29dc590890bf84a418e7344"
+"bq.functions.bqml.ml-understand-text" = "156bd343531645ac86b49ed08d25c0d06ce0a3c26b4edda9a8d977d4f4604fe4"
+
+[[review]]
+id = "bq-functions-031"
+family = "functions"
+parser_tree = "22c6d5c7cf5c0ccc45ed924e44c15a7f5c77c186"
+reviewed_utc = "2026-12-06T11:18:44Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-search",
+]
+note = "Fixes-only check of bq-functions-029 against evidence b668503e and the pinned pages; every required obligation is met and every syntax_error receipt rejected. The build now refuses a case that writes one STRUCT setting field twice, and no accept case of these forms does. ai-search: Changes requested, unchanged: mode is now optional, as the signature marks it, but every valid case is still refused at analysis: the table input with 'No generation expression found for the column_to_search', the query input with 'Unsupported query pattern', and a name in place of TABLE with 'No matching signature'. The fixture needs a column with an embedding generation expression."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-search" = "4c99daad3d8503aa4d670233426eb075631e989df44b3d31a7552cca4662a91a"
+
+[review.definitions]
+"bq.functions.bqml.ai-search" = "7aaebcf153cd87f426c668cacdd45442c2a1f5aab745b46e0b937bb92ee6d7b7"
+
+[[review]]
+id = "bq-functions-032"
+family = "functions"
+parser_tree = "01ead1abcf394bbdccf02627826fed599d64ffbd"
+reviewed_utc = "2026-12-06T15:43:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.compression.zstd-compress",
+  "bq.functions.compression.zstd-decompress-to-bytes",
+  "bq.functions.compression.zstd-decompress-to-string",
+]
+note = "First review against evidence 717196db and the pinned pages, checked against each form's Syntax block, argument descriptions and examples and against the receipt of every case; every required obligation is met and every reject case is a BigQuery syntax error at the expected token. zstd-compress: The reading keeps level optional and its name optional, as the Syntax block writes [ , [ level => ] 3 ] and the examples pass ZSTD_COMPRESS('string_value') and level => 1; ( b'a' ), ( b'a' , 1 ) and ( b'a' , level => 1 ) are accepted, and the empty argument, missing parenthesis and missing operand are refused. zstd-decompress-to-bytes: size_limit is named only, as the Syntax block and the example size_limit => 1 write it; ( b'a' ) and ( b'a' , size_limit => 1024 ) are accepted, and size_limit => with no value, => with no name, and the missing parentheses are refused. zstd-decompress-to-string: size_limit is named only, as the Syntax block and the example size_limit => 1 write it; ( b'a' ) and ( b'a' , size_limit => 1024 ) are accepted, and size_limit => with no value, => with no name, and the missing parentheses are refused."
+
+[review.fingerprints]
+"bq.functions.compression.zstd-compress" = "6baa27b4a24a0d836472fde11733ba06acd07d3bad21ce917d6d87ffcec81d8c"
+"bq.functions.compression.zstd-decompress-to-bytes" = "afbf795daaf733f468f56b9ce60461239274c2ec654ff7c62ddf3f7f79d5b42e"
+"bq.functions.compression.zstd-decompress-to-string" = "fa60716d01e4e01d41a37ff5e7a7da3309db2fc86ada73d069195f4def8671be"
+
+[review.definitions]
+"bq.functions.compression.zstd-compress" = "27f3c662442c771341214d09a88e7a5e69d6afeb7f9bb9178ebbc54e1331ffdf"
+"bq.functions.compression.zstd-decompress-to-bytes" = "4ebdf0c3b81c20b3049086738979b9de35dbf329602c811c691692dc4b6b3104"
+"bq.functions.compression.zstd-decompress-to-string" = "32ee619cbf209a194df02f06ba452e7fa2b5c90c5fef1d8da54e814feef609fa"

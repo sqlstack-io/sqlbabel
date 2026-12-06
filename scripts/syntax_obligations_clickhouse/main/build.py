@@ -9,12 +9,10 @@ import tomllib
 from pathlib import Path
 
 from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.grammar_obligations.models import ReceiptView
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_clickhouse._helpers.adapt import install, retired_ids
+from scripts.syntax_obligations_clickhouse._helpers.adapt import retired_ids
 from scripts.syntax_obligations_clickhouse._helpers.cases import (
-    family_rows,
-    receipt_view,
+    planned_families,
     stale_files,
     write_family,
 )
@@ -22,7 +20,6 @@ from scripts.syntax_obligations_clickhouse.constants import (
     DEFAULT_ROOT,
     FAMILIES,
     OBLIGATIONS_DIR,
-    RECEIPTS_DIR,
 )
 
 
@@ -53,17 +50,9 @@ def run_build(argv: list[str] | None = None) -> int:
     arguments: argparse.Namespace = parser.parse_args(argv)
     evidence: Path = arguments.evidence or arguments.root
     previous: set[str] = _issued_ids(arguments.root)
-    install()
-    receipts: ReceiptView = receipt_view(evidence / RECEIPTS_DIR)
-    planned: dict[str, tuple[list[Row], list[Row]]] = {
-        family: family_rows(
-            root=arguments.root,
-            evidence=evidence,
-            family=family,
-            receipts=receipts,
-        )
-        for family in FAMILIES
-    }
+    planned: dict[str, tuple[list[Row], list[Row]]] = planned_families(
+        root=arguments.root, evidence=evidence
+    )
     issued: set[str] = set()
     for rows, _ in planned.values():
         issued.update(str(row["id"]) for row in rows)

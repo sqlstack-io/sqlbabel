@@ -1,0 +1,48 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "bq-utility-001"
+family = "utility"
+parser_tree = "01ead1abcf394bbdccf02627826fed599d64ffbd"
+reviewed_utc = "2026-12-06T15:43:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+  "bq.utility.call",
+]
+note = "First review against evidence 717196db and the pinned pages, checked against each form's Syntax block, argument descriptions and examples and against the receipt of every case; every required obligation is met and every reject case is a BigQuery syntax error at the expected token. bq-show-graph-expand-schema: Read as two productions, with and without start_node, which write the same calls as the page's nested optional; omitting graph_name keeps its comma, ( , v1 ) and ( , 't1' , v1 ), and both are refused. graph_name and start_node are string literals and flatten_results TRUE, as the page types them ('[project_id.]dataset.graph', STRING, BOOL) and its example passes the graph as a string; the accept cases reach the OUT variable (Undeclared variable: v1), and the unquoted-name neighbours are observed and refused 'Unrecognized name'. call: The procedure name is a path and the arguments an expression list, as the CALL section writes CALL procedure_name (procedure_argument[, ...]); CALL ( v1 ), CALL 'v1' ( v1 ) and CALL SELECT ( v1 ) are syntax errors and `SELECT` quoted is accepted. The list-continued case ( v1 , v1 ) is refused for the fixture procedure's arity (expects 1 argument, 2 provided), after parsing; a two-parameter fixture would let it run further."
+
+[review.fingerprints]
+"bq.utility.bq-show-graph-expand-schema" = "5623249b23b580687243cdd49cb9fee53d5747b4a292a43ba6d054d2e357ec0b"
+"bq.utility.call" = "28122a2ad99892d50a0cd99f9220a37b2c8bea8247f66eaeb1f187f3c6d90643"
+
+[review.definitions]
+"bq.utility.bq-show-graph-expand-schema" = "bcf6903e4eb37a123eeb3689b13c4110128074755cfbc1b8341809735a99ae1a"
+"bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-002"
+family = "utility"
+parser_tree = "01ead1abcf394bbdccf02627826fed599d64ffbd"
+reviewed_utc = "2026-12-06T15:43:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.bq-cancel-index-alteration",
+  "bq.utility.bq-jobs-cancel",
+  "bq.utility.bq-refresh-external-metadata-cache",
+  "bq.utility.bq-refresh-materialized-view",
+]
+note = "First review against evidence 717196db and the pinned system-procedures page. Every required obligation is met and every reject case is a BigQuery syntax error, but the operands are read against the page. bq-cancel-index-alteration: The page says to specify the table name and the index name as a string ('[project_id.]dataset.table' and 'my_index') and its example passes a string literal, but the obligations read <table_name> and <index_name> as identifiers, with quoted and reserved identifier classes: every accept case passes an unquoted name that BigQuery refuses as 'Unrecognized name' (k607b4477e271), so they are credited only through that refusal, while the observed string-literal neighbour kba9b984bf047 ( 'v1' , i1 ) gets past it to the unquoted index name. Fill both as string literals, as the show-graph-expand-schema fix did. bq-jobs-cancel: The page says to specify the job as a string ('[project_id.]job_id') and its example passes a string literal, but the obligations read <job> as any operand, filled v1: every accept case passes an unquoted name that BigQuery refuses as 'Unrecognized name' (k4fb7719f25a7 'Unrecognized name: v1'), so they are credited only through that refusal, while the observed string-literal neighbour (none) gets past it to nothing. Fill <job> as a string literal. bq-refresh-materialized-view: The page says to specify the materialized view as a string ('[project_id.]dataset.table') and its example passes a string literal, but the obligations read <view_name> as an identifier, with quoted and reserved identifier classes: every accept case passes an unquoted name that BigQuery refuses as 'Unrecognized name' (k3aec0fb5dd7a), so they are credited only through that refusal, while the observed string-literal neighbour k9a233e251ecd ( 'v1' ) gets past it to 'Table \"v1\" must be qualified with a dataset', which reads the string as the table name. Fill <view_name> as a string literal. bq-refresh-external-metadata-cache: The page says to specify the table as a string ('[project_id.]dataset.table') and its example passes a string literal, but the obligations read <table_name> as an identifier, with quoted and reserved identifier classes: every accept case passes an unquoted name that BigQuery refuses as 'Unrecognized name' (k667ee1e99122), so they are credited only through that refusal, while the observed string-literal neighbour k3667536db1c1 ( 'v1' ) gets past it to 'Table \"v1\" must be qualified with a dataset'. The inner brackets of ( table_name [, [ subdirectory_uri , ... ]] ) are an ARRAY literal, not an optional marker: the example passes ( 'myproject.test_db.test_table' , [ 'gs://source/uri/sub/path/d1/*' , 'gs://source/uri/sub/path/d2/*' ] ) and BigQuery counts 1 or 2 arguments (kb617b945fea0), but o005 and o007 are met by k1783a43a6087 ( SQLQUACK_DATASET.t1 , v1 ), a second scalar argument. Read the second argument as an optional array of URI strings."
+
+[review.fingerprints]
+"bq.utility.bq-cancel-index-alteration" = "13eaa23698bd613e688195a57df4c443d381a763aed6d206af46e8f9e7767284"
+"bq.utility.bq-jobs-cancel" = "139e4f1852c519ef5c60be8e6a94138562483c657023d42276ff9146df1e2082"
+"bq.utility.bq-refresh-external-metadata-cache" = "f2b05ae6570ca5dbb4dacdcc4344fb54c3079ce7b145e5d0b238b6be0b9f3efd"
+"bq.utility.bq-refresh-materialized-view" = "48c2c98300231d1c737216ffd784beefb5b0dd8d9db68de28d434b8d342de2d6"
+
+[review.definitions]
+"bq.utility.bq-cancel-index-alteration" = "8afaaa9dc5b5997957200f5291e824e2f8cb04719060905577c11e5d6c031640"
+"bq.utility.bq-jobs-cancel" = "482ec80f310b24df91d512a502cfbf2cbcb8861a89ad48b9609c595881707807"
+"bq.utility.bq-refresh-external-metadata-cache" = "65a02a43df6b003a343edcfb47e25b5f1dc6857eb0e290885658eb187164c994"
+"bq.utility.bq-refresh-materialized-view" = "6d055c852b25876767b4910ab9df9d5310594ff260b6e517fe0fe7aaef802975"

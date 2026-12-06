@@ -99,3 +99,24 @@ class CheckTestCase:
     new: str
     expected_code: int
     expected_stale: int
+
+
+@dataclass(frozen=True)
+class RestoredStateTestCase:
+    description: str
+    expected_same: dict[str, bool]
+
+
+@dataclass(frozen=True)
+class RepeatedSettingTestCase:
+    description: str
+    sql: str
+    expected_fields: list[str]
+
+
+@dataclass(frozen=True)
+class SettingListTestCase:
+    description: str
+    form: str
+    grammar: list[str]
+    expected_repeated: list[str]

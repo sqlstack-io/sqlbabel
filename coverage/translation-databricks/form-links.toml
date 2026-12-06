@@ -1229,6 +1229,10 @@ forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_ses
 constructs = ["syntax:stmt_set_max_file_partition_bytes"]
 forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
+[[no_form]]
+constructs = ["syntax:stmt_set_max_partition_bytes"]
+reason = "SET MAX_PARTITION_BYTES is an undocumented spelling: the max-partition-bytes page documents only MAX_FILE_PARTITION_BYTES, so a refusal of it names no form."
+
 [[link]]
 constructs = ["syntax:stmt_set_query_tags"]
 forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]

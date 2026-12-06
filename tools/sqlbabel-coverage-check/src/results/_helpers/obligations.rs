@@ -566,7 +566,7 @@ fn citations(obligations: &[TranslationObligation]) -> Vec<(&TranslationObligati
     pairs
 }
 
-/// Whether a statement of `reference` holds every shared key of the `[[cited_forms]]` group listing `form`; false when no group naming keys lists it.
+/// Whether a statement of `reference` holds every shared key of the `[[cited_forms]]` group listing `form`; false when no group lists it.
 fn by_shared_key(
     links: &LinksFile,
     shared: &BTreeMap<&str, Vec<BTreeSet<&str>>>,
@@ -583,13 +583,13 @@ fn holds_all(held: &BTreeSet<&str>, keys: &[String]) -> bool {
     keys.iter().all(|key| held.contains(key.as_str()))
 }
 
-/// The shared keys of the `[[cited_forms]]` group listing `form`, when the group names any.
+/// The shared keys of the `[[cited_forms]]` group listing `form`.
 fn cited_form_keys<'a>(links: &'a LinksFile, form: &str) -> Option<&'a [String]> {
-    let group = links
+    links
         .cited_forms
         .iter()
-        .find(|group| group.forms.contains(&form.to_owned()))?;
-    Some(group.constructs.as_slice()).filter(|keys| !keys.is_empty())
+        .find(|group| group.forms.contains(&form.to_owned()))
+        .map(|group| group.constructs.as_slice())
 }
 
 /// For each case, the key sets its statements hold: each statement's own keys with its setup's and its referenced columns' type keys.
