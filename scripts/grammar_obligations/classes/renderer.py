@@ -99,6 +99,7 @@ class Renderer:
         self._names: set[str] = set()
         self._repeated: list[str] = []
         self._later_item: bool = False
+        self._placeholder_of: dict[str, str] = {}
 
     def submissions(self, *, spec: Spec, depths: tuple[int, ...] = ()) -> list[Rendered]:
         """The submissions of a case spec; most specs give one, some give several."""
@@ -166,6 +167,7 @@ class Renderer:
         self._last_choice = None
         self._names = set()
         self._repeated = []
+        self._placeholder_of = {}
         joined: str = DOUBLED_STAGE_SIGIL.sub(
             "", " ".join(self._sequence(nodes=self.trees[production], choices=choices))
         )
@@ -515,6 +517,10 @@ class Renderer:
         if distinct == item and self._names.intersection(item):
             self._repeated.append(" ".join(item))
         self._names.update(set(distinct) - set(item))
+        for text, copied in zip(item, distinct, strict=True):
+            if text in self._placeholder_of:
+                self._placeholder_of[copied] = self._placeholder_of[text]
+                self._used[self._placeholder_of[text]].append(copied)
         return distinct
 
     def _list_scope(self, *, token: str, opened: list[bool]) -> bool:
@@ -584,6 +590,7 @@ class Renderer:
         if label == IDENTIFIER_CLASS or _next_fill(fill) != fill:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
+        self._placeholder_of[fill] = name
         return fill
 
 

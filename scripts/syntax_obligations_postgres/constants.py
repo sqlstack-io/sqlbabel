@@ -531,7 +531,7 @@ GRAMMAR_REWRITES: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"^(ALTER (?:FOREIGN TABLE|TABLE|MATERIALIZED VIEW) .*) \[, \.\.\. \]$"),
         r"\1 [ , OWNER TO CURRENT_USER ]",
     ),
-    (re.compile(r"^(ALTER TYPE .*) \[, \.\.\. \]$"), r"\1 [ , DROP ATTRIBUTE a2 ]"),
+    (re.compile(r"^(ALTER TYPE .*) \[, \.\.\. \]$"), r"\1 [ , DROP ATTRIBUTE <attribute_name> ]"),
     (
         re.compile(r"TRIGGER \[ <trigger_name> \| ALL \| USER \]"),
         "TRIGGER { <trigger_name> | ALL | USER }",
