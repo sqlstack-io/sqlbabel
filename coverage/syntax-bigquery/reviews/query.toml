@@ -183,3 +183,23 @@ note = "same as match-recognize: PARTITION BY (o002,o005) only in the all-option
 
 [review.definitions]
 "bq.query.match-recognize-pipe" = "99c5aefd6e86cf364fa688b92c1d9a61f343c971ab18534d85ebc89c1c4a303c"
+
+[[review]]
+id = "bq-query-004"
+family = "query"
+parser_tree = "f896f09b7638f8f8d8a00d1b2a2e546eb68a5c2c"
+reviewed_utc = "2026-12-05T21:44:06Z"
+verdict = "approved"
+forms = [
+  "bq.query.match-recognize",
+  "bq.query.match-recognize-pipe",
+]
+note = "Fixes-only check of bq-query-002 and -003 against evidence 95ecbca and the pinned query-syntax and pipe-syntax pages. PARTITION BY now has an accepted case on both forms (PARTITION BY c1 added to the documented minimum through a hand limit), and its tree keeps the partition key. The all-options cases still define a twice and are refused at analysis; they carry only semantic_only obligations, accepted under the root's rule. The eleven new FROM-item alternatives of match-recognize (UNPIVOT INCLUDE and EXCLUDE NULLS, SELECT ALL, DISTINCT, AS STRUCT and AS VALUE, a subquery ordered ASC and DESC, and FULL, LEFT and RIGHT joins) are all accepted, and their trees keep include_nulls true against false, the set quantifier and SELECT kind, the direction and the join kind. All obligations are met with no disagreement; the grammars are unchanged."
+
+[review.fingerprints]
+"bq.query.match-recognize" = "b561ac4307313f8baeebaf2255ee15d235bf19998a4a2da386135da35ee12d49"
+"bq.query.match-recognize-pipe" = "4c56c3b67da180f20f6e10fba5659645d11a0c746ea8556f4cde1612b01cbca4"
+
+[review.definitions]
+"bq.query.match-recognize" = "f90ba7a7db0511a19b71d648f6034a0a6aa4476ebc75acb398eca23841ae0992"
+"bq.query.match-recognize-pipe" = "50fd69d1216be1f458d14a0b1cea60c1302bac0e714a017de5d4aef9e0399a9c"

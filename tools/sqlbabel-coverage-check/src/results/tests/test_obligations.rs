@@ -1731,6 +1731,7 @@ fn given_cited_forms_keys_when_measuring_then_keys_every_effect_setup_holds_are_
         let effect = |reference: &str, setup: &[&str]| RecordedStatement {
             effect: Some(effect_citation()),
             setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
+            fixture_constructs: Vec::new(),
             ..statement(reference, StatementOutcome::Matching, &["node:select"])
         };
         let links = format!(

@@ -5,7 +5,6 @@ use sqlbabel_syntax::Expression;
 use std::collections::BTreeSet;
 
 use crate::analysis::models::SourceDialect;
-use crate::statements::main::measured_sql::measured_sql;
 use sha2::{Digest, Sha256};
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::catalogue::models::{NotExpressibleDeclaration, RuleCatalogue};
@@ -1272,7 +1271,7 @@ pub(crate) fn miscounted_calls(
         .filter(|case| case.effect.is_none())
         .map(|case| {
             let calls = converter.typed_calls(case).len();
-            (case.reference.clone(), calls, nodes(measured_sql(case)))
+            (case.reference.clone(), calls, nodes(&case.query_sql))
         })
         .collect();
     let recorded: usize = counted.iter().map(|(_, calls, _)| calls).sum();

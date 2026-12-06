@@ -26,7 +26,7 @@ pub(crate) struct ConstructsTestCase {
     pub(crate) expected_ok: bool,
 }
 
-pub(crate) struct DatabricksConstructsTestCase {
+pub(crate) struct ProbedConstructsTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,
     /// The keys looked for in its constructs.
@@ -72,5 +72,13 @@ pub(crate) struct ColumnTypesTestCase {
 pub(crate) struct WordJoinedCallsTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
+    pub(crate) expected_names: &'static [&'static str],
+}
+
+/// A page of the SQLite catalogue, and the names the reader's own list of its functions must equal.
+pub(crate) struct AggregatePageTestCase {
+    pub(crate) description: &'static str,
+    /// The `source` of the catalogue forms the page documents.
+    pub(crate) source: &'static str,
     pub(crate) expected_names: &'static [&'static str],
 }

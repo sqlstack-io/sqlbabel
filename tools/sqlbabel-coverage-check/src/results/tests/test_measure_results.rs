@@ -12,10 +12,10 @@ use crate::results::tests::helpers::{
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
-    ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FormStateTestCase,
-    LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
-    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
-    ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
+    ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FixtureRefusalTestCase,
+    FormStateTestCase, LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase,
+    PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
+    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -554,6 +554,56 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_refusal_on_a_key_only_the_input_fixture_uses_when_measuring_then_the_key_names_its_own_form_not_the_query_s()
+ {
+    let test_cases = [
+        FixtureRefusalTestCase {
+            description: "the fixture's COUNT_IF is refused: COUNT_IF is charged, IFF keeps its own evidence",
+            fixture: &["call:COUNT_IF", "fn:COUNT_IF"],
+            expected_count_if: ResultState::Refused,
+            expected_iff: ResultState::NoObligations,
+        },
+        FixtureRefusalTestCase {
+            description: "a refused key the reader finds nowhere still counts against the query's forms",
+            fixture: &[],
+            expected_count_if: ResultState::Unmeasured,
+            expected_iff: ResultState::Refused,
+        },
+    ];
+    for test_case in test_cases {
+        let mut refused = statement(
+            "f.toml#fixture",
+            StatementOutcome::DeclaredDivergence,
+            &["fn:IFF", "node:select"],
+        );
+        refused.refused = vec!["fn:COUNT_IF".to_owned()];
+        refused.fixture_constructs = test_case
+            .fixture
+            .iter()
+            .map(|key| (*key).to_owned())
+            .collect();
+        let statements = vec![
+            refused,
+            statement(
+                "f.toml#iff",
+                StatementOutcome::Matching,
+                &["fn:IFF", "node:select"],
+            ),
+        ];
+
+        let count_if = form_state(statements.clone(), COUNT_IF);
+        let iff = form_state(statements, IFF);
+
+        assert_eq!(
+            count_if.0, test_case.expected_count_if,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(iff.0, test_case.expected_iff, "{}", test_case.description);
     }
 }
 

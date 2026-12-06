@@ -58,6 +58,9 @@ pub struct Statement {
     /// Every construct the case's setup statements use, read as its statement is; a cited case reaches the forms they link to.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub setup_constructs: Vec<String>,
+    /// The refused keys only the shared input fixture uses, with the fixture's other keys they need to name a form; a refusal on one is charged to its own forms, never to the query's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fixture_constructs: Vec<String>,
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach datatype forms only.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,

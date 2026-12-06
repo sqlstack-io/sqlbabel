@@ -4482,78 +4482,6 @@ target = "<from_item>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.query.match-recognize.o094"
-kind = "alternative"
-required = true
-target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
-
-[[obligation]]
-id = "bq.query.match-recognize.o095"
-kind = "alternative"
-required = true
-target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
-
-[[obligation]]
-id = "bq.query.match-recognize.o102"
-kind = "alternative"
-required = true
-target = "<from_item> → <condition_join_operator> FULL"
-
-[[obligation]]
-id = "bq.query.match-recognize.o103"
-kind = "alternative"
-required = true
-target = "<from_item> → <condition_join_operator> LEFT"
-
-[[obligation]]
-id = "bq.query.match-recognize.o104"
-kind = "alternative"
-required = true
-target = "<from_item> → <condition_join_operator> RIGHT"
-
-[[obligation]]
-id = "bq.query.match-recognize.o096"
-kind = "alternative"
-required = true
-target = "<from_item> → <select> ALL"
-
-[[obligation]]
-id = "bq.query.match-recognize.o097"
-kind = "alternative"
-required = true
-target = "<from_item> → <select> DISTINCT"
-
-[[obligation]]
-id = "bq.query.match-recognize.o098"
-kind = "alternative"
-required = true
-target = "<from_item> → <select> STRUCT"
-
-[[obligation]]
-id = "bq.query.match-recognize.o099"
-kind = "alternative"
-required = true
-target = "<from_item> → <select> VALUE"
-
-[[obligation]]
-id = "bq.query.match-recognize.o100"
-kind = "alternative"
-required = true
-target = "<from_item> → <query_expr> ASC"
-
-[[obligation]]
-id = "bq.query.match-recognize.o101"
-kind = "alternative"
-required = true
-target = "<from_item> → <query_expr> DESC"
-
-[[obligation]]
-id = "bq.query.match-recognize.o004"
-kind = "option_present"
-required = true
-target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
-
-[[obligation]]
 id = "bq.query.match-recognize.o005"
 kind = "option_absent"
 required = true
@@ -4565,13 +4493,6 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
 note = "omit <partition_expr>"
-
-[[obligation]]
-id = "bq.query.match-recognize.o007"
-kind = "operand_type_class"
-required = true
-target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "bq.query.match-recognize.o008"
@@ -5014,16 +4935,102 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "bq.query.match-recognize.o004"
+kind = "option_present"
+required = true
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o007"
+kind = "operand_type_class"
+required = true
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.match-recognize.o094"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> INCLUDE NULLS"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o095"
+kind = "alternative"
+required = true
+target = "<from_item> → <unpivot_operator> EXCLUDE NULLS"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o096"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> ALL"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o097"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> DISTINCT"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o098"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> STRUCT"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o099"
+kind = "alternative"
+required = true
+target = "<from_item> → <select> VALUE"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o100"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> ASC"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o101"
+kind = "alternative"
+required = true
+target = "<from_item> → <query_expr> DESC"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o102"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> FULL"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o103"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> LEFT"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
+id = "bq.query.match-recognize.o104"
+kind = "alternative"
+required = true
+target = "<from_item> → <condition_join_operator> RIGHT"
+anchor = "doc.query-syntax / `MATCH_RECOGNIZE` clause"
+
+[[obligation]]
 id = "bq.query.match-recognize-pipe.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "bq.query.match-recognize-pipe.o002"
-kind = "option_present"
-required = true
-target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
 
 [[obligation]]
 id = "bq.query.match-recognize-pipe.o003"
@@ -5037,13 +5044,6 @@ kind = "required_operand_missing"
 required = true
 target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
 note = "omit <partition_expr>"
-
-[[obligation]]
-id = "bq.query.match-recognize-pipe.o005"
-kind = "operand_type_class"
-required = true
-target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
-note = "a valid expression"
 
 [[obligation]]
 id = "bq.query.match-recognize-pipe.o006"
@@ -5484,6 +5484,21 @@ required = true
 target = "<alias>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.query.match-recognize-pipe.o002"
+kind = "option_present"
+required = true
+target = "[ PARTITION BY <partition_expr> [ , ... ] ]"
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+
+[[obligation]]
+id = "bq.query.match-recognize-pipe.o005"
+kind = "operand_type_class"
+required = true
+target = "<partition_expr> in [ PARTITION BY <partition_expr> [ , ... ] ]"
+anchor = "doc.pipe-syntax / Pipe operators / `MATCH_RECOGNIZE` pipe operator"
+note = "a valid expression"
 
 [[obligation]]
 id = "bq.query.order-by.o001"
