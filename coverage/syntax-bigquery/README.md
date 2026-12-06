@@ -296,6 +296,15 @@ The 125 `[[unmatched]]` forms keep their name-based or hand-written fills. 123 n
 built-in (BigQuery-only functions and special syntax). One has only signatures over types BigQuery
 lacks, and one has an operand (`rounding_mode`) the reader cannot type.
 
+### Every option without OVER
+
+A function form whose grammar ends in `[ OVER <over_clause> ]` gets a second every-option
+obligation whose case leaves OVER out. BigQuery refuses WHERE, HAVING and an ORDER BY argument
+inside an analytic call, so the every-option case with OVER can only be refused at analysis; the
+one without it is where the options meet each other in a case BigQuery can accept. When several
+grammar lines end in OVER, as COUNT's do, the case leaves OVER out of the line with the most
+options.
+
 ### Names in case SQL (placeholder convention)
 
 Case SQL never names a real project or dataset. It uses three tokens, which the referee

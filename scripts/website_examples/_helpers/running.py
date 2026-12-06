@@ -108,7 +108,7 @@ def _output_problems(*, shown: str, actual: str, where: str) -> list[str]:
 
 
 def _transcript_problems(*, block: ShownBlock, place: Place, where: str) -> list[str]:
-    """Where a shown session of `$` commands differs from running them in order."""
+    """Where a shown `$` session, a trailing `\\` continuing a command, differs from a run."""
     lines: list[str] = block.text.split("\n")
     starts: list[int] = [index for index, line in enumerate(lines) if line.startswith(PROMPT)]
     if not starts:
@@ -121,8 +121,11 @@ def _transcript_problems(*, block: ShownBlock, place: Place, where: str) -> list
     elif preamble:
         problems.append(f"{where}: lines before the first command need a preamble= file")
     for start, end in zip(starts, [*starts[1:], len(lines)], strict=True):
-        command: str = lines[start].removeprefix(PROMPT)
-        shown: str = "\n".join(lines[start + 1 : end]).strip("\n")
+        last: int = start
+        while lines[last].endswith("\\") and last + 1 < end:
+            last += 1
+        command: str = "\n".join(lines[start : last + 1]).removeprefix(PROMPT)
+        shown: str = "\n".join(lines[last + 1 : end]).strip("\n")
         if command in SKIPPED_COMMANDS:
             continue
         actual: str = _run(command=command, place=place, merged=True)

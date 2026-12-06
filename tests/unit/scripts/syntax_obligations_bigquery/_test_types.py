@@ -81,3 +81,11 @@ class SignatureFillTestCase:
     family: str
     expected_fills: dict[str, str]
     expected_clauses: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NoOverTestCase:
+    description: str
+    form: str
+    grammar: list[str]
+    expected_sql: list[list[str]]

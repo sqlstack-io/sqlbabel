@@ -101,6 +101,14 @@ pub(crate) struct LinkTestCase {
 }
 
 /// The constructs a statement's refusal names, and the state IFF's form must take.
+pub(crate) struct FixtureRefusalTestCase {
+    pub(crate) description: &'static str,
+    /// The keys only the input fixture uses, as the reader records them.
+    pub(crate) fixture: &'static [&'static str],
+    pub(crate) expected_count_if: ResultState,
+    pub(crate) expected_iff: ResultState,
+}
+
 pub(crate) struct RefusedConstructTestCase {
     pub(crate) description: &'static str,
     pub(crate) refused: &'static [&'static str],
