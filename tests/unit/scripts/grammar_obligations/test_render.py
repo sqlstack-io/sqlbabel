@@ -66,7 +66,7 @@ def test_given_a_written_clause_when_rendering_then_only_a_dropped_value_bypasse
         DistinctListTestCase(
             description="a list inside the branch that continues the outer list copies its own item",
             grammar="G { A <a> [ , ... ] | B <b> [ , ... ] } [ , ... ]",
-            expected_sql=["G A v1 , v1 , B v1 , v1"],
+            expected_sql=["G A v1 , v2 , B v1 , v2"],
         ),
     ),
     ids=lambda case: case.description,

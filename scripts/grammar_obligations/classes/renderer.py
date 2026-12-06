@@ -96,6 +96,7 @@ class Renderer:
         self._keywords: list[str] = []
         self._last_choice: tuple[Node, int, list[str]] | None = None
         self._in_other_branch: bool = False
+        self._choice_sequence: int = 0
         self._names: set[str] = set()
         self._repeated: list[str] = []
 
@@ -330,6 +331,7 @@ class Renderer:
                 )
                 chosen: list[str] = self._sequence(nodes=node.branches[index], choices=written)
                 self._last_choice = (node, index, chosen)
+                self._choice_sequence = id(out)
                 out += chosen
             elif node.token_kind == TOKEN_ELISION and out and out[-1] == LIST_SEPARATOR:
                 if not after_drop:
@@ -413,7 +415,12 @@ class Renderer:
                 item = self._whole_choice(item=item, before=before)
             if _emptied(node=node, choices=choices):
                 return [LIST_SEPARATOR]
-            other: list[str] = self._other_branch(item=item, choices=choices)
+            sibling: bool = self._choice_sequence == id(before)
+            other: list[str] = (
+                self._other_branch(item=item, choices=choices)
+                if sibling or not self.style.distinct_list_items
+                else []
+            )
             repeated: list[str] = [",", *(other or self._copy(item))]
             return _without_dropped(written=repeated, branch=branch, choices=choices)
         rendered: list[str] = self._sequence(
@@ -504,6 +511,7 @@ class Renderer:
         ]
         if distinct == item and self._names.intersection(item):
             self._repeated.append(" ".join(item))
+        self._names.update(set(distinct) - set(item))
         return distinct
 
     def _repeat(self, text: str) -> str:
@@ -531,7 +539,7 @@ class Renderer:
             fill = CLASS_FILL.get(STRING_CLASS if node.token_kind == TOKEN_LITERAL else label, "v1")
         if self._used.get(name):
             fill = REPEAT_FILLS.get((name, fill), fill)
-        if self._in_other_branch and label == IDENTIFIER_CLASS and fill in self._used.get(name, []):
+        if self._in_other_branch and fill in self._used.get(name, []):
             fill = _next_fill(fill)
         if choices.quote == name and node.token_kind == TOKEN_PLACEHOLDER:
             if QUOTE_MIXED_CASE and not any(char.islower() for char in fill):
@@ -540,7 +548,7 @@ class Renderer:
         fill = qualified(prefix=self.style.qualify.get(name, ""), text=fill)
         if dollar_quoted:
             fill = _dollar_body(fill)
-        if label == IDENTIFIER_CLASS:
+        if label == IDENTIFIER_CLASS or _next_fill(fill) != fill:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         return fill
@@ -557,9 +565,10 @@ def _stage_glued(text: str) -> str:
 
 
 def _next_fill(fill: str) -> str:
-    """A numbered name with its number moved on by one, as `v1` to `v2`; other fills unchanged."""
-    numbered: re.Match[str] | None = NUMBERED_FILL.fullmatch(fill)
-    return f"{numbered[1]}{int(numbered[2]) + 1}" if numbered else fill
+    """A fill whose first word is a numbered name, with that number moved on: `w1 AS` to `w2 AS`."""
+    first: str = fill.split(" ", 1)[0]
+    numbered: re.Match[str] | None = NUMBERED_FILL.fullmatch(first)
+    return f"{numbered[1]}{int(numbered[2]) + 1}{fill[len(first) :]}" if numbered else fill
 
 
 def _dollar_body(fill: str) -> str:

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from scripts.grammar_obligations import constants as shared
 from scripts.grammar_obligations._helpers import grammar, ids, obligations
+from scripts.grammar_obligations.classes import renderer
 from scripts.grammar_obligations.constants import ACTION_HAND, HAND_CASE_KEYS, PAIR_SIZE
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, FormStyle, Spec
@@ -25,6 +26,7 @@ from scripts.syntax_obligations_postgres.constants import (
     FORM_PREFIX,
     GRAMMAR_REWRITES,
     PG_CLASS_RULES,
+    PG_REPEAT_FILLS,
     PG_TOKEN,
     PROTECTED_TEXT,
     RETIRED_FILE,
@@ -153,6 +155,7 @@ def install(*, root: Path = DEFAULT_ROOT) -> None:
     grammar.CLASS_RULES = (*PG_CLASS_RULES, *_shared_class_rules)
     setattr(obligations, "_grammar_read", pg_grammar_read)  # noqa: B010
     setattr(grammar, "TOKEN", PG_TOKEN)  # noqa: B010
+    renderer.REPEAT_FILLS.update(PG_REPEAT_FILLS)
     for family in FAMILIES:
         styles: dict[str, FormStyle] = shared.FAMILY_STYLES.setdefault(family, {})
         own: dict[str, str] = typed if family == TYPED_FAMILY else {}

@@ -475,6 +475,12 @@ ARGUMENT_TYPES: tuple[str, ...] = (
     "anycompatiblearray",
     "anyarray",
 )
+PG_REPEAT_FILLS: dict[tuple[str, str], str] = {
+    ("with_query_name", "w1"): "w2",
+    ("window_name", "w1"): "w2",
+    ("output_alias", "o1"): "o2",
+}
+
 PG_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
