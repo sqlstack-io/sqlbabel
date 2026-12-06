@@ -21,11 +21,14 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::databricks_type;
 use crate::databricks::conversion::constants::{
-    COLUMN_CONSTRAINT_KEY, CREATE_TABLE_KEY, CREATE_VIEW_CONSTRUCT, DDL_RULE,
-    DROP_TEMPORARY_TABLE_KEY, INERT_STATEMENT, NULL_KIND, SCRIPT_ONLY_METADATA, TABLE_COMMENT_KIND,
-    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TEMPORARY_CATALOG,
+    CREATE_VIEW_CONSTRUCT, DDL_RULE, INERT_STATEMENT, NULL_KIND, SCRIPT_ONLY_METADATA,
+    TABLE_COMMENT_KIND, TEMPORARY_CATALOG,
 };
 use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::statement_keys::constants::{
+    COLUMN_CONSTRAINT_KEY, CREATE_TABLE_KEY, DROP_TEMPORARY_TABLE_KEY, TABLE_CONSTRAINT_KEY,
+    TABLE_CONSTRAINT_NOVALIDATE_KEY,
+};
 
 /// `CREATE [OR REPLACE] TABLE [IF NOT EXISTS] name (columns) | LIKE source | AS query`, with only properties that change nothing DuckDB stores.
 pub(crate) fn create_table(

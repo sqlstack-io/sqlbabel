@@ -492,18 +492,18 @@ target = "<graph_name>"
 note = "omit <graph_name>"
 
 [[obligation]]
-id = "bq.utility.bq-show-graph-expand-schema.o003"
+id = "bq.utility.bq-show-graph-expand-schema.o022"
 kind = "operand_type_class"
 required = true
 target = "<graph_name>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "bq.utility.bq-show-graph-expand-schema.o013"
+id = "bq.utility.bq-show-graph-expand-schema.o023"
 kind = "negative_neighbour"
 required = true
 target = "<graph_name>"
-note = "a string literal in place of <graph_name>"
+note = "an unquoted identifier in place of <graph_name>"
 
 [[obligation]]
 id = "bq.utility.bq-show-graph-expand-schema.o005"
@@ -517,6 +517,88 @@ id = "bq.utility.bq-show-graph-expand-schema.o006"
 kind = "operand_type_class"
 required = true
 target = "<output_schema>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o024"
+kind = "required_operand_missing"
+required = true
+target = "<graph_name> #2"
+note = "omit <graph_name>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o025"
+kind = "operand_type_class"
+required = true
+target = "<graph_name> #2"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o026"
+kind = "negative_neighbour"
+required = true
+target = "<graph_name> #2"
+note = "an unquoted identifier in place of <graph_name>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o027"
+kind = "required_operand_missing"
+required = true
+target = "<start_node>"
+note = "omit <start_node>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o028"
+kind = "operand_type_class"
+required = true
+target = "<start_node>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o029"
+kind = "negative_neighbour"
+required = true
+target = "<start_node>"
+note = "an unquoted identifier in place of <start_node>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o018"
+kind = "option_present"
+required = true
+target = "[ , <flatten_results> ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o019"
+kind = "option_absent"
+required = true
+target = "[ , <flatten_results> ]"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o020"
+kind = "required_operand_missing"
+required = true
+target = "<flatten_results> in [ , <flatten_results> ]"
+note = "omit <flatten_results>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o021"
+kind = "operand_type_class"
+required = true
+target = "<flatten_results> in [ , <flatten_results> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o030"
+kind = "required_operand_missing"
+required = true
+target = "<output_schema> #2"
+note = "omit <output_schema>"
+
+[[obligation]]
+id = "bq.utility.bq-show-graph-expand-schema.o031"
+kind = "operand_type_class"
+required = true
+target = "<output_schema> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -544,20 +626,16 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "bq.utility.bq-show-graph-expand-schema.o011"
-kind = "identifier_class"
+id = "bq.utility.bq-show-graph-expand-schema.o032"
+kind = "negative_neighbour"
 required = true
-target = "<graph_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
+note = "the form without its required BQ after CALL"
 
 [[obligation]]
-id = "bq.utility.bq-show-graph-expand-schema.o012"
-kind = "identifier_class"
+id = "bq.utility.bq-show-graph-expand-schema.o033"
+kind = "negative_neighbour"
 required = true
-target = "<graph_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "the form without its required SHOW_GRAPH_EXPAND_SCHEMA after ."
 
 [[obligation]]
 id = "bq.utility.call.o001"

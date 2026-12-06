@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::databricks::conversion::_helpers::effects::statement_forms::{
     alter_table_keys, create_table_keys, insert_keys, keyed, scripting_key, set_keys, utility_key,
 };
-use crate::databricks::conversion::constants::{
+use crate::databricks::statement_keys::constants::{
     ALTER_SCHEMA_KEYS, CREATE_SCHEMA_KEYS, DESCRIBE_KEYS, DROP_SCHEMA_KEYS, SHOW_KEYS, USE_KEYS,
 };
 

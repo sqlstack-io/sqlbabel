@@ -479,6 +479,11 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "groupable_item": "c1",
     },
     "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g2'", "start_node_name": "'t1'"},
+    "bq.utility.bq-show-graph-expand-schema": {
+        "graph_name": f"'{DATASET_TOKEN}.g1'",
+        "start_node": "'t1'",
+        "flatten_results": "TRUE",
+    },
     "bq.query.query-syntax.for-system-time-as-of": {
         "timestamp_expression": "CURRENT_TIMESTAMP ( )"
     },
@@ -1013,6 +1018,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(SCHEMA_FORMS, dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN)),
     "bq.functions.bqml.": {"input": "'a'"},
     **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
+    "bq.functions.compression.": {"level": "1", "size_limit": "1024"},
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
         "options": """'{"default_type_for_decimal_columns":"numeric"}'""",
@@ -1543,6 +1549,9 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
     ),
     "bq.functions.bqml.ai-key-drivers": ((re.compile(r"^dimension_cols$"), "operand"),),
     "bq.functions.dlp.dlp-key-chain": ((re.compile(r"^kms_resource_name$"), "string_literal"),),
+    "bq.utility.bq-show-graph-expand-schema": (
+        (re.compile(r"^(?:graph_name|start_node)$"), "string_literal"),
+    ),
     "bq.functions.range.range-sessionize": (
         (re.compile(r"^range_column$"), "string_literal"),
         (re.compile(r"^partitioning_columns$"), "operand"),

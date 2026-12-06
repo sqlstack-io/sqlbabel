@@ -13,10 +13,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    BINARY_COLLATION, CREATE_SCHEMA_KEYS, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS,
-    INERT_STATEMENT, LOWER_CASE_COLLATION, REJECTED_RULE, SCRIPT_ONLY_METADATA,
-    SHOWN_SCHEMA_COLUMN,
+    BINARY_COLLATION, DDL_RULE, DEFAULT_COLLATION_PROPERTY, EXISTING_SCHEMAS, INERT_STATEMENT,
+    LOWER_CASE_COLLATION, REJECTED_RULE, SCRIPT_ONLY_METADATA, SHOWN_SCHEMA_COLUMN,
 };
+use crate::databricks::statement_keys::constants::CREATE_SCHEMA_KEYS;
 
 /// `CREATE {SCHEMA | DATABASE} [IF NOT EXISTS] [catalog.]name [COMMENT 'text'] [DEFAULT COLLATION name] [WITH DBPROPERTIES (...)]`, in the case's catalog or one the case created, with properties only of the user's own keys, which nothing reads; DuckDB stores no comment, so the catalog keeps it, relying on script_only_metadata.
 pub(crate) fn create_schema(

@@ -1,3 +1,5 @@
+#[path = "tests/helpers.rs"]
+mod helpers;
 #[path = "tests/test_aggregates.rs"]
 mod test_aggregates;
 #[path = "tests/test_categories.rs"]
@@ -16,6 +18,8 @@ mod test_queries;
 mod test_raises;
 #[path = "tests/test_search.rs"]
 mod test_search;
+#[path = "tests/test_statement_keys.rs"]
+mod test_statement_keys;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_vectors.rs"]

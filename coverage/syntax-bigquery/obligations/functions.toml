@@ -25002,6 +25002,183 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "bq.functions.compression.zstd-compress.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o002"
+kind = "operand_type_class"
+required = true
+target = "<string_or_bytes_value>"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o003"
+kind = "option_present"
+required = true
+target = "[ , [ level => ] <level> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o004"
+kind = "option_absent"
+required = true
+target = "[ , [ level => ] <level> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o005"
+kind = "option_present"
+required = true
+target = "[ level => ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o006"
+kind = "option_absent"
+required = true
+target = "[ level => ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o007"
+kind = "required_operand_missing"
+required = true
+target = "<level> in [ , [ level => ] <level> ]"
+note = "omit <level>"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o008"
+kind = "operand_type_class"
+required = true
+target = "<level> in [ , [ level => ] <level> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o009"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.o010"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o002"
+kind = "operand_type_class"
+required = true
+target = "<bytes_value>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o003"
+kind = "option_present"
+required = true
+target = "[ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o004"
+kind = "option_absent"
+required = true
+target = "[ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o005"
+kind = "required_operand_missing"
+required = true
+target = "<size_limit> in [ , size_limit => <size_limit> ]"
+note = "omit <size_limit>"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o006"
+kind = "operand_type_class"
+required = true
+target = "<size_limit> in [ , size_limit => <size_limit> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o008"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required size_limit in [ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.o009"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o002"
+kind = "operand_type_class"
+required = true
+target = "<bytes_value>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o003"
+kind = "option_present"
+required = true
+target = "[ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o004"
+kind = "option_absent"
+required = true
+target = "[ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o005"
+kind = "required_operand_missing"
+required = true
+target = "<size_limit> in [ , size_limit => <size_limit> ]"
+note = "omit <size_limit>"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o006"
+kind = "operand_type_class"
+required = true
+target = "<size_limit> in [ , size_limit => <size_limit> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o008"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required size_limit in [ , size_limit => <size_limit> ]"
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.o009"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
 id = "bq.functions.conditional-expressions.coalesce.o001"
 kind = "positive"
 required = true

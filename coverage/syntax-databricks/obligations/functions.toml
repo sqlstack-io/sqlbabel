@@ -4515,13 +4515,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "db.functions.array-sort.o002"
-kind = "required_operand_missing"
-required = true
-target = "<array>"
-note = "omit <array>"
-
-[[obligation]]
 id = "db.functions.array-sort.o003"
 kind = "operand_type_class"
 required = true
@@ -4529,17 +4522,29 @@ target = "<array>"
 note = "a valid operand"
 
 [[obligation]]
-id = "db.functions.array-sort.o004"
+id = "db.functions.array-sort.o008"
+kind = "option_present"
+required = true
+target = "[ , <func> ]"
+
+[[obligation]]
+id = "db.functions.array-sort.o009"
+kind = "option_absent"
+required = true
+target = "[ , <func> ]"
+
+[[obligation]]
+id = "db.functions.array-sort.o010"
 kind = "required_operand_missing"
 required = true
-target = "<func>"
+target = "<func> in [ , <func> ]"
 note = "omit <func>"
 
 [[obligation]]
-id = "db.functions.array-sort.o005"
+id = "db.functions.array-sort.o011"
 kind = "operand_type_class"
 required = true
-target = "<func>"
+target = "<func> in [ , <func> ]"
 note = "a valid operand"
 
 [[obligation]]

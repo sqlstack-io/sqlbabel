@@ -9,9 +9,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     CATALOG_MANAGED_PROPERTY, COLUMN_DEFAULTS_PROPERTY, COLUMN_MAPPING_NAME,
-    COLUMN_MAPPING_PROPERTY, DELTA_FORMAT, FEATURE_SUPPORTED, HIVE_FORMAT_KEY,
-    RESERVED_PROPERTY_PREFIXES,
+    COLUMN_MAPPING_PROPERTY, DELTA_FORMAT, FEATURE_SUPPORTED, RESERVED_PROPERTY_PREFIXES,
 };
+use crate::databricks::statement_keys::constants::HIVE_FORMAT_KEY;
 
 /// The table features a `CREATE TABLE`'s properties turn on, and its partition and clustering columns.
 #[derive(Clone, Debug, Default)]
