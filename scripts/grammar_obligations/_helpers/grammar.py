@@ -8,8 +8,6 @@ from scripts.grammar_obligations.constants import (
     ASSIGNMENT_SIZE,
     ASSIGNMENTS,
     BAR,
-    CASED_KEYWORD,
-    CLASS_RULES,
     CLOSERS,
     DEFAULT_CLASS,
     GRAMMAR_DEFINITION,
@@ -23,8 +21,6 @@ from scripts.grammar_obligations.constants import (
     QUOTED_PLACEHOLDER,
     SINGLE_QUOTE,
     TEMPLATE_FILLS,
-    TEMPLATE_OPERANDS,
-    TOKEN,
     TOKEN_BRACKET,
     TOKEN_ELISION,
     TOKEN_KEYWORD,
@@ -33,30 +29,32 @@ from scripts.grammar_obligations.constants import (
     TOKEN_PUNCT,
     VALUE_TOKENS,
 )
-from scripts.grammar_obligations.models import Node
+from scripts.grammar_obligations.models import DialectConfig, Node
 
 
-def tokens(production: str) -> list[tuple[str, str]]:
+def tokens(production: str, *, config: DialectConfig) -> list[tuple[str, str]]:
     """(kind, text) pairs of a production; a definition's `<name> ::=` head is dropped."""
     text: str = GRAMMAR_DEFINITION.sub("", production)
     pairs: list[tuple[str, str]] = [
         (match.lastgroup, match.group(match.lastgroup))
-        for match in TOKEN.finditer(text)
+        for match in config.token.finditer(text)
         if match.lastgroup is not None
     ]
     found: list[tuple[str, str]] = []
     for index, (kind, word) in enumerate(pairs):
         named: bool = index + 1 < len(pairs) and pairs[index + 1][1] == NAMED_ARGUMENT
-        cased: bool = CASED_KEYWORD is not None and CASED_KEYWORD.fullmatch(word) is not None
+        cased: bool = (
+            config.cased_keyword is not None and config.cased_keyword.fullmatch(word) is not None
+        )
         lower: bool = any(char.islower() for char in word)
         bare: bool = kind == TOKEN_KEYWORD and not named and not cased and lower
         found.append((TOKEN_PLACEHOLDER if bare else kind, word))
     return found
 
 
-def parse(production: str) -> tuple[Node, ...]:
+def parse(production: str, *, config: DialectConfig) -> tuple[Node, ...]:
     """The top-level sequence of a production. Unbalanced brackets are kept as plain tokens."""
-    stream: list[tuple[str, str]] = tokens(production)
+    stream: list[tuple[str, str]] = tokens(production, config=config)
     sequence, _ = _sequence(stream=stream, start=0, closer="")
     return sequence
 
@@ -170,18 +168,18 @@ def placeholder_name(node: Node) -> str:
     return ""
 
 
-def template_name(node: Node) -> str:
+def template_name(node: Node, *, config: DialectConfig) -> str:
     """Lower-cased unquoted text of a placeholder-built value like `'<num> MINUTE'`; else empty."""
-    if not TEMPLATE_OPERANDS or node.kind != NODE_TOKEN or node.token_kind != TOKEN_LITERAL:
+    if not config.template_operands or node.kind != NODE_TOKEN or node.token_kind != TOKEN_LITERAL:
         return ""
     if QUOTED_PLACEHOLDER.fullmatch(node.text) or not PLACEHOLDER_IN_LITERAL.search(node.text):
         return ""
     return node.text.strip("'").lower()
 
 
-def template_alternatives(literal: str) -> list[tuple[str, str]]:
+def template_alternatives(literal: str, *, config: DialectConfig) -> list[tuple[str, str]]:
     """Each branch of a quoted template's choices, with the template written taking that branch."""
-    nodes: tuple[Node, ...] = parse(literal.strip(SINGLE_QUOTE))
+    nodes: tuple[Node, ...] = parse(literal.strip(SINGLE_QUOTE), config=config)
     found: list[tuple[str, str]] = []
     for node in filter(lambda node: node.kind == NODE_CHOICE, nodes):
         for index, branch in enumerate(node.branches):
@@ -204,9 +202,9 @@ def _template_text(*, nodes: tuple[Node, ...], picks: dict[int, int]) -> str:
     return " ".join(filter(None, words))
 
 
-def operand_class(name: str) -> str:
+def operand_class(name: str, *, config: DialectConfig) -> str:
     """The operand class of a placeholder name, by the first matching rule."""
-    for pattern, label in CLASS_RULES:
+    for pattern, label in config.class_rules:
         if pattern.search(name):
             return label
     return DEFAULT_CLASS

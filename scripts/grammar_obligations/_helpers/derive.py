@@ -26,16 +26,17 @@ from scripts.grammar_obligations.constants import (
     QUOTED_WITHOUT_BLANK,
     QUOTED_WITHOUT_BLANK_NAMES,
 )
-from scripts.grammar_obligations.models import Draft, Node, Spec
+from scripts.grammar_obligations.models import DialectConfig, Draft, Node, Spec
 
 
-def derive(*, form: str, grammar: list[str]) -> list[Draft]:
+def derive(*, config: DialectConfig, form: str, grammar: list[str]) -> list[Draft]:
     """Drafts in a fixed order: positive, then per production its parts, then form-wide cases."""
-    return derive_trees(form=form, grammar=grammar)[0]
+    return config.derive_trees(config=config, form=form, grammar=grammar)[0]
 
 
 def derive_trees(
     *,
+    config: DialectConfig,
     form: str,
     grammar: list[str],
     unpacked: bool = False,
@@ -44,13 +45,13 @@ def derive_trees(
     """Drafts, parsed productions, skipped argument classes; unpacked gives one case per option."""
     if not grammar:
         return [], [], Counter()
-    walk: Walk = Walk(form, unpacked=unpacked, definitions=definitions)
+    walk: Walk = config.walk(form, config=config, unpacked=unpacked, definitions=definitions)
     note: str = "the documented form with every required part and no optional part"
     walk.add(kind=KIND_POSITIVE, target="", note=note, spec=walk.spec(action=ACTION_MIN_OPTIONS))
     trees: list[tuple[Node, ...]] = []
     for index, production in enumerate(grammar):
         walk.production = index
-        trees.append(parse(production))
+        trees.append(parse(production, config=config))
         walk.sequence(nodes=trees[-1], where="", top=True)
         if index and not any(d.spec and d.spec.production == index for d in walk.drafts):
             walk.add(
@@ -78,7 +79,9 @@ def derive_trees(
                     form=form,
                     kind=KIND_IDENTIFIER,
                     target=placeholder,
-                    note=_class_note(label=label, description=description, placeholder=placeholder),
+                    note=config.class_note(
+                        label=label, description=description, placeholder=placeholder
+                    ),
                     anchor=IDENTIFIER_ANCHOR,
                     spec=reserved
                     if label == IDENTIFIER_RESERVED
@@ -99,7 +102,7 @@ def derive_trees(
     return walk.drafts, trees, walk.argument_classes
 
 
-def _class_note(*, label: str, description: str, placeholder: str) -> str:
+def class_note(*, label: str, description: str, placeholder: str) -> str:
     """The identifier class note, blank-free for names where a blank breaks Snowflake."""
     if label == IDENTIFIER_QUOTED and placeholder.strip("<>") in QUOTED_WITHOUT_BLANK_NAMES:
         return f"{label}: {QUOTED_WITHOUT_BLANK}"

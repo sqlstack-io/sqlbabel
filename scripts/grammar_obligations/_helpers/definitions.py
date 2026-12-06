@@ -17,17 +17,17 @@ from scripts.grammar_obligations.constants import (
     OPEN_PAREN,
     TOKEN_KEYWORD,
 )
-from scripts.grammar_obligations.models import Node
+from scripts.grammar_obligations.models import DialectConfig, Node
 from scripts.grammar_obligations.types import NodePath as Path
 
 
 def definition_branches(
-    *, name: str, definitions: dict[str, str]
+    *, name: str, definitions: dict[str, str], config: DialectConfig
 ) -> list[tuple[tuple[str, str], str, str]]:
     """(definition and branch, label, operand taking it) per keyword branch `name` reaches."""
-    body: tuple[Node, ...] = parse(definitions[name])
+    body: tuple[Node, ...] = parse(definitions[name], config=config)
     expanded: dict[int, tuple[Node, ...]] = _expansions(
-        nodes=body, definitions=definitions, stack=(name,)
+        nodes=body, definitions=definitions, stack=(name,), config=config
     )
     found: list[tuple[tuple[str, str], str, str]] = []
     for path, owner, choice in _keyword_choices(
@@ -46,24 +46,36 @@ def definition_branches(
                 expanded=expanded,
                 definitions=definitions,
                 stack=(name,),
+                config=config,
             )
             found.append(((owner, render(branch)), label, text))
     return found
 
 
 def _expansions(
-    *, nodes: tuple[Node, ...], definitions: dict[str, str], stack: tuple[str, ...]
+    *,
+    nodes: tuple[Node, ...],
+    definitions: dict[str, str],
+    stack: tuple[str, ...],
+    config: DialectConfig,
 ) -> dict[int, tuple[Node, ...]]:
     """The parsed definition of each placeholder under `nodes` that names one not on `stack`."""
     found: dict[int, tuple[Node, ...]] = {}
     for node in nodes:
         for branch in node.branches:
-            found.update(_expansions(nodes=branch, definitions=definitions, stack=stack))
+            found.update(
+                _expansions(nodes=branch, definitions=definitions, stack=stack, config=config)
+            )
         name: str = placeholder_name(node)
         if node.kind == NODE_TOKEN and name in definitions and name not in stack:
-            found[id(node)] = parse(definitions[name])
+            found[id(node)] = parse(definitions[name], config=config)
             found.update(
-                _expansions(nodes=found[id(node)], definitions=definitions, stack=(*stack, name))
+                _expansions(
+                    nodes=found[id(node)],
+                    definitions=definitions,
+                    stack=(*stack, name),
+                    config=config,
+                )
             )
     return found
 
@@ -109,6 +121,7 @@ def _written(  # noqa: PLR0913
     expanded: dict[int, tuple[Node, ...]],
     definitions: dict[str, str],
     stack: tuple[str, ...],
+    config: DialectConfig,
 ) -> str:
     """`nodes` as grammar text: `choice` as branch `index`, `path` opened, definitions inlined."""
     pieces: list[str] = []
@@ -124,6 +137,7 @@ def _written(  # noqa: PLR0913
                     expanded=expanded,
                     definitions=definitions,
                     stack=stack,
+                    config=config,
                 )
             )
         elif path and node is path[0]:
@@ -144,6 +158,7 @@ def _written(  # noqa: PLR0913
                     expanded=expanded,
                     definitions=definitions,
                     stack=(*stack, name) if name else stack,
+                    config=config,
                 )
             )
         elif node.kind in (NODE_CHOICE, NODE_OPTIONAL):
@@ -156,6 +171,7 @@ def _written(  # noqa: PLR0913
                     expanded=expanded,
                     definitions=definitions,
                     stack=stack,
+                    config=config,
                 )
                 for branch in node.branches
             ]
@@ -164,13 +180,14 @@ def _written(  # noqa: PLR0913
         elif name in definitions and name not in stack:
             pieces.append(
                 _written(
-                    nodes=parse(definitions[name]),
+                    nodes=parse(definitions[name], config=config),
                     path=(),
                     choice=choice,
                     index=index,
                     expanded=expanded,
                     definitions=definitions,
                     stack=(*stack, name),
+                    config=config,
                 )
             )
         else:

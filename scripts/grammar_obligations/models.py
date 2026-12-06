@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from scripts.grammar_obligations.classes.renderer import Renderer
+    from scripts.grammar_obligations.classes.walk import Walk
 
 
 @dataclass(frozen=True)
@@ -105,3 +112,35 @@ class Choices:
     drop: frozenset[int] = frozenset()
     quote: str = ""
     absent: int = 0
+
+
+@dataclass(frozen=True)
+class DialectConfig:
+    """How one dialect reads its grammar, classes its operands, writes cases and reads its root."""
+
+    token: re.Pattern[str]
+    class_rules: tuple[tuple[re.Pattern[str], str], ...]
+    cased_keyword: re.Pattern[str] | None
+    template_operands: bool
+    repeated_items: bool
+    fill_classes: bool
+    bare_value_class: str
+    clause_callees: frozenset[str]
+    quote_mixed_case: bool
+    one_of_options: bool
+    repeat_fills: Mapping[tuple[str, str], str]
+    reserved_word: str
+    lexical_wrong: Mapping[str, str]
+    lexically_distinct_wrong_fill: Mapping[str, str]
+    family_styles: Mapping[str, Mapping[str, FormStyle]]
+    walk: type[Walk]
+    renderer: type[Renderer]
+    class_note: Callable[..., str]
+    derive_trees: Callable[..., Any]
+    grammar_read: Callable[..., list[str]]
+    definitions: Callable[..., dict[str, str]]
+    suppressions: Callable[..., list[dict[str, Any]]]
+    suppressed: Callable[..., bool]
+    limit_drafts: Callable[..., list[Draft]]
+    existing_ids: Callable[..., dict[tuple[str, str, str, str, str], str]]
+    style_of: Callable[..., FormStyle]
