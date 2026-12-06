@@ -88,11 +88,11 @@ CUSTOMER_ID  REVENUE  SEGMENT
 <span class="ok">sqlbabel run: done, 2 rows</span>
 
 <span class="cmd">sqlbabel convert bucket.sql</span>
-<span class="bad">error[SBL0008]</span>: HASH gives a different value in DuckDB
+<span class="bad">error[SBL0008]</span>: <span class="hang">HASH gives a different value in DuckDB</span>
  --&gt; bucket.sql:2:8
   |
 2 |        HASH(customer_id) AS bucket
-  |        <span class="bad">^^^^^^^^^^^^^^^^^</span> DuckDB computes its own hash, never Snowflake's
+  |        <span class="bad">^^^^^^^^^^^^^^^^^</span> <span class="under">DuckDB computes its own hash, never Snowflake's</span>
   |
 <span class="dim">  …</span>
   <span class="dim">= help:</span> allow it with hash = true …

@@ -2014,6 +2014,25 @@ footer a {
 	transition: opacity 0.4s;
 }
 
+/* In a narrow terminal the two long messages wrap at words, each under where it starts, so the
+   reason for the refusal stays in view; everything else keeps its line and scrolls. */
+@container (max-width: 620px) {
+	.hero-term .hang {
+		display: inline-block;
+		width: calc(100cqw - 56px - 16ch);
+		vertical-align: top;
+		white-space: normal;
+	}
+
+	.hero-term .under {
+		display: block;
+		box-sizing: border-box;
+		width: calc(100cqw - 56px);
+		padding-left: 11ch;
+		white-space: normal;
+	}
+}
+
 .hero-term .cmd-cont {
 	color: var(--foreground);
 	font-weight: 500;
