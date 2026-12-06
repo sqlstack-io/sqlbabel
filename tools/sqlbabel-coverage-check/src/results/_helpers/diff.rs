@@ -142,6 +142,25 @@ pub(crate) fn newly_not_translatable<'a>(
         .collect()
 }
 
+/// Each form whose signed not-translatable listing differs between `base` and `head`: a change, so the committed baseline keeps the listings the next diff reads.
+pub(crate) fn listing_changes(
+    base: &BTreeMap<String, String>,
+    head: &BTreeMap<String, String>,
+) -> Vec<String> {
+    let forms: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
+    forms
+        .into_iter()
+        .filter(|form| base.get(*form) != head.get(*form))
+        .map(|form| {
+            format!(
+                "not-translatable listing {form}: {:?} -> {:?}",
+                base.get(form),
+                head.get(form)
+            )
+        })
+        .collect()
+}
+
 /// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {
