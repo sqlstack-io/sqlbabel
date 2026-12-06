@@ -321,14 +321,6 @@ pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// The divergence of a schema's or catalog's comment and an informational key, which DuckDB is not told and only the script's own statements read.
 pub const SCRIPT_ONLY_METADATA: &str = "script_only_metadata";
-/// The key of `CREATE CATALOG`, whose comment relies on SCRIPT_ONLY_METADATA.
-pub const CREATE_CATALOG_KEY: &str = "stmt_create_catalog";
-/// The key of `CREATE TABLE` defining its own columns, whose column comments rely on SCRIPT_ONLY_METADATA.
-pub const CREATE_TABLE_KEY: &str = "stmt_create_table";
-/// The key of `ALTER TABLE ... ADD COLUMN` of one bare column.
-pub const ADD_COLUMN_KEY: &str = "stmt_alter_table_add_column";
-/// The key of `ALTER TABLE ... ADD COLUMNS (...)`, a parenthesized list, a form apart.
-pub const ADD_COLUMNS_KEY: &str = "stmt_alter_table_add_columns";
 /// The construct of `CREATE VIEW`, whose column comments rely on SCRIPT_ONLY_METADATA.
 pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
@@ -1689,8 +1681,6 @@ pub const UTILITY_STATEMENT_KIND: &str = "utility_statement";
 pub const COMMON_TABLES_FIELD: &str = "with";
 /// The operands of a comparison node.
 pub const COMPARISON_OPERANDS: &[&str] = &["left", "right"];
-/// The key of `DROP {TEMPORARY | TEMP} TABLE`.
-pub const DROP_TEMPORARY_TABLE_KEY: &str = "stmt_drop_temporary_table";
 /// The DuckDB catalog that holds temporary tables.
 pub const TEMPORARY_CATALOG: &str = "temp";
 /// The probe reading session settings.
@@ -1801,41 +1791,12 @@ pub const QUERY_ROW_NAME: &str = "sqlbabel_set_row";
 pub const REPLACE_SOURCE: &str = "sqlbabel_replace_source";
 /// The keywords of `EXECUTE IMMEDIATE`, whose one string literal holds the statement it runs.
 pub const EXECUTE_IMMEDIATE: &str = "EXECUTE IMMEDIATE";
-/// The key of `EXECUTE IMMEDIATE`, which a refusal of it names.
-pub const EXECUTE_IMMEDIATE_KEY: &str = "stmt_execute_immediate";
 /// What names an unaliased column of an INSERT's query, followed by its position: the INSERT writes it by position, so no name reaches Databricks' result.
 pub const POSITIONAL_COLUMN: &str = "sqlbabel_column_";
 /// Why a read of a UTF8_LCASE column is refused anywhere but as a comparison's side, a NULL test's subject or a projected value.
 pub const LOWER_CASE_READ: &str = "no rule converts this read of a UTF8_LCASE column, which Databricks groups, orders, joins, deduplicates and passes to functions by its lower case";
 /// Why CACHE TABLE, UNCACHE TABLE and REFRESH FUNCTION are refused: each runs only on classic compute, which no case records.
 pub const WAREHOUSE_REJECTED: &str = "no rule converts a statement that runs only on classic compute, which a Databricks SQL warehouse rejects";
-/// The settings a `SET` names that are documented forms of their own, and the key of a SET of each: the spelling key that links the statement to its form, and the syntax a refusal of it names, so the refusal counts against that form alone.
-pub const SETTING_KEYS: &[(&str, &str)] = &[
-    ("TIME ZONE", "stmt_set_time_zone"),
-    ("TIMEZONE", "stmt_set_timezone"),
-    ("ANSI_MODE", "stmt_set_ansi_mode"),
-    (
-        "LEGACY_TIME_PARSER_POLICY",
-        "stmt_set_legacy_time_parser_policy",
-    ),
-    (
-        "MAX_FILE_PARTITION_BYTES",
-        "stmt_set_max_file_partition_bytes",
-    ),
-    ("MAX_PARTITION_BYTES", "stmt_set_max_partition_bytes"),
-    ("QUERY_TAGS", QUERY_TAGS_KEY),
-    ("USE_CACHED_RESULT", "stmt_set_use_cached_result"),
-    ("STATEMENT_TIMEOUT", "stmt_set_statement_timeout"),
-    ("-v", "stmt_set_verbose"),
-];
-/// The key of `REFRESH FUNCTION`, which a refusal of it names.
-pub const REFRESH_FUNCTION_KEY: &str = "stmt_refresh_function";
-/// The statement key of ANALYZE TABLE, which a refusal of one whose table the case did not define names, so it counts against that statement's form alone.
-pub const ANALYZE_TABLE_KEY: &str = "stmt_analyze_table";
-/// The statement key of REFRESH TABLE, as `ANALYZE_TABLE_KEY`.
-pub const REFRESH_TABLE_KEY: &str = "stmt_refresh_table";
-/// The key of a `PARTITION (...)` spec on an INSERT, which a refusal of it names.
-pub const PARTITION_SPEC_KEY: &str = "stmt_partition_spec";
 /// The statements Databricks answers with an empty one-column `Result`, as a case recording what each statement returns shows.
 pub const RETURNED_STATEMENTS: &[&str] = &[
     "create_schema",
@@ -1863,132 +1824,8 @@ pub const FROM_CLAUSE: &str = "from";
 pub const FROM_RELATIONS: &str = "expressions";
 /// The set operation that, with ALL, keeps every row without comparing them.
 pub const UNION_KIND: &str = "union";
-/// The `CREATE TABLE` properties that are forms of their own, by the parser's node, and their keys.
-pub const TABLE_PROPERTY_KEYS: &[(&str, &str)] = &[
-    ("partitioned_by_property", "stmt_partitioned_by"),
-    ("cluster_by_columns_property", "stmt_cluster_by"),
-    ("properties", "stmt_tblproperties"),
-];
-/// The `ALTER TABLE` actions by the parser's name, and their keys; adding, dropping and altering columns are keyed by their spelling.
-pub const ALTER_TABLE_KEYS: &[(&str, &str)] = &[
-    ("RenameColumn", "stmt_alter_table_rename_column"),
-    ("RenameTable", "stmt_alter_table_rename_to"),
-    ("SetTableProperties", "stmt_set_tblproperties"),
-    ("UnsetTableProperties", "stmt_unset_tblproperties"),
-    ("AddConstraint", ADD_CONSTRAINT_KEY),
-    ("DropConstraint", "stmt_alter_table_drop_constraint"),
-    ("AddPartition", "stmt_alter_table_add_partition"),
-    ("DropPartition", "stmt_alter_table_drop_partition"),
-];
-/// The utility statements by the parser's kind, and their keys.
-pub const UTILITY_KEYS: &[(&str, &str)] = &[
-    ("BEGIN TRANSACTION", "stmt_begin"),
-    ("BEGIN WORK", "stmt_begin"),
-    ("COMMIT", "stmt_commit"),
-    ("ROLLBACK", "stmt_rollback"),
-    ("DROP TEMPORARY VARIABLE", "stmt_drop_variable"),
-    (EXECUTE_IMMEDIATE, EXECUTE_IMMEDIATE_KEY),
-    ("ANALYZE TABLE", "stmt_analyze_table"),
-    ("REFRESH TABLE", "stmt_refresh_table"),
-    ("REFRESH FUNCTION", REFRESH_FUNCTION_KEY),
-    ("SET COLLATION", "stmt_set_collation"),
-    ("ANALYZE TABLES", "stmt_analyze_tables"),
-    ("ANALYZE TABLES COMPUTE STATISTICS", "stmt_analyze_tables"),
-    ("CACHE SELECT", "stmt_cache_select"),
-    ("CLEAR CACHE", "stmt_clear_cache"),
-    ("REPAIR TABLE", "stmt_repair_table"),
-    ("MSCK REPAIR TABLE", "stmt_repair_table"),
-    ("DROP BLOOMFILTER INDEX ON", "stmt_drop_bloomfilter_index"),
-    ("DROP TEMPORARY TABLE", DROP_TEMPORARY_TABLE_KEY),
-    ("DROP TEMP TABLE", DROP_TEMPORARY_TABLE_KEY),
-    ("DROP TEMPORARY FUNCTION", "stmt_drop_temporary_function"),
-    ("CREATE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
-    ("CREATE OR REPLACE MATERIALIZED VIEW", MATERIALIZED_VIEW_KEY),
-    (
-        "REFRESH MATERIALIZED VIEW",
-        "stmt_refresh_materialized_view",
-    ),
-    ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
-    ("CREATE CATALOG", CREATE_CATALOG_KEY),
-    ("DROP CATALOG", "stmt_drop_catalog"),
-];
-/// The key of `CREATE MATERIALIZED VIEW`.
-pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";
-/// The key of `CREATE MATERIALIZED VIEW` with a `REFRESH POLICY`, a form apart.
-pub const MATERIALIZED_VIEW_POLICY_KEY: &str = "stmt_create_materialized_view_refresh_policy";
 /// The words that open a materialized view's refresh policy option, as the parser keeps it.
 pub const REFRESH_POLICY_OPTION: &str = "REFRESH POLICY";
-/// The schema statements' keys by the keyword the parser keeps for the schema, none written being `SCHEMA`: `CREATE`, `DROP` and `ALTER`.
-pub const CREATE_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
-    (None, "stmt_create_schema"),
-    (Some("DATABASE"), "stmt_create_database"),
-];
-/// The keys of `DROP SCHEMA` and `DROP DATABASE`, as `CREATE_SCHEMA_KEYS`.
-pub const DROP_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
-    (None, "stmt_drop_schema"),
-    (Some("DATABASE"), "stmt_drop_database"),
-];
-/// The keys of `ALTER SCHEMA` and `ALTER DATABASE`, by the object kind the parser reads.
-pub const ALTER_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
-    (Some("SCHEMA"), "stmt_alter_schema"),
-    (Some("DATABASE"), "stmt_alter_database"),
-];
-/// The partition actions an `ALTER TABLE` writes as a property, by the property's words, and their keys.
-pub const PARTITION_PROPERTY_KEYS: &[(&str, &str)] = &[
-    ("RECOVER PARTITIONS", "stmt_alter_table_recover_partitions"),
-    ("RENAME TO PARTITION", "stmt_alter_table_rename_partition"),
-];
-/// The key of a bare `SET`, which lists the session's settings.
-pub const SET_LIST_KEY: &str = "stmt_set_list";
-/// The key of `SET QUERY_TAGS` without a value, which lists the session's tags.
-pub const QUERY_TAGS_LIST_KEY: &str = "stmt_list_query_tags";
-/// The key of `SET QUERY_TAGS` with a value.
-pub const QUERY_TAGS_KEY: &str = "stmt_set_query_tags";
-/// The key of a `CREATE TABLE` stored in a Hive format, which a refusal of it names.
-pub const HIVE_FORMAT_KEY: &str = "stmt_create_table_hive_format";
-/// The key of a table's constraint, which a refusal of one other than an informational primary key names.
-pub const TABLE_CONSTRAINT_KEY: &str = "stmt_table_constraint";
-/// The key of a table's constraint written `ENABLE NOVALIDATE`, a form apart.
-pub const TABLE_CONSTRAINT_NOVALIDATE_KEY: &str = "stmt_table_constraint_novalidate";
-/// The key of `ALTER TABLE ... ADD` of a constraint, which a refusal of it names.
-pub const ADD_CONSTRAINT_KEY: &str = "stmt_alter_table_add_constraint";
-/// The key of `ALTER TABLE ... ADD` of a constraint written `ENABLE NOVALIDATE`, a form apart.
-pub const ADD_CONSTRAINT_NOVALIDATE_KEY: &str = "stmt_alter_table_add_constraint_novalidate";
-/// The key of a column's own constraint, such as `REFERENCES`, which a refusal of it names.
-pub const COLUMN_CONSTRAINT_KEY: &str = "stmt_column_constraint";
-/// The `SHOW` statements by what the parser reads they list, and their keys.
-pub const SHOW_KEYS: &[(Option<&str>, &str)] = &[
-    (Some("CATALOGS"), "stmt_show_catalogs"),
-    (Some("COLUMNS"), "stmt_show_columns"),
-    (Some("CREATE TABLE"), "stmt_show_create_table"),
-    (Some("DATABASES"), "stmt_show_databases"),
-    (Some("FUNCTIONS"), "stmt_show_functions"),
-    (Some("USER FUNCTIONS"), "stmt_show_functions"),
-    (Some("SCHEMAS"), "stmt_show_schemas"),
-    (Some("TABLES"), "stmt_show_tables"),
-    (Some("VIEWS"), "stmt_show_views"),
-];
-/// The `DESCRIBE` statements by the object kind the parser reads, and their keys; none written is a table.
-pub const DESCRIBE_KEYS: &[(Option<&str>, &str)] = &[
-    (None, "stmt_describe_table"),
-    (Some("TABLE"), "stmt_describe_table"),
-    (Some("QUERY"), "stmt_describe_query"),
-    (Some("FUNCTION"), "stmt_describe_function"),
-    (Some("SCHEMA"), "stmt_describe_schema"),
-    (Some("DATABASE"), "stmt_describe_database"),
-    (Some("CATALOG"), "stmt_describe_catalog"),
-];
-/// The `USE` statements by the kind the parser reads, and their keys; none written is a schema, and `SET CATALOG` reads as `USE CATALOG`.
-pub const USE_KEYS: &[(Option<&str>, &str)] = &[
-    (None, "stmt_use_schema"),
-    (Some("Schema"), "stmt_use_schema"),
-    (Some("Database"), "stmt_use_database"),
-    (Some("Catalog"), "stmt_use_catalog"),
-];
-/// The key of `BEGIN ATOMIC ... END`.
-pub const BEGIN_ATOMIC_KEY: &str = "stmt_begin_atomic";
-/// The key of a compound `BEGIN [ NOT ATOMIC ] ... END`.
-pub const COMPOUND_STATEMENT_KEY: &str = "stmt_compound_statement";
 /// The keyword of `CHANGE COLUMN`, a form apart from `ALTER COLUMN`.
 pub const CHANGE_KEYWORD: &str = "CHANGE";
 /// The keyword `DEFAULT` in a value's place, as the parser writes it.

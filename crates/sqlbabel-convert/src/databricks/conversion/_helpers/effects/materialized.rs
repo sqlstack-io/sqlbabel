@@ -12,9 +12,10 @@ use crate::databricks::conversion::_helpers::effects::objects::view_query;
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
     ALTER_MATERIALIZED_VIEW, DDL_RULE, INERT_STATEMENT, INSERT_KIND, MATERIALIZED_STATEMENTS,
-    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_UTILITIES, REFRESH_MATERIALIZED_VIEW,
-    REFRESH_POLICIES, REPLACE_MATERIALIZED_VIEW, SCHEDULE_UNITS, UTILITY_STATEMENT_KIND,
+    MATERIALIZED_VIEW_UTILITIES, REFRESH_MATERIALIZED_VIEW, REFRESH_POLICIES,
+    REPLACE_MATERIALIZED_VIEW, SCHEDULE_UNITS, UTILITY_STATEMENT_KIND,
 };
+use crate::databricks::statement_keys::constants::MATERIALIZED_VIEW_KEY;
 
 /// `CREATE [OR REPLACE] MATERIALIZED VIEW`, `ALTER MATERIALIZED VIEW` or `REFRESH MATERIALIZED VIEW`, written as the utility statement `kind`.
 pub(crate) fn materialized_view(

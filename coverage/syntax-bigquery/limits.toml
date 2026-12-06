@@ -360,6 +360,30 @@ grammar = ["ML.TRANSLATE ( MODEL <`PROJECT_ID.DATASET.MODEL`> , { TABLE <`PROJEC
 reason = "TRANSLATE_MODE is TRANSLATE_TEXT or DETECT_LANGUAGE, and TARGET_LANGUAGE_CODE 'is only required when you use the TRANSLATE_TEXT translation mode', as every example passes it with 'translate_text': two branches, TRANSLATE_TEXT with a target language and DETECT_LANGUAGE alone"
 
 [[reading]]
+form = "bq.functions.compression.zstd-compress"
+grammar_sha256 = "2c5bcd0a3f84012f771d2038dfb2e6f4bab9acb295c8b263be79d204b98f8896"
+grammar = ["ZSTD_COMPRESS ( <string_or_bytes_value> [ , [ level => ] <level> ] )"]
+reason = "the page writes the default 3 where the level value goes ('The default is 3. You can set level to an integer value between -5 and 22'), so the value is read as a placeholder, as the example passes level => 1; and the comma before the optional argument is read inside it, as the root's readings read it"
+
+[[reading]]
+form = "bq.functions.compression.zstd-decompress-to-bytes"
+grammar_sha256 = "aeae99cbabec89d2c9263f56d97b78e371b68c0707a086980b7cb046e3847cf4"
+grammar = ["ZSTD_DECOMPRESS_TO_BYTES ( <bytes_value> [ , size_limit => <size_limit> ] )"]
+reason = "the page writes the default 128 * 1024 * 1024 where the size_limit value goes ('The default and maximum supported value is 128 MiB'), so the value is read as a placeholder; the examples pass other values (size_limit => 1)"
+
+[[reading]]
+form = "bq.functions.compression.zstd-decompress-to-string"
+grammar_sha256 = "10adab5c8d1e24295cd150bb9619b0df29ee5cfb8ec1db3b86800155d95c6944"
+grammar = ["ZSTD_DECOMPRESS_TO_STRING ( <bytes_value> [ , size_limit => <size_limit> ] )"]
+reason = "the page writes the default 128 * 1024 * 1024 where the size_limit value goes ('The default and maximum supported value is 128 MiB'), so the value is read as a placeholder; the examples pass other values (size_limit => 1)"
+
+[[reading]]
+form = "bq.utility.bq-show-graph-expand-schema"
+grammar_sha256 = "7b2782f9dd6645be53b8f7493f5ff24332a44cd7552d58ba7610e3a0e5b6074d"
+grammar = ["CALL BQ.SHOW_GRAPH_EXPAND_SCHEMA ( <graph_name> , <output_schema> )", "CALL BQ.SHOW_GRAPH_EXPAND_SCHEMA ( <graph_name> , <start_node> [ , <flatten_results> ] , <output_schema> )"]
+reason = "the optional start_node and flatten_results sit between graph_name and output_schema, so the call without them still writes the comma after graph_name and a call that omits graph_name keeps it, as ( , output_schema ); read as the two productions with and without start_node, the same calls the page's nested optional writes"
+
+[[reading]]
 form = "bq.functions.bqml.ml-confusion-matrix"
 grammar_sha256 = "a4f2b6dd507e2fe0e769d2cf1c4ab32ea00c06cdda5e43af42c0810610586fb6"
 grammar = ["ML.CONFUSION_MATRIX ( MODEL <`PROJECT_ID.DATASET.MODEL_NAME`> [ , { TABLE <`PROJECT_ID.DATASET.TABLE`> | ( <QUERY_STATEMENT> ) } [ , STRUCT ( [ { <THRESHOLD> AS THRESHOLD | <TRIAL_ID> AS TRIAL_ID } [ , ... ] ] ) ] ] )"]

@@ -17,11 +17,11 @@ use crate::databricks::conversion::_helpers::effects::statement_forms::constrain
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
-use crate::databricks::conversion::constants::{
-    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY, DDL_RULE,
-    INERT_STATEMENT, SCRIPT_ONLY_METADATA,
-};
+use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA};
 use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::statement_keys::constants::{
+    ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
+};
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
 pub(crate) fn alter_table(

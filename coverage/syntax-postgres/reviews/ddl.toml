@@ -2712,3 +2712,421 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 "pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
 "pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
 "pg.ddl.create-trigger" = "a14cde21dbed97e5fdb0e17196d12e758c6e4c93c0848ef698fab9692765378d"
+
+[[review]]
+id = "pg-ddl-038"
+family = "ddl"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-foreign-data-wrapper.name",
+  "pg.ddl.alter-foreign-table.alter-options",
+  "pg.ddl.alter-foreign-table.alter-reset",
+  "pg.ddl.alter-foreign-table.alter-set",
+  "pg.ddl.alter-foreign-table.options",
+  "pg.ddl.alter-function.called-on-null-input",
+  "pg.ddl.alter-function.cost",
+  "pg.ddl.alter-function.depends-on-extension",
+  "pg.ddl.alter-function.immutable-stable-volatile",
+  "pg.ddl.alter-function.leakproof",
+  "pg.ddl.alter-function.owner-to",
+  "pg.ddl.alter-function.parallel",
+  "pg.ddl.alter-function.rename-to",
+  "pg.ddl.alter-function.reset",
+  "pg.ddl.alter-function.reset-all",
+  "pg.ddl.alter-function.rows",
+  "pg.ddl.alter-function.security-invoker-security-definer",
+  "pg.ddl.alter-function.set",
+  "pg.ddl.alter-function.set-from-current",
+  "pg.ddl.alter-function.set-schema",
+  "pg.ddl.alter-function.support",
+  "pg.ddl.alter-index.all-in-tablespace-set",
+  "pg.ddl.alter-index.reset",
+  "pg.ddl.alter-index.set",
+  "pg.ddl.alter-materialized-view.all-in-tablespace-set",
+  "pg.ddl.alter-materialized-view.alter-reset",
+  "pg.ddl.alter-materialized-view.alter-set",
+  "pg.ddl.alter-materialized-view.reset",
+  "pg.ddl.alter-materialized-view.set",
+  "pg.ddl.alter-operator-family.add",
+  "pg.ddl.alter-operator-family.drop",
+  "pg.ddl.alter-operator.set",
+  "pg.ddl.alter-procedure.depends-on-extension",
+  "pg.ddl.alter-procedure.owner-to",
+  "pg.ddl.alter-procedure.rename-to",
+  "pg.ddl.alter-procedure.reset",
+  "pg.ddl.alter-procedure.reset-all",
+  "pg.ddl.alter-procedure.security-invoker-security-definer",
+  "pg.ddl.alter-procedure.set",
+  "pg.ddl.alter-procedure.set-from-current",
+  "pg.ddl.alter-procedure.set-schema",
+  "pg.ddl.alter-publication.add",
+  "pg.ddl.alter-publication.drop",
+  "pg.ddl.alter-publication.set-name-publication-object",
+  "pg.ddl.alter-publication.set-name-publication-parameter",
+  "pg.ddl.alter-routine.cost",
+  "pg.ddl.alter-routine.depends-on-extension",
+  "pg.ddl.alter-routine.immutable-stable-volatile",
+  "pg.ddl.alter-routine.leakproof",
+  "pg.ddl.alter-routine.owner-to",
+  "pg.ddl.alter-routine.parallel",
+  "pg.ddl.alter-routine.rename-to",
+  "pg.ddl.alter-routine.reset",
+  "pg.ddl.alter-routine.reset-all",
+  "pg.ddl.alter-routine.rows",
+  "pg.ddl.alter-routine.security-invoker-security-definer",
+  "pg.ddl.alter-routine.set",
+  "pg.ddl.alter-routine.set-from-current",
+  "pg.ddl.alter-routine.set-schema",
+  "pg.ddl.alter-server.name",
+  "pg.ddl.alter-subscription.add-publication",
+  "pg.ddl.alter-subscription.drop-publication",
+  "pg.ddl.alter-subscription.refresh-publication",
+  "pg.ddl.alter-subscription.set",
+  "pg.ddl.alter-subscription.set-publication",
+  "pg.ddl.alter-table.all-in-tablespace-set",
+  "pg.ddl.alter-table.alter-reset",
+  "pg.ddl.alter-table.alter-set",
+  "pg.ddl.alter-table.reset",
+  "pg.ddl.alter-table.set",
+  "pg.ddl.alter-tablespace.reset",
+  "pg.ddl.alter-tablespace.set",
+  "pg.ddl.alter-text-search-configuration.add-mapping-for-with",
+  "pg.ddl.alter-text-search-configuration.alter-mapping-for-replace",
+  "pg.ddl.alter-text-search-configuration.alter-mapping-for-with",
+  "pg.ddl.alter-text-search-configuration.drop-mapping-for",
+  "pg.ddl.alter-text-search-dictionary.name-option",
+  "pg.ddl.alter-type.set",
+  "pg.ddl.alter-view.reset",
+  "pg.ddl.alter-view.set",
+  "pg.ddl.comment",
+  "pg.ddl.create-aggregate.order-by-sfunc-stype",
+  "pg.ddl.create-aggregate.sfunc-stype",
+  "pg.ddl.create-foreign-data-wrapper",
+  "pg.ddl.create-foreign-table.partition-of-server",
+  "pg.ddl.create-foreign-table.server",
+  "pg.ddl.create-function",
+  "pg.ddl.create-function.sql-body-atomic",
+  "pg.ddl.create-function.sql-body-return",
+  "pg.ddl.create-index",
+  "pg.ddl.create-materialized-view",
+  "pg.ddl.create-operator-class",
+  "pg.ddl.create-procedure",
+  "pg.ddl.create-procedure.sql-body-atomic",
+  "pg.ddl.create-publication",
+  "pg.ddl.create-server",
+  "pg.ddl.create-statistics.table-name",
+  "pg.ddl.create-subscription",
+  "pg.ddl.create-table-as",
+  "pg.ddl.create-table.of",
+  "pg.ddl.create-table.partition-of",
+  "pg.ddl.create-table.table-name",
+  "pg.ddl.create-tablespace",
+  "pg.ddl.create-text-search-dictionary",
+  "pg.ddl.create-type.as",
+  "pg.ddl.create-type.as-enum",
+  "pg.ddl.create-view",
+  "pg.ddl.drop-aggregate",
+  "pg.ddl.drop-domain",
+  "pg.ddl.drop-extension",
+  "pg.ddl.drop-foreign-data-wrapper",
+  "pg.ddl.drop-foreign-table",
+  "pg.ddl.drop-function",
+  "pg.ddl.drop-index",
+  "pg.ddl.drop-materialized-view",
+  "pg.ddl.drop-operator",
+  "pg.ddl.drop-procedure",
+  "pg.ddl.drop-publication",
+  "pg.ddl.drop-routine",
+  "pg.ddl.drop-schema",
+  "pg.ddl.drop-sequence",
+  "pg.ddl.drop-server",
+  "pg.ddl.drop-statistics",
+  "pg.ddl.drop-table",
+  "pg.ddl.drop-type",
+  "pg.ddl.drop-view",
+  "pg.ddl.import-foreign-schema",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. alter-operator-family.add: its item lists now continue with the other documented item (OPERATOR then FUNCTION, FUNCTION then OPERATOR) instead of repeating one. alter-operator-family.drop: its item lists now continue with the other documented item instead of repeating one. alter-operator.set: SET ( RESTRICT = v1 , JOIN = v1 ) names two different properties where RESTRICT was written twice. create-foreign-table.partition-of-server: the column list continues with a table constraint, and OPTIONS names v1 and v2. create-foreign-table.server: the element list continues with a different element, and OPTIONS and INHERITS name two different objects. create-function.sql-body-atomic: the arguments are a1 and a2, and the case is now accepted where the repeated argument name was refused. create-function.sql-body-return: the arguments are a1 and a2, and the case is now accepted where the repeated argument name was refused. create-operator-class: its item lists now continue with another documented item (OPERATOR, FUNCTION, STORAGE) instead of repeating one. create-procedure.sql-body-atomic: the arguments are a1 and a2, and the case is now accepted where the repeated argument name was refused. create-statistics.table-name: the column lists name c1 and c2, also quoted (\"c1 Q\" , \"c2 Q\"), and the statistics kinds v1 and v2. create-table.of: the element list continues with a table constraint, and the partition key names c1 and c2. create-table.partition-of: the element list continues with a table constraint, and the partition key names distinct columns. create-table.table-name: the element list continues with a different element, and INHERITS names v1 and v2; the receipts stop at analysis (cannot create partitioned table as inheritance child). create-type.as-enum: ENUM ( 'm' , 'm2' ) is accepted, where ( 'm' , 'm' ) was refused on the duplicate label. The earlier approvals (pg-ddl-004, pg-ddl-005, pg-ddl-009, pg-ddl-010, pg-ddl-012, pg-ddl-016, pg-ddl-018, pg-ddl-021, pg-ddl-022, pg-ddl-033, pg-ddl-037) stand."
+
+[review.fingerprints]
+"pg.ddl.alter-foreign-data-wrapper.name" = "939d2a17c08f48abf7173150aa5de4fef62da050fbe4e00eaaae25c9274b28f9"
+"pg.ddl.alter-foreign-table.alter-options" = "bc47ea82374d46ad18fd6f2afb2a4c3e471e2a5a19aa897f800019cdb33a694e"
+"pg.ddl.alter-foreign-table.alter-reset" = "e5fb76214abfed59e5d54158e090c9737e34468c75e959c56d0e3f723355a4a4"
+"pg.ddl.alter-foreign-table.alter-set" = "d73d6e8c88f2c6fa03900acb442d2c3d349942b5b5cd9158b8d2f96bc325172b"
+"pg.ddl.alter-foreign-table.options" = "51eee68735e502a31b72782411b6e9e71b94f92056b58757336b619133be27a4"
+"pg.ddl.alter-function.called-on-null-input" = "638c1e00823fbada41925409a745bb13f072be45e3a5be185a8758e7e124ad7e"
+"pg.ddl.alter-function.cost" = "8e009e89fbae11b4a4b9c9d7a353305cba123679524f9ab564b812a15514d9fe"
+"pg.ddl.alter-function.depends-on-extension" = "e752b60a3a5b705d2204ee635e4c3dc96c9cc1b79f697a8393e1b36258286683"
+"pg.ddl.alter-function.immutable-stable-volatile" = "ade096258a29ce7dda97e47ff0957837b30e7caa5a6bb6842711945fc47bb4bc"
+"pg.ddl.alter-function.leakproof" = "a4a1fbbe98bfbf57d76da5c82fcb0dcdd1198296387f3ffa724b6a2033d8ced5"
+"pg.ddl.alter-function.owner-to" = "4800da1e7a687e072208a492692a062cadf9997b8f6e4e1e6799b6ea4e31fe95"
+"pg.ddl.alter-function.parallel" = "f489bd69e7d9db195b812a3fec89829fb6ae31128aacff38cfcddc191678ac8c"
+"pg.ddl.alter-function.rename-to" = "15d39b6b74b636497017b03e53ccc1177d32fd94e9ebf4bc51410003aa121891"
+"pg.ddl.alter-function.reset" = "1e9bb1e109d8797f9f740d1ccdedf0712e455e20d71562d7aee45878b10def66"
+"pg.ddl.alter-function.reset-all" = "5c39602167738899100546878467cf4f7c31cc5af9141175b398d2f9074188b9"
+"pg.ddl.alter-function.rows" = "cb440364ee2193e4a0b82c02b891846df83d980db8775778a98d3567c985f9ad"
+"pg.ddl.alter-function.security-invoker-security-definer" = "14e6c0cc9d6c36f83e8230d6d5f5c75da10880097aba0cc8985c73c51255cdaa"
+"pg.ddl.alter-function.set" = "676e2511e5fd8403fb395fe6b3ac974a6e8f1ab936599467b647a8c2076e2f93"
+"pg.ddl.alter-function.set-from-current" = "b9cbd1b05e7f535496d377b28fc49d6aaf3b1b09b0bf3c294631f25982c6e1ff"
+"pg.ddl.alter-function.set-schema" = "24d067fe75b938a3986fe9afe95a0b14077f98d8040ccdfaab68fdfdfb01c170"
+"pg.ddl.alter-function.support" = "ac258aca268368ff0895fa7d448080a15533444ac1ebd8ac2ebe4e966064f126"
+"pg.ddl.alter-index.all-in-tablespace-set" = "3ec5c4d947751d6f2a80b1e4332d61162bf72442574540f3ec7d1805ed87c0bc"
+"pg.ddl.alter-index.reset" = "7114826d2cd85a4c66e1e4ddca23e4c0b3b93b936066d607b73ae43e2bb8e791"
+"pg.ddl.alter-index.set" = "9d2a1a8884df89ac745bfde2616822bb8fcbe7e464f53261f3107cd288dd314e"
+"pg.ddl.alter-materialized-view.all-in-tablespace-set" = "3d1e18b6a2b5ee94fef5dcc8506045c7ec05983ce6713e72a8cc061f2c21b38f"
+"pg.ddl.alter-materialized-view.alter-reset" = "36563ec66183496116b6abf6cb46d53116122f42bdf24e08303a0e80f4ecd161"
+"pg.ddl.alter-materialized-view.alter-set" = "a41dc7a406f2f80ed09843aeebd46cf27a096db1bc7ba902c197795c768a3d59"
+"pg.ddl.alter-materialized-view.reset" = "7cae43e44bb507bca435f61520e5e49d19287f16900fc6c15249e6992f099a6d"
+"pg.ddl.alter-materialized-view.set" = "d84437915f6ce3c3dc5eab516d4c0f36a1a830c4c1d8f5486a926bad20d57545"
+"pg.ddl.alter-operator-family.add" = "81fda2707356919d23b04ff29a1acb4c3fda775186960fc5e20b532f7ab1e58e"
+"pg.ddl.alter-operator-family.drop" = "9d568d1a5c340d5645c9cc22353f6596d955f78c75ffc62fa56aabfba4c51bd3"
+"pg.ddl.alter-operator.set" = "6c1dabcdbf73ff2b750a6708b25a06c0de809b028316802ee733c55d3c0b6ce9"
+"pg.ddl.alter-procedure.depends-on-extension" = "6e60971f8ea91cb0a53a033dc52a43b5ec01baa66d8caca149126fc231e20ce7"
+"pg.ddl.alter-procedure.owner-to" = "7e98d76211f248a2279a08ea7cac4e70e5c6bb325728c40cd79c2c7b139f5e2d"
+"pg.ddl.alter-procedure.rename-to" = "0aa9ce100f60a827a497970a0ba85f42a9fe8466cfa59351d95eef8f149c87e7"
+"pg.ddl.alter-procedure.reset" = "187a7ee188155aee49a0d3a1e87a285df97ce57ee4e5001e8ddfb70a81631fb1"
+"pg.ddl.alter-procedure.reset-all" = "4344d25e8491ce11036e74a1592aff4ee3831423de5e0d5bb76c7a78dd4f4ba0"
+"pg.ddl.alter-procedure.security-invoker-security-definer" = "79f9cae8cf2b32781bb78a4f6c4b711acbc380f6cb57d18099f54fcbaad209de"
+"pg.ddl.alter-procedure.set" = "24c80450b16152ce1735fb9e2bb55f6a4c979d8352c4f2aa64599e11cb7bb7a5"
+"pg.ddl.alter-procedure.set-from-current" = "3092ad9ca25130175c89391eb8a64e1e4c983621c404d83431d71880ad3179a3"
+"pg.ddl.alter-procedure.set-schema" = "f5de5e8c08b384f55375437db18cd6123a072c162590317b90b566a115e5fbb6"
+"pg.ddl.alter-publication.add" = "c3766f862790c65a053b69ae05977f856af00a1e961f574f66fed20ed525ba83"
+"pg.ddl.alter-publication.drop" = "c757cee73ee2d5e64eac671a51fc9c728f35510e42b3ac7550cf7ebab54c1412"
+"pg.ddl.alter-publication.set-name-publication-object" = "d853f9636061b80201eb3672f2b3acb6acb6e12f1566c89602e2bf13da398294"
+"pg.ddl.alter-publication.set-name-publication-parameter" = "f2eae0013ec5a718262c38da23830decdcc80df52cdedbfcd6e4c6842300f3be"
+"pg.ddl.alter-routine.cost" = "ecee2d945377b3fde26683d94303572691af40a75076393219665877da7eed91"
+"pg.ddl.alter-routine.depends-on-extension" = "8831dcff70b25d856fa005ccdc055f0021f9e8b7246e591546b0abe6942c72cd"
+"pg.ddl.alter-routine.immutable-stable-volatile" = "a2e88f61787897b85c33ba938e4d2593d8c4b377b5506afc108d3d01c020ccc7"
+"pg.ddl.alter-routine.leakproof" = "8a6ce83414343cf2e43f54860071c571c2513b360324a59d6d701bb1d336f156"
+"pg.ddl.alter-routine.owner-to" = "3f2f99f1487f367d23f6518ee9dc19184e93ded8f6f8f4d920999188e54ac879"
+"pg.ddl.alter-routine.parallel" = "014b7ba78213ef13f32eb7381f8c62d8413f05352bc1c622204880b4e29ded4d"
+"pg.ddl.alter-routine.rename-to" = "6368227e5135008941ffa0985b4839b59de7ad77faf3c18f7a7931b18b5df51b"
+"pg.ddl.alter-routine.reset" = "21b7717a9db097deb07c62499a5f7b82b7180461b2a145e763d1d0d80c333cf6"
+"pg.ddl.alter-routine.reset-all" = "ec9c7951ed65b7793cef911fcf49980845ec1998ada50b476affd251b320466b"
+"pg.ddl.alter-routine.rows" = "4247701bffc94463240bd4a6050b44243ebef599ee46c2ebd9829f4ac4fb8031"
+"pg.ddl.alter-routine.security-invoker-security-definer" = "21bef41c6dc629542a76df6b2fcb5c9f2119410fb6c072ee69b01a6652aa6e39"
+"pg.ddl.alter-routine.set" = "3751e3cb41f49590cda3911cb4e2902c12a3d2d228fa3a8689e9d69432fe138f"
+"pg.ddl.alter-routine.set-from-current" = "74b02fd253fc40d9dcb5a2da56c6dec1fd0270be31f66e4db462a7cbdfcf98d5"
+"pg.ddl.alter-routine.set-schema" = "15d3ae5a071f98ecc698d2ccd921c18b3a0e347d9ec3a2d68f53f15d0a2504e9"
+"pg.ddl.alter-server.name" = "9efb7630033417e1db145c99bb0dd2265204dedc4a99b71968e1d188a1dfbe3b"
+"pg.ddl.alter-subscription.add-publication" = "b45390a103b74d154e9d62c327ec8f5b83886af631addfd20bef248d13462bf0"
+"pg.ddl.alter-subscription.drop-publication" = "25a011ca04c3fc983556dd2d8f6406ab311cdd3729a082864b7dd49f0e5796a5"
+"pg.ddl.alter-subscription.refresh-publication" = "e634533b928153610d2aca91cb98735a600634509a9e8d7884def4efacf1d51f"
+"pg.ddl.alter-subscription.set" = "fb5df6b6a1134d4770b6abc6021f0b92f01186f3f886469aa7d52e8416e136fa"
+"pg.ddl.alter-subscription.set-publication" = "a1e96e9418735f8a29450ccc398de3cf3cf992a098980a12b3579312d7ad64b5"
+"pg.ddl.alter-table.all-in-tablespace-set" = "85e77dc9fbaa979ad947c7b7ff0e5af986bb08c60cff08a3e78df5e67972c99a"
+"pg.ddl.alter-table.alter-reset" = "61a8d17166e533d6277568af5678eeb6c6b1cb5aaaa97641c272bec92f82fe23"
+"pg.ddl.alter-table.alter-set" = "4edfd1ff559d9cd96e10b7d8b22f40d08a3203e1cb76ab2c4561ecefe53a9cd2"
+"pg.ddl.alter-table.reset" = "f00d6d56d437cc6c50c5647446469cb3434869e3659a34bcb4fd29abbdb17d12"
+"pg.ddl.alter-table.set" = "012e6b229925174be8badf7e5359465a43b4e2e322d1f69542060c61e5ee98ab"
+"pg.ddl.alter-tablespace.reset" = "fafd42de91ddf3b803fecbca49da2495916498f644117f2a0b89a2daf64ddc14"
+"pg.ddl.alter-tablespace.set" = "1c57669268f6fa74317d82c22e2b4a600ff7193568c352c14d829e5396fb775a"
+"pg.ddl.alter-text-search-configuration.add-mapping-for-with" = "83bc66f9eb95f001046105cf6883863b42ddb0541996944e77a72dd5da59785e"
+"pg.ddl.alter-text-search-configuration.alter-mapping-for-replace" = "5e58e8b1e4bf28bca04219ec436f90fb7a1c779304c032b46556aca5a0843b5f"
+"pg.ddl.alter-text-search-configuration.alter-mapping-for-with" = "6b65fc4ccb074226e512a2f170072877e176bc15b14e81286fb8ca9cac0c23d2"
+"pg.ddl.alter-text-search-configuration.drop-mapping-for" = "59fe224db7a15c514f800248d89f3ccf10fd55980cc31fdc2150b0386dd5f379"
+"pg.ddl.alter-text-search-dictionary.name-option" = "12e93009a6e20819b080fdf74298bc378a9757245e5a143db747b5b1cf542703"
+"pg.ddl.alter-type.set" = "b17c564a74154db99cb4477cc31afb7466978bb2143838c5af519ca54e143b6d"
+"pg.ddl.alter-view.reset" = "623a2a03bafc5796897fcdf607c8268ac285debd3bc7f67765efd6115aa660e7"
+"pg.ddl.alter-view.set" = "275f2ef7119a35b1aa7ffe42e287d000f048aa18943fb5e3c3c9cda8498dac88"
+"pg.ddl.comment" = "4d2c4016bba9e4ed7f76e2a11a8ac1ea4112606d27913c6fda63be7919f82f51"
+"pg.ddl.create-aggregate.order-by-sfunc-stype" = "69cf3fb4e8a3557f2dc710bcc8af9ba56f7aa256641ae9381a99a0373a991a2c"
+"pg.ddl.create-aggregate.sfunc-stype" = "5962b793ce7c4c0018f5b6a046cec7d48cf1ab0dd16617c9b1337c09deadab29"
+"pg.ddl.create-foreign-data-wrapper" = "96302564c7c6a5c2e71781d0b56e118fd702e0ccaaa1c9c85ef4a8fec24c1790"
+"pg.ddl.create-foreign-table.partition-of-server" = "0ba9db134842bfe1f2f6ee139839d4b134d81cf6e6b08c0f5aa3c9bc2b0cc63f"
+"pg.ddl.create-foreign-table.server" = "8f93c698caa83c49fbacfd246373279f10bd2ccac3de98e5457e89ed91fe5da2"
+"pg.ddl.create-function" = "e07c9fb0a2081920c40e12379f97a233c2b545134e5f6236795044b89aa53fb4"
+"pg.ddl.create-function.sql-body-atomic" = "5e37f48f30bf28fb7af32538487c9a4c8b5ff35056409e3ebd80d354e6d7aab1"
+"pg.ddl.create-function.sql-body-return" = "5d3d82a5fd642a934fc6b10d2064e07cd221265903f18b875b4cf6dc4433ebfd"
+"pg.ddl.create-index" = "7d73a5e8f1e6508e0a2a5b1072e74837d19809fe608a21dae817ef0d1370a32f"
+"pg.ddl.create-materialized-view" = "efa5101fec6be93144c2445bdeb744162ef5fd98b31a389ea88aed175c81cfb9"
+"pg.ddl.create-operator-class" = "149339677e69d7068a9229b4a7a074e841ad2e326fcb7d5f3b903b8b357b1d86"
+"pg.ddl.create-procedure" = "bb8481157acbec466f518125673496d56d031e8eac9bf0596f321a1a3c4533ff"
+"pg.ddl.create-procedure.sql-body-atomic" = "d52804a75fab697ea18c51d35766fea8ecf402ee0d787cce105d140db5bc3975"
+"pg.ddl.create-publication" = "76ad479080f57b860c570726c031be5c484872709739eb00298abe862c90db05"
+"pg.ddl.create-server" = "a2cdbe1f6205541e0db1e009e02c8d4e76ac040cff44499985896bac7234e368"
+"pg.ddl.create-statistics.table-name" = "96920c03a3ba0b817d07f1c4e661753e42247b056be1eb1d4becfa88fea1dc12"
+"pg.ddl.create-subscription" = "8eb8d6cc6ae69779cc05a6bfc35208a4bc1b20934fa90fdb4eb6e7fd599d0ec5"
+"pg.ddl.create-table-as" = "5253235302c15b8a8a09aab79ffad13adc862011ddca3a30669fbb184df0ee0b"
+"pg.ddl.create-table.of" = "03f0aa630172d673e22a3f70779c7a22387f7cd33830168c9d746be3d2aacdbf"
+"pg.ddl.create-table.partition-of" = "a90112c0414b8bc8fdef8baa729ab92f929de5e6166a0f90620038b0c9e76106"
+"pg.ddl.create-table.table-name" = "9c8cc2709275b3f41d3c7699974cd28db72bebb2e38c5246a74ad971a56b70f3"
+"pg.ddl.create-tablespace" = "d7007ad1712213850299015fda32c9f0a9dbce3e619a6d802cc8fe35e0265ecb"
+"pg.ddl.create-text-search-dictionary" = "bb31bdc171d21ed30b35db8e3ff9896fc8061772ff46c69f2cceb2d7ab0b6855"
+"pg.ddl.create-type.as" = "6ede35c45350683e324b0fe42287632d4971557c3584c21df781a8f8db17c9fb"
+"pg.ddl.create-type.as-enum" = "c5a84b2ce475fb8e6900f0018aaf84511217e23cd8269b87a40ddbcc9fcfff8d"
+"pg.ddl.create-view" = "e7ea3c1fa9731e2cad23de8a075bb3d821c5450a16be4f2c8f4670048f3ce9f0"
+"pg.ddl.drop-aggregate" = "66bd0a2d94a1f7684dbba323e37c60a4da3f5e0e87686fbfc409598653bdbf6e"
+"pg.ddl.drop-domain" = "f71012df9ecaf683d2467f60abc0db2aceeaa77997e081f2602388bcb3f0d499"
+"pg.ddl.drop-extension" = "46614377fad96d7542a0b7cafa274f276bfe1361642e61f29e47972db7d78039"
+"pg.ddl.drop-foreign-data-wrapper" = "7239197d3c6b6cb540719e5561c7c4224075a660ec9761ca19b66e81c23cedda"
+"pg.ddl.drop-foreign-table" = "164da96350caae4ce403098136c63d95e93e1d7a68fb8d2e41140c505d505d30"
+"pg.ddl.drop-function" = "0c9556ed60e4ce74217124757afd6a35ff6b645f7c9093d224d662cbece0dfb7"
+"pg.ddl.drop-index" = "22967462024c4cb0627ce19d47aa44d8d3a8c973d65152a41ef927009adddb75"
+"pg.ddl.drop-materialized-view" = "cd58f8b3eb38ef0e5ccf57c6c6c7f8354ca798fec00037c01e1d838aedad0d58"
+"pg.ddl.drop-operator" = "4d5120a7eeab7f42ab80d8b5b53313464c628ec09edd3d314819750422454d82"
+"pg.ddl.drop-procedure" = "3ba32877112966474a3ac0044bcdf5716a6fdb6e2f5ce45d704cfc7d8e5b2db8"
+"pg.ddl.drop-publication" = "82543fe09f232a79791cabda8eb167c7f6ecf23ca00e642459baca454a228049"
+"pg.ddl.drop-routine" = "0ea44851ebda22e0cba71f6133d32c355fec526f482bad7ed4c509c4c15021f8"
+"pg.ddl.drop-schema" = "cb791e7e8dd9109edaa7c345e37d3c36149eddf81ea901f4dd51df4e2f00e65e"
+"pg.ddl.drop-sequence" = "a60439e2fc6941f010d98db41c8c9f999156502c458f09976ffb57100b2183c4"
+"pg.ddl.drop-server" = "3e58348df9725be811c9aae1fc1953c67ee10fbbe4b57fe9ac19c557ca44a6e9"
+"pg.ddl.drop-statistics" = "568dfb58bc463d4b39723f061f26055b525ba73d3f4f1d4406a8469e2f4aba4f"
+"pg.ddl.drop-table" = "8230f613d366cae977c75e8754b05144b132e4fcd6e0dfc435f3a792b52befeb"
+"pg.ddl.drop-type" = "bf4c7048062b6cd48f6d9ac517ea42c576c2a3b54556a42f598a75b5c11af17a"
+"pg.ddl.drop-view" = "1c067db438f51649b5a573912b9cbf0831e00b48d4f0a5a32a2ad2bbd21de16a"
+"pg.ddl.import-foreign-schema" = "c5c3833abe23844854a51415c3d407123d5d794f8454761254d3861e1791dfc5"
+
+[review.definitions]
+"pg.ddl.alter-foreign-data-wrapper.name" = "311f1b713f8083f609c90bc50d48a7f27c655ad3b1d3bcd6149361cf248e714f"
+"pg.ddl.alter-foreign-table.alter-options" = "993f679cc28ebbb71e387fdc97218fb8ff7922ce10212549d592cebd557e674c"
+"pg.ddl.alter-foreign-table.alter-reset" = "12a81ea997f213623bce1b36516335447b27d5b5558f26ee71e4c421c7841dfb"
+"pg.ddl.alter-foreign-table.alter-set" = "146ddc2d19560956cd8c5e34f549f26ba01ce29ca1db194b7b97217645f48bb3"
+"pg.ddl.alter-foreign-table.options" = "ba986cd53d75c52491608e44d8236a56a71a63fff724fa8861adf4a94105eff3"
+"pg.ddl.alter-function.called-on-null-input" = "365c3897e89f3e04c7d6f45ff2ff88ee8d2103632ab99f0ee5462806ad43a71f"
+"pg.ddl.alter-function.cost" = "50faa3e54724dff93672d435055f86595528752283957030f948ad5522d93fb3"
+"pg.ddl.alter-function.depends-on-extension" = "15d60e92a2983f714b23588a5bc70816c9a45324e61569512d946b910d65fdf4"
+"pg.ddl.alter-function.immutable-stable-volatile" = "415dc45a1499a256a787a09743244e8c66c1d6b4e2e4bca8272e1e756601aa39"
+"pg.ddl.alter-function.leakproof" = "94b3dcedbf4b8f1ad8a6edffb60534e6251812875860db2e30b18f212cfb2a91"
+"pg.ddl.alter-function.owner-to" = "14731b93c1fbad5c1b4381150a097be42706881c54b66a0a34d7a6db56a40c39"
+"pg.ddl.alter-function.parallel" = "bf8072eb304465435958dd4d3fef95b89a8a36bbdaf9a80037de7259097c44f7"
+"pg.ddl.alter-function.rename-to" = "7baad3a4b65270c8f139ba4a8668d9f4d835a710b5849551f7b70ca4a190dc0c"
+"pg.ddl.alter-function.reset" = "9133f5d6abeec26b69e8b3f7a8007532c2ce47dc7a7d8b5f366ff37279bfda92"
+"pg.ddl.alter-function.reset-all" = "70788839b10b8ec474ac7eefd344d1a85a0e1dcc046bc03d8862e933d4be1570"
+"pg.ddl.alter-function.rows" = "376c661ea6346e7494661b029f467f33deea235a8b26e5f1456d2bc22990cece"
+"pg.ddl.alter-function.security-invoker-security-definer" = "3a8d5d7465620c3962f9670db51cc3f6edfa22536e0422c7d6735db4af872261"
+"pg.ddl.alter-function.set" = "a1c836aaeab4629291f748a7e6014a95e23e498d915b39bdcfdc45284fc997ba"
+"pg.ddl.alter-function.set-from-current" = "0159ac6e5e7c7cdee117565caf4684115143e6cbe8148e6b69cd5091fe190369"
+"pg.ddl.alter-function.set-schema" = "f0dde2f71d5b873bb154dabba7cc6671ebe8acdf32b8c0b86794eb36643c571f"
+"pg.ddl.alter-function.support" = "30f8c121082c6a43618cf20d711726c8b1a028945e72584c3c11ceb4fc0382e1"
+"pg.ddl.alter-index.all-in-tablespace-set" = "be592961f00781ff09267bb05723810064c820b6af480aba37149cd2879ab45a"
+"pg.ddl.alter-index.reset" = "43f13950ff8de3ce7fadbaf439b02235675cbc7823221abf05aab4cb132d37cf"
+"pg.ddl.alter-index.set" = "48213f42963b77d21e039a0c0a445853667c0d66f9cbe01d529cd4461698bfb4"
+"pg.ddl.alter-materialized-view.all-in-tablespace-set" = "de372ea76fe49e1007bc0d921ed53d5f0794f225ced56f3108351d7af5fee092"
+"pg.ddl.alter-materialized-view.alter-reset" = "72a29de5ac43ad23203d37997fe3bb19cce6610ec846fcebdaed829ab9b646ba"
+"pg.ddl.alter-materialized-view.alter-set" = "924e93b91f7c525dcde0e96b4bb0ff98e7db5729e2996170a97ca4adfe9e5326"
+"pg.ddl.alter-materialized-view.reset" = "f1eeb6fb5283aad98b241f7e38ef7f7886036cb650010e8a85c95f983675142d"
+"pg.ddl.alter-materialized-view.set" = "aabf5b0165576ad10fb8adfec88503aa8419dc2b0ac3bf80259132a7cca03163"
+"pg.ddl.alter-operator-family.add" = "cf5f7401edfa2aea3157aa29d0a887c98946db4a7428fba595bfa43033138dff"
+"pg.ddl.alter-operator-family.drop" = "465040d39024efb39cc6be0bcb372dda050d516f82eef7f8483aff4688f5a0ea"
+"pg.ddl.alter-operator.set" = "587ae01a45452d4af5485a19e3aeaab79718ced834b03b61073920215f4cd7dc"
+"pg.ddl.alter-procedure.depends-on-extension" = "69200c9923a3500e7a8a7fba9dc1454f3567bc8a7e4320e6b28b7fcd8b2e6cc2"
+"pg.ddl.alter-procedure.owner-to" = "8a7b843711ef1a50a18b45f76b77e6d68e3be8f278d45cc881754f48664d02c3"
+"pg.ddl.alter-procedure.rename-to" = "0c2dd37c2b095814cdee483a02dfee53c1092c4493154726fad72b46188a6769"
+"pg.ddl.alter-procedure.reset" = "c11eaa7a471cfe4321847e4ad5c793ec2ed4fd6566a78b61b7ce83943b5c7612"
+"pg.ddl.alter-procedure.reset-all" = "14aa97807c5aa053c81f4a8c840a3519b5b3744ece70c609f222ee6504501768"
+"pg.ddl.alter-procedure.security-invoker-security-definer" = "51753efca40393d42bfc38931b8ae77816b2608a188418346b487ae5b1b1872f"
+"pg.ddl.alter-procedure.set" = "a39ac304b8aca30f83b73c7142e0eab56cc0074ec94ed8d816ddbf4be462a83a"
+"pg.ddl.alter-procedure.set-from-current" = "d9c1092c3b66acab018a3e6ce86849de779800afb0f28d59af1b620feb235288"
+"pg.ddl.alter-procedure.set-schema" = "9f1299de57a95b308035d9995779a8245cd8e847b8f65d8e6e52d4e3984b04e3"
+"pg.ddl.alter-publication.add" = "8469e7aa837bf9b85ce6e9d8710521e0c406da91dd8eab60773aced9a62cc0c1"
+"pg.ddl.alter-publication.drop" = "bf5d79cdef5682cd925b870b2cc9d1d24f1a5f9d66266baa08ece0454906319c"
+"pg.ddl.alter-publication.set-name-publication-object" = "19eb50576d83d71451f52718ad08683acf64ca84b042b5b4ec93db7667905e38"
+"pg.ddl.alter-publication.set-name-publication-parameter" = "74b8c7f22ac5b7a9bf709285db335165f9bc886ea1a2bf841d628f6a485f1134"
+"pg.ddl.alter-routine.cost" = "94b52d4f43f006aad746e6cb16c99ba5e2cc59b01720ad80a8c2bf4b7bfacdbb"
+"pg.ddl.alter-routine.depends-on-extension" = "8069ba76c047553502bd8776af743c291950e4ab21c820861727178abf9c26bc"
+"pg.ddl.alter-routine.immutable-stable-volatile" = "7b7658253da578cd6d2713fd82a8c6fe94025a52ab5ea3b0b79c7e2489d4058d"
+"pg.ddl.alter-routine.leakproof" = "40552fcc6fdd8baedcaac28d9cc15958026d0917c7c64e5f121c7d9a9bb913c4"
+"pg.ddl.alter-routine.owner-to" = "e41dd8847cd07b0236467fce2ba27160ae35b308c83e62ec3f21d57ece42a98c"
+"pg.ddl.alter-routine.parallel" = "09c37ca328443eb2ef4cd0628835162c4ac765391487266b9bf02db713d600af"
+"pg.ddl.alter-routine.rename-to" = "3de8892036728c42b8420f05f8748239850ba3dba081faab19ef5f38a02eb121"
+"pg.ddl.alter-routine.reset" = "d0a0820db7cdd69e7eb94b00facc30e86a2b76db9dcb856ac4c28e6bb3bccef6"
+"pg.ddl.alter-routine.reset-all" = "7cb7c6fda6e7599318c5979db5d3d2569e164ff5537ffcd4a5f6347706a2276e"
+"pg.ddl.alter-routine.rows" = "e2d1dd6d261be3f70304b9e1a97b46f86828ecc45417a6f73ff076805e773753"
+"pg.ddl.alter-routine.security-invoker-security-definer" = "0070a67a5162673dd1c556a1ee9676e4f7e7322ad4611927029914ecf55b824d"
+"pg.ddl.alter-routine.set" = "836358bf59e25449fe3466527da409f993bdae439df230601935f414322b247c"
+"pg.ddl.alter-routine.set-from-current" = "b7a6ddcdb739adeadb0974ca0e3420febe0b91f6c26860616d8009bd0a198ec8"
+"pg.ddl.alter-routine.set-schema" = "e37b3babbfc8812c9098a4020fe82ea972991d983f604309037a8dd0fe49dc8e"
+"pg.ddl.alter-server.name" = "36734fb1ed0619cb5c600e23b3fa6c4c4b9c29254de6f93c82e41acaa1a5487e"
+"pg.ddl.alter-subscription.add-publication" = "dafe1f8539db9220b5d5652513c704443aa3a390b0d63794688365ad66849d03"
+"pg.ddl.alter-subscription.drop-publication" = "0b47ab5d54621d37b5aa046d76dd6ccdab18b2aaeddf2cc43d58bb9625256b29"
+"pg.ddl.alter-subscription.refresh-publication" = "9a612f3e14f6da490cce6c8f830b1d2a9048acd01431029139d2494f631b4ef3"
+"pg.ddl.alter-subscription.set" = "ca0ad5afbbbdb2355374f778e23b548d76db483a517cd3571477b2c16ff6e215"
+"pg.ddl.alter-subscription.set-publication" = "0cce08c829a33b78d6d8387dae9f2f46e15f80dfa636a1b8517f72d1a277c4c3"
+"pg.ddl.alter-table.all-in-tablespace-set" = "3d4c6a49d24742585bff0bb9c0cd8d5760608a43fd3dce49db3493a9d78c4b79"
+"pg.ddl.alter-table.alter-reset" = "22ce7aa0f601ada4dff4aaf041eeebcd31f62c92fb31aa40ea38ce7e92c71612"
+"pg.ddl.alter-table.alter-set" = "cf7e60f5515e30cdb72d1ca072d00fec25383b78d04096c1475a4ffc811732b6"
+"pg.ddl.alter-table.reset" = "5c9c7c52343da9c1e21a7548d19ff73d96ea6da55e24c4bded85206a75d28ba4"
+"pg.ddl.alter-table.set" = "4080b37a1a619d4e5c4438efa1e590d92b46b5084e0df1b7bce2374c2b63d57a"
+"pg.ddl.alter-tablespace.reset" = "0ca2769b178b8cdc94fea524aa328f1c8009988a5b7ab1bb7e300658352108b7"
+"pg.ddl.alter-tablespace.set" = "759b511755fe8b576b6194cdd44bd67516408e592f7dde7573cef48792cd1a75"
+"pg.ddl.alter-text-search-configuration.add-mapping-for-with" = "056a4b56c8e6cc2014e15fa9944f61cd33ab6f204e4d825e67639b5806d2a224"
+"pg.ddl.alter-text-search-configuration.alter-mapping-for-replace" = "274274697e965d993c96b39f4e2671b49190a5ee0728d3f09e9866c58f0a78b3"
+"pg.ddl.alter-text-search-configuration.alter-mapping-for-with" = "1cf662caef87334685a7f896f15049266f72628d659c9e12e4ad6c31d011a5fd"
+"pg.ddl.alter-text-search-configuration.drop-mapping-for" = "c024e1119dc58fe71f07a3bd060937f473a7dc8e5aaf97dd542dce0847e473bc"
+"pg.ddl.alter-text-search-dictionary.name-option" = "800a63f78116fb71fcb5c59c6079f3cc40ca4f17b3be14ab48f4f45ff41651fa"
+"pg.ddl.alter-type.set" = "c58d3ab8f324dd20711366d1196ef4adf80d54e748e551763f5b296a81f87b43"
+"pg.ddl.alter-view.reset" = "4fa1ce30b7d797f46794c202d54f26559ce2ebc5ecad05b2f7fa121e7fa4fe1b"
+"pg.ddl.alter-view.set" = "a98ba021e94e9dbe3738b387904cb7e90c4dcd11a7970cc814cdd8fba6294085"
+"pg.ddl.comment" = "95f3b37eacec43f17a3e9d7b8826dba1c93cb135eb88345f5c16725dbb2a8357"
+"pg.ddl.create-aggregate.order-by-sfunc-stype" = "05a475b928f99bd50192ea94f3a9b418504b102a77d1cc6b7914d71b07aa191c"
+"pg.ddl.create-aggregate.sfunc-stype" = "da56f0f3505b5ed0af3541223c8d8cb51b0338dc81df3a70642c6ce2e465cfdc"
+"pg.ddl.create-foreign-data-wrapper" = "f23ea2178f0c2c2a61af93a561fd1958b999b9be829bd6db5350344b0ce954ae"
+"pg.ddl.create-foreign-table.partition-of-server" = "5878d635f8ada7a13a28353da48a25aa89b4be1a90f5417b5343862c6a041dc7"
+"pg.ddl.create-foreign-table.server" = "a35ffbb179759ca61de28e39b577aeb16e5232be037d83b1d7cffc8e48aea8e2"
+"pg.ddl.create-function" = "72fee22fac72527e98d85090f53770549ef89df013dec21e11084da5e567a1d4"
+"pg.ddl.create-function.sql-body-atomic" = "a8488ccec13c586a534947c79e49093e12d501a6a226864a812f0859dfc937ce"
+"pg.ddl.create-function.sql-body-return" = "aeca768d81797523291e2dd34a985c2599e280f1c149424da6f43b7cdcaa256a"
+"pg.ddl.create-index" = "56055b9cdc84e23caad507d0b76f3a01bf56e8bbc965e244a03e9fc3632fcfab"
+"pg.ddl.create-materialized-view" = "caae5c1735e2dfee0beb9b091af222c2535789a63b3c727ad79236363b086b59"
+"pg.ddl.create-operator-class" = "7b5dc9e2273b677290078299f5574ad726ff3c6b0a4de411622ae8ccd0049010"
+"pg.ddl.create-procedure" = "731961bcdb3eed7b91817885ef74ae096b15356bc39ea9b437901afae9a234cd"
+"pg.ddl.create-procedure.sql-body-atomic" = "d04b54795b861bd8c88dbf44cd137474a05b188ede805ea43c3fe18375cd46b1"
+"pg.ddl.create-publication" = "c68100aa6df7e758733bc387be582741c914f8c3049e2d895463ed61a9aff96a"
+"pg.ddl.create-server" = "2e3eb75f9b4ad682e5dfaa35f8c6157a23613e48996a59eea9bfe8628828fa07"
+"pg.ddl.create-statistics.table-name" = "65b1e1f82804a9b575ad3cfda41deda9133373a7a0cbd7acefc28ec51239ff6d"
+"pg.ddl.create-subscription" = "856c712c6190b960304af745b22d28d9312080cba8a858431ef6dbaebe90dd39"
+"pg.ddl.create-table-as" = "68c73b2c22dfe0192811a574f6b43816216de054e1ab1c60f94692192794c4e1"
+"pg.ddl.create-table.of" = "3f80cdac3f11f55045f0adbb50ad03424d6a3f708ca6bc51d3d587900542e383"
+"pg.ddl.create-table.partition-of" = "c5e45f9a9c319240a0dca84c0c4705cdd2b4ee8b36d331888ec2917787554827"
+"pg.ddl.create-table.table-name" = "a08124d70940cfeaa33dea622e344399e35c0ec301e1535375d188252d3537d1"
+"pg.ddl.create-tablespace" = "a5d94276a0441ba96f814fc88ab8a3fce614486993d39fcd912055116c4763cb"
+"pg.ddl.create-text-search-dictionary" = "0803d76ffaeabd0274dcab10ee6c202f804bf55874bc89b936fa00f02997e704"
+"pg.ddl.create-type.as" = "5a16cfc0f75593857f0adf2ff1d79d6132697aa312c32c0032bd312e4de563a1"
+"pg.ddl.create-type.as-enum" = "a4c8fc11a4ac20db2e50bc94ae3932c6c60e3a1589b7e7352c23e25394a06509"
+"pg.ddl.create-view" = "7e1e3e9f6123368100db2cfe151ca7a172730db726e83564afef94576a419ed3"
+"pg.ddl.drop-aggregate" = "0c02944dab87174b1b1514a63189c17bf0b1d0cbd984bfc0ff466b1f7e0583ef"
+"pg.ddl.drop-domain" = "822b85dc49d46055f1be13f0fd5ac46ae982b57098369eeba17ec7e005ef9104"
+"pg.ddl.drop-extension" = "fbd207d354c595fb9b86a9f3679cec9f86d885d9b2873d96c9eeed8b8d2f1061"
+"pg.ddl.drop-foreign-data-wrapper" = "4299a38ad7c540e8525fb8a4bc046a2c7ac28be9c1d912213f4b662a8dfc32ac"
+"pg.ddl.drop-foreign-table" = "1dcd5fe20253a76845f9ad875876c360672abb40ad35063e9883aa8137ca517c"
+"pg.ddl.drop-function" = "da782dbff0152459e1e0f4115b4dee777af495caf1f3a7ad917325bbaf7b8b74"
+"pg.ddl.drop-index" = "a3b99b2962ddc3381bd3af99df550d188b9532ce898742468af54ab48711acfd"
+"pg.ddl.drop-materialized-view" = "f1417c0bf3772facec17556fa1afd8dc039501cc349cd6a4922654c033e121e7"
+"pg.ddl.drop-operator" = "0a2361f144fe084ff486b95cc372faf6ae2e60dc94839ac15e66a4ac73fcf22f"
+"pg.ddl.drop-procedure" = "0b2d59b9761b47e600ae351c07c79d7abe8f13636da492f4f90b779f6a10729d"
+"pg.ddl.drop-publication" = "a39f709f88b688abd4ff2c531346abc376985742f5d0e15fb0321cc2c40bde9f"
+"pg.ddl.drop-routine" = "5f3ce6e3fa6aef56cc1782eb210323d190d46aa55a788fafd544a4d257755d88"
+"pg.ddl.drop-schema" = "b283e300d3713c2bf7a9032e21bfd4023534a8b516a6ab26b7a05a20f06b9428"
+"pg.ddl.drop-sequence" = "0cebc43f63cc57574c3d77c90db8a8f05b09f643a28e3fc14730d910496d6913"
+"pg.ddl.drop-server" = "11a5b694d13da3ebc41139fc064d6dd4f47438ae678385842111f18a19fcaced"
+"pg.ddl.drop-statistics" = "62842fdb3b7830066d07546542538293015f02f22c93d6e0dda475381512810b"
+"pg.ddl.drop-table" = "447497593e2d910ad79b9b9510a9acea24510c593572e14fce74efb708563a51"
+"pg.ddl.drop-type" = "d7c8d897d994cc167369414bd9269244dbad08a9f798b733901983b140fa3d19"
+"pg.ddl.drop-view" = "f59530e5e15194d7588b51a33fff9ec02aaf6dab28061a49ee412330054e5bbe"
+"pg.ddl.import-foreign-schema" = "035131f8e96d9d77de84af9bff9512ec92ae477dbc9c3866e3fc8863c3f3212c"
+
+[[review]]
+id = "pg-ddl-039"
+family = "ddl"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:36:00Z"
+verdict = "approved"
+forms = [
+  "pg.ddl.alter-type.add-attribute",
+  "pg.ddl.alter-type.alter-attribute-type",
+  "pg.ddl.alter-type.drop-attribute",
+]
+note = "Re-read after the ALTER TYPE action list was continued with <attribute_name>, against evidence 588251f2 and the pinned sql-altertype page, whose synopsis is ALTER TYPE name action [, ... ] with ADD ATTRIBUTE, DROP ATTRIBUTE and ALTER ATTRIBUTE among the actions. Each list now continues with a documented DROP ATTRIBUTE action naming v2 after the first action's v1, so no attribute is named twice; the accept cases stop at relation t1 does not exist. PostgreSQL refuses each neighbour as a syntax error: the action without DROP (, ATTRIBUTE v2), without ATTRIBUTE (, DROP v2), without its name (end of input) and with a string literal ('v1'). The 18 obligations that targeted the bare word a2 are retired in one group and reissued under new ids against <attribute_name>, with a string-literal neighbour added for each form; every required obligation is met. The earlier approval (pg-ddl-021) stands."
+
+[review.fingerprints]
+"pg.ddl.alter-type.add-attribute" = "4e7254654eb2b0502d274413e6f7546f40349e37db458cfe92345d898a788631"
+"pg.ddl.alter-type.alter-attribute-type" = "8d447e118dab5162ad078de98eddfc631e8b3abea01f5341e7cfde96c3c66f1e"
+"pg.ddl.alter-type.drop-attribute" = "4230550f45c430f02b1b7b587b384a0a1f103cf68a0a305c75ca2532696019b6"
+
+[review.definitions]
+"pg.ddl.alter-type.add-attribute" = "5c747a206b4298197ece09aa917016d445e76edefc02e9672efe3d713dd1be7c"
+"pg.ddl.alter-type.alter-attribute-type" = "d207be22b5c5188d8f0c718f55438dd7d2dbfb00a8902f8b923d8f9cc25d6850"
+"pg.ddl.alter-type.drop-attribute" = "7faea99a2fcc310efc06587afdc17b4a232c4729c36de8c41b02cf8321b667de"

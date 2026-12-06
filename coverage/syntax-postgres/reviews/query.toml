@@ -133,3 +133,23 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 
 [review.definitions]
 "pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"
+
+[[review]]
+id = "pg-query-008"
+family = "query"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.query.select-into",
+  "pg.query.select.select",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. select-into: WITH, FROM and WINDOW name distinct items and the select list continues with another item; SELECT INTO t2 WINDOW w1 AS ( ) , w2 AS ( ) is now accepted. select.select: WITH, FROM, GROUP BY and WINDOW name distinct items and the select list continues with another item; SELECT WINDOW w1 AS ( ) , w2 AS ( ) is now accepted. The earlier approvals (pg-query-003, pg-query-007) stand."
+
+[review.fingerprints]
+"pg.query.select-into" = "6d44c96ce16daff05499e1f4e7caa86f1e19971c6b76ccdb9e7721d3faafc036"
+"pg.query.select.select" = "161eca931641a36c59117721d407ef5169fa4ae09dfa124d224cc5ed3d3263b1"
+
+[review.definitions]
+"pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
+"pg.query.select.select" = "c0d49751050545c5f59a0a6823b58d997afe42f38183f87c07bd5107a0bbbfec"

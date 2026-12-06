@@ -2260,6 +2260,17 @@ cases = ["cases/translation/functions/array-sort.hand.toml#t003_null_array"]
 required = true
 
 [[obligation]]
+id = "db.functions.array-sort.t006"
+form = "db.functions.array-sort"
+kind = "type_combination"
+target = "ARRAY<INT>"
+note = "array_sort without a comparator puts NULLs last. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-sort.hand.toml#t005_default"]
+required = true
+
+[[obligation]]
 id = "db.functions.array-sort.t005"
 form = "db.functions.array-sort"
 kind = "type_combination"

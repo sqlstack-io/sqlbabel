@@ -10287,3 +10287,44 @@ note = "Re-sign after evidence 5ae94fc7 recorded the stage PostgreSQL's build se
 
 [review.definitions]
 "pg.functions.json.json-table-columns" = "55e2df6c2b1fbe25c7f920fca5bc98cde07a61628959e26912691a1a7d0b30b9"
+
+[[review]]
+id = "pg-functions-294"
+family = "functions"
+parser_tree = "d6759f282230512069bfcf3bdc3b7b8e221f1b9e"
+reviewed_utc = "2026-12-06T14:20:00Z"
+verdict = "approved"
+forms = [
+  "pg.functions.array.array-fill",
+  "pg.functions.enum.enum-range",
+  "pg.functions.json.json-exists",
+  "pg.functions.json.json-query",
+  "pg.functions.json.json-table-columns",
+  "pg.functions.json.json-value",
+  "pg.functions.xml.xmlelement-name",
+  "pg.functions.xml.xmlforest",
+  "pg.functions.xml.xmltable-passing-columns",
+]
+note = "Re-read after the distinct-list-items change, against evidence 1c686477 and the pinned pages. The grammar definitions are unchanged and every required obligation is met. Every changed accept case names distinct list items; the cases that only renamed a later item's name keep their receipts' phases. The earlier approvals (pg-functions-003, pg-functions-005, pg-functions-284, pg-functions-293) stand."
+
+[review.fingerprints]
+"pg.functions.array.array-fill" = "09b7e8ee6b1dacf70f5bc3a01c6f0b4c8c2661f75df3b8a08cf46050e1e4d982"
+"pg.functions.enum.enum-range" = "46c6bdb16ae913cf9c4461fc4d60aeb0a8a1970289e19a45ef2033b4c19f9127"
+"pg.functions.json.json-exists" = "7a4c1bd3febbc27be82b8ddd8e211b0acbd0b56ac839cfdc964169808a95993e"
+"pg.functions.json.json-query" = "f02b26d89fd09794ec4266ce1e5f3261e9fcc1f52f9286c90a23a502e1121866"
+"pg.functions.json.json-table-columns" = "fa68353e5a55bdbb324bf5d4d3883681c26734207920027c2882212c76a78691"
+"pg.functions.json.json-value" = "f986c43df23889facdd724ee0c6a044d699368e28131bf0a8fdd0946c4046044"
+"pg.functions.xml.xmlelement-name" = "a4515c4b9148d2fa25f643825e844e0b550c5dd7b32e6400ad9694ed73f143a3"
+"pg.functions.xml.xmlforest" = "26ecc6c683577cd9da13514969ff312ecf86fda6d81d411372b011ee283e12fe"
+"pg.functions.xml.xmltable-passing-columns" = "cfa777d8982c18c5e439a42bdae2cc391ac85a043644ae83e4433e79820c2c90"
+
+[review.definitions]
+"pg.functions.array.array-fill" = "e6747508c52d867d82683c832158abb88a9d6da37255c21a86728ace01a9ee16"
+"pg.functions.enum.enum-range" = "22e56b55877825de24df26fed5621d8541fef43313e95ef370a9bf17e8bfe009"
+"pg.functions.json.json-exists" = "35ccda9b7b750c9c1fdc5ddc92d60f0a0a4f20bfb21124837a335c0e5663f9f1"
+"pg.functions.json.json-query" = "c374230aa837544c46fef2cefc17041b16c550fbcb015134cc2daf5ad10002ef"
+"pg.functions.json.json-table-columns" = "55e2df6c2b1fbe25c7f920fca5bc98cde07a61628959e26912691a1a7d0b30b9"
+"pg.functions.json.json-value" = "d69b9fc4326ac709f65b2395922fd800e130789ca55d72a3be5c8b19461bec84"
+"pg.functions.xml.xmlelement-name" = "1771d54653561310d68d801f449cd5e43ac7810e1554300003384f1ac6662d2c"
+"pg.functions.xml.xmlforest" = "4de141ef3ebc9e56666123900ddca53f870fde2befb0e1307f234a9122dbf5ee"
+"pg.functions.xml.xmltable-passing-columns" = "83f41a893d3c868dc27c6fa77f879058dc71418dc9bc64c48e5c11abac2d53cb"

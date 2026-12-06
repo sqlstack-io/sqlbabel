@@ -965,7 +965,7 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
         },
         StrictTestCase {
             description: "a gap is kept, not refused",
-            sql: "CALL p(1)",
+            sql: "ASSERT TRUE",
             expected_outcome: Ok((1, 1)),
         },
         StrictTestCase {
@@ -994,12 +994,12 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
 #[test]
 fn given_a_gap_when_parsing_then_it_names_the_construct_and_its_range() {
     let test_cases = [GapTestCase {
-        description: "a CALL after a statement is a call gap to the end of the input",
-        sql: "SELECT 1; CALL p(1)",
+        description: "an ASSERT after a statement is an assert gap to the end of the input",
+        sql: "SELECT 1; ASSERT TRUE",
         expected_gaps: vec![Gap {
-            construct: "call",
+            construct: "assert",
             start: 10,
-            end: 19,
+            end: 21,
         }],
     }];
     for test_case in test_cases {

@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.55.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.54.0...v0.55.0) (2026-12-06)
+
+
+### Features
+
+* **bigquery:** read and fill the remaining BigQuery ML and AI forms as their pages document them ([#521](https://github.com/sqlstack-io/sqlbabel/issues/521)) ([9dadd17](https://github.com/sqlstack-io/sqlbabel/commit/9dadd17d556973d9f8c66dfb187ea5439da80bbc))
+* **bigquery:** read BigQuery ML, AI, search and object forms on trained models and fixtures ([#519](https://github.com/sqlstack-io/sqlbabel/issues/519)) ([0ca7fb8](https://github.com/sqlstack-io/sqlbabel/commit/0ca7fb84cf07568f32afdbf7b2e65f9c5f4b1ed5))
+* **bigquery:** verify BigQuery's aggregate, sketch, window and MATCH_RECOGNIZE forms ([#505](https://github.com/sqlstack-io/sqlbabel/issues/505)) ([16ce979](https://github.com/sqlstack-io/sqlbabel/commit/16ce979bae14495a94e657f29d27ffd607b4d642))
+* **coverage:** key Snowflake casts by the numeric and text type name they write ([#510](https://github.com/sqlstack-io/sqlbabel/issues/510)) ([131819f](https://github.com/sqlstack-io/sqlbabel/commit/131819f87e988e415200f65c9f14a852a600703f))
+* **coverage:** key SQLite's aggregate, argument and join keyword forms ([#507](https://github.com/sqlstack-io/sqlbabel/issues/507)) ([e06aa4b](https://github.com/sqlstack-io/sqlbabel/commit/e06aa4b1bd9066851a0d0188c0d004183f1d27a8))
+* **coverage:** key the Databricks spellings that share a node ([#498](https://github.com/sqlstack-io/sqlbabel/issues/498)) ([d5eaa40](https://github.com/sqlstack-io/sqlbabel/commit/d5eaa40638c81c54d73a15c6e46a2a82f867d839))
+* **databricks:** convert the correlation, covariance, moment and regression aggregates ([#520](https://github.com/sqlstack-io/sqlbabel/issues/520)) ([a08c860](https://github.com/sqlstack-io/sqlbabel/commit/a08c8607fc5ab6bd14862968c382a6157fbec2c0))
+* **databricks:** key the forms only their own hand cases show ([#494](https://github.com/sqlstack-io/sqlbabel/issues/494)) ([2a36e84](https://github.com/sqlstack-io/sqlbabel/commit/2a36e847fdce2b1f7137468c96d8b290766e4acd))
+
+
+### Bug Fixes
+
+* **bigquery:** check that the committed obligations and pinned cases are what the build writes ([#511](https://github.com/sqlstack-io/sqlbabel/issues/511)) ([e14bc59](https://github.com/sqlstack-io/sqlbabel/commit/e14bc5922ba687e1997d0cab6e60850cbdc7f02a))
+* **bigquery:** fill function operands with the types their signatures accept ([#501](https://github.com/sqlstack-io/sqlbabel/issues/501)) ([8743600](https://github.com/sqlstack-io/sqlbabel/commit/874360027ce018dab0390a3301f343fdcd483876))
+* **bigquery:** fill string, date, range and encryption operands with the types their signatures accept ([#508](https://github.com/sqlstack-io/sqlbabel/issues/508)) ([68dd38a](https://github.com/sqlstack-io/sqlbabel/commit/68dd38a3add97835015cf942159e27c7413076f5))
+* **bigquery:** parse EXTRACT into the shared Extract node, keeping its AT TIME ZONE ([#513](https://github.com/sqlstack-io/sqlbabel/issues/513)) ([e8dc6da](https://github.com/sqlstack-io/sqlbabel/commit/e8dc6da34c09a6d76a02a861cbba79d4015a310e))
+* **coverage:** credit a function form only when its argument count fits ([#495](https://github.com/sqlstack-io/sqlbabel/issues/495)) ([cc44321](https://github.com/sqlstack-io/sqlbabel/commit/cc44321f98f1365ef8c08b21083859894fa0454e))
+* **coverage:** measure Snowflake cases on their own query, without the shared input fixture ([#503](https://github.com/sqlstack-io/sqlbabel/issues/503)) ([b3150f1](https://github.com/sqlstack-io/sqlbabel/commit/b3150f1db5e38c8ef78cf89e5ca1f6ac60bdd773))
+* **coverage:** require constructs on every cited_forms group ([#526](https://github.com/sqlstack-io/sqlbabel/issues/526)) ([f522aeb](https://github.com/sqlstack-io/sqlbabel/commit/f522aeb7c441821af3062b106bff4bcfed9a2817))
+* **coverage:** require the results baseline to hold the not-translatable listing ([#527](https://github.com/sqlstack-io/sqlbabel/issues/527)) ([a55b495](https://github.com/sqlstack-io/sqlbabel/commit/a55b4958da566d65be3d7a737a8d63cd8aa92666))
+* **coverage:** run each dialect's obligation build on the shared modules as imported ([#528](https://github.com/sqlstack-io/sqlbabel/issues/528)) ([68fea48](https://github.com/sqlstack-io/sqlbabel/commit/68fea48d3f279f5bfd79997c4785a74906fd83fd))
+* **databricks:** link each statement only to the forms it writes ([#492](https://github.com/sqlstack-io/sqlbabel/issues/492)) ([760c223](https://github.com/sqlstack-io/sqlbabel/commit/760c22317b7766354680c44e1f4b6457b7452950))
+* **duckdb:** check that the committed obligations and pinned cases are what the build writes ([#517](https://github.com/sqlstack-io/sqlbabel/issues/517)) ([b4b4033](https://github.com/sqlstack-io/sqlbabel/commit/b4b403311985049cfb9d1de72b8a3c7b668778ac))
+* **duckdb:** read the documented lowercase true and false as literal words ([#523](https://github.com/sqlstack-io/sqlbabel/issues/523)) ([d0d4e82](https://github.com/sqlstack-io/sqlbabel/commit/d0d4e823ce82b27090c8089ea219de72f7b23af4))
+* **postgres:** check that the committed obligations and pinned cases are what the build writes ([#516](https://github.com/sqlstack-io/sqlbabel/issues/516)) ([629d853](https://github.com/sqlstack-io/sqlbabel/commit/629d8535d0f447694524930327fb27a3af072cd9))
+* **snowflake:** fill the external function's COMPRESSION with a documented keyword ([#522](https://github.com/sqlstack-io/sqlbabel/issues/522)) ([5506afc](https://github.com/sqlstack-io/sqlbabel/commit/5506afca26f77564ad805ce4407837629adb74e9))
+* **sqlite:** check that the committed obligations and pinned cases are what the build writes ([#515](https://github.com/sqlstack-io/sqlbabel/issues/515)) ([fd7c96a](https://github.com/sqlstack-io/sqlbabel/commit/fd7c96a40e61b8c1fcb173287fa1dc4bbc3d2519))
+
 ## [0.54.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.53.0...v0.54.0) (2026-12-05)
 
 

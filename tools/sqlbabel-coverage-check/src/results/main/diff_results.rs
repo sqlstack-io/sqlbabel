@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, corrected_moves, declared_moves, form_regresses,
+    compare, compare_obligations, corrected_moves, declared_moves, form_regresses, listing_changes,
     newly_not_translatable, statement_moves, statement_regresses,
 };
 use crate::results::models::{
@@ -87,6 +87,7 @@ pub fn diff_results(
         "unsigned sign-off",
         (&base.unsigned_signoffs, &head.unsigned_signoffs),
     );
+    let listings = listing_changes(&base.not_translatable, &head.not_translatable);
     ResultsDiff {
         regressions: [
             relocations.regressions,
@@ -112,6 +113,7 @@ pub fn diff_results(
             obligations.changes,
             dropped,
             signed,
+            listings,
         ]
         .concat(),
         inert,
