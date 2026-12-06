@@ -87,6 +87,7 @@ pub fn diff_results(
         "unsigned sign-off",
         (&base.unsigned_signoffs, &head.unsigned_signoffs),
     );
+    let listings = listing_changes(&base.not_translatable, &head.not_translatable);
     ResultsDiff {
         regressions: [
             relocations.regressions,
@@ -112,10 +113,27 @@ pub fn diff_results(
             obligations.changes,
             dropped,
             signed,
+            listings,
         ]
         .concat(),
         inert,
     }
+}
+
+/// Each form whose signed not-translatable listing differs between `base` and `head`: a change, so the committed baseline keeps the listings the next diff reads.
+fn listing_changes(base: &BTreeMap<String, String>, head: &BTreeMap<String, String>) -> Vec<String> {
+    let forms: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
+    forms
+        .into_iter()
+        .filter(|form| base.get(*form) != head.get(*form))
+        .map(|form| {
+            format!(
+                "not-translatable listing {form}: {:?} -> {:?}",
+                base.get(form),
+                head.get(form)
+            )
+        })
+        .collect()
 }
 
 /// The forms whose obligations go unmet in `head` only for citations it lists as unreached: leaving matching for that is the list's doing, which may only shrink, not a regression. A form with any other unmet obligation, such as one added unmet in the same change, is not excused.
