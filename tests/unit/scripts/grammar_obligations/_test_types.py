@@ -97,14 +97,6 @@ class ClauseTestCase:
 
 
 @dataclass(frozen=True)
-class CheckedBuilderTestCase:
+class CheckedBuildersTestCase:
     description: str
-    dialect: str
-    expected_listed: bool
-    expected_own_target: bool
-
-
-@dataclass(frozen=True)
-class BuilderSetTestCase:
-    description: str
-    expected_dialects: frozenset[str]
+    expected_routes: dict[str, tuple[bool, bool]]

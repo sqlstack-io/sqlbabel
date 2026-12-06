@@ -49,6 +49,9 @@ python -m scripts.build_syntax_obligations_bigquery --check --evidence <pinned s
 `--check` writes nothing. It builds the root merged with the evidence, without the parser
 gate, and fails when an obligations file or an evidence case file is missing, differs from
 the build or is not one the build writes. `make dialect-cases` runs it against the pin.
+Without the gate it cannot see what the parser settles: an observed case that the gate would
+settle to a reject after a parser change still passes `--check`, so the full build with
+`--parser` stays the step that writes and checks those.
 
 The scripts read the cache only as data. Run them from the repository root, never from
 inside the cache; to run them isolated, use `python -I -c "import runpy, sys;
