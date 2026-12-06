@@ -64,7 +64,8 @@ use crate::snowflake::conversion::_helpers::support::scope::{
 use crate::snowflake::conversion::_helpers::support::shapes::type_family;
 use crate::snowflake::conversion::_helpers::support::site::Site;
 use crate::snowflake::conversion::_helpers::support::tree::{
-    LITERAL_NUMBER, field, node_construct, node_kind, payload_object, require_understood,
+    LITERAL_NUMBER, LITERAL_STRING, field, node_construct, node_kind, payload_object,
+    require_understood,
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::built_kind;
 use crate::snowflake::conversion::constants::{
@@ -715,6 +716,25 @@ fn is_unsigned_integer(text: &str) -> bool {
 }
 
 /// The digits of a number literal, with a leading minus when negated.
+/// A CAST of a string literal, possibly parenthesised: the literal's text and the cast's target type.
+pub(crate) fn literal_cast(node: &Value) -> Option<(String, SnowflakeType)> {
+    let (kind, payload) = node_kind(node)?;
+    match kind {
+        "paren" => literal_cast(payload.get("this")?),
+        "cast" => {
+            let (literal, literal_payload) = node_kind(payload.get("this")?)?;
+            let text = match (literal, literal_payload.get("literal_type")?.as_str()?) {
+                ("literal", LITERAL_STRING) => literal_payload.get("value")?.as_str()?,
+                _ => return None,
+            };
+            let name = data_type_name(payload.get("to")?)?;
+            let target = cast_target(&name, &ProvenanceLog::default()).ok()?;
+            Some((text.to_owned(), target.data_type))
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn number_literal_text(node: &Value) -> Option<String> {
     let (kind, payload) = node_kind(node)?;
     match kind {

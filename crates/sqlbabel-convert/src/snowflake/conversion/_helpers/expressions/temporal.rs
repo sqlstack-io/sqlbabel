@@ -19,8 +19,8 @@ use crate::snowflake::conversion::_helpers::support::scope::{Context, Literal};
 
 use crate::snowflake::conversion::constants::{
     HOURS_PER_DAY, MAX_FRACTION_DIGITS, MAX_OFFSET_HOURS, MICROSECOND_DIGITS, MINUTE_TEXT_LENGTH,
-    MINUTES_PER_HOUR, NANOSECOND_RANGE_END, NANOSECOND_RANGE_START, OFFSET_WITH_COLON,
-    OFFSET_WITHOUT_COLON, ZERO_OFFSETS,
+    MINUTES_PER_HOUR, NANOSECOND_FIRST_PARTIAL_DAY, NANOSECOND_RANGE_END, NANOSECOND_RANGE_START,
+    OFFSET_WITH_COLON, OFFSET_WITHOUT_COLON, ZERO_OFFSETS,
 };
 use sqlbabel_policy::policy::constants::{
     SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE, TIMESTAMP_TZ_SUBMICRO,
@@ -36,6 +36,41 @@ struct TimestampText<'a> {
     fraction: &'a str,
     /// The UTC offset as `±HH:MM`.
     offset: Option<&'a str>,
+}
+
+/// A text literal read as a TIMESTAMP_NTZ above microseconds on a day no DuckDB TIMESTAMP_NS reaches.
+pub(crate) struct FarTimestamp {
+    /// Whether the day lies after DuckDB's nanosecond range, rather than before it.
+    pub(crate) future: bool,
+    /// The instant as a microsecond TIMESTAMP, when the text has no sub-microsecond part.
+    pub(crate) micros: Option<String>,
+}
+
+/// `text` cast to the TIMESTAMP_NTZ `to`, when `to` holds more than microseconds and the text's day lies
+/// wholly outside DuckDB's nanosecond range, past the days the range covers only in part.
+pub(crate) fn far_timestamp(text: &str, to: SnowflakeType) -> Option<FarTimestamp> {
+    let SnowflakeType::TimestampNtz { precision } = to else {
+        return None;
+    };
+    let with_seconds = without_seconds(text).then(|| format!("{text}:00"));
+    let parsed = parse_timestamp(with_seconds.as_deref().unwrap_or(text), false)?;
+    fits(&parsed, precision)?;
+    let future = parsed.date > NANOSECOND_RANGE_END;
+    if precision <= MICROSECOND_DIGITS || !(future || parsed.date < NANOSECOND_FIRST_PARTIAL_DAY) {
+        return None;
+    }
+    let (micros, submicros) = parsed
+        .fraction
+        .split_at(parsed.fraction.len().min(usize::from(MICROSECOND_DIGITS)));
+    let whole = parsed.whole.replacen('T', " ", 1);
+    let micros = submicros
+        .bytes()
+        .all(|digit| digit == b'0')
+        .then(|| match micros {
+            "" => whole,
+            micros => format!("{whole}.{micros}"),
+        });
+    Some(FarTimestamp { future, micros })
 }
 
 /// For a zoned literal the literal path reads: whether its offset is zero and its date in range.

@@ -80,6 +80,8 @@ pub const MICROSECOND_DIGITS: u8 = 6;
 pub const NANOSECOND_RANGE_START: (u16, u16, u16) = (1677, 9, 22);
 /// The first date past DuckDB's nanosecond timestamp range (which ends on 2262-04-11).
 pub const NANOSECOND_RANGE_END: (u16, u16, u16) = (2262, 4, 11);
+/// The first day DuckDB's nanosecond timestamp range reaches, only from 00:12:43.145224192.
+pub const NANOSECOND_FIRST_PARTIAL_DAY: (u16, u16, u16) = (1677, 9, 21);
 /// Hours in a day.
 pub const HOURS_PER_DAY: u16 = 24;
 /// Minutes in an hour, and seconds in a minute.
@@ -603,6 +605,8 @@ pub const COMPARISON: &str = "rule.comparison";
 pub const DATE_LITERAL_COMPARISON: &str = "rule.date_literal_comparison";
 /// A DATE compared with a TIMESTAMP_NTZ(9), the DATE read as its midnight.
 pub const DATE_TIMESTAMP_COMPARISON: &str = "rule.date_timestamp_comparison";
+/// A TIMESTAMP_NTZ above microseconds compared with a literal on a day outside DuckDB's nanosecond range.
+pub const FAR_TIMESTAMP_COMPARISON: &str = "rule.far_timestamp_comparison";
 /// AND, OR and NOT.
 pub const LOGIC: &str = "rule.logic";
 /// IS [NOT] NULL.

@@ -30,10 +30,10 @@ use sqlbabel_semantics::snowflake::typing::main::numeric_modulo::numeric_modulo;
 use sqlbabel_semantics::snowflake::typing::main::numeric_multiply::numeric_multiply;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::casts::cast_to;
+use crate::snowflake::conversion::_helpers::expressions::casts::{cast_to, literal_cast};
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::expressions::temporal::{
-    literal_date, timestamp_literal,
+    FarTimestamp, far_timestamp, literal_date, timestamp_literal,
 };
 use crate::snowflake::conversion::_helpers::support::divergence::{
     diverge, require_widening_range,
@@ -50,9 +50,9 @@ use sqlbabel_blocks::blocks::constants::NANOSECOND_DIGITS;
 use crate::snowflake::catalogue::constants::NAIVE_LOCAL_COMPARISON;
 use crate::snowflake::conversion::constants::{
     COMPARISON, DATE_DAY_ARITHMETIC, DATE_LITERAL_COMPARISON, DATE_TIMESTAMP_COMPARISON, DAY_UNIT,
-    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FLOAT_ARITHMETIC,
-    FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC, NULL_SAFE_COMPARISON,
-    NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
+    DECIMAL_ARITHMETIC, DECIMAL_DIVISION, DECIMAL_MODULO, EQUALITY_KIND, FAR_TIMESTAMP_COMPARISON,
+    FLOAT_ARITHMETIC, FLOAT_MODULO, LOGIC, MICROSECOND_DIGITS, MOD_PAIR, NULL_ARITHMETIC,
+    NULL_SAFE_COMPARISON, NULL_SUM_PRECISION, TEXT_NUMBER_COMPARISON, VARIANT_EQUALITY,
 };
 use sqlbabel_policy::policy::constants::{NUMERIC_RANGE, SESSION_TIMEZONE_UTC, TIMESTAMP_RANGE};
 
@@ -420,7 +420,14 @@ pub(crate) fn comparison_predicate(
         join_key: false,
         ..site.placement
     });
+    if let Some(compared) = far_cast_comparison(kind, payload, (&construct, site))? {
+        return Ok(compared);
+    }
     let (left, right) = operands(kind, payload, site)?;
+    if let Some(compared) = far_text_comparison(kind, (&left, &right), (&construct, site.context))?
+    {
+        return Ok(compared);
+    }
     if matches!(kind, "eq" | "neq")
         && let Some(compared) = variant_equality(kind, (&left, &right), &construct, site.context)?
     {
@@ -442,6 +449,124 @@ pub(crate) fn comparison_predicate(
         format!("({} {symbol} {})", left.sql, right.sql),
         SnowflakeType::Boolean,
     ))
+}
+
+/// A comparison with a string literal CAST to a TIMESTAMP_NTZ above microseconds on a day outside DuckDB's
+/// nanosecond range, such as a far-future sentinel; None for any other comparison.
+fn far_cast_comparison(
+    kind: &str,
+    payload: &Value,
+    (construct, site): (&Construct, Site<'_>),
+) -> Result<Option<Emitted>, Refusal> {
+    let payload = payload_object(payload, construct)?;
+    let far = |side: &str| {
+        payload
+            .get(side)
+            .and_then(literal_cast)
+            .and_then(|(text, to)| far_timestamp(&text, to))
+    };
+    let (far_left, far_right) = (far("left"), far("right"));
+    let (sentinel, other, sentinel_left) = match (far_left, far_right) {
+        (Some(sentinel), None) => (sentinel, "right", true),
+        (None, Some(sentinel)) => (sentinel, "left", false),
+        _ => return Ok(None),
+    };
+    let other = convert_expression(field(payload, other, construct)?, site)?;
+    far_compared(
+        kind,
+        (&sentinel, sentinel_left),
+        &other,
+        (construct, site.context),
+    )
+}
+
+/// A string literal beside a TIMESTAMP_NTZ above microseconds, on a day outside DuckDB's nanosecond range.
+fn far_text_comparison(
+    kind: &str,
+    (left, right): (&Emitted, &Emitted),
+    (construct, context): (&Construct, &Context<'_>),
+) -> Result<Option<Emitted>, Refusal> {
+    let far = |text: &Emitted, other: &Emitted| match &text.literal {
+        Some(Literal::Text(spelled)) if text.data_type == SnowflakeType::Varchar => {
+            far_timestamp(spelled, other.data_type)
+        }
+        _ => None,
+    };
+    match (far(left, right), far(right, left)) {
+        (Some(sentinel), _) => far_compared(kind, (&sentinel, true), right, (construct, context)),
+        (_, Some(sentinel)) => far_compared(kind, (&sentinel, false), left, (construct, context)),
+        _ => Ok(None),
+    }
+}
+
+/// `other` compared with a sentinel outside DuckDB's nanosecond range. Every value DuckDB holds as
+/// TIMESTAMP_NS lies inside that range, so against one the comparison is constant for each operator, NULL
+/// for a NULL operand; against a microsecond TIMESTAMP_NTZ the sentinel is that microsecond TIMESTAMP.
+fn far_compared(
+    kind: &str,
+    (sentinel, sentinel_left): (&FarTimestamp, bool),
+    other: &Emitted,
+    (construct, context): (&Construct, &Context<'_>),
+) -> Result<Option<Emitted>, Refusal> {
+    let SnowflakeType::TimestampNtz { precision } = other.data_type else {
+        return Ok(None);
+    };
+    let _rule = context.log.rule(FAR_TIMESTAMP_COMPARISON);
+    // The operator as `other op sentinel` reads it.
+    let kind = match (sentinel_left, kind) {
+        (true, "lt") => "gt",
+        (true, "lte") => "gte",
+        (true, "gt") => "lt",
+        (true, "gte") => "lte",
+        (_, kind) => kind,
+    };
+    if precision > MICROSECOND_DIGITS {
+        let holds = match kind {
+            "eq" => false,
+            "neq" => true,
+            "lt" | "lte" => sentinel.future,
+            _ => !sentinel.future,
+        };
+        let constant = if holds { "TRUE" } else { "FALSE" };
+        return Ok(Some(Emitted::new(
+            format!(
+                "(CASE WHEN {} IS NULL THEN NULL ELSE {constant} END)",
+                other.sql
+            ),
+            SnowflakeType::Boolean,
+        )));
+    }
+    let Some(micros) = &sentinel.micros else {
+        return Err(outside_conditions(
+            construct.clone(),
+            format!(
+                "comparing {} with a timestamp outside DuckDB's nanosecond range that has a \
+                 sub-microsecond part",
+                other.data_type
+            ),
+        ));
+    };
+    let micro_type = SnowflakeType::TimestampNtz {
+        precision: MICROSECOND_DIGITS,
+    };
+    let literal = cast(
+        &string_literal(micros, context.log),
+        micro_type,
+        context.log,
+    )
+    .map_err(|reason| outside_conditions(construct.clone(), reason))?;
+    let symbol = match kind {
+        "eq" => "=",
+        "neq" => "<>",
+        "lt" => "<",
+        "lte" => "<=",
+        "gt" => ">",
+        _ => ">=",
+    };
+    Ok(Some(Emitted::new(
+        format!("({} {symbol} {literal})", other.sql),
+        SnowflakeType::Boolean,
+    )))
 }
 
 /// `=` or `<>` with a VARIANT, compared by Snowflake's text of each; None for other operands.
