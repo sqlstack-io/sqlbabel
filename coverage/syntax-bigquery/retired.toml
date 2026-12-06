@@ -3271,7 +3271,7 @@ ids = [
 ]
 
 [[retired]]
-retired_in = "feat/bigquery-typed-call-arguments"
+retired_in = "892b4539b2307f0d839bd3c9fb1b4ffa528ddd9a"
 reason = "the system procedures page specifies session_id, job, table_name, index_name and view_name as strings and passes the subdirectories as an array literal, so these arguments are filled with string literals and the subdirectory list is read as an optional ARRAY argument; the obligations that treated them as names, or the inner brackets as a second optional group, are checked under new ids"
 ids = [
   "bq.utility.bq-abort-session.o004",
