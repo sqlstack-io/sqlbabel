@@ -378,7 +378,7 @@ class Renderer:
             return []
         clause: str | None = self.style.clauses.get(render((node,)))
         branch: tuple[Node, ...] = node.branches[choices.branch.get(key, 0)]
-        if clause is not None:
+        if clause is not None and not _drops_placeholder(branch=branch, choices=choices):
             return _without_dropped(written=[clause], branch=branch, choices=choices)
         if is_repetition(branch) and not any(placeholder_name(n) for n in _tokens(branch)):
             start: int = _repeat_start(before=before, keywords=set(self._keywords))
@@ -540,6 +540,11 @@ def _without_dropped(
             at = len(words) - 1 - words[::-1].index(text)
         del words[at]
     return words
+
+
+def _drops_placeholder(*, branch: tuple[Node, ...], choices: Choices) -> bool:
+    """Whether the case drops a placeholder of `branch`, which a written clause cannot show."""
+    return any(placeholder_name(n) and id(n) in choices.drop for n in _tokens(branch))
 
 
 def _repeats(node: Node) -> bool:

@@ -1,5 +1,0 @@
-order_id,customer_id,status,total
-1,10,shipped,120.50
-2,10,shipped,80.00
-3,12,shipped,310.00
-4,12,cancelled,15.00
