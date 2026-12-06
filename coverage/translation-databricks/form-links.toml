@@ -1191,10 +1191,6 @@ constructs = ["spelling:stmt_set_max_file_partition_bytes"]
 forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
 
 [[link]]
-constructs = ["spelling:stmt_set_max_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
-
-[[link]]
 constructs = ["spelling:stmt_set_query_tags"]
 forms = ["db.transaction_session.conf-mgmt-set-query-tags.query-tags"]
 
@@ -1232,10 +1228,6 @@ forms = ["db.transaction_session.legacy-time-parser-policy", "db.transaction_ses
 [[link]]
 constructs = ["syntax:stmt_set_max_file_partition_bytes"]
 forms = ["db.transaction_session.max-partition-bytes", "db.transaction_session.conf-mgmt-set.set-2"]
-
-[[link]]
-constructs = ["syntax:stmt_set_max_partition_bytes"]
-forms = ["db.transaction_session.max-partition-bytes"]
 
 [[link]]
 constructs = ["syntax:stmt_set_query_tags"]
