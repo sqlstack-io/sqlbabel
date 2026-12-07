@@ -2863,3 +2863,26 @@ ids = [
   "ch.expressions.type.newjson.select-from.o016",
   "ch.expressions.type.newjson.select-from.o026",
 ]
+
+[[retired]]
+retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
+reason = "withdrawn: SimpleAggregateFunction's first argument is an aggregate function's name, which the page spells as a call name, as it does for AggregateFunction; the identifier obligations (a valid, quoted, keyword or numeric name) gave names no aggregate function has, which ClickHouse refuses as UNKNOWN_AGGREGATE_FUNCTION"
+ids = [
+  "ch.expressions.type.simpleaggregatefunction.o003",
+  "ch.expressions.type.simpleaggregatefunction.o009",
+  "ch.expressions.type.simpleaggregatefunction.o011",
+  "ch.expressions.type.simpleaggregatefunction.o012",
+]
+
+[[retired]]
+retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
+reason = "withdrawn: the Dynamic page writes max_types as the setting's own name and says N is optional with a default of 32, so the form is read as Dynamic [ ( max_types = <n> ) ]; the obligations that treated max_types as a placeholder and the brackets as required have no place, and those on <n> are issued again inside the optional group"
+ids = [
+  "ch.expressions.type.dynamic.o005",
+  "ch.expressions.type.dynamic.o006",
+  "ch.expressions.type.dynamic.o007",
+  "ch.expressions.type.dynamic.o008",
+  "ch.expressions.type.dynamic.o009",
+  "ch.expressions.type.dynamic.o011",
+  "ch.expressions.type.dynamic.o012",
+]

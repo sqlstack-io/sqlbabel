@@ -14681,6 +14681,19 @@ uses = []
 status = "catalogued"
 
 [[form]]
+id = "ch.functions.rounding.ceil"
+family = "functions"
+source = "doc.functions.rounding-functions"
+anchor = "ceil"
+kind = "call"
+grammar = [
+  "ceil ( <x> [ , <n> ] )",
+]
+grammar_sha256 = "a2d8872eef3ec9b06932c3ae153ec189286643c2fef6de2a000f4000ed248195"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "ch.functions.rounding.ceiling"
 family = "functions"
 source = "doc.functions.rounding-functions"
@@ -14781,6 +14794,19 @@ grammar = [
   "roundToExp2 ( <num> )",
 ]
 grammar_sha256 = "e0d0cbaf9af305a55eb7b813c4f3bc676591e2d048b99be4e8ac3a4987b8063a"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "ch.functions.rounding.trunc"
+family = "functions"
+source = "doc.functions.rounding-functions"
+anchor = "trunc"
+kind = "call"
+grammar = [
+  "trunc ( <x> [ , <n> ] )",
+]
+grammar_sha256 = "be258e38f84316d8f2306eea14cae09aec302adfdbaf6cc5fa01dcc983737dc5"
 uses = []
 status = "catalogued"
 

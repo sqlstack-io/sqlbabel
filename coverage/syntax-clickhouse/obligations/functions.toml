@@ -52713,6 +52713,57 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.functions.rounding.ceil.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o002"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o003"
+kind = "option_present"
+required = true
+target = "[ , <n> ]"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o004"
+kind = "option_absent"
+required = true
+target = "[ , <n> ]"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o005"
+kind = "required_operand_missing"
+required = true
+target = "<n> in [ , <n> ]"
+note = "omit <n>"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o006"
+kind = "operand_type_class"
+required = true
+target = "<n> in [ , <n> ]"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.rounding.ceil.o008"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
 id = "ch.functions.rounding.ceiling.o001"
 kind = "positive"
 required = true
@@ -53033,6 +53084,57 @@ note = "the form without its required ("
 
 [[obligation]]
 id = "ch.functions.rounding.roundtoexp2.o004"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o002"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o003"
+kind = "option_present"
+required = true
+target = "[ , <n> ]"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o004"
+kind = "option_absent"
+required = true
+target = "[ , <n> ]"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o005"
+kind = "required_operand_missing"
+required = true
+target = "<n> in [ , <n> ]"
+note = "omit <n>"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o006"
+kind = "operand_type_class"
+required = true
+target = "<n> in [ , <n> ]"
+note = "a valid integer_literal"
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.rounding.trunc.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"

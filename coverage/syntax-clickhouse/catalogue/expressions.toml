@@ -817,9 +817,9 @@ source = "doc.data-types.dynamic"
 anchor = "Syntax"
 kind = "special"
 grammar = [
-  "<column_name> Dynamic ( <max_types> = <n> )",
+  "<column_name> Dynamic [ ( max_types = <n> ) ]",
 ]
-grammar_sha256 = "9d98f370f137c8cde2ad057f9acf54dfc79e373ec36578c421ba05fb20bfdca3"
+grammar_sha256 = "6112feb40c9a6e439939347c414d3d77ee71b7eb2d0bb5f96e186a3ba5c5dd46"
 uses = []
 status = "catalogued"
 

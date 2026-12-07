@@ -1301,6 +1301,28 @@ status = "out_of_scope"
 reason = "deprecated; the page links to an archived copy of its old documentation and writes no syntax"
 page_sha256 = "55069f671a99d799cfd16eda4312b66b5a321376cc69b52c58ba054f313fa404"
 
+[[form]]
+page = "functions/rounding-functions"
+anchor = "ceil"
+kind = "call"
+label = "ceil"
+grammar = [
+  "ceil ( <x> [ , <n> ] )",
+]
+basis = "heading"
+page_sha256 = "187f11fd22f5bd131891c2d8a2d45c2a1e28914f56d0021d7af30d38cf2a412a"
+
+[[form]]
+page = "functions/rounding-functions"
+anchor = "trunc"
+kind = "call"
+label = "trunc"
+grammar = [
+  "trunc ( <x> [ , <n> ] )",
+]
+basis = "heading"
+page_sha256 = "187f11fd22f5bd131891c2d8a2d45c2a1e28914f56d0021d7af30d38cf2a412a"
+
 [[reading]]
 page = "functions/arithmetic-functions"
 written = "avg2 ( <x1> , <x2> ] )"
@@ -1760,3 +1782,11 @@ reason = "masking policies are documented for ClickHouse Cloud only: CREATE and 
 form = "ch.functions.table.s3.s3-extra-credentials"
 basis = "section heading `Using S3 credentials (ClickHouse Cloud)`"
 reason = "role-based access by role_arn is documented for ClickHouse Cloud (/cloud/data-sources/secure-s3)"
+
+[[reading]]
+page = "data-types/dynamic"
+written = "<column_name> Dynamic ( <max_types> = <n> )"
+read = [
+  "<column_name> Dynamic [ ( max_types = <n> ) ]",
+]
+reason = "the page says N is optional with a default of 32 and writes max_types as the setting's own name, as in Dynamic(max_types=3)"

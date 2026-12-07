@@ -1053,13 +1053,6 @@ target = "<subquery>"
 note = "a valid query"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o036"
-kind = "negative_neighbour"
-required = true
-target = "<subquery>"
-note = "a bare literal in place of <subquery>"
-
-[[obligation]]
 id = "ch.expressions.operator.in.o017"
 kind = "option_present"
 required = true
@@ -2358,38 +2351,36 @@ target = "<column_name>"
 note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o005"
-kind = "required_operand_missing"
+id = "ch.expressions.type.dynamic.o017"
+kind = "option_present"
 required = true
-target = "<max_types>"
-note = "omit <max_types>"
+target = "[ ( max_types = <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o006"
-kind = "operand_type_class"
+id = "ch.expressions.type.dynamic.o018"
+kind = "option_absent"
 required = true
-target = "<max_types>"
-note = "a valid operand"
+target = "[ ( max_types = <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o007"
+id = "ch.expressions.type.dynamic.o019"
 kind = "required_operand_missing"
 required = true
-target = "<n>"
+target = "<n> in [ ( max_types = <n> ) ]"
 note = "omit <n>"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o008"
+id = "ch.expressions.type.dynamic.o020"
 kind = "operand_type_class"
 required = true
-target = "<n>"
+target = "<n> in [ ( max_types = <n> ) ]"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o009"
+id = "ch.expressions.type.dynamic.o021"
 kind = "negative_neighbour"
 required = true
-target = "<n>"
+target = "<n> in [ ( max_types = <n> ) ]"
 note = "a string literal in place of <n>"
 
 [[obligation]]
@@ -2399,16 +2390,16 @@ required = true
 note = "the form without its required Dynamic"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o011"
+id = "ch.expressions.type.dynamic.o022"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ("
+note = "the form without its required max_types in [ ( max_types = <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o012"
+id = "ch.expressions.type.dynamic.o023"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required )"
+note = "the form without its required ) in [ ( max_types = <n> ) ]"
 
 [[obligation]]
 id = "ch.expressions.type.dynamic.o013"
@@ -3958,18 +3949,11 @@ target = "<aggregate_function_name>"
 note = "omit <aggregate_function_name>"
 
 [[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o003"
+id = "ch.expressions.type.simpleaggregatefunction.o013"
 kind = "operand_type_class"
 required = true
 target = "<aggregate_function_name>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o011"
-kind = "negative_neighbour"
-required = true
-target = "<aggregate_function_name>"
-note = "a numeric literal in place of <aggregate_function_name>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.expressions.type.simpleaggregatefunction.o006"
@@ -3989,22 +3973,6 @@ id = "ch.expressions.type.simpleaggregatefunction.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o009"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o012"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.special-data-types.interval.o001"

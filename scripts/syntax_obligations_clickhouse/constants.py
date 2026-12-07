@@ -157,6 +157,8 @@ CH_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("x", "1"): "2",
     ("arr", "[ 1 , 2 ]"): "[ 3 , 4 ]",
     ("name", "'m'"): "'m2'",
+    ("value", "10"): "11",
+    ("name1", "n1"): "n2",
 }
 QUOTA_UNITS: tuple[str, ...] = (
     "second",
@@ -470,10 +472,8 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
         ),
         {"a": "'abc'", "b": "'a%'"},
     ),
-    "ch.expressions.operator.in": {"expr": "( 1 , 2 )", "subquery": "SELECT 1 , 2"},
-    "ch.expressions.operator.in.in-function": {},
     "ch.expressions.operator.subscript": {"a": "[ 1 , 2 ]", "n": "1"},
-    "ch.expressions.operator.subscript-dot": {"x1": "1"},
+    "ch.expressions.operator.subscript-dot": {"x1": "1", "x2": "2"},
     "ch.expressions.type.aggregatefunction": {
         "aggregate_function_name": "sum",
         "types_of_arguments": "UInt64",
@@ -485,7 +485,8 @@ FUNCTION_FILLS: dict[str, dict[str, str]] = {
     "ch.expressions.type.array.array": {"t": "1"},
     "ch.expressions.type.array.array-type": {"t": "Int32"},
     "ch.expressions.type.decimal": {"p": "9", "s": "2"},
-    "ch.expressions.type.dynamic": {"max_types": "max_types", "n": "8"},
+    "ch.expressions.type.enum": {"value": "10"},
+    "ch.expressions.type.dynamic": {"n": "8"},
     "ch.expressions.type.lowcardinality": {"data_type": "String"},
     "ch.expressions.type.nested-data-structures": {
         "name1": "n1",
@@ -782,6 +783,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.table.remote.": {"table": "expression", "db": "expression"},
     "ch.functions.table.cluster": {"table": "expression", "db": "expression"},
     "ch.expressions.type.aggregatefunction": {"aggregate_function_name": "expression"},
+    "ch.expressions.type.simpleaggregatefunction": {"aggregate_function_name": "expression"},
     "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip": {
         "path": "identifier",
         "type_name": "data_type",
