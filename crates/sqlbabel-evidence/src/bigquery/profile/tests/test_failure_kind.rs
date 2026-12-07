@@ -1,0 +1,70 @@
+//! The kinds of recorded BigQuery errors: a dry-run refusal does not compile, and a runtime error's message start names its kind.
+
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
+use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+use crate::bigquery::profile::tests::test_types::FailureKindTestCase;
+use crate::dialects::types::EvidenceProfile;
+use crate::results::models::RecordedFailure;
+
+#[test]
+fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_name_the_kind() {
+    let test_cases = [
+        FailureKindTestCase {
+            description: "an error the dry run raised does not compile, whatever its message",
+            reason: "dryRun",
+            message: "division by zero: 1 / 0",
+            expected_kind: Some(ErrorKind::Compilation),
+        },
+        FailureKindTestCase {
+            description: "integer division by zero at run time is a division by zero",
+            reason: "invalidQuery",
+            message: "division by zero: MOD(1, 0)",
+            expected_kind: Some(ErrorKind::DivisionByZero),
+        },
+        FailureKindTestCase {
+            description: "INT64 overflow is a numeric overflow",
+            reason: "invalidQuery",
+            message: "Integer Overflow",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "FLOAT64 overflow is a numeric overflow",
+            reason: "invalidQuery",
+            message: "double overflow: 1e+308 * 10",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "LN of zero is an invalid argument",
+            reason: "invalidQuery",
+            message: "Floating point error in function: LN(0)",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a known message that does not start the text has no kind",
+            reason: "invalidQuery",
+            message: "error: division by zero",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "another runtime message has no kind",
+            reason: "invalidQuery",
+            message: "Array index 3 is out of bounds (overflow)",
+            expected_kind: None,
+        },
+    ];
+    for test_case in test_cases {
+        let failure = RecordedFailure {
+            errno: None,
+            sqlstate: Some(test_case.reason.to_owned()),
+            message: Some(test_case.message.to_owned()),
+            environment: None,
+        };
+        assert_eq!(
+            bigquery_evidence().failure_kind(&failure),
+            Some(test_case.expected_kind),
+            "{}",
+            test_case.description
+        );
+    }
+}

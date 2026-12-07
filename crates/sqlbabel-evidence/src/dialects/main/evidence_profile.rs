@@ -2,9 +2,12 @@
 
 use sqlbabel_policy::policy::models::EvidenceDialect;
 
+#[cfg(feature = "bigquery")]
+use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 #[cfg(feature = "databricks")]
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 #[cfg(any(
+    not(feature = "bigquery"),
     not(feature = "databricks"),
     not(feature = "postgres"),
     not(feature = "sqlite")
@@ -20,6 +23,10 @@ use crate::sqlite::profile::main::sqlite_evidence::sqlite_evidence;
 /// The evidence profile of `dialect`, or why this build cannot read its evidence.
 pub fn evidence_profile(dialect: EvidenceDialect) -> Result<&'static dyn EvidenceProfile, String> {
     match dialect {
+        #[cfg(feature = "bigquery")]
+        EvidenceDialect::Bigquery => Ok(bigquery_evidence()),
+        #[cfg(not(feature = "bigquery"))]
+        EvidenceDialect::Bigquery => Err(format!("{NOT_COMPILED} {}", dialect.name())),
         #[cfg(feature = "databricks")]
         EvidenceDialect::Databricks => Ok(databricks_evidence()),
         #[cfg(not(feature = "databricks"))]

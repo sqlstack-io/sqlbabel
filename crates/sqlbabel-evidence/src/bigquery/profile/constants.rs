@@ -1,0 +1,51 @@
+//! How BigQuery results name their types and write their cells, and how BigQuery names its errors.
+
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
+/// The result types whose cells decode to a DuckDB-comparable value.
+pub const INT64_TYPE: &str = "INT64";
+pub const FLOAT64_TYPE: &str = "FLOAT64";
+pub const NUMERIC_TYPE: &str = "NUMERIC";
+pub const BOOL_TYPE: &str = "BOOL";
+pub const BYTES_TYPE: &str = "BYTES";
+pub const STRING_TYPE: &str = "STRING";
+/// How the recorded type of an array or struct column starts; such a column is not recorded.
+pub const NESTED_TYPE_STARTS: &[&str] = &["ARRAY<", "STRUCT<"];
+/// NUMERIC's 38 digits, 9 after the point.
+pub const NUMERIC_PRECISION: u8 = 38;
+pub const NUMERIC_SCALE: i8 = 9;
+/// How the jobs API writes a BOOL.
+pub const TRUE_TEXT: &str = "true";
+pub const FALSE_TEXT: &str = "false";
+/// The FLOAT64 values the jobs API writes as words.
+pub const SPECIAL_FLOATS: [(&str, f64); 3] = [
+    ("NaN", f64::NAN),
+    ("Infinity", f64::INFINITY),
+    ("-Infinity", f64::NEG_INFINITY),
+];
+/// The kinds of BigQuery runtime errors by how their message starts.
+pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+    ("division by zero", ErrorKind::DivisionByZero),
+    ("Integer Overflow", ErrorKind::NumericOverflow),
+    ("int64 overflow", ErrorKind::NumericOverflow),
+    ("double overflow", ErrorKind::NumericOverflow),
+    ("numeric overflow", ErrorKind::NumericOverflow),
+    (
+        "Floating point error in function",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Argument to SQRT cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Bitwise shift by negative offset",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Bad int64 value", ErrorKind::NumberText),
+    ("Bad double value", ErrorKind::NumberText),
+    ("Invalid NUMERIC value", ErrorKind::NumberText),
+    ("Bad bool value", ErrorKind::BooleanText),
+];
+/// The recorder's reason for an error the dry run already raised, which does not compile.
+pub const COMPILE_REASON: &str = "dryRun";
