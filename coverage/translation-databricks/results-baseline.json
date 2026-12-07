@@ -13125,5 +13125,14 @@
     "db.utility.sync": "delta-storage-history-and-maintenance",
     "db.utility.vacuum.vacuum": "delta-storage-history-and-maintenance",
     "db.utility.vacuum.vacuum-full-lite-dry": "delta-storage-history-and-maintenance"
-  }
+  },
+  "retired_statements": [
+    "translation/functions/bracketsign.toml#t001_types_1",
+    "translation/functions/bracketsign.toml#t002_types_2",
+    "translation/functions/bracketsign.toml#t003_types_3",
+    "translation/functions/bracketsign.toml#t004_null_1",
+    "translation/functions/bracketsign.toml#t005_boundary_1",
+    "translation/functions/bracketsign.toml#t006_boundary_2",
+    "translation/functions/bracketsign.toml#t007_wrong_kind"
+  ]
 }
