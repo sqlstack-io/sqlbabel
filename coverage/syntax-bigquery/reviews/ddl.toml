@@ -847,3 +847,71 @@ note = "Read against the pinned BigQuery documentation pages (candidate evidence
 
 [review.definitions]
 "bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"
+
+[[review]]
+id = "bq-ddl-033"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-property-graph",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a)/ruling 31: uses stop at <element>: KEY, SOURCE/DESTINATION KEY ... REFERENCES, AS alias, PROPERTIES [ARE] ALL COLUMNS [EXCEPT], NO PROPERTIES, PROPERTIES (... AS ...), OPTIONS have no place; no case writes them or EDGE TABLES. (b) ruling 8: o001 ke7c4088ed619 is refused 'does not have primary key defined'; o016 pairs OR REPLACE with IF NOT EXISTS (page forbids); o020/o021 use unqualified x."
+
+[review.fingerprints]
+"bq.ddl.create-property-graph" = "b5bb639d727812d41efc8cca11e714bb5364e26469483ceb50d68ba4d0510590"
+
+[review.definitions]
+"bq.ddl.create-property-graph" = "a1593afa72816940dd2da6cbf71e4c094d3d2f3fd5a39ad41b40c429d67122b9"
+
+[[review]]
+id = "bq-ddl-034"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-ai-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP AI INDEX block (trailing ; aside). Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind AI INDEX, if_exists, quoted names and the ON table. o010 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-ai-index" = "1e3b6dba1e3805b67295363802d6a17a07366d39e09a26c7db3d3e5ac5408380"
+
+[review.definitions]
+"bq.ddl.drop-ai-index" = "0b9f124343d7e8efe39ef7790effeddf9fb3e92fae91dc641dd82144848c7fdd"
+
+[[review]]
+id = "bq-ddl-035"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-search-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP SEARCH INDEX block. Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind SEARCH INDEX, if_exists, quoted index and table parts, ON table. o018 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-search-index" = "40b9321ec7d02552fc68b1e0d0c09b91844e67869548359a6580b563f0236346"
+
+[review.definitions]
+"bq.ddl.drop-search-index" = "8eab9fb27715e5bf7651ed8e639ad35b71f6a3553ff887599a78018e6ce8e07f"
+
+[[review]]
+id = "bq-ddl-036"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-vector-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP VECTOR INDEX block. Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind VECTOR INDEX, if_exists, quoted index and table parts, ON table. o018 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-vector-index" = "52491b8229a1a15ad0d3c8235613d89a90be40ddb8d2be9ca860857d5210703a"
+
+[review.definitions]
+"bq.ddl.drop-vector-index" = "ad7b82a4b9e2f157f7c58e93ac7a7a57c283f0902745cf2b481fb089d80f61ba"

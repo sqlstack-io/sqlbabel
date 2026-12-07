@@ -2694,3 +2694,258 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9)
 
 [review.definitions]
 "bq.functions.objectref.obj-make-ref" = "33dad47aac5814fdde830399b9debe6c1916025f3068428c25bfee27946c2a6a"
+
+[[review]]
+id = "bq-functions-061"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.over",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Right to have no obligations. OVER ( ) is not a form on its own; it is the fixed tail of ML.BAG_OF_WORDS and ML.TF_IDF, whose forms test it in context: ML . BAG_OF_WORDS ( [ c1 , c2 ] ) OVER ( ) is accepted, and OVER ) , OVER ( FROM and ( ) ( ) without OVER are syntax errors. A bare OVER ( ) has nothing to test."
+
+[review.fingerprints]
+"bq.functions.bqml.over" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[review.definitions]
+"bq.functions.bqml.over" = "a176be45e1dad2e028ce3060005a22c9c34e9072e393e1ecda977b796e10de43"
+
+[[review]]
+id = "bq-functions-062"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.destination-node-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k6f6521785adc GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = DESTINATION_NODE_ID ( e ) RETURN 1 binds edge e; tree keeps pattern, LET, DESTINATION_NODE_ID args [column e]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:100]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.destination-node-id" = "aa3e19106b41545e279de9388aa44d231d7650575d96ec584d7f377831c8cf3c"
+
+[review.definitions]
+"bq.functions.graph-gql.destination-node-id" = "88b7bd9cc271b9e2d329b2760038fbdc6abe0819463025fa1827a8cc8190ac33"
+
+[[review]]
+id = "bq-functions-063"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.edges",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kbcc4798fe5fe GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = EDGES ( p ) RETURN 1 binds path p; tree keeps pattern, LET, EDGES args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:86]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.edges" = "7f58446ae28f055ec87f093ec4aaefc278c924e17178fc833997f93d7bb76297"
+
+[review.definitions]
+"bq.functions.graph-gql.edges" = "14d5cded8044cb6fb65182d48a4c57956e7e07e38fdfe49039a7c35623a5676c"
+
+[[review]]
+id = "bq-functions-064"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.element-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kc30018997e8e GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ELEMENT_ID ( n ) RETURN 1 binds node n; tree keeps pattern, LET, ELEMENT_ID args [column n]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.element-id" = "252b9fef99c3c47ff390d28a03a939b909fafd776eb12f5f37d01d8824067ca7"
+
+[review.definitions]
+"bq.functions.graph-gql.element-id" = "ff895403b5d734889ce6d7665748247d7f9279e6bc742ba993ddbe7a0e277fa0"
+
+[[review]]
+id = "bq-functions-065"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-acyclic",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke655aa3ed163 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_ACYCLIC ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_ACYCLIC args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-acyclic" = "1fcf9d4f4c31e0a31b8acda121bde6c5005f07ed37f33f46d26ae3e2725ba2df"
+
+[review.definitions]
+"bq.functions.graph-gql.is-acyclic" = "0ece2b92ae9f4f433a1943489ab05390d741a6db81e8d34034c177e12cec5fce"
+
+[[review]]
+id = "bq-functions-066"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-simple",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k799d13210ff2 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_SIMPLE ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_SIMPLE args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:90]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-simple" = "1b35b5647a487f5794aa65e0ba507e40ef8349ec17283db3288e8626537aa456"
+
+[review.definitions]
+"bq.functions.graph-gql.is-simple" = "cef3251038289b5c66cb94b5d49dcae20a3cd0dabe72df19492515cce8221dad"
+
+[[review]]
+id = "bq-functions-067"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-trail",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k2cc860ed8d38 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_TRAIL ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_TRAIL args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:89]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-trail" = "c2b8c059c648c69b917757fb3f35f617b9d9c57b91e05f022865028db7c5ef40"
+
+[review.definitions]
+"bq.functions.graph-gql.is-trail" = "99ea07e159ffd751141db9ea6ad9b2347d522974a367e92b766e7a90718999c7"
+
+[[review]]
+id = "bq-functions-068"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.labels",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k865c033ea59f GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = LABELS ( n ) RETURN 1 binds node n; tree keeps pattern, LET, LABELS args [column n]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:87]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.labels" = "75c9fba1977d1672760cb1d95bd436da09a5dd6042fa4a4cf957977acf794ccc"
+
+[review.definitions]
+"bq.functions.graph-gql.labels" = "2a627f6ac4c9ed1b8f380d096c89bf3fafabeea273f5ce30747cb3be8a7863e7"
+
+[[review]]
+id = "bq-functions-069"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.nodes",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke11cb3d67cb3 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = NODES ( p ) RETURN 1 binds path p; tree keeps pattern, LET, NODES args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:86]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.nodes" = "e0cc51e984017a4dcb81e9b0a676f5842ee057f1815ea83da55397f31dfdd79d"
+
+[review.definitions]
+"bq.functions.graph-gql.nodes" = "d9ac6847e718bd79f23f2fca4cab828085798c7f7e58f251eb99ccad7833fef1"
+
+[[review]]
+id = "bq-functions-070"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-first",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kf9c568bac71d GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_FIRST ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_FIRST args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-first" = "be022bde5a6ae2223d0cf287051a7234dfddab6dafe28944e620b0bedf2ce833"
+
+[review.definitions]
+"bq.functions.graph-gql.path-first" = "9d59b06b73ec96327900afd630b188d004e83244a1fed47181d4ad2d8beab934"
+
+[[review]]
+id = "bq-functions-071"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-last",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke9cd2807470c GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LAST ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_LAST args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:90]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-last" = "b4ca75129ddad2eea8b0d10bf75e904d706975ebfde974602820cf42db390376"
+
+[review.definitions]
+"bq.functions.graph-gql.path-last" = "64369838c93257bd38a0f7f37f3bde290365f5b76308e9ffd93b33f32b2a9eeb"
+
+[[review]]
+id = "bq-functions-072"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-length",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k6c5abfeb8b60 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LENGTH ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_LENGTH args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:92]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-length" = "7845a423def2b2470bda120b6b318bf5b6a94528e3f073df1af7833f764cf4c7"
+
+[review.definitions]
+"bq.functions.graph-gql.path-length" = "5c6a900f4d4519993b52cad5371dbba0830030b45a50a09e45d1ebf746661714"
+
+[[review]]
+id = "bq-functions-073"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.source-node-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke0938e4c92b1 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = SOURCE_NODE_ID ( e ) RETURN 1 binds edge e; tree keeps pattern, LET, SOURCE_NODE_ID args [column e]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:95]' (RETURN 1, no AS); rulings 8, 30. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.source-node-id" = "2ea43beb01bd6ecebd3e01174668df04f4b71520051504df8b780971658d9499"
+
+[review.definitions]
+"bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"
+
+[[review]]
+id = "bq-functions-074"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o214/o217 kf7e683b58040 MAKE_INTERVAL ( v1 , v1 , v1 , v1 , second => 1 , minute => 1 ) is accepted, and its tree keeps the named arguments second then minute in written order, apart from minute-first ke05993eac28b. Positional runs before named arguments remain, e.g. MAKE_INTERVAL ( v1 , v1 , day => 1 , minute => 5 ). All 34 valid cases accepted."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "77cc333ad4dd6952c69bdd421360d1fefe2b2256093eca1d7df7881921381897"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "759935e518fe6f8e4059d24af31fc6ab57701f5aaf48752dea89d07ffb78f191"
+
+[[review]]
+id = "bq-functions-075"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.objectref.obj-make-ref",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o039/o036 kd8e2b0a15c45 OBJ . MAKE_REF ( OBJ.MAKE_REF ( 'gs://...' ) , 'us.c1' ) is refused only because Connection 'us.c1' cannot be found, and the tree keeps the inner call and the authorizer string as separate arguments. JSON form o030 kfa704249ae9d, version => '1', gcs and gdrive details accepted."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-make-ref" = "c60db2a57f9b6c0655efa6ddb5df6b9d67f535cc568728e1bdab463301cec125"
+
+[review.definitions]
+"bq.functions.objectref.obj-make-ref" = "1a49d63ebdea4400b7cb0bd6cdea30a7b2c97812b6470bb8ff29d219f3ded6e6"
