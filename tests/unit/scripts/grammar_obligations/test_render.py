@@ -225,6 +225,16 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             grammar="G ( <table_name> [ , ... ] ) <table_name>",
             expected_sql=["G ( v1 , v2 ) v1"],
         ),
+        DistinctListTestCase(
+            description="a referencing clause's items reuse the name its declaration wrote",
+            grammar=(
+                "G TABLES ( <table_alias> AS <table_name> )"
+                " METRICS ( <table_alias> . <metric> [ , ... ] )"
+            ),
+            fills={"metric": "m1"},
+            references={"METRICS": frozenset({"table_alias"})},
+            expected_sql=["G TABLES ( v1 AS v1 ) METRICS ( v1 . m1 , v1 . m2 )"],
+        ),
     ),
     ids=lambda case: case.description,
 )
@@ -235,7 +245,12 @@ def test_given_distinct_list_items_when_a_list_continues_then_it_names_a_distinc
         config=shared_config(), form="sf.functions.g", grammar=[test_case.grammar]
     )
     style: FormStyle = FormStyle(
-        prefix="", suffix="", fills=test_case.fills, terminate=False, distinct_list_items=True
+        prefix="",
+        suffix="",
+        fills=test_case.fills,
+        terminate=False,
+        distinct_list_items=True,
+        references=test_case.references,
     )
 
     sql: list[str] = [
@@ -397,7 +412,7 @@ def test_given_a_dialects_marked_keys_when_checked_against_its_catalogue_then_ea
     "test_case",
     (
         UnreviewedMarkerTestCase(
-            description="the Databricks markers not yet checked one by one", expected_count=24
+            description="the Databricks markers not yet checked one by one", expected_count=0
         ),
     ),
     ids=lambda case: case.description,

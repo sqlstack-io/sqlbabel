@@ -2004,7 +2004,7 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
-id = "sf.transaction_session.set.set.syntax.o012"
+id = "sf.transaction_session.set.set.syntax.o026"
 kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.set / Usage notes"

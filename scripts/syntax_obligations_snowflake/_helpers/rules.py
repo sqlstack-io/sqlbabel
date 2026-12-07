@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import dataclasses
 import re
+from collections.abc import Mapping
 
 from scripts.grammar_obligations._helpers.dialect import shared_config
-from scripts.grammar_obligations.models import DialectConfig
+from scripts.grammar_obligations.models import DialectConfig, FormStyle
 from scripts.syntax_obligations_snowflake.constants import (
     CASED_KEYWORD,
     CLAUSE_CALLEES,
@@ -21,7 +22,7 @@ from scripts.syntax_obligations_snowflake.constants import (
 
 
 def snowflake_config() -> DialectConfig:
-    """Classify operands, widen the integer rule, read templates and numbers, walk lists."""
+    """Classify operands, widen the integer rule, read templates and numbers, number list items."""
     shared: DialectConfig = shared_config()
     return dataclasses.replace(
         shared,
@@ -34,6 +35,7 @@ def snowflake_config() -> DialectConfig:
         clause_callees=shared.clause_callees | CLAUSE_CALLEES,
         quote_mixed_case=True,
         one_of_options=True,
+        family_styles=_numbering_list_items(shared.family_styles),
         class_rules=(
             (re.compile(IDENTIFIER_NAMES), IDENTIFIER_CLASS),
             (re.compile(WORD_NAMES), WORD_CLASS),
@@ -45,3 +47,16 @@ def snowflake_config() -> DialectConfig:
             ),
         ),
     )
+
+
+def _numbering_list_items(
+    family_styles: Mapping[str, Mapping[str, FormStyle]],
+) -> dict[str, dict[str, FormStyle]]:
+    """Every family's form styles, each numbering a list's later items."""
+    numbered: dict[str, dict[str, FormStyle]] = {}
+    for family, styles in family_styles.items():
+        numbered[family] = {
+            key: dataclasses.replace(style, distinct_list_items=True)
+            for key, style in styles.items()
+        }
+    return numbered

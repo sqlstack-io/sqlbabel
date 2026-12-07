@@ -983,6 +983,13 @@ QUERY_FRAGMENT_PREFIXES: dict[str, str] = {
     "sf.query.semantic-view": "SELECT * FROM ",
 }
 
+QUERY_FRAGMENT_FILLS: dict[str, dict[str, str]] = {
+    "sf.query.match-recognize.match-recognize-pattern-define-as": {
+        "symbol": "a1",
+        "symbols_and_operators": "a1 a2",
+    },
+}
+
 QUERY_FORM_FILLS: dict[str, dict[str, str]] = dict.fromkeys(
     (
         "sf.query.group-by.groupitem",
@@ -1006,7 +1013,7 @@ QUERY_STYLES: dict[str, FormStyle] = {
         form: FormStyle(
             prefix=prefix,
             suffix="",
-            fills=QUERY_PLACEHOLDER_FILLS,
+            fills={**QUERY_PLACEHOLDER_FILLS, **QUERY_FRAGMENT_FILLS.get(form, {})},
             clauses=QUERY_CLAUSES,
             elisions=QUERY_FILLS,
         )
@@ -1362,6 +1369,11 @@ FUNCTIONS_LITERAL_FILLS: dict[str, str] = {
 
 FUNCTIONS_FORM_FILLS: dict[str, dict[str, str]] = {
     "reduce": {"lambda_expression": "( acc , x ) -> acc + x"},
+    "last-day": {"date_or_timestamp_expr": "DATE '2024-01-15'", "date_part": "MONTH"},
+}
+
+FUNCTIONS_FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    "to-query": {"'<string>'": "'SELECT 1'"},
 }
 
 FUNCTIONS_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
@@ -1377,7 +1389,7 @@ FUNCTIONS_STYLES: dict[str, FormStyle] = {
         prefix=prefix,
         suffix=suffix,
         fills={**FUNCTIONS_FILLS, **FUNCTIONS_FORM_FILLS.get(form, {})},
-        literal_fills=FUNCTIONS_LITERAL_FILLS,
+        literal_fills={**FUNCTIONS_LITERAL_FILLS, **FUNCTIONS_FORM_LITERAL_FILLS.get(form, {})},
         terminate=not suffix,
         embedded=bool(suffix),
     )
@@ -1528,6 +1540,17 @@ REPEAT_FILLS: Mapping[tuple[str, str], str] = MappingProxyType(
 )
 
 ALERT_PAGES: tuple[str, ...] = ("sf.ddl.create-alert", "sf.ddl.alter-alert")
+
+SEMANTIC_VIEW_PAGES: tuple[str, ...] = (
+    "sf.ddl.create-semantic-view.create-or-alter-semantic",
+    "sf.ddl.create-semantic-view.create-semantic-view-tables",
+)
+
+SEMANTIC_VIEW_REFERENCES: dict[str, frozenset[str]] = dict.fromkeys(
+    ("FACTS", "DIMENSIONS", "METRICS"), frozenset({"table_alias"})
+)
+
+SEMANTIC_VIEW_FILLS: dict[str, str] = {"fact": "f1", "dimension": "d1", "metric": "m1"}
 
 SECURITY_ADMIN_FILLS: dict[str, str] = {
     **DDL_FILLS,
@@ -1849,6 +1872,17 @@ FAMILY_STYLE_TABLES: dict[str, dict[str, FormStyle]] = {
             prefix: FormStyle(
                 prefix="",
                 suffix="",
+                fills={**DDL_FILLS, **SEMANTIC_VIEW_FILLS},
+                literal_fills=DDL_LITERAL_FILLS,
+                observe_empty_properties=True,
+                references=SEMANTIC_VIEW_REFERENCES,
+            )
+            for prefix in SEMANTIC_VIEW_PAGES
+        },
+        **{
+            prefix: FormStyle(
+                prefix="",
+                suffix="",
                 fills={**DDL_FILLS, "region_group": "'g1'"},
                 literal_fills=DDL_LITERAL_FILLS,
                 observe_empty_properties=True,
@@ -1908,76 +1942,6 @@ FAMILY_STYLE_TABLES: dict[str, dict[str, FormStyle]] = {
 
 FAMILY_STYLES: Mapping[str, Mapping[str, FormStyle]] = MappingProxyType(
     {family: MappingProxyType(dict(styles)) for family, styles in FAMILY_STYLE_TABLES.items()}
-)
-
-SCHEMA_QUALIFIER: str = "d1.s1."
-
-DATABASE_QUALIFIER: str = "d1."
-
-SCHEMA_REFERENCES: tuple[str, ...] = (
-    "table_name",
-    "ref_table_name",
-    "stream_name",
-    "network_rule",
-    "root_task_name",
-    "finalizer_task_name",
-    "search_service_name",
-    "external_stage_name",
-)
-
-DEFINE_QUALIFIED_NAMES: dict[str, tuple[str, str]] = {
-    **dict.fromkeys(
-        (
-            "sf.ddl.create-alert.define-alert",
-            "sf.ddl.create-data-metric-function.define-data-metric-function",
-            "sf.ddl.create-dynamic-table.define-dynamic-table",
-            "sf.ddl.create-file-format.define-file-format",
-            "sf.ddl.create-function.define-function",
-            "sf.ddl.create-pipe.define-pipe",
-            "sf.ddl.create-procedure.define-procedure",
-            "sf.ddl.create-semantic-view.define-semantic-view",
-            "sf.ddl.create-sequence.define-sequence",
-            "sf.ddl.create-stream.define-stream",
-            "sf.ddl.create-streamlit.define-streamlit",
-            "sf.ddl.create-tag.define-tag",
-            "sf.ddl.create-task-graph.define-task-graph",
-            "sf.ddl.create-task.define-task",
-            "sf.ddl.create-view.define-view",
-            "sf.security_admin.create-authentication-policy.define-authentication-policy",
-            "sf.security_admin.create-network-rule.define-network-rule",
-            "sf.security_admin.create-secret.define-secret",
-        ),
-        ("name", SCHEMA_QUALIFIER),
-    ),
-    "sf.ddl.create-table.define-table": ("table_name", SCHEMA_QUALIFIER),
-    "sf.ddl.create-stage.define-stage": ("internal_stage_name", SCHEMA_QUALIFIER),
-    "sf.ddl.create-schema.define-schema": ("name", DATABASE_QUALIFIER),
-    "sf.security_admin.create-database-role.define-database-role": ("name", DATABASE_QUALIFIER),
-    "sf.ddl.create-database.define-database": ("", ""),
-    "sf.ddl.create-warehouse.define-warehouse": ("", ""),
-    "sf.ddl.create-code-bundle.define-code-bundle": ("", ""),
-    "sf.security_admin.create-network-policy.define-network-policy": ("", ""),
-    "sf.security_admin.create-role.define-role": ("", ""),
-    "sf.security_admin.create-share.define-share": ("", ""),
-}
-
-DEFINE_FORM_FILLS: dict[str, dict[str, str]] = {
-    "sf.ddl.create-task.define-task": {"task_name": "p1"}
-}
-
-DEFINE_REFERENCE_CLAUSES: tuple[str, ...] = (
-    "AFTER",
-    "FINALIZE =",
-    "ROOTS = (",
-    "FINALIZER =",
-    "CORTEX SEARCH SERVICE",
-    "REFRESH USING ( DELETE FROM",
-)
-
-DEFINE_SECRETS_CLAUSE: str = "SECRETS = ("
-
-DEFINE_REFERENCE_ITEM: str = (
-    r"(?:'[^']*'|(?:[A-Za-z_][A-Za-z0-9_$]*\.)*(?:\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_$]*))"
 )
 
 OBSERVED_NEIGHBOUR_REASON: str = (

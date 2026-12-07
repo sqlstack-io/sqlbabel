@@ -345,7 +345,7 @@ context = "raw"
             grammar=DROP_TAGS,
             kind=KIND_OPERAND_CLASS,
             label="<name> in [ , <name> ... ]",
-            expected_sql=("DROP TAG v1 , v1 ;",),
+            expected_sql=("DROP TAG v1 , v2 ;",),
         ),
         ListItemTestCase(
             description="the item after an optional first item is missing after its separator",
@@ -361,7 +361,9 @@ context = "raw"
             grammar=PACKAGES_POLICY,
             kind=KIND_OPERAND_CLASS,
             label="'<packageSpec>' in [ , '<packageSpec>' ... ]",
-            expected_sql=("CREATE PACKAGES POLICY v1 LANGUAGE PYTHON ALLOWLIST = ( 'm' , 'm' ) ;",),
+            expected_sql=(
+                "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON ALLOWLIST = ( 'm' , 'm2' ) ;",
+            ),
         ),
         ListItemTestCase(
             description="an elided list continued with an empty item",

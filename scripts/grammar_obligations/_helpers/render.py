@@ -8,6 +8,12 @@ from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 
+from scripts.define_qualification.constants import (
+    DEFINE_FORM_FILLS,
+    DEFINE_QUALIFIED_NAMES,
+    SCHEMA_QUALIFIER,
+    SCHEMA_REFERENCES,
+)
 from scripts.grammar_obligations._helpers.qualify import qualified_references
 from scripts.grammar_obligations.classes.renderer import Renderer
 from scripts.grammar_obligations.constants import (
@@ -15,8 +21,6 @@ from scripts.grammar_obligations.constants import (
     ACTION_HAND,
     CATALOGUE_GLOB,
     DECLARED_PREFIX_ENDS,
-    DEFINE_FORM_FILLS,
-    DEFINE_QUALIFIED_NAMES,
     EMPTY_CLAUSE,
     EMPTY_LIST,
     EMPTY_PROPERTY_LIST,
@@ -24,8 +28,6 @@ from scripts.grammar_obligations.constants import (
     EXPECT_OBSERVE,
     EXPECT_REJECT,
     FORM_ID_SEPARATOR,
-    SCHEMA_QUALIFIER,
-    SCHEMA_REFERENCES,
     SIBLING_MARKER,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
