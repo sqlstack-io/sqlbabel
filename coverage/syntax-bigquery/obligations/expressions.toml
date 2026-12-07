@@ -1086,6 +1086,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.expressions.data-types.measure.o002"
+kind = "required_operand_missing"
+required = true
+target = "<measure_expression>"
+note = "omit <measure_expression>"
+
+[[obligation]]
+id = "bq.expressions.data-types.measure.o003"
+kind = "operand_type_class"
+required = true
+target = "<measure_expression>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.expressions.data-types.measure.o004"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "bq.expressions.data-types.measure.o005"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
 id = "bq.expressions.data-types.null-literal.o001"
 kind = "positive"
 required = true

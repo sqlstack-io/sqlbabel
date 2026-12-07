@@ -524,6 +524,7 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "capacity_commitment_id": "cc1",
     },
     "bq.utility.call": {"procedure_argument": "1"},
+    "bq.expressions.data-types.measure": {"measure_expression": "SUM ( population )"},
     **dict.fromkeys(
         ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),
         {"query": "SELECT 1 AS c1"},
@@ -1526,6 +1527,11 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.utility.lexical.statement-separator": ("/* c */ ", ""),
     "bq.dml.load-data": ("BEGIN ", " ; END"),
     "bq.utility.bq-show-graph-expand-schema": ("DECLARE s1 STRING ; ", ""),
+    "bq.expressions.data-types.measure": (
+        f"CREATE OR REPLACE PROPERTY GRAPH {DATASET_TOKEN}.{MEASURE_GRAPH} NODE TABLES ( "
+        f"{DATASET_TOKEN}.gl1 KEY ( id ) PROPERTIES ( id , ",
+        " AS m2 ) )",
+    ),
     "bq.functions.graph-gql.": (
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         " RETURN 1",

@@ -432,6 +432,12 @@ grammar = ["ST_REGIONSTATS ( <geography> , <raster_id> [ , [ band => ] <value> ]
 reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside the optional name; the comma belongs to the optional argument"
 
 [[reading]]
+form = "bq.expressions.data-types.measure"
+grammar_sha256 = "0bb2241e31a9f7ebb93aa43f08ad5057a9870d0334e00f4887961630198ee551"
+grammar = ["MEASURE ( <measure_expression> )"]
+reason = "the page says the measure type is used only by AGG and is defined by a measure expression on a graph element's properties (data-types.md, Measure type), and writes it as MEASURE(SUM(principal + interest)) AS debt; no statement names MEASURE as a type, so the form is read where the page writes it, as a property of a property graph's element table"
+
+[[reading]]
 form = "bq.functions.interval.make-interval"
 grammar_sha256 = "d5fa3c763102661f39364b317ac11c3da058a2115307cc80c920514efb30e875"
 grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , { month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , { day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , <day> , { hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , <day> , <hour> , { minute => <value> [ , second => <value> ] | second => <value> [ , minute => <value> ] } )", "MAKE_INTERVAL ( <year> , <month> , <day> , <hour> , <minute> , second => <value> )"]
@@ -8208,3 +8214,11 @@ kind = "negative_neighbour"
 note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
 disposition = "observe"
 reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.measure"
+kind = "required_operand_missing"
+target = "<measure_expression>"
+note = "omit <measure_expression>"
+disposition = "observe"
+reason = "observe: the pinned parser takes MEASURE ( ) as a call with no arguments, but the page defines a measure by its expression, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
