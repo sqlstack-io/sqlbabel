@@ -1450,9 +1450,6 @@ other_receipts_contradicted = [
   "ke4cf16cd8ba6",
   "ke5ae233ac3cf",
 ]
-"ch.expressions.syntax.alias" = [
-  "kc3d796b3ea87",
-]
 "ch.functions.aggregate.approx-top-k.approx-top-count" = [
   "k7a6b4d084177",
 ]
@@ -1628,9 +1625,6 @@ other_receipts_contradicted = [
 ]
 "ch.query.select.except-modifier" = [
   "ka4f81f977aac",
-]
-"ch.query.select.join.paste-join" = [
-  "k7d92358c4a8c",
 ]
 "ch.query.select.replace-modifier" = [
   "k01f61c25ca3c",
@@ -3353,26 +3347,6 @@ other_receipts_contradicted = [
   "kcfdfa5750c40",
   "keb8af7d83197",
   "kf0c2448f2f01",
-]
-"ch.expressions.operator.all" = [
-  "k7ad9316c2053",
-  "kdd5c6e4e0b58",
-  "kff9c06364c54",
-]
-"ch.expressions.operator.all.notin-subquery-function" = [
-  "k776fbed993cb",
-  "k9a65d6418e87",
-  "k9e82acf09839",
-]
-"ch.expressions.operator.any" = [
-  "k7a69ab4e1709",
-  "kb5dec6f27fba",
-  "kfb99d1aad3d3",
-]
-"ch.expressions.operator.any.notin-subquery-function" = [
-  "k950d6de678a4",
-  "kb9197db40bc6",
-  "kc582f95a1bc5",
 ]
 "ch.functions.table.view" = [
   "k2f6ce5aab43c",
