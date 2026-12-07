@@ -65,6 +65,71 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "CAST((CAST(CAST('abc' AS BLOB) AS BIT) << CAST(least(\"x1\", 2147483647) AS INTEGER)) AS BLOB)",
         },
         ConvertTestCase {
+            description: "LEFT by a column slices, which keeps a NULL count NULL",
+            query: "SELECT LEFT('abc', x1) AS r FROM input ORDER BY ordinal",
+            expected_select: "ELSE 'abc'[:\"x1\"] END",
+        },
+        ConvertTestCase {
+            description: "RIGHT by a column slices from the end, so a count of 0 stays empty",
+            query: "SELECT RIGHT('abc', x1) AS r FROM input ORDER BY ordinal",
+            expected_select: "'abc'[-\"x1\":][:\"x1\"]",
+        },
+        ConvertTestCase {
+            description: "LEFT by a small literal stays DuckDB's left",
+            query: "SELECT LEFT('abc', 2) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT left('abc', 2) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SUBSTR slices, where a negative start counts from the end as in BigQuery",
+            query: "SELECT SUBSTR('abc', x1, 2) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT 'abc'[\"x1\":][:2] AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "UNICODE of a literal folds to its first code point, 0 when empty",
+            query: "SELECT UNICODE('') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT 0 AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "UPPER of ß raises special_casing",
+            query: "SELECT UPPER('a\u{df}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of ﬁ raises special_casing",
+            query: "SELECT UPPER('a\u{fb01}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of ŉ raises special_casing",
+            query: "SELECT UPPER('a\u{149}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of U+A7CF raises special_casing",
+            query: "SELECT UPPER('a\u{a7cf}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of İ raises special_casing",
+            query: "SELECT LOWER('a\u{130}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of Σ raises special_casing",
+            query: "SELECT LOWER('a\u{3a3}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of U+1C89 raises special_casing",
+            query: "SELECT LOWER('a\u{1c89}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of U+A7CE raises special_casing",
+            query: "SELECT LOWER('a\u{a7ce}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",

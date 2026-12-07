@@ -42,6 +42,36 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Bitwise shift by negative offset",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "Second argument in LEFT() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument in RIGHT() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument (repeat count) for REPEAT cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument (output size) for LPAD/RPAD cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Third argument (pad pattern) for LPAD/RPAD cannot be empty",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Third argument in SUBSTR() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Failed to decode invalid", ErrorKind::InvalidArgument),
+    (
+        "Argument to ASCII is not a structurally valid ASCII string",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Invalid codepoint", ErrorKind::InvalidArgument),
     ("Bad int64 value", ErrorKind::NumberText),
     ("Bad double value", ErrorKind::NumberText),
     ("Invalid NUMERIC value", ErrorKind::NumberText),

@@ -100,6 +100,92 @@ pub const LEAST_NAME: &str = "LEAST";
 pub const WITH_EXPRESSION_ITEMS: usize = 2;
 /// The most arguments `ROUND` and `TRUNC` take after the number: the digit count and the rounding mode.
 pub const ROUND_EXTRA_ARGUMENTS: usize = 2;
+/// The rule writing a string or bytes function and `||`.
+pub const STRING_RULE: &str = "bigquery.string";
+/// The string and bytes functions the string rule writes, refused by name for other argument types.
+pub const STRING_FUNCTIONS: &[&str] = &[
+    "LENGTH",
+    "CHAR_LENGTH",
+    "CHARACTER_LENGTH",
+    "BYTE_LENGTH",
+    "OCTET_LENGTH",
+    "UPPER",
+    "LOWER",
+    "REVERSE",
+    "STARTS_WITH",
+    "ENDS_WITH",
+    "STRPOS",
+    "CONCAT",
+    "LEFT",
+    "RIGHT",
+    "REPEAT",
+    "LPAD",
+    "RPAD",
+    "SUBSTR",
+    "SUBSTRING",
+    "TRIM",
+    "LTRIM",
+    "RTRIM",
+    "REPLACE",
+    "TO_HEX",
+    "FROM_HEX",
+    "TO_BASE64",
+    "FROM_BASE64",
+    "MD5",
+    "SHA1",
+    "SHA256",
+    "UNICODE",
+    "ASCII",
+    "CHR",
+];
+/// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
+pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+/// The construct the `special_casing` divergence names for UPPER.
+pub const SPECIAL_CASING_CONSTRUCT_UPPER: &str = "fn:UPPER";
+/// The construct the `special_casing` divergence names for LOWER.
+pub const SPECIAL_CASING_CONSTRUCT_LOWER: &str = "fn:LOWER";
+/// The whitespace BigQuery's TRIM removes, as a regular expression class.
+pub const TRIM_SPACE_CLASS: &str = "[\\t\\n\\f\\r \\p{Z}]";
+/// The whitespace FROM_BASE64 skips, as a regular expression class.
+pub const BASE64_SPACE_CLASS: &str = "[\\t\\n\\v\\f\\r ]";
+/// Base64 digits BigQuery reads once whitespace is skipped.
+pub const BASE64_PATTERN: &str = "[A-Za-z0-9+/]*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?";
+/// The digits of one base64 group.
+pub const BASE64_QUAD: usize = 4;
+/// The most `=` padding one base64 group takes.
+pub const BASE64_MAX_PADDING: usize = 2;
+/// Hex digits.
+pub const HEX_PATTERN: &str = "[0-9A-Fa-f]*";
+/// The largest ASCII code.
+pub const ASCII_LIMIT: i64 = 127;
+/// The largest Unicode code point.
+pub const UNICODE_MAX: i64 = 0x10FFFF;
+/// The surrogate code points, which are no characters.
+pub const UNICODE_SURROGATES: (i64, i64) = (0xD800, 0xDFFF);
+/// The message of a guard raising for a negative LEFT length.
+pub const LEFT_ERROR: &str = "argument rejected: Second argument in LEFT() cannot be negative";
+/// The message of a guard raising for a negative RIGHT length.
+pub const RIGHT_ERROR: &str = "argument rejected: Second argument in RIGHT() cannot be negative";
+/// The message of a guard raising for a negative REPEAT count.
+pub const REPEAT_ERROR: &str =
+    "argument rejected: Second argument (repeat count) for REPEAT cannot be negative";
+/// The message of a guard raising for a negative LPAD or RPAD size.
+pub const PAD_SIZE_ERROR: &str =
+    "argument rejected: Second argument (output size) for LPAD/RPAD cannot be negative";
+/// The message of a guard raising for an empty LPAD or RPAD pattern.
+pub const PAD_EMPTY_ERROR: &str =
+    "argument rejected: Third argument (pad pattern) for LPAD/RPAD cannot be empty";
+/// The message of a guard raising for a negative SUBSTR length.
+pub const SUBSTR_ERROR: &str = "argument rejected: Third argument in SUBSTR() cannot be negative";
+/// The message of a guard raising for text that is no hex digits.
+pub const HEX_ERROR: &str = "argument rejected: Failed to decode invalid hexadecimal string";
+/// The message of a guard raising for text that is no base64.
+pub const BASE64_ERROR: &str = "argument rejected: Failed to decode invalid base64 string";
+/// The message of a guard raising for ASCII of text starting with another character.
+pub const ASCII_ERROR: &str =
+    "argument rejected: Argument to ASCII is not a structurally valid ASCII string";
+/// The message of a guard raising for CHR of a number that is no code point.
+pub const CODEPOINT_ERROR: &str = "argument rejected: Invalid codepoint";
 /// A number beyond its type's range.
 const OVERFLOW: FailureMode = FailureMode {
     kind: ErrorKind::NumericOverflow,
@@ -137,4 +223,5 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         MATH_RULE,
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
+    (STRING_RULE, &[INVALID_ARGUMENT]),
 ];

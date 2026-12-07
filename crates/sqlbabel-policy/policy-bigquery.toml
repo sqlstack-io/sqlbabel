@@ -66,3 +66,11 @@ TIMEZONE = "UTC"
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against BigQuery's recorded results."
 required = ["type-combination"]
+
+[divergences.special_casing]
+constructs = ["fn:UPPER", "fn:LOWER"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery cases STRING by Unicode's full mappings in a newer version than DuckDB's simple tables: UPPER('ß') is 'SS', LOWER('İ') is 'i' and a combining dot, and a final Σ lowers to ς. The converted SQL raises for text holding such a character, the sets generated from Unicode's SpecialCasing and changed mappings; every other character cases the same. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: special_casing: *"]
