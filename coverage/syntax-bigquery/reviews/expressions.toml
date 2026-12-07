@@ -758,7 +758,7 @@ forms = [
   "bq.expressions.operators.op-not-equal",
   "bq.expressions.operators.op-not-equal-sql",
 ]
-note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+note = "Fixes-only check: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are not counted against the form."
 
 [review.fingerprints]
 "bq.expressions.data-types.array" = "f678d3984003fb82c3cc099e92ed6319c76583c934af95def9aff6223909bd6f"

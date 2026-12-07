@@ -676,7 +676,7 @@ forms = [
   "bq.ddl.data-definition-language.alter-column-set-generated-default-mode",
   "bq.ddl.data-definition-language.alter-column-set-options-append",
 ]
-note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+note = "Fixes-only check: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are not counted against the form."
 
 [review.fingerprints]
 "bq.ddl.alter-column-set-data-type" = "f99ed3b7aae6abdc7502ce79c162c1d99aeb79e3a4d0b7767dd9ca36d5dd9b17"
